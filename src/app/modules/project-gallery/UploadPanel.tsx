@@ -3,7 +3,7 @@ import { AlertCircle, Check, Images, RefreshCw, Upload, Video, X } from "lucide-
 import type { Accept } from "react-dropzone"
 import { Button } from "@/ds/ui/button"
 import { Progress } from "@/ds/ui/progress"
-import { Tabs, TabsTrigger, ToggleList } from "@/ds/ui/tabs"
+import { Tabs } from "@/ds/ui/tabs"
 import { cn } from "@/ds/lib/utils"
 import FileUpload from "@app/modules/common/components/FileUpload"
 import { apiErrorMessage } from "@utils/apiError"
@@ -256,21 +256,16 @@ export function UploadPanel({
           <div className="space-y-1.5">
             <p className="text-sm font-medium">Upload to</p>
             <Tabs
-              value={dest}
-              onValueChange={(v) => {
+              variant="pill"
+              aria-label="Upload to"
+              tabs={views.map((v) => ({ id: v, label: viewLabel(v), icon: Images, disabled: locked }))}
+              activeTabId={dest}
+              onTabChange={(v) => {
                 if (locked) return
-                setDest(v as GalleryView)
+                setDest(v)
                 setAlbum(NONE) // albums belong to one view
               }}
-            >
-              <ToggleList aria-label="Upload to">
-                {views.map((v) => (
-                  <TabsTrigger key={v} value={v} disabled={locked}>
-                    <Images /> {viewLabel(v)}
-                  </TabsTrigger>
-                ))}
-              </ToggleList>
-            </Tabs>
+            />
           </div>
           <GallerySelect className="w-56" label="Album (optional)" value={album} onChange={setAlbum} options={optionsWithNone("No album", albums[dest] ?? [])} disabled={locked} />
           <GallerySelect className="w-56" label="Service (optional)" value={discipline} onChange={setDiscipline} options={optionsWithNone("Not set", services)} disabled={locked} />

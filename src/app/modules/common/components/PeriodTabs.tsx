@@ -1,48 +1,65 @@
-import { cn } from '@/ds/lib/utils';
-import { Tabs, TabsList, TabsTrigger } from '@/ds/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from "@/ds/ui/tabs";
 
-/**
- * PeriodTabs — the app's period / view selector (Monthly / Yearly / All Time, and the other small mode
- * switches), used across ~20 screens.
- *
- * Drawn with the design system's Tabs (Storybook "Navigation/Tabs"): the selected option is the kit's filled
- * brand pill on a muted track — the same control as every other tab bar, in both themes. It used to be an MUI
- * ToggleButtonGroup with its own greys, a hard-coded navy and a 3px seat rule, so a page's period selector and
- * its kit tabs looked like two different systems side by side.
- *
- * Many options on a narrow screen scroll sideways in one row instead of wrapping: a wrapped tab bar reads as
- * two controls, and clipping silently dropped the last option.
- */
+import { PERIOD_LABELS, PeriodMode } from "@/constants/common";
+import { cn } from "@/ds/lib/utils";
 
 export interface PeriodTabOption {
-    label: string;
-    value: string;
+  label: string;
+  value: string;
 }
 
-interface PeriodTabsProps {
-    value: string;
-    options: PeriodTabOption[];
-    onChange: (value: string) => void;
-    ariaLabel?: string;
-    className?: string;
+interface PeriodTabsProps<T extends string> {
+  value: T;
+  onChange: (value: T) => void;
+  options?: readonly (PeriodMode | PeriodTabOption)[];
+  showCustom?: boolean;
+  ariaLabel?: string;
+  className?: string;
 }
 
-const PeriodTabs = ({ value, options, onChange, ariaLabel = 'Period selection', className }: PeriodTabsProps) => (
+const STANDARD_PERIODS = [
+  PeriodMode.DAILY,
+  PeriodMode.WEEKLY,
+  PeriodMode.MONTHLY,
+  PeriodMode.YEARLY,
+];
+
+const PeriodTabs = <T extends string>({
+  value,
+  onChange,
+  options = STANDARD_PERIODS,
+  showCustom = false,
+  ariaLabel = "Period selection",
+  className,
+}: PeriodTabsProps<T>) => {
+  const tabs = (showCustom ? [...options, PeriodMode.CUSTOM] : options).map(
+    (option) =>
+      typeof option === "string"
+        ? { label: PERIOD_LABELS[option], value: option }
+        : option,
+  );
+
+  return (
     <Tabs
-        value={value}
-        onValueChange={(next) => {
-            if (next !== null && next !== undefined) onChange(String(next));
-        }}
-        className={cn('max-w-full', className)}
+      value={value}
+      onValueChange={(next) => {
+        if (next !== null && next !== undefined) onChange(next as T);
+      }}
+      className={cn("max-w-full", className)}
     >
-        <TabsList aria-label={ariaLabel}>
-            {options.map((option) => (
-                <TabsTrigger key={option.value} value={option.value} className="flex-none px-3">
-                    {option.label}
-                </TabsTrigger>
-            ))}
-        </TabsList>
+      <TabsList aria-label={ariaLabel}>
+        {tabs.map((tab) => (
+          <TabsTrigger
+            key={tab.value}
+            value={tab.value}
+            className="flex-none px-3"
+          >
+            {tab.label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
     </Tabs>
-);
+  );
+};
 
 export default PeriodTabs;

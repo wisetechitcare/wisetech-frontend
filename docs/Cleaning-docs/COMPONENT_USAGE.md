@@ -123,7 +123,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ds/ui/tabs"
 - `variant` and `aria-label` go on `Tabs` when you pass `tabs`, and on `TabsList` when you compose the parts.
 - Always give the tabs an `aria-label`. The arrow keys move between tabs; Enter or Space selects.
 - Both scroll sideways when the tabs do not fit.
-- A period switch (Daily, Weekly, Monthly…) is `variant="pill"`. `PeriodTabs` stays for the screens that already use it.
+- A period switch (Daily, Weekly, Monthly, Yearly, Custom) is `PeriodTabs` (`src/app/modules/common/components/PeriodTabs.tsx`), which draws the `pill` variant. Do not write the period tabs by hand. It shows Daily to Yearly by default, `showCustom` adds Custom, and `options` takes `PeriodMode` members for a shorter list, or `{ label, value }` for a choice that is not a period (Number, Amount). Do not add an "All Time" tab: `<PeriodTabs value={period} onChange={setPeriod} showCustom ariaLabel="Attendance period" />`.
+- The tab bar of a detail page (lead, project, company, contact, employee) is `UnderlineTabs` (from `@app/modules/common/components/ui`), not `pill` by hand. It draws the `pill` tabs, stays at the top while you scroll, fades at the ends when the tabs do not fit, and has room for a button on the right.
 - A module's page bar (sticky, a button on the right) is `ModuleTabBar` (`src/app/modules/common/components/ModuleTabBar.tsx`), not `blue` by hand. `blue` has no background: `ModuleTabBar` paints the gradient.
 - Never put a `title` on a tab: it opens the browser's own tooltip. A tab that shows only an icon gets an `aria-label` and the shared `Tooltip`.
 - `ToggleList` and `line` stay only for the screens that already use them.

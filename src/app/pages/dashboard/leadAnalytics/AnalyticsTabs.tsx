@@ -1,15 +1,18 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMediaQuery, useTheme } from "@mui/material";
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import { Tabs, TabsList, TabsTrigger } from "@/ds/ui/tabs";
 import { Tooltip } from "@/ds/ui/tooltip";
+
+import { cn } from "@/lib/utils";
 
 export interface AnalyticsTab {
   id: string;
   label: string;
   /** Bootstrap-icon class, e.g. "bi-speedometer2". */
   icon?: string;
-  /** Accent colour for the active pill + underline. */
+  /** Text and icon colour while the tab is active. */
   accent?: string;
   /** Rendered only when the tab is active. */
   content: React.ReactNode;
@@ -23,6 +26,9 @@ interface Props {
    *  to rendering the bar inline if the element isn't found. */
   portalTargetId?: string;
 }
+
+const selectedColors = (accent: string) =>
+  ({ "--primary": "var(--card)", "--primary-foreground": accent }) as React.CSSProperties;
 
 /**
  * Polished segmented tab shell for the Lead Overview. Groups the many analytics
@@ -73,69 +79,29 @@ const AnalyticsTabs: React.FC<Props> = ({
   };
 
   const tabBar = (
-    <div
-      role="tablist"
-      style={{
-        display: "flex",
-        gap: 4,
-        overflowX: "auto",
-        // The overflow is a last resort, never a visible scrollbar: on phones the old thumb drew
-        // a thick blue bar under the tabs that read as a broken underline.
-        scrollbarWidth: "none",
-        padding: 4,
-        background: "#EEF2F7",
-        borderRadius: 12,
-        width: isMobile ? "100%" : undefined,
-        maxWidth: "100%",
-        boxSizing: "border-box",
-      }}
-    >
-      {visibleTabs.map((t) => {
-        const isActive = t.id === active?.id;
-        const accent = t.accent || "#1E3A8A";
-        // Phones: the same grammar as the module tab bar — every tab an icon, the selected one
-        // also named. Four labelled tabs ("Services & Insights") cannot share ~300px.
-        const iconOnly = isMobile && !isActive && !!t.icon;
-        return (
-          <Tooltip key={t.id} content={iconOnly && t.label}>
-            <button
-              role="tab"
-              aria-selected={isActive}
-              aria-label={t.label}
-              onClick={() => select(t.id)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 7,
-                flex: isMobile ? (iconOnly ? "0 0 40px" : "1 1 auto") : "0 0 auto",
-                minWidth: 0,
-                height: 34,
-                whiteSpace: "nowrap",
-                border: "none",
-                cursor: "pointer",
-                padding: iconOnly ? 0 : "0 14px",
-                borderRadius: 9,
-                fontFamily: "Inter, sans-serif",
-                fontWeight: 600,
-                fontSize: 13,
-                color: isActive ? accent : "#64748B",
-                background: isActive ? "#FFFFFF" : "transparent",
-                boxShadow: isActive ? "0 1px 3px rgba(15,23,42,0.10)" : "none",
-                transition: "all 0.18s ease",
-              }}
-            >
-              {t.icon && (
-                <AppIcon name={t.icon} className="fs-6" color={isActive ? accent : "#94A3B8"} />
-              )}
-              {!iconOnly && (
-                <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{t.label}</span>
-              )}
-            </button>
-          </Tooltip>
-        );
-      })}
-    </div>
+    <Tabs value={active?.id} onValueChange={select} className="min-w-0 max-sm:w-full">
+      <TabsList aria-label="Overview sections" className="max-sm:w-full">
+        {visibleTabs.map((t) => {
+          const isActive = t.id === active?.id;
+          // Phones: the same grammar as the module tab bar — every tab an icon, the selected one
+          // also named. Four labelled tabs ("Services & Insights") cannot share ~300px.
+          const iconOnly = isMobile && !isActive && !!t.icon;
+          return (
+            <Tooltip key={t.id} content={iconOnly && t.label}>
+              <TabsTrigger
+                value={t.id}
+                aria-label={t.label}
+                className={cn(isMobile && (iconOnly ? "flex-none px-3" : "min-w-0"))}
+                style={isActive && t.accent ? selectedColors(t.accent) : undefined}
+              >
+                {t.icon && <DynamicIcon name={t.icon} className="size-4" aria-hidden />}
+                {!iconOnly && <span className="truncate">{t.label}</span>}
+              </TabsTrigger>
+            </Tooltip>
+          );
+        })}
+      </TabsList>
+    </Tabs>
   );
 
   return (

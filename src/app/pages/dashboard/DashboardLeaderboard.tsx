@@ -16,6 +16,7 @@ import { useDispatch } from "react-redux";
 import { fetchRolesAndPermissions } from "@redux/slices/rolesAndPermissions";
 import { fetchConfiguration } from "@services/company";
 import { DATE_SETTINGS_KEY } from "@constants/configurations-key";
+import { PeriodMode } from "@/constants/common";
 
 type LeaderboardTab = "weekly" | "monthly" | "yearly" | "custom";
 
@@ -197,13 +198,9 @@ const DashboardLeaderboard = () => {
         >
           <PeriodTabs
             value={activeTab}
-            options={[
-              { label: 'Weekly', value: 'weekly' },
-              { label: 'Monthly', value: 'monthly' },
-              { label: 'Yearly', value: 'yearly' },
-              { label: 'Custom', value: 'custom' },
-            ]}
-            onChange={(v) => handleTabChange(v as LeaderboardTab)}
+            options={[PeriodMode.WEEKLY, PeriodMode.MONTHLY, PeriodMode.YEARLY]}
+            showCustom
+            onChange={handleTabChange}
             ariaLabel="leaderboard period"
           />
           {/* Navigation Buttons */}
