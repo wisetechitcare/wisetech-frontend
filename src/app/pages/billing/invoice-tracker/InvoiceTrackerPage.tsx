@@ -9,17 +9,17 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/ds/ui/dropdown-menu";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
-import { TRIO, toast } from "@app/modules/common/components/ui";
+import { toast } from "@app/modules/common/components/ui/feedback";
 import { formatCurrencyDecimal } from "@utils/currency";
 import { formatDate } from "@utils/dateFormats";
 import {
   getInvoiceTracker, type InvoiceState, type InvoiceTrackerProject, type InvoiceTrackerRow, type UninvoicedBill,
 } from "@services/billingTrackers";
 import { accessDocument, downloadDocumentWord } from "@services/billingDocuments";
-import { useBillingOrgId } from "../BillingLayout";
+import { useBillingOrgId } from "../useBillingOrgId";
 import { BillingStatusBadge, ProjectFilterBanner } from "../components";
 import {
-  DASH, DueCell, Money, NumberDate, StateCounts, StatusChips, TRACKER_TABLE, TotalLabel, TrackerToolbar,
+  DASH, DueCell, Money, NumberDate, StateCounts, StatusChips, TRACKER_TABLE, TRIO, TotalLabel, TrackerToolbar,
   sumOf, usePoChip, useTrackerParams, type TrackerTile,
 } from "../components/trackerKit";
 
@@ -42,14 +42,14 @@ const inProject = <T extends { leadId: string }>(rows: T[] | undefined, projectI
   (rows ?? []).filter((r) => !projectId || r.leadId === projectId);
 
 const TILES: TrackerTile<Focus>[] = [
-  { key: "ALL", label: "All", icon: "receipt-square", trio: TRIO.blue },
-  { key: "TO_INVOICE", label: "Not invoiced yet", icon: "add-files", trio: TRIO.slate },
-  { key: "INVOICE_DUE", label: "Invoice due · paid", icon: "notification-status", trio: TRIO.amber },
-  { key: "DRAFT", label: "Draft", icon: "pencil", trio: TRIO.purple },
-  { key: "AWAITING", label: "Awaiting payment", icon: "time", trio: TRIO.cyan },
-  { key: "PARTIAL", label: "Partially paid", icon: "chart-pie-simple", trio: TRIO.amber },
-  { key: "OVERDUE", label: "Overdue", icon: "information-5", trio: TRIO.rose },
-  { key: "SETTLED", label: "Settled", icon: "check-circle", trio: TRIO.green },
+  { key: "ALL", label: "All", icon: "receipt-square", tone: "blue" },
+  { key: "TO_INVOICE", label: "Not invoiced yet", icon: "add-files", tone: "slate" },
+  { key: "INVOICE_DUE", label: "Invoice due · paid", icon: "notification-status", tone: "amber" },
+  { key: "DRAFT", label: "Draft", icon: "pencil", tone: "purple" },
+  { key: "AWAITING", label: "Awaiting payment", icon: "time", tone: "cyan" },
+  { key: "PARTIAL", label: "Partially paid", icon: "chart-pie-simple", tone: "amber" },
+  { key: "OVERDUE", label: "Overdue", icon: "information-5", tone: "rose" },
+  { key: "SETTLED", label: "Settled", icon: "check-circle", tone: "green" },
 ];
 const FOCUS_KEYS = TILES.map((t) => t.key);
 /** The tiles that are invoice stages — the ones a project's counts are broken down by. */
@@ -107,7 +107,7 @@ const InvoiceTrackerPage: React.FC = () => {
       .map((t) => ({
         key: t.key,
         label: t.label,
-        trio: t.key === "ALL" ? undefined : t.trio,
+        tone: t.key === "ALL" ? undefined : t.tone,
         count: view === "projects" ? allProjects.filter((p) => projectMatches(p, t.key)).length
           : view === "invoices" ? allInvoices.filter((r) => invoiceMatches(r, t.key)).length
             : allQueue.filter((b) => queueMatches(b, t.key)).length,
@@ -449,7 +449,7 @@ const InvoiceTrackerPage: React.FC = () => {
         if (row.original.billId === undefined) return null;
         const tile = TILES.find((t) => t.key === (row.original.paid ? "INVOICE_DUE" : "TO_INVOICE"))!;
         return (
-          <p className="text-xs font-bold text-(--tile-tone)" style={{ "--tile-tone": tile.trio.c } as React.CSSProperties}>
+          <p className="text-xs font-bold text-(--tile-tone)" style={{ "--tile-tone": TRIO[tile.tone].c } as React.CSSProperties}>
             {row.original.paid ? "Due now — fully paid" : "When paid, or on request"}
           </p>
         );
@@ -536,7 +536,7 @@ const InvoiceTrackerPage: React.FC = () => {
           rowTone={(r) => {
             if (!r.billId) return undefined;
             const tile = TILES.find((t) => t.key === (r.overdueDays > 0 ? "OVERDUE" : r.state));
-            return tile?.trio.c;
+            return tile ? TRIO[tile.tone].c : undefined;
           }}
         />
       )}

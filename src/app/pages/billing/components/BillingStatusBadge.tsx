@@ -1,8 +1,30 @@
 import React from "react";
-import { ToneChip, isHexColor, type SemanticTone } from "@app/modules/common/components/ui";
-import { SolidChip } from "@app/modules/common/components/ui/SolidChip";
-import { tonePair } from "@app/theme/tokens";
+import type { VariantProps } from "class-variance-authority";
+import { ChevronDown } from "lucide-react";
+import { Badge, badgeVariants } from "@/ds/ui/badge";
+import { tonePair, type SemanticTone } from "@app/theme/tokens";
+import { cn } from "@/ds/lib/utils";
 import { useBillingLabels } from "./useBillingLabels";
+
+type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>["variant"]>;
+
+/** Admin hex (#rgb / #rrggbb) — same check WtColorPicker exports, kept local so this module never reaches MUI. */
+const isHexColor = (value: unknown): value is string =>
+  typeof value === "string" && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.trim());
+
+/**
+ * SemanticTone → kit Badge variant. Indigo/cyan are real Badge variants (category hues), not remapped
+ * to brand/info the way the thin ToneBadge adapter still does.
+ */
+const BADGE_VARIANT = {
+  brand: "brand",
+  success: "success",
+  danger: "danger",
+  warning: "warning",
+  indigo: "indigo",
+  cyan: "cyan",
+  neutral: "neutral",
+} as const satisfies Record<SemanticTone, BadgeVariant>;
 
 /**
  * The fallback tone for every Billing code, so a status never means one colour on one screen and another elsewhere.
@@ -69,8 +91,25 @@ export const BillingStatusBadge: React.FC<{ status?: string | null; dense?: bool
   const colourOf = useBillingColour();
   if (!status) return null;
   const colour = colourOf(status);
-  const props = isHexColor(colour) ? { color: colour } : { tone: colour as SemanticTone };
-  return <ToneChip {...props} label={labels.label(status)} dense={dense} />;
+  const className = cn(dense && "h-5 text-[0.7rem]");
+  if (isHexColor(colour)) {
+    return (
+      <Badge
+        variant="custom"
+        dot
+        className={className}
+        style={{ "--tone": colour } as React.CSSProperties}
+      >
+        {labels.label(status)}
+      </Badge>
+    );
+  }
+  const variant = BADGE_VARIANT[colour as SemanticTone] ?? "neutral";
+  return (
+    <Badge variant={variant} dot className={className}>
+      {labels.label(status)}
+    </Badge>
+  );
 };
 
 /**
@@ -103,15 +142,25 @@ export const BillingStatusTint: React.FC<{ status: string; children: React.React
   );
 };
 
-/** A Billing code as a solid chip — the trackers' editable columns. Same wording and colour as the badge. */
+/**
+ * A Billing code as a kit Badge for tracker columns that used to render SolidChip.
+ * Same wording / colour as BillingStatusBadge; optional chevron when the cell opens a menu.
+ */
 export const BillingSolidChip: React.FC<{ code: string; dropdown?: boolean }> = ({ code, dropdown }) => {
   const labels = useBillingLabels();
   const colour = useBillingColour()(code);
-  return (
-    <SolidChip
-      label={labels.label(code)}
-      color={isHexColor(colour) ? colour : tonePair(colour as SemanticTone).fg}
-      dropdown={dropdown}
-    />
+  const className = cn("h-5 text-[0.7rem]", dropdown && "pr-1");
+  const label = labels.label(code);
+  const chip = isHexColor(colour) ? (
+    <Badge variant="custom" dot className={className} style={{ "--tone": colour } as React.CSSProperties}>
+      {label}
+      {dropdown ? <ChevronDown aria-hidden data-icon="inline-end" /> : null}
+    </Badge>
+  ) : (
+    <Badge variant={BADGE_VARIANT[colour as SemanticTone] ?? "neutral"} dot className={className}>
+      {label}
+      {dropdown ? <ChevronDown aria-hidden data-icon="inline-end" /> : null}
+    </Badge>
   );
+  return chip;
 };

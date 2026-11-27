@@ -1,30 +1,50 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Box, CircularProgress, Dialog, DialogContent, DialogTitle, InputAdornment, MenuItem, Select, TextField, Tooltip, Typography, alpha } from '@mui/material';
-import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
-import LinkOffRoundedIcon from '@mui/icons-material/LinkOffRounded';
-import SubdirectoryArrowRightRoundedIcon from '@mui/icons-material/SubdirectoryArrowRightRounded';
-import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
-import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
-import HubRoundedIcon from '@mui/icons-material/HubRounded';
-import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
+import React, { useEffect, useMemo, useState } from "react";
 import {
-  fetchAllPrefixSettings,
+  CalendarDays,
+  CornerDownRight,
+  Info,
+  Link2,
+  Link2Off,
+  Network,
+  Save,
+  TriangleAlert,
+  X,
+} from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Badge } from "@/ds/ui/badge";
+import { Button } from "@/ds/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/ds/ui/dialog";
+import { Input } from "@/ds/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/ds/ui/select";
+import { Spinner } from "@/ds/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
+import { cn } from "@/ds/lib/utils";
+import { toast } from "@/ds/ui/sonner";
+import { FiscalYearRangeField } from "@app/modules/common/components/ui/FiscalYearRangeField";
+import {
   createPrefixSetting,
-  updatePrefixSetting,
-  setPrefixSequenceLink,
+  fetchAllPrefixSettings,
+  fetchDocumentNumberPreview,
   fetchLeadNumberPreview,
   fetchProjectNumberPreview,
-  fetchDocumentNumberPreview,
-} from '@services/options';
-import { fetchCompanyOverview } from '@services/company';
-import { useQueryClient } from '@tanstack/react-query';
-import { useOrgScope } from '@hooks/useOrgScope';
-import { successConfirmation, errorConfirmation } from '@utils/modal';
-import { ToneChip, FiscalYearRangeField } from '@app/modules/common/components/ui';
-import { getDefaultFiscalYear, type PrefixSetting } from './PrefixSettingsForm';
-import { toCanonicalFiscalYearRange } from '@utils/fiscalYearRange';
+  setPrefixSequenceLink,
+  updatePrefixSetting,
+} from "@services/options";
+import { fetchCompanyOverview } from "@services/company";
+import { useOrgScope } from "@hooks/useOrgScope";
+import { getDefaultFiscalYear, toCanonicalFiscalYearRange } from "@utils/fiscalYearRange";
 import {
   FISCAL_YEAR_FORMAT_OPTIONS,
   SEQUENCE_PAD_OPTIONS,
@@ -33,8 +53,7 @@ import {
   formatSequence,
   resolveSequencePad,
   type FiscalYearFormat,
-} from '@utils/fiscalYearSegment';
-import { WtIconButton, WtButton } from '@app/modules/common/components/ui/buttons';
+} from "@utils/fiscalYearSegment";
 
 interface PerOrgPrefixSettingsProps {
   /** Human label, e.g. 'Lead'. */
@@ -46,27 +65,22 @@ interface PerOrgPrefixSettingsProps {
    * organization. Each organization still sets its own prefix TEXT; the number
    * runs across all of them and never resets on a fiscal-year rollover.
    *
-   * PROJECT is the only such series today: 772 is the 772nd project the company
-   * has ever taken on, and the next is 773 whatever the date and whoever takes
-   * it on. The per-organization linking controls are hidden here because there
-   * is nothing to link — every organization is already on the one counter.
+   * PROJECT is the only such series today.
    */
   singleSeries?: boolean;
 }
 
-/**
- * One corner radius for every control on this screen.
- *
- * The row carried three different values — 12px on the prefix box and the format
- * selects, 10px on the sample chip and the series buttons, 6px on the year box —
- * which on 28-30px tall controls reads as "some of these are pills and some are
- * not" rather than as a deliberate hierarchy. 8px is the kit's field radius, so
- * these now match the inputs on every other configuration screen.
- *
- * Surfaces (cards, the info dialog's panels) stay rounder on purpose: a container
- * should read as a container. This is for the things you click and type into.
- */
-const CONTROL_RADIUS = 1;
+/** Local copy of the prefix_settings row shape — avoids importing PrefixSettingsForm (MUI/Formik). */
+interface PrefixSetting {
+  id: string;
+  year: string;
+  prefix: string;
+  identifier: string;
+  yearFormat?: string | null;
+  numberPad?: number | null;
+  organizationId?: string | null;
+  sequenceSourceOrganizationId?: string | null;
+}
 
 interface RowState {
   organizationId: string;
@@ -75,16 +89,6 @@ interface RowState {
   savedPrefix: string;
   prefix: string;
   sequenceSourceOrganizationId: string | null;
-  /**
-   * This organization's OWN year shape and number width.
-   *
-   * `prefix_settings` has always stored both per row — the toolbar simply wrote
-   * one value to every row, which is why one organization could not differ. The
-   * toolbar is now a bulk "apply to all"; these are the values that actually save.
-   *
-   * Held resolved rather than nullable: a row that has never been configured shows
-   * what it would print today, which is what an admin is choosing against.
-   */
   yearFormat: FiscalYearFormat;
   numberPad: number;
   savedYearFormat: FiscalYearFormat;
@@ -96,12 +100,10 @@ interface Series {
   followers: RowState[];
 }
 
-/**
- * Shared cache keys: a Configure page mounts one of these per series (Proforma, Tax Invoice…), and they all read the
- * same two lists — so they share one request each instead of every card fetching its own copy.
- */
-const PREFIX_SETTINGS_KEY = ['prefix-settings'] as const;
-const COMPANY_OVERVIEW_KEY = ['company-overview'] as const;
+const PREFIX_SETTINGS_KEY = ["prefix-settings"] as const;
+const COMPANY_OVERVIEW_KEY = ["company-overview"] as const;
+
+const GRID_COLS = "minmax(180px,1fr) 132px 178px 210px 150px";
 
 const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
   typeLabel,
@@ -110,7 +112,7 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
 }) => {
   const { organizations: allOrganizations, isLoading: orgsLoading } = useOrgScope({
     includeAll: false,
-    initialScopeId: '',
+    initialScopeId: "",
   });
 
   const organizations = useMemo(
@@ -119,14 +121,13 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
   );
 
   const [rows, setRows] = useState<RowState[]>([]);
-  const [fiscalYear, setFiscalYear] = useState('');
-  const [savedFiscalYear, setSavedFiscalYear] = useState('');
+  const [fiscalYear, setFiscalYear] = useState("");
+  const [savedFiscalYear, setSavedFiscalYear] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [linkingOrgId, setLinkingOrgId] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const queryClient = useQueryClient();
-  /** After a save: drop the cached settings (every card re-reads them) and reload this one. */
   const reload = () => {
     queryClient.removeQueries({ queryKey: PREFIX_SETTINGS_KEY });
     setReloadToken((n) => n + 1);
@@ -159,8 +160,8 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
             organizationId: org.id,
             organizationName: org.name,
             settingId: saved?.id,
-            savedPrefix: saved?.prefix ?? '',
-            prefix: saved?.prefix ?? '',
+            savedPrefix: saved?.prefix ?? "",
+            prefix: saved?.prefix ?? "",
             sequenceSourceOrganizationId: saved?.sequenceSourceOrganizationId ?? null,
             yearFormat: rowFormat,
             numberPad: rowPad,
@@ -177,9 +178,11 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
             getDefaultFiscalYear(),
         ) || getDefaultFiscalYear();
         setFiscalYear(resolvedYear);
-        setSavedFiscalYear(toCanonicalFiscalYearRange(existingYear || '') || '');
+        setSavedFiscalYear(toCanonicalFiscalYearRange(existingYear || "") || "");
       } catch {
-        if (!cancelled) errorConfirmation(`Could not load ${typeLabel.toLowerCase()} prefix settings.`);
+        if (!cancelled) {
+          toast.error(`Could not load ${typeLabel.toLowerCase()} prefix settings.`);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -188,22 +191,16 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
     return () => { cancelled = true; };
   }, [organizations, typeValue, typeLabel, reloadToken, queryClient]);
 
-  // The sample in the "Next ... No." column, straight from the series that will
-  // actually issue it. Each identifier has its own preview endpoint because each
-  // answers differently when nothing is configured — the lead one refuses, the
-  // others fall back — and none of them consume a number.
-  // Keyed on WHICH organizations are configured, not on every row field — otherwise each keystroke in a prefix box
-  // refetched every preview. A save reloads the rows, and `reloadToken` refreshes the previews with them.
-  const configuredOrgIds = rows.filter((r) => r.settingId).map((r) => r.organizationId).join(',');
+  const configuredOrgIds = rows.filter((r) => r.settingId).map((r) => r.organizationId).join(",");
   useEffect(() => {
-    const configured = configuredOrgIds ? configuredOrgIds.split(',').map((organizationId) => ({ organizationId })) : [];
+    const configured = configuredOrgIds ? configuredOrgIds.split(",").map((organizationId) => ({ organizationId })) : [];
     if (!configured.length) return;
     let cancelled = false;
 
     const previewFor = (organizationId: string) => {
-      if (typeValue === 'LEAD') return fetchLeadNumberPreview(organizationId);
-      if (typeValue === 'PROJECT') return fetchProjectNumberPreview(organizationId);
-      if (typeValue === 'PROFORMA' || typeValue === 'INVOICE') {
+      if (typeValue === "LEAD") return fetchLeadNumberPreview(organizationId);
+      if (typeValue === "PROJECT") return fetchProjectNumberPreview(organizationId);
+      if (typeValue === "PROFORMA" || typeValue === "INVOICE") {
         return fetchDocumentNumberPreview(typeValue, organizationId);
       }
       return null;
@@ -214,9 +211,9 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
         configured.map(async (row) => {
           try {
             const res = await previewFor(row.organizationId);
-            return [row.organizationId, String(res?.data?.preview ?? '')] as const;
+            return [row.organizationId, String(res?.data?.preview ?? "")] as const;
           } catch {
-            return [row.organizationId, ''] as const;
+            return [row.organizationId, ""] as const;
           }
         }),
       );
@@ -235,33 +232,15 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
   const setPrefix = (organizationId: string, value: string) =>
     patchRow(organizationId, { prefix: value });
 
-  /** The toolbar's bulk action: stamp one shape onto every organization. */
   const applyToAllRows = (patch: Partial<RowState>) =>
     setRows((prev) => prev.map((row) => ({ ...row, ...patch })));
 
-  /**
-   * What the toolbar shows: the shared value, or null when organizations differ.
-   *
-   * A blank control is how "these are not all the same" reads without inventing a
-   * fake value — picking something then applies it to every row.
-   */
   const commonOf = <T,>(pick: (row: RowState) => T): T | null => {
     if (!rows.length) return null;
     const first = pick(rows[0]);
     return rows.every((row) => pick(row) === first) ? first : null;
   };
-  /**
-   * The shape a row actually prints in.
-   *
-   * A row linked to another organization's counter INHERITS that organization's
-   * year shape and digit width. Only the counter merges — each organization keeps
-   * its own prefix TEXT — but the shape is a property of the series, not of the
-   * organization: one counter rendering `…/2026-27/01` and then `…/26-27/0002`
-   * makes consecutive numbers stop looking consecutive.
-   *
-   * Falls back to the row's own values when the link points at something no longer
-   * on screen, so a stale link degrades to "independent" rather than blank.
-   */
+
   const effectiveShape = (row: RowState): { yearFormat: FiscalYearFormat; numberPad: number } => {
     const source = row.sequenceSourceOrganizationId
       ? rows.find((r) => r.organizationId === row.sequenceSourceOrganizationId)
@@ -275,21 +254,12 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
   const commonFormat = commonOf((row) => effectiveShape(row).yearFormat);
   const commonPad = commonOf((row) => effectiveShape(row).numberPad);
 
-  // Same labels as the "Apply to all" Year menu: the real segment ("26-27"), token as the hint.
   const yearOptions = FISCAL_YEAR_FORMAT_OPTIONS.map((o) => ({
     value: o.value,
     label: formatFiscalYearSegment(fiscalYear, o.value) || o.sample,
     hint: o.label,
   }));
 
-  /**
-   * The `/year/number` tail for one organization, in ITS shape and at a given
-   * sequence value.
-   *
-   * Rendered locally rather than taken from the server so an unsaved change to the
-   * year shape or the digit width shows up immediately — the server preview was
-   * fetched against the SAVED row and cannot know about an edit in progress.
-   */
   const rowSampleTail = (row: RowState, sequence: number) => {
     const shape = effectiveShape(row);
     const segment = formatFiscalYearSegment(fiscalYear, shape.yearFormat);
@@ -297,26 +267,14 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
     return segment ? `/${segment}/${n}` : `/${n}`;
   };
 
-  /**
-   * The real next sequence value, read back out of the server's preview string.
-   *
-   * The COUNTER is the server's to know — it is the nth number this series will
-   * actually issue, and no amount of local state can guess it. Only its
-   * PRESENTATION is local, which is exactly the split the backend makes: the
-   * counter stores an integer, the shape is applied when the string is built.
-   *
-   * Falls back to 1 for a series that has never been configured or previewed.
-   */
   const previewSequence = (row: RowState): number => {
-    const preview = previews[row.organizationId] || '';
+    const preview = previews[row.organizationId] || "";
     if (!preview) return 1;
-    const tail = preview.split('/').pop() ?? '';
+    const tail = preview.split("/").pop() ?? "";
     const parsed = parseInt(tail, 10);
     return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
   };
 
-  // Compared against the EFFECTIVE shape, so changing a master's format marks its
-  // followers dirty too — they are about to be written with the inherited value.
   const dirtyRows = rows.filter((row) => {
     const shape = effectiveShape(row);
     return (
@@ -328,16 +286,12 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
   const yearDirty = !!fiscalYear && fiscalYear !== savedFiscalYear;
   const hasChanges = dirtyRows.length > 0 || yearDirty;
 
-  // The fiscal YEAR is still one value for the series, so changing it widens the
-  // save to every configured row — otherwise half the organizations would keep
-  // numbering under the old year. The SHAPE is per row and saves only where edited.
   const rowsToSave = yearDirty
     ? rows.filter((row) => row.prefix.trim() || row.settingId)
     : dirtyRows;
   const rowFor = (organizationId: string | null | undefined) =>
     organizationId ? rows.find((r) => r.organizationId === organizationId) : undefined;
 
-  // ── Series grouping ─────────────────────────────────────────────────────────
   const series: Series[] = useMemo(() => {
     const leaderIds = new Set(
       rows.filter((r) => !r.sequenceSourceOrganizationId).map((r) => r.organizationId),
@@ -371,8 +325,6 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
   const isDuplicate = (row: RowState) =>
     !!row.prefix.trim() && duplicatePrefixes.has(row.prefix.trim().toLowerCase());
 
-  // Nothing to link on a single company-wide series — every organization already
-  // draws from the one counter, so offering to "share" it would be a no-op button.
   const canLink = (row: RowState) =>
     !singleSeries
     && !!row.settingId
@@ -391,14 +343,14 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
     setLinkingOrgId(row.organizationId);
     try {
       await setPrefixSequenceLink(row.settingId, targetId);
-      successConfirmation(
+      toast.success(
         targetId
-          ? `${row.organizationName} now shares numbers with ${rowFor(targetId)?.organizationName ?? 'the selected organization'}.`
+          ? `${row.organizationName} now shares numbers with ${rowFor(targetId)?.organizationName ?? "the selected organization"}.`
           : `${row.organizationName} now numbers independently.`,
       );
       reload();
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Could not change the numbering link.');
+      toast.error(err?.response?.data?.message || "Could not change the numbering link.");
     } finally {
       setLinkingOrgId(null);
     }
@@ -406,13 +358,11 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
 
   const handleSave = async () => {
     if (!fiscalYear) {
-      errorConfirmation('Set the fiscal year first.');
+      toast.error("Set the fiscal year first.");
       return;
     }
     if (duplicatePrefixes.size) {
-      errorConfirmation(
-        'Two organizations on separate number series cannot share a prefix — their numbers would collide.',
-      );
+      toast.error("Two organizations on separate number series cannot share a prefix — their numbers would collide.");
       return;
     }
 
@@ -439,35 +389,17 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
           });
         }
       }
-      successConfirmation('Prefix settings saved.');
+      toast.success("Prefix settings saved.");
       reload();
     } catch (err: any) {
-      // The server explains a refused save (e.g. a prefix that would duplicate
-      // another organization's numbers) — show that, not a generic failure.
-      errorConfirmation(err?.response?.data?.message || 'Could not save prefix settings.');
+      toast.error(err?.response?.data?.message || "Could not save prefix settings.");
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading || orgsLoading) {
-    return (
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4, gap: 1.5 }}>
-        <CircularProgress size={24} thickness={4} />
-        <Typography sx={{ fontSize: 13, color: 'text.secondary', fontWeight: 500 }}>
-          Loading {typeLabel.toLowerCase()} prefix settings...
-        </Typography>
-      </Box>
-    );
-  }
-
   const getNextNumberDisplay = (row: RowState) => {
-    // The NUMBER comes from the server (it owns the counter); the PREFIX, YEAR
-    // SHAPE and WIDTH are read from the row as it currently stands, so every edit
-    // is visible before it is saved. Taking the server's string wholesale is what
-    // made a changed format look like it had done nothing.
     const tail = rowSampleTail(row, previewSequence(row));
-
     const currentPrefixText = row.prefix.trim();
     return {
       fullText: currentPrefixText ? `${currentPrefixText}${tail}` : `[PREFIX]${tail}`,
@@ -475,52 +407,47 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
     };
   };
 
+  if (loading || orgsLoading) {
+    return (
+      <div className="flex items-center justify-center gap-3 py-8">
+        <Spinner className="size-5" aria-label="Loading" />
+        <p className="text-sm font-medium text-muted-foreground">
+          Loading {typeLabel.toLowerCase()} prefix settings…
+        </p>
+      </div>
+    );
+  }
+
+  const formatDirty = rows.some((r) => r.yearFormat !== r.savedYearFormat);
+  const padDirty = rows.some((r) => r.numberPad !== r.savedNumberPad);
+
   return (
-    <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      {/* ── Sleek Compact Toolbar ── */}
-      <Box
-        sx={{
-          p: { xs: 1.25, sm: 1.5 },
-          backgroundColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'),
-          border: '1px solid',
-          borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0'),
-          borderRadius: 2,
-        }}
-      >
-        {/* Desktop single row / Mobile 2 clean rows */}
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: { xs: 'column', sm: 'row' },
-            alignItems: { xs: 'stretch', sm: 'center' },
-            justifyContent: 'space-between',
-            gap: 1.25,
-          }}
-        >
-          {/* Section 1: the fiscal year itself — label and picker read as one field. */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-              <Typography sx={{ fontSize: 13, fontWeight: 700, color: 'text.primary', whiteSpace: 'nowrap' }}>
-                Fiscal Year
-              </Typography>
-              <Tooltip title="How numbering series work">
-                <WtIconButton
-                  size="small"
-                  onClick={() => setInfoOpen(true)}
-                  sx={{ color: 'primary.main', p: 0.25 }}
+    <div className="flex w-full flex-col gap-3">
+      {/* Toolbar */}
+      <div className="rounded-xl border border-border bg-muted/30 p-3 sm:p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+            <div className="flex items-center gap-1">
+              <p className="whitespace-nowrap text-sm font-bold text-foreground">Fiscal Year</p>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="How numbering series work"
+                      className="text-primary"
+                      onClick={() => setInfoOpen(true)}
+                    />
+                  }
                 >
-                  <InfoOutlinedIcon sx={{ fontSize: 17 }} />
-                </WtIconButton>
+                  <Info aria-hidden />
+                </TooltipTrigger>
+                <TooltipContent>How numbering series work</TooltipContent>
               </Tooltip>
-            </Box>
-            <Box
-              sx={{
-                flexBasis: { xs: '100%', sm: 'auto' },
-                minWidth: { sm: 320 },
-                flex: { sm: '1 1 320px' },
-                maxWidth: { sm: 420 },
-              }}
-            >
+            </div>
+            <div className="w-full min-w-0 sm:max-w-[420px] sm:flex-1 sm:basis-80">
               <FiscalYearRangeField
                 value={fiscalYear}
                 onChange={setFiscalYear}
@@ -530,480 +457,299 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
                 density="compact"
                 changed={yearDirty}
               />
-            </Box>
-          </Box>
+            </div>
+          </div>
 
-          {/*
-            Section 2: bulk "apply to all" selectors + Save. Labelled as global so
-            nobody mistakes them for a setting of their own — each row below holds
-            the values that actually save; these just stamp one onto every row.
-          */}
-          <Box
-            sx={{
-              display: 'flex',
-              flexWrap: { xs: 'wrap', sm: 'nowrap' },
-              alignItems: 'center',
-              gap: 1,
-              justifyContent: { sm: 'flex-end' },
-            }}
-          >
-            <Typography
-              sx={{
-                fontSize: 11,
-                fontWeight: 700,
-                color: 'text.secondary',
-                textTransform: 'uppercase',
-                letterSpacing: 0.5,
-                whiteSpace: 'nowrap',
-                flexBasis: { xs: '100%', sm: 'auto' },
-              }}
-            >
+          <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:justify-end">
+            <p className="heading-case w-full text-[11px] font-bold tracking-wide text-muted-foreground sm:w-auto">
               Apply to all
-            </Typography>
+            </p>
 
-            {/*
-              How that fiscal year is PRINTED in the number. The range above says
-              WHICH year; this says what it looks like. Each option is labelled with
-              the segment it actually produces for the selected range, so the choice
-              is read rather than decoded.
-            */}
             <Select
-              size="small"
-              displayEmpty
-              value={commonFormat ?? ''}
-              startAdornment={<InlineLabel>Year</InlineLabel>}
-              onChange={(event) => applyToAllRows({ yearFormat: event.target.value as FiscalYearFormat })}
-              renderValue={(value) =>
-                value
-                  ? formatFiscalYearSegment(fiscalYear, value as FiscalYearFormat) || String(value)
-                  : 'Mixed'
-              }
-              sx={{
-                height: 32,
-                minWidth: 136,
-                fontSize: 12.5,
-                fontWeight: 600,
-                backgroundColor: 'background.paper',
-                '& .MuiOutlinedInput-notchedOutline': {
-                  borderColor: rows.some((r) => r.yearFormat !== r.savedYearFormat)
-                    ? 'warning.main'
-                    : '#cbd5e1',
-                },
+              value={commonFormat ?? undefined}
+              onValueChange={(value) => {
+                if (value) applyToAllRows({ yearFormat: value as FiscalYearFormat });
               }}
-              inputProps={{ 'aria-label': 'Year format for all organizations' }}
             >
-              {FISCAL_YEAR_FORMAT_OPTIONS.map((option) => (
-                <MenuItem key={option.value} value={option.value} sx={{ fontSize: 12.5 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
-                    <Typography sx={{ fontSize: 12.5, fontWeight: 700 }}>
+              <SelectTrigger
+                size="sm"
+                aria-label="Year format for all organizations"
+                className={cn(
+                  "min-w-[136px] font-semibold",
+                  formatDirty && "border-warning",
+                )}
+              >
+                <span className="mr-1 text-[11.5px] font-semibold text-muted-foreground">Year</span>
+                <SelectValue placeholder="Mixed">
+                  {commonFormat
+                    ? formatFiscalYearSegment(fiscalYear, commonFormat) || commonFormat
+                    : "Mixed"}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent align="end">
+                {FISCAL_YEAR_FORMAT_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    <span className="font-bold">
                       {formatFiscalYearSegment(fiscalYear, option.value) || option.sample}
-                    </Typography>
-                    <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
-                      {option.label}
-                    </Typography>
-                  </Box>
-                </MenuItem>
-              ))}
+                    </span>
+                    <span className="text-muted-foreground">{option.label}</span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
 
-            {/*
-              How wide the running number is padded. Separate from the year shape
-              because the two answer different questions, and the series genuinely
-              disagree: leads read better as 001, a bill number as 1.
-            */}
             <Select
-              size="small"
-              displayEmpty
-              value={commonPad ?? ''}
-              startAdornment={<InlineLabel>Number</InlineLabel>}
-              onChange={(event) => applyToAllRows({ numberPad: Number(event.target.value) })}
-              renderValue={(value) => (value ? formatSequence(1, Number(value)) : 'Mixed')}
-              sx={{
-                height: 32,
-                minWidth: 132,
-                fontSize: 12.5,
-                fontWeight: 600,
-                backgroundColor: 'background.paper',
-                '& .MuiOutlinedInput-notchedOutline': {
-                  borderColor: rows.some((r) => r.numberPad !== r.savedNumberPad)
-                    ? 'warning.main'
-                    : '#cbd5e1',
-                },
+              value={commonPad != null ? String(commonPad) : undefined}
+              onValueChange={(value) => {
+                if (value) applyToAllRows({ numberPad: Number(value) });
               }}
-              inputProps={{ 'aria-label': 'Number width for all organizations' }}
             >
-              {SEQUENCE_PAD_OPTIONS.map((pad) => (
-                <MenuItem key={pad} value={pad} sx={{ fontSize: 12.5 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
-                    <Typography sx={{ fontSize: 12.5, fontWeight: 700 }}>
-                      {formatSequence(1, pad)}
-                    </Typography>
-                    <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
-                      {pad === 1 ? 'no padding' : `${pad} digits`}
-                    </Typography>
-                  </Box>
-                </MenuItem>
-              ))}
+              <SelectTrigger
+                size="sm"
+                aria-label="Number width for all organizations"
+                className={cn(
+                  "min-w-[132px] font-semibold",
+                  padDirty && "border-warning",
+                )}
+              >
+                <span className="mr-1 text-[11.5px] font-semibold text-muted-foreground">Number</span>
+                <SelectValue placeholder="Mixed">
+                  {commonPad != null ? formatSequence(1, commonPad) : "Mixed"}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent align="end">
+                {SEQUENCE_PAD_OPTIONS.map((pad) => (
+                  <SelectItem key={pad} value={String(pad)}>
+                    <span className="font-bold">{formatSequence(1, pad)}</span>
+                    <span className="text-muted-foreground">
+                      {pad === 1 ? "no padding" : `${pad} digits`}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
 
-
-            <WtButton
-              variant="contained"
-              color="primary"
-              size="small"
-              onClick={handleSave}
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => void handleSave()}
               disabled={saving || !hasChanges || !!duplicatePrefixes.size}
-              startIcon={saving ? <CircularProgress size={14} color="inherit" /> : <SaveRoundedIcon sx={{ fontSize: 16 }} />}
-              sx={{
-                height: 32,
-                px: 2,
-                textTransform: 'none',
-                fontWeight: 600,
-                fontSize: 12.5,
-                borderRadius: CONTROL_RADIUS,
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-              }}
+              className="shrink-0"
             >
-              {saving ? 'Saving...' : 'Save'}
-            </WtButton>
-          </Box>
-        </Box>
-      </Box>
+              {saving ? <Spinner data-icon="inline-start" className="size-3.5" /> : <Save data-icon="inline-start" aria-hidden />}
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          </div>
+        </div>
+      </div>
 
-      {/* ── Duplicate Prefix Warning Banner ── */}
       {duplicatePrefixes.size > 0 && (
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            py: 1,
-            px: 1.5,
-            backgroundColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(239, 68, 68, 0.15)' : '#fff1f2'),
-            border: '1px solid',
-            borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(239, 68, 68, 0.3)' : '#fecdd3'),
-            borderRadius: CONTROL_RADIUS,
-            color: 'error.main',
-          }}
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-destructive"
         >
-          <WarningAmberRoundedIcon sx={{ color: 'error.main', fontSize: 18, flexShrink: 0 }} />
-          <Typography sx={{ fontSize: 12, fontWeight: 500 }}>
+          <TriangleAlert aria-hidden className="size-4 shrink-0" />
+          <p className="text-xs font-medium">
             Duplicate Prefix: Multiple independent series share the same prefix. Please link them or use unique prefixes.
-          </Typography>
-        </Box>
+          </p>
+        </div>
       )}
 
-      {/*
-        ── Organization Configuration Container ──
+      <div className="overflow-hidden rounded-xl border border-border bg-background">
+        <div className="md:overflow-x-auto">
+          <div className="md:min-w-[880px]">
+            <div
+              className="hidden border-b border-border bg-muted/40 px-4 py-2 md:grid md:items-center md:gap-3"
+              style={{ gridTemplateColumns: GRID_COLS }}
+            >
+              <p className="heading-case text-[11px] font-bold tracking-wide text-muted-foreground">Organization</p>
+              <p className="heading-case text-[11px] font-bold tracking-wide text-muted-foreground">Prefix Code</p>
+              <div className="flex items-center gap-1.5">
+                <p className="heading-case flex-1 text-[11px] font-bold tracking-wide text-muted-foreground">Year</p>
+                <span className="w-1.5 shrink-0" />
+                <p className="heading-case flex-1 text-[11px] font-bold tracking-wide text-muted-foreground">Number</p>
+              </div>
+              <p className="heading-case text-[11px] font-bold tracking-wide text-muted-foreground">
+                Next {typeLabel} No.
+              </p>
+              <p className="heading-case text-right text-[11px] font-bold tracking-wide text-muted-foreground">
+                Series & Actions
+              </p>
+            </div>
 
-        The desktop grid's columns add up to roughly 870px. Between the md
-        breakpoint and that width the table has to SCROLL, not squash — squashing
-        is what truncated every value to an ellipsis. Below md the rows render as
-        stacked cards instead and this never applies.
-      */}
-      <Box
-        sx={{
-          border: '1px solid',
-          borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0'),
-          borderRadius: 2,
-          backgroundColor: 'background.paper',
-          overflow: 'hidden',
-        }}
-      >
-        <Box
-          sx={{
-            // Scrolls only where the grid applies. `minWidth` is what makes the
-            // header and the rows scroll as ONE unit — without it they scroll
-            // independently and the columns stop lining up.
-            overflowX: { xs: 'visible', md: 'auto' },
-            '& > *': { minWidth: { md: 880 } },
-          }}
-        >
-        {/* Desktop Table Column Header (Hidden on Mobile) */}
-        <Box
-          sx={{
-            display: { xs: 'none', md: 'grid' },
-            // Organization | Prefix | Number format | Sample | Series.
-            // The sample sits AFTER the parts that build it, so the row reads
-            // left-to-right as "these pieces produce this number".
-            // Only the ORGANIZATION column flexes; everything after it is a fixed
-            // width. That keeps the four config columns packed together on the
-            // right and vertically aligned row to row, instead of a second `fr`
-            // stretching the sample column and opening a gap before the actions.
-            gridTemplateColumns: 'minmax(180px, 1fr) 132px 178px 210px 150px',
-            alignItems: 'center',
-            gap: 1.5,
-            px: 2,
-            py: 1,
-            backgroundColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'),
-            borderBottom: '1px solid',
-            borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0'),
-          }}
-        >
-          <Typography sx={{ fontSize: 11, fontWeight: 700, color: 'text.secondary', letterSpacing: 0.5, textTransform: 'uppercase' }}>
-            Organization
-          </Typography>
-          <Typography sx={{ fontSize: 11, fontWeight: 700, color: 'text.secondary', letterSpacing: 0.5, textTransform: 'uppercase' }}>
-            Prefix Code
-          </Typography>
-          {/* Split to sit over each select below: Year | / | Number. */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            <Typography sx={{ flex: 1, fontSize: 11, fontWeight: 700, color: 'text.secondary', letterSpacing: 0.5, textTransform: 'uppercase' }}>
-              Year
-            </Typography>
-            <Box sx={{ width: 7, flexShrink: 0 }} />
-            <Typography sx={{ flex: 1, fontSize: 11, fontWeight: 700, color: 'text.secondary', letterSpacing: 0.5, textTransform: 'uppercase' }}>
-              Number
-            </Typography>
-          </Box>
-          <Typography sx={{ fontSize: 11, fontWeight: 700, color: 'text.secondary', letterSpacing: 0.5, textTransform: 'uppercase' }}>
-            Next {typeLabel} No.
-          </Typography>
-          <Typography sx={{ fontSize: 11, fontWeight: 700, color: 'text.secondary', letterSpacing: 0.5, textTransform: 'uppercase', textAlign: 'right' }}>
-            Series & Actions
-          </Typography>
-        </Box>
+            <div className="flex flex-col">
+              {series.map(({ leader, followers }, index) => {
+                const isSharedSeries = followers.length > 0;
+                return (
+                  <div
+                    key={leader.organizationId}
+                    className={cn(
+                      index < series.length - 1 && "border-b border-border/60",
+                      isSharedSeries && "bg-primary/5",
+                    )}
+                  >
+                    <OrgRowItem
+                      row={leader}
+                      typeLabel={typeLabel}
+                      singleSeries={singleSeries}
+                      shape={effectiveShape(leader)}
+                      yearOptions={yearOptions}
+                      role="leader"
+                      isSharedSeries={isSharedSeries}
+                      followerCount={followers.length}
+                      leaderName={leader.organizationName}
+                      isDuplicate={isDuplicate(leader)}
+                      busy={linkingOrgId === leader.organizationId}
+                      canLink={canLink(leader)}
+                      linkTargets={linkTargets(leader)}
+                      onPrefixChange={(val) => setPrefix(leader.organizationId, val)}
+                      onShapeChange={(patch) => patchRow(leader.organizationId, patch)}
+                      onChangeLink={(targetId) => void changeLink(leader, targetId)}
+                      displayData={getNextNumberDisplay(leader)}
+                    />
+                    {followers.map((follower) => (
+                      <OrgRowItem
+                        key={follower.organizationId}
+                        row={follower}
+                        typeLabel={typeLabel}
+                        singleSeries={singleSeries}
+                        shape={effectiveShape(follower)}
+                        yearOptions={yearOptions}
+                        role="follower"
+                        isSharedSeries
+                        followerCount={0}
+                        leaderName={leader.organizationName}
+                        isDuplicate={isDuplicate(follower)}
+                        busy={linkingOrgId === follower.organizationId}
+                        canLink={false}
+                        linkTargets={[]}
+                        onPrefixChange={(val) => setPrefix(follower.organizationId, val)}
+                        onShapeChange={(patch) => patchRow(follower.organizationId, patch)}
+                        onChangeLink={(targetId) => void changeLink(follower, targetId)}
+                        displayData={getNextNumberDisplay(follower)}
+                      />
+                    ))}
+                  </div>
+                );
+              })}
 
-        {/* Series Rows */}
-        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-          {series.map(({ leader, followers }, index) => {
-            const isSharedSeries = followers.length > 0;
+              {!series.length && (
+                <p className="py-8 text-center text-sm text-muted-foreground">No organizations found.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
 
-            return (
-              <Box
-                key={leader.organizationId}
-                sx={{
-                  borderBottom: index < series.length - 1 ? '1px solid' : 'none',
-                  borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#f1f5f9'),
-                  backgroundColor: isSharedSeries
-                    ? (theme) => (theme.palette.mode === 'dark' ? 'rgba(37, 99, 235, 0.06)' : 'rgba(37, 99, 235, 0.02)')
-                    : 'transparent',
-                }}
-              >
-                {/* Leader Row */}
-                <OrgRowItem
-                  row={leader}
-                  typeLabel={typeLabel}
-                  singleSeries={singleSeries}
-                  shape={effectiveShape(leader)}
-                  yearOptions={yearOptions}
-                  role="leader"
-                  isSharedSeries={isSharedSeries}
-                  followerCount={followers.length}
-                  leaderName={leader.organizationName}
-                  isDuplicate={isDuplicate(leader)}
-                  busy={linkingOrgId === leader.organizationId}
-                  canLink={canLink(leader)}
-                  linkTargets={linkTargets(leader)}
-                  onPrefixChange={(val) => setPrefix(leader.organizationId, val)}
-                  onShapeChange={(patch) => patchRow(leader.organizationId, patch)}
-                  onChangeLink={(targetId) => changeLink(leader, targetId)}
-                  displayData={getNextNumberDisplay(leader)}
-                />
+      <Dialog open={infoOpen} onOpenChange={setInfoOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Info aria-hidden className="size-5 text-primary" />
+              How Auto-Numbering Works
+            </DialogTitle>
+            <DialogDescription>
+              Prefix, shared counters, and the fiscal-year segment that every {typeLabel.toLowerCase()} number carries.
+            </DialogDescription>
+          </DialogHeader>
 
-                {/* Follower Rows */}
-                {followers.map((follower) => (
-                  <OrgRowItem
-                    key={follower.organizationId}
-                    row={follower}
-                    typeLabel={typeLabel}
-                    singleSeries={singleSeries}
-                    shape={effectiveShape(follower)}
-                    yearOptions={yearOptions}
-                    role="follower"
-                    isSharedSeries={true}
-                    followerCount={0}
-                    leaderName={leader.organizationName}
-                    isDuplicate={isDuplicate(follower)}
-                    busy={linkingOrgId === follower.organizationId}
-                    canLink={false}
-                    linkTargets={[]}
-                    onPrefixChange={(val) => setPrefix(follower.organizationId, val)}
-                    onShapeChange={(patch) => patchRow(follower.organizationId, patch)}
-                    onChangeLink={(targetId) => changeLink(follower, targetId)}
-                    displayData={getNextNumberDisplay(follower)}
-                  />
-                ))}
-              </Box>
-            );
-          })}
+          <div className="flex flex-col gap-3">
+            <InfoPanel
+              title="Prefix Code"
+              icon={<span className="font-bold text-primary">#</span>}
+            >
+              Each company configures its own alphanumeric prefix (e.g. <code>WT/OFFER</code>). New {typeLabel.toLowerCase()}s
+              generated in that company prepend this code.
+            </InfoPanel>
+            <InfoPanel title="Shared Numbering Series" icon={<Network aria-hidden className="size-4 text-success-foreground" />}>
+              Linking sister organizations enables them to draw from the same sequential number counter while retaining
+              their distinct prefix codes, preventing duplicated numbers.
+            </InfoPanel>
+            <InfoPanel title="Fiscal Year Suffix" icon={<CalendarDays aria-hidden className="size-4 text-warning-foreground" />}>
+              When the active fiscal year changes, all organizations automatically synchronize their year suffix code
+              (e.g. <code>/26-27/</code>).
+            </InfoPanel>
+            <div className="rounded-xl border border-primary/25 bg-primary/10 p-3">
+              <p className="mb-1 text-[11.5px] font-semibold text-primary">
+                Sample {typeLabel} No. Breakdown:
+              </p>
+              <p className="font-mono text-[12.5px] font-bold text-foreground">
+                WT/OFFER <span className="opacity-50">+</span> /26-27/ <span className="opacity-50">+</span> 129{" "}
+                <span className="opacity-50">→</span> WT/OFFER/26-27/129
+              </p>
+            </div>
+          </div>
 
-          {!series.length && (
-            <Box sx={{ py: 4, textAlign: 'center' }}>
-              <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-                No organizations found.
-              </Typography>
-            </Box>
-          )}
-        </Box>
-        </Box>
-      </Box>
-
-      {/* ── Info Dialog Modal (Opened via i button) ── */}
-      <Dialog
-        open={infoOpen}
-        onClose={() => setInfoOpen(false)}
-        maxWidth="sm"
-        fullWidth
-        PaperProps={{
-          sx: {
-            borderRadius: 2.5,
-            p: 1,
-            backgroundColor: 'background.paper',
-          },
-        }}
-      >
-        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <InfoOutlinedIcon sx={{ color: 'primary.main', fontSize: 22 }} />
-            <Typography sx={{ fontSize: 16, fontWeight: 700, color: 'text.primary' }}>
-              How Lead Auto-Numbering Works
-            </Typography>
-          </Box>
-          <WtIconButton size="small" onClick={() => setInfoOpen(false)}>
-            <CloseRoundedIcon sx={{ fontSize: 20 }} />
-          </WtIconButton>
-        </DialogTitle>
-
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, pt: 1 }}>
-          <Box sx={{ p: 1.5, borderRadius: 2, backgroundColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'), border: '1px solid', borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0') }}>
-            <Typography sx={{ fontSize: 13, fontWeight: 700, color: 'text.primary', mb: 0.5, display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Box component="span" sx={{ color: 'primary.main', fontWeight: 700 }}>#</Box> Prefix Code
-            </Typography>
-            <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.5 }}>
-              Each company configures its own alphanumeric prefix (e.g. <code>WT/OFFER</code>). New leads generated in that company prepend this code.
-            </Typography>
-          </Box>
-
-          <Box sx={{ p: 1.5, borderRadius: 2, backgroundColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'), border: '1px solid', borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0') }}>
-            <Typography sx={{ fontSize: 13, fontWeight: 700, color: 'text.primary', mb: 0.5, display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <HubRoundedIcon sx={{ fontSize: 16, color: 'success.main' }} /> Shared Numbering Series
-            </Typography>
-            <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.5 }}>
-              Linking sister organizations enables them to draw from the <strong>same sequential number counter</strong> while retaining their distinct prefix codes, preventing duplicated lead numbers.
-            </Typography>
-          </Box>
-
-          <Box sx={{ p: 1.5, borderRadius: 2, backgroundColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'), border: '1px solid', borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0') }}>
-            <Typography sx={{ fontSize: 13, fontWeight: 700, color: 'text.primary', mb: 0.5, display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <CalendarMonthRoundedIcon sx={{ fontSize: 16, color: 'warning.main' }} /> Fiscal Year Suffix
-            </Typography>
-            <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.5 }}>
-              When the active fiscal year changes, all organizations automatically synchronize their year suffix code (e.g. <code>/26-27/</code>).
-            </Typography>
-          </Box>
-
-          <Box sx={{ p: 1.5, borderRadius: 2, backgroundColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(37, 99, 235, 0.1)' : '#eff6ff'), border: '1px solid', borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(37, 99, 235, 0.25)' : '#bfdbfe') }}>
-            <Typography sx={{ fontSize: 11.5, fontWeight: 600, color: 'primary.main', mb: 0.5 }}>
-              Sample {typeLabel} No. Breakdown:
-            </Typography>
-            <Typography sx={{ fontFamily: 'monospace', fontSize: 12.5, fontWeight: 700, color: 'text.primary' }}>
-              WT/OFFER <span style={{ opacity: 0.5 }}>+</span> /26-27/ <span style={{ opacity: 0.5 }}>+</span> 129 <span style={{ opacity: 0.5 }}>→</span> WT/OFFER/26-27/129
-            </Typography>
-          </Box>
+          <div className="flex justify-end">
+            <Button type="button" variant="outline" size="sm" onClick={() => setInfoOpen(false)}>
+              <X data-icon="inline-start" aria-hidden />
+              Close
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
-    </Box>
+    </div>
   );
 };
 
-/** A muted label inside a toolbar select, so "Year 26-27" names itself. */
-const InlineLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <InputAdornment position="start" sx={{ mr: 0.5 }}>
-    <Typography sx={{ fontSize: 11.5, fontWeight: 600, color: 'text.secondary' }}>{children}</Typography>
-  </InputAdornment>
+const InfoPanel: React.FC<{ title: string; icon: React.ReactNode; children: React.ReactNode }> = ({
+  title,
+  icon,
+  children,
+}) => (
+  <div className="rounded-xl border border-border bg-muted/30 p-3">
+    <p className="mb-1 flex items-center gap-1.5 text-sm font-bold text-foreground">
+      {icon}
+      {title}
+    </p>
+    <p className="text-xs leading-relaxed text-muted-foreground">{children}</p>
+  </div>
 );
 
-/**
- * One dropdown in a table row — the year shape or the digit width.
- *
- * Deliberately wears the SAME frame as the prefix `TextField` beside it: same
- * 30px height, same radius, same border, same monospace. They are three parts of
- * one number, so three different-looking controls made the row read as unrelated
- * widgets rather than one editable value.
- *
- * `dirty` tints the border amber, matching how an edited prefix already signals
- * that it is unsaved — a row should look changed at a glance, whichever part
- * changed.
- */
 const ShapeSelect: React.FC<{
   value: string | number;
-  dirty: boolean;
-  /** A follower inherits its master's shape, so its own control is read-only. */
+  dirty?: boolean;
   disabled?: boolean;
   ariaLabel: string;
-  onChange: (value: string | number) => void;
-  /** `hint` is the muted token beside the label in the menu (e.g. "YY-YY"); the field shows the label only. */
-  options: { value: string | number; label: string; hint?: string }[];
-}> = ({ value, dirty, disabled = false, ariaLabel, onChange, options }) => (
+  onChange: (value: string) => void;
+  options: { value: string | number; label: string; hint: string }[];
+}> = ({ value, dirty, disabled, ariaLabel, onChange, options }) => (
   <Select
-    size="small"
-    value={value}
-    disabled={disabled}
-    renderValue={(v) => options.find((o) => o.value === v)?.label ?? String(v)}
-    onChange={(event) => onChange(event.target.value as string | number)}
-    inputProps={{ 'aria-label': ariaLabel }}
-    sx={{
-      height: 30,
-      minWidth: 0,
-      flex: 1,
-      borderRadius: CONTROL_RADIUS,
-      backgroundColor: 'background.paper',
-      fontFamily: 'monospace',
-      fontSize: 12,
-      fontWeight: 600,
-      color: 'text.primary',
-      '& .MuiOutlinedInput-notchedOutline': {
-        borderColor: dirty ? 'warning.main' : 'divider',
-      },
-      '&:hover .MuiOutlinedInput-notchedOutline': {
-        borderColor: dirty ? 'warning.main' : 'text.disabled',
-      },
-      '& .MuiSelect-select': { py: 0, pl: 1, pr: '22px !important' },
-      '& .MuiSelect-icon': { fontSize: 16, color: 'text.disabled' },
-      // Inherited, not unavailable — it still has to be readable, so it dims the
-      // frame rather than greying the value out.
-      '&.Mui-disabled': {
-        backgroundColor: 'action.hover',
-        '& .MuiSelect-select': { WebkitTextFillColor: 'unset', color: 'text.secondary' },
-        '& .MuiOutlinedInput-notchedOutline': { borderStyle: 'dashed' },
-      },
+    value={String(value)}
+    onValueChange={(next) => {
+      if (next != null) onChange(next);
     }}
+    disabled={disabled}
   >
-    {options.map((option) => (
-      <MenuItem key={option.value} value={option.value} sx={{ fontSize: 12, fontFamily: 'monospace' }}>
-        <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
-          <Typography sx={{ fontSize: 12.5, fontWeight: 700 }}>{option.label}</Typography>
-          {option.hint && (
-            <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>{option.hint}</Typography>
-          )}
-        </Box>
-      </MenuItem>
-    ))}
+    <SelectTrigger
+      size="sm"
+      aria-label={ariaLabel}
+        className={cn(
+        "h-8 min-w-0 flex-1 px-2 font-mono text-xs font-semibold",
+        dirty && "border-warning",
+        disabled && "opacity-70",
+      )}
+    >
+      <SelectValue />
+    </SelectTrigger>
+    <SelectContent>
+      {options.map((option) => (
+        <SelectItem key={String(option.value)} value={String(option.value)} className="font-mono text-xs">
+          <span className="font-bold">{option.label}</span>
+          <span className="font-sans text-muted-foreground">{option.hint}</span>
+        </SelectItem>
+      ))}
+    </SelectContent>
   </Select>
 );
 
-// ── Responsive Organization Row (Table Row on Desktop, Native Card on Mobile) ──
 interface OrgRowItemProps {
   row: RowState;
-  /** Human label for the series, e.g. 'Lead' — used in the mobile card's caption. */
   typeLabel: string;
-  /**
-   * The whole series runs on ONE company-wide counter, so there is nothing to
-   * link and nothing is "independent" of anything. Without this the row claims
-   * Independent while every organization visibly shares a number.
-   */
   singleSeries: boolean;
-  /**
-   * The shape this row PRINTS in — its own when it owns its counter, its master's
-   * when it is linked. Resolved by the parent, which is the only place that can
-   * see the other rows.
-   */
   shape: { yearFormat: FiscalYearFormat; numberPad: number };
-  /** Year choices rendered against the current fiscal year ("26-27" + its "YY-YY" hint). */
   yearOptions: { value: FiscalYearFormat; label: string; hint: string }[];
-  role: 'leader' | 'follower';
+  role: "leader" | "follower";
   isSharedSeries: boolean;
   followerCount: number;
   leaderName: string;
@@ -1012,13 +758,9 @@ interface OrgRowItemProps {
   canLink: boolean;
   linkTargets: RowState[];
   onPrefixChange: (val: string) => void;
-  /** This organization's own year shape / number width. */
   onShapeChange: (patch: { yearFormat?: FiscalYearFormat; numberPad?: number }) => void;
   onChangeLink: (targetId: string | null) => void;
-  displayData: {
-    fullText: string;
-    hasCustomPrefix: boolean;
-  };
+  displayData: { fullText: string; hasCustomPrefix: boolean };
 }
 
 const OrgRowItem: React.FC<OrgRowItemProps> = ({
@@ -1041,567 +783,344 @@ const OrgRowItem: React.FC<OrgRowItemProps> = ({
   displayData,
 }) => {
   const isDirty = row.prefix.trim() !== row.savedPrefix;
+  const initials = row.organizationName.substring(0, 2).toUpperCase();
+
+  const seriesActions = (
+    <>
+      {busy ? (
+        <Spinner className="size-4" aria-label="Updating link" />
+      ) : role === "follower" ? (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 border-destructive/40 px-2.5 text-[11.5px] font-semibold text-destructive hover:bg-destructive/10"
+                onClick={() => onChangeLink(null)}
+              />
+            }
+          >
+            <Link2Off data-icon="inline-start" aria-hidden className="size-3.5" />
+            Stop sharing
+          </TooltipTrigger>
+          <TooltipContent>{`Give ${row.organizationName} its own independent number series.`}</TooltipContent>
+        </Tooltip>
+      ) : !isSharedSeries && canLink && linkTargets.length > 0 ? (
+        <Select
+          onValueChange={(value) => {
+            if (typeof value === 'string' && value) onChangeLink(value);
+          }}
+          disabled={!row.settingId}
+        >
+          <SelectTrigger
+            size="sm"
+            className="h-7 border-primary/40 px-2 text-[11.5px] font-semibold text-primary"
+          >
+            <Link2 aria-hidden className="size-3.5" />
+            <SelectValue placeholder="Share with…" />
+          </SelectTrigger>
+          <SelectContent align="end">
+            {linkTargets.map((target) => (
+              <SelectItem key={target.organizationId} value={target.organizationId}>
+                Link to {target.organizationName}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : (
+        <p className="text-[11.5px] text-muted-foreground italic">
+          {singleSeries
+            ? "Company-wide series"
+            : isSharedSeries
+              ? "Master counter"
+              : "Independent"}
+        </p>
+      )}
+    </>
+  );
 
   return (
-    <Box
-      sx={{
-        px: { xs: 1.5, md: 2 },
-        py: { xs: 1.25, md: 1.25 },
-        transition: 'background-color 0.12s ease',
-        '&:hover': {
-          backgroundColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'),
-        },
-        borderLeft: isSharedSeries ? '3px solid' : '3px solid transparent',
-        borderLeftColor: isSharedSeries ? 'primary.main' : 'transparent',
-      }}
+    <div
+      className={cn(
+        "px-3 py-3 transition-colors hover:bg-muted/40 md:px-4 md:py-3",
+        isSharedSeries && "border-l-[3px] border-l-primary",
+        !isSharedSeries && "border-l-[3px] border-l-transparent",
+      )}
     >
-      {/* ── DESKTOP VIEW (md and up, >= 900px): Clean 4-Column Table Grid ── */}
-      <Box
-        sx={{
-          display: { xs: 'none', md: 'grid' },
-          // Organization | Prefix | Number format | Sample | Series.
-            // The sample sits AFTER the parts that build it, so the row reads
-            // left-to-right as "these pieces produce this number".
-            // Only the ORGANIZATION column flexes; everything after it is a fixed
-            // width. That keeps the four config columns packed together on the
-            // right and vertically aligned row to row, instead of a second `fr`
-            // stretching the sample column and opening a gap before the actions.
-            gridTemplateColumns: 'minmax(180px, 1fr) 132px 178px 210px 150px',
-          alignItems: 'center',
-          gap: 1.5,
-          width: '100%',
-        }}
+      {/* Desktop */}
+      <div
+        className="hidden w-full items-center gap-3 md:grid"
+        style={{ gridTemplateColumns: GRID_COLS }}
       >
-        {/* 1. Organization Column */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            pl: role === 'follower' ? 2 : 0,
-            minWidth: 0,
-          }}
-        >
-          {role === 'follower' ? (
-            <SubdirectoryArrowRightRoundedIcon
-              sx={{ fontSize: 16, color: 'primary.main', flexShrink: 0 }}
-            />
+        <div className={cn("flex min-w-0 items-center gap-2", role === "follower" && "pl-4")}>
+          {role === "follower" ? (
+            <CornerDownRight aria-hidden className="size-4 shrink-0 text-primary" />
           ) : (
-            <Box
-              sx={{
-                width: 26,
-                height: 26,
-                borderRadius: CONTROL_RADIUS,
-                backgroundColor: isSharedSeries
-                  ? (theme) => (theme.palette.mode === 'dark' ? 'rgba(37, 99, 235, 0.2)' : '#eff6ff')
-                  : (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#f1f5f9'),
-                color: isSharedSeries ? 'primary.main' : 'text.secondary',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 700,
-                fontSize: 10.5,
-                flexShrink: 0,
-              }}
+            <span
+              className={cn(
+                "inline-flex size-6 shrink-0 items-center justify-center rounded-md text-[10.5px] font-bold",
+                isSharedSeries ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
+              )}
             >
-              {row.organizationName.substring(0, 2).toUpperCase()}
-            </Box>
+              {initials}
+            </span>
           )}
-
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0, flexWrap: 'wrap' }}>
-            <Typography
-              sx={{
-                fontSize: 13,
-                fontWeight: role === 'leader' ? 600 : 500,
-                color: 'text.primary',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-              title={role === 'follower' ? `${row.organizationName} (shares with ${leaderName})` : row.organizationName}
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <p
+              className={cn(
+                "truncate text-[13px] text-foreground",
+                role === "leader" ? "font-semibold" : "font-medium",
+              )}
+              title={role === "follower" ? `${row.organizationName} (shares with ${leaderName})` : row.organizationName}
             >
               {row.organizationName}
-            </Typography>
-
-            {role === 'leader' && isSharedSeries && (
-              <ToneChip
-                tone="brand"
-                label={`Series Owner (${followerCount + 1})`}
-                dense
-              />
+            </p>
+            {role === "leader" && isSharedSeries && (
+              <Badge variant="brand" className="h-5 text-[0.7rem]">
+                Series Owner ({followerCount + 1})
+              </Badge>
             )}
-
-            {role === 'follower' && (
-              <ToneChip
-                tone="cyan"
-                label="Linked"
-                dense
-              />
+            {role === "follower" && (
+              <Badge variant="cyan" className="h-5 text-[0.7rem]">Linked</Badge>
             )}
-          </Box>
-        </Box>
+          </div>
+        </div>
 
-        {/* 2. Prefix Input Column */}
-        <Box sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 0.75 }}>
-          <Tooltip title={isDuplicate ? 'Duplicate prefix in separate series.' : ''}>
-            <TextField
-              size="small"
+        <div className="flex w-full items-center gap-1.5">
+          {isDuplicate ? (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Input
+                    value={row.prefix}
+                    onChange={(e) => onPrefixChange(e.target.value)}
+                    placeholder="WT/OFFER"
+                    maxLength={20}
+                    aria-label={`${row.organizationName} prefix`}
+                    aria-invalid
+                    className={cn("h-8 font-mono text-xs font-semibold", isDirty && "border-warning")}
+                  />
+                }
+              />
+              <TooltipContent>Duplicate prefix in separate series.</TooltipContent>
+            </Tooltip>
+          ) : (
+            <Input
               value={row.prefix}
               onChange={(e) => onPrefixChange(e.target.value)}
               placeholder="WT/OFFER"
-              inputProps={{ maxLength: 20, 'aria-label': `${row.organizationName} prefix` }}
-              error={isDuplicate}
-              fullWidth
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  height: 30,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  backgroundColor: 'background.paper',
-                  borderRadius: CONTROL_RADIUS,
-                  // `divider`, not a hardcoded grey: the two selects beside this
-                  // field use the same token, so the three stay identical in dark
-                  // mode as well as light.
-                  '& fieldset': {
-                    borderColor: isDirty ? 'warning.main' : 'divider',
-                  },
-                  '&:hover fieldset': {
-                    borderColor: isDirty ? 'warning.main' : 'text.disabled',
-                  },
-                },
-                '& .MuiOutlinedInput-input': {
-                  fontFamily: 'monospace',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  py: 0,
-                  px: 1,
-                },
-              }}
+              maxLength={20}
+              aria-label={`${row.organizationName} prefix`}
+              className={cn("h-8 font-mono text-xs font-semibold", isDirty && "border-warning")}
             />
-          </Tooltip>
-          {isDirty && (
-            <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'warning.main', flexShrink: 0 }} />
           )}
-          {/* Same separator as between Year and Number — the row reads as the number it builds. */}
-          <Typography sx={{ fontSize: 12, fontFamily: 'monospace', color: 'text.disabled', flexShrink: 0 }}>
-            /
-          </Typography>
-        </Box>
+          {isDirty && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-warning" />}
+          <span className="shrink-0 font-mono text-xs text-muted-foreground">/</span>
+        </div>
 
-        {/*
-          3. Number Format — this organization's OWN year shape and digit width.
-          The toolbar stamps one shape onto every row; these are what actually
-          save, so one organization can differ without dragging the rest with it.
-          Amber while unsaved, matching the prefix field's own dirty state.
-        */}
-        <Tooltip
+        <div
+          className="flex w-full min-w-0 items-center gap-1.5"
           title={
-            role === 'follower'
+            role === "follower"
               ? `Follows ${leaderName} — organizations sharing one counter print the same shape, so consecutive numbers look consecutive.`
-              : ''
+              : undefined
           }
         >
-          <Box sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
-            <ShapeSelect
-              value={shape.yearFormat}
-              dirty={shape.yearFormat !== row.savedYearFormat}
-              disabled={role === 'follower'}
-              ariaLabel={`${row.organizationName} year format`}
-              onChange={(value) => onShapeChange({ yearFormat: value as FiscalYearFormat })}
-              options={yearOptions}
-            />
-            <Typography sx={{ fontSize: 12, fontFamily: 'monospace', color: 'text.disabled', flexShrink: 0 }}>
-              /
-            </Typography>
-            <ShapeSelect
-              value={shape.numberPad}
-              dirty={shape.numberPad !== row.savedNumberPad}
-              disabled={role === 'follower'}
-              ariaLabel={`${row.organizationName} number width`}
-              onChange={(value) => onShapeChange({ numberPad: Number(value) })}
-              options={SEQUENCE_PAD_OPTIONS.map((pad) => ({
-                value: pad,
-                label: formatSequence(1, pad),
-                hint: pad === 1 ? 'no padding' : `${pad} digits`,
-              }))}
-            />
-          </Box>
-        </Tooltip>
+          <ShapeSelect
+            value={shape.yearFormat}
+            dirty={shape.yearFormat !== row.savedYearFormat}
+            disabled={role === "follower"}
+            ariaLabel={`${row.organizationName} year format`}
+            onChange={(value) => onShapeChange({ yearFormat: value as FiscalYearFormat })}
+            options={yearOptions}
+          />
+          <span className="shrink-0 font-mono text-xs text-muted-foreground">/</span>
+          <ShapeSelect
+            value={shape.numberPad}
+            dirty={shape.numberPad !== row.savedNumberPad}
+            disabled={role === "follower"}
+            ariaLabel={`${row.organizationName} number width`}
+            onChange={(value) => onShapeChange({ numberPad: Number(value) })}
+            options={SEQUENCE_PAD_OPTIONS.map((pad) => ({
+              value: pad,
+              label: formatSequence(1, pad),
+              hint: pad === 1 ? "no padding" : `${pad} digits`,
+            }))}
+          />
+        </div>
 
-        {/* 4. Next No. Sample Column */}
-        <Box sx={{ width: '100%', display: 'flex', alignItems: 'center' }}>
-          <Box
-            sx={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              px: 1,
-              py: 0.35,
-              borderRadius: CONTROL_RADIUS,
-              backgroundColor: displayData.hasCustomPrefix
-                ? (theme) => (theme.palette.mode === 'dark' ? 'rgba(37, 99, 235, 0.12)' : '#f1f5f9')
-                : (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'),
-              border: '1px solid',
-              borderColor: displayData.hasCustomPrefix
-                ? (theme) => (theme.palette.mode === 'dark' ? 'rgba(37, 99, 235, 0.3)' : '#e2e8f0')
-                : (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#f1f5f9'),
-              maxWidth: '100%',
-            }}
+        <div className="flex w-full items-center">
+          <span
+            className={cn(
+              "inline-flex max-w-full items-center rounded-md border px-2 py-0.5",
+              displayData.hasCustomPrefix
+                ? "border-border bg-muted/60"
+                : "border-border/60 bg-muted/30",
+            )}
           >
-            <Typography
-              sx={{
-                fontFamily: 'monospace',
-                fontSize: 12,
-                fontWeight: 700,
-                color: displayData.hasCustomPrefix ? 'text.primary' : 'text.disabled',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
+            <span
+              className={cn(
+                "truncate font-mono text-xs font-bold",
+                displayData.hasCustomPrefix ? "text-foreground" : "text-muted-foreground",
+              )}
             >
               {displayData.fullText}
-            </Typography>
-          </Box>
-        </Box>
+            </span>
+          </span>
+        </div>
 
-        {/* 5. Numbering Series & Linking Actions Column */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'flex-end',
-            gap: 1,
-            width: '100%',
-          }}
-        >
-          {busy ? (
-            <CircularProgress size={16} />
-          ) : role === 'follower' ? (
-            <Tooltip title={`Give ${row.organizationName} its own independent number series.`}>
-              <WtButton
-                size="small"
-                variant="outlined"
-                color="error"
-                startIcon={<LinkOffRoundedIcon sx={{ fontSize: 14 }} />}
-                onClick={() => onChangeLink(null)}
-                sx={{
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  height: 28,
-                  borderRadius: CONTROL_RADIUS,
-                  px: 1.25,
-                  py: 0,
-                  whiteSpace: 'nowrap',
-                  backgroundColor: 'background.paper',
-                  borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(239, 68, 68, 0.4)' : '#fecaca'),
-                  '&:hover': {
-                    borderColor: 'error.main',
-                    backgroundColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(239, 68, 68, 0.12)' : '#fef2f2'),
-                  },
-                }}
-              >
-                Stop sharing
-              </WtButton>
-            </Tooltip>
-          ) : !isSharedSeries && canLink && linkTargets.length > 0 ? (
-            <Select
-              size="small"
-              displayEmpty
-              value=""
-              disabled={!row.settingId}
-              onChange={(e) => onChangeLink(String(e.target.value) || null)}
-              renderValue={() => (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: 11.5, fontWeight: 600, color: 'primary.main' }}>
-                  <LinkRoundedIcon sx={{ fontSize: 14 }} />
-                  Share with...
-                </Box>
-              )}
-              sx={{
-                height: 28,
-                borderRadius: CONTROL_RADIUS,
-                backgroundColor: 'background.paper',
-                fontSize: 11.5,
-                fontWeight: 600,
-                color: 'primary.main',
-                borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(37, 99, 235, 0.4)' : '#bfdbfe'),
-                '& .MuiSelect-select': { py: '4px', px: '8px' },
-              }}
-            >
-              {linkTargets.map((target) => (
-                <MenuItem key={target.organizationId} value={target.organizationId} sx={{ fontSize: 12 }}>
-                  Link to {target.organizationName}
-                </MenuItem>
-              ))}
-            </Select>
-          ) : (
-            <Typography sx={{ fontSize: 11.5, color: 'text.secondary', fontStyle: 'italic' }}>
-              {singleSeries
-                ? 'Company-wide series'
-                : isSharedSeries ? 'Master counter' : 'Independent'}
-            </Typography>
-          )}
-        </Box>
-      </Box>
+        <div className="flex w-full items-center justify-end gap-2">{seriesActions}</div>
+      </div>
 
-      {/* ── MOBILE VIEW (< md, < 900px): Clean, High-End Compact Card ── */}
-      <Box
-        sx={{
-          display: { xs: 'flex', md: 'none' },
-          flexDirection: 'column',
-          gap: 1.25,
-          width: '100%',
-          pl: role === 'follower' ? 1.5 : 0,
-        }}
-      >
-        {/* Mobile Header: Org Name + Role Badge */}
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0, flex: 1 }}>
-            {role === 'follower' ? (
-              <SubdirectoryArrowRightRoundedIcon sx={{ fontSize: 16, color: 'primary.main', flexShrink: 0 }} />
+      {/* Mobile */}
+      <div className={cn("flex flex-col gap-3 md:hidden", role === "follower" && "pl-3")}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            {role === "follower" ? (
+              <CornerDownRight aria-hidden className="size-4 shrink-0 text-primary" />
             ) : (
-              <Box
-                sx={{
-                  width: 24,
-                  height: 24,
-                  borderRadius: 1,
-                  backgroundColor: isSharedSeries ? '#eff6ff' : '#f1f5f9',
-                  color: isSharedSeries ? 'primary.main' : 'text.secondary',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 700,
-                  fontSize: 10,
-                  flexShrink: 0,
-                }}
+              <span
+                className={cn(
+                  "inline-flex size-6 shrink-0 items-center justify-center rounded-md text-[10px] font-bold",
+                  isSharedSeries ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
+                )}
               >
-                {row.organizationName.substring(0, 2).toUpperCase()}
-              </Box>
+                {initials}
+              </span>
             )}
-            <Typography
-              sx={{
-                fontSize: 13,
-                fontWeight: 700,
-                color: 'text.primary',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-              title={row.organizationName}
-            >
+            <p className="truncate text-[13px] font-bold text-foreground" title={row.organizationName}>
               {row.organizationName}
-            </Typography>
-          </Box>
-
-          <Box sx={{ flexShrink: 0 }}>
-            {role === 'leader' && isSharedSeries && (
-              <ToneChip tone="brand" label={`Series Owner (${followerCount + 1})`} dense />
+            </p>
+          </div>
+          <div className="shrink-0">
+            {role === "leader" && isSharedSeries && (
+              <Badge variant="brand" className="h-5 text-[0.7rem]">
+                Series Owner ({followerCount + 1})
+              </Badge>
             )}
-            {role === 'follower' && (
-              <ToneChip tone="cyan" label="Linked" dense />
+            {role === "follower" && (
+              <Badge variant="cyan" className="h-5 text-[0.7rem]">Linked</Badge>
             )}
-          </Box>
-        </Box>
+          </div>
+        </div>
 
-        {/*
-          Mobile Middle: the three parts of a number, STACKED.
-
-          On desktop these are table columns. At 360px they cannot be — a prefix
-          field, two dropdowns and a sample on one line leaves every one of them
-          too narrow to read, which is what "WT/PI…" / "YYY…" / "WT/PI/…" was.
-          So they stack in the order they compose the number, each full width.
-        */}
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 1,
-            p: 1.25,
-            borderRadius: CONTROL_RADIUS,
-            backgroundColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.02)' : '#f8fafc'),
-            border: '1px solid',
-            borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#e2e8f0'),
-          }}
-        >
-          {/* Prefix + Format share a line: both are inputs, and both fit. */}
-          <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
-            <Box sx={{ flex: '0 0 44%', minWidth: 0 }}>
-              <Typography sx={{ fontSize: 10, fontWeight: 700, color: 'text.secondary', mb: 0.4, textTransform: 'uppercase', letterSpacing: 0.4 }}>
-                Prefix
-              </Typography>
-              <TextField
-                size="small"
+        <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3">
+          <div className="flex items-end gap-2">
+            <div className="min-w-0 basis-[44%]">
+              <p className="heading-case mb-1 text-[10px] font-bold tracking-wide text-muted-foreground">Prefix</p>
+              <Input
                 value={row.prefix}
                 onChange={(e) => onPrefixChange(e.target.value)}
                 placeholder="WT/OFFER"
-                inputProps={{ maxLength: 20, 'aria-label': `${row.organizationName} prefix` }}
-                error={isDuplicate}
-                fullWidth
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    height: 32,
-                    backgroundColor: 'background.paper',
-                    borderRadius: CONTROL_RADIUS,
-                    '& fieldset': { borderColor: isDirty ? 'warning.main' : 'divider' },
-                  },
-                  '& .MuiOutlinedInput-input': {
-                    fontFamily: 'monospace',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    py: 0,
-                    px: 1,
-                  },
-                }}
+                maxLength={20}
+                aria-label={`${row.organizationName} prefix`}
+                aria-invalid={isDuplicate || undefined}
+                className={cn("h-8 font-mono text-xs font-semibold", isDirty && "border-warning")}
               />
-            </Box>
-
-            <Typography sx={{ fontSize: 12, fontFamily: 'monospace', color: 'text.disabled', flexShrink: 0, lineHeight: '32px' }}>
-              /
-            </Typography>
-
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontSize: 10, fontWeight: 700, color: 'text.secondary', mb: 0.4, textTransform: 'uppercase', letterSpacing: 0.4 }}>
+            </div>
+            <span className="shrink-0 font-mono text-xs leading-8 text-muted-foreground">/</span>
+            <div className="min-w-0 flex-1">
+              <p className="heading-case mb-1 text-[10px] font-bold tracking-wide text-muted-foreground">
                 Year / Number
-              </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              </p>
+              <div className="flex items-center gap-1">
                 <ShapeSelect
                   value={shape.yearFormat}
                   dirty={shape.yearFormat !== row.savedYearFormat}
-                  disabled={role === 'follower'}
+                  disabled={role === "follower"}
                   ariaLabel={`${row.organizationName} year format`}
                   onChange={(value) => onShapeChange({ yearFormat: value as FiscalYearFormat })}
                   options={yearOptions}
                 />
-                <Typography sx={{ fontSize: 12, fontFamily: 'monospace', color: 'text.disabled', flexShrink: 0 }}>
-                  /
-                </Typography>
+                <span className="shrink-0 font-mono text-xs text-muted-foreground">/</span>
                 <ShapeSelect
                   value={shape.numberPad}
                   dirty={shape.numberPad !== row.savedNumberPad}
-                  disabled={role === 'follower'}
+                  disabled={role === "follower"}
                   ariaLabel={`${row.organizationName} number width`}
                   onChange={(value) => onShapeChange({ numberPad: Number(value) })}
                   options={SEQUENCE_PAD_OPTIONS.map((pad) => ({
                     value: pad,
                     label: formatSequence(1, pad),
-                    hint: pad === 1 ? 'no padding' : `${pad} digits`,
+                    hint: pad === 1 ? "no padding" : `${pad} digits`,
                   }))}
                 />
-              </Box>
-            </Box>
-          </Box>
+              </div>
+            </div>
+          </div>
 
-          {/* The result, full width — this is the line people actually read. */}
-          <Box>
-            <Typography sx={{ fontSize: 10, fontWeight: 700, color: 'text.secondary', mb: 0.4, textTransform: 'uppercase', letterSpacing: 0.4 }}>
+          <div>
+            <p className="heading-case mb-1 text-[10px] font-bold tracking-wide text-muted-foreground">
               Next {typeLabel} No.
-            </Typography>
-            <Box
-              sx={{
-                minHeight: 32,
-                px: 1,
-                py: 0.5,
-                borderRadius: CONTROL_RADIUS,
-                backgroundColor: displayData.hasCustomPrefix ? 'action.hover' : 'background.paper',
-                border: '1px solid',
-                borderColor: 'divider',
-                display: 'flex',
-                alignItems: 'center',
-              }}
+            </p>
+            <div
+              className={cn(
+                "flex min-h-8 items-center rounded-md border px-2 py-1",
+                displayData.hasCustomPrefix ? "border-border bg-muted/50" : "border-border bg-background",
+              )}
             >
-              <Typography
-                sx={{
-                  fontFamily: 'monospace',
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  color: displayData.hasCustomPrefix ? 'text.primary' : 'text.disabled',
-                  // Wraps rather than truncating: a number the reader cannot see
-                  // the end of is the one thing this block exists to show.
-                  overflowWrap: 'anywhere',
-                }}
+              <span
+                className={cn(
+                  "font-mono text-[12.5px] font-bold wrap-anywhere",
+                  displayData.hasCustomPrefix ? "text-foreground" : "text-muted-foreground",
+                )}
               >
                 {displayData.fullText}
-              </Typography>
-            </Box>
-          </Box>
-        </Box>
-        {/* Mobile Footer: Sequence Context & Action Button */}
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-          <Typography sx={{ fontSize: 11, color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <p className="truncate text-[11px] text-muted-foreground">
             {singleSeries
-              ? 'One continuous series, shared by every organization'
-              : role === 'follower'
+              ? "One continuous series, shared by every organization"
+              : role === "follower"
                 ? `Draws from ${leaderName}`
                 : isSharedSeries
-                  ? 'Master numbering counter'
-                  : 'Independent sequence counter'}
-          </Typography>
-
-          <Box sx={{ flexShrink: 0 }}>
+                  ? "Master numbering counter"
+                  : "Independent sequence counter"}
+          </p>
+          <div className="shrink-0">
             {busy ? (
-              <CircularProgress size={16} />
-            ) : role === 'follower' ? (
-              <WtButton
-                size="small"
-                variant="outlined"
-                color="error"
-                startIcon={<LinkOffRoundedIcon sx={{ fontSize: 13 }} />}
+              <Spinner className="size-4" aria-label="Updating link" />
+            ) : role === "follower" ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 border-destructive/40 px-2.5 text-[11px] font-semibold text-destructive"
                 onClick={() => onChangeLink(null)}
-                sx={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  height: 26,
-                  borderRadius: CONTROL_RADIUS,
-                  px: 1.25,
-                  py: 0,
-                  whiteSpace: 'nowrap',
-                  backgroundColor: 'background.paper',
-                  // Derived from the palette rather than the light-mode red these
-                  // were picked from (#fecaca / #fef2f2), which stayed pale on a
-                  // dark surface and washed the button out.
-                  borderColor: 'error.light',
-                  '&:hover': {
-                    backgroundColor: (t) => alpha(t.palette.error.main, t.palette.mode === 'dark' ? 0.18 : 0.07),
-                    borderColor: 'error.main',
-                  },
-                }}
               >
+                <Link2Off data-icon="inline-start" aria-hidden className="size-3.5" />
                 Stop sharing
-              </WtButton>
+              </Button>
             ) : !isSharedSeries && canLink && linkTargets.length > 0 ? (
               <Select
-                size="small"
-                displayEmpty
-                value=""
-                disabled={!row.settingId}
-                onChange={(e) => onChangeLink(String(e.target.value) || null)}
-                renderValue={() => (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: 11, fontWeight: 600, color: 'primary.main', whiteSpace: 'nowrap' }}>
-                    <LinkRoundedIcon sx={{ fontSize: 13 }} />
-                    Share with...
-                  </Box>
-                )}
-                sx={{
-                  height: 26,
-                  borderRadius: CONTROL_RADIUS,
-                  backgroundColor: 'background.paper',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  color: 'primary.main',
-                  '& .MuiSelect-select': { py: '2px', px: '6px' },
+                onValueChange={(value) => {
+                  if (typeof value === 'string' && value) onChangeLink(value);
                 }}
+                disabled={!row.settingId}
               >
-                {linkTargets.map((target) => (
-                  <MenuItem key={target.organizationId} value={target.organizationId} sx={{ fontSize: 12 }}>
-                    Link to {target.organizationName}
-                  </MenuItem>
-                ))}
+                <SelectTrigger size="sm" className="h-7 border-primary/40 px-1.5 text-[11px] font-semibold text-primary">
+                  <Link2 aria-hidden className="size-3.5" />
+                  <SelectValue placeholder="Share with…" />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  {linkTargets.map((target) => (
+                    <SelectItem key={target.organizationId} value={target.organizationId}>
+                      Link to {target.organizationName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             ) : null}
-          </Box>
-        </Box>
-      </Box>
-    </Box>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 };
 

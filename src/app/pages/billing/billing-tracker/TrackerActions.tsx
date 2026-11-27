@@ -6,24 +6,24 @@ import { Button, buttonVariants } from "@/ds/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/ds/ui/popover";
 import { Spinner } from "@/ds/ui/spinner";
 import { Textarea } from "@/ds/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 import { FormDialog } from "@/ds/patterns/form-dialog";
+import { Badge } from "@/ds/ui/badge";
 import { cn } from "@/ds/lib/utils";
-import { toast } from "@app/modules/common/components/ui";
-import ActionIconButton from "@app/modules/common/components/ui/ActionIconButton";
-import { SolidChip } from "@app/modules/common/components/ui/SolidChip";
-import { TaskFormDialog } from "@app/pages/employee/tasks/components/TaskFormDialog";
+import { toast } from "@/ds/ui/sonner";
 import { apiErrorMessage } from "@app/pages/employee/tasks/taskDomain";
 import { formatDate } from "@utils/dateFormats";
 import {
   BILLING_NOTE_MAX, linkTrackerTask, listTrackerTasks, setBillingTrackerFields, type BillingTrackerRow,
 } from "@services/billingTrackers";
+import { BillingTrackerTaskDialog } from "./BillingTrackerTaskDialog";
 
 /**
  * The Bill Status sheet's Action column: one shared NOTE per project and the GENERAL tasks raised from the row.
  *
  * Tasks are GENERAL on purpose: a project task can only be created by the project's managers, and the people working
- * this sheet are usually accounts, not them. The task is created through the normal task dialog (its own rules and
- * notifications), then linked to the row so the row can count and list it.
+ * this sheet are usually accounts, not them. Creation goes through BillingTrackerTaskDialog (kit, CUSTOM GENERAL),
+ * then the task is linked to the row so the row can count and list it.
  *
  * The dialogs live once on the page (`useTrackerActions`), not once per row — a 25-row page would otherwise mount 25
  * task forms. The task LIST is a popover per row that has tasks; its body (and its query) only exists while open.
@@ -56,7 +56,23 @@ export const TrackerActionsCell: React.FC<ActionsCellProps> = ({ row, onNote, on
       {count ? (
         <TaskListPopover row={row} count={count} onAdd={onTasks} />
       ) : (
-        <ActionIconButton size="sm" tone="success" iconName="check-square" title="Assign a task" onClick={() => onTasks(row)} />
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="tinted"
+                size="icon-sm"
+                aria-label="Assign a task"
+                className="shrink-0 [--tint:var(--cta-success)]"
+                onClick={() => onTasks(row)}
+              />
+            }
+          >
+            <SquareCheckBig aria-hidden />
+          </TooltipTrigger>
+          <TooltipContent>Assign a task</TooltipContent>
+        </Tooltip>
       )}
 
       {note ? (
@@ -75,7 +91,23 @@ export const TrackerActionsCell: React.FC<ActionsCellProps> = ({ row, onNote, on
           <Pencil data-icon="inline-end" aria-hidden className="opacity-60" />
         </Button>
       ) : (
-        <ActionIconButton size="sm" iconName="notepad-edit" title="Add note" onClick={() => onNote(row)} />
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="tinted"
+                size="icon-sm"
+                aria-label="Add note"
+                className="shrink-0"
+                onClick={() => onNote(row)}
+              />
+            }
+          >
+            <NotebookPen aria-hidden />
+          </TooltipTrigger>
+          <TooltipContent>Add note</TooltipContent>
+        </Tooltip>
       )}
     </div>
   );
@@ -96,11 +128,11 @@ const NoteDialog: React.FC<{ row: Row | null; onClose: () => void; onSaved: () =
     setSaving(true);
     try {
       await setBillingTrackerFields(row.leadId, { billingNote: value.trim() || null });
-      toast({ icon: "success", title: value.trim() ? "Note saved" : "Note cleared", timer: 1800 });
+      toast.success(value.trim() ? "Note saved" : "Note cleared", { duration: 1800 });
       onSaved();
       onClose();
     } catch (e) {
-      toast({ icon: "error", title: "Could not save the note", text: apiErrorMessage(e, "Please try again.") });
+      toast.error("Could not save the note", { description: apiErrorMessage(e, "Please try again.") });
     } finally {
       setSaving(false);
     }
@@ -197,7 +229,16 @@ const TaskList: React.FC<{ row: Row; onAdd: () => void }> = ({ row, onAdd }) => 
                 <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground">
                   {t.taskNo ? `#${t.taskNo} ` : ""}{t.taskName}
                 </span>
-                {t.status?.name ? <SolidChip label={t.status.name} color={t.status.color} /> : null}
+                {t.status?.name ? (
+                  <Badge
+                    variant="custom"
+                    dot
+                    className="h-5 text-[0.7rem]"
+                    style={{ "--tone": t.status.color || "var(--muted-foreground)" } as React.CSSProperties}
+                  >
+                    {t.status.name}
+                  </Badge>
+                ) : null}
               </span>
               <span className="truncate text-xs text-muted-foreground">
                 {[t.assigneeName, t.dueDate ? `Due ${formatDate(t.dueDate)}` : null].filter(Boolean).join(" · ") || "Unassigned"}
@@ -233,7 +274,9 @@ export const useTrackerActions = () => {
       await linkTrackerTask(row.leadId, saved.id);
     } catch (e) {
       // The task exists; only the row link failed. Say so rather than implying the task was lost.
-      toast({ icon: "warning", title: "Task created, but not linked to this row", text: apiErrorMessage(e, "Please try again.") });
+      toast.warning("Task created, but not linked to this row", {
+        description: apiErrorMessage(e, "Please try again."),
+      });
     }
     refresh(row.leadId);
   };
@@ -241,11 +284,11 @@ export const useTrackerActions = () => {
   const dialogs = (
     <>
       <NoteDialog row={noteRow} onClose={() => setNoteRow(null)} onSaved={() => refresh()} />
-      <TaskFormDialog
+      <BillingTrackerTaskDialog
         open={!!taskRow}
         onClose={() => setTaskRow(null)}
         onSaved={onTaskSaved}
-        defaultScope="GENERAL"
+        description={taskRow ? subtitleOf(taskRow) : undefined}
       />
     </>
   );

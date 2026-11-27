@@ -5,7 +5,9 @@ import { Button } from "@/ds/ui/button";
 import { Progress } from "@/ds/ui/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 import { cn } from "@/ds/lib/utils";
-import { isHexColor } from "@app/modules/common/components/ui";
+/** Admin hex — local so project billing parts never reach WtColorPicker (MUI). */
+const isHexColor = (value: unknown): value is string =>
+  typeof value === "string" && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.trim());
 import { tonePair } from "@app/theme/tokens";
 import { BillingStatusBadge, useBillingLabels } from "@pages/billing/components";
 import { formatCurrencyDecimal } from "@utils/currency";

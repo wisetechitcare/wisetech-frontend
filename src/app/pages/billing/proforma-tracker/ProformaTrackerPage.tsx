@@ -9,17 +9,17 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/ds/ui/dropdown-menu";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
-import { TRIO, toast } from "@app/modules/common/components/ui";
+import { toast } from "@app/modules/common/components/ui/feedback";
 import { formatCurrencyDecimal } from "@utils/currency";
 import { formatDate } from "@utils/dateFormats";
 import {
   getProformaTracker, type ProformaState, type ProformaTrackerProject, type ProformaTrackerRow,
 } from "@services/billingTrackers";
 import { accessDocument } from "@services/billingDocuments";
-import { useBillingOrgId } from "../BillingLayout";
+import { useBillingOrgId } from "../useBillingOrgId";
 import { BillingStatusBadge, ProjectFilterBanner } from "../components";
 import {
-  DASH, DueCell, Money, NumberDate, StateCounts, StatusChips, TRACKER_TABLE, TotalLabel, TrackerToolbar,
+  DASH, DueCell, Money, NumberDate, StateCounts, StatusChips, TRACKER_TABLE, TRIO, TotalLabel, TrackerToolbar,
   sumOf, usePoChip, useTrackerParams, type TrackerTile,
 } from "../components/trackerKit";
 
@@ -38,14 +38,14 @@ type Focus = "ALL" | "NOT_RAISED" | ProformaState | "OVERDUE";
 
 /** The statuses, in process order — the filter chips, row accents and per-project counts. */
 const TILES: TrackerTile<Focus>[] = [
-  { key: "ALL", label: "All", icon: "folder", trio: TRIO.blue },
-  { key: "NOT_RAISED", label: "Still to raise", icon: "add-files", trio: TRIO.slate },
-  { key: "DRAFT", label: "Draft", icon: "pencil", trio: TRIO.purple },
-  { key: "AWAITING", label: "Awaiting payment", icon: "time", trio: TRIO.cyan },
-  { key: "PARTIAL", label: "Partially paid", icon: "chart-pie-simple", trio: TRIO.amber },
-  { key: "OVERDUE", label: "Overdue", icon: "information-5", trio: TRIO.rose },
-  { key: "PAID", label: "Paid · invoice due", icon: "check-circle", trio: TRIO.green },
-  { key: "INVOICED", label: "Invoiced", icon: "receipt-square", trio: TRIO.green },
+  { key: "ALL", label: "All", icon: "folder", tone: "blue" },
+  { key: "NOT_RAISED", label: "Still to raise", icon: "add-files", tone: "slate" },
+  { key: "DRAFT", label: "Draft", icon: "pencil", tone: "purple" },
+  { key: "AWAITING", label: "Awaiting payment", icon: "time", tone: "cyan" },
+  { key: "PARTIAL", label: "Partially paid", icon: "chart-pie-simple", tone: "amber" },
+  { key: "OVERDUE", label: "Overdue", icon: "information-5", tone: "rose" },
+  { key: "PAID", label: "Paid · invoice due", icon: "check-circle", tone: "green" },
+  { key: "INVOICED", label: "Invoiced", icon: "receipt-square", tone: "green" },
 ];
 const FOCUS_KEYS = TILES.map((t) => t.key);
 /** The tiles that are proforma stages — the ones a project's counts are broken down by. */
@@ -94,7 +94,7 @@ const ProformaTrackerPage: React.FC = () => {
       .map((t) => ({
         key: t.key,
         label: t.label,
-        trio: t.key === "ALL" ? undefined : t.trio,
+        tone: t.key === "ALL" ? undefined : t.tone,
         count: view === "projects"
           ? allProjects.filter((p) => projectMatches(p, t.key)).length
           : allProformas.filter((r) => proformaMatches(r, t.key)).length,
@@ -436,7 +436,7 @@ const ProformaTrackerPage: React.FC = () => {
           rowTone={(r) => {
             if (!r.billId) return undefined;
             const tile = TILES.find((t) => t.key === (r.overdueDays > 0 ? "OVERDUE" : r.state));
-            return tile?.trio.c;
+            return tile ? TRIO[tile.tone].c : undefined;
           }}
         />
       )}

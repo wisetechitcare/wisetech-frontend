@@ -2,16 +2,16 @@ import React, { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { X } from "lucide-react";
 import { cn } from "@/ds/lib/utils";
+import { Badge } from "@/ds/ui/badge";
 import { Button } from "@/ds/ui/button";
 import { Tabs, TabsTrigger } from "@/ds/ui/tabs";
 import { ToggleList, TOGGLE_TAB } from "@/ds/ui/tabs";
-import { TRIO, isHexColor, type SemanticTone } from "@app/modules/common/components/ui";
-import { tonePair } from "@app/theme/tokens";
+import { TRIO, type ToneName, type Trio } from "@app/modules/common/components/ui/tw/tokens";
+import { tonePair, type SemanticTone } from "@app/theme/tokens";
 import { formatCurrencyDecimal } from "@utils/currency";
 import { formatDate } from "@utils/dateFormats";
 import { usePoStatusOptions } from "@hooks/usePoStatusOptions";
 import { BillingStatsCard } from "./BillingStates";
-import { SolidChip } from "@app/modules/common/components/ui/SolidChip";
 
 /**
  * The parts the Proforma Tracker and the Tax Invoice Tracker share: the process tiles, the Projects / documents
@@ -21,13 +21,19 @@ import { SolidChip } from "@app/modules/common/components/ui/SolidChip";
 
 export const DASH = "—";
 
-export type Trio = (typeof TRIO)[keyof typeof TRIO];
+/** Re-export so tracker pages can keep importing `Trio` / `TRIO` from this kit without the MUI barrel. */
+export type { Trio, ToneName };
+export { TRIO };
+
+/** Admin hex (#rgb / #rrggbb) — local so Money never reaches WtColorPicker (MUI). */
+const isHexColor = (value: unknown): value is string =>
+  typeof value === "string" && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.trim());
 
 export interface TrackerTile<K extends string> {
   key: K;
   label: string;
   icon: string;
-  trio: Trio;
+  tone: ToneName;
 }
 
 export interface TileFigure {
@@ -102,16 +108,19 @@ export const StateCounts = <K extends string>({
   }
   return (
     <div className="flex flex-row flex-nowrap gap-1.5">
-      {tiles.filter((t) => (counts[t.key] ?? 0) > 0).map((t) => (
-        // The three trio colours are runtime values, so they travel as CSS variables.
-        <span
-          key={t.key}
-          className="inline-flex items-center rounded-full border border-(--chip-bd) bg-(--chip-bg) px-[7px] py-px text-[11.5px] font-bold whitespace-nowrap text-(--chip-fg)"
-          style={{ "--chip-fg": t.trio.c, "--chip-bg": t.trio.bg, "--chip-bd": t.trio.bd } as React.CSSProperties}
-        >
-          {counts[t.key]} {t.label.split(" ·")[0]}
-        </span>
-      ))}
+      {tiles.filter((t) => (counts[t.key] ?? 0) > 0).map((t) => {
+        const trio = TRIO[t.tone];
+        return (
+          // The three trio colours are runtime values, so they travel as CSS variables.
+          <span
+            key={t.key}
+            className="inline-flex items-center rounded-full border border-(--chip-bd) bg-(--chip-bg) px-[7px] py-px text-[11.5px] font-bold whitespace-nowrap text-(--chip-fg)"
+            style={{ "--chip-fg": trio.c, "--chip-bg": trio.bg, "--chip-bd": trio.bd } as React.CSSProperties}
+          >
+            {counts[t.key]} {t.label.split(" ·")[0]}
+          </span>
+        );
+      })}
     </div>
   );
 };
@@ -138,7 +147,7 @@ export const TrackerTiles = <K extends string>({
           key={tile.key}
           label={tile.label}
           icon={tile.icon}
-          trio={tile.trio}
+          tone={tile.tone}
           loading={loading}
           value={figure?.count ?? 0}
           hint={figure ? `${formatCurrencyDecimal(figure.amount)} ${figure.hint}` : undefined}
@@ -155,7 +164,7 @@ export interface StatusOption<K extends string> {
   key: K;
   label: string;
   count: number;
-  trio?: Trio;
+  tone?: ToneName;
 }
 
 /**
@@ -172,9 +181,9 @@ export const StatusChips = <K extends string>({
   <div role="radiogroup" aria-label="Filter by status" className="flex flex-row flex-wrap gap-1.5">
     {options.map((o) => {
       const on = o.key === value;
-      const colour = o.trio?.c ?? TRIO.blue.c;
+      const colour = o.tone ? TRIO[o.tone].c : TRIO.blue.c;
       return (
-        // The pill's colour is the option's runtime trio colour, so it rides --pill and every state
+        // The pill's colour is the option's runtime tone colour, so it rides --pill and every state
         // (border, fill, hover, focus ring) reads from that one variable.
         <button
           key={o.key}
@@ -191,7 +200,7 @@ export const StatusChips = <K extends string>({
               : cn("border-border bg-card hover:border-(--pill)", o.count ? "text-foreground" : "text-muted-foreground"),
           )}
         >
-          {o.trio && (
+          {o.tone && (
             <span className={cn("size-2 rounded-full", on ? "bg-white" : "bg-(--pill)", o.count || on ? "opacity-100" : "opacity-40")} />
           )}
           {o.label}
@@ -234,7 +243,7 @@ export const TrackerToolbar: React.FC<{
       <div className="flex flex-row items-center gap-1.5">
         <p className="text-[12.5px] text-muted-foreground">
           Showing{" "}
-          <b className="text-(--focus-tone)" style={{ "--focus-tone": focusTile.trio.c } as React.CSSProperties}>
+          <b className="text-(--focus-tone)" style={{ "--focus-tone": TRIO[focusTile.tone].c } as React.CSSProperties}>
             {focusTile.label}
           </b>{" "}
           · {shown} {shownNoun}
@@ -254,8 +263,19 @@ export const usePoChip = () => {
   return useCallback((poStatus: string | null | undefined) => {
     if (!poStatus) return DASH;
     const configured = colorByName.get(poStatus);
-    const color = configured ? (isHexColor(configured) ? configured : tonePair(configured as SemanticTone).fg) : null;
-    return <SolidChip label={`PO ${poStatus}`} color={color} />;
+    const tone = configured
+      ? (isHexColor(configured) ? configured : tonePair(configured as SemanticTone).fg)
+      : "var(--muted-foreground)";
+    return (
+      <Badge
+        variant="custom"
+        dot
+        className="h-5 text-[0.7rem]"
+        style={{ "--tone": tone } as React.CSSProperties}
+      >
+        {`PO ${poStatus}`}
+      </Badge>
+    );
   }, [colorByName]);
 };
 

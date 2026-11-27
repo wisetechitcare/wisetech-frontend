@@ -2,13 +2,12 @@ import React, { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
-import { TRIO } from "@app/modules/common/components/ui";
 import { formatCurrencyDecimal } from "@utils/currency";
 import { formatDate } from "@utils/dateFormats";
 import { getProformaTracker, type ProformaTrackerRow } from "@services/billingTrackers";
 import type { SettlementLine } from "@services/bills";
-import { useBillingOrgId } from "../BillingLayout";
-import { DASH, DueCell, Money, TRACKER_TABLE, TotalLabel, sumOf } from "../components/trackerKit";
+import { useBillingOrgId } from "../useBillingOrgId";
+import { DASH, DueCell, Money, TRACKER_TABLE, TRIO, TotalLabel, sumOf } from "../components/trackerKit";
 import { BillingStatusTint } from "../components";
 import { lineStatusOf } from "../project/projectBillingRules";
 

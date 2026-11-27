@@ -1,10 +1,13 @@
 import React, { useMemo } from "react";
-import { Navigate, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { PageTitle } from "@metronic/layout/core";
 import { PageTabs, type PageTabItem } from "@/ds/patterns/page-tabs";
 import ModuleOrgFilter from "@app/modules/common/components/ModuleOrgFilter";
 import { useOrgScope, toCompanyIdParam } from "@/hooks/useOrgScope";
 import { BILLING_BASE, BILLING_TABS, activeBillingTabIndex, billingDefaultPath, canOpenBillingTab } from "./constants/billingNav";
+import { type BillingOutletContext, useBillingOrgId } from "./useBillingOrgId";
+
+export { useBillingOrgId };
 
 /**
  * Billing module shell — sidebar → Billing → kit PageTabs → page.
@@ -15,20 +18,11 @@ import { BILLING_BASE, BILLING_TABS, activeBillingTabIndex, billingDefaultPath, 
  * host, without mounting an outlet per tab).
  *
  * The organization filter lives HERE, in the tab bar, as it does on Recruitment: one control
- * for the whole module. Pages read it with `useBillingOrgId()`.
+ * for the whole module. Pages read it with `useBillingOrgId()` (from `./useBillingOrgId`).
  *
  * `PageTitle` stays — it is the app-wide breadcrumb context (same as Reimbursement / Org Profile),
  * not a Metronic visual chrome.
  */
-
-interface BillingOutletContext {
-  /** Undefined when "All organizations" is selected — the API reads that as no filter. */
-  organizationId?: string;
-}
-
-/** The organization chosen in the Billing tab bar, for a page's API params. */
-export const useBillingOrgId = (): string | undefined =>
-  useOutletContext<BillingOutletContext | undefined>()?.organizationId;
 
 // Configure holds display settings shared by every organization; filtering it would imply an
 // ownership that doesn't exist, so the control is hidden there rather than left doing nothing.
