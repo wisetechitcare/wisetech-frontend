@@ -59,7 +59,9 @@ export function useSalaryMaster(): {
     const [componentMap, setComponentMap] = useState<Map<string, ResolvedComponent>>(new Map());
 
     useEffect(() => {
-        deductionMasterService.getAll().then((items: PayrollComponent[]) => {
+        // `background: true` — this is a name-resolver only. If the salary PIN is locked it must
+        // fail silently (the .catch below), never pop the global PIN dialog on an unrelated page.
+        deductionMasterService.getAll(undefined, { background: true }).then((items: PayrollComponent[]) => {
             const map = new Map<string, ResolvedComponent>();
             for (const item of items) {
                 const resolved: ResolvedComponent = {
