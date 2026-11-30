@@ -1,3 +1,4 @@
+import { useHomePath } from '@components/navigation/BottomNavigation/useIsMobile'
 import { FC, lazy, ReactElement, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
 import { holdSplash, isSplashShowing, subscribeSplash } from '@utils/splashGate'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
@@ -122,6 +123,7 @@ const LegacyLeadRedirect: FC = () => {
   return <Navigate to={`/leads/${leadId}`} replace />
 }
 const PrivateRoutes = () => {
+  const homePath = useHomePath()
   const [isStored, setIsStored] = useState(false)
   // Which routes exist depends on access (the `hasPermission(...) && <Route>` entries below). Without
   // subscribing, an access change made by an admin while this person is signed in updated the
@@ -162,7 +164,7 @@ const PrivateRoutes = () => {
             element and its closing tag. */}
         <Route element={<SuspensedView><WorkspaceShell /></SuspensedView>}>
         {/* Redirect to Dashboard after success login/registartion */}
-        <Route path='auth/*' element={<Navigate to='/dashboard' />} />
+        <Route path='auth/*' element={<Navigate to={homePath} replace />} />
         {/* Pages */}
         <Route path='dashboard' element={<DashboardWrapper />} />
         <Route

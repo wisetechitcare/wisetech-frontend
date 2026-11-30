@@ -1003,7 +1003,7 @@ export function DataTable<T extends RowData>({
           </div>
         ) : (
           <>
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <div className="flex min-w-32 flex-1 flex-wrap items-center gap-2 sm:flex-none">
               <InputGroup className="w-full sm:w-72">
                 <InputGroupAddon>
                   <Search aria-hidden />

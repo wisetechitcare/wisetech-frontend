@@ -1816,7 +1816,7 @@ const DayDetail: React.FC<{
                                 || !isCancelled(m)) && (
                                 <div data-wt-control="container"
                                     style={{
-                                        display: 'flex', flexWrap: 'wrap', gap: 6, padding: '8px 12px',
+                                        ...CARD_ACTIONS_GRID, padding: '8px 12px',
                                         borderTop: '1px dashed rgba(100,116,139,0.28)',
                                         background: 'rgba(255,255,255,0.55)',
                                     }}
@@ -1870,8 +1870,7 @@ const DayDetail: React.FC<{
                                         />
                                     )}
                                     {onDelete && (
-                                        // Destructive, so it sits apart on the far right.
-                                        <CardAction icon="bi-trash" label="Delete" color="#DC2626" onClick={() => onDelete(m.id)} pushRight />
+                                        <CardAction icon="bi-trash" label="Delete" color="#DC2626" onClick={() => onDelete(m.id)}/>
                                     )}
                                 </div>
                             )}
@@ -2002,8 +2001,12 @@ const AttendeeRoster: React.FC<{
  * colour so Cancel and Delete read as different weights before they are read as words.
  * `color` is a 6-digit hex (the alpha suffixes below depend on it).
  */
+// Max 3 per row (2 on phones); items on a short last row stretch to fill it.
+const CARD_ACTIONS_GRID = { display: 'flex', flexWrap: 'wrap', gap: 6 } as const;
+const CARD_ACTION_FLEX = '1 1 max(96px, calc(33.333% - 6px))';
+
 const CardAction: React.FC<{
-    icon: string; label: string; color: string; onClick: () => void; pushRight?: boolean;
+    icon: string; label: string; color: string; onClick: () => void;
     /**
      * Why this action cannot be taken right now. Present means disabled.
      *
@@ -2012,7 +2015,7 @@ const CardAction: React.FC<{
      * conversation.
      */
     disabledReason?: string;
-}> = ({ icon, label, color, onClick, pushRight, disabledReason }) => {
+}> = ({ icon, label, color, onClick, disabledReason }) => {
     const button = (
     <Box
         component="button"
@@ -2020,8 +2023,8 @@ const CardAction: React.FC<{
         disabled={!!disabledReason}
         onClick={disabledReason ? undefined : onClick}
         sx={{
-            display: 'inline-flex', alignItems: 'center', gap: '6px',
-            height: 30, px: 1.25, ml: pushRight ? 'auto' : 0,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+            flex: CARD_ACTION_FLEX, width: '100%', height: 30, px: 1.25,
             borderRadius: '8px', border: `1px solid ${color}33`, bgcolor: `${color}0D`, color,
             fontSize: 12, fontWeight: 600, fontFamily: 'inherit', lineHeight: 1, whiteSpace: 'nowrap',
             cursor: disabledReason ? 'not-allowed' : 'pointer',
@@ -2043,7 +2046,7 @@ const CardAction: React.FC<{
     return disabledReason
         ? (
             <Tooltip>
-                <TooltipTrigger render={<span className={pushRight ? 'ml-auto inline-flex' : 'inline-flex'} />}>{button}</TooltipTrigger>
+                <TooltipTrigger render={<span className="flex grow basis-[max(96px,calc(33.333%-6px))]" />}>{button}</TooltipTrigger>
                 <TooltipContent>{disabledReason}</TooltipContent>
             </Tooltip>
         )
@@ -2176,7 +2179,7 @@ const MobileDayAgenda = ({
                                     || (onCancel && m.canManage) || onDelete
                                     || !isCancelled(m)) && (
                                     <div style={{
-                                        display: 'flex', flexWrap: 'wrap', gap: 6, padding: '8px 12px 10px',
+                                        ...CARD_ACTIONS_GRID, padding: '8px 12px 10px',
                                         borderTop: '1px dashed rgba(100,116,139,0.28)', background: '#F8FAFC',
                                     }}>
                                         {onRemind && !isHeld(m) && !isCancelled(m) && (
@@ -2213,7 +2216,7 @@ const MobileDayAgenda = ({
                                             />
                                         )}
                                         {onDelete && (
-                                            <CardAction icon="bi-trash" label="Delete" color="#DC2626" onClick={() => onDelete(m.id)} pushRight />
+                                            <CardAction icon="bi-trash" label="Delete" color="#DC2626" onClick={() => onDelete(m.id)}/>
                                         )}
                                     </div>
                                 )}
