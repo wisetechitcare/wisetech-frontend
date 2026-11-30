@@ -78,10 +78,18 @@ export const deductionMasterService = {
    * their own, one version per key. An employee's salary screen must pass the period, or
    * it lists components assigned to other people and other months.
    */
-  getAll: async (scope?: { employeeId?: string; date?: string }): Promise<PayrollComponent[]> => {
+  getAll: async (
+    scope?: { employeeId?: string; date?: string },
+    opts?: { background?: boolean },
+  ): Promise<PayrollComponent[]> => {
     const res = await axios.get(`${API_URL}/salary-component-master`, {
       params: scope?.date ? { employeeId: scope.employeeId, date: scope.date } : undefined,
-    });
+      // `background`: this fetch only resolves display names (useSalaryMaster) and runs from
+      // app-wide surfaces (App Settings modal, onboarding). A locked salary PIN must NOT then
+      // hijack an unrelated page (attendance, etc.) with the global PIN dialog — the response
+      // interceptor honours `skipSecurityPrompt` and lets the 403 reject quietly instead.
+      ...(opts?.background ? { skipSecurityPrompt: true } : {}),
+    } as any);
     return res.data?.data?.items || [];
   },
   getOne: async (id: string): Promise<{ item: PayrollComponent; versions: ComponentVersion[]; audits: ComponentAuditEntry[] }> => {

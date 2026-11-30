@@ -32,3 +32,8 @@ export function useIsMobile(): boolean {
 
   return isMobile
 }
+
+/** Post-login landing: the workspace shell is desktop-only, so mobile lands on /dashboard. */
+export function useHomePath(): string {
+  return useIsMobile() ? '/dashboard' : '/workspace'
+}
