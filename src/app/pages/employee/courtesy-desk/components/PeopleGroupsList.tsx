@@ -114,7 +114,7 @@ export default function PeopleGroupsList() {
         cell: ({ row }) => {
           const g = row.original;
           return (
-            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-1.5" data-wt-control="container" onClick={(e) => e.stopPropagation()}>
               <RowAction
                 label="Edit group"
                 size="icon-sm"

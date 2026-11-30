@@ -221,7 +221,7 @@ export default function DrivesList() {
           const d = row.original;
           const archived = d.status === "ARCHIVED";
           return (
-            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-1.5" data-wt-control="container" onClick={(e) => e.stopPropagation()}>
               {isGiftRunEditable(d.status) ? (
                 <RowAction
                   label={`Edit ${GIFT_RUN_LABEL}`}

@@ -84,9 +84,11 @@ export function FiscalYearRangePopoverHeader({
       <div className="flex items-stretch gap-1 rounded-full bg-muted/60 p-1">
         <button
           type="button"
+          data-wt-control="segmented"
           data-slot="fiscal-year-bound"
           title={startLabel}
           aria-label={startLabel}
+          aria-pressed={bound === 'start'}
           data-active={bound === 'start' || undefined}
           className={cn(
             'min-w-0 flex-1 rounded-full px-2.5 py-1.5 text-start transition-colors',
@@ -116,9 +118,11 @@ export function FiscalYearRangePopoverHeader({
 
         <button
           type="button"
+          data-wt-control="segmented"
           data-slot="fiscal-year-bound"
           title={endLabel}
           aria-label={endLabel}
+          aria-pressed={bound === 'end'}
           data-active={bound === 'end' || undefined}
           disabled={endDisabled}
           className={cn(

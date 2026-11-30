@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AdminFolder } from '@models/media';
 import Loader from '@app/modules/common/utils/Loader';
 import { Folder } from 'lucide-react';
@@ -21,14 +21,13 @@ const AdminFolderList: React.FC<AdminFolderListProps> = ({ admins }) => {
       meta: { label: 'Admin Name' },
       header: ({ column }) => <SortableHeader column={column} title="Admin Name" />,
       cell: ({ row }) => (
-        <button
-          type="button"
-          className="flex min-w-0 items-center gap-2 text-left font-medium text-foreground hover:underline"
-          onClick={() => navigate(`/company/media/${row.original.id}`)}
+        <Link
+          to={`/company/media/${row.original.id}`}
+          className="flex min-w-0 items-center gap-2 font-medium text-foreground hover:underline"
         >
           <Folder className="size-5 shrink-0 text-primary" aria-hidden />
           <span className="truncate">{row.original.name}</span>
-        </button>
+        </Link>
       ),
     },
     {

@@ -217,6 +217,8 @@ const FormModal: React.FC<FormModalProps> = ({
                     <button
                       key={employee.id}
                       type="button"
+                      data-wt-control="option"
+                      aria-pressed={isSelected}
                       onClick={() => {
                         if (mode === 'addEmployee') {
                           setSelectedEmployee(employee);

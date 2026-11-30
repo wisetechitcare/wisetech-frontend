@@ -220,7 +220,7 @@ const ProjectTimesheetSection: React.FC<{ projectId: string }> = ({ projectId })
       size: 120,
       enableSorting: false,
       cell: ({ row }: { row: { original: LogRow } }) => (
-        <div className="flex justify-end gap-0.5" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-end gap-0.5" data-wt-control="container" onClick={(e) => e.stopPropagation()}>
           <WtIconButton title="View" onClick={() => setViewing(row.original.id)} sx={{ width: 30, height: 30, borderRadius: "8px" }}>
             <Eye aria-hidden className="size-3.5" />
           </WtIconButton>

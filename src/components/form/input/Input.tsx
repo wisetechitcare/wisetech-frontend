@@ -3,6 +3,7 @@ import type { InputHTMLAttributes } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import type { FieldError } from "react-hook-form";
 
+import { Button } from "@/ds/ui/button";
 import { Field, FieldDescription, FieldError as FieldErrorMessage, FieldLabel } from "@/ds/ui/field";
 
 import { FIELD_CONTROL_RADIUS, hasFieldError, resolveFieldHint } from "@/components/form/common";
@@ -100,14 +101,16 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           />
 
           {isPasswordField && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="absolute top-1/2 right-1.5 -translate-y-1/2"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 transition-colors duration-200 hover:text-gray-700 focus:outline-none dark:text-gray-400 dark:hover:text-gray-200"
             >
-              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
+              {showPassword ? <EyeOff /> : <Eye />}
+            </Button>
           )}
         </div>
 
