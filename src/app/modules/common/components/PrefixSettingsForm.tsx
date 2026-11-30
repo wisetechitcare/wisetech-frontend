@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
+import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { Formik, Form as FormikForm, Field, useFormikContext } from 'formik';
 import { useOrgScope } from '@hooks/useOrgScope';
 import * as Yup from 'yup';
@@ -250,9 +252,10 @@ const PrefixSettingsForm: React.FC<PrefixSettingsFormProps> = ({
           )}
           
           {error && (
-            <div className="alert alert-danger mb-4" role="alert">
-              {error}
-            </div>
+            <Alert variant="danger" className="mb-4">
+              <CircleAlert aria-hidden />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
 
           {/* Which organization's prefix is being edited. Shown first because it

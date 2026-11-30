@@ -144,7 +144,7 @@ Single source of truth: `src/utils/currency.ts` + `src/hooks/useCurrency.ts`. Re
 ## Conventions
 - TypeScript strict. No `any`; type API responses (`src/models/`, `src/types/`). Zod/Yup available for runtime validation — validate external data.
 - Forms: Formik or react-hook-form (both present) — match whatever the surrounding page already uses; don't mix within one form.
-- Notifications: the kit's Toaster and Patterns/Confirm Dialog (see KitMap). Until a screen moves, call the existing helpers `toast` / `confirmDialog` / `alertDialog` (`ui/feedback.ts`) rather than a library. react-toastify / sonner / sweetalert2 all exist from earlier eras; don't add new direct usages.
+- Notifications: `@/ds/ui/sonner` (`toast.*`) or kit helpers `toast` / `confirmDialog` / `alertDialog` (`ui/feedback.ts` — toast bridges to sonner). Confirm via Patterns/Confirm Dialog. Do not add react-toastify or SweetAlert.
 - Heavy libs (PDF, charts, maps, xlsx) are code-split via `manualChunks` in `vite.config.ts`. Prefer lazy-loading heavy routes/components; don't import a vendor bundle into a hot common path.
 
 ## Lead / Entity module

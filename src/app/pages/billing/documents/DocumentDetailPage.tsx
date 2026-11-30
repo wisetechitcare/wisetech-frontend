@@ -134,7 +134,7 @@ const SummarySections: React.FC<Pick<Detail, "document" | "project" | "client" |
               value: stages.length ? (
                 <div className="flex flex-row flex-wrap gap-1">
                   {stages.map((s) => (
-                    <Badge key={s} variant="brand" className="h-5 text-[0.7rem]" title={document.stageName ?? s}>
+                    <Badge key={s} variant="brand" title={document.stageName ?? s}>
                       {s}
                     </Badge>
                   ))}
@@ -535,7 +535,7 @@ const DocumentDetailPage: React.FC<DocumentDetailPageProps> = ({ documentId, onB
                       <span className={cn("text-[12.5px]", version.isCurrent ? "font-bold" : "font-medium")}>
                         Version {version.versionNumber}
                       </span>
-                      {version.isCurrent && <Badge variant="brand" className="h-5 text-[0.7rem]">Current</Badge>}
+                      {version.isCurrent && <Badge variant="brand">Current</Badge>}
                       {/* The Bill Stage this version means — Configure's wording and colour, same as the Billing Tracker. */}
                       <BillingStatusBadge status={version.stageCode ?? version.status} />
                     </span>

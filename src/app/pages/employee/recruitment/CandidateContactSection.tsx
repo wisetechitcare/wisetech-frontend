@@ -3,8 +3,10 @@ import { Box, Stack, Typography } from "@mui/material";
 import { useFormikContext } from "formik";
 import PhoneNumberInput from "@app/components/PhoneNumberInput";
 import {
-  FORM_SPACE, FormSection, InlineNotice, TRIO, WtFieldFormik,
+  FORM_SPACE, FormSection, TRIO, WtFieldFormik,
 } from "@app/modules/common/components/ui";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { Info } from "lucide-react";
 import { checkEmailDomain } from "@utils/emailDomain";
 import type { OnboardingSectionsProps } from "../forms/onboarding/OnboardingSections";
 import type { CandidateFormValues } from "./candidateProfile";
@@ -28,9 +30,12 @@ export function CandidateContactSection({
 
   return (
     <Stack spacing={FORM_SPACE.stackGap}>
-      <InlineNotice icon="information-5">
-        Email or phone is required to save this candidate — at least one must be filled in.
-      </InlineNotice>
+      <Alert variant="info">
+        <Info aria-hidden />
+        <AlertDescription>
+          Email or phone is required to save this candidate — at least one must be filled in.
+        </AlertDescription>
+      </Alert>
 
       <FormSection tone={TRIO.blue} icon="sms" title="Email & phone" desc="At least one of email or personal phone.">
         <Stack spacing={FORM_SPACE.fieldGap} sx={{ pt: FORM_SPACE.fieldGap / 2 }}>

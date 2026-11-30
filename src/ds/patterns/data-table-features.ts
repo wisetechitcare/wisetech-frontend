@@ -72,12 +72,14 @@ export interface DataTableColumnMeta<TData = any> {
    */
   defaultVisible?: boolean
   /**
-   * Opt into the DataTable facet strip (multi-select chips for enum-like columns: status, branch, type).
-   * `true` derives unique values from client `data`; pass `{ options }` on server-paged tables.
+   * Facet filtering for enum-like columns (status, branch, type, manager).
+   * - `true` — derive unique values from client `data` and show the multi-select chip strip.
+   * - `{ options }` — authoritative list (server-paged tables): filter-row Combobox with placeholder "All";
+   *   those columns are skipped from the chip strip so chips and dropdown never duplicate.
    */
   facet?: boolean | {
     options?: { value: string; label?: string }[]
-    /** Cap chips before truncation. Default 8. */
+    /** Cap chips before truncation when deriving from data. Default 8. Ignored when `options` is set. */
     limit?: number
   }
 }

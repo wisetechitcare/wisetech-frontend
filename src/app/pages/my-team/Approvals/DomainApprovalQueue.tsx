@@ -1,10 +1,9 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useId, useState, useMemo, useCallback } from 'react';
 import apiErrorMessage from '@utils/apiError';
 import { usePermission } from '@hooks/usePermission';
 import { useEventBus } from '@hooks/useEventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
-import { Check, CircleHelp, Eye, Loader2, Lock, RefreshCw, X } from 'lucide-react';
+import { Check, CircleHelp, Eye, Loader2, Lock, MessageCircleQuestion, RefreshCw, ShieldX, X } from 'lucide-react';
 import { fetchPendingApprovals, fetchAllApprovalInstances, processApprovalAction, fetchReimbursementBatchById, decideLeaveSegment, processBatchRequestAction, bulkDecideApprovals } from '@services/employee';
 import { successConfirmation, errorConfirmation } from '@utils/modal';
 import { useSelector } from 'react-redux';
@@ -21,8 +20,11 @@ import { ToneChip } from '@app/modules/common/components/ui/chips';
 import { tonePair, type SemanticTone } from '@app/theme/tokens';
 import { formatTime } from '@utils/dateFormats';
 import { currencyPrefix } from '@utils/currency';
+import { FormDialog } from '@/ds/patterns/form-dialog';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/ds/ui/field';
+import { Textarea } from '@/ds/ui/textarea';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 import { RowAction } from '@/ds/patterns/row-action';
@@ -169,8 +171,9 @@ const MODAL_COPY = {
     placeholder: 'Describe why this request is being rejected…',
     hint: 'A rejection reason is required.',
     confirm: 'Confirm Rejection',
-    btnClass: 'btn-danger',
+    submitVariant: 'destructive' as const,
     tone: 'danger' as const,
+    icon: <ShieldX aria-hidden />,
   },
   'request-info': {
     title: 'Ask for more information',
@@ -178,12 +181,14 @@ const MODAL_COPY = {
     placeholder: 'e.g. Which client visit was this taxi for? Please attach the receipt.',
     hint: 'A question is required — it is what the employee sees.',
     confirm: 'Send question',
-    btnClass: 'btn-warning',
+    submitVariant: 'default' as const,
     tone: 'warning' as const,
+    icon: <MessageCircleQuestion aria-hidden />,
   },
 };
 
 function RejectModal({ step, onClose, onConfirm, submitting, variant = 'reject' }: RejectModalProps) {
+  const formId = useId();
   const [reason, setReason] = useState('');
   const copy = MODAL_COPY[variant];
   const trimmed = reason.trim();
@@ -192,64 +197,62 @@ function RejectModal({ step, onClose, onConfirm, submitting, variant = 'reject' 
   useEffect(() => { if (!step) setReason(''); }, [step]);
 
   return (
-    <Modal show={!!step} onHide={onClose} centered size='lg'>
-      <Modal.Header closeButton>
-        <Modal.Title style={{ fontSize: 16, fontWeight: 700, color: '#181c32' }}>
-          {copy.title}
-        </Modal.Title>
-      </Modal.Header>
-      <Modal.Body style={{ padding: '20px 24px' }}>
-        {step && (
+    <FormDialog
+      open={!!step}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={copy.title}
+      description="This note is saved on the approval trail"
+      icon={copy.icon}
+      tone={copy.tone}
+      size="lg"
+      formId={formId}
+      submitLabel={copy.confirm}
+      submitVariant={copy.submitVariant}
+      submitting={submitting}
+      submitDisabled={!canSubmit}
+      dirty={trimmed.length > 0}
+    >
+      <form
+        id={formId}
+        noValidate
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!canSubmit) return;
+          onConfirm(trimmed);
+        }}
+      >
+        {step ? (
           <>
-            {/* Compact status tracker for context */}
-            <div style={{
-              background: '#f8f9fa', borderRadius: 8, padding: '14px 16px', marginBottom: 20,
-            }}>
-              <div style={{
-                fontSize: 11, fontWeight: 700, color: '#a1a5b7',
-                textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 10,
-              }}>
+            <div className="rounded-lg border border-border bg-muted/40 px-4 py-3.5">
+              <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                 Approval Progress
-              </div>
+              </p>
               <ApprovalStatusTracker instanceId={step.instance.id} compact />
             </div>
 
-            {/* Rejection reason */}
-            <div>
-              <label style={{ fontWeight: 600, fontSize: 13, color: '#181c32', display: 'block', marginBottom: 6 }}>
-                {copy.label} <span style={{ color: tonePair(copy.tone).fg }}>*</span>
-              </label>
-              <textarea
-                rows={3}
-                className='form-control'
-                placeholder={copy.placeholder}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                style={{ resize: 'vertical', fontSize: 13 }}
-                disabled={submitting}
-              />
-              {!trimmed && (
-                <div style={{ fontSize: 11, color: '#a1a5b7', marginTop: 4 }}>
-                  {copy.hint}
-                </div>
-              )}
-            </div>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor={`${formId}-reason`}>
+                  {copy.label} <span className="text-destructive">*</span>
+                </FieldLabel>
+                <Textarea
+                  id={`${formId}-reason`}
+                  rows={3}
+                  placeholder={copy.placeholder}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  disabled={submitting}
+                />
+                {!trimmed ? <FieldDescription>{copy.hint}</FieldDescription> : null}
+              </Field>
+            </FieldGroup>
           </>
-        )}
-      </Modal.Body>
-      <Modal.Footer style={{ gap: 8 }}>
-        <Button variant="outline" size="sm" type="submit" data-unsaved-changes-close onClick={onClose} disabled={submitting}>
-          Cancel
-        </Button>
-        <Button variant={copy.btnClass === 'btn-danger' ? 'destructive' : 'default'} size="sm" type="submit"
-          onClick={() => onConfirm(trimmed)}
-          disabled={!canSubmit}
-        >
-          {submitting && <span className='spinner-border spinner-border-sm' />}
-          {copy.confirm}
-        </Button>
-      </Modal.Footer>
-    </Modal>
+        ) : null}
+      </form>
+    </FormDialog>
   );
 }
 

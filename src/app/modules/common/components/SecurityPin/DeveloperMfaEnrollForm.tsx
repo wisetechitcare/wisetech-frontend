@@ -3,7 +3,9 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
-import { WtButton, InlineNotice, PinInput, TRIO } from '@app/modules/common/components/ui';
+import { WtButton, PinInput, TRIO } from '@app/modules/common/components/ui';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { Info } from 'lucide-react';
 import { lockError, securityPinApi, type MfaEnrollStart } from '@services/securityPin';
 
 type Phase = 'loading' | 'setup' | 'code2' | 'recovery' | 'error';
@@ -243,9 +245,12 @@ export function DeveloperMfaEnrollForm({
     if (phase === 'recovery' && recoveryCodes) {
         return (
             <Stack spacing={1.75} sx={{ width: '100%', maxWidth: 440, mx: 'auto' }}>
-                <InlineNotice trio={TRIO.amber} icon="information-5">
-                    Save these recovery codes now. They are shown once and each works only once.
-                </InlineNotice>
+                <Alert variant="warning">
+                    <Info aria-hidden />
+                    <AlertDescription>
+                        Save these recovery codes now. They are shown once and each works only once.
+                    </AlertDescription>
+                </Alert>
                 <Box
                     sx={{
                         p: 1.75,
@@ -285,7 +290,12 @@ export function DeveloperMfaEnrollForm({
     if (phase === 'loading' || phase === 'error' || !enroll) {
         return (
             <Stack spacing={1.5} sx={{ width: '100%', maxWidth: 440, mx: 'auto' }}>
-                {error && <InlineNotice trio={TRIO.rose} icon="information-5" role="alert">{error}</InlineNotice>}
+                {error && (
+                    <Alert variant="danger" role="alert">
+                        <Info aria-hidden />
+                        <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                )}
                 {!error && (
                     <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
                         {busy ? 'Preparing QR code…' : 'Starting…'}
@@ -300,7 +310,12 @@ export function DeveloperMfaEnrollForm({
         <Stack spacing={2} sx={{ width: '100%', maxWidth: 480, mx: 'auto' }}>
             <EnrollStepper phase={phase} />
 
-            {error && <InlineNotice trio={TRIO.rose} icon="information-5" role="alert">{error}</InlineNotice>}
+            {error && (
+                <Alert variant="danger" role="alert">
+                    <Info aria-hidden />
+                    <AlertDescription>{error}</AlertDescription>
+                </Alert>
+            )}
 
             {(phase === 'setup' || phase === 'code2') && (
                 <Box
@@ -390,9 +405,12 @@ export function DeveloperMfaEnrollForm({
 
             {phase === 'code2' && (
                 <Stack spacing={1.5}>
-                    <InlineNotice trio={TRIO.blue} icon="information-5">
-                        Wait until your authenticator shows a <strong>new</strong> code (~30 seconds), then enter it and verify.
-                    </InlineNotice>
+                    <Alert variant="info">
+                        <Info aria-hidden />
+                        <AlertDescription>
+                            Wait until your authenticator shows a <strong>new</strong> code (~30 seconds), then enter it and verify.
+                        </AlertDescription>
+                    </Alert>
                     <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>
                         First code accepted · {code1.slice(0, 3)}···
                     </Typography>

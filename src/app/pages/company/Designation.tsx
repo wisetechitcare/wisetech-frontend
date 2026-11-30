@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as Yup from 'yup';
 import { Form, Formik } from "formik";
 import { Briefcase, Pencil } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from '@/ds/ui/sonner';
 
 import { FormDialog } from '@/ds/patterns/form-dialog';
 import { Alert, AlertDescription } from '@/ds/ui/alert';

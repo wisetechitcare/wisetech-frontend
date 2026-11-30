@@ -19,7 +19,7 @@ import {
 } from "@services/tasks";
 import { deleteConfirmation } from "@utils/modal";
 import { canDelete } from "@utils/can";
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
 import { getAllEmployeeWithMonthDailyHourlySalary } from "@services/employee";
 import { useEventBus } from "@hooks/useEventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";

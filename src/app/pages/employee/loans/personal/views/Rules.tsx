@@ -1,211 +1,261 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
 import { canDelete } from "@utils/can";
+import { safeJsonParse } from "@utils/safeJson";
+import { Pencil, Scale, Trash2 } from "lucide-react";
 import {
-  safeJsonParse } from '@utils/safeJson';
-import { KTIcon } from '@metronic/helpers';
-import { fetchConfiguration,
+  fetchConfiguration,
   updateConfigurationById,
-  createNewConfiguration } from '@services/company';
-import { useEffect,
-  useState } from 'react';
-import * as Yup from 'yup';
-import { Card, ListGroup } from 'react-bootstrap';
-import { Form, Formik, FormikValues } from 'formik';
-import TextInput from '@app/modules/common/inputs/TextInput';
-import { successConfirmation } from '@utils/modal';
-import { LOAN_KEY } from '@constants/configurations-key';
-import { hasPermission } from '@utils/authAbac';
-import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from '@constants/statistics';
-import { Button } from '@/ds/ui/button';
+  createNewConfiguration,
+} from "@services/company";
+import { useEffect, useId, useState } from "react";
+import * as Yup from "yup";
+import { Card, ListGroup } from "react-bootstrap";
+import { Formik } from "formik";
+import { successConfirmation } from "@utils/modal";
+import { LOAN_KEY } from "@constants/configurations-key";
+import { hasPermission } from "@utils/authAbac";
+import {
+  permissionConstToUseWithHasPermission,
+  resourceNameMapWithCamelCase,
+} from "@constants/statistics";
+import { FormDialog } from "@/ds/patterns/form-dialog";
+import { Button } from "@/ds/ui/button";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/ds/ui/field";
+import { Input } from "@/ds/ui/input";
+import { Textarea } from "@/ds/ui/textarea";
 
 const loanSchema = Yup.object({
-    name: Yup.string().required().label('Rule'),
-    details: Yup.string().required().label('Details'),
+  name: Yup.string().required().label("Rule"),
+  details: Yup.string().required().label("Details"),
 });
 
-let initialState = {
-    name: '',
-    details: '',
-};
-
 const LoanRules = ({ fromAdmin = false }: { fromAdmin?: boolean }) => {
-    const [configuration, setConfiguration] = useState<any>({});
-    const [loading, setLoading] = useState(false);
-    const [editMode, setEditMode] = useState(false);
-    const [show, setShow] = useState(false);
-    const [ruleId, setRuleId] = useState('');
-    const [oldValue, setOldValue] = useState<{ name: string | undefined, details: string }>({ name: undefined, details: '' });
+  const formId = useId();
+  const [configuration, setConfiguration] = useState<Record<string, { details?: string }>>({});
+  const [loading, setLoading] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [show, setShow] = useState(false);
+  const [ruleId, setRuleId] = useState("");
+  const [oldValue, setOldValue] = useState<{ name: string | undefined; details: string }>({
+    name: undefined,
+    details: "",
+  });
+  const [initialState, setInitialState] = useState({ name: "", details: "" });
 
-    const handleClose = () => {
-        setShow(false);
-        setEditMode(false);
+  const handleClose = () => {
+    setShow(false);
+    setEditMode(false);
+  };
+
+  const handleEdit = (rule: { name: string; value: { details?: string } }) => {
+    setInitialState({
+      name: rule.name,
+      details: rule.value.details || "",
+    });
+    setEditMode(true);
+    setOldValue({ name: rule.name, details: rule.value.details || "" });
+    setShow(true);
+  };
+
+  const handleDelete = async (rule: { name: string }) => {
+    const config = { ...configuration };
+    delete config[rule.name];
+
+    const payload = {
+      module: LOAN_KEY,
+      configuration: config,
     };
 
-    const handleEdit = (rule: any) => {
-        setShow(true);
-        initialState = {
-            name: rule.name,
-            details: rule.value.details || ''
-        };
-        setEditMode(true);
-        setOldValue(rule);
-    };
+    await updateConfigurationById(ruleId, payload);
+    successConfirmation("Loan rule deleted.");
+    fetchLoanConfiguration();
+  };
 
-    const handleDelete = async (rule: any) => {
-        const config: any = { ...configuration };
-        delete config[rule.name];
+  const handleNew = () => {
+    setEditMode(false);
+    setInitialState({ name: "", details: "" });
+    setOldValue({ name: undefined, details: "" });
+    setShow(true);
+  };
 
-        const payload = {
-            module: LOAN_KEY,
-            configuration: config,
-        };
+  const handleSubmit = async (values: { name: string; details: string }) => {
+    const config: Record<string, { details?: string }> = { ...configuration };
 
-        await updateConfigurationById(ruleId, payload);
-        successConfirmation('Loan rule deleted.');
-        fetchLoanConfiguration();
-    };
-
-    const handleNew = () => {
-        setShow(true);
-        setEditMode(false);
-        initialState = {
-            name: '',
-            details: ''
-        };
-        setOldValue({ name: undefined, details: '' });
-    };
-
-    const handleSubmit = async (values: any, actions: FormikValues) => {
-        const config: any = { ...configuration };
-
-        if (oldValue.name !== undefined && oldValue.name !== values.name) {
-            delete config[oldValue.name];
-        }
-
-        config[values.name] = {
-            details: values.details
-        };
-
-        const payload = {
-            module: LOAN_KEY,
-            configuration: config,
-        };
-
-        try {
-            setLoading(true);
-            if(ruleId) {
-                await updateConfigurationById(ruleId, payload);
-            } else {
-                await createNewConfiguration(payload);
-            }
-            setLoading(false);
-            successConfirmation(editMode ? 'Loan rule updated.' : 'Loan rule created.');
-            fetchLoanConfiguration();
-            setShow(false);
-            setEditMode(false);
-        } catch (err) {
-            setLoading(false);
-        }
-    };
-
-    async function fetchLoanConfiguration() {
-        const { data: { configuration } } = await fetchConfiguration(LOAN_KEY);
-
-        const configData = typeof configuration?.configuration === 'string'
-            ? safeJsonParse(configuration.configuration)
-            : configuration?.configuration;
-
-        setConfiguration(configData || {});
-
-        setRuleId(configuration?.id);
+    if (oldValue.name !== undefined && oldValue.name !== values.name) {
+      delete config[oldValue.name];
     }
 
-    useEffect(() => {
-        fetchLoanConfiguration();
-    }, []);
+    config[values.name] = {
+      details: values.details,
+    };
 
-    return (
-        <>
-            <Card style={{ height: '100%' }}>
-                {
-                /* {hasPermission(resourceNameMapWithCamelCase.loan, permissionConstToUseWithHasPermission.readOthers) ?  */}
-                <Card.Body className="d-flex flex-column" style={{ height: '100%' }}>
-                    <div className="flex-grow-1">
-                        <h5 className="fw-bold mb-3">Loan Rules</h5>
-                        <ListGroup variant="flush">
-                            {Object.entries(configuration).map(([name, value]: [string, any]) => (
-                                <ListGroup.Item key={name}>
-                                    <strong className="fs-6">{name}</strong>
-                                    <span className="float-end">
-                                     {value.details}
-                                        {fromAdmin && hasPermission(resourceNameMapWithCamelCase.loan, permissionConstToUseWithHasPermission.editOthers) && (
-                                            <Button variant="ghost" size="icon-sm" type="submit" aria-label="Edit"
-                                                className="pr-0"
-                                                onClick={() => handleEdit({ name, value })}
-                                                style={{ backgroundColor: 'transparent', border: 'none', paddingLeft: '4px' }}>
-                                                <KTIcon iconName="pencil" className="fs-3" />
-                                            </Button>
-                                        )}
-                                        {fromAdmin && canDelete('finance.loans') && (
-                                            <Button variant="ghost" size="icon-sm" type="submit" aria-label="Delete"
-                                                className="pr-0"
-                                                onClick={() => handleDelete({ name, value })}
-                                                style={{ backgroundColor: 'transparent', border: 'none', paddingLeft: '4px' }}>
-                                                <KTIcon iconName="trash" className="fs-3" />
-                                            </Button>
-                                        )}
-                                    </span>
-                                </ListGroup.Item>
-                            ))}
-                        </ListGroup>
-                    </div>
-                    {hasPermission(resourceNameMapWithCamelCase.loan, permissionConstToUseWithHasPermission.readOthers) && hasPermission(resourceNameMapWithCamelCase.loan, permissionConstToUseWithHasPermission.create) && (
-                        <div className="d-flex justify-content-start mt-3">
-                            <Button style={{ backgroundColor: '#1E3A8A', borderColor: '#1E3A8A' }} onClick={handleNew}>
-                                Add Loan Rule
-                            </Button>
-                        </div>
+    const payload = {
+      module: LOAN_KEY,
+      configuration: config,
+    };
+
+    try {
+      setLoading(true);
+      if (ruleId) {
+        await updateConfigurationById(ruleId, payload);
+      } else {
+        await createNewConfiguration(payload);
+      }
+      successConfirmation(editMode ? "Loan rule updated." : "Loan rule created.");
+      fetchLoanConfiguration();
+      setShow(false);
+      setEditMode(false);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  async function fetchLoanConfiguration() {
+    const {
+      data: { configuration: configRow },
+    } = await fetchConfiguration(LOAN_KEY);
+
+    const configData =
+      typeof configRow?.configuration === "string"
+        ? safeJsonParse(configRow.configuration)
+        : configRow?.configuration;
+
+    setConfiguration(configData || {});
+    setRuleId(configRow?.id);
+  }
+
+  useEffect(() => {
+    fetchLoanConfiguration();
+  }, []);
+
+  return (
+    <>
+      <Card style={{ height: "100%" }}>
+        <Card.Body className="d-flex flex-column" style={{ height: "100%" }}>
+          <div className="flex-grow-1">
+            <h5 className="fw-bold mb-3">Loan Rules</h5>
+            <ListGroup variant="flush">
+              {Object.entries(configuration).map(([name, value]) => (
+                <ListGroup.Item key={name}>
+                  <strong className="fs-6">{name}</strong>
+                  <span className="float-end">
+                    {value.details}
+                    {fromAdmin &&
+                      hasPermission(
+                        resourceNameMapWithCamelCase.loan,
+                        permissionConstToUseWithHasPermission.editOthers,
+                      ) && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          type="button"
+                          aria-label="Edit"
+                          className="ml-1"
+                          onClick={() => handleEdit({ name, value })}
+                        >
+                          <Pencil aria-hidden className="size-4" />
+                        </Button>
+                      )}
+                    {fromAdmin && canDelete("finance.loans") && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        type="button"
+                        aria-label="Delete"
+                        className="ml-1"
+                        onClick={() => handleDelete({ name })}
+                      >
+                        <Trash2 aria-hidden className="size-4" />
+                      </Button>
                     )}
-                </Card.Body>
-                 {/* : <h2 className="text-center my-5">Not Allowed</h2>
-                 } */}
-            </Card>
+                  </span>
+                </ListGroup.Item>
+              ))}
+            </ListGroup>
+          </div>
+          {hasPermission(
+            resourceNameMapWithCamelCase.loan,
+            permissionConstToUseWithHasPermission.readOthers,
+          ) &&
+            hasPermission(
+              resourceNameMapWithCamelCase.loan,
+              permissionConstToUseWithHasPermission.create,
+            ) && (
+              <div className="d-flex justify-content-start mt-3">
+                <Button onClick={handleNew}>Add Loan Rule</Button>
+              </div>
+            )}
+        </Card.Body>
+      </Card>
 
-            <Modal show={show} onHide={handleClose} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>Loan Rule</Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <Formik initialValues={initialState} onSubmit={handleSubmit} validationSchema={loanSchema} enableReinitialize>
-                        {(formikProps) => (
-                            <Form className='d-flex flex-column' noValidate id='loan_rule_form'>
-                                <div className="col-lg">
-                                    <TextInput isRequired={true} label="Rule" margin="mb-7" formikField="name" />
-                                </div>
-                                <div className="col-lg">
-                                    <TextInput isRequired={true} label="Details" margin="mb-7" formikField="details" />
-                                </div>
-                                <div className='d-flex justify-content-end'>
-                                    <Button
-                                        type='submit'
-                                        style={{ backgroundColor: '#1E3A8A', borderColor: '#1E3A8A' }}
-                                        disabled={loading || !formikProps.isValid}
-                                    >
-                                        {!loading && 'Save Changes'}
-                                        {loading && (
-                                            <span className='indicator-progress' style={{ display: 'block' }}>
-                                                Please wait... <span className='spinner-border spinner-border-sm align-middle ms-2'></span>
-                                            </span>
-                                        )}
-                                    </Button>
-                                </div>
-                            </Form>
-                        )}
-                    </Formik>
-                </Modal.Body>
-            </Modal>
-        </>
-    );
+      <Formik
+        initialValues={initialState}
+        onSubmit={handleSubmit}
+        validationSchema={loanSchema}
+        enableReinitialize
+      >
+        {(fk) => (
+          <FormDialog
+            open={show}
+            onOpenChange={(open) => {
+              if (!open) handleClose();
+            }}
+            title={editMode ? "Edit Loan Rule" : "New Loan Rule"}
+            description="Policy text shown with loan applications"
+            icon={<Scale aria-hidden />}
+            size="sm"
+            formId={formId}
+            submitLabel={loading ? "Saving…" : "Save Changes"}
+            submitting={loading}
+            submitDisabled={!fk.isValid}
+            dirty={fk.dirty}
+          >
+            <form
+              id={formId}
+              noValidate
+              className="space-y-4"
+              onSubmit={fk.handleSubmit}
+            >
+              <FieldGroup>
+                <Field data-invalid={fk.touched.name && fk.errors.name ? true : undefined}>
+                  <FieldLabel htmlFor={`${formId}-name`}>
+                    Rule <span className="text-destructive">*</span>
+                  </FieldLabel>
+                  <Input
+                    id={`${formId}-name`}
+                    name="name"
+                    value={fk.values.name}
+                    onChange={fk.handleChange}
+                    onBlur={fk.handleBlur}
+                    disabled={loading}
+                  />
+                  {fk.touched.name && fk.errors.name ? (
+                    <FieldError>{String(fk.errors.name)}</FieldError>
+                  ) : null}
+                </Field>
+                <Field data-invalid={fk.touched.details && fk.errors.details ? true : undefined}>
+                  <FieldLabel htmlFor={`${formId}-details`}>
+                    Details <span className="text-destructive">*</span>
+                  </FieldLabel>
+                  <Textarea
+                    id={`${formId}-details`}
+                    name="details"
+                    rows={3}
+                    value={fk.values.details}
+                    onChange={fk.handleChange}
+                    onBlur={fk.handleBlur}
+                    disabled={loading}
+                  />
+                  {fk.touched.details && fk.errors.details ? (
+                    <FieldError>{String(fk.errors.details)}</FieldError>
+                  ) : null}
+                </Field>
+              </FieldGroup>
+            </form>
+          </FormDialog>
+        )}
+      </Formik>
+    </>
+  );
 };
 
 export default LoanRules;

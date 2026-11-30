@@ -3,7 +3,6 @@ import type { VariantProps } from "class-variance-authority";
 import { ChevronDown } from "lucide-react";
 import { Badge, badgeVariants } from "@/ds/ui/badge";
 import { tonePair, type SemanticTone } from "@app/theme/tokens";
-import { cn } from "@/ds/lib/utils";
 import { useBillingLabels } from "./useBillingLabels";
 
 type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>["variant"]>;
@@ -84,20 +83,17 @@ const useBillingColour = () => {
 };
 
 /** A Billing code as a soft chip. Every screen renders its statuses through here, so Configure changes all of them. */
-export const BillingStatusBadge: React.FC<{ status?: string | null; dense?: boolean }> = ({
-  status, dense = true,
-}) => {
+export const BillingStatusBadge: React.FC<{ status?: string | null }> = ({ status }) => {
   const labels = useBillingLabels();
   const colourOf = useBillingColour();
   if (!status) return null;
   const colour = colourOf(status);
-  const className = cn(dense && "h-5 text-[0.7rem]");
+  // Kit Badge owns size, Title Case, and custom fill — do not re-shrink here.
   if (isHexColor(colour)) {
     return (
       <Badge
         variant="custom"
         dot
-        className={className}
         style={{ "--tone": colour } as React.CSSProperties}
       >
         {labels.label(status)}
@@ -106,7 +102,7 @@ export const BillingStatusBadge: React.FC<{ status?: string | null; dense?: bool
   }
   const variant = BADGE_VARIANT[colour as SemanticTone] ?? "neutral";
   return (
-    <Badge variant={variant} dot className={className}>
+    <Badge variant={variant} dot>
       {labels.label(status)}
     </Badge>
   );
@@ -149,15 +145,23 @@ export const BillingStatusTint: React.FC<{ status: string; children: React.React
 export const BillingSolidChip: React.FC<{ code: string; dropdown?: boolean }> = ({ code, dropdown }) => {
   const labels = useBillingLabels();
   const colour = useBillingColour()(code);
-  const className = cn("h-5 text-[0.7rem]", dropdown && "pr-1");
   const label = labels.label(code);
   const chip = isHexColor(colour) ? (
-    <Badge variant="custom" dot className={className} style={{ "--tone": colour } as React.CSSProperties}>
+    <Badge
+      variant="custom"
+      dot
+      className={dropdown ? "pr-1" : undefined}
+      style={{ "--tone": colour } as React.CSSProperties}
+    >
       {label}
       {dropdown ? <ChevronDown aria-hidden data-icon="inline-end" /> : null}
     </Badge>
   ) : (
-    <Badge variant={BADGE_VARIANT[colour as SemanticTone] ?? "neutral"} dot className={className}>
+    <Badge
+      variant={BADGE_VARIANT[colour as SemanticTone] ?? "neutral"}
+      dot
+      className={dropdown ? "pr-1" : undefined}
+    >
       {label}
       {dropdown ? <ChevronDown aria-hidden data-icon="inline-end" /> : null}
     </Badge>

@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DialogContent, Stack, Typography } from "@mui/material";
 import {
-  FORM_SPACE, GlassDialog, GlassDialogActions, GlassHeader, InlineNotice, WtField, toast,
+  FORM_SPACE, GlassDialog, GlassDialogActions, GlassHeader, WtField, toast,
 } from "@app/modules/common/components/ui";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { Info } from "lucide-react";
 import { queryKeys } from "@/lib/queryKeys";
 import { apiErrorMessage } from "@utils/apiError";
 import { createApplication, getApplications, getRequisitions, type JobRequisition } from "@services/recruitment";
@@ -78,9 +80,12 @@ export function AddToRoleDialog({ open, onClose, applicantId, applicantName, com
             <DialogContent sx={{ p: FORM_SPACE.bodyPad }}>
                 <Stack spacing={FORM_SPACE.fieldGap}>
                     {!loading && available.length === 0 && (
-                        <InlineNotice icon="information-5">
-                            No approved roles with open seats left to add them to.
-                        </InlineNotice>
+                        <Alert variant="info">
+                            <Info aria-hidden />
+                            <AlertDescription>
+                                No approved roles with open seats left to add them to.
+                            </AlertDescription>
+                        </Alert>
                     )}
                     <WtField
                         label="Role" required fullWidth

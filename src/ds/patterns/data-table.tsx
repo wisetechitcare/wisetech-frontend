@@ -41,6 +41,14 @@ import { Card } from "@/ds/ui/card"
 import { Checkbox } from "@/ds/ui/checkbox"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ds/ui/input-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ds/ui/select"
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/ds/ui/combobox"
 import { Skeleton } from "@/ds/ui/skeleton"
 import { Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/ds/ui/table"
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem } from "@/ds/ui/pagination"
@@ -51,6 +59,7 @@ import {
   DataTableFacets,
   facetColumns,
   facetFilterFn,
+  type FacetOption,
 } from "./data-table-facets"
 
 export type { ColumnDef, DataTableColumnMeta, RowData } from "./data-table-features"
@@ -114,6 +123,71 @@ function displayTextFilter<T extends RowData>(meta: unknown) {
     const shown = exportValue ? exportValue(row.original) : row.getValue(columnId)
     return String(shown ?? "").toLowerCase().includes(needle)
   }) as unknown as NonNullable<ColumnDef<T>["filterFn"]>
+}
+
+type FilterComboOption = { value: string; label: string }
+
+const filterComboEqual = (a: FilterComboOption, b: FilterComboOption) => a.value === b.value
+
+/** Explicit `meta.facet.options` → compact Combobox (placeholder All), same shape as the old billing autocomplete. */
+function ColumnFilterCombobox({
+  options,
+  filterValue,
+  onChange,
+  ariaLabel,
+}: {
+  options: FacetOption[]
+  filterValue: unknown
+  onChange: (next: string[] | undefined) => void
+  ariaLabel: string
+}) {
+  const items = React.useMemo<FilterComboOption[]>(
+    () => options.map((o) => ({ value: o.value, label: o.label ?? o.value })),
+    [options],
+  )
+  const selectedRaw = Array.isArray(filterValue)
+    ? String(filterValue[0] ?? "")
+    : filterValue == null || filterValue === ""
+      ? ""
+      : String(filterValue)
+  const selected = items.find((o) => o.value === selectedRaw) ?? null
+
+  return (
+    <Combobox
+      items={items}
+      value={selected}
+      onValueChange={(next: FilterComboOption | null) => {
+        onChange(next ? [next.value] : undefined)
+      }}
+      itemToStringLabel={(o: FilterComboOption) => o.label}
+      itemToStringValue={(o: FilterComboOption) => o.value}
+      isItemEqualToValue={filterComboEqual}
+    >
+      <ComboboxInput
+        placeholder="All"
+        showClear={!!selected}
+        aria-label={ariaLabel}
+        className="h-8 min-w-20 w-full text-xs font-normal normal-case"
+      />
+      {/* Grow with the longest label — the filter cell is narrow, but the menu must not wrap "Manoj Shirke". */}
+      <ComboboxContent className="w-max min-w-(--anchor-width)">
+        <ComboboxEmpty>No matches</ComboboxEmpty>
+        <ComboboxList>
+          {(o: FilterComboOption) => (
+            <ComboboxItem key={o.value} value={o} className="whitespace-nowrap">
+              {o.label}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  )
+}
+
+function facetOptionsOf(meta: DataTableColumnMeta | undefined): FacetOption[] | null {
+  const facet = meta?.facet
+  if (!facet || typeof facet !== "object" || !facet.options?.length) return null
+  return facet.options
 }
 
 const SELECT_COLUMN_ID = "__select"
@@ -1135,22 +1209,38 @@ export function DataTable<T extends RowData>({
             {showFilters && canFilterColumns && (
               <TableRow className="hover:bg-transparent">
                 {/* Cells, not headers: they hold inputs (an empty <th> is an a11y error for columns with no filter). */}
-                {table.getVisibleLeafColumns().map((c) => (
-                  <TableCell key={c.id} style={pinStyle(c)} className={cn("px-3 py-1.5", narrowCol(c.id), pinClass(c))}>
-                    {c.getCanFilter() ? (
-                      <Input
-                        value={String(c.getFilterValue() ?? "")}
-                        onChange={(e) => {
-                          c.setFilterValue(e.target.value || undefined)
-                          table.setPageIndex(0)
-                        }}
-                        aria-label={`Filter ${columnLabel(c)}`}
-                        placeholder="Filter"
-                        className="h-8 min-w-20 text-xs font-normal normal-case"
-                      />
-                    ) : null}
-                  </TableCell>
-                ))}
+                {table.getVisibleLeafColumns().map((c) => {
+                  const label = columnLabel(c)
+                  const comboOptions = facetOptionsOf(metaOf(c))
+                  return (
+                    <TableCell key={c.id} style={pinStyle(c)} className={cn("px-3 py-1.5", narrowCol(c.id), pinClass(c))}>
+                      {c.getCanFilter() ? (
+                        comboOptions ? (
+                          <ColumnFilterCombobox
+                            options={comboOptions}
+                            filterValue={c.getFilterValue()}
+                            onChange={(next) => {
+                              c.setFilterValue(next)
+                              table.setPageIndex(0)
+                            }}
+                            ariaLabel={`Filter ${label}`}
+                          />
+                        ) : (
+                          <Input
+                            value={String(c.getFilterValue() ?? "")}
+                            onChange={(e) => {
+                              c.setFilterValue(e.target.value || undefined)
+                              table.setPageIndex(0)
+                            }}
+                            aria-label={`Filter ${label}`}
+                            placeholder="Filter"
+                            className="h-8 min-w-20 text-xs font-normal normal-case"
+                          />
+                        )
+                      ) : null}
+                    </TableCell>
+                  )
+                })}
               </TableRow>
             )}
           </TableHeader>

@@ -186,12 +186,12 @@ export function SearchSelect({
           aria-describedby={[errorId, hintId].filter(Boolean).join(" ") || undefined}
           onBlur={onBlur}
           title={selected?.label}
-          // An input is one line, so a long chosen value ("WT/PROJECT/26-27/742 - 5th Floor Criti Care Hospital
-          // at Kurla") would be cut. At rest the box shows the value as wrapped text and grows to fit; on focus
-          // that copy hides and the real input is back, one line, for searching. The input stays in place
-          // (transparent) underneath, so a click anywhere in the box still lands on it.
+          // A closed select is one line, the same height as every other field. Wrapping the value grew the
+          // control and ran the text through the floating label. The full string is on the title and in the
+          // list (which does wrap). At rest the box shows an ellipsis; on focus that copy hides and the real
+          // input is back for searching. The input stays in place (transparent) underneath, so a click
+          // anywhere in the box still lands on it.
           className={selected ? cn(
-            "h-auto min-h-10",
             "[&:not(:focus-within)_[data-slot=input-group-control]]:absolute [&:not(:focus-within)_[data-slot=input-group-control]]:inset-0 [&:not(:focus-within)_[data-slot=input-group-control]]:text-transparent",
           ) : undefined}
         >
@@ -199,7 +199,8 @@ export function SearchSelect({
             <span
               aria-hidden
               data-slot="search-select-value"
-              className="pointer-events-none order-first flex-1 py-2 pr-2 pl-3 text-base break-words whitespace-normal md:text-sm [:focus-within>&]:hidden"
+              title={selected.label}
+              className="pointer-events-none order-first flex h-10 min-w-0 flex-1 items-center truncate pr-2 pl-3 text-base md:text-sm [:focus-within>&]:hidden"
             >
               {selected.label}
             </span>

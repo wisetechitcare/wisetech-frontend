@@ -132,7 +132,7 @@ The v2 kit in `src/ds`, plus two application components that have stories.
 | SelectInput | `src/app/modules/common/inputs/SelectInput.tsx` | Select (WtSelect) | 1 (never rendered) |
 | LocationDropdown | `src/app/modules/common/inputs/LocationDropdown.tsx` | Location select | 1 |
 | ReimbursementDropdown | `src/app/modules/common/inputs/ReimbursementDropdown.tsx` | Select | 0 |
-| ColourOption / SingleValue / AvatarOption / … | `src/app/modules/common/inputs/ColorInDropdwon.tsx` | react-select parts | 2 |
+| ColourOption / SingleValue / AvatarOption / … | `src/app/modules/common/inputs/ColorInDropdown.tsx` | react-select parts | 2 |
 | DateInput | `src/app/modules/common/inputs/DateInput.tsx` | Date picker (kit) | 5 |
 | PlainDatePicker | `src/app/modules/common/inputs/PlainDatePicker.tsx` | Date picker (MUI X) | 1 |
 | MonthYearInput | `src/app/modules/common/inputs/MonthYearInput.tsx` | Month / year picker | 2 |

@@ -270,7 +270,6 @@ export const usePoChip = () => {
       <Badge
         variant="custom"
         dot
-        className="h-5 text-[0.7rem]"
         style={{ "--tone": tone } as React.CSSProperties}
       >
         {`PO ${poStatus}`}

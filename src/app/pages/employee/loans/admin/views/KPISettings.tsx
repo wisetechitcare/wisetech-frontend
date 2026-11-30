@@ -1,5 +1,4 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Button, Container, OverlayTrigger, Tooltip as RBTooltip, Form } from "react-bootstrap";
 import { kpiAttendanceIcons } from "@metronic/assets/sidepanelicons";
@@ -24,7 +23,18 @@ import {
   RADIUS,
   KEYFRAMES,
 } from "@app/modules/configuration";
-import { Button as KitButton } from '@/ds/ui/button';
+import { FormDialog } from "@/ds/patterns/form-dialog";
+import { Button as KitButton } from "@/ds/ui/button";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/ds/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/ds/ui/select";
+import { Switch } from "@/ds/ui/switch";
+import { Plus, SlidersHorizontal } from "lucide-react";
 
 const tooltipDescriptions: Record<string, string> = {
   "Working Days":
@@ -179,6 +189,8 @@ export default function KpiSettings() {
     open: false, moduleId: "", moduleName: "",
   });
   const [saving, setSaving] = useState(false);
+  const editFormId = useId();
+  const addFormId = useId();
 
   const employeeId = useSelector((state: any) => state.employee.currentEmployee?.id);
   const dispatch = useDispatch();
@@ -528,229 +540,246 @@ export default function KpiSettings() {
       </ConfigPageLayout>
 
       {/* ── Edit Modal ── */}
-      <Modal show={editModal.open} onHide={() => setEditModal({ open: false, item: null, moduleName: "" })} centered backdropClassName="modal-backdrop-blur">
-        <Modal.Header closeButton style={{ borderBottom: `1px solid ${C.border}`, padding: `${SP.md} ${SP.lg}` }}>
-          <Modal.Title style={{ fontFamily: FONT.body, fontWeight: 600, fontSize: '16px', color: C.textPrimary }}>
-            Edit Factor
-          </Modal.Title>
-        </Modal.Header>
-        {editModal.item && (
-          <Formik
-            enableReinitialize
-            initialValues={{
-              type: editModal.item.type || "positive",
-              point: Math.abs(editModal.item.point) || 0,
-              isActive: editModal.item.isActive !== false,
-            }}
-            validationSchema={editSchema}
-            onSubmit={async (values) => {
-              setSaving(true);
-              try {
-                // weightage is ALWAYS stored as a positive number.
-                // kpiservice.calculateNegativeScore() applies the minus sign
-                // at calculation time based on factor.type — storing a negative
-                // weightage here causes double-negation and makes NEGATIVE factor
-                // scores show as positive on the leaderboard.
-                const payload = {
-                  weightage: Math.abs(values.point),
-                  type: values.type.toUpperCase(),
-                  isActive: values.isActive,
-                };
-                const resp = await updateKpiFactors(editModal.item.id, payload);
-                if (resp.hasError) throw new Error(resp.message);
-                setAllFactors((prev) =>
-                  prev.map((f) =>
-                    f.id === editModal.item.id
-                      ? { ...f, weightage: Math.abs(values.point), type: values.type.toUpperCase(), isActive: values.isActive }
-                      : f
-                  )
-                );
-                setEditModal({ open: false, item: null, moduleName: "" });
-                signalKpiConfigChanged();
-                successConfirmation("KPI factor updated.");
-              } catch (e) {
-                errorConfirmation((e as Error).message || "Failed to update KPI factor");
-              } finally {
-                setSaving(false);
-              }
-            }}
-          >
-            {({ values, setFieldValue }) => (
-              <FormikForm>
-                <Modal.Body style={{ padding: SP.lg }}>
-                  <div style={{ marginBottom: SP.md, fontFamily: FONT.body, fontWeight: 600, fontSize: '14px', color: C.textPrimary }}>
-                    {editModal.moduleName} : {editModal.item.name}
-                  </div>
-                  <p style={{ color: C.textMuted, fontSize: '14px', fontFamily: FONT.body, marginBottom: SP.lg }}>
-                    Adjust the KPI weightage and type. Historical scores are preserved and will not be recalculated.
-                  </p>
-
-                  <WtChoiceField
-                    name="type"
-                    label="Type"
-                    variant="segmented"
-                    options={[
-                      { label: "Positive", value: "positive" },
-                      { label: "Negative", value: "negative" },
-                      { label: "Leave", value: "leave" },
-                    ]}
-                    required
-                  />
-
-                  <TextInput
-                    formikField="point"
-                    label="Weightage Point"
-                    placeholder="e.g. 5"
-                    isRequired={true}
-                    inputTypeNumber
-                    suffix={`pts per ${editModal.item.scale?.toLowerCase() || ""}`}
-                  />
-
-                  <div className="d-flex align-items-center gap-3 mt-4">
-                    <Form.Check
-                      type="switch"
-                      id="edit-isActive"
-                      label={values.isActive ? "Active" : "Inactive"}
-                      checked={values.isActive}
-                      onChange={(e) => setFieldValue("isActive", e.target.checked)}
-                    />
-                    <small className="text-muted">
-                      Deactivating removes this factor from future KPI calculations. Past scores are preserved.
-                    </small>
-                  </div>
-                </Modal.Body>
-                <Modal.Footer style={{ borderTop: `1px solid ${C.border}`, padding: `${SP.lg}`, gap: SP.md }}>
-                  <KitButton variant="outline"
-                    type="button"
-                    onClick={() => setEditModal({ open: false, item: null, moduleName: "" })}
-                    disabled={saving}
-                  >
-                    Cancel
-                  </KitButton>
-                  <KitButton
-                    type="submit"
-                    disabled={saving}
-                  >
-                    {saving ? "Saving..." : "Save"}
-                  </KitButton>
-                </Modal.Footer>
-              </FormikForm>
-            )}
-          </Formik>
-        )}
-      </Modal>
-
-      {/* ── Add Factor Modal ── */}
-      <Modal
-        show={addModal.open}
-        onHide={() => setAddModal({ open: false, moduleId: "", moduleName: "" })}
-        centered
-        backdropClassName="modal-backdrop-blur"
-      >
-        <Modal.Header closeButton style={{ borderBottom: `1px solid ${C.border}`, padding: `${SP.md} ${SP.lg}` }}>
-          <Modal.Title style={{ fontFamily: FONT.body, fontWeight: 600, fontSize: '16px', color: C.textPrimary }}>
-            Add Factor — {addModal.moduleName}
-          </Modal.Title>
-        </Modal.Header>
+      {editModal.item ? (
         <Formik
           enableReinitialize
           initialValues={{
-            name: "",
-            calculationFrom: "",
-            weightage: "" as any,
-            unit: "",
-            type: "positive",
+            type: editModal.item.type || "positive",
+            point: Math.abs(editModal.item.point) || 0,
+            isActive: editModal.item.isActive !== false,
           }}
-          validationSchema={addSchema}
-          onSubmit={async (values, { resetForm }) => {
+          validationSchema={editSchema}
+          onSubmit={async (values) => {
             setSaving(true);
             try {
-              const resp = await createKpiFactor({
-                name: values.name,
-                moduleId: addModal.moduleId,
-                calculationFrom: values.calculationFrom,
-                weightage: Number(values.weightage),
-                unit: values.unit,
+              // weightage is ALWAYS stored as a positive number.
+              // kpiservice.calculateNegativeScore() applies the minus sign
+              // at calculation time based on factor.type — storing a negative
+              // weightage here causes double-negation and makes NEGATIVE factor
+              // scores show as positive on the leaderboard.
+              const payload = {
+                weightage: Math.abs(values.point),
                 type: values.type.toUpperCase(),
-                isActive: true,
-              });
+                isActive: values.isActive,
+              };
+              const resp = await updateKpiFactors(editModal.item.id, payload);
               if (resp.hasError) throw new Error(resp.message);
-              const newFactor = resp.data?.factors?.[0];
-              if (newFactor) {
-                setAllFactors((prev) => [...prev, newFactor]);
-              }
-              resetForm();
-              setAddModal({ open: false, moduleId: "", moduleName: "" });
+              setAllFactors((prev) =>
+                prev.map((f) =>
+                  f.id === editModal.item.id
+                    ? { ...f, weightage: Math.abs(values.point), type: values.type.toUpperCase(), isActive: values.isActive }
+                    : f
+                )
+              );
+              setEditModal({ open: false, item: null, moduleName: "" });
               signalKpiConfigChanged();
-              successConfirmation("KPI factor added.");
+              successConfirmation("KPI factor updated.");
             } catch (e) {
-              errorConfirmation((e as Error).message || "Failed to add KPI factor");
+              errorConfirmation((e as Error).message || "Failed to update KPI factor");
             } finally {
               setSaving(false);
             }
           }}
         >
-          {({ values, setFieldValue, errors, touched }) => (
-            <FormikForm>
-              <Modal.Body style={{ padding: SP.lg }}>
-                <p style={{ color: C.textMuted, fontSize: '14px', fontFamily: FONT.body, marginBottom: SP.lg }}>
-                  New factors will be used in future KPI calculations. Existing scores are not affected.
+          {({ values, setFieldValue, dirty }) => (
+            <FormDialog
+              open={editModal.open}
+              onOpenChange={(open) => {
+                if (!open) setEditModal({ open: false, item: null, moduleName: "" });
+              }}
+              title="Edit Factor"
+              description={`${editModal.moduleName} · ${editModal.item.name}`}
+              icon={<SlidersHorizontal aria-hidden />}
+              size="default"
+              formId={editFormId}
+              submitLabel={saving ? "Saving…" : "Save"}
+              submitting={saving}
+              dirty={dirty}
+            >
+              <FormikForm id={editFormId} className="space-y-4">
+                <p className="m-0 text-sm text-muted-foreground">
+                  Adjust the KPI weightage and type. Historical scores are preserved and will not be recalculated.
                 </p>
 
+                <WtChoiceField
+                  name="type"
+                  label="Type"
+                  variant="segmented"
+                  options={[
+                    { label: "Positive", value: "positive" },
+                    { label: "Negative", value: "negative" },
+                    { label: "Leave", value: "leave" },
+                  ]}
+                  required
+                />
+
+                <TextInput
+                  formikField="point"
+                  label="Weightage Point"
+                  placeholder="e.g. 5"
+                  isRequired
+                  inputTypeNumber
+                  suffix={`pts per ${editModal.item.scale?.toLowerCase() || ""}`}
+                />
+
+                <Field orientation="horizontal" className="items-start gap-3">
+                  <Switch
+                    id={`${editFormId}-active`}
+                    checked={values.isActive}
+                    disabled={saving}
+                    onCheckedChange={(checked) => setFieldValue("isActive", checked === true)}
+                  />
+                  <div className="space-y-0.5">
+                    <FieldLabel htmlFor={`${editFormId}-active`}>
+                      {values.isActive ? "Active" : "Inactive"}
+                    </FieldLabel>
+                    <p className="m-0 text-xs text-muted-foreground">
+                      Deactivating removes this factor from future KPI calculations. Past scores are preserved.
+                    </p>
+                  </div>
+                </Field>
+              </FormikForm>
+            </FormDialog>
+          )}
+        </Formik>
+      ) : null}
+
+      {/* ── Add Factor Modal ── */}
+      <Formik
+        enableReinitialize
+        initialValues={{
+          name: "",
+          calculationFrom: "",
+          weightage: "" as string | number,
+          unit: "",
+          type: "positive",
+        }}
+        validationSchema={addSchema}
+        onSubmit={async (values, { resetForm }) => {
+          setSaving(true);
+          try {
+            const resp = await createKpiFactor({
+              name: values.name,
+              moduleId: addModal.moduleId,
+              calculationFrom: values.calculationFrom,
+              weightage: Number(values.weightage),
+              unit: values.unit,
+              type: values.type.toUpperCase(),
+              isActive: true,
+            });
+            if (resp.hasError) throw new Error(resp.message);
+            const newFactor = resp.data?.factors?.[0];
+            if (newFactor) {
+              setAllFactors((prev) => [...prev, newFactor]);
+            }
+            resetForm();
+            setAddModal({ open: false, moduleId: "", moduleName: "" });
+            signalKpiConfigChanged();
+            successConfirmation("KPI factor added.");
+          } catch (e) {
+            errorConfirmation((e as Error).message || "Failed to add KPI factor");
+          } finally {
+            setSaving(false);
+          }
+        }}
+      >
+        {({ values, setFieldValue, errors, touched, dirty }) => {
+          const calcItems = CALC_FROM_OPTIONS.map((o) => ({
+            value: o,
+            label: o.charAt(0).toUpperCase() + o.slice(1).toLowerCase(),
+          }));
+          const unitItems = UNIT_OPTIONS.map((o) => ({
+            value: o,
+            label: o.charAt(0).toUpperCase() + o.slice(1),
+          }));
+          return (
+            <FormDialog
+              open={addModal.open}
+              onOpenChange={(open) => {
+                if (!open) setAddModal({ open: false, moduleId: "", moduleName: "" });
+              }}
+              title={`Add Factor — ${addModal.moduleName}`}
+              description="Used in future KPI calculations; existing scores are unchanged"
+              icon={<Plus aria-hidden />}
+              size="default"
+              formId={addFormId}
+              submitLabel={saving ? "Adding…" : "Add Factor"}
+              submitting={saving}
+              dirty={dirty}
+            >
+              <FormikForm id={addFormId} className="space-y-4">
                 <TextInput
                   formikField="name"
                   label="Factor Name"
                   placeholder="e.g. On Time Attendance Days"
-                  isRequired={true}
+                  isRequired
                 />
 
-                <div className="mb-4">
-                  <label className="form-label fw-medium">
-                    Calculation From <span className="text-danger">*</span>
-                  </label>
-                  <select
-                    className={`form-select ${touched.calculationFrom && errors.calculationFrom ? "is-invalid" : ""}`}
-                    value={values.calculationFrom}
-                    onChange={(e) => setFieldValue("calculationFrom", e.target.value)}
-                  >
-                    <option value="">Select source…</option>
-                    {CALC_FROM_OPTIONS.map((o) => (
-                      <option key={o} value={o}>
-                        {o.charAt(0).toUpperCase() + o.slice(1)}
-                      </option>
-                    ))}
-                  </select>
-                  {touched.calculationFrom && errors.calculationFrom && (
-                    <div className="invalid-feedback">{errors.calculationFrom}</div>
-                  )}
-                </div>
+                <FieldGroup>
+                  <Field data-invalid={touched.calculationFrom && errors.calculationFrom ? true : undefined}>
+                    <FieldLabel id={`${addFormId}-calc-label`}>
+                      Calculation From <span className="text-destructive">*</span>
+                    </FieldLabel>
+                    <Select
+                      items={calcItems}
+                      value={values.calculationFrom || null}
+                      onValueChange={(next) => {
+                        if (next == null) return;
+                        setFieldValue("calculationFrom", next);
+                      }}
+                      disabled={saving}
+                    >
+                      <SelectTrigger className="w-full" aria-labelledby={`${addFormId}-calc-label`}>
+                        <SelectValue placeholder="Select source…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {calcItems.map((o) => (
+                          <SelectItem key={o.value} value={o.value}>
+                            {o.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {touched.calculationFrom && errors.calculationFrom ? (
+                      <FieldError>{String(errors.calculationFrom)}</FieldError>
+                    ) : null}
+                  </Field>
 
-                <div className="mb-4">
-                  <label className="form-label fw-medium">
-                    Unit <span className="text-danger">*</span>
-                  </label>
-                  <select
-                    className={`form-select ${touched.unit && errors.unit ? "is-invalid" : ""}`}
-                    value={values.unit}
-                    onChange={(e) => setFieldValue("unit", e.target.value)}
-                  >
-                    <option value="">Select unit…</option>
-                    {UNIT_OPTIONS.map((o) => (
-                      <option key={o} value={o}>
-                        {o.charAt(0).toUpperCase() + o.slice(1)}
-                      </option>
-                    ))}
-                  </select>
-                  {touched.unit && errors.unit && (
-                    <div className="invalid-feedback">{errors.unit}</div>
-                  )}
-                </div>
+                  <Field data-invalid={touched.unit && errors.unit ? true : undefined}>
+                    <FieldLabel id={`${addFormId}-unit-label`}>
+                      Unit <span className="text-destructive">*</span>
+                    </FieldLabel>
+                    <Select
+                      items={unitItems}
+                      value={values.unit || null}
+                      onValueChange={(next) => {
+                        if (next == null) return;
+                        setFieldValue("unit", next);
+                      }}
+                      disabled={saving}
+                    >
+                      <SelectTrigger className="w-full" aria-labelledby={`${addFormId}-unit-label`}>
+                        <SelectValue placeholder="Select unit…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {unitItems.map((o) => (
+                          <SelectItem key={o.value} value={o.value}>
+                            {o.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {touched.unit && errors.unit ? (
+                      <FieldError>{String(errors.unit)}</FieldError>
+                    ) : null}
+                  </Field>
+                </FieldGroup>
 
                 <TextInput
                   formikField="weightage"
                   label="Weightage Point"
                   placeholder="e.g. 5"
-                  isRequired={true}
+                  isRequired
                   inputTypeNumber
                   suffix="pts"
                 />
@@ -766,33 +795,11 @@ export default function KpiSettings() {
                   ]}
                   required
                 />
-              </Modal.Body>
-              <Modal.Footer style={{ borderTop: `1px solid ${C.border}`, padding: `${SP.lg}`, gap: SP.md }}>
-                <KitButton variant="outline"
-                  type="button"
-                  onClick={() => setAddModal({ open: false, moduleId: "", moduleName: "" })}
-                  disabled={saving}
-                >
-                  Cancel
-                </KitButton>
-                <KitButton
-                  type="submit"
-                  disabled={saving}
-                >
-                  {saving ? "Adding..." : "Add Factor"}
-                </KitButton>
-              </Modal.Footer>
-            </FormikForm>
-          )}
-        </Formik>
-      </Modal>
-
-      <style>{`
-        .modal-backdrop-blur {
-          background-color: rgba(0, 0, 0, 0.2);
-          backdrop-filter: blur(2px);
-        }
-      `}</style>
+              </FormikForm>
+            </FormDialog>
+          );
+        }}
+      </Formik>
     </>
   );
 }

@@ -24,7 +24,8 @@ import OfferPanel from "./OfferPanel";
 import CandidateDrawer from "./CandidateDrawer";
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 
-import { InlineNotice } from "@app/modules/common/components/ui";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { Info } from "lucide-react";
 import { applicationColumns, applicantName, ScoreChip, WaitingChip } from "./applicationColumns";
 
 interface PendingMove {
@@ -294,11 +295,14 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                 <>
                 {hasNextPage && (
                     <Box sx={{ mb: 1.5 }}>
-                        <InlineNotice icon="information-5">
-                            Showing {applications.length} candidates
-                            {requisitionId ? " for this role" : ""}. More remain —
-                            load the next page, or narrow by role above.
-                        </InlineNotice>
+                        <Alert variant="info">
+                            <Info aria-hidden />
+                            <AlertDescription>
+                                Showing {applications.length} candidates
+                                {requisitionId ? " for this role" : ""}. More remain —
+                                load the next page, or narrow by role above.
+                            </AlertDescription>
+                        </Alert>
                         <Box sx={{ mt: 1 }}>
                             <WtButton
                                 ghost

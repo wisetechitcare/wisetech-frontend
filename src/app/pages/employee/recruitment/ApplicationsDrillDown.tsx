@@ -5,7 +5,9 @@ import { KTIcon } from "@metronic/helpers";
 import DrillDownDialog from "@app/modules/common/components/DrillDownDialog";
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 
-import { InlineNotice, WtEmptyState } from "@app/modules/common/components/ui";
+import { WtEmptyState } from "@app/modules/common/components/ui";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { Info } from "lucide-react";
 import { queryKeys } from "@/lib/queryKeys";
 import { getApplications } from "@services/recruitment";
 import { apiErrorMessage } from "@utils/apiError";
@@ -101,10 +103,13 @@ const ApplicationsDrillDown = ({ open, onClose, title, statusId, sourceId, compa
                 <>
                     {rowsTruncated && (
                         <Box sx={{ mb: 1.5 }}>
-                            <InlineNotice icon="information-5">
-                                Showing the first {rows.length}. The bar you clicked counts more than fit one
-                                page, so this list is not the whole of it.
-                            </InlineNotice>
+                            <Alert variant="info">
+                                <Info aria-hidden />
+                                <AlertDescription>
+                                    Showing the first {rows.length}. The bar you clicked counts more than fit one
+                                    page, so this list is not the whole of it.
+                                </AlertDescription>
+                            </Alert>
                         </Box>
                     )}
 

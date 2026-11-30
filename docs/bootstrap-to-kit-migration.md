@@ -40,9 +40,9 @@ Use the kit barrel. Do **not** invent one-off maroon/navy hex buttons.
 | Date / datetime inputs | `WtDateField` / `WtDateTimeField` |
 | Empty copy (`text-muted` center) | `WtEmptyState` |
 | Section title blocks | `SectionHead` / `EntityPageHeader` / `ListHeader` |
-| Toast / confirm | kit `toast` / `confirmDialog` (not raw Swal styling) |
+| Toast / confirm | Toast → **`@/ds/ui/sonner`** (`toast.*` or kit `feedback.toast` bridge). Confirm → kit `confirmDialog`. Not raw Swal / not new `react-toastify` |
 | Page-size pager (non-table) | `Pager` |
-| Bootstrap `Alert` | `InlineNotice` / `WtEmptyState variant="error"` |
+| Bootstrap `Alert` / in-form banners | **`@/ds/ui/alert`** (`Alert` + `AlertDescription` + Lucide icon). Legacy `InlineNotice` = adapter only. Page-level empty → `WtEmptyState` / DS empty |
 
 **Hard rules**
 

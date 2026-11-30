@@ -42,7 +42,7 @@ export const StatusBadge: React.FC<{ status: Status; className?: string }> = ({ 
     <BillingStatusBadge status={status.code} />
 ) : (
     <Badge variant={BADGE_VARIANT[status.tone]} dot className={cn("max-w-full", className)}>
-        <span className="truncate">{status.label}</span>
+        {status.label}
     </Badge>
 );
 

@@ -6,7 +6,9 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import TextField from '@mui/material/TextField';
 import { alpha } from '@mui/material/styles';
-import { WtButton, InlineNotice, PinInput, TRIO, WtField } from '@app/modules/common/components/ui';
+import { WtButton, PinInput, WtField } from '@app/modules/common/components/ui';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { Info } from 'lucide-react';
 import { EmployeePickerField } from '@app/modules/common/components/EmployeePickerField';
 import {
     lockError,
@@ -187,9 +189,12 @@ export function SupportAccessPanel({
     if (!status.eligible) {
         return (
             <Stack spacing={2}>
-                <InlineNotice trio={TRIO.amber} icon="information-5">
-                    System PIN support access is not enabled for your account. Ask an Admin to grant System PIN MFA under Organization Settings.
-                </InlineNotice>
+                <Alert variant="warning">
+                    <Info aria-hidden />
+                    <AlertDescription>
+                        System PIN support access is not enabled for your account. Ask an Admin to grant System PIN MFA under Organization Settings.
+                    </AlertDescription>
+                </Alert>
                 <WtButton ghost onClick={onBack}>Back to Security PIN</WtButton>
             </Stack>
         );
@@ -213,7 +218,12 @@ export function SupportAccessPanel({
                     : ''}
             </Typography>
 
-            {error && <InlineNotice trio={TRIO.rose} icon="information-5" role="alert">{error}</InlineNotice>}
+            {error && (
+                <Alert variant="danger" role="alert">
+                    <Info aria-hidden />
+                    <AlertDescription>{error}</AlertDescription>
+                </Alert>
+            )}
 
             {status.activeGrant && (
                 <Box sx={{ p: 1.5, borderRadius: '10px', bgcolor: alpha('#B45309', 0.08), border: '1px solid', borderColor: alpha('#B45309', 0.35) }}>
@@ -243,11 +253,14 @@ export function SupportAccessPanel({
                 <Stack spacing={1.25}>
                     {!mfaReady && (
                         <>
-                            <InlineNotice trio={TRIO.amber} icon="information-5">
-                                {status.mfa.configured
-                                    ? 'Enroll your authenticator in App Settings before requesting support.'
-                                    : 'MFA is not configured on this server. Ask a platform operator to set TOTP_ENCRYPTION_KEY.'}
-                            </InlineNotice>
+                            <Alert variant="warning">
+                                <Info aria-hidden />
+                                <AlertDescription>
+                                    {status.mfa.configured
+                                        ? 'Enroll your authenticator in App Settings before requesting support.'
+                                        : 'MFA is not configured on this server. Ask a platform operator to set TOTP_ENCRYPTION_KEY.'}
+                                </AlertDescription>
+                            </Alert>
                             {status.mfa.configured && (
                                 <WtButton onClick={() => navigate(MFA_SETTINGS_PATH)}>
                                     Open System PIN MFA settings

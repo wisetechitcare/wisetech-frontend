@@ -103,14 +103,14 @@ export function StatusColours() {
 }
 
 const HUE_EXAMPLES: Record<HueTone, string> = {
-  blue: "Annual leave",
+  blue: "Annual Leave",
   green: "Engineering",
-  amber: "Comp-off",
-  rose: "Sick leave",
+  amber: "Comp-Off",
+  rose: "Sick Leave",
   purple: "Recruitment",
   indigo: "Training",
-  cyan: "Work from home",
-  slate: "Unpaid leave",
+  cyan: "Work From Home",
+  slate: "Unpaid Leave",
 }
 
 export function CategoryHues() {

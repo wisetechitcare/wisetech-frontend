@@ -10,7 +10,7 @@ import {
   useTheme,
 } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
 import { apiErrorMessage } from "@utils/apiError";
 import { formatCurrencyDecimal } from "@utils/currency";
 import PremiumButton from "@app/modules/common/components/PremiumButton";

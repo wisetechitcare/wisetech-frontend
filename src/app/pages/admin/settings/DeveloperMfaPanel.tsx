@@ -9,7 +9,6 @@ import type { RootState } from '@redux/store';
 import { KTIcon } from '@metronic/helpers';
 import {
     WtButton,
-    InlineNotice,
     PinInput,
     SettingsSection,
     GlassDialog,
@@ -18,6 +17,8 @@ import {
     toast,
     confirmDialog,
 } from '@app/modules/common/components/ui';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { Info } from 'lucide-react';
 import { DeveloperMfaEnrollForm } from '@app/modules/common/components/SecurityPin/DeveloperMfaEnrollForm';
 import { SecurityPinGate, SecurityPinLockButton } from '@app/modules/common/components/SecurityPin';
 import { canSection } from '@utils/can';
@@ -218,10 +219,13 @@ function DeveloperMfaPanelBody() {
 
     if (!allowed) {
         return (
-            <InlineNotice trio={TRIO.amber} icon="information-5">
-                You do not have access to System PIN MFA. Ask an Admin to grant{' '}
-                <strong>System PIN MFA</strong> under Organization Settings in Roles &amp; Permissions.
-            </InlineNotice>
+            <Alert variant="warning">
+                <Info aria-hidden />
+                <AlertDescription>
+                    You do not have access to System PIN MFA. Ask an Admin to grant{' '}
+                    <strong>System PIN MFA</strong> under Organization Settings in Roles &amp; Permissions.
+                </AlertDescription>
+            </Alert>
         );
     }
 
@@ -231,9 +235,12 @@ function DeveloperMfaPanelBody() {
 
     if (!mfa.configured) {
         return (
-            <InlineNotice trio={TRIO.rose} icon="information-5" role="alert">
-                MFA is not configured on this server (missing TOTP_ENCRYPTION_KEY). Ask a platform operator to set it and restart the API.
-            </InlineNotice>
+            <Alert variant="danger" role="alert">
+                <Info aria-hidden />
+                <AlertDescription>
+                    MFA is not configured on this server (missing TOTP_ENCRYPTION_KEY). Ask a platform operator to set it and restart the API.
+                </AlertDescription>
+            </Alert>
         );
     }
 
@@ -483,7 +490,12 @@ function DeveloperMfaPanelBody() {
         >
             <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
                 <Stack spacing={1.75}>
-                    {error && <InlineNotice trio={TRIO.rose} icon="information-5" role="alert">{error}</InlineNotice>}
+                    {error && (
+                        <Alert variant="danger" role="alert">
+                            <Info aria-hidden />
+                            <AlertDescription>{error}</AlertDescription>
+                        </Alert>
+                    )}
                     <PinInput label="Authenticator code" length={6} masked={false} tone="info" value={code} onChange={setCode} autoFocus />
                     <Stack direction="row" spacing={1}>
                         <WtButton disabled={busy || code.length !== 6} onClick={disableSelf}>Disable MFA</WtButton>
@@ -510,7 +522,12 @@ function DeveloperMfaPanelBody() {
         >
             <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
                 <Stack spacing={1.75}>
-                    {error && <InlineNotice trio={TRIO.rose} icon="information-5" role="alert">{error}</InlineNotice>}
+                    {error && (
+                        <Alert variant="danger" role="alert">
+                            <Info aria-hidden />
+                            <AlertDescription>{error}</AlertDescription>
+                        </Alert>
+                    )}
                     <TextField
                         label="Recovery code"
                         value={code}

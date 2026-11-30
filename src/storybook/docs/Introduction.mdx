@@ -22,7 +22,7 @@ Decided in **ADR-001** (`docs/DESIGN_SYSTEM_DECISION.md`).
   with axe and fails on a violation.
 - **One surface per job.** Card for every tile, panel and selectable option (it owns hover, focus, selected
   and disabled); Item for rows in a list. Patterns are layouts on them, never new surfaces.
-- **Titles are Title Case and bold.** Every kit title component (CardTitle, DialogTitle, Label, Button, TableHead,
+- **Titles are Title Case and bold.** Every kit title component (CardTitle, DialogTitle, Label, Button, Badge, TableHead,
   PageHeader, SectionHeader…) applies `titleCase()` (`src/ds/lib/text.ts`, the live kit's rule: minor words stay
   lowercase, any word with a capital is untouched) and one rule in `globals.css` makes titles bold.
 - **Structural headings are UPPERCASE** (`heading-case`): titles that name a region — dialog, page, section,
@@ -48,7 +48,9 @@ changes, each marked in the file:
 
 - **Badge** — the WiseTech status set (`success`, `warning`, `danger`, `info`, `brand`, `neutral`) and `dot`; the
   eight category hues (`blue`, `green`, `amber`, `rose`, `purple`, `indigo`, `cyan`, `slate`); and `custom` for an
-  admin-configured colour (`style={{ '--tone': hex }}`).
+  admin-configured colour (`style={{ '--tone': hex }}`). Labels are **Title Case**; default size is `h-6` / 13px
+  semibold with a stronger `custom` fill so chips stay readable in tables and on soft row tints. Never shrink with
+  `text-[0.7rem]` overrides.
 - **Alert** — the same status set (`success`, `warning`, `danger`, `info`) as soft fills, beside shadcn's `default`
   and `destructive`.
 - **Combobox** — the icon-only trigger, clear and chip-remove buttons carry accessible names ("Show options",

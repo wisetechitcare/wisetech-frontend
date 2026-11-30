@@ -62,9 +62,9 @@ import {
   ToneChip,
   AppIcon,
   WtTooltip,
-  InlineNotice,
-  TRIO,
 } from "@app/modules/common/components/ui";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { CircleAlert } from "lucide-react";
 import AttendanceDayTimes from "@app/modules/common/components/AttendanceDayTimes";
 import { getTimeTokens } from "@utils/timeFormat";
 import { useStoredState } from "@app/hooks/useStoredState";
@@ -1136,9 +1136,10 @@ const DashboardDailyAttendanceOverview = () => {
       >
         <div className="card-body p-3 p-md-4">
           <Box sx={{ mt: 1.5 }}>
-            <InlineNotice trio={TRIO.rose} icon="information-5" role="alert">
-              {error}
-            </InlineNotice>
+            <Alert variant="danger" role="alert">
+              <CircleAlert aria-hidden />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           </Box>
         </div>
       </div>

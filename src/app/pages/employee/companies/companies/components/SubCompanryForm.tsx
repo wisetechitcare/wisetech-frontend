@@ -1,5 +1,5 @@
 import { missingCustomFields } from "@app/modules/common/components/FormSchemaManager/builtinSchema";
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
 import {
   AppIcon, FloatingLabelFrame, FloatingLabels, WtButton, WtDateField, WtField, WtFieldFormik, WtSwitch, WtTooltip, useDiscardConfirm,
 } from '@app/modules/common/components/ui';

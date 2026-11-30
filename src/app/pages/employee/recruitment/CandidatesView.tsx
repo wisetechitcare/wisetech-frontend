@@ -5,10 +5,12 @@ import { Box, Stack, Typography, CircularProgress, LinearProgress } from "@mui/m
 import { KTIcon } from "@metronic/helpers";
 import {
     AutoGrid, ListHeader, GlassCard, WtButton, ActionIconButton, ToneChip,
-    toast, confirmDialog, WtEmptyState, WtField, InlineNotice,
+    toast, confirmDialog, WtEmptyState, WtField,
     CardsListViewSwitch, type CardsListView,
 } from "@app/modules/common/components/ui";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { Info } from "lucide-react";
 
 import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
@@ -344,19 +346,25 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
         <>
             {duplicateIdentityCount > 0 && (
                 <Box sx={{ mb: 1.5 }}>
-                    <InlineNotice icon="information-5">
-                        {duplicateIdentityCount === 1
-                            ? "One email or phone appears on more than one candidate card — usually the same person entered under two organizations. Filter by organization to tell them apart."
-                            : `${duplicateIdentityCount} emails or phones appear on more than one candidate card — usually the same people entered under two organizations. Filter by organization to tell them apart.`}
-                    </InlineNotice>
+                    <Alert variant="info">
+                        <Info aria-hidden />
+                        <AlertDescription>
+                            {duplicateIdentityCount === 1
+                                ? "One email or phone appears on more than one candidate card — usually the same person entered under two organizations. Filter by organization to tell them apart."
+                                : `${duplicateIdentityCount} emails or phones appear on more than one candidate card — usually the same people entered under two organizations. Filter by organization to tell them apart.`}
+                        </AlertDescription>
+                    </Alert>
                 </Box>
             )}
             {hasNextPage && (
                 <Box sx={{ mb: 1.5 }}>
-                    <InlineNotice icon="information-5">
-                        Showing {applicants.length} candidates. More remain — load the next page,
-                        or search by name, email, job title or employer.
-                    </InlineNotice>
+                    <Alert variant="info">
+                        <Info aria-hidden />
+                        <AlertDescription>
+                            Showing {applicants.length} candidates. More remain — load the next page,
+                            or search by name, email, job title or employer.
+                        </AlertDescription>
+                    </Alert>
                     <Box sx={{ mt: 1 }}>
                         <WtButton
                             size="small"

@@ -18,7 +18,7 @@ type Employee = {
   designation: string
   department: string
   branch: string
-  status: 'Active' | 'On leave' | 'Probation'
+  status: 'Active' | 'On Leave' | 'Probation'
   joined: string
 }
 
@@ -27,7 +27,7 @@ const LAST = ['Joshi', 'Rao', 'Menon', 'Verma', 'Iyer', 'Kapoor', 'Shah', 'Nair'
 const DEPTS = ['Engineering', 'Projects', 'Finance', 'People', 'Sales']
 const BRANCHES = ['Mumbai — Andheri', 'Pune', 'Bengaluru', 'Dubai']
 const ROLES = ['MEP Engineer', 'Site Supervisor', 'Draughtsman', 'Accountant', 'HR Executive', 'Sales Manager']
-const STATUSES: Employee['status'][] = ['Active', 'Active', 'Active', 'On leave', 'Probation']
+const STATUSES: Employee['status'][] = ['Active', 'Active', 'Active', 'On Leave', 'Probation']
 
 const EMPLOYEES: Employee[] = Array.from({ length: 34 }, (_, i) => ({
   id: String(i + 1),
@@ -40,7 +40,7 @@ const EMPLOYEES: Employee[] = Array.from({ length: 34 }, (_, i) => ({
   joined: `20${String(18 + (i % 8)).padStart(2, '0')}.${String((i % 12) + 1).padStart(2, '0')}.${String((i % 27) + 1).padStart(2, '0')}`,
 }))
 
-const STATUS_VARIANT = { Active: 'success', 'On leave': 'info', Probation: 'warning' } as const
+const STATUS_VARIANT = { Active: 'success', 'On Leave': 'info', Probation: 'warning' } as const
 
 const onRowAction = fn()
 
@@ -182,17 +182,64 @@ export const FacetedFilters: Story = {
   play: async ({ canvas }) => {
     const table = canvas.getByRole('table', { name: 'Employees' })
     await expect(canvas.getByText('Status', { selector: '[data-slot="data-table-facets"] *' })).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole('button', { name: 'On leave' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'On Leave' }))
     await waitFor(() => expect(canvas.getByText(/of 7$/)).toBeInTheDocument())
-    await expect(bodyRows(table).every((r) => within(r).queryByText('On leave'))).toBe(true)
+    await expect(bodyRows(table).every((r) => within(r).queryByText('On Leave'))).toBe(true)
     const filters = canvas.getByRole('region', { name: 'Active filters' })
-    await expect(filters).toHaveTextContent('Status: On leave')
+    await expect(filters).toHaveTextContent('Status: On Leave')
     await expect(filters).toHaveTextContent(/7 of 34/)
     await userEvent.click(canvas.getByRole('button', { name: /^Joined/ }))
     await expect(canvas.getByText(/sorted by Date of joining/)).toBeInTheDocument()
     await userEvent.click(within(filters).getByRole('button', { name: 'Clear all' }))
     await waitFor(() => expect(canvas.getByText('1–10 of 34')).toBeInTheDocument())
     await expect(canvas.queryByRole('region', { name: 'Active filters' })).not.toBeInTheDocument()
+  },
+}
+
+/**
+ * Explicit `meta.facet.options` → filter-row Combobox (placeholder All), not the chip strip.
+ * Server-paged tables pass authoritative lists this way (Billing Tracker Bill Stage / Manager).
+ */
+const COMBOBOX_FILTER_COLUMNS: ColumnDef<Employee, any>[] = [
+  COLUMNS[0]!,
+  {
+    accessorKey: 'department',
+    meta: { label: 'Department' },
+    header: ({ column }) => <SortableHeader column={column} title="Department" />,
+  },
+  { accessorKey: 'branch', meta: { label: 'Branch' }, header: 'Branch' },
+  {
+    accessorKey: 'status',
+    meta: {
+      label: 'Status',
+      facet: {
+        options: [
+          { value: 'Active', label: 'Active' },
+          { value: 'On Leave', label: 'On Leave' },
+          { value: 'Probation', label: 'Probation' },
+        ],
+      },
+    },
+    header: 'Status',
+    cell: ({ getValue }) => {
+      const s = getValue() as Employee['status']
+      return <Badge variant={STATUS_VARIANT[s]} dot>{s}</Badge>
+    },
+  },
+  COLUMNS[4]!,
+  COLUMNS[5]!,
+]
+
+export const ComboboxColumnFilter: Story = {
+  args: {
+    columns: COMBOBOX_FILTER_COLUMNS,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-slot="data-table-facets"]')).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: 'Show column filters' }))
+    const filter = canvas.getByRole('combobox', { name: 'Filter Status' })
+    await expect(filter).toBeInTheDocument()
+    await expect(filter).toHaveAttribute('placeholder', 'All')
   },
 }
 
@@ -415,7 +462,7 @@ export const ClickableRowsSorted: Story = {
 /** `rowTone` tints a row by its state — here people on probation (warning) and on leave (info). */
 export const TonedRows: Story = {
   args: {
-    rowTone: (r: Employee) => (r.status === 'Probation' ? 'warning' : r.status === 'On leave' ? 'info' : undefined),
+    rowTone: (r: Employee) => (r.status === 'Probation' ? 'warning' : r.status === 'On Leave' ? 'info' : undefined),
   },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll('tbody tr[data-tone]').length).toBeGreaterThan(0)

@@ -3,8 +3,10 @@ import { useFormikContext } from "formik";
 import { useQuery } from "@tanstack/react-query";
 import { Stack } from "@mui/material";
 import {
-  FormSection, FORM_SPACE, InlineNotice, TRIO, WtField, WtMoneyField,
+  FormSection, FORM_SPACE, TRIO, WtField, WtMoneyField,
 } from "@app/modules/common/components/ui";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { Info } from "lucide-react";
 import { queryKeys } from "@/lib/queryKeys";
 import { useEmployeeLevels } from "@/hooks/useEmployeeLevels";
 import { annualAmountError } from "@utils/ctc";
@@ -46,11 +48,14 @@ export function CandidateApplicationStrip({
     <Stack spacing={FORM_SPACE.stackGap}>
       <FormSection tone={TRIO.blue} icon="briefcase" title="Role" desc="Approved open roles only — full seats are hidden.">
         {noOpenRoles && (
-          <InlineNotice icon="information-5">
-            {roleRequired
-              ? "No approved roles with open seats. Approve a requisition or free a seat in Recruitment › Roles before continuing."
-              : "No approved roles with open seats right now. You can still add them to the candidate pool without a role."}
-          </InlineNotice>
+          <Alert variant="info">
+            <Info aria-hidden />
+            <AlertDescription>
+              {roleRequired
+                ? "No approved roles with open seats. Approve a requisition or free a seat in Recruitment › Roles before continuing."
+                : "No approved roles with open seats right now. You can still add them to the candidate pool without a role."}
+            </AlertDescription>
+          </Alert>
         )}
         <WtField
           label="Role"

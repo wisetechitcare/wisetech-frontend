@@ -350,7 +350,7 @@ const ProjectBillingWorkspace: React.FC<{ projectId: string }> = ({ projectId })
                                 done={{ amount: money.billReceived, verb: "Received" }}
                             />
                             <SummaryTile
-                                label="Not billed"
+                                label="Not Billed"
                                 value={summary.notBilled}
                                 toneClass={summary.notBilled > 0 ? "text-warning-foreground" : undefined}
                                 hint="Stage values with no bill raised yet, excluding GST"

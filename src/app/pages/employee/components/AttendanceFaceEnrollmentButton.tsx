@@ -1,10 +1,13 @@
 import { lazy, Suspense, useState } from 'react';
+import { ScanFace } from 'lucide-react';
 
 import { Amplify } from 'aws-amplify';
-import { toast } from 'react-toastify';
+import { toast } from '@/ds/ui/sonner';
+import { FormDialog } from '@/ds/patterns/form-dialog';
+import { Spinner } from '@/ds/ui/spinner';
 import { beginAttendanceFace, finishAttendanceFace, type AttendanceIdentityStatus } from '@services/attendanceIdentity';
 import '@aws-amplify/ui-react-liveness/styles.css';
-import { AppIcon, WtButton, UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
+import { WtButton } from '@app/modules/common/components/ui';
 
 const FaceLivenessDetector = lazy(async () => {
   const module = await import('@aws-amplify/ui-react-liveness');
@@ -29,8 +32,9 @@ export function AttendanceFaceEnrollmentButton({ employeeId, onEnrolled }: {
     try {
       setBusy(true);
       setSession(await beginAttendanceFace('ENROLL_FACE', employeeId));
-    } catch (error: any) {
-      toast.error(error?.response?.data?.detail || error?.message || 'Could not start face enrollment');
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { detail?: string } }; message?: string };
+      toast.error(err?.response?.data?.detail || err?.message || 'Could not start face enrollment');
     } finally {
       setBusy(false);
     }
@@ -43,35 +47,56 @@ export function AttendanceFaceEnrollmentButton({ employeeId, onEnrolled }: {
       onEnrolled(await finishAttendanceFace('ENROLL_FACE', session.challengeId, employeeId));
       setSession(null);
       toast.success('Attendance face enrolled');
-    } catch (error: any) {
-      toast.error(error?.response?.data?.detail || error?.message || 'Face enrollment failed');
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { detail?: string } }; message?: string };
+      toast.error(err?.response?.data?.detail || err?.message || 'Face enrollment failed');
       setSession(null);
     } finally {
       setBusy(false);
     }
   };
 
-  return <>
-    <WtButton
-      disabled={busy}
-      onClick={start}
-      startIcon={<AppIcon name="bi-person-bounding-box" />}
-    >
-      Enroll Face
-    </WtButton>
-    <Modal show={Boolean(session)} onHide={() => setSession(null)} centered size="lg">
-      <Modal.Header closeButton><Modal.Title>Enroll attendance face</Modal.Title></Modal.Header>
-      <Modal.Body>
-        {session && <Suspense fallback={<div className="text-center p-10">Loading camera…</div>}>
-          <FaceLivenessDetector
-            sessionId={session.sessionId}
-            region={session.region}
-            onAnalysisComplete={finish}
-            onUserCancel={() => setSession(null)}
-            onError={(error) => { toast.error(error.error.message); setSession(null); }}
-          />
-        </Suspense>}
-      </Modal.Body>
-    </Modal>
-  </>;
+  return (
+    <>
+      <WtButton
+        disabled={busy}
+        onClick={start}
+        startIcon={<ScanFace aria-hidden className="size-4" />}
+      >
+        Enroll Face
+      </WtButton>
+      <FormDialog
+        open={Boolean(session)}
+        onOpenChange={(open) => {
+          if (!open) setSession(null);
+        }}
+        title="Enroll attendance face"
+        description="Complete the camera check to register this employee"
+        icon={<ScanFace aria-hidden />}
+        size="lg"
+      >
+        {session ? (
+          <Suspense
+            fallback={
+              <div className="flex flex-col items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+                <Spinner className="size-6" />
+                Loading camera…
+              </div>
+            }
+          >
+            <FaceLivenessDetector
+              sessionId={session.sessionId}
+              region={session.region}
+              onAnalysisComplete={finish}
+              onUserCancel={() => setSession(null)}
+              onError={(error) => {
+                toast.error(error.error.message);
+                setSession(null);
+              }}
+            />
+          </Suspense>
+        ) : null}
+      </FormDialog>
+    </>
+  );
 }

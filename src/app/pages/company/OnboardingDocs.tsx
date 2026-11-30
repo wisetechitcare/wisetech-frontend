@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as Yup from 'yup';
 import { Form, Formik } from "formik";
 import { FileText, Pencil, Plus } from 'lucide-react';
-import { toast } from "sonner";
+import { toast } from '@/ds/ui/sonner';
 
 import { PageLink, PageTitle } from "@metronic/layout/core";
 import { PageHeadingTitle } from "@metronic/layout/components/header/page-title/PageHeadingTitle";

@@ -1,9 +1,10 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { FormDialog } from '@/ds/patterns/form-dialog';
 
 import { KTIcon } from '@metronic/helpers';
 import { deleteLoanById } from '@services/employee';
 import dayjs from 'dayjs';
+import { FileText } from 'lucide-react';
 
 import React, { useEffect, useMemo, useState } from 'react';
 
@@ -144,19 +145,23 @@ function PendingLoanTable({ completeLoanData, onLoanSubmited }: { completeLoanDa
         groupableColumns={false}
         searchPlaceholder="Search…"
       />
-      <Modal show={modalVisible} onHide={() => setModalVisible(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title>Loan Application Form</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <LoanApplicationForm
-            setShowModalFunc={setModalVisible}
-            defaultData={loanToEdit}
-            isUpdate={true}
-            onLoanSubmited={onLoanSubmited}
-          />
-        </Modal.Body>
-      </Modal>
+      <FormDialog
+        open={modalVisible}
+        onOpenChange={(open) => {
+          if (!open) setModalVisible(false);
+        }}
+        title="Loan Application Form"
+        description="Update this pending loan request"
+        icon={<FileText aria-hidden />}
+        size="lg"
+      >
+        <LoanApplicationForm
+          setShowModalFunc={setModalVisible}
+          defaultData={loanToEdit}
+          isUpdate={true}
+          onLoanSubmited={onLoanSubmited}
+        />
+      </FormDialog>
     </>
   );
 }

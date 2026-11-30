@@ -8,7 +8,7 @@ import { uploadUserAsset } from '@services/uploader';
 import { sendSalarySlipToEmployee } from '@services/employee';
 import { fetchCompanyOverview } from '@services/company';
 import { errorConfirmation } from '@utils/modal';
-import { toast } from 'react-toastify';
+import { toast } from '@/ds/ui/sonner';
 import { RootState } from '@redux/store';
 import { isAdminRole } from '@utils/media.utils';
 import { payrollService } from '@modules/payroll/services/payrollService';
@@ -249,28 +249,10 @@ const SalarySlipSection: React.FC<SalarySlipSectionProps> = ({
 
             if (res?.statusCode === 200 && !res.hasError) {
                 const email = salarySlipProps.employee?.companyEmailId || (salarySlipProps.employee as any)?.users?.personalEmailId || 'Employee';
-                toast.success(
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: '4px', fontSize: '0.95rem' }}>Email sent</div>
-                        <div style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '8px' }}>Salary slip delivered to:</div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                            <div style={{ display: 'inline-flex', alignItems: 'center', backgroundColor: '#f8fafc', padding: '6px 10px', borderRadius: '8px', fontSize: '0.8rem', color: '#334155', fontWeight: 600, border: '1px solid #e2e8f0' }}>
-                                <span style={{ marginRight: '8px', fontSize: '1.1em' }}>✉️</span>
-                                {email}
-                            </div>
-                        </div>
-                    </div>,
-                    {
-                        position: 'bottom-right',
-                        autoClose: 6000,
-                        style: {
-                            borderRadius: '12px',
-                            padding: '16px',
-                            border: '1px solid #e2e8f0',
-                            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
-                        }
-                    }
-                );
+                toast.success('Email sent', {
+                    description: `Salary slip delivered to: ${email}`,
+                    duration: 6000,
+                });
             } else {
                 errorConfirmation("Failed to send salary slip. Please try again.");
             }

@@ -878,12 +878,12 @@ const OrgRowItem: React.FC<OrgRowItemProps> = ({
               {row.organizationName}
             </p>
             {role === "leader" && isSharedSeries && (
-              <Badge variant="brand" className="h-5 text-[0.7rem]">
+              <Badge variant="brand">
                 Series Owner ({followerCount + 1})
               </Badge>
             )}
             {role === "follower" && (
-              <Badge variant="cyan" className="h-5 text-[0.7rem]">Linked</Badge>
+              <Badge variant="cyan">Linked</Badge>
             )}
           </div>
         </div>
@@ -996,12 +996,12 @@ const OrgRowItem: React.FC<OrgRowItemProps> = ({
           </div>
           <div className="shrink-0">
             {role === "leader" && isSharedSeries && (
-              <Badge variant="brand" className="h-5 text-[0.7rem]">
+              <Badge variant="brand">
                 Series Owner ({followerCount + 1})
               </Badge>
             )}
             {role === "follower" && (
-              <Badge variant="cyan" className="h-5 text-[0.7rem]">Linked</Badge>
+              <Badge variant="cyan">Linked</Badge>
             )}
           </div>
         </div>

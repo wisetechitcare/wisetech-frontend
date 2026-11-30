@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useId, useState, useEffect } from "react";
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
+import { CircleAlert, Settings, TriangleAlert } from 'lucide-react';
 
-import { UnsavedChangesModal as Modal, WtChoiceField } from "@app/modules/common/components/ui";
+import { WtChoiceField } from "@app/modules/common/components/ui";
+import { FormDialog } from "@/ds/patterns/form-dialog";
 import { Formik, Form as FormikForm, useFormikContext } from "formik";
 import * as Yup from "yup";
 import { fetchWizardData, updateEmployee, fetchAllEmployees, saveEmployeeAccessSettings } from "@services/employee";
@@ -14,7 +17,6 @@ import Loader from "@app/modules/common/utils/Loader";
 import ApprovalSettings, { emptyApprovalChains, persistApprovalChains } from "@app/components/ApprovalSettings";
 import { useSalaryMaster } from "@/modules/payroll/hooks/useSalaryComponentNames";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { Button } from '@/ds/ui/button';
 // Leave Settings section removed — no longer needed
 // import LeaveAllocationStep from "@app/pages/employee/wizard/forms/LeaveAllocationStep";
 
@@ -360,8 +362,7 @@ function ModalContent({
     const activeLabel = SECTIONS.find(s => s.id === activeSection)?.label ?? "";
 
     return (
-        <>
-            <Modal.Body style={{ padding: 0, display: "flex", minHeight: 480 }}>
+        <div className="flex min-h-[480px]">
                 {/* ── Left sidebar ── */}
                 <div className="app-settings-sidebar" role="tablist" aria-orientation="vertical" aria-label="Sections">
                     <div className="app-settings-sidebar-label">SECTIONS</div>
@@ -387,21 +388,16 @@ function ModalContent({
                         <span>{activeLabel}</span>
                     </div>
 
-                    {error && <div className="alert alert-danger mb-4">{error}</div>}
+                    {error && (
+                      <Alert variant="danger" className="mb-4">
+                        <CircleAlert aria-hidden />
+                        <AlertDescription>{error}</AlertDescription>
+                      </Alert>
+                    )}
 
                     <div>{sectionContent[activeSection]}</div>
                 </div>
-            </Modal.Body>
-
-            <Modal.Footer style={{ borderTop: "1px solid #f0f0f0", gap: 8 }}>
-                <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
-                    Cancel
-                </Button>
-                <Button type="submit" variant="default" disabled={isSubmitting}>
-                    {isSubmitting ? "Saving..." : "Save Changes"}
-                </Button>
-            </Modal.Footer>
-        </>
+        </div>
     );
 }
 
@@ -414,6 +410,7 @@ interface AppSettingsModalProps {
 }
 
 const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSuccess, employeeId }) => {
+    const formId = useId();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -600,60 +597,56 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
         }
     };
 
-    if (!show) return null;
-
     return (
-        <Modal show={show} onHide={onClose} centered scrollable dialogClassName="app-settings-modal-wide">
-            <Modal.Header closeButton style={{ borderBottom: "1px solid #f0f0f0" }}>
-                <Modal.Title style={{ fontWeight: 600, fontSize: 18, color: "#1a1a1a" }}>
-                    App Settings
-                </Modal.Title>
-            </Modal.Header>
-
-            {isLoading ? (
-                <Modal.Body style={{ minHeight: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <>
+        {isLoading ? (
+            <FormDialog
+                open={show}
+                onOpenChange={(open) => {
+                    if (!open) onClose();
+                }}
+                title="App Settings"
+                description="Configure employee app preferences"
+                icon={<Settings aria-hidden />}
+                size="2xl"
+            >
+                <div className="flex min-h-[300px] items-center justify-center">
                     <Loader />
-                </Modal.Body>
-            ) : (
-                <Formik initialValues={initialValues} onSubmit={handleSubmit} enableReinitialize>
-                    <FormikForm>
-                        <ModalContent
-                            employeeId={employeeId}
-                            managerOptions={managerOptions}
-                            roleOptions={roleOptions}
-                            isSubmitting={isSubmitting}
-                            error={error}
-                            onClose={onClose}
-                        />
-                    </FormikForm>
-                </Formik>
-            )}
+                </div>
+            </FormDialog>
+        ) : (
+            <Formik initialValues={initialValues} onSubmit={handleSubmit} enableReinitialize>
+                {(fk) => (
+                    <FormDialog
+                        open={show}
+                        onOpenChange={(open) => {
+                            if (!open) onClose();
+                        }}
+                        title="App Settings"
+                        description="Configure employee app preferences"
+                        icon={<Settings aria-hidden />}
+                        size="2xl"
+                        formId={formId}
+                        submitLabel={isSubmitting ? "Saving…" : "Save Changes"}
+                        submitting={isSubmitting}
+                        dirty={fk.dirty}
+                    >
+                        <FormikForm id={formId}>
+                            <ModalContent
+                                employeeId={employeeId}
+                                managerOptions={managerOptions}
+                                roleOptions={roleOptions}
+                                isSubmitting={isSubmitting}
+                                error={error}
+                                onClose={onClose}
+                            />
+                        </FormikForm>
+                    </FormDialog>
+                )}
+            </Formik>
+        )}
 
             <style>{`
-                .app-settings-modal-wide { max-width: min(1100px, 95vw) !important; width: 95vw !important; }
-                @media (max-width: 767px) {
-                    .app-settings-modal-wide { width: 100vw !important; margin: 0 !important; }
-                    .app-settings-modal-wide .modal-content { border-radius: 0 !important; min-height: 100vh; }
-                }
-
-                /* Frosted-glass modal surface (matches the wizard/overview accent system) */
-                .app-settings-modal-wide .modal-content {
-                    background: rgba(255, 255, 255, 0.82);
-                    backdrop-filter: blur(16px) saturate(1.3);
-                    -webkit-backdrop-filter: blur(16px) saturate(1.3);
-                    border: 1px solid rgba(255, 255, 255, 0.55);
-                }
-                [data-bs-theme="dark"] .app-settings-modal-wide .modal-content {
-                    background: rgba(27, 27, 41, 0.8);
-                    border-color: rgba(255, 255, 255, 0.1);
-                }
-                .app-settings-sidebar { background: rgba(249, 250, 251, 0.55); }
-                [data-bs-theme="dark"] .app-settings-sidebar { background: rgba(43, 43, 64, 0.4); }
-                @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
-                    .app-settings-modal-wide .modal-content { background: #fff; }
-                    [data-bs-theme="dark"] .app-settings-modal-wide .modal-content { background: var(--gh-surface, #161b22); }
-                }
-
                 /* Sidebar */
                 .app-settings-sidebar {
                     width: 220px;
@@ -711,7 +704,7 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                     .app-settings-sidebar { display: none; }
                 }
             `}</style>
-        </Modal>
+        </>
     );
 };
 

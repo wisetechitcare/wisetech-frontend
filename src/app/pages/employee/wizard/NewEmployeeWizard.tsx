@@ -4,7 +4,9 @@ import { Fragment, useEffect, useRef, useState, type MutableRefObject } from "re
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Form, Formik, FormikValues, useFormikContext } from "formik";
 import { Box } from '@mui/material';
-import { InlineNotice, WtButton, WtIconButton, WtWizardDialog } from '@app/modules/common/components/ui';
+import { WtButton, WtIconButton, WtWizardDialog } from '@app/modules/common/components/ui';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { Info } from 'lucide-react';
 import * as Yup from "yup";
 import { uploadUserAsset } from "@services/uploader";
 import dayjs from "dayjs";
@@ -2019,16 +2021,19 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
                       wizard so it never disturbs the sticky header/footer layout. */}
                   {!editMode && showDraftNotice && (
                     <Box sx={{ position: 'absolute', bottom: { xs: 112, sm: 88 }, left: 16, right: 16, maxWidth: 780, mx: 'auto', zIndex: 4 }}>
-                      <InlineNotice role="status">
-                        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
-                          <Box sx={{ flex: 1, minWidth: 180 }}>
-                            Restored your unsaved draft — pick up where you left off.
-                            <Box sx={{ fontSize: 12, mt: 0.5 }}>Your profile photo was kept. Document uploads may need re-attaching.</Box>
+                      <Alert variant="info" role="status">
+                        <Info aria-hidden />
+                        <AlertDescription>
+                          <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+                            <Box sx={{ flex: 1, minWidth: 180 }}>
+                              Restored your unsaved draft — pick up where you left off.
+                              <Box sx={{ fontSize: 12, mt: 0.5 }}>Your profile photo was kept. Document uploads may need re-attaching.</Box>
+                            </Box>
+                            <WtButton ghost onClick={discardDraft}>Discard &amp; start fresh</WtButton>
+                            <WtIconButton title="Dismiss draft notice" onClick={() => setShowDraftNotice(false)}><AppIcon name="cross" /></WtIconButton>
                           </Box>
-                          <WtButton ghost onClick={discardDraft}>Discard &amp; start fresh</WtButton>
-                          <WtIconButton title="Dismiss draft notice" onClick={() => setShowDraftNotice(false)}><AppIcon name="cross" /></WtIconButton>
-                        </Box>
-                      </InlineNotice>
+                        </AlertDescription>
+                      </Alert>
                     </Box>
                   )}
                 </Form>

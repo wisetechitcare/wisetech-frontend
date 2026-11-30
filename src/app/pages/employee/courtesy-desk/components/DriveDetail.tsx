@@ -25,12 +25,12 @@ import { KTIcon } from "@metronic/helpers";
 import { Button, buttonVariants } from "@/ds/ui/button";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
 import { DataTableExport } from "@/ds/patterns/data-table-export";
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
 import { sortOptionsAlphabetically } from "@utils/sortUtils";
 import {
   AvatarOption,
   AvatarSingleValue,
-} from "@app/modules/common/inputs/ColorInDropdwon";
+} from "@app/modules/common/inputs/ColorInDropdown";
 import { WtSelect } from "@app/modules/common/components/ui/WtSelect";
 import { apiErrorMessage } from "@utils/apiError";
 import { canDelete } from "@utils/can";

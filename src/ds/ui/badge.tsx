@@ -2,9 +2,11 @@ import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
+import { titleCaseChildren } from "@/ds/lib/text"
 
 const badgeVariants = cva(
-  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
+  // Visible by default: h-6 / 13px semibold / larger status dot — readable in tables and on soft row tints.
+  "group/badge inline-flex h-6 w-fit shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-4xl border border-transparent px-2.5 py-0.5 text-[13px] font-semibold whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3.5!",
   {
     variants: {
       variant: {
@@ -41,12 +43,12 @@ const badgeVariants = cva(
         cyan: "bg-tone-cyan-soft text-tone-cyan-foreground",
         slate: "bg-tone-slate-soft text-tone-slate-foreground",
         // An admin-configured colour (e.g. a leave type's): pass it as style={{ "--tone": hex }}.
-        // Text is mixed toward the foreground so any hue stays readable in both themes.
+        // Stronger mix than the CLI default so custom chips stay visible on soft row tints.
         custom:
-          "bg-[color-mix(in_oklch,var(--tone)_16%,transparent)] text-[color-mix(in_oklch,var(--tone)_55%,var(--foreground))]",
+          "bg-[color-mix(in_oklch,var(--tone)_28%,transparent)] text-[color-mix(in_oklch,var(--tone)_72%,var(--foreground))]",
       },
       dot: {
-        true: "before:size-1.5 before:rounded-full before:bg-current before:content-['']",
+        true: "before:size-2 before:rounded-full before:bg-current before:content-['']",
         false: "",
       },
     },
@@ -62,6 +64,7 @@ function Badge({
   variant = "default",
   dot = false,
   render,
+  children,
   ...props
 }: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
   return useRender({
@@ -69,6 +72,8 @@ function Badge({
     props: mergeProps<"span">(
       {
         className: cn(badgeVariants({ variant, dot }), className),
+        // Title Case like other kit labels (CardTitle, Button) — plain string children only.
+        children: titleCaseChildren(children),
       },
       props
     ),

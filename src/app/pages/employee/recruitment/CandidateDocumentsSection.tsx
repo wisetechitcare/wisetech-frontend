@@ -5,8 +5,10 @@ import { FileCheck2, FileText } from "lucide-react";
 import { CloudUploadOutlined } from "@mui/icons-material";
 import FileInput from "@app/modules/common/inputs/FileInput";
 import {
-  FormSection, FORM_SPACE, TRIO, WtButton, WtEmptyState, WtFieldFormik, InlineNotice,
+  FormSection, FORM_SPACE, TRIO, WtButton, WtEmptyState, WtFieldFormik,
 } from "@app/modules/common/components/ui";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { Info } from "lucide-react";
 import type { OnboardingSectionsProps } from "../forms/onboarding/OnboardingSections";
 import type { CandidateFormValues } from "./candidateProfile";
 
@@ -164,9 +166,12 @@ export function CandidateDocumentsSection({
           />
         ) : (
           <Stack spacing={FORM_SPACE.fieldGap} sx={{ pt: FORM_SPACE.fieldGap / 2 }}>
-            <InlineNotice icon="information-5">
-              Please upload PDF files only — other file types such as images will not be accepted.
-            </InlineNotice>
+            <Alert variant="info">
+              <Info aria-hidden />
+              <AlertDescription>
+                Please upload PDF files only — other file types such as images will not be accepted.
+              </AlertDescription>
+            </Alert>
             {documentFields.map((field, index) => (
               <CandidateIdentityDocRow
                 key={field?.id ?? `documentFields-${index}`}

@@ -8,14 +8,16 @@ import { getTimesheetByTaskId, deleteTimeSheetById, getAllTimeSheetWithCostByPro
 import { fetchAllEmployees } from '@services/employee';
 import NewTimeLogForm from '@app/pages/employee/timesheet/employeetimesheet/component/NewTimeLogForm';
 import { deleteConfirmation } from '@utils/modal';
-import { toast } from 'react-toastify';
+import { toast } from '@/ds/ui/sonner';
 import { useEventBus } from '@hooks/useEventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
 import { getTimeTokens } from '@utils/timeFormat';
 import { getCurrencyLocale, currencyPrefix } from '@utils/currency';
 import { ToneChip } from '@app/modules/common/components/ui';
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
+import { TriangleAlert } from 'lucide-react';
 
 // Extend dayjs with duration plugin
 dayjs.extend(duration);
@@ -394,20 +396,17 @@ const TaskTimesheet: React.FC<TaskTimesheetProps> = ({
                         ))}
                     </div>
 
-                    {/* Error State */}
                     {error && (
-                        <div className="alert alert-danger d-flex align-items-center mb-6">
-                            <KTIcon iconName="warning-2" className="fs-2 me-3" />
-                            <div>
-                                <strong>Error:</strong> {error}
-                                <Button variant="outline" size="sm" type="submit" 
-                                    className="ms-3" 
-                                    onClick={fetchTimesheetData}
-                                >
+                        <Alert variant="danger" className="mb-6">
+                            <TriangleAlert aria-hidden />
+                            <AlertTitle>Error</AlertTitle>
+                            <AlertDescription className="flex flex-wrap items-center gap-2">
+                                <span>{error}</span>
+                                <Button variant="outline" size="sm" type="button" onClick={fetchTimesheetData}>
                                     Retry
                                 </Button>
-                            </div>
-                        </div>
+                            </AlertDescription>
+                        </Alert>
                     )}
 
                     {/* Logs Table */}

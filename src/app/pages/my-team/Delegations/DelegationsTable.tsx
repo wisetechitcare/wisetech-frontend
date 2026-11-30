@@ -1,5 +1,5 @@
-import { useEffect, useState, useMemo } from 'react';
-import { Lock, Plus, RefreshCw, X } from 'lucide-react';
+import { useEffect, useId, useState, useMemo } from 'react';
+import { Lock, Plus, RefreshCw, UserCog, X } from 'lucide-react';
 import { usePermission } from '@hooks/usePermission';
 
 import {
@@ -11,8 +11,19 @@ import {
 import { successConfirmation, errorConfirmation } from '@utils/modal';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
-import { ToneChip, UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
+import { ToneChip } from '@app/modules/common/components/ui';
+import { FormDialog } from '@/ds/patterns/form-dialog';
 import { Button } from '@/ds/ui/button';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/ds/ui/field';
+import { Input } from '@/ds/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/ds/ui/select';
+import { Textarea } from '@/ds/ui/textarea';
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 
 type EmployeeOption = { id: string; name: string; employeeCode?: string | null };
@@ -49,168 +60,198 @@ interface CreateModalProps {
   onCreated: () => void;
 }
 
+function empOptionLabel(e: EmployeeOption): string {
+  return e.employeeCode ? `${e.name} (${e.employeeCode})` : e.name;
+}
+
 function CreateDelegationModal({ show, employees, onClose, onCreated }: CreateModalProps) {
+  const formId = useId();
   const [originalId, setOriginalId] = useState('');
   const [delegateId, setDelegateId] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [originalSearch, setOriginalSearch] = useState('');
-  const [delegateSearch, setDelegateSearch] = useState('');
+  const [attempted, setAttempted] = useState(false);
 
   useEffect(() => {
     if (!show) {
-      setOriginalId(''); setDelegateId('');
-      setStartDate(''); setEndDate('');
-      setReason(''); setOriginalSearch(''); setDelegateSearch('');
+      setOriginalId('');
+      setDelegateId('');
+      setStartDate('');
+      setEndDate('');
+      setReason('');
+      setAttempted(false);
     }
   }, [show]);
 
-  const filteredForOriginal = employees.filter((e) =>
-    !originalSearch || e.name.toLowerCase().includes(originalSearch.toLowerCase())
+  const originalItems = useMemo(
+    () => employees.map((e) => ({ value: e.id, label: empOptionLabel(e) })),
+    [employees],
   );
-  const filteredForDelegate = employees.filter((e) =>
-    !delegateSearch || e.name.toLowerCase().includes(delegateSearch.toLowerCase())
+  const delegateItems = useMemo(
+    () =>
+      employees
+        .filter((e) => e.id !== originalId)
+        .map((e) => ({ value: e.id, label: empOptionLabel(e) })),
+    [employees, originalId],
   );
 
+  const samePerson = Boolean(originalId && delegateId && originalId === delegateId);
+  const endBeforeStart = Boolean(
+    startDate && endDate && new Date(endDate) < new Date(startDate),
+  );
   const isValid =
-    originalId && delegateId && originalId !== delegateId && startDate && endDate &&
-    new Date(endDate) >= new Date(startDate);
+    Boolean(originalId && delegateId && startDate && endDate) &&
+    !samePerson &&
+    !endBeforeStart;
 
-  const handleSubmit = async () => {
+  const dirty = Boolean(originalId || delegateId || startDate || endDate || reason.trim());
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAttempted(true);
     if (!isValid) return;
     setSubmitting(true);
     try {
-      await createApprovalDelegation({ originalApproverId: originalId, delegateToId: delegateId, startDate, endDate, reason: reason || undefined });
+      await createApprovalDelegation({
+        originalApproverId: originalId,
+        delegateToId: delegateId,
+        startDate,
+        endDate,
+        reason: reason || undefined,
+      });
       successConfirmation('Delegation has been created.', 'Created!');
       onCreated();
       onClose();
-    } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to create delegation.');
+    } catch (err: unknown) {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Failed to create delegation.';
+      errorConfirmation(message);
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <Modal show={show} onHide={onClose} centered size='lg'>
-      <Modal.Header closeButton>
-        <Modal.Title style={{ fontSize: 16, fontWeight: 700, color: '#181c32' }}>
-          Create Delegation
-        </Modal.Title>
-      </Modal.Header>
-      <Modal.Body style={{ padding: '20px 24px' }}>
-        <div className='row g-4'>
-
-          {/* Original Approver */}
-          <div className='col-12 col-md-6'>
-            <label className='fw-semibold fs-7 mb-1 d-block'>
-              Original Approver <span className='text-danger'>*</span>
-            </label>
-            <input
-              type='text'
-              className='form-control form-control-sm mb-1'
-              placeholder='Search employee…'
-              value={originalSearch}
-              onChange={(e) => { setOriginalSearch(e.target.value); setOriginalId(''); }}
-            />
-            <select
-              className='form-select form-select-sm'
-              value={originalId}
-              onChange={(e) => setOriginalId(e.target.value)}
-              size={4}
+    <FormDialog
+      open={show}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title="Create Delegation"
+      description="Temporarily route approvals to another person"
+      icon={<UserCog aria-hidden />}
+      size="lg"
+      formId={formId}
+      submitLabel={submitting ? 'Creating…' : 'Create Delegation'}
+      submitting={submitting}
+      submitDisabled={!isValid && attempted}
+      dirty={dirty}
+    >
+      <form id={formId} noValidate className="space-y-4" onSubmit={handleSubmit}>
+        <FieldGroup className="grid gap-4 sm:grid-cols-2">
+          <Field data-invalid={attempted && !originalId ? true : undefined}>
+            <FieldLabel id={`${formId}-original-label`}>
+              Original Approver <span className="text-destructive">*</span>
+            </FieldLabel>
+            <Select
+              items={originalItems}
+              value={originalId || null}
+              onValueChange={(next) => {
+                if (next == null) return;
+                setOriginalId(next);
+                if (delegateId === next) setDelegateId('');
+              }}
+              disabled={submitting}
             >
-              <option value=''>— select —</option>
-              {filteredForOriginal.map((e) => (
-                <option key={e.id} value={e.id}>{e.name}{e.employeeCode ? ` (${e.employeeCode})` : ''}</option>
-              ))}
-            </select>
-          </div>
+              <SelectTrigger className="w-full" aria-labelledby={`${formId}-original-label`}>
+                <SelectValue placeholder="Select approver" />
+              </SelectTrigger>
+              <SelectContent>
+                {originalItems.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {attempted && !originalId ? <FieldError>Select the original approver.</FieldError> : null}
+          </Field>
 
-          {/* Delegate To */}
-          <div className='col-12 col-md-6'>
-            <label className='fw-semibold fs-7 mb-1 d-block'>
-              Delegate To <span className='text-danger'>*</span>
-            </label>
-            <input
-              type='text'
-              className='form-control form-control-sm mb-1'
-              placeholder='Search employee…'
-              value={delegateSearch}
-              onChange={(e) => { setDelegateSearch(e.target.value); setDelegateId(''); }}
-            />
-            <select
-              className='form-select form-select-sm'
-              value={delegateId}
-              onChange={(e) => setDelegateId(e.target.value)}
-              size={4}
+          <Field data-invalid={attempted && (!delegateId || samePerson) ? true : undefined}>
+            <FieldLabel id={`${formId}-delegate-label`}>
+              Delegate To <span className="text-destructive">*</span>
+            </FieldLabel>
+            <Select
+              items={delegateItems}
+              value={delegateId || null}
+              onValueChange={(next) => {
+                if (next == null) return;
+                setDelegateId(next);
+              }}
+              disabled={submitting}
             >
-              <option value=''>— select —</option>
-              {filteredForDelegate.filter((e) => e.id !== originalId).map((e) => (
-                <option key={e.id} value={e.id}>{e.name}{e.employeeCode ? ` (${e.employeeCode})` : ''}</option>
-              ))}
-            </select>
-            {originalId && delegateId && originalId === delegateId && (
-              <div className='text-danger fs-8 mt-1'>Cannot delegate to the same person.</div>
-            )}
-          </div>
+              <SelectTrigger className="w-full" aria-labelledby={`${formId}-delegate-label`}>
+                <SelectValue placeholder="Select delegate" />
+              </SelectTrigger>
+              <SelectContent>
+                {delegateItems.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {samePerson ? <FieldError>Cannot delegate to the same person.</FieldError> : null}
+            {attempted && !delegateId ? <FieldError>Select who receives the approvals.</FieldError> : null}
+          </Field>
 
-          {/* Date range */}
-          <div className='col-12 col-md-6'>
-            <label className='fw-semibold fs-7 mb-1 d-block'>
-              Start Date <span className='text-danger'>*</span>
-            </label>
-            <input
-              type='date'
-              className='form-control form-control-sm'
+          <Field data-invalid={attempted && !startDate ? true : undefined}>
+            <FieldLabel htmlFor={`${formId}-start`}>
+              Start Date <span className="text-destructive">*</span>
+            </FieldLabel>
+            <Input
+              id={`${formId}-start`}
+              type="date"
               value={startDate}
+              disabled={submitting}
               onChange={(e) => setStartDate(e.target.value)}
             />
-          </div>
-          <div className='col-12 col-md-6'>
-            <label className='fw-semibold fs-7 mb-1 d-block'>
-              End Date <span className='text-danger'>*</span>
-            </label>
-            <input
-              type='date'
-              className='form-control form-control-sm'
+          </Field>
+
+          <Field data-invalid={attempted && (!endDate || endBeforeStart) ? true : undefined}>
+            <FieldLabel htmlFor={`${formId}-end`}>
+              End Date <span className="text-destructive">*</span>
+            </FieldLabel>
+            <Input
+              id={`${formId}-end`}
+              type="date"
               value={endDate}
-              min={startDate}
+              min={startDate || undefined}
+              disabled={submitting}
               onChange={(e) => setEndDate(e.target.value)}
             />
-            {startDate && endDate && new Date(endDate) < new Date(startDate) && (
-              <div className='text-danger fs-8 mt-1'>End date must be on or after start date.</div>
-            )}
-          </div>
+            {endBeforeStart ? (
+              <FieldError>End date must be on or after start date.</FieldError>
+            ) : null}
+          </Field>
 
-          {/* Reason */}
-          <div className='col-12'>
-            <label className='fw-semibold fs-7 mb-1 d-block'>Reason (optional)</label>
-            <textarea
+          <Field className="sm:col-span-2">
+            <FieldLabel htmlFor={`${formId}-reason`}>Reason (optional)</FieldLabel>
+            <Textarea
+              id={`${formId}-reason`}
               rows={2}
-              className='form-control form-control-sm'
-              placeholder='e.g. Annual leave, medical leave…'
+              placeholder="e.g. Annual leave, medical leave…"
               value={reason}
+              disabled={submitting}
               onChange={(e) => setReason(e.target.value)}
-              style={{ resize: 'vertical' }}
             />
-          </div>
-        </div>
-      </Modal.Body>
-      <Modal.Footer style={{ gap: 8 }}>
-        <Button variant="outline" size="sm" type="submit" data-unsaved-changes-close onClick={onClose} disabled={submitting}>
-          Cancel
-        </Button>
-        <Button size="sm" type="submit"
-          onClick={handleSubmit}
-          disabled={!isValid || submitting}
-        >
-          {submitting && <span className='spinner-border spinner-border-sm' />}
-          Create Delegation
-        </Button>
-      </Modal.Footer>
-    </Modal>
+          </Field>
+        </FieldGroup>
+      </form>
+    </FormDialog>
   );
 }
 

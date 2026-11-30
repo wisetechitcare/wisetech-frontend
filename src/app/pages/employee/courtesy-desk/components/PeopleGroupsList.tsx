@@ -18,7 +18,7 @@ import {
   useConfirmDialog,
   usePromptDialog,
 } from "@app/modules/common/components/ui";
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
 import { apiErrorMessage } from "@utils/apiError";
 import { canDelete } from "@utils/can";
 import { GIFT_MANAGEMENT_BASE } from "../giftPaths";

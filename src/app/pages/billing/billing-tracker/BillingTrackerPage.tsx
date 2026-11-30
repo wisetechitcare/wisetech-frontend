@@ -16,8 +16,10 @@ import {
   type BillingTrackerRow,
   type BillingTrackerParams,
   type BillingTrackerSort,
+  type PaymentStatus,
   type TrackerStatus,
 } from "@services/billingTrackers";
+import { getAllProjectStatuses } from "@services/projects";
 import { BILLING_LABEL_GROUP, useBillingLabels } from "../components";
 import { TrackerStatusCell } from "./TrackerStatusCell";
 import { DASH, Money, TotalLabel, usePoChip } from "../components/trackerKit";
@@ -77,8 +79,14 @@ const firstFilter = (filters: ColumnFiltersState, id: string): string | undefine
 const serverParamsFromColumnFilters = (
   filters: ColumnFiltersState,
   managers: Array<{ id: string; name: string }>,
-): Pick<BillingTrackerParams, "status" | "projectManagerId" | "search"> => {
+): Pick<
+  BillingTrackerParams,
+  "status" | "stage" | "projectManagerId" | "projectStatusId" | "billPaymentStatus" | "search"
+> => {
   const status = firstFilter(filters, "paymentStatus") as TrackerStatus | undefined;
+  const stage = firstFilter(filters, "stage") as BillingTrackerParams["stage"] | undefined;
+  const billPaymentStatus = firstFilter(filters, "billPaymentStatus") as PaymentStatus | undefined;
+  const projectStatusId = firstFilter(filters, "projectStatus") || undefined;
   const managerRaw = firstFilter(filters, "handledByName");
   const managerById = managers.find((m) => m.id === managerRaw);
   const managerByName = managers.find(
@@ -97,6 +105,9 @@ const serverParamsFromColumnFilters = (
 
   return {
     status: status || undefined,
+    stage: stage || undefined,
+    billPaymentStatus: billPaymentStatus || undefined,
+    projectStatusId,
     projectManagerId,
     search,
   };
@@ -109,8 +120,6 @@ const BillingTrackerPage: React.FC = () => {
   const poChip = usePoChip();
 
   const [columnFilters, setColumnFiltersState] = useState<ColumnFiltersState>([]);
-  /** Stage band from deep links (`?stage=`) — no Stage column; kept beside column filters. */
-  const [stage, setStage] = useState<BillingTrackerParams["stage"] | "">("");
   const [search, setSearchState] = useState("");
   const [sorting, setSorting] = useState<Array<{ id: string; desc: boolean }>>([
     // Newest project first.
@@ -141,14 +150,18 @@ const BillingTrackerPage: React.FC = () => {
   useEffect(() => {
     const urlStatus = searchParams.get("status") || "";
     const urlStage = searchParams.get("stage") || "";
-    if (urlStatus) {
-      setColumnFiltersState((prev) => {
-        const rest = prev.filter((f) => f.id !== "paymentStatus");
-        return [...rest, { id: "paymentStatus", value: [urlStatus] }];
-      });
-    }
-    if (urlStage) setStage(urlStage as BillingTrackerParams["stage"]);
-    if (urlStatus || urlStage) resetPage();
+    if (!urlStatus && !urlStage) return;
+    setColumnFiltersState((prev) => {
+      let next = prev;
+      if (urlStatus) {
+        next = [...next.filter((f) => f.id !== "paymentStatus"), { id: "paymentStatus", value: [urlStatus] }];
+      }
+      if (urlStage) {
+        next = [...next.filter((f) => f.id !== "stage"), { id: "stage", value: [urlStage] }];
+      }
+      return next;
+    });
+    resetPage();
   }, [searchParams, resetPage]);
 
   const active = sorting[0];
@@ -163,8 +176,10 @@ const BillingTrackerPage: React.FC = () => {
   const params: BillingTrackerParams = {
     search: searchParam || undefined,
     status: fromColumns.status,
-    stage: stage || undefined,
+    stage: fromColumns.stage,
     projectManagerId: fromColumns.projectManagerId,
+    projectStatusId: fromColumns.projectStatusId,
+    billPaymentStatus: fromColumns.billPaymentStatus,
     // The organization chosen in the Billing tab bar — one filter for the whole module.
     organizationId,
     sortBy,
@@ -191,8 +206,34 @@ const BillingTrackerPage: React.FC = () => {
   const totals = data?.totals;
   const { onNote, onTasks, dialogs } = useTrackerActions();
 
+  const { data: projectStatusesRaw } = useQuery({
+    queryKey: ["project-statuses"],
+    queryFn: getAllProjectStatuses,
+    staleTime: Infinity,
+  });
+  const projectStatusOptions = useMemo(() => {
+    const list = (projectStatusesRaw as { projectStatuses?: Array<{ id: string; name: string; sortOrder?: number }> } | undefined)
+      ?.projectStatuses
+      ?? (projectStatusesRaw as { data?: Array<{ id: string; name: string; sortOrder?: number }> } | undefined)?.data
+      ?? [];
+    return [...list]
+      .sort((a, b) => {
+        const byOrder = (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
+        return byOrder !== 0 ? byOrder : (a.name || "").localeCompare(b.name || "");
+      })
+      .map((s) => ({ value: s.id, label: s.name }));
+  }, [projectStatusesRaw]);
+
   const billStageOptions = useMemo(
     () => labels.options(BILLING_LABEL_GROUP.STATUS),
+    [labels],
+  );
+  const stageOptions = useMemo(
+    () => labels.options(BILLING_LABEL_GROUP.STAGE),
+    [labels],
+  );
+  const billPaymentOptions = useMemo(
+    () => labels.options(BILLING_LABEL_GROUP.BILL_PAYMENT),
     [labels],
   );
   const managerOptions = useMemo(
@@ -269,15 +310,21 @@ const BillingTrackerPage: React.FC = () => {
         accessorKey: "projectStatus",
         header: "Project Status",
         size: 150,
-        enableColumnFilter: false,
-        meta: { defaultVisible: true, align: "center", wrap: false },
+        // Filter values are project status ids → `projectStatusId`; the cell still shows the name.
+        meta: {
+          label: "Project Status",
+          defaultVisible: true,
+          align: "center",
+          wrap: false,
+          facet: { options: projectStatusOptions },
+          exportValue: (row) => row.projectStatus?.name ?? "",
+        },
         cell: ({ row }) => {
           const st = row.original.projectStatus;
           return st?.name ? (
             <Badge
               variant="custom"
               dot
-              className="h-5 text-[0.7rem]"
               style={{ "--tone": st.color || "var(--muted-foreground)" } as React.CSSProperties}
             >
               {st.name}
@@ -308,8 +355,6 @@ const BillingTrackerPage: React.FC = () => {
         },
       },
       {
-        // One column, not two: the stage always follows this status through the four bands, so
-        // a separate Stage column repeated what this one already says.
         // Accessor id stays `paymentStatus` (sort key); filter values are Bill Stage codes → `status`.
         accessorKey: "paymentStatus",
         header: () => <HintHeader title="Bill Stage" hint={STATUS_HINT} />,
@@ -318,10 +363,44 @@ const BillingTrackerPage: React.FC = () => {
           label: "Bill Stage",
           align: "center",
           wrap: false,
-          facet: { options: billStageOptions, limit: 16 },
+          facet: { options: billStageOptions },
           exportValue: (row) => row.status ?? "",
         },
         cell: ({ row }) => <TrackerStatusCell row={row.original} />,
+      },
+      {
+        accessorKey: "stage",
+        header: "Stage",
+        size: 120,
+        enableSorting: false,
+        meta: {
+          label: "Stage",
+          align: "center",
+          wrap: false,
+          facet: { options: stageOptions },
+          exportValue: (row) => row.stage ?? "",
+        },
+        cell: ({ row }) => {
+          const stage = row.original.stage;
+          return stage ? labels.label(stage) || stage : DASH;
+        },
+      },
+      {
+        accessorKey: "billPaymentStatus",
+        header: "Bill Payment",
+        size: 140,
+        enableSorting: false,
+        meta: {
+          label: "Bill Payment",
+          align: "center",
+          wrap: false,
+          facet: { options: billPaymentOptions },
+          exportValue: (row) => row.billPaymentStatus ?? "",
+        },
+        cell: ({ row }) => {
+          const code = row.original.billPaymentStatus;
+          return code ? labels.label(code) || code : DASH;
+        },
       },
       {
         accessorKey: "followUpManagerName",
@@ -453,7 +532,7 @@ const BillingTrackerPage: React.FC = () => {
     ],
     // onNote/onTasks only set page state; their identity changing doesn't change what a cell renders.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [poChip, totals, billStageOptions, managerOptions],
+    [poChip, totals, billStageOptions, stageOptions, billPaymentOptions, managerOptions, projectStatusOptions, labels],
   );
 
   return (
@@ -466,7 +545,7 @@ const BillingTrackerPage: React.FC = () => {
         getRowId={(r) => r.leadId}
         // V4: fresh prefs bucket — a saved column order outranks the code's, so
         // changed columns would never reach existing users.
-        stateKey="BillingProjectOverviewV5"
+        stateKey="BillingProjectOverviewV6"
         loading={isLoading}
         searchPlaceholder="Search project number, name or client…"
         initialSorting={[{ id: "projectNumber", desc: true }]}

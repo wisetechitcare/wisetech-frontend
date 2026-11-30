@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useMemo, useCallback, Suspense } from "react";
-import { UnsavedChangesModal as Modal } from "@app/modules/common/components/ui";
 import { Col, Row } from "react-bootstrap";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState, AppDispatch } from "@redux/store";
@@ -22,8 +21,11 @@ import { miscellaneousIcons } from "../../../../../_metronic/assets/miscellaneou
 import { getKpiBehavior, KpiBehavior, normalizeScoreSign } from "@utils/kpiBehavior";
 import Skeleton from "@components/loaders/Skeleton";
 import { ModuleChampionCard } from "./leaderboard";
+import { FormDialog } from "@/ds/patterns/form-dialog";
 import { Button } from '@/ds/ui/button';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
+import { Badge } from "@/ds/ui/badge";
+import { CircleHelp, Clock, ListOrdered, Trophy } from "lucide-react";
 
 const PodiumHero = React.lazy(() => import("./leaderboard/PodiumHero"));
 
@@ -1435,44 +1437,29 @@ function LeaderBoardCore({
           MODAL â€” Full Leaderboard
           Opened from: Top Performers â†’ View All
           â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
-      <Modal
-        show={showAllOverAllEmployeeByScore}
-        onHide={() => setShowAllOverAllEmployeeByScore(false)}
+      <FormDialog
+        open={showAllOverAllEmployeeByScore}
+        onOpenChange={(open) => {
+          if (!open) setShowAllOverAllEmployeeByScore(false);
+        }}
+        title="Full Leaderboard"
+        description="Rankings for current period"
+        icon={<Trophy aria-hidden />}
         size="lg"
-        centered
+        subheader={
+          overallRankingRows.length > 0 && Number(overallRankingRows[0].maxScore) > 0 ? (
+            <div className="flex justify-end">
+              <Badge variant="success">Max Score: {overallRankingRows[0].maxScore}</Badge>
+            </div>
+          ) : null
+        }
       >
-        <Modal.Header
-          closeButton
-          style={{ borderBottom: "2px solid #EFF2F5", padding: "20px 28px" }}
-        >
-          <div className="d-flex align-items-center justify-content-between w-100">
-            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-              <Modal.Title style={{ fontSize: "20px", fontWeight: 800, color: "#181C32" }}>
-                Full Leaderboard
-              </Modal.Title>
-              <span className="text-muted fs-7 fw-bold">Rankings for current period</span>
-            </div>
-            {overallRankingRows.length > 0 && Number(overallRankingRows[0].maxScore) > 0 && (
-              <div className="d-flex gap-4">
-                <div className="bg-light-success rounded-pill px-5 py-2 border border-success border-dashed">
-                  <span className="text-success fw-bolder fs-7">
-                    Max Score: {overallRankingRows[0].maxScore}
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-        </Modal.Header>
-        <Modal.Body style={{ maxHeight: "72vh", overflowY: "auto", padding: "20px 28px" }}>
-          {overallRankingRows.length === 0 ? (
-            <div style={{ padding: "20px", color: COLORS.gray, textAlign: "center" }}>
-              No data available.
-            </div>
-          ) : (
-            overallRankingRows.map((row) => <RankingRow key={row.rank} data={row} />)
-          )}
-        </Modal.Body>
-      </Modal>
+        {overallRankingRows.length === 0 ? (
+          <div className="py-8 text-center text-sm text-muted-foreground">No data available.</div>
+        ) : (
+          overallRankingRows.map((row) => <RankingRow key={row.rank} data={row} />)
+        )}
+      </FormDialog>
 
       {/* ════════════════════════════════════════════
           MODAL — No Late
@@ -1482,35 +1469,25 @@ function LeaderBoardCore({
           label. No-Late entries carry attendance counters and no score, so reusing it
           showed 0.00 on every row. Shows the same rows as the main page, unabridged.
           ════════════════════════════════════════════ */}
-      <Modal
-        show={showNoLateModal}
-        onHide={() => setShowNoLateModal(false)}
+      <FormDialog
+        open={showNoLateModal}
+        onOpenChange={(open) => {
+          if (!open) setShowNoLateModal(false);
+        }}
+        title="No Late"
+        description="No late marks · up to 1 leave allowed"
+        icon={<Clock aria-hidden />}
         size="lg"
-        centered
-      >
-        <Modal.Header
-          closeButton
-          style={{ borderBottom: "2px solid #EFF2F5", padding: "20px 28px" }}
-        >
-          <div className="d-flex align-items-center justify-content-between w-100">
-            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-              <Modal.Title style={{ fontSize: "20px", fontWeight: 800, color: "#181C32" }}>
-                No Late
-              </Modal.Title>
-              <span className="text-muted fs-7 fw-bold">
-                No late marks &middot; up to 1 leave allowed
-              </span>
-            </div>
-            <div className="bg-light-success rounded-pill px-5 py-2 border border-success border-dashed">
-              <span className="text-success fw-bolder fs-7">
-                {noLateModalRows.filter((r) => r.qualified).length} of {noLateModalRows.length} Qualified
-              </span>
-            </div>
+        subheader={
+          <div className="flex justify-end">
+            <Badge variant="success">
+              {noLateModalRows.filter((r) => r.qualified).length} of {noLateModalRows.length} Qualified
+            </Badge>
           </div>
-        </Modal.Header>
-        <Modal.Body style={{ maxHeight: "72vh", overflowY: "auto", padding: "20px 28px" }}>
+        }
+      >
           {noLateModalRows.length === 0 ? (
-            <div style={{ padding: "20px", color: COLORS.gray, textAlign: "center" }}>
+            <div className="py-8 text-center text-sm text-muted-foreground">
               No employees for this period.
             </div>
           ) : (
@@ -1662,72 +1639,34 @@ function LeaderBoardCore({
               );
             })
           )}
-        </Modal.Body>
-      </Modal>
+      </FormDialog>
 
-      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-          MODAL â€” Factor Rankings
-          Opened from: any factor "View All" button
-          Covers: Positive KPI, Negative KPI, Leaves â€” same modal, same UI
-          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
-      <Modal
-        show={showFactorModal}
-        onHide={() => setShowFactorModal(false)}
+      {/* Factor Rankings — Positive KPI, Negative KPI, Leaves */}
+      <FormDialog
+        open={showFactorModal}
+        onOpenChange={(open) => {
+          if (!open) setShowFactorModal(false);
+        }}
+        title={`${selectedFactor?.name ?? "Factor"} Rankings`}
+        description="Factor specific results"
+        icon={<ListOrdered aria-hidden />}
         size="lg"
-        centered
+        subheader={
+          factorRankingRows.length > 0 && Number(factorRankingRows[0].maxScore) > 0 ? (
+            <div className="flex justify-end">
+              <Badge variant="success">Max: {factorRankingRows[0].maxScore}</Badge>
+            </div>
+          ) : null
+        }
       >
-        <Modal.Header
-          closeButton
-          style={{ borderBottom: "2px solid #EFF2F5", padding: "20px 28px" }}
-        >
-          <div className="d-flex align-items-center justify-content-between w-100">
-            <div className="d-flex flex-column gap-1">
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                {selectedFactor && (
-                  <span
-                    style={{
-                      display: "inline-block",
-                      width: "10px",
-                      height: "10px",
-                      borderRadius: "50%",
-                      backgroundColor: ["NEGATIVE", "LEAVE"].includes(
-                        (selectedFactor.type as string)?.toUpperCase()
-                      )
-                        ? COLORS.negative.accent
-                        : COLORS.positive.accent,
-                      flexShrink: 0,
-                    }}
-                  />
-                )}
-                <Modal.Title style={{ fontSize: "20px", fontWeight: 800, color: "#181C32" }}>
-                  {selectedFactor?.name} Rankings
-                </Modal.Title>
-              </div>
-              <span className="text-muted fs-7 fw-bold ps-5">Factor specific results</span>
-            </div>
-            {/* Use a boolean guard (not the raw maxScore) so a 0/empty maxScore
-                never leaks a stray "0" into the header via `0 && â€¦`. */}
-            {factorRankingRows.length > 0 && Number(factorRankingRows[0].maxScore) > 0 && (
-              <div className="d-flex gap-4">
-                <div className="bg-light-success rounded-pill px-5 py-2 border border-success border-dashed">
-                  <span className="text-success fw-bolder fs-7">
-                    Max: {factorRankingRows[0].maxScore}
-                  </span>
-                </div>
-              </div>
-            )}
+        {factorRankingRows.length === 0 ? (
+          <div className="py-8 text-center text-sm text-muted-foreground">
+            No rankings available.
           </div>
-        </Modal.Header>
-        <Modal.Body style={{ maxHeight: "72vh", overflowY: "auto", padding: "20px 28px" }}>
-          {factorRankingRows.length === 0 ? (
-            <div style={{ padding: "20px", color: COLORS.gray, textAlign: "center" }}>
-              No rankings available.
-            </div>
-          ) : (
-            factorRankingRows.map((row) => <RankingRow key={row.rank} data={row} />)
-          )}
-        </Modal.Body>
-      </Modal>
+        ) : (
+          factorRankingRows.map((row) => <RankingRow key={row.rank} data={row} />)
+        )}
+      </FormDialog>
       <KpiInfoModal
         show={showInfoModal}
         onHide={() => setShowInfoModal(false)}
@@ -1744,15 +1683,16 @@ function LeaderBoardCore({
 
 const KpiInfoModal = ({ show, onHide, factorsGroups }: any) => {
   return (
-    <Modal show={show} onHide={onHide} size="lg" centered scrollable>
-      <Modal.Header closeButton className="border-0 pt-8 px-8 pb-0">
-        <div className="d-flex flex-column">
-          <Modal.Title className="fw-bolder fs-1 mb-1">How KPI Score Works</Modal.Title>
-          <span className="text-muted fs-7 fw-bold">Understanding your performance and discipline ranking</span>
-        </div>
-      </Modal.Header>
-      <Modal.Body className="px-8 pb-12 pt-5">
-        
+    <FormDialog
+      open={show}
+      onOpenChange={(open) => {
+        if (!open) onHide();
+      }}
+      title="How KPI Score Works"
+      description="Understanding your performance and discipline ranking"
+      icon={<CircleHelp aria-hidden />}
+      size="lg"
+    >
         {/* SECTION 1: WHAT IS KPI SCORE? */}
         <div className="mb-10 text-center p-8 bg-light-primary rounded-4 border border-primary border-opacity-10">
           <h3 className="fw-bolder text-primary mb-3">What Is KPI Score?</h3>
@@ -1931,8 +1871,7 @@ const KpiInfoModal = ({ show, onHide, factorsGroups }: any) => {
             </div>
           </div>
         </div>
-      </Modal.Body>
-    </Modal>
+    </FormDialog>
   );
 };
 

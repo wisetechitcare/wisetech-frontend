@@ -27,6 +27,8 @@ import LeadReferenceTab from "./LeadReferenceTab";
 import SmartAvatar from "@app/modules/common/components/SmartAvatar";
 import { canSection, canTab } from "@utils/can";
 import { AuditDrawer } from "@/modules/audit/AuditDrawer";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { TriangleAlert } from "lucide-react";
 
 
 type TabType =
@@ -232,9 +234,10 @@ const CompanyDetails = () => {
   if (!company) {
     return (
       <div className="p-2 p-md-4">
-        <div className="alert alert-warning">
-          Company not found or failed to load.
-        </div>
+        <Alert variant="warning">
+          <TriangleAlert aria-hidden />
+          <AlertDescription>Company not found or failed to load.</AlertDescription>
+        </Alert>
       </div>
     );
   }

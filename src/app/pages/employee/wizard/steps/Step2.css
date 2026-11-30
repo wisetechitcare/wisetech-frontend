@@ -499,13 +499,6 @@
 
 .ob-section-status-area { display: flex; align-items: center; gap: 8px; }
 
-.ob-section-completed-badge {
-  font-size: 0.75rem; font-weight: 600;
-  color: var(--ob-info); white-space: nowrap;
-  padding: 2px 8px; background: var(--ob-info-soft);
-  border-radius: var(--ob-r-full);
-}
-
 .ob-section-progress-bar {
   width: 70px; height: 4px; background: var(--ob-border);
   border-radius: var(--ob-r-full); overflow: hidden;
@@ -516,13 +509,6 @@
   background: linear-gradient(90deg, var(--ob-accent), #2D5FAE);
   border-radius: var(--ob-r-full);
   transition: width 500ms cubic-bezier(0.4,0,0.2,1);
-}
-
-.ob-section-check-badge {
-  width: 22px; height: 22px; border-radius: 50%;
-  background: var(--ob-success); color: #fff;
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0; box-shadow: 0 2px 8px rgba(5,150,105,0.3);
 }
 
 /* Section body — content flows; modal-body is the scroll container */

@@ -7,8 +7,10 @@ import ButtonBase from '@mui/material/ButtonBase';
 import Skeleton from '@mui/material/Skeleton';
 import { alpha, useTheme } from '@mui/material/styles';
 import { RootState } from '@redux/store';
-import { WtButton, InlineNotice, TRIO, PinInput, T } from '@app/modules/common/components/ui';
+import { WtButton, PinInput, T } from '@app/modules/common/components/ui';
 import { HEADING_CASE_SX, toTitleCase } from '@app/modules/common/components/ui/text';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { Info } from 'lucide-react';
 import { securityPinApi, lockError, shortLockTime, SECURITY_AREAS, type SecurityArea, type SecurityPinStatus } from '@services/securityPin';
 import { securityPinBus } from '@utils/securityPinBus';
 import { SupportAccessPanel } from './SupportAccessPanel';
@@ -727,7 +729,10 @@ function Feedback({ error }: { error: string | null }) {
     if (!error) return null;
     return (
         <Box sx={{ width: '100%', mt: 1.5 }}>
-            <InlineNotice trio={TRIO.rose} icon="information-2" role="alert">{error}</InlineNotice>
+            <Alert variant="danger" role="alert">
+                <Info aria-hidden />
+                <AlertDescription>{error}</AlertDescription>
+            </Alert>
         </Box>
     );
 }

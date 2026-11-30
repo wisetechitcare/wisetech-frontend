@@ -5,7 +5,7 @@
 //     plus WT_CONTROL_HEIGHT (40) / WT_CONTROL_HEIGHT_MD (44) / controlHeightSx —
 //     the one height a control row shares (fields + buttons)
 //   - glass: reusable glassmorphism primitives (GlassSurface / GlassDialog / GlassHeader / GlassCard)
-//   - feedback: toast (react-toastify) + alertDialog / confirmDialog (ConfirmDialog via dialogService)
+//   - feedback: toast (@/ds sonner bridge) + alertDialog / confirmDialog (ConfirmDialog via dialogService)
 //   - safeHtml: tagged template that escapes interpolations for any html: string
 export { T, tonePair, label, glassTokens } from './tokens';
 export type { SemanticTone, VividTone, GlassVariant, ThemeMode, LabelTier } from './tokens';

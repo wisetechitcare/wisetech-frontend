@@ -1,8 +1,10 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
 import {
   safeJsonParse } from '@utils/safeJson';
 import { KTIcon,
   toAbsoluteUrl } from '@metronic/helpers';
+import { FormDialog } from '@/ds/patterns/form-dialog';
+import { Spinner } from '@/ds/ui/spinner';
+import { CircleHelp, GitBranch } from 'lucide-react';
 import AttendanceStatusBadge from './AttendanceStatusBadge';
 import AttendanceCheckCell,
   {
@@ -2441,31 +2443,33 @@ export const ReportsTable = ({
                     }}
                 />
             )}
-            <Modal
-                show={!!trackingRequestId}
-                onHide={() => { setTrackingRequestId(null); setTrackInstanceId(null); }}
-                centered
-                size='lg'
+            <FormDialog
+                open={!!trackingRequestId}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setTrackingRequestId(null);
+                        setTrackInstanceId(null);
+                    }
+                }}
+                title="Approval Status"
+                description="Workflow progress for this attendance request"
+                icon={<GitBranch aria-hidden />}
+                size="lg"
             >
-                <Modal.Header closeButton>
-                    <Modal.Title style={{ fontSize: 16, fontWeight: 700 }}>Approval Status</Modal.Title>
-                </Modal.Header>
-                <Modal.Body style={{ padding: '20px 24px' }}>
-                    {trackInstanceLoading ? (
-                        <div style={{ textAlign: 'center', padding: '20px 0' }}>
-                            <span className='spinner-border spinner-border-sm text-primary me-2' />
-                            <span style={{ fontSize: 13, color: '#a1a5b7' }}>Loading approval status...</span>
-                        </div>
-                    ) : trackInstanceId ? (
-                        <ApprovalStatusTracker instanceId={trackInstanceId} showAuditLog />
-                    ) : (
-                        <div style={{ textAlign: 'center', padding: '20px 0' }}>
-                            <KTIcon iconName='information' className='fs-3x text-muted mb-3' />
-                            <div style={{ fontSize: 13, color: '#a1a5b7' }}>No approval workflow found for this request.</div>
-                        </div>
-                    )}
-                </Modal.Body>
-            </Modal>
+                {trackInstanceLoading ? (
+                    <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+                        <Spinner className="size-4" />
+                        Loading approval status…
+                    </div>
+                ) : trackInstanceId ? (
+                    <ApprovalStatusTracker instanceId={trackInstanceId} showAuditLog />
+                ) : (
+                    <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
+                        <CircleHelp aria-hidden className="size-8" />
+                        No approval workflow found for this request.
+                    </div>
+                )}
+            </FormDialog>
         </>
     );
 }

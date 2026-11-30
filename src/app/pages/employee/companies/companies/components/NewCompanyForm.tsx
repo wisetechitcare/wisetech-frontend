@@ -1,4 +1,4 @@
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
 import {
   createClientCompany,
   getAllCompanyTypes,

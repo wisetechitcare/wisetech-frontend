@@ -1,13 +1,23 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
-import React, { useState } from "react";
-import { Button } from "@/ds/ui/button";
-import Select from "react-select";
+import React, { useEffect, useId, useMemo, useState } from "react";
+import { Boxes, CircleAlert } from "lucide-react";
+
+import { FormDialog } from "@/ds/patterns/form-dialog";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/ds/ui/field";
+import { Input } from "@/ds/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/ds/ui/select";
+
 import { createSubService, updateSubService } from "@services/companies";
 import { sortOptionsAlphabetically } from "@utils/sortUtils";
 import { successConfirmation } from "@utils/modal";
 import eventBus from "@utils/EventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
-import { FLOATING_MENU_BEHAVIOUR } from "@app/modules/common/inputs/selectMenuProps";
 
 interface ServiceOption {
   id: string;
@@ -17,33 +27,64 @@ interface ServiceOption {
 interface Props {
   show: boolean;
   onClose: () => void;
-  services: ServiceOption[]; // company services available as parents
+  services: ServiceOption[];
   defaultParentId?: string;
-  // When provided, the modal edits this sub-service instead of creating a new one.
+  /** When provided, the modal edits this sub-service instead of creating a new one. */
   initialData?: { id: string; name: string; parentServiceId?: string | null } | null;
   onCreated?: (subService: { id: string; name: string; parentServiceId: string }) => void;
 }
 
-// Create / edit a hierarchical sub-service (name + parent company Service).
-const SubServiceModal: React.FC<Props> = ({ show, onClose, services, defaultParentId, initialData, onCreated }) => {
+/** Create / edit a hierarchical sub-service (name + parent company Service). */
+const SubServiceModal: React.FC<Props> = ({
+  show,
+  onClose,
+  services,
+  defaultParentId,
+  initialData,
+  onCreated,
+}) => {
   const isEditing = !!initialData?.id;
+  const formId = useId();
   const [name, setName] = useState("");
   const [parentServiceId, setParentServiceId] = useState<string>(defaultParentId || "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [attempted, setAttempted] = useState(false);
 
-  // Reset / prefill fields whenever the modal opens.
-  React.useEffect(() => {
-    if (show) {
-      setName(initialData?.name || "");
-      setParentServiceId(initialData?.parentServiceId || defaultParentId || "");
-      setError("");
-    }
+  useEffect(() => {
+    if (!show) return;
+    setName(initialData?.name || "");
+    setParentServiceId(initialData?.parentServiceId || defaultParentId || "");
+    setError("");
+    setAttempted(false);
   }, [show, defaultParentId, initialData]);
 
-  const handleSave = async () => {
-    if (!name.trim()) { setError("Name is required"); return; }
-    if (!parentServiceId) { setError("Please choose a parent service"); return; }
+  const parentItems = useMemo(
+    () =>
+      sortOptionsAlphabetically(
+        services.map((s) => ({ value: s.id, label: s.name })),
+      ),
+    [services],
+  );
+
+  const nameError = attempted && !name.trim() ? "Name is required" : "";
+  const parentError =
+    attempted && !parentServiceId ? "Please choose a parent service" : "";
+  const dirty =
+    name.trim() !== (initialData?.name || "").trim() ||
+    parentServiceId !== (initialData?.parentServiceId || defaultParentId || "");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAttempted(true);
+    if (!name.trim() || !parentServiceId) {
+      setError(
+        !name.trim()
+          ? "Name is required"
+          : "Please choose a parent service",
+      );
+      return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -53,59 +94,105 @@ const SubServiceModal: React.FC<Props> = ({ show, onClose, services, defaultPare
         : await createSubService(payload);
       const saved = res?.subService ?? res?.data?.subService ?? res;
       successConfirmation(`Sub-service ${isEditing ? "updated" : "created"}`);
-      eventBus.emit(EVENT_KEYS.subServiceCreated, { id: saved?.id ?? initialData?.id });
-      onCreated?.({ id: saved?.id ?? initialData!.id, name: saved?.name ?? name.trim(), parentServiceId });
+      eventBus.emit(EVENT_KEYS.subServiceCreated, {
+        id: saved?.id ?? initialData?.id,
+      });
+      onCreated?.({
+        id: saved?.id ?? initialData!.id,
+        name: saved?.name ?? name.trim(),
+        parentServiceId,
+      });
       onClose();
-    } catch (err: any) {
-      setError(err?.response?.data?.message || `Failed to ${isEditing ? "update" : "create"} sub-service`);
+    } catch (err: unknown) {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message ||
+        `Failed to ${isEditing ? "update" : "create"} sub-service`;
+      setError(message);
     } finally {
       setSaving(false);
     }
   };
 
-  if (!show) return null;
-
   return (
-    <Modal show={show} onHide={onClose} centered>
-      <Modal.Header closeButton style={{ borderBottom: "none" }}>
-        <Modal.Title style={{ fontWeight: 600, fontSize: 18 }}>{isEditing ? "Edit" : "New"} Sub-service</Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        {error && <div className="alert alert-danger py-2">{error}</div>}
-        <div className="mb-3">
-          <label className="form-label">Parent Service<span className="text-danger"> *</span></label>
-          <Select{...FLOATING_MENU_BEHAVIOUR}
-            placeholder="Select parent service"
-            classNamePrefix="react-select"
-            options={sortOptionsAlphabetically(services.map((s) => ({ value: s.id, label: s.name })))}
-            value={
-              parentServiceId
-                ? { value: parentServiceId, label: services.find((s) => s.id === parentServiceId)?.name || "" }
-                : null
-            }
-            onChange={(opt: any) => setParentServiceId(opt?.value || "")}
-            menuPortalTarget={typeof document !== "undefined" ? document.body : undefined}
-            menuPosition="fixed"
-            styles={{ menuPortal: (base) => ({ ...base, zIndex: 9999 }) }}
-          />
-        </div>
-        <div className="mb-2">
-          <label className="form-label">Sub-service Name<span className="text-danger"> *</span></label>
-          <input
-            type="text"
-            className="form-control"
-            placeholder="Enter sub-service name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-      </Modal.Body>
-      <Modal.Footer style={{ borderTop: "none" }}>
-        <Button onClick={handleSave} disabled={saving}>
-          {saving ? "Saving..." : "Save"}
-        </Button>
-      </Modal.Footer>
-    </Modal>
+    <FormDialog
+      open={show}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={`${isEditing ? "Edit" : "New"} Sub-service`}
+      description="Nest this label under a parent company service"
+      icon={<Boxes aria-hidden />}
+      size="sm"
+      formId={formId}
+      submitLabel={saving ? "Saving…" : "Save"}
+      submitting={saving}
+      dirty={dirty}
+    >
+      <form id={formId} noValidate className="space-y-4" onSubmit={handleSubmit}>
+        {error ? (
+          <Alert variant="danger">
+            <CircleAlert aria-hidden />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        <FieldGroup>
+          <Field data-invalid={parentError ? true : undefined}>
+            <FieldLabel id="sub-service-parent-label">
+              Parent Service <span className="text-destructive">*</span>
+            </FieldLabel>
+            <Select
+              items={parentItems}
+              value={parentServiceId || null}
+              onValueChange={(next) => {
+                if (next == null) return;
+                setParentServiceId(next);
+                if (error) setError("");
+              }}
+              disabled={saving}
+            >
+              <SelectTrigger
+                className="w-full"
+                aria-labelledby="sub-service-parent-label"
+                aria-invalid={parentError ? true : undefined}
+              >
+                <SelectValue placeholder="Select parent service" />
+              </SelectTrigger>
+              <SelectContent>
+                {parentItems.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {parentError ? <FieldError>{parentError}</FieldError> : null}
+          </Field>
+
+          <Field data-invalid={nameError ? true : undefined}>
+            <FieldLabel htmlFor="sub-service-name">
+              Sub-service Name <span className="text-destructive">*</span>
+            </FieldLabel>
+            <Input
+              id="sub-service-name"
+              name="name"
+              required
+              autoFocus
+              placeholder="Enter sub-service name"
+              disabled={saving}
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (error) setError("");
+              }}
+              aria-invalid={nameError ? true : undefined}
+            />
+            {nameError ? <FieldError>{nameError}</FieldError> : null}
+          </Field>
+        </FieldGroup>
+      </form>
+    </FormDialog>
   );
 };
 

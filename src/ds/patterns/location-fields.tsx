@@ -368,9 +368,9 @@ export function LocationFields({
                 aria-invalid={errors?.postalCode ? true : undefined}
                 onChange={(e) => onChange({ postalCode: e.target.value })}
               />
-              <FieldDescription>
-                International label — for India use the 6-digit PIN.
-              </FieldDescription>
+              {value.countryId === 'IN' ? (
+                <FieldDescription>6-digit PIN.</FieldDescription>
+              ) : null}
               {errors?.postalCode ? <FieldError>{errors.postalCode}</FieldError> : null}
             </Field>
             {showTimezone && safeTimezoneOptions ? (

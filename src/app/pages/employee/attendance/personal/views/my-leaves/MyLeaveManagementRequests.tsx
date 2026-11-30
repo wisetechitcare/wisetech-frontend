@@ -6,7 +6,6 @@ import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 
 // Tailwind UI kit (tw/) — the re-platformed glass design system, zero MUI.
 import { StatusBadge, IconBox, TRIO, type Trio, CurrencySymbol } from "@app/modules/common/components/ui/tw";
-import { toast } from "react-toastify";
 import dayjs from "dayjs";
 import { useEventBus } from "@hooks/useEventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";

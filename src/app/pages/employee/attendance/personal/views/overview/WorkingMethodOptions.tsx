@@ -1105,8 +1105,6 @@ import { toAbsoluteUrl } from '@metronic/helpers';
 import { transformAttendance } from '../../OverviewView';
 import { fetchMyCheckInGeofence, type MyCheckInGeofence } from '@services/options';
 import { evaluateOfficeGeofence, hasLocation, isOfficeWorkingMethod, misconfiguredFenceMessage, outsideFenceMessage } from '@utils/officeGeofence';
-import Alert from '@mui/material/Alert';
-
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { fetchAppSettings } from '@redux/slices/appSettings';
 import isSameOrBefore   from 'dayjs/plugin/isSameOrBefore';
@@ -1115,7 +1113,9 @@ import { AnythingStatus, LoanStatus } from '@constants/statistics';
 import { IAttendanceRequests } from '@models/employee';
 import { KPITestPanel } from './KPITestPanel';
 import { usePunchIdentity } from './PunchIdentityDialog';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { Button } from '@/ds/ui/button';
+import { TriangleAlert } from 'lucide-react';
 // import { KPITestPanel } from './KPITestPanel';
 dayjs.extend(customParseFormat);
 dayjs.extend(isSameOrBefore);
@@ -2036,9 +2036,10 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
 
     if(!workingMethodOptions.length){
         return (
-            <div className="alert alert-warning" role="alert">
-                No Working Methods Available.
-            </div>
+            <Alert variant="warning">
+                <TriangleAlert aria-hidden />
+                <AlertDescription>No Working Methods Available.</AlertDescription>
+            </Alert>
         );
     }
     return (
@@ -2128,12 +2129,16 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
                     <div className="d-flex flex-wrap justify-content-between">
                         <div>
                             {disableBtn && fenceRefusal && (
-                                <Alert severity="warning" sx={{ my: 2.5 }}>{fenceRefusal}</Alert>
+                                <Alert variant="warning" className="my-5">
+                                    <TriangleAlert aria-hidden />
+                                    <AlertDescription>{fenceRefusal}</AlertDescription>
+                                </Alert>
                             )}
                             {!isWorkingMethodSelected && (
-                                <div className="alert alert-warning my-5" style={{backgroundColor: "#FCEDDF", color: '#DD700C', borderColor:'#DD700C'}} role="alert">
-                                    Please select a working method.
-                                </div>
+                                <Alert variant="warning" className="my-5">
+                                    <TriangleAlert aria-hidden />
+                                    <AlertDescription>Please select a working method.</AlertDescription>
+                                </Alert>
                             )}
                         </div>
                         <div>

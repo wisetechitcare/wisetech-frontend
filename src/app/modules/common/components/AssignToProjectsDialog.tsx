@@ -8,7 +8,8 @@ import { WtDateField, confirmDialog, toast, alertDialog } from '@app/modules/com
 // SweetAlert. Aliased to `esc` so the call sites below read unchanged.
 import { escapeHtml as esc } from '@app/modules/common/components/ui/safeHtml';
 import { DATE_FORMATS } from '@utils/dateFormats';
-import { getAssignableProjects, assignToProjects, type AssignableProject, type AssignTarget } from '@services/projects';
+import { Progress } from '@/ds/ui/progress';
+import { getAssignableProjects, assignToProjects, type AssignableProject, type AssignProgress, type AssignTarget } from '@services/projects';
 
 /**
  * AssignToProjectsDialog — add ONE employee or contact to MANY projects at once.
@@ -40,6 +41,7 @@ export const AssignToProjectsDialog: React.FC<AssignToProjectsDialogProps> = ({ 
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [startDate, setStartDate] = useState(dayjs().format(DATE_FORMATS.WIRE));
     const [saving, setSaving] = useState(false);
+    const [progress, setProgress] = useState<AssignProgress | null>(null);
     // Already-added projects are hidden by default — they're the bulk of the list and can't be picked.
     const [showAdded, setShowAdded] = useState(false);
 
@@ -71,6 +73,9 @@ export const AssignToProjectsDialog: React.FC<AssignToProjectsDialogProps> = ({ 
             .sort((a, b) => rank(a) - rank(b) || num(b) - num(a));
     }, [projects, search, selected, showAdded]);
     const addedCount = projects.filter((p) => p.alreadyAdded).length;
+    const requestClose = () => { if (!saving) onClose(); };
+    const savedIds = useMemo(() => new Set(progress?.savedIds ?? []), [progress]);
+    const activeIds = useMemo(() => new Set(progress?.activeIds ?? []), [progress]);
 
     const toggle = (id: string) => setSelected((prev) => {
         const next = new Set(prev);
@@ -119,7 +124,7 @@ export const AssignToProjectsDialog: React.FC<AssignToProjectsDialogProps> = ({ 
 
         setSaving(true);
         try {
-            const { added, failed } = await assignToProjects(target, picked.map((p) => p.id), startDate);
+            const { added, failed } = await assignToProjects(target, picked.map((p) => p.id), startDate, setProgress);
             if (added.length) onAssigned();
             if (failed.length) {
                 const titleOf = (id: string) => projects.find((p) => p.id === id)?.title ?? id;
@@ -138,28 +143,34 @@ export const AssignToProjectsDialog: React.FC<AssignToProjectsDialogProps> = ({ 
             }
             onClose();
         } catch (e: any) {
-            alertDialog({ icon: 'error', title: 'Could not add to projects', text: e?.response?.data?.message || 'Please try again.' });
+            const fieldError = e?.response?.data?.validationError?.flatMap((v: { errors?: string[] }) => v.errors ?? []).find(Boolean);
+            alertDialog({
+                icon: 'error',
+                title: 'Could not add to projects',
+                text: fieldError || e?.response?.data?.detail || e?.response?.data?.message || 'Please try again.',
+            });
         } finally {
             setSaving(false);
+            setProgress(null);
         }
     };
 
     return (
         <GlassDialog
             open={open}
-            onClose={onClose}
+            onClose={requestClose}
             maxWidth="md"
             scrollBody={false}
             header={
                 <GlassHeader
                     title="Add to projects"
                     subtitle={`${name} — pick the projects to add them to (${isEmployee ? 'internal' : 'external'} team)`}
-                    onClose={onClose}
+                    onClose={saving ? undefined : requestClose}
                     icon={<KTIcon iconName="briefcase" className="fs-2 text-white" />}
                 />
             }
         >
-            <div className="shrink-0 flex flex-col sm:flex-row sm:items-center gap-2 px-3 sm:px-5 pt-3 pb-2.5 border-b border-slate-100">
+            <div className={cn('shrink-0 flex flex-col sm:flex-row sm:items-center gap-2 px-3 sm:px-5 pt-3 pb-2.5 border-b border-slate-100', saving && 'pointer-events-none opacity-60')}>
                 <div className="flex grow items-center gap-2 rounded-lg border border-slate-200 bg-white/70 px-3 focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100">
                     <KTIcon iconName="magnifier" className="fs-4 text-slate-400 shrink-0" />
                     <input
@@ -175,7 +186,7 @@ export const AssignToProjectsDialog: React.FC<AssignToProjectsDialogProps> = ({ 
                 </div>
             </div>
 
-            <div className="shrink-0 flex flex-wrap items-center gap-2 px-3 sm:px-5 py-2 text-[12px] text-slate-500">
+            <div className={cn('shrink-0 flex flex-wrap items-center gap-2 px-3 sm:px-5 py-2 text-[12px] text-slate-500', saving && 'pointer-events-none opacity-60')}>
                 <WtButton inverted onClick={() => toggleGroup(selectableVisible)} disabled={!selectableVisible.length} aria-pressed={allVisibleSelected}>
                     {allVisibleSelected ? 'Unselect all' : `Select all (${selectableVisible.length})`}
                 </WtButton>
@@ -198,7 +209,7 @@ export const AssignToProjectsDialog: React.FC<AssignToProjectsDialogProps> = ({ 
                 <span className="ml-auto">{rows.length} project(s)</span>
             </div>
 
-            <div className="grow overflow-y-auto px-3 sm:px-5 pb-3">
+            <div className={cn('grow overflow-y-auto px-3 sm:px-5 pb-3', saving && 'pointer-events-none')} aria-busy={saving}>
                 {loading ? (
                     <div className="py-14 text-center text-sm text-slate-400">Loading projects…</div>
                 ) : rows.length === 0 ? (
@@ -207,6 +218,8 @@ export const AssignToProjectsDialog: React.FC<AssignToProjectsDialogProps> = ({ 
                     <div className="flex flex-col gap-1.5">
                         {rows.map((p) => {
                             const isSel = selected.has(p.id);
+                            const justSaved = savedIds.has(p.id);
+                            const addingNow = activeIds.has(p.id);
                             return (
                                 <div
                                     key={p.id}
@@ -237,7 +250,13 @@ export const AssignToProjectsDialog: React.FC<AssignToProjectsDialogProps> = ({ 
                                             {[p.projectNumber, p.status?.name, p.teamName && `Team: ${p.teamName}`].filter(Boolean).join(' · ')}
                                         </p>
                                     </div>
-                                    {p.alreadyAdded ? (
+                                    {justSaved ? (
+                                        <StatusBadge trio={TRIO.green} label="Added" />
+                                    ) : addingNow ? (
+                                        <StatusBadge trio={TRIO.blue} label="Adding" />
+                                    ) : saving && isSel ? (
+                                        <StatusBadge trio={TRIO.slate} label="Waiting" />
+                                    ) : p.alreadyAdded ? (
                                         <StatusBadge trio={TRIO.green} label="Already added" />
                                     ) : isEmployee && p.inTeam ? (
                                         <StatusBadge trio={TRIO.blue} label="In team" title={`Member of ${p.teamName}`} />
@@ -253,11 +272,35 @@ export const AssignToProjectsDialog: React.FC<AssignToProjectsDialogProps> = ({ 
                 )}
             </div>
 
-            <div className="shrink-0 flex items-center justify-between gap-3 px-3 sm:px-5 py-2.5 border-t border-slate-100 bg-white/60">
-                <span className="text-[12px] text-slate-500 truncate">{showAdded ? "Projects they are already on can't be picked." : `${addedCount} project(s) they are already on are hidden.`}</span>
-                <WtButton onClick={save} disabled={saving || !selected.size || !startDate}>
-                    {saving ? 'Adding…' : `Add to ${selected.size} project(s)`}
-                </WtButton>
+            <div className="shrink-0 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between px-3 sm:px-5 py-2.5 border-t border-slate-100 bg-white/60">
+                {progress ? (
+                    <div className="min-w-0 w-full space-y-1.5" aria-live="polite">
+                        <div className="flex items-baseline justify-between gap-3 text-sm">
+                            <span className="min-w-0 truncate font-medium text-foreground">
+                                {progress.finished >= progress.total
+                                    ? `Added ${name}`
+                                    : progress.saved === 0
+                                        ? `Adding ${name} to ${progress.total} projects`
+                                        : `Adding ${name}`}
+                            </span>
+                            {progress.saved > 0 && (
+                                <span className="shrink-0 tabular-nums text-muted-foreground">{progress.saved} of {progress.total}</span>
+                            )}
+                        </div>
+                        <Progress
+                            value={progress.finished === 0 ? null : Math.round((progress.finished / Math.max(progress.total, 1)) * 100)}
+                            aria-label={`${progress.saved} of ${progress.total} projects`}
+                            className="w-full"
+                        />
+                    </div>
+                ) : (
+                    <>
+                        <span className="text-[12px] text-slate-500 truncate">{showAdded ? "Projects they are already on can't be picked." : `${addedCount} project(s) they are already on are hidden.`}</span>
+                        <WtButton onClick={save} disabled={!selected.size || !startDate} className="shrink-0">
+                            {`Add to ${selected.size} project(s)`}
+                        </WtButton>
+                    </>
+                )}
             </div>
         </GlassDialog>
     );

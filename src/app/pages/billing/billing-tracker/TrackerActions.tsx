@@ -233,7 +233,6 @@ const TaskList: React.FC<{ row: Row; onAdd: () => void }> = ({ row, onAdd }) => 
                   <Badge
                     variant="custom"
                     dot
-                    className="h-5 text-[0.7rem]"
                     style={{ "--tone": t.status.color || "var(--muted-foreground)" } as React.CSSProperties}
                   >
                     {t.status.name}

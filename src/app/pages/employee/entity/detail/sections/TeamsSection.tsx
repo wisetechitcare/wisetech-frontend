@@ -1,5 +1,6 @@
-import { UnsavedChangesModal as Modal, confirmDialog, safeHtml, showDialog } from '@app/modules/common/components/ui';
+import { confirmDialog, safeHtml, showDialog } from '@app/modules/common/components/ui';
 import React, { useMemo, useState, useEffect } from 'react';
+import { ArrowLeft, ArrowRight, Info, Users } from 'lucide-react';
 
 import { useSelector } from 'react-redux';
 import type { RootState } from '@redux/store';
@@ -15,8 +16,11 @@ import { getAllTeams, getAllTeamsMember } from '@services/projects';
 import { EmptyState } from '../widgets';
 import { employeeNameById, fmtDate, DASH } from '../entityViewModel';
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { FormDialog, FormDialogActions } from '@/ds/patterns/form-dialog';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 import { canSection } from '@utils/can';
+import { rosterIsPersisted } from '@utils/rosterPersisted';
 import { Button } from '@/ds/ui/button';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 
@@ -417,7 +421,7 @@ const TeamsSection: React.FC<{ lead: any }> = ({ lead }) => {
   // re-seeded the entire execution team and every removed member came back.
   // `internal.length > 0` is kept as a fallback for projects saved before the flag
   // existed; they self-heal on their next save.
-  const persisted = ex.internalRosterSet === true || internal.length > 0;
+  const persisted = rosterIsPersisted(ex.internalRosterSet, internal.length);
   const displayMembers: any[] = persisted ? internal : teamRoster;
 
   // ── The two rosters use kit DataTable, like every other list in the app, so they
@@ -932,156 +936,154 @@ const TeamsSection: React.FC<{ lead: any }> = ({ lead }) => {
         </div>
       </div>
 
-      {/* Execution-team dialog: opened by the "Assign/Change Team" button above.
-          Two steps — (1) pick the team, (2) review the merged roster & set each
-          member active/inactive. Nothing is written until Save on step 2. */}
-      {/* Step 2 is six columns of editable controls — at `lg` (800px) they add up past the
-          body width and the whole grid scrolls sideways, which is how the date fields came
-          to be clipped. `xl` fits the row with room to spare; step 1 is a single picker. */}
-      <Modal show={showTeamModal} onHide={() => !savingTeam && setShowTeamModal(false)} centered scrollable size={teamStep === 2 ? 'xl' : undefined}>
-        <Modal.Header closeButton>
-          <Modal.Title style={{ fontSize: 14, fontWeight: 600 }}>
-            {teamStep === 1 ? (team?.name ? 'Change Execution Team' : 'Assign Execution Team') : 'Review Team Members'}
-            <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 600, color: '#94A3B8' }}>Step {teamStep} of 2</span>
-          </Modal.Title>
-        </Modal.Header>
-
-        {teamStep === 1 ? (
-          <>
-            <Modal.Body style={{ padding: 16 }}>
-              <div style={{ fontFamily: 'Inter', fontSize: 11, fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 }}>
-                Execution Team
-              </div>
-              <SearchableSelectEditor value={draftTeamId} options={teamOptions} onChange={setDraftTeamId} placeholder="Select execution team" />
-              <div style={{ display: 'flex', gap: 8, marginTop: 12, padding: '10px 12px', borderRadius: 8, background: '#eff6ff', border: '1px solid #bfdbfe', fontFamily: 'Inter', fontSize: 12.5, color: '#1e40af' }}>
-                <AppIcon name="bi-info-circle" style={{ marginTop: 1 }} />
-                <span>
-                  Members already on this project are <strong>kept</strong>. The selected team's members are <strong>added</strong> to the roster.
-                  On the next step you can mark anyone active or inactive and pick the project manager(s). Status is unaffected.
-                </span>
-              </div>
-            </Modal.Body>
-            <Modal.Footer style={{ padding: 12, borderTop: '1px solid #EEF2F6' }}>
-              <Button variant="outline" size="sm" type="button" onClick={() => setShowTeamModal(false)} disabled={savingTeam}>
-                Cancel
+      {/* Execution-team dialog: two steps — pick team, then review roster. */}
+      <FormDialog
+        open={showTeamModal}
+        onOpenChange={(open) => {
+          if (!open && !savingTeam) setShowTeamModal(false);
+        }}
+        title={
+          teamStep === 1
+            ? (team?.name ? 'Change Execution Team' : 'Assign Execution Team')
+            : 'Review Team Members'
+        }
+        description={`Step ${teamStep} of 2`}
+        icon={<Users aria-hidden />}
+        size={teamStep === 2 ? 'xl' : 'default'}
+        submitting={savingTeam}
+        dirty={Boolean(draftTeamId) || rosterDraft.length > 0}
+        footer={(requestClose) =>
+          teamStep === 1 ? (
+            <FormDialogActions onCancel={requestClose} disabled={savingTeam}>
+              <Button type="button" disabled={!draftTeamId || savingTeam} onClick={continueToRoster}>
+                Continue
+                <ArrowRight aria-hidden className="size-4" />
               </Button>
-              <Button size="sm"
-                type="button"
-                onClick={continueToRoster}
-                disabled={!draftTeamId}
-                style={{ backgroundColor: '#1E3A8A', borderColor: '#1E3A8A' }}
-              >
-                Continue <AppIcon name="bi-arrow-right" />
+            </FormDialogActions>
+          ) : (
+            <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <Button type="button" variant="outline" disabled={savingTeam} onClick={() => setTeamStep(1)}>
+                <ArrowLeft aria-hidden className="size-4" />
+                Back
               </Button>
-            </Modal.Footer>
-          </>
-        ) : (
-          <>
-            <Modal.Body style={{ padding: 16 }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
-                <div style={{ fontFamily: 'Inter', fontSize: 13, color: '#475569' }}>
-                  Roster for <strong style={{ color: '#1E293B' }}>{selectedTeamName}</strong> — grouped below into your project's <strong>Current Team</strong> and the <strong>Incoming</strong> members from {selectedTeamName}. Mark anyone active/inactive, assign project manager(s), or remove a row entirely with <AppIcon name="bi-trash" />.
-                </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <Button variant="tinted" size="sm" style={{ '--tint': 'var(--cta-success)' } as React.CSSProperties} onClick={() => markAllActive(true)}>
-                    <span data-icon="inline-start" className="inline-flex"><AppIcon name="bi-check-all" /></span> Mark all active
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => markAllActive(false)}>
-                    <span data-icon="inline-start" className="inline-flex"><AppIcon name="bi-slash-circle" /></span> Mark all inactive
-                  </Button>
-                </div>
-              </div>
-
-              {rosterDraft.length === 0 ? (
-                <div style={{ fontFamily: 'Inter', fontSize: 13, color: '#94A3B8', padding: '16px 0' }}>
-                  {selectedTeamName} has no members to add, and this project has no members yet.
-                </div>
-              ) : (
-                <div style={{ overflowX: 'auto' }}>
-                  {(() => {
-                    const renderGroup = (label: string, items: { m: any; i: number }[], accent: string) => {
-                      if (items.length === 0) return null;
-                      const sorted = [...items].sort((a, b) => (a.m.isActive !== false ? 0 : 1) - (b.m.isActive !== false ? 0 : 1));
-                      const firstInactive = sorted.findIndex(x => x.m.isActive === false);
-                      return (
-                        <div style={{ marginBottom: 18 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                            <span style={{ fontFamily: 'Inter', fontSize: 11, fontWeight: 700, color: accent, textTransform: 'uppercase', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>{label}</span>
-                            <span style={{ fontFamily: 'Inter', fontSize: 11, color: '#94A3B8' }}>({items.length})</span>
-                            <span style={{ flex: 1, height: 1, background: '#EEF2F6' }} />
-                          </div>
-                          <div style={{ display: 'flex', gap: 8, padding: '0 0 6px', fontFamily: 'Inter', fontSize: 10.5, fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                            <div style={{ flex: 2, minWidth: COL.employee }}>Employee</div>
-                            <div style={{ flex: 1, minWidth: COL.date }}>Start</div>
-                            <div style={{ flex: 1, minWidth: COL.date }}>End</div>
-                            <div style={{ flex: 1, minWidth: COL.status }}>Status</div>
-                            <div style={{ flex: 1, minWidth: COL.manager }}>Manager</div>
-                            <div style={{ width: COL.action }} />
-                          </div>
-                          {sorted.map((x, pos) => (
-                            <React.Fragment key={x.m.employeeId || x.i}>
-                              {pos === firstInactive && firstInactive > 0 && (
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '10px 0 4px', fontFamily: 'Inter', fontSize: 10.5, fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                                  <span>Inactive</span>
-                                  <span style={{ flex: 1, height: 1, background: '#EEF2F6' }} />
-                                </div>
-                              )}
-                              <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #F4F6F9', opacity: x.m.isActive === false ? 0.75 : 1 }}>
-                                <div style={{ flex: 2, minWidth: COL.employee, display: 'flex', alignItems: 'center', gap: 8 }}>
-                                  <SmartAvatar
-                                    src={empAvatar(x.m.employeeId)}
-                                    name={empName(x.m.employeeId) === DASH ? null : empName(x.m.employeeId)}
-                                    seed={x.m.employeeId}
-                                    size={26}
-                                    decorative
-                                  />
-                                  <span style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: 700, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{empName(x.m.employeeId)}</span>
-                                </div>
-                                <div style={{ flex: 1, minWidth: COL.date }}><DateEditor value={x.m.startDate} onChange={v => updateRosterRow(x.i, { startDate: v })} /></div>
-                                <div style={{ flex: 1, minWidth: COL.date }}><DateEditor value={x.m.endDate} onChange={v => updateRosterRow(x.i, { endDate: v })} /></div>
-                                <div style={{ flex: 1, minWidth: COL.status }}><ToggleEditor value={x.m.isActive !== false} onChange={v => applyStatusToggle(v, x.m, patch => updateRosterRow(x.i, patch))} onLabel="Active" offLabel="Inactive" /></div>
-                                <div style={{ flex: 1, minWidth: COL.manager }}>
-                                  <ManagerCell employeeId={x.m.employeeId} managerIds={managerDraft} onChange={setManagerDraft} />
-                                </div>
-                                <Button variant="tinted" size="icon-sm" style={{ '--tint': 'var(--cta-danger)' } as React.CSSProperties} onClick={() => removeRosterRow(x.i)} title="Remove from roster" aria-label="Remove from roster"><AppIcon name="bi-trash" /></Button>
-                              </div>
-                            </React.Fragment>
-                          ))}
-                        </div>
-                      );
-                    };
-                    const indexed = rosterDraft.map((m, i) => ({ m, i }));
-                    return (
-                      <>
-                        {renderGroup('Current Team', indexed.filter(x => !x.m._added), '#475569')}
-                        {renderGroup(`Incoming — ${selectedTeamName}`, indexed.filter(x => x.m._added), '#1e40af')}
-                      </>
-                    );
-                  })()}
-                </div>
-              )}
-            </Modal.Body>
-            <Modal.Footer style={{ padding: 12, borderTop: '1px solid #EEF2F6', justifyContent: 'space-between' }}>
-              <Button variant="outline" size="sm" type="button" onClick={() => setTeamStep(1)} disabled={savingTeam}>
-                <AppIcon name="bi-arrow-left" /> Back
-              </Button>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <Button variant="outline" size="sm" type="button" onClick={() => setShowTeamModal(false)} disabled={savingTeam}>
+              <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:justify-end">
+                <Button type="button" variant="outline" disabled={savingTeam} onClick={requestClose}>
                   Cancel
                 </Button>
-                <Button size="sm"
+                <Button
                   type="button"
-                  onClick={confirmTeamChange}
                   disabled={savingTeam || !draftTeamId}
-                  style={{ backgroundColor: '#1E3A8A', borderColor: '#1E3A8A' }}
+                  loading={savingTeam}
+                  onClick={confirmTeamChange}
                 >
-                  {savingTeam ? 'Saving...' : 'Save'}
+                  {savingTeam ? 'Saving…' : 'Save'}
                 </Button>
               </div>
-            </Modal.Footer>
-          </>
+            </div>
+          )
+        }
+      >
+        {teamStep === 1 ? (
+          <div className="space-y-3">
+            <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Execution Team
+            </p>
+            <SearchableSelectEditor value={draftTeamId} options={teamOptions} onChange={setDraftTeamId} placeholder="Select execution team" />
+            <Alert variant="info">
+              <Info aria-hidden />
+              <AlertDescription>
+                Members already on this project are <strong>kept</strong>. The selected team's members are <strong>added</strong> to the roster.
+                On the next step you can mark anyone active or inactive and pick the project manager(s). Status is unaffected.
+              </AlertDescription>
+            </Alert>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="m-0 text-sm text-muted-foreground">
+                Roster for <strong className="text-foreground">{selectedTeamName}</strong> — grouped into <strong className="text-foreground">Current Team</strong> and <strong className="text-foreground">Incoming</strong> members. Mark active/inactive, assign managers, or remove a row.
+              </p>
+              <div className="flex gap-2">
+                <Button variant="tinted" size="sm" style={{ '--tint': 'var(--cta-success)' } as React.CSSProperties} onClick={() => markAllActive(true)}>
+                  <span data-icon="inline-start" className="inline-flex"><AppIcon name="bi-check-all" /></span> Mark all active
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => markAllActive(false)}>
+                  <span data-icon="inline-start" className="inline-flex"><AppIcon name="bi-slash-circle" /></span> Mark all inactive
+                </Button>
+              </div>
+            </div>
+
+            {rosterDraft.length === 0 ? (
+              <p className="m-0 py-4 text-sm text-muted-foreground">
+                {selectedTeamName} has no members to add, and this project has no members yet.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                {(() => {
+                  const renderGroup = (label: string, items: { m: any; i: number }[], accent: string) => {
+                    if (items.length === 0) return null;
+                    const sorted = [...items].sort((a, b) => (a.m.isActive !== false ? 0 : 1) - (b.m.isActive !== false ? 0 : 1));
+                    const firstInactive = sorted.findIndex(x => x.m.isActive === false);
+                    return (
+                      <div style={{ marginBottom: 18 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                          <span style={{ fontFamily: 'Inter', fontSize: 11, fontWeight: 700, color: accent, textTransform: 'uppercase', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>{label}</span>
+                          <span style={{ fontFamily: 'Inter', fontSize: 11, color: '#94A3B8' }}>({items.length})</span>
+                          <span style={{ flex: 1, height: 1, background: '#EEF2F6' }} />
+                        </div>
+                        <div style={{ display: 'flex', gap: 8, padding: '0 0 6px', fontFamily: 'Inter', fontSize: 10.5, fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                          <div style={{ flex: 2, minWidth: COL.employee }}>Employee</div>
+                          <div style={{ flex: 1, minWidth: COL.date }}>Start</div>
+                          <div style={{ flex: 1, minWidth: COL.date }}>End</div>
+                          <div style={{ flex: 1, minWidth: COL.status }}>Status</div>
+                          <div style={{ flex: 1, minWidth: COL.manager }}>Manager</div>
+                          <div style={{ width: COL.action }} />
+                        </div>
+                        {sorted.map((x, pos) => (
+                          <React.Fragment key={x.m.employeeId || x.i}>
+                            {pos === firstInactive && firstInactive > 0 && (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '10px 0 4px', fontFamily: 'Inter', fontSize: 10.5, fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                                <span>Inactive</span>
+                                <span style={{ flex: 1, height: 1, background: '#EEF2F6' }} />
+                              </div>
+                            )}
+                            <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #F4F6F9', opacity: x.m.isActive === false ? 0.75 : 1 }}>
+                              <div style={{ flex: 2, minWidth: COL.employee, display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <SmartAvatar
+                                  src={empAvatar(x.m.employeeId)}
+                                  name={empName(x.m.employeeId) === DASH ? null : empName(x.m.employeeId)}
+                                  seed={x.m.employeeId}
+                                  size={26}
+                                  decorative
+                                />
+                                <span style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: 700, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{empName(x.m.employeeId)}</span>
+                              </div>
+                              <div style={{ flex: 1, minWidth: COL.date }}><DateEditor value={x.m.startDate} onChange={v => updateRosterRow(x.i, { startDate: v })} /></div>
+                              <div style={{ flex: 1, minWidth: COL.date }}><DateEditor value={x.m.endDate} onChange={v => updateRosterRow(x.i, { endDate: v })} /></div>
+                              <div style={{ flex: 1, minWidth: COL.status }}><ToggleEditor value={x.m.isActive !== false} onChange={v => applyStatusToggle(v, x.m, patch => updateRosterRow(x.i, patch))} onLabel="Active" offLabel="Inactive" /></div>
+                              <div style={{ flex: 1, minWidth: COL.manager }}>
+                                <ManagerCell employeeId={x.m.employeeId} managerIds={managerDraft} onChange={setManagerDraft} />
+                              </div>
+                              <Button variant="tinted" size="icon-sm" style={{ '--tint': 'var(--cta-danger)' } as React.CSSProperties} onClick={() => removeRosterRow(x.i)} title="Remove from roster" aria-label="Remove from roster"><AppIcon name="bi-trash" /></Button>
+                            </div>
+                          </React.Fragment>
+                        ))}
+                      </div>
+                    );
+                  };
+                  const indexed = rosterDraft.map((m, i) => ({ m, i }));
+                  return (
+                    <>
+                      {renderGroup('Current Team', indexed.filter(x => !x.m._added), '#475569')}
+                      {renderGroup(`Incoming — ${selectedTeamName}`, indexed.filter(x => x.m._added), '#1e40af')}
+                    </>
+                  );
+                })()}
+              </div>
+            )}
+          </div>
         )}
-      </Modal>
+      </FormDialog>
 
       {/* ── External Team ─────────────────────────────────────────────────── */}
       <div className="row mb-4">

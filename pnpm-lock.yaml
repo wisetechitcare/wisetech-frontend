@@ -340,9 +340,6 @@ importers:
       react-table:
         specifier: ^7.7.0
         version: 7.8.0(react@19.3.1)
-      react-toastify:
-        specifier: ^10.0.5
-        version: 10.0.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-topbar-progress-indicator:
         specifier: 4.1.1
         version: 4.1.1(react@19.3.1)
@@ -6658,12 +6655,6 @@ packages:
     resolution: {integrity: sha512-hNaz4ygkZO4bESeFfnfOft73iBUj8K5oKi1EcSHPAibEydfsX2MyU6Z8KCr3mv3C9Kqqh71U+DhZkFvibbnPbA==}
     peerDependencies:
       react: ^16.8.3 || ^17.0.0-0 || ^18.0.0
-
-  react-toastify@10.0.6:
-    resolution: {integrity: sha512-yYjp+omCDf9lhZcrZHKbSq7YMuK0zcYkDFTzfRFgTXkTFHZ1ToxwAonzA4JI5CxA91JpjFLmwEsZEgfYfOqI1A==}
-    peerDependencies:
-      react: '>=18'
-      react-dom: '>=18'
 
   react-topbar-progress-indicator@4.1.1:
     resolution: {integrity: sha512-Oy3ENNKfymt16zoz5SYy/WOepMurB0oeZEyvuHm8JZ3jrTCe1oAUD7fG6HhYt5sg8Wcg5gdkzSWItaFF6c6VhA==}
@@ -14194,12 +14185,6 @@ snapshots:
   react-table@7.8.0(react@19.3.1):
     dependencies:
       react: 19.3.1
-
-  react-toastify@10.0.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
-    dependencies:
-      clsx: 2.1.1
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
 
   react-topbar-progress-indicator@4.1.1(react@19.3.1):
     dependencies:

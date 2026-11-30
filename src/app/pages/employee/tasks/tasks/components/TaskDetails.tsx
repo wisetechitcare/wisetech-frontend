@@ -21,7 +21,9 @@ import { Box, Chip } from '@mui/material';
 // import CustomToastNotification from '../../components/notification/Notifications';
 import { miscellaneousIcons } from '@metronic/assets/miscellaneousicons';
 import ProjectTimeSheets from '@pages/employee/projects/project/components/ProjectTimeSheets';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { Button } from '@/ds/ui/button';
+import { CircleAlert, Info } from 'lucide-react';
 
 type TabType = 'overview' | 'timesheet' | 'files' | 'activities';
 
@@ -621,17 +623,19 @@ const TaskDetails = () => {
 
         if (error) {
             return (
-                <div className="alert alert-danger">
-                    {error}
-                </div>
+                <Alert variant="danger">
+                    <CircleAlert aria-hidden />
+                    <AlertDescription>{error}</AlertDescription>
+                </Alert>
             );
         }
 
         if (!task) {
             return (
-                <div className="alert alert-info">
-                    Task not found.
-                </div>
+                <Alert variant="info">
+                    <Info aria-hidden />
+                    <AlertDescription>Task not found.</AlertDescription>
+                </Alert>
             );
         }
 

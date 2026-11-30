@@ -33,7 +33,8 @@ import { KTIcon } from '@metronic/helpers';
 import { GlassDialog, PlainDialogHeader } from '@app/modules/common/components/ui/glass';
 import { WtButton } from '@app/modules/common/components/ui/buttons';
 import { ToneChip } from '@app/modules/common/components/ui/chips';
-import { InlineNotice } from '@app/modules/common/components/ui/InlineNotice';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { Lock, TriangleAlert } from 'lucide-react';
 import { useIsDark, toneSurface } from '@app/modules/common/components/ui/tw/useIsDark';
 import type { RootState } from '@redux/store';
 import { hasPermission } from '@utils/authAbac';
@@ -228,10 +229,13 @@ export function DayDetailPanel({ day, open, overrides, modifierOverrides, labels
                         </Box>
 
                         {day.lateMark?.isLate && (
-                            <InlineNotice>
-                                {day.lateMark.reason}
-                                {day.lateMark.lateMinutes > 0 && ` · ${day.lateMark.lateMinutes} min late`}
-                            </InlineNotice>
+                            <Alert variant="warning">
+                                <TriangleAlert aria-hidden />
+                                <AlertDescription>
+                                    {day.lateMark.reason}
+                                    {day.lateMark.lateMinutes > 0 && ` · ${day.lateMark.lateMinutes} min late`}
+                                </AlertDescription>
+                            </Alert>
                         )}
                     </Stack>
 
@@ -242,7 +246,12 @@ export function DayDetailPanel({ day, open, overrides, modifierOverrides, labels
 
                             {mode === 'read' && (
                                 <Stack spacing={1}>
-                                    {windowReason && <InlineNotice icon="lock-2">{windowReason}</InlineNotice>}
+                                    {windowReason && (
+                                        <Alert variant="warning">
+                                            <Lock aria-hidden />
+                                            <AlertDescription>{windowReason}</AlertDescription>
+                                        </Alert>
+                                    )}
                                     <Stack direction="row" flexWrap="wrap" gap={1} alignItems="center">
                                         {/* Hidden rather than disabled once both halves are
                                             spoken for. A disabled control implies "not yet" —

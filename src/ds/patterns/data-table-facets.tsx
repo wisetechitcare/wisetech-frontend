@@ -43,7 +43,7 @@ function readFacet(meta: DataTableColumnMeta | undefined): FacetMeta | undefined
   return meta?.facet
 }
 
-/** Columns that opt into facet chips via `meta.facet`. */
+/** Columns that opt into facet chips via `meta.facet`. Explicit `options` live in the filter-row Combobox instead. */
 export function facetColumns<T extends RowData>(
   table: FacetTable<T>,
   data: T[],
@@ -54,6 +54,8 @@ export function facetColumns<T extends RowData>(
     const facet = readFacet(meta)
     if (!facet || !col.getCanFilter()) continue
     const cfg = typeof facet === "object" ? facet : {}
+    // Authoritative option lists render as a filter-row Combobox — do not also chip-strip them.
+    if (cfg.options?.length) continue
     const limit = cfg.limit ?? 8
     let options = cfg.options
     if (!options?.length) {
@@ -177,9 +179,15 @@ export function DataTableActiveFilters<T extends RowData>({
     const values = normalizeFilter(f.value)
     if (!values.length) continue
     const name = columnLabel(col)
+    const facet = readFacet(col.columnDef.meta as DataTableColumnMeta | undefined)
+    const optionLabels =
+      typeof facet === "object" && facet.options?.length
+        ? new Map(facet.options.map((o) => [o.value, o.label ?? o.value]))
+        : null
+    const shown = values.map((v) => optionLabels?.get(v) ?? v)
     chips.push({
       key: `col:${f.id}`,
-      label: values.length === 1 ? `${name}: ${values[0]}` : `${name}: ${values.length} selected`,
+      label: shown.length === 1 ? `${name}: ${shown[0]}` : `${name}: ${shown.length} selected`,
       onClear: () => {
         col.setFilterValue(undefined)
         table.setPageIndex(0)

@@ -1,9 +1,11 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
-import React, { useState } from "react";
+import React from "react";
+import { Minus, Plus, RotateCcw, TrendingUp } from "lucide-react";
 import { ResponsiveContainer } from "recharts";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { Button } from '@/ds/ui/button';
+
+import { FormDialog } from "@/ds/patterns/form-dialog";
+import { Button } from "@/ds/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 
 interface FullScreenChartModalProps {
   show: boolean;
@@ -17,81 +19,104 @@ const FullScreenChartModal: React.FC<FullScreenChartModalProps> = ({
   onHide,
   title,
   children,
-}) => {
-  return (
-    <Modal
-      show={show}
-      onHide={onHide}
-      fullscreen
-      aria-labelledby="full-screen-chart-title"
-      centered
-      className="p-0 overflow-hidden"
-    >
-      <Modal.Header closeButton className="border-0 shadow-sm sticky-top bg-white z-index-1 px-8 py-5">
-        <Modal.Title id="full-screen-chart-title" className="fw-bold fs-2 text-dark d-flex align-items-center gap-3">
-          <AppIcon name="bi-graph-up-arrow" className="fs-2 text-primary" />
-          {title}
-        </Modal.Title>
-      </Modal.Header>
-      <Modal.Body className="p-0 bg-light d-flex flex-column align-items-center justify-content-center overflow-hidden h-100">
-        <div className="w-100 h-100 position-relative p-8">
-          <TransformWrapper
-            initialScale={1}
-            initialPositionX={0}
-            initialPositionY={0}
-            minScale={0.5}
-            maxScale={4}
-          >
-            {({ zoomIn, zoomOut, resetTransform }) => (
-              <>
-                <div className="position-absolute top-0 end-0 p-8 d-flex flex-column gap-3 z-index-2">
-                  <Button variant="outline" 
-                    className="w-45px" 
-                    onClick={() => zoomIn()}
-                  >
-                    <AppIcon name="bi-plus-lg" className="fs-3" />
-                  </Button>
-                  <Button variant="outline" 
-                    className="w-45px" 
-                    onClick={() => zoomOut()}
-                  >
-                    <AppIcon name="bi-dash-lg" className="fs-3" />
-                  </Button>
-                  <Button variant="outline" 
-                    className="w-45px" 
-                    onClick={() => resetTransform()}
-                  >
-                    <AppIcon name="bi-arrow-counterclockwise" className="fs-3" />
-                  </Button>
-                </div>
-                
-                <TransformComponent
-                  wrapperStyle={{
-                    width: "100%",
-                    height: "100%",
-                    borderRadius: "20px",
-                  }}
-                  contentStyle={{
-                    width: "100%",
-                    height: "100%",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
+}) => (
+  <FormDialog
+    open={show}
+    onOpenChange={(open) => {
+      if (!open) onHide();
+    }}
+    title={title}
+    description="Pinch or use the controls to zoom"
+    icon={<TrendingUp aria-hidden />}
+    size="2xl"
+  >
+    <div className="relative min-h-[min(70vh,720px)] w-full overflow-hidden rounded-2xl bg-muted/40 p-4">
+      <TransformWrapper
+        initialScale={1}
+        initialPositionX={0}
+        initialPositionY={0}
+        minScale={0.5}
+        maxScale={4}
+      >
+        {({ zoomIn, zoomOut, resetTransform }) => (
+          <>
+            <div className="absolute top-3 right-3 z-10 flex flex-col gap-2">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label="Zoom in"
+                      onClick={() => zoomIn()}
+                    />
+                  }
                 >
-                  <div className="bg-white rounded-5 shadow-lg p-10 w-100 h-100 d-flex align-items-center justify-content-center" style={{ minWidth: 'min(90vw, 1200px)', minHeight: 'min(80vh, 800px)' }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      {children as React.ReactElement}
-                    </ResponsiveContainer>
-                  </div>
-                </TransformComponent>
-              </>
-            )}
-          </TransformWrapper>
-        </div>
-      </Modal.Body>
-    </Modal>
-  );
-};
+                  <Plus aria-hidden />
+                </TooltipTrigger>
+                <TooltipContent>Zoom in</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label="Zoom out"
+                      onClick={() => zoomOut()}
+                    />
+                  }
+                >
+                  <Minus aria-hidden />
+                </TooltipTrigger>
+                <TooltipContent>Zoom out</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label="Reset zoom"
+                      onClick={() => resetTransform()}
+                    />
+                  }
+                >
+                  <RotateCcw aria-hidden />
+                </TooltipTrigger>
+                <TooltipContent>Reset zoom</TooltipContent>
+              </Tooltip>
+            </div>
+
+            <TransformComponent
+              wrapperStyle={{
+                width: "100%",
+                height: "100%",
+                minHeight: "min(70vh, 720px)",
+                borderRadius: "1rem",
+              }}
+              contentStyle={{
+                width: "100%",
+                height: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <div className="flex h-full min-h-[min(65vh,680px)] w-full min-w-[min(90vw,1100px)] items-center justify-center rounded-2xl bg-card p-6 shadow-sm ring-1 ring-border">
+                <ResponsiveContainer width="100%" height="100%">
+                  {children as React.ReactElement}
+                </ResponsiveContainer>
+              </div>
+            </TransformComponent>
+          </>
+        )}
+      </TransformWrapper>
+    </div>
+  </FormDialog>
+);
 
 export default FullScreenChartModal;

@@ -8,7 +8,7 @@ import {
 } from "@services/employee";
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
 import dayjs from "dayjs";
 import { KTIcon } from "@metronic/helpers";
 // Tailwind UI kit (tw/) — the re-platformed glass design system, zero MUI.

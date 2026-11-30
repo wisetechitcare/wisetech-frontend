@@ -1,7 +1,7 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import CommonCard from '@app/modules/common/components/CommonCard'
 import { KTIcon } from '@metronic/helpers'
+import { FileText } from 'lucide-react'
 import LoanApplicationForm from '../components/LoanApplicationForm'
 import { fetchEmployeeLoans } from '@services/employee'
 import { useSelector } from 'react-redux'
@@ -16,6 +16,7 @@ import dayjs from 'dayjs'
 import { formatNumber } from '@utils/statistics'
 import { hasPermission } from '@utils/authAbac'
 import { formatCurrencyDecimal } from '@utils/currency';
+import { FormDialog } from '@/ds/patterns/form-dialog'
 import { Button } from '@/ds/ui/button';
 
 interface MyComponentProps {
@@ -329,14 +330,18 @@ function PersonalLoan({ resource, viewOthers, viewOwn, isSelecteEmployee }: { re
                         </div>
                     </div>
                 </CommonCard>
-                <Modal show={showApplyLoanModal} onHide={() => setShowApplyLoanModal(false)} centered>
-                    <Modal.Header closeButton>
-                        <Modal.Title>Loan Application Form</Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        <LoanApplicationForm setShowModalFunc={setShowApplyLoanModal} onLoanSubmited={handleLoanSubmited} />
-                    </Modal.Body>
-                </Modal>
+                <FormDialog
+                    open={showApplyLoanModal}
+                    onOpenChange={(open) => {
+                        if (!open) setShowApplyLoanModal(false)
+                    }}
+                    title="Loan Application Form"
+                    description="Apply for a new personal loan"
+                    icon={<FileText aria-hidden />}
+                    size="lg"
+                >
+                    <LoanApplicationForm setShowModalFunc={setShowApplyLoanModal} onLoanSubmited={handleLoanSubmited} />
+                </FormDialog>
             </>}
         </div>
     )

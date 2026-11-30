@@ -17,7 +17,7 @@ export const TrackerStatusCell: React.FC<{ row: BillingTrackerRow }> = ({ row })
       {row.status ? (
         <BillingStatusBadge status={row.status} />
       ) : (
-        <Badge variant="neutral" dot className="h-5 text-[0.7rem]">Not billed</Badge>
+        <Badge variant="neutral" dot>Not Billed</Badge>
       )}
     </TooltipTrigger>
     <TooltipContent>Follows this project&apos;s latest proforma / tax invoice.</TooltipContent>

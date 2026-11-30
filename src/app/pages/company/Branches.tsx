@@ -232,11 +232,10 @@ function BranchTextField({
   }
   return (
     <Field data-invalid={error ? true : undefined}>
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        {trailing}
-      </div>
+      {/* Label must be a direct child or it cannot float, and the control drops below its neighbour. */}
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {multiline ? <Textarea {...common} rows={2} placeholder="Street, area, landmark" /> : <Input {...common} inputMode={inputMode} />}
+      {trailing}
       {hint ? (
         <FieldDescription id={`${id}-hint`}>
           {hint}
@@ -942,7 +941,11 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
                           if (countryChanged) {
                             setSelectedState(null)
                             formikProps.setFieldValue('stateId', '')
-                            if (patch.cityId === undefined) formikProps.setFieldValue('cityId', '')
+                            formikProps.setFieldTouched('stateId', false, false)
+                            if (patch.cityId === undefined) {
+                              formikProps.setFieldValue('cityId', '')
+                              formikProps.setFieldTouched('cityId', false, false)
+                            }
                             setStatesOptions([])
                           }
                           const { options: tzOptions, defaultZone } = resolveCountryTimezones(value)
@@ -960,7 +963,10 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
                             statesOption.find((s) => s.value === patch.stateId) ||
                             (selectedState?.value === patch.stateId ? selectedState : null)
                           setSelectedState(option)
-                          if (stateChanged && patch.cityId === undefined) formikProps.setFieldValue('cityId', '')
+                          if (stateChanged && patch.cityId === undefined) {
+                            formikProps.setFieldValue('cityId', '')
+                            formikProps.setFieldTouched('cityId', false, false)
+                          }
                         }
                         if (patch.cityId !== undefined) formikProps.setFieldValue('cityId', patch.cityId)
                         if (patch.postalCode !== undefined) formikProps.setFieldValue('postalCode', patch.postalCode)
@@ -978,7 +984,7 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="mt-2 px-3"
+                      className="mt-2 self-start px-3"
                       onClick={() => detectBrowserTimezone(formikProps)}
                     >
                       <Clock data-icon="inline-start" aria-hidden /> Detect my timezone

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Box, Stack, Typography } from "@mui/material";
 import { Archive, ArchiveRestore, Copy, Gift, Pencil, Trash2 } from "lucide-react";
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
 import { apiErrorMessage } from "@utils/apiError";
 import { canDelete } from "@utils/can";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
