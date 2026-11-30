@@ -1,20 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent } from 'storybook/test'
 import { Briefcase, Building2, CalendarDays, ShieldCheck } from 'lucide-react'
+import { expect, fn, userEvent } from 'storybook/test'
+
 import { Badge } from '@/ds/ui/badge'
 import { Button } from '@/ds/ui/button'
 import { EntityCard } from './entity-card'
 
-/**
- * The default card for application screens: a record, an entity or a place to go. One component — static
- * or interactive depending on the props:
- *
- * - no `href` / `onOpen` → static, nothing clickable except the `actions` you pass;
- * - `href` → the whole card is one link; `onOpen` → the whole card is one button;
- * - `disabled` → visible, not clickable (say why in `status`).
- *
- * `actions` always stay separately clickable and never trigger the card's own link or button.
- */
+/** A record or info card. Static by default; `href` or `onOpen` makes the whole card clickable. */
 const meta = {
   title: 'Components/Cards/Entity Card',
   component: EntityCard,
@@ -30,7 +22,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Static: information only. No link, no button, no hover lift. */
+/** Nothing is clickable. */
 export const Static: Story = {
   args: {
     status: <Badge variant="success" dot>Open</Badge>,
@@ -46,7 +38,7 @@ export const Static: Story = {
 const onApply = fn()
 const onHistory = fn()
 
-/** With actions: content, meta and footer, and only the buttons are clickable. */
+/** Only the buttons are clickable. */
 export const WithActions: Story = {
   args: {
     title: 'Leave balance',
@@ -90,13 +82,9 @@ const onShare = fn()
 const onOpenRecord = fn()
 const onViewPeople = fn()
 
-/**
- * Interactive: `href` makes the whole card a link, `onOpen` makes it a button, `disabled` switches both
- * off. Each is one Tab stop with a visible focus ring; the footer buttons are their own Tab stops and
- * never fire the card's action.
- */
+/** `href` makes the card a link, `onOpen` makes it a button, `disabled` turns both off. */
 export const Interactive: Story = {
-  decorators: [(Story) => <div className="w-[min(1100px,calc(100vw-2rem))]"><Story /></div>],
+  decorators: [(Story) => <div className="w-5xl max-w-full"><Story /></div>],
   render: () => (
     <div className="grid gap-4 md:grid-cols-3">
       <EntityCard
@@ -136,8 +124,7 @@ export const Interactive: Story = {
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: 'Senior MEP Engineer' })
     await expect(link).toHaveAttribute('href', '#role-1')
-    // The link's click area is the whole card: it is positioned against the card, not a header inside it.
-    await expect((link as HTMLElement).offsetParent).toBe(link.closest('[data-interactive]'))
+    await expect(link.offsetParent).toBe(link.closest('[data-interactive]'))
 
     await userEvent.click(canvas.getByRole('button', { name: 'Share Advert' }))
     await expect(onShare).toHaveBeenCalledOnce()
