@@ -1,9 +1,34 @@
 # Buttons
 
-One button for the whole app: the kit `Button` (`src/ds/ui/button.tsx`), documented in Storybook under
-**Components / Button**. `WtButton` (`src/app/modules/common/components/ui/buttons.tsx`) is the app-level
+One button for the whole app: the kit `Button` (`src/ds/ui/button.tsx`), whose look Storybook shows under
+**Components / Buttons / Button** through the shared Button below. `WtButton` (`src/app/modules/common/components/ui/buttons.tsx`) is the app-level
 API over it and renders it; use either. Nothing else draws a button: since 2026-10-29 every button in the
-app is the kit Button, a wrapper over it, or a documented control (see "Approved exceptions"), and CI keeps it so.
+app is the kit Button, a wrapper over it, or a documented control (see "Approved exceptions").
+
+## Shared Button and IconButton (new code)
+
+New code uses `src/components/common/button/` (Storybook: **Components / Buttons / Button**, **Components / Buttons / Icon Button**),
+built on Base UI with the kit's own `buttonVariants`, so it looks exactly like the kit Button. The kit Button stays as
+it is for existing screens.
+
+```tsx
+import Button from "@/components/common/button/Button";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
+
+<Button variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} startIcon={<Download />} loading={isExporting}>Export</Button>
+<IconButton icon={<Pencil />} label="Edit" tooltip />
+```
+
+| Prop | Button | IconButton |
+|---|---|---|
+| `variant` | `ButtonVariant`: `PRIMARY` (default), `SECONDARY`, `OUTLINE`, `GHOST`, `TINTED`, `INVERTED`, `DESTRUCTIVE`, `SUCCESS`, `LINK` | same; default `GHOST` |
+| `size` | `ButtonSize`: `XS`, `SM`, `MD` (default), `LG` | same, as squares |
+| icons | `startIcon`, `endIcon` | `icon` (required) |
+| `label` | — | required: the accessible name and the tooltip text |
+| `tooltip` | — | shows `label` on hover and keyboard focus |
+| `loading` | spinner in place of the start icon, or centred over the label; the width never changes | spinner in place of the icon |
+| other | `disabled`, `className` and every native button attribute | same |
 
 ## Contract
 
@@ -88,8 +113,7 @@ If a site cannot be migrated safely, leave it, and add it with the reason to "Ap
 ## Approved exceptions
 
 A control that is **not an ordinary action** keeps its own element and look, and says what it is with
-`data-wt-control="<kind>"`. The audit (`scripts/audit-buttons.mjs`, `CONTROL_KINDS`) accepts only these kinds, so
-a marker cannot hide a real button — Save, Cancel, Close, Edit, Delete, Prev/Next, Apply, Approve/Reject and the
+`data-wt-control="<kind>"`. Only the kinds below are allowed, so a marker never hides a real button — Save, Cancel, Close, Edit, Delete, Prev/Next, Apply, Approve/Reject and the
 like are always the kit Button.
 
 | Kind | What it is | Required semantics |
@@ -109,13 +133,3 @@ like are always the kit Button.
 Wrappers that render the kit Button (count as canonical): `WtButton`, `WtIconButton`, `ActionIconButton`,
 `WtCloseButton`, `PremiumButton`, and the Tailwind twin in `ui/tw/Buttons`. Not React, so out of scope: the plain-HTML
 session-failure splash in `src/main.tsx` (rendered before React mounts).
-
-## Enforcement
-
-`pnpm audit:buttons` reports every non-canonical button by kind and module. CI runs `pnpm audit:buttons:check`:
-legacy sites are frozen per file in `scripts/button-baseline.json`, and a file may only lose them. After a
-migration lowers the counts, run `node scripts/audit-buttons.mjs --update` and commit the baseline (numbers
-only ever fall).
-
-Legacy kinds the audit tracks: raw `<button>`, Bootstrap `.btn` classes, MUI `Button` / `IconButton`,
-react-bootstrap `Button`, `role="button"` divs and clickable divs.
