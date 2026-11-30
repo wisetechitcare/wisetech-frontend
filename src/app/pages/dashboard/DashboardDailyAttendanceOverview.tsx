@@ -1152,7 +1152,7 @@ const DashboardDailyAttendanceOverview = () => {
     >
       <div className="card-body p-3 p-md-4">
         {/* Header */}
-        <div className="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-3">
+        <div className="mb-3 flex w-full min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <h5
             className="fw-semibold mb-0"
             style={{
@@ -1164,7 +1164,7 @@ const DashboardDailyAttendanceOverview = () => {
             Daily Attendance Overview
           </h5>
 
-          <div className="d-flex align-items-center gap-3 flex-wrap">
+          <div className="flex w-full min-w-0 flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
             {canSection("attendance.employees") && (
               <Link
                 to="/employees/attendance-and-leaves"

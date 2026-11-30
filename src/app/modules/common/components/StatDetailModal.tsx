@@ -96,7 +96,7 @@ const StatDetailModal: React.FC<StatDetailModalProps> = ({
     <Dialog open={show} onOpenChange={(next) => { if (!next) onHide(); }}>
       <DialogContent
         showCloseButton={false}
-        className={`flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 ${SIZE_CLASS[size]}`}
+        className={`flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full max-w-[calc(100%-1rem)] flex-col gap-0 overflow-hidden p-0 sm:h-auto sm:max-h-[calc(100dvh-2rem)] ${SIZE_CLASS[size]}`}
       >
         <BrandHeader
           titleAs={DialogTitle}
@@ -128,7 +128,7 @@ const StatDetailModal: React.FC<StatDetailModalProps> = ({
                 render={
                   <Button
                     variant="tinted"
-                    size="icon-sm"
+                    size="icon"
                     aria-label="Close"
                     className="rounded-full [--tint:white]! [--tint-ink:white]!"
                   />
@@ -142,11 +142,11 @@ const StatDetailModal: React.FC<StatDetailModalProps> = ({
         />
 
         {showControls && (
-          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3 sm:px-6">
+          <div className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:px-6">
             {onSortChange && sortOptions.length > 0 && (
               <DropdownMenu open={sortOpen} onOpenChange={setSortOpen}>
                 <DropdownMenuTrigger
-                  render={<Button variant="outline" size="sm" className="shrink-0" />}
+                  render={<Button variant="outline" size="sm" className="w-full sm:w-auto" />}
                 >
                   <ListFilter aria-hidden data-icon="inline-start" />
                   {SORT_LABELS[sortOption]}
@@ -185,7 +185,7 @@ const StatDetailModal: React.FC<StatDetailModalProps> = ({
             )}
 
             {onSearchChange && (
-              <div className="relative min-w-[12rem] flex-1">
+              <div className="relative min-w-0 w-full flex-1">
                 <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   type="search"

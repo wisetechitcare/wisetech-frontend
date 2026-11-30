@@ -79,7 +79,7 @@ export function PeriodNavigator({
 }) {
   const [open, setOpen] = React.useState(false)
   const middle = cn(
-    "min-w-32 flex-1 justify-center px-3 text-base! font-bold! text-foreground tabular sm:flex-none",
+    "min-w-0 flex-1 shrink justify-center px-3 text-base! font-bold! whitespace-normal! text-foreground tabular sm:min-w-32 sm:flex-none sm:shrink-0 sm:whitespace-nowrap",
     labelClassName,
   )
 

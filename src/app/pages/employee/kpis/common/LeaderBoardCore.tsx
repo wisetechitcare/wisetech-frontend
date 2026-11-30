@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useMemo, useCallback, Suspense } from "react";
-import { Col, Row } from "react-bootstrap";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState, AppDispatch } from "@redux/store";
 import {
@@ -1218,7 +1217,7 @@ function LeaderBoardCore({
       {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
           1. TOP PERFORMERS
           â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
-      <Row className="gy-5">
+      <div className="space-y-5">
         <CommonCard styles={{ padding: "18px 22px", marginBottom: "0.75rem" }}>
           <div className="d-flex justify-content-between align-items-center mb-2">
             {/* Title + subtitle stack in ONE column so the row keeps its original two-item
@@ -1312,45 +1311,45 @@ function LeaderBoardCore({
             </Suspense>
           )}
         </CommonCard>
-      </Row>
+      </div>
 
       {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
           2. TOP PERFORMERS BY MODULES
           â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
-      <Row className="gy-5">
+      <div className="space-y-5">
         <CommonCard styles={{ padding: "18px 22px", marginBottom: "0.75rem" }}>
           <h3 style={{ fontSize: "18px", fontWeight: "bold", marginBottom: "16px" }}>
             Top Performers By Modules
           </h3>
           {modulesLoading || isLoading ? (
-            <Row className="gy-3 gx-2">
+            <div className="grid grid-cols-1 gap-x-2 gap-y-3 sm:grid-cols-2 md:grid-cols-3">
               {/* SKELETON_IDS_6 is a module-level constant â€” no new array on re-render */}
               {SKELETON_IDS_6.map((i) => (
-                <Col key={i} xs={12} sm={6} md={4}>
+                <div key={i}>
                   <SkeletonModuleItem />
-                </Col>
+                </div>
               ))}
-            </Row>
+            </div>
           ) : (
-            <Row className="gy-3 gx-2">
+            <div className="grid grid-cols-1 gap-x-2 gap-y-3 sm:grid-cols-2 md:grid-cols-3">
               {/* normalizedOverviewItems is memoized â€” champion look-up and
                   employee normalization only rerun when overviewData or
                   moduleChampions change, not on every render. */}
               {normalizedOverviewItems.map(({ item, emp }, index) => (
-                <Col key={index} xs={12} sm={6} md={4}>
+                <div key={index}>
                   <ModuleChampionCard item={item} emp={emp} />
-                </Col>
+                </div>
               ))}
-            </Row>
+            </div>
           )}
         </CommonCard>
-      </Row>
+      </div>
 
       {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
           3. STAR EMPLOYEES
           Section order: Positive KPI â†’ Negative KPI â†’ Leaves
           â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
-      <Row>
+      <div>
         <CommonCard styles={{ padding: "18px 22px" }}>
           <h3 style={{ fontSize: "18px", fontWeight: "bold", marginBottom: "18px" }}>
             Star Employees
@@ -1431,7 +1430,7 @@ function LeaderBoardCore({
             </div>
           )}
         </CommonCard>
-      </Row>
+      </div>
 
       {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
           MODAL â€” Full Leaderboard

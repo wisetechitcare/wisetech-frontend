@@ -95,6 +95,19 @@ function GeneralSettings() {
             <div className="col-sm-6">
                 <WtChoiceField name="exemptFromSiteHybridApproval" label="Exempt from Site & Hybrid Attendance Approval" variant="switch" />
             </div>
+            <div className="col-12">
+                <WtChoiceField
+                    name="paymentMode"
+                    label="Payment Mode"
+                    variant="segmented"
+                    options={[
+                        { value: "inherit", label: "Organization default" },
+                        { value: "Hour Based", label: "Hour based" },
+                        { value: "Day Based", label: "Day based" },
+                    ]}
+                    helperText="Hour based pays the minutes worked. Day based pays each day attended. Organization default comes from Salary configuration."
+                />
+            </div>
         </div>
     );
 }
@@ -421,6 +434,7 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
         // general
         isAdmin: "0",
         allowOverTime: "0",
+        paymentMode: "inherit",
         exemptFromSiteHybridApproval: "0",
         // Seeded by ApprovalSettings once it loads this employee's saved chains.
         approvalChains: emptyApprovalChains(),
@@ -475,6 +489,7 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                     // general
                     isAdmin: w?.isAdmin ? "1" : "0",
                     allowOverTime: w?.allowOverTime ?? "0",
+                    paymentMode: w?.paymentMode === "Hour Based" || w?.paymentMode === "Day Based" ? w.paymentMode : "inherit",
                     // The column is a Boolean; the radio group speaks "1"/"0".
                     exemptFromSiteHybridApproval:
                         w?.exemptFromSiteHybridApproval === true || w?.exemptFromSiteHybridApproval === "1" ? "1" : "0",
@@ -548,6 +563,7 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                 id: employeeId,
                 isAdmin: values.isAdmin === "1",
                 allowOverTime: values.allowOverTime,
+                paymentMode: values.paymentMode || "inherit",
                 exemptFromSiteHybridApproval: values.exemptFromSiteHybridApproval,
                 reportsToId: values.reportsToId || null,
                 ctcInLpa: values.ctcInLpa || null,

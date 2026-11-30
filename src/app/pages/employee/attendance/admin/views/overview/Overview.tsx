@@ -1458,8 +1458,8 @@ function Overview({ date, range }: OverviewProps) {
                 onReorder={(items) => persistCardOrder(items.map((c) => c.type))}
                 renderItem={(card) => renderStatCard(card)}
                 axis="x"
-                className="mt-3 flex w-full flex-wrap items-stretch gap-4"
-                itemClassName="flex min-w-40 flex-1 basis-40"
+                className="mt-3 grid w-full grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                itemClassName="flex min-w-0"
             />
 
             <StatDetailModal

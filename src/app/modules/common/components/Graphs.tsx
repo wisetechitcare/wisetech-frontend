@@ -22,7 +22,8 @@ import {
 import { RootState,
   store } from '@redux/store';
 import ReactApexChart from 'react-apexcharts';
-import { Image, Card, Col, OverlayTrigger } from 'react-bootstrap';
+import { Image, OverlayTrigger } from 'react-bootstrap';
+import { Card } from '@/ds/ui/card';
 import MuiGrid from '@mui/material/Grid';
 import Identifiers from '../utils/Identifiers';
 import { ATTENDANCE_STATUS, LEAVE_STATUS, LeaveStatus, WORKING_METHOD_TYPE } from '@constants/attendance';
@@ -79,8 +80,8 @@ export const ProgessBar = ({ progessBarSeries, checkIn, checkOut, totalWorkingHo
     const checkOutFmt = checkOut && checkOut !== 'N/A' ? formatTimeString(checkOut) : 'N/A';
 
     return (
-        <Col md={4} className="mb-4" style={{ display: 'flex' }}>
-            <Card style={{ border: '1px solid #f0f0f0', borderRadius: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.06)', overflow: 'hidden', width: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div className="col-md-4 mb-4 d-flex" style={{ display: 'flex' }}>
+            <Card variant="panel" className="mb-0 flex h-full w-full flex-col gap-0 overflow-hidden py-0">
                 {/* Header */}
                 <div style={{ padding: '16px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontWeight: 700, fontSize: 15, color: '#1a1a2e', letterSpacing: '-0.01em' }}>Working Time</span>
@@ -141,7 +142,7 @@ export const ProgessBar = ({ progessBarSeries, checkIn, checkOut, totalWorkingHo
                     </div>
                 </div>
             </Card>
-        </Col>
+        </div>
     );
 };
 
@@ -197,8 +198,8 @@ export const Donut = ({ donutLabels, donutSeries, totalDays, customHeading, cust
     const rateGradient = presentPct >= 80 ? 'linear-gradient(90deg,#22c55e,#16a34a)' : presentPct >= 60 ? 'linear-gradient(90deg,#0ea5e9,#0891b2)' : 'linear-gradient(90deg,#f59e0b,#d97706)';
 
     return (
-        <Col md={4} className="mb-4" style={{ ...customStylesForCol }}>
-            <Card style={{ borderRadius: 16, border: '1px solid #f0f0f0', boxShadow: '0 2px 12px rgba(0,0,0,0.06)', height: '100%', ...customStylesForCard }}>
+        <div className="col-md-4 mb-4" style={{ ...customStylesForCol }}>
+            <Card variant="panel" className="h-full w-full gap-0 overflow-hidden py-0" style={{ borderRadius: 16, border: '1px solid #f0f0f0', boxShadow: '0 2px 12px rgba(0,0,0,0.06)', height: '100%', ...customStylesForCard }}>
                 <div style={{ padding: '18px 20px 16px', display: 'flex', flexDirection: 'column', height: '100%' }}>
 
                     {/* Header */}
@@ -274,7 +275,7 @@ export const Donut = ({ donutLabels, donutSeries, totalDays, customHeading, cust
 
                 </div>
             </Card>
-        </Col>
+        </div>
     );
 };
 
@@ -294,8 +295,8 @@ export const MultipleRadialBar = ({ multipleRadialBarLabels, multipleRadialBarSe
     ];
 
     return (
-        <Col md={4} className="mb-4">
-            <Card style={{ borderRadius: 16, border: '1px solid #f0f0f0', boxShadow: '0 2px 12px rgba(0,0,0,0.06)', height: '100%' }}>
+        <div className="col-md-4 mb-4">
+            <Card variant="panel" className="mb-0 flex h-full w-full flex-col gap-0 overflow-hidden py-0">
                 <div style={{ padding: '20px 20px 18px', display: 'flex', flexDirection: 'column', height: '100%' }}>
                     {/* Header */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
@@ -352,7 +353,7 @@ export const MultipleRadialBar = ({ multipleRadialBarLabels, multipleRadialBarSe
                     </div>
                 </div>
             </Card>
-        </Col>
+        </div>
     );
 };
 
@@ -407,8 +408,8 @@ export const Polar = ({ polarLabels, polarSeries, totalDays }: { polarLabels: st
     };
 
     return (
-        <Col md={4} xs={12} className="mb-4" style={{ display: 'flex' }}>
-            <Card style={{ border: '1px solid #f0f0f0', borderRadius: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.06)', overflow: 'hidden', width: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div className="col-12 col-md-4 mb-4 d-flex" style={{ display: 'flex' }}>
+            <Card variant="panel" className="mb-0 flex h-full w-full flex-col gap-0 overflow-hidden py-0">
                 {/* Header */}
                 <div style={{ padding: '16px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontWeight: 700, fontSize: 15, color: '#1a1a2e', letterSpacing: '-0.01em' }}>Working Locations</span>
@@ -456,7 +457,7 @@ export const Polar = ({ polarLabels, polarSeries, totalDays }: { polarLabels: st
                     <span style={{ fontSize: 11, color: '#9ca3af' }}>Location breakdown for the period</span>
                 </div>
             </Card>
-        </Col>
+        </div>
     );
 };
 
@@ -489,8 +490,8 @@ export const StokedCircle = ({ stokedCircleSeries, totalWorkedDays, totalDays = 
     const labelFontSize = totalTiles >= 5 ? 8 : (totalTiles === 4 ? 9 : 10);
 
     return (
-        <Col md={4} className="mb-4" style={{ display: 'flex' }}>
-            <Card style={{ border: '1px solid #f0f0f0', borderRadius: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.06)', width: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div className="col-md-4 mb-4 d-flex" style={{ display: 'flex' }}>
+            <Card variant="panel" className="mb-0 flex h-full w-full flex-col gap-0 overflow-hidden py-0">
                 <div style={{ padding: '18px 20px 16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
 
                     {/* Header */}
@@ -582,7 +583,7 @@ export const StokedCircle = ({ stokedCircleSeries, totalWorkedDays, totalDays = 
 
                 </div>
             </Card>
-        </Col>
+        </div>
     );
 };
 
@@ -606,7 +607,7 @@ export const StreakIndicator = ({ currentStreak, lastStreak, totalDays, layout =
         : 100;
 
     const card = (
-        <Card style={{ border: '1px solid #f0f0f0', borderRadius: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.06)', overflow: 'hidden', width: '100%', display: 'flex', flexDirection: 'column' }}>
+        <Card variant="panel" className="mb-0 flex h-full w-full flex-col gap-0 overflow-hidden py-0">
 
                 {/* Header */}
                 <div style={{ padding: '12px 14px 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -695,7 +696,7 @@ export const StreakIndicator = ({ currentStreak, lastStreak, totalDays, layout =
 
     return layout === 'mui'
         ? <MuiGrid item xs={12} md={4} className="mb-2" style={{ display: 'flex' }}>{card}</MuiGrid>
-        : <Col md={4} className="mb-2" style={{ display: 'flex' }}>{card}</Col>;
+        : <div className="col-md-4 mb-2 d-flex" style={{ display: 'flex' }}>{card}</div>;
 };
 
 export const TotalWorkingTime = ({ totalWorkingTime, totalAllowedTime }: { totalWorkingTime: string, totalAllowedTime: string }) => {
@@ -711,8 +712,8 @@ export const TotalWorkingTime = ({ totalWorkingTime, totalAllowedTime }: { total
     const done = remainingMin === 0 && workedMin > 0;
 
     return (
-        <Col md={4} className="mb-4" style={{ display: 'flex' }}>
-            <Card style={{ border: '1px solid #f0f0f0', borderRadius: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.06)', overflow: 'hidden', width: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div className="col-md-4 mb-4 d-flex" style={{ display: 'flex' }}>
+            <Card variant="panel" className="mb-0 flex h-full w-full flex-col gap-0 overflow-hidden py-0">
                 {/* Header */}
                 <div style={{ padding: '18px 20px 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={{ width: 4, height: 18, background: done ? 'linear-gradient(180deg,#22c55e,#16a34a)' : 'linear-gradient(180deg,#6366f1,#3b82f6)', borderRadius: 99, display: 'inline-block', flexShrink: 0 }} />
@@ -764,7 +765,7 @@ export const TotalWorkingTime = ({ totalWorkingTime, totalAllowedTime }: { total
                     <span style={{ fontSize: 11, color: '#9ca3af' }}>Based on today's attendance</span>
                 </div>
             </Card>
-        </Col>
+        </div>
     );
 };
 

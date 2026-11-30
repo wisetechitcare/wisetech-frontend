@@ -836,6 +836,7 @@ const initialState = {
   dateOfExit: "", rejoinHistory: [{ dateOfReJoining: "", dateOfReExit: "", reason: "" }],
   employeeStatusId: "", employeeStatusConfigId: "", ctcInLpa: "", appRole: "",
   allowOverTime: "0",
+  paymentMode: "inherit",
   // Per-employee opt-out of the company "Require Approval for Site & Hybrid Attendance" setting.
   exemptFromSiteHybridApproval: "0",
   // Approval chains picked during onboarding. Declared here (not written in by the
@@ -910,6 +911,7 @@ const saveNewEmployee = async (values: any, userId: string) => {
     anniversary, documentFields, documentInfo, appRole, isAdmin, rejoinHistory,
     teamId, shift, experienceLevel, employeeLevelId,
     allowOverTime,
+    paymentMode,
     exemptFromSiteHybridApproval,
     professionalFeesEnabled, professionalFeesAmount,
     professionalFeesPercentage, professionalFeesType, isHiddenFromStaff,
@@ -973,6 +975,7 @@ const saveNewEmployee = async (values: any, userId: string) => {
     ...(shift && { shift }), ...(experienceLevel && { experienceLevel }),
     ...(employeeLevelId && { employeeLevelId }),
     ...(allowOverTime && { allowOverTime }),
+    paymentMode: paymentMode || "inherit",
     ...(exemptFromSiteHybridApproval && { exemptFromSiteHybridApproval }),
     // Leave Settings section removed — no longer needed
     // ...(Array.isArray(values.leaveAllocations) && { leaveAllocations: values.leaveAllocations }),
@@ -1486,7 +1489,7 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       departmentId, companyEmailId, referredById, referredByName, method, employeeCode,
       companyPhoneNumber, companyPhoneExtension, employeeStatusId, employeeStatusConfigId,
       avatar, meal, anniversary, reportsToId,
-      allowOverTime, professionalFeesEnabled, professionalFeesAmount,
+      allowOverTime, paymentMode, professionalFeesEnabled, professionalFeesAmount,
       professionalFeesPercentage, professionalFeesType, isAdmin, rejoinHistory, teamId,
       shift, experienceLevel, employeeLevelId, isHiddenFromStaff: isHiddenFromStaffEdit,
       tds2Enabled, tds2Type, tds2Amount, tds2Percentage,
@@ -1546,6 +1549,7 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       companyId, method: parseInt(method), companyPhoneNumber, companyPhoneExtension, employeeCode,
       ...(isAdmin && { isAdmin: isAdmin === "1" }),
       ...(allowOverTime && { allowOverTime }),
+      paymentMode: paymentMode || "inherit",
       ...(aadharNumber && { aadharNumber }), ...(aadharCardPath && { aadharCardPath }),
       ...(panNumber && { panNumber }), ...(panCardPath && { panCardPath }),
       ...(anniversary && { anniversary }), referredById: referredById || null, referredByName: referredByName || null,
@@ -1888,6 +1892,7 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
         isEmployeeActive: wizardData?.isActive ? "1" : "0",
         isAdmin: wizardData?.isAdmin ? "1" : "0",
         allowOverTime,
+        paymentMode: wizardData?.paymentMode === "Hour Based" || wizardData?.paymentMode === "Day Based" ? wizardData.paymentMode : "inherit",
         bloodGroup: wizardData?.users?.bloodGroup || wizardData?.bloodGroup || "",
         ...(wizardData?.employeeTypeConfigId && { employeeTypeConfigId: wizardData.employeeTypeConfigId }),
         ...(wizardData?.employeeStatusConfigId && { employeeStatusConfigId: wizardData.employeeStatusConfigId }),

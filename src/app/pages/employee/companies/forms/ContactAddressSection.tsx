@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { useFormikContext } from "formik";
 import { Typography } from "@mui/material";
-import { Row, Col } from "react-bootstrap";
 import TextInput from "@app/modules/common/inputs/TextInput";
 import DropDownInput from "@app/modules/common/inputs/DropdownInput";
 import SmartLocationPicker, {
@@ -212,13 +211,19 @@ export function ContactAddressSection({
             theirs IN the border, so a row mixing the two staggers. Schema order applies
             within each row, never across them. */}
         {[items.filter((i) => DROPDOWNS.has(i.name)), items.filter((i) => !DROPDOWNS.has(i.name))].map((row, r) => (
-          <Row key={r} className={r ? "g-3 mt-0" : "g-3"}>
+          <div key={r} className={`grid grid-cols-1 gap-3 md:grid-cols-12 ${r ? "mt-0" : ""}`}>
             {row.map(({ name, md, render }) => {
               const f = schemaOf(name);
               if (f?.hidden) return null;
-              return <Col key={name} md={md}>{render(f?.label, !!f?.required)}</Col>;
+              const span =
+                md === 6 ? "md:col-span-6" : md === 4 ? "md:col-span-4" : md === 3 ? "md:col-span-3" : "md:col-span-12";
+              return (
+                <div key={name} className={span}>
+                  {render(f?.label, !!f?.required)}
+                </div>
+              );
             })}
-          </Row>
+          </div>
         ))}
       </SmartLocationPicker>
     </CrmSection>

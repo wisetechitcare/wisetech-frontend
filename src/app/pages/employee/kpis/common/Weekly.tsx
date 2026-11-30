@@ -6,7 +6,6 @@ import {
 import axios from 'axios';
 import dayjs, { Dayjs } from 'dayjs';
 import { useEffect, useMemo, useState } from 'react';
-import { Col, Row, Container } from 'react-bootstrap';
 import { useDispatch, useSelector } from 'react-redux';
 import LeaderBoardCore from './LeaderBoardCore';
 

@@ -428,7 +428,7 @@ function PeriodAttendanceSummary({ range }: PeriodAttendanceSummaryProps) {
 
     return (
         <>
-            <div className="mt-8 flex flex-row flex-wrap items-center justify-between gap-2">
+            <div className="mt-8 flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                 <h3 className="mb-0 text-lg font-bold">Attendance Summary</h3>
                 <span className="text-xs text-muted-foreground">
                     {summaries.length} {summaries.length === 1 ? 'employee' : 'employees'} · {workingDays} working {workingDays === 1 ? 'day' : 'days'}
@@ -443,6 +443,34 @@ function PeriodAttendanceSummary({ range }: PeriodAttendanceSummaryProps) {
                 stateKey="attendance.periodSummary"
                 groupableColumns={false}
                 searchPlaceholder="Search employees…"
+                renderCard={(row) => (
+                    <Card variant="panel" size="sm" className="min-w-0 gap-3">
+                        <PersonCell
+                            layout="card"
+                            name={row.name}
+                            code={row.code}
+                            avatarUrl={row.avatar ?? undefined}
+                        />
+                        <div className="flex flex-wrap gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">Present <CountCell value={row.present} tone="success" /></span>
+                            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">Absent <CountCell value={row.absent} tone="danger" /></span>
+                            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">Leave <CountCell value={row.leave} tone="warning" /></span>
+                            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">Late <CountCell value={row.lateCheckins} tone="danger" /></span>
+                            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">Early <CountCell value={row.earlyCheckouts} tone="warning" /></span>
+                            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">Missing <CountCell value={row.checkoutMissing} tone="warning" /></span>
+                        </div>
+                        <p className="m-0 text-sm font-bold text-foreground">{formatWorkedMinutes(row.workedMinutes)}</p>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="w-full"
+                            onClick={() => setOpenEmployee(row.employeeId)}
+                        >
+                            Details
+                            <ChevronRight data-icon="inline-end" aria-hidden />
+                        </Button>
+                    </Card>
+                )}
             />
 
             <FormDialog

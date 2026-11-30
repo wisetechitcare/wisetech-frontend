@@ -1,24 +1,18 @@
-import { Row, Col } from "react-bootstrap";
 import Rules from "./views/Rules";
 import Faqs from "./views/Faqs";
-import { hasPermission } from "@utils/authAbac";
-import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from "@constants/statistics";
 
 const Information = () => {
-    const fromAdmin = true;
-    return (
-        <div>
-            <Row>
-                <Col md={7} className="mb-3">
-                    <Rules fromAdmin={fromAdmin} />
-                </Col>
-
-                <Col md={5} className="mb-3">
-                    <Faqs fromAdmin={fromAdmin} />
-                </Col>
-            </Row>
-        </div>
-    );
-}
+  const fromAdmin = true;
+  return (
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+      <div className="mb-3 md:col-span-7">
+        <Rules fromAdmin={fromAdmin} />
+      </div>
+      <div className="mb-3 md:col-span-5">
+        <Faqs fromAdmin={fromAdmin} />
+      </div>
+    </div>
+  );
+};
 
 export default Information;

@@ -231,7 +231,10 @@ Format: **what** — evidence (file / screen) — suggested fix.
   - ~~Overview chart Bootstrap `Card` shells~~ **Done 2026-11-30 (wave 11)** — leads/projects/companies/tasks
     overview charts on kit `Card` `variant="panel"`.
   - ~~personal-rules / TaskOverview / TaskTimesheet / loans Rules Cards~~ **Done 2026-11-30 (wave 12)**.
-  - ~~personal-rules child Row/Col~~ **Done 2026-11-30 (wave 13)**. TaskTimesheet `Table` left for a table wave.
+  - ~~personal-rules child Row/Col~~ **Done 2026-11-30 (wave 13)**.
+  - ~~loans/KPI layout shells~~ **Done 2026-11-30 (wave 14)**.
+  - ~~LeaderBoard / Graphs cards / contact form grids~~ **Done 2026-11-30 (wave 15)**. Still Bootstrap: LeadWizard
+    Form/Row/Col/Dropdown; attendance `.row` hosts around Graphs; TaskTimesheet `Table` for a table wave.
   - ~~FE features from `codebase-revamp` (selective, 2026-11-30)~~ — Storybook catalogue, Calendar/Date Picker Field,
     FiscalYearRangeField overhaul, MeetingFormBody/Agenda. **Not** pulled: full towns master deletion (this BE still
     has `towns_list` + nullable `town_id`; Masters keeps Towns as optional legacy). Do **not** merge whole
