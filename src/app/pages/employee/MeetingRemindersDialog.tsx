@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import dayjs from 'dayjs';
-import { Dialog, DialogContent, Stack, Typography, Box } from '@mui/material';
+import { Autocomplete, Chip, Dialog, DialogContent, MenuItem, Stack, TextField, Typography, Box } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
 import { PlainDialogHeader } from '@app/modules/common/components/ui';
 import { Button } from '@/ds/ui/button';
@@ -32,42 +32,109 @@ export const REMINDER_CHOICES = [
  * ticked and refuses to be unpicked: removing it would let it re-arm and buzz somebody a
  * second time about a meeting they have already been told about.
  */
+/** "45 minutes", "3 hours", "2 days" — any offset, not only the presets. */
+export const reminderLabel = (minutes: number) => {
+    const preset = REMINDER_CHOICES.find((c) => c.minutes === minutes);
+    if (preset) return preset.label;
+    if (minutes % 1440 === 0) return `${minutes / 1440} day${minutes === 1440 ? '' : 's'}`;
+    if (minutes % 60 === 0) return `${minutes / 60} hour${minutes === 60 ? '' : 's'}`;
+    return `${minutes} minute${minutes === 1 ? '' : 's'}`;
+};
+
+const UNIT_MINUTES = { minutes: 1, hours: 60, days: 1440 } as const;
+/** The server keeps reminders up to a week ahead. */
+const MAX_REMINDER_MINUTES = 7 * 24 * 60;
+
+/**
+ * Notice periods as ONE multi-select dropdown (was a row of pills), with "Custom…" for any
+ * other offset. Already-sent reminders show ticked and can't be removed — removing would re-arm
+ * them and notify the person twice.
+ */
 export const ReminderChips: React.FC<{
     picked: number[];
     onChange: (next: number[]) => void;
     sent?: number[];
     disabled?: boolean;
-}> = ({ picked, onChange, sent = [], disabled }) => (
-    <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-        {REMINDER_CHOICES.map((c) => {
-            const on = picked.includes(c.minutes);
-            const done = sent.includes(c.minutes);
-            return (
-                <Box
-                    key={c.minutes}
-                    component="button"
-                    type="button"
-                    disabled={disabled || done}
-                    onClick={() => onChange(on ? picked.filter((m) => m !== c.minutes) : [...picked, c.minutes])}
-                    title={done ? 'Already sent' : undefined}
-                    sx={{
-                        px: 1.5, py: 0.75, borderRadius: 2, cursor: done ? 'default' : 'pointer',
-                        fontSize: 13, fontWeight: 600, fontFamily: 'inherit',
-                        border: '1px solid',
-                        borderColor: on ? 'primary.main' : 'divider',
-                        bgcolor: on ? 'primary.main' : 'background.paper',
-                        color: on ? 'primary.contrastText' : 'text.primary',
-                        opacity: done ? 0.55 : 1,
-                        display: 'inline-flex', alignItems: 'center', gap: 0.75,
-                    }}
-                >
-                    {c.label}
-                    {done && <KTIcon iconName="check" className="fs-8" />}
-                </Box>
-            );
-        })}
-    </Stack>
-);
+}> = ({ picked, onChange, sent = [], disabled }) => {
+    const [customOpen, setCustomOpen] = useState(false);
+    const [amount, setAmount] = useState('15');
+    const [unit, setUnit] = useState<keyof typeof UNIT_MINUTES>('minutes');
+    const options = [...new Set([...REMINDER_CHOICES.map((c) => c.minutes), ...picked])].sort((a, b) => a - b);
+    const customMinutes = Math.round(Number(amount) * UNIT_MINUTES[unit]);
+    const customValid = Number.isFinite(customMinutes) && customMinutes > 0 && customMinutes <= MAX_REMINDER_MINUTES;
+
+    return (
+        <Stack spacing={1}>
+            <Autocomplete
+                multiple
+                size="small"
+                disableCloseOnSelect
+                disabled={disabled}
+                options={options}
+                value={picked}
+                onChange={(_, next) => {
+                    // Sent ones stay: they can't be un-sent.
+                    onChange([...new Set([...next, ...sent.filter((m) => picked.includes(m))])]);
+                }}
+                getOptionLabel={(m) => `${reminderLabel(m)} before`}
+                getOptionDisabled={(m) => sent.includes(m)}
+                renderTags={(value, getTagProps) => value.map((m, i) => (
+                    <Chip
+                        {...getTagProps({ index: i })}
+                        key={m}
+                        size="small"
+                        label={`${reminderLabel(m)}${sent.includes(m) ? ' ✓' : ''}`}
+                        onDelete={sent.includes(m) ? undefined : getTagProps({ index: i }).onDelete}
+                    />
+                ))}
+                renderInput={(params) => (
+                    <TextField
+                        {...params}
+                        placeholder={picked.length ? '' : 'No reminder — pick one or more'}
+                        // Pick-only: there is nothing to type (custom offsets go through "Custom…").
+                        inputProps={{ ...params.inputProps, readOnly: true, inputMode: 'none' }}
+                        sx={{ '& input': { cursor: 'pointer', caretColor: 'transparent' } }}
+                    />
+                )}
+            />
+            {/* Custom sits outside the list: a separate, explicit action. */}
+            {!customOpen && (
+                <Button type="button" size="sm" variant="ghost" disabled={disabled} className="self-start" onClick={() => setCustomOpen(true)}>
+                    + Custom reminder
+                </Button>
+            )}
+            {customOpen && (
+                <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                    <TextField
+                        size="small" type="number" value={amount}
+                        onChange={(e) => setAmount(e.target.value)}
+                        inputProps={{ min: 1, 'aria-label': 'Custom reminder amount' }}
+                        sx={{ width: 90 }}
+                    />
+                    <TextField
+                        select size="small" value={unit}
+                        onChange={(e) => setUnit(e.target.value as keyof typeof UNIT_MINUTES)}
+                        inputProps={{ 'aria-label': 'Custom reminder unit' }}
+                        sx={{ width: 120 }}
+                    >
+                        {Object.keys(UNIT_MINUTES).map((u) => <MenuItem key={u} value={u}>{u}</MenuItem>)}
+                    </TextField>
+                    <Typography variant="body2" color="text.secondary">before</Typography>
+                    <Button
+                        type="button" size="sm" disabled={!customValid}
+                        onClick={() => { onChange([...new Set([...picked, customMinutes])]); setCustomOpen(false); }}
+                    >
+                        Add
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setCustomOpen(false)}>Cancel</Button>
+                    {!customValid && (
+                        <Typography variant="caption" color="error">Up to 7 days before.</Typography>
+                    )}
+                </Stack>
+            )}
+        </Stack>
+    );
+};
 
 export interface MeetingRemindersDialogProps {
     open: boolean;

@@ -285,6 +285,10 @@ const MeetingViewModal = ({ show, onClose, meetingId }: MeetingViewModalProps) =
                 projectId: editingMeeting.projectId,
                 participantIds: editingMeeting.participants || [],
                 externalParticipantIds: editingMeeting.externalParticipants || [],
+                meetingType: (editingMeeting as any).meetingType ?? null,
+                visitNo: (editingMeeting as any).visitNo ?? null,
+                seriesId: (editingMeeting as any).seriesId ?? null,
+                recurrence: (editingMeeting as any).recurrence ?? null,
             }}
         />
     </>

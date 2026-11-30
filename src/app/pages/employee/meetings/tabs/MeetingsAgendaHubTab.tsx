@@ -1,3 +1,4 @@
+import { uid } from '@utils/uid';
 import {
   useCallback,
   useEffect,
@@ -1310,6 +1311,7 @@ function DetailPane({
   onPatchItem: (meetingId: string, itemId: string, patch: Record<string, unknown>) => void;
   onError: (m: string) => void;
 }) {
+  const [addAgendaSignal, setAddAgendaSignal] = useState(0);
   const meeting = cached?.meeting || listMeeting;
   const items = cached?.items || [];
   // Topics written straight into the MoM were never on the agenda.
@@ -1459,7 +1461,15 @@ function DetailPane({
                 {`${agendaCount} agenda item${agendaCount === 1 ? '' : 's'}`}
               </DsBadge>
             </Stack>
-            <MeetingTracker meeting={listMeeting} onOpen={setDetailTab} />
+            <MeetingTracker
+              meeting={listMeeting}
+              onOpen={(t) => {
+                setDetailTab(t);
+                // "Add agenda" from the tracker: open the add dialog too, so the tap visibly does
+                // something on a phone, where the tab's content is below the fold.
+                if (t === 'agenda') setAddAgendaSignal((n) => n + 1);
+              }}
+            />
           </Box>
           {accessBadge && (
             <Tooltip>
@@ -1527,6 +1537,7 @@ function DetailPane({
           onRefresh={onRefresh}
           onConverted={() => setDetailTab('mom')}
           onError={onError}
+          openAddSignal={addAgendaSignal}
         />
       )}
     </Stack>
@@ -1591,7 +1602,9 @@ function OverviewPanel({
   const agendaItemsText = `${items.length || listMeeting.agendaCount} item(s)`;
   // Was the location by mistake; it is the meeting's type and mode.
   const meetingTypeText = [
-    meeting.meetingType === 'PROJECT' ? 'Project meeting' : 'General meeting',
+    meeting.meetingType === 'SITE_VISIT'
+      ? `Site visit${(meeting as any).visitNo ? ` · Visit No ${(meeting as any).visitNo}` : ''}`
+      : meeting.meetingType === 'PROJECT' ? 'Project meeting' : 'General meeting',
     MODE_LABEL[meeting.meetingMode as string],
   ].filter(Boolean).join(' · ');
   const projectText = [meeting.projectNumber, meeting.projectName].filter(Boolean).join(' — ') || '—';
@@ -2182,7 +2195,7 @@ function MomPanel({
     setPendingTopics((rows) => [
       ...rows,
       {
-        id: `pending-${crypto.randomUUID()}`,
+        id: `pending-${uid()}`,
         description,
         itemMode: 'DISCUSSION',
         addedInMom: true,
@@ -2607,6 +2620,7 @@ function AgendaPanel({
   onRefresh,
   onConverted,
   onError,
+  openAddSignal = 0,
 }: {
   meetingId: string;
   meeting: any;
@@ -2616,6 +2630,8 @@ function AgendaPanel({
   onRefresh: () => Promise<void>;
   onConverted: () => void;
   onError: (m: string) => void;
+  /** Bumped by the tracker's "Add agenda": opens the add dialog. */
+  openAddSignal?: number;
 }) {
   const [agendaSearch, setAgendaSearch] = useState('');
   const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'));
@@ -2623,6 +2639,11 @@ function AgendaPanel({
   const [saving, setSaving] = useState(false);
   const [converting, setConverting] = useState(false);
   const [selectedAgenda, setSelectedAgenda] = useState<AgendaRow[]>([]);
+  useEffect(() => {
+    if (!openAddSignal || !canEdit) return;
+    setSelectedAgenda([blankAgendaRow()]);
+    setOpen(true);
+  }, [openAddSignal, canEdit]);
 
   // Ticks start from what is already in the MoM, so converting again never drops items silently.
   const savedKey = items.filter((it: any) => it.inMom).map((it: any) => it.id).join('|');
@@ -2869,7 +2890,7 @@ function AgendaPanel({
         )}
       </Box>
 
-      <Dialog open={open} onClose={() => !saving && setOpen(false)} fullWidth maxWidth="md">
+      <Dialog open={open} onClose={() => !saving && setOpen(false)} fullWidth maxWidth="md" fullScreen={isPhone}>
         <DialogTitle>Add agenda items</DialogTitle>
         <DialogContent>
           <div className="mt-2">
@@ -2882,10 +2903,12 @@ function AgendaPanel({
             />
           </div>
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={{ gap: 1.5, px: 2, py: 1.5 }}>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
+            size="lg"
+            className="h-11 flex-1 sm:flex-none"
             disabled={saving}
             onClick={() => {
               if (saving) return;
@@ -2897,7 +2920,8 @@ function AgendaPanel({
           </Button>
           <Button
             type="button"
-            size="sm"
+            size="lg"
+            className="h-11 flex-[2] sm:flex-none"
             disabled={payloads.length === 0}
             loading={saving}
             onClick={submit}

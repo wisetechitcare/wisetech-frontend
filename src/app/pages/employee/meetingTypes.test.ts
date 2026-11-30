@@ -4,8 +4,8 @@ import {
 } from './meetingTypes';
 
 describe('meeting kinds', () => {
-    it('is exactly two, and nothing else is one', () => {
-        expect([...MEETING_KINDS]).toEqual(['PROJECT', 'GENERAL']);
+    it('is exactly three, and nothing else is one', () => {
+        expect([...MEETING_KINDS]).toEqual(['PROJECT', 'GENERAL', 'SITE_VISIT']);
         expect(isMeetingKind('GENERAL')).toBe(true);
         for (const junk of ['CONTACT', 'INTERNAL', 'PERSONAL', 'project', '', null, undefined, 7]) {
             expect(isMeetingKind(junk)).toBe(false);
@@ -54,5 +54,17 @@ describe('kindOfExisting', () => {
 
     it('ignores a type the API does not recognise', () => {
         expect(kindOfExisting({ meetingType: 'PERSONAL', projectId: 'lead-1' })).toBe('PROJECT');
+    });
+});
+
+describe('site visit', () => {
+    it('needs the project and the site location', () => {
+        expect(validateMeetingKind('SITE_VISIT', { location: 'Andheri' })).toMatch(/project/i);
+        expect(validateMeetingKind('SITE_VISIT', { projectId: 'p1', location: ' ' })).toMatch(/location/i);
+        expect(validateMeetingKind('SITE_VISIT', { projectId: 'p1', location: 'Andheri' })).toBeNull();
+    });
+
+    it('an existing site visit keeps its kind', () => {
+        expect(kindOfExisting({ meetingType: 'SITE_VISIT', projectId: 'p1' })).toBe('SITE_VISIT');
     });
 });

@@ -1,3 +1,4 @@
+import { Badge } from '@/ds/ui/badge';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import dayjs, { Dayjs } from 'dayjs';
 import {
@@ -288,21 +289,29 @@ const isAwaitingTime = (m: MeetingState) => isHeld(m) && !(m.loggedMinutes ?? 0)
  * Null for meetings still to come, cancelled ones, and rows from a server that does not send
  * the pending list — those keep their half-day colour rather than guessing.
  */
-export const timesheetStateOf = (m: Pick<MeetingRow, 'lifecycle' | 'pendingTimesheetNames'>): 'filled' | 'pending' | null =>
-    (!isHeld(m) || !Array.isArray(m.pendingTimesheetNames)
-        ? null
-        : m.pendingTimesheetNames.length ? 'pending' : 'filled');
+export const timesheetStateOf = (
+    m: Pick<MeetingRow, 'lifecycle' | 'pendingTimesheetNames'> & { attendees?: MeetingRow['attendees'] },
+    viewerId?: string,
+): 'filled' | 'pending' | null => {
+    if (!isHeld(m) || !Array.isArray(m.pendingTimesheetNames)) return null;
+    // Your OWN cell: green once YOU have logged, even if a colleague hasn't yet. Only someone
+    // not on the meeting (a manager looking on) sees the whole-team state.
+    const me = viewerId ? m.attendees?.find((a) => a.id === viewerId) : undefined;
+    if (me) return me.pendingTimesheet ? 'pending' : 'filled';
+    return m.pendingTimesheetNames.length ? 'pending' : 'filled';
+};
 
 /**
  * Day-cell wash for past meetings' timesheet state.
  * Pending wins when both exist — unpaid time is the thing that needs attention.
  */
 export const dayTimesheetMarker = (
-    list: Array<Pick<MeetingRow, 'lifecycle' | 'pendingTimesheetNames'>>,
+    list: Array<Pick<MeetingRow, 'lifecycle' | 'pendingTimesheetNames'> & { attendees?: MeetingRow['attendees'] }>,
+    viewerId?: string,
 ): 'pending' | 'filled' | null => {
     let filled = false;
     for (const m of list) {
-        const ts = timesheetStateOf(m);
+        const ts = timesheetStateOf(m, viewerId);
         if (ts === 'pending') return 'pending';
         if (ts === 'filled') filled = true;
     }
@@ -741,6 +750,14 @@ const parseIds = (raw?: string | null): string[] => {
     }
 };
 
+/** Card tags: a site visit with its per-project number, and "Repeats" for a series. */
+const SiteVisitTag = ({ m }: { m: any }) => (
+    <>
+        {m?.meetingType === 'SITE_VISIT' && <Badge variant="info">Site Visit{m.visitNo ? ` · No. ${m.visitNo}` : ''}</Badge>}
+        {m?.seriesId && <Badge variant="outline" title="Part of a repeating series">Repeats</Badge>}
+    </>
+);
+
 /** The shape the meeting dialog wants back when it opens on an existing meeting. */
 export const toEditableMeeting = (m: MeetingRow) => ({
     id: m.id,
@@ -755,6 +772,10 @@ export const toEditableMeeting = (m: MeetingRow) => ({
     projectId: m.projectId,
     participantIds: parseIds(m.participants),
     externalParticipantIds: parseIds(m.externalParticipants),
+    meetingType: (m as any).meetingType ?? null,
+    visitNo: (m as any).visitNo ?? null,
+    seriesId: (m as any).seriesId ?? null,
+    recurrence: (m as any).recurrence ?? null,
 });
 
 /**
@@ -1566,9 +1587,9 @@ const DayDetail: React.FC<{
     onClose: () => void;
     timeRange: (m: MeetingRow) => string;
     modeCell: (m: MeetingRow) => React.ReactNode;
-    onDelete?: (id: string) => void;
+    onDelete?: (id: string, seriesId?: string | null) => void;
     onEdit?: (meeting: MeetingRow) => void;
-    onCancel?: (meeting: { id: string; cancelled: boolean }) => void;
+    onCancel?: (meeting: { id: string; cancelled: boolean; seriesId?: string | null }) => void;
     onLogTime?: (meeting: MeetingRow) => void;
     onRemind?: (meeting: MeetingRow) => void;
     /**
@@ -1745,6 +1766,7 @@ const DayDetail: React.FC<{
                                     }}>
                                         {m.title}
                                     </span>
+                                    <SiteVisitTag m={m} />
                                     {m.projectName && (
                                         <span style={{
                                             display: 'inline-flex', alignItems: 'center', gap: 5,
@@ -1849,7 +1871,7 @@ const DayDetail: React.FC<{
                                             icon={isCancelled(m) ? 'bi-arrow-counterclockwise' : 'bi-x-circle'}
                                             label={isCancelled(m) ? 'Restore' : 'Cancel'}
                                             color={isCancelled(m) ? '#16A34A' : '#B45309'}
-                                            onClick={() => onCancel({ id: m.id, cancelled: !isCancelled(m) })}
+                                            onClick={() => onCancel({ id: m.id, cancelled: !isCancelled(m), seriesId: (m as any).seriesId })}
                                             /*
                                              * Time logged means it happened. Cancelling says it
                                              * did not, and a project billing hours against a
@@ -1870,7 +1892,7 @@ const DayDetail: React.FC<{
                                         />
                                     )}
                                     {onDelete && (
-                                        <CardAction icon="bi-trash" label="Delete" color="#DC2626" onClick={() => onDelete(m.id)}/>
+                                        <CardAction icon="bi-trash" label="Delete" color="#DC2626" onClick={() => onDelete(m.id, (m as any).seriesId)}/>
                                     )}
                                 </div>
                             )}
@@ -2078,8 +2100,8 @@ const MobileDayAgenda = ({
     sectionRef: React.Ref<HTMLElement>;
     onCreate?: (startIso: string) => void;
     onEdit?: (m: MeetingRow) => void;
-    onCancel?: (payload: { id: string; cancelled: boolean }) => void;
-    onDelete?: (id: string) => void;
+    onCancel?: (payload: { id: string; cancelled: boolean; seriesId?: string | null }) => void;
+    onDelete?: (id: string, seriesId?: string | null) => void;
     onLogTime?: (m: MeetingRow) => void;
     onRemind?: (m: MeetingRow) => void;
 }) => {
@@ -2162,6 +2184,7 @@ const MobileDayAgenda = ({
                                     }}>
                                         {m.title}
                                     </h4>
+                                    <SiteVisitTag m={m} />
                                     {m.projectName && (
                                         <div style={{ fontSize: 12, fontWeight: 600, color: '#1E3A8A' }}>
                                             <ProjectLink name={m.projectName} onOpen={() => openProject(m.projectId, m.isLead)} />
@@ -2209,14 +2232,14 @@ const MobileDayAgenda = ({
                                                 icon={isCancelled(m) ? 'bi-arrow-counterclockwise' : 'bi-x-circle'}
                                                 label={isCancelled(m) ? 'Restore' : 'Cancel'}
                                                 color={isCancelled(m) ? '#16A34A' : '#B45309'}
-                                                onClick={() => onCancel({ id: m.id, cancelled: !isCancelled(m) })}
+                                                onClick={() => onCancel({ id: m.id, cancelled: !isCancelled(m), seriesId: (m as any).seriesId })}
                                                 disabledReason={cancelBlocked
                                                     ? 'Time has been logged against this meeting, so it cannot be cancelled.'
                                                     : undefined}
                                             />
                                         )}
                                         {onDelete && (
-                                            <CardAction icon="bi-trash" label="Delete" color="#DC2626" onClick={() => onDelete(m.id)}/>
+                                            <CardAction icon="bi-trash" label="Delete" color="#DC2626" onClick={() => onDelete(m.id, (m as any).seriesId)}/>
                                         )}
                                     </div>
                                 )}
@@ -2242,13 +2265,13 @@ export interface MeetingsListProps {
      */
     onCreate?: (startIso?: string) => void;
     /** Shows a row action in the table. Omitted → no delete column. */
-    onDelete?: (meetingId: string) => void;
+    onDelete?: (meetingId: string, seriesId?: string | null) => void;
     /**
      * Offers cancel / restore. Omitted → the list is read-only about it, which is what the
      * project, contact and employee detail pages want: they REPORT meetings, they do not run
      * them. Only the organizer may actually do it, and the API enforces that.
      */
-    onCancel?: (meeting: { id: string; cancelled: boolean }) => void;
+    onCancel?: (meeting: { id: string; cancelled: boolean; seriesId?: string | null }) => void;
     /** Offers editing. Omitted → rows are not clickable, which is right for a report. */
     onEdit?: (meeting: MeetingRow) => void;
     /**
@@ -2328,7 +2351,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
     const stateColors = useLifecycleColors();
     /** A past meeting's timesheet colour, otherwise the colour of the half it starts in. */
     const chipColor = (m: MeetingRow) => {
-        const ts = timesheetStateOf(m);
+        const ts = timesheetStateOf(m, viewerEmployeeId);
         return ts ? stateColors[ts] : halfColors[startHalf(m)];
     };
     // The day a dragged meeting is currently over, so the grid can show where it would land.
@@ -2472,12 +2495,15 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
         const today = dayjs().startOf('day');
         const now = dayjs();
         let total = 0;
+        let siteVisits = 0;
         let upcoming = 0;
         let clearDays = 0;
         let partFreeDays = 0;
         for (const d of inMonth) {
             const list = byDay.get(dayKey(d)) ?? [];
-            total += list.length;
+            const visits = list.filter((m) => (m as any).meetingType === 'SITE_VISIT').length;
+            siteVisits += visits;
+            total += list.length - visits; // meetings and site visits are counted apart
             // Still to come, and still ON: a cancelled meeting is not something you are due at,
             // and counting it would promise a week busier than it is. Measured from NOW rather
             // than from midnight, so this morning's finished meetings stop being "upcoming" the
@@ -2496,7 +2522,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
         // NOT "free half-days" across the month: that was clear days doubled, so it restated
         // the number beside it instead of adding one. This is the thing Clear days cannot
         // say — where a half-day still fits on a day already partly committed.
-        return { total, upcoming, clearDays, partFreeDays };
+        return { total, siteVisits, upcoming, clearDays, partFreeDays };
     }, [gridDays, byDay, cursor]);
 
     /**
@@ -2748,7 +2774,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                         {onDelete && (
                             <Button variant="ghost" size="icon-sm"
                                 type="button"
-                                onClick={() => onDelete(m.id)}
+                                onClick={() => onDelete(m.id, (m as any).seriesId)}
                                 title="Delete meeting"
                             >
                                 <AppIcon name="bi-trash" className="fs-5" />
@@ -2913,6 +2939,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                         {/* The three numbers somebody actually schedules against. */}
                         <div style={{ display: 'flex', gap: isPhone ? 12 : 16 }}>
                             <Stat label="Meetings" value={monthStats.total} color="#1E3A8A" />
+                            <Stat label="Site visits" value={monthStats.siteVisits} color="#7C3AED" />
                             {/* What is still to come, which is the figure this row was missing:
                                 "8 meetings" in a month that is nearly over says nothing about
                                 what is left to sit through. */}
@@ -2941,7 +2968,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                             const outside = d.month() !== cursor.month();
                             const isToday = k === todayKey;
                             const isPicked = k === picked;
-                            const tsMarker = dayTimesheetMarker(list);
+                            const tsMarker = dayTimesheetMarker(list, viewerEmployeeId);
                             // Today wins over timesheet wash; pending wins over filled.
                             const washColor = isToday
                                 ? todayColor

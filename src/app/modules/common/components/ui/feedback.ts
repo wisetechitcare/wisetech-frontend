@@ -60,11 +60,13 @@ function toastBody(opts: FeedbackOptions): ReactNode {
  * Resolves immediately (it no longer waits for the toast to close), so `await toast(...)`
  * still compiles and runs; nothing after it is held up by the notice.
  */
-export function toast(opts: FeedbackOptions & { timer?: number }): Promise<void> {
+export function toast(opts: FeedbackOptions & { timer?: number; onClick?: () => void }): Promise<void> {
   const options: ToastOptions = {
     autoClose: opts.timer ?? 3200,
     pauseOnHover: true,
     theme: isDark() ? 'dark' : 'light',
+    // Optional action on click, e.g. "take me to the field this is about".
+    ...(opts.onClick ? { onClick: opts.onClick, style: { cursor: 'pointer' } } : {}),
   };
   const body = toastBody(opts);
   switch (opts.icon) {
