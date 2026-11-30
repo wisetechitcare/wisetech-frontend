@@ -12,9 +12,11 @@ import { IconBox } from "./icon-box"
  * module launcher). Replaces the live kit's `EntityCard` AND `NavCard`: both are the same Card, so they look
  * the same. Packed for dense grids: title, muted meta, a two-line description, actions pinned to the bottom.
  *
- * With `href` the whole tile is one link (named by its title) and shows a chevron; its own buttons stay
- * separately clickable. With `onOpen` the whole tile is one button instead — for a record that opens in a
- * dialog rather than on a page. `disabled` keeps it visible but not clickable — say why in `status`.
+ * Static by default: without `href` or `onOpen` it is a still information tile (no hover lift) and nothing
+ * in it is clickable except the `actions` you pass. With `href` the whole tile is one link (named by its title) and shows a
+ * chevron; its own buttons stay separately clickable. With `onOpen` the whole tile is one button instead —
+ * for a record that opens in a dialog rather than on a page. `disabled` keeps it visible but not
+ * clickable — say why in `status`.
  */
 export function EntityCard({
   title,
@@ -25,6 +27,7 @@ export function EntityCard({
   status,
   meta,
   actions,
+  footer,
   href,
   onOpen,
   openLabel,
@@ -42,7 +45,10 @@ export function EntityCard({
   status?: React.ReactNode
   /** Small facts as badges or text: "3 openings", "Since 2024". */
   meta?: React.ReactNode
+  /** Buttons pinned to the bottom; they stay clickable on a linked or opening tile. */
   actions?: React.ReactNode
+  /** Quiet text on the bottom row, left of the actions: "Updated 2 days ago", an owner. */
+  footer?: React.ReactNode
   href?: string
   /** The whole tile opens something (an edit dialog). Ignored when `href` is set. */
   onOpen?: () => void
@@ -55,9 +61,11 @@ export function EntityCard({
   const linked = !!href && !disabled
   const opens = !linked && !!onOpen && !disabled
   return (
-    // The benchmark tile (same as Stat Card): glow, accent bar, lift and icon motion come from Card.
+    // Only a clickable tile gets the benchmark hover (glow, accent bar, lift); a static or disabled one
+    // is a still panel, so nothing hints at a click that does nothing.
     <Card
       data-slot="entity-card"
+      variant={linked || opens ? "tile" : "panel"}
       tone={tone}
       interactive={linked || opens || disabled}
       aria-disabled={disabled || undefined}
@@ -103,7 +111,12 @@ export function EntityCard({
           {children}
         </CardContent>
       )}
-      {actions && <CardFooter className="relative z-10 mt-auto gap-2">{actions}</CardFooter>}
+      {(footer || actions) && (
+        <CardFooter className="relative z-10 mt-auto flex-wrap gap-2">
+          {footer && <div className="w-full truncate text-xs text-muted-foreground">{footer}</div>}
+          {actions}
+        </CardFooter>
+      )}
     </Card>
   )
 }

@@ -1,16 +1,19 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent } from 'storybook/test'
-import { Briefcase, Building2, CalendarDays, Clock, HardHat, Receipt, ShieldCheck } from 'lucide-react'
+import { Briefcase, Building2, CalendarDays, ShieldCheck } from 'lucide-react'
 import { Badge } from '@/ds/ui/badge'
 import { Button } from '@/ds/ui/button'
-import { AutoGrid } from './auto-grid'
 import { EntityCard } from './entity-card'
 
-const onShare = fn()
-
 /**
- * A tile in a collection — a record or a place to go. Replaces the live `EntityCard` and `NavCard` (one
- * Card, one look). With `href` the whole tile is a link; its own buttons stay clickable.
+ * The default card for application screens: a record, an entity or a place to go. One component — static
+ * or interactive depending on the props:
+ *
+ * - no `href` / `onOpen` → static, nothing clickable except the `actions` you pass;
+ * - `href` → the whole card is one link; `onOpen` → the whole card is one button;
+ * - `disabled` → visible, not clickable (say why in `status`).
+ *
+ * `actions` always stay separately clickable and never trigger the card's own link or button.
  */
 const meta = {
   title: 'Components/Cards/Entity Card',
@@ -20,16 +23,6 @@ const meta = {
     subtitle: 'Engineering · Mumbai — Andheri',
     icon: <Briefcase />,
     tone: 'purple',
-    status: <Badge variant="success" dot>Open</Badge>,
-    meta: (
-      <>
-        <Badge variant="neutral">3 openings</Badge>
-        <Badge variant="neutral">42 candidates</Badge>
-      </>
-    ),
-    description: 'Lead HVAC and plumbing design for commercial towers; coordinate with structural and architects on site.',
-    href: '#role-1',
-    actions: <Button size="sm" variant="outline" onClick={onShare}>Share advert</Button>,
   },
   decorators: [(Story) => <div className="w-96"><Story /></div>],
 } satisfies Meta<typeof EntityCard>
@@ -37,105 +30,127 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The tile links to the record; the action button still works on its own. */
-export const Default: Story = {
-  play: async ({ canvas }) => {
-    const link = canvas.getByRole('link', { name: 'Senior MEP Engineer' })
-    await expect(link).toHaveAttribute('href', '#role-1')
-    // The link's click area is the whole card: it is positioned against the card, not a header inside it.
-    await expect((link as HTMLElement).offsetParent).toBe(link.closest('[data-interactive]'))
-    await userEvent.click(canvas.getByRole('button', { name: 'Share Advert' }))
-    await expect(onShare).toHaveBeenCalled()
+/** Static: information only. No link, no button, no hover lift. */
+export const Static: Story = {
+  args: {
+    status: <Badge variant="success" dot>Open</Badge>,
+    description: 'Lead HVAC and plumbing design for commercial towers; coordinate with structural and architects on site.',
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.queryByRole('link')).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('button')).not.toBeInTheDocument()
+    await expect(canvasElement.querySelector('[data-slot="entity-card"]')).toHaveAttribute('data-variant', 'panel')
   },
 }
 
-/** A collection in AutoGrid: tiles line up, actions pinned to the bottom. */
-export const InAutoGrid: Story = {
-  decorators: [(Story) => <div className="w-[min(1200px,calc(100vw-2rem))]"><Story /></div>],
-  render: (args) => (
-    <AutoGrid>
-      <EntityCard {...args} />
-      <EntityCard
-        {...args}
-        title="Site Supervisor"
-        subtitle="Projects · Pune"
-        icon={<HardHat />}
-        tone="amber"
-        href="#role-2"
-        status={<Badge variant="warning" dot>On hold</Badge>}
-        description="Short description."
-      />
-      <EntityCard
-        {...args}
-        title="Office Administrator"
-        subtitle="Admin · Dubai"
-        icon={<Building2 />}
-        tone="cyan"
-        href="#role-3"
-        status={<Badge variant="neutral">Closed</Badge>}
-        actions={undefined}
-      />
-    </AutoGrid>
-  ),
+const onApply = fn()
+const onHistory = fn()
+
+/** With actions: content, meta and footer, and only the buttons are clickable. */
+export const WithActions: Story = {
+  args: {
+    title: 'Leave balance',
+    subtitle: 'Leave year April 2026 – March 2027',
+    icon: <CalendarDays />,
+    tone: 'blue',
+    status: <Badge variant="success" dot>On track</Badge>,
+    meta: <Badge variant="neutral">Policy: Standard</Badge>,
+    footer: 'Updated 2 days ago',
+    actions: (
+      <>
+        <Button size="sm" onClick={onApply}>Apply leave</Button>
+        <Button size="sm" variant="ghost" onClick={onHistory}>View history</Button>
+      </>
+    ),
+    children: (
+      <dl className="grid grid-cols-3 gap-4 text-sm">
+        {[['Annual', '12'], ['Sick', '6.5'], ['Comp-off', '1']].map(([label, days]) => (
+          <div key={label}>
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="tabular text-xl font-semibold">{days}</dd>
+          </div>
+        ))}
+      </dl>
+    ),
+  },
+  beforeEach: () => {
+    onApply.mockReset()
+    onHistory.mockReset()
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('link')).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByText('Updated 2 days ago'))
+    await expect(onApply).not.toHaveBeenCalled()
+    await userEvent.click(canvas.getByRole('button', { name: 'Apply Leave' }))
+    await expect(onApply).toHaveBeenCalledOnce()
+  },
 }
 
-/** Navigation tiles (live `NavCard`): a settings hub. A tile that isn't available yet says why. */
-export const NavigationTiles: Story = {
+const onShare = fn()
+const onOpenRecord = fn()
+const onViewPeople = fn()
+
+/**
+ * Interactive: `href` makes the whole card a link, `onOpen` makes it a button, `disabled` switches both
+ * off. Each is one Tab stop with a visible focus ring; the footer buttons are their own Tab stops and
+ * never fire the card's action.
+ */
+export const Interactive: Story = {
   decorators: [(Story) => <div className="w-[min(1100px,calc(100vw-2rem))]"><Story /></div>],
   render: () => (
-    <AutoGrid min={300}>
-      <EntityCard title="Leave policy" description="Types, accrual, carry-forward" icon={<CalendarDays />} tone="blue" href="#leave" status={<Badge variant="neutral">6 types</Badge>} />
-      <EntityCard title="Attendance" description="Shifts, grace, check-in radius" icon={<Clock />} tone="green" href="#attendance" />
-      <EntityCard title="Payroll" description="Components, statutory, bank file" icon={<Receipt />} tone="amber" href="#payroll" />
+    <div className="grid gap-4 md:grid-cols-3">
+      <EntityCard
+        title="Senior MEP Engineer"
+        subtitle="href — the whole card is a link"
+        icon={<Briefcase />}
+        tone="purple"
+        href="#role-1"
+        status={<Badge variant="success" dot>Open</Badge>}
+        actions={<Button size="sm" variant="outline" onClick={onShare}>Share advert</Button>}
+      />
+      <EntityCard
+        title="Pune office"
+        subtitle="onOpen — the whole card is a button"
+        icon={<Building2 />}
+        tone="cyan"
+        onOpen={onOpenRecord}
+        openLabel="Edit branch Pune office"
+        actions={<Button size="sm" variant="outline" onClick={onViewPeople}>12 Employees</Button>}
+      />
       <EntityCard
         title="Approvals"
-        description="Chains for leave, expenses and offers"
+        subtitle="disabled — visible, not clickable"
         icon={<ShieldCheck />}
         tone="purple"
         href="#approvals"
         disabled
         status={<Badge variant="neutral">Not set up</Badge>}
       />
-    </AutoGrid>
+    </div>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole('link', { name: 'Payroll' })).toHaveAttribute('href', '#payroll')
-    await expect(canvas.queryByRole('link', { name: 'Approvals' })).not.toBeInTheDocument()
-  },
-}
-
-const onOpenRecord = fn()
-const onViewPeople = fn()
-
-/** `onOpen`: the whole tile opens a dialog (a record edited in place); its footer actions stay separate. */
-export const OpensInDialog: Story = {
-  args: {
-    title: 'Pune office',
-    subtitle: 'FC Road, Shivajinagar, Pune',
-    icon: <Building2 aria-hidden />,
-    tone: 'cyan',
-    // The meta's default args link the tile; `href` would win over `onOpen`, so this story clears it.
-    href: undefined,
-    status: undefined,
-    meta: undefined,
-    description: undefined,
-    onOpen: onOpenRecord,
-    openLabel: 'Edit branch Pune office',
-    actions: (
-      <Button size="sm" variant="outline" onClick={onViewPeople}>
-        12 Employees
-      </Button>
-    ),
-  },
   beforeEach: () => {
+    onShare.mockReset()
     onOpenRecord.mockReset()
     onViewPeople.mockReset()
   },
   play: async ({ canvas }) => {
+    const link = canvas.getByRole('link', { name: 'Senior MEP Engineer' })
+    await expect(link).toHaveAttribute('href', '#role-1')
+    // The link's click area is the whole card: it is positioned against the card, not a header inside it.
+    await expect((link as HTMLElement).offsetParent).toBe(link.closest('[data-interactive]'))
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Share Advert' }))
+    await expect(onShare).toHaveBeenCalledOnce()
+
     await userEvent.click(canvas.getByRole('button', { name: '12 Employees' }))
     await expect(onViewPeople).toHaveBeenCalledOnce()
     await expect(onOpenRecord).not.toHaveBeenCalled()
-    await userEvent.click(canvas.getByRole('button', { name: 'Edit branch Pune office' }))
+
+    const open = canvas.getByRole('button', { name: 'Edit branch Pune office' })
+    open.focus()
+    await userEvent.keyboard('{Enter}')
     await expect(onOpenRecord).toHaveBeenCalledOnce()
+
+    await expect(canvas.queryByRole('link', { name: 'Approvals' })).not.toBeInTheDocument()
   },
 }
