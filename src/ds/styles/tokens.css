@@ -15,10 +15,6 @@
      (src/ds/lib/appearance.ts). The pair below is the live WtButton gradient, kept exact. */
   --brand: #1E3A8A;
   --brand-bright: #2563EB;
-  /* GlassHeader band: a darker stop of the tenant brand, and the crimson rule under it.
-     The rule is the WiseTech stripe (#C0392B), not the danger button. */
-  --brand-deep: color-mix(in oklch, var(--brand) 58%, black);
-  --brand-rule: #C0392B;
   /* The rest of the live WtButton tones (ui/buttons.tsx CTA table): the danger and success gradients. */
   --cta-danger: #E11D48;
   --cta-danger-deep: #9F1239;
@@ -166,8 +162,6 @@
      surfaces use a light shade derived from it. Surfaces are a deep brand-tinted navy, never black. */
   --primary: oklch(from var(--brand) 0.72 c h);
   --primary-foreground: oklch(from var(--brand) 0.17 0.03 h);
-  --brand-deep: color-mix(in oklch, var(--brand) 58%, black);
-  --brand-rule: #C0392B;
 
   --background: oklch(0.19 0.04 255);
   --foreground: oklch(0.95 0.005 250);

@@ -8,10 +8,7 @@ import {
   CloudUpload,
   Columns3,
   Download,
-  Eye,
-  EyeOff,
   ListFilter,
-  Lock,
   Maximize2,
   Pencil,
   Plus,
@@ -24,7 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { Button, buttonVariants, onBrandBarButtonClass, onBrandBarButtonPressedClass, onBrandCloseButtonClass } from "./button";
+import { Button, buttonVariants } from "./button";
 import { ButtonGroup, ButtonGroupVariant } from "./button-group";
 
 interface TableTool {
@@ -215,48 +212,21 @@ export const Tinted: Story = {
   ),
 };
 
-/**
- * On a navy bar. Two shapes, both frosted — never a solid white pill (`inverted` reads as the main action
- * and hides a white glyph). Close is `onBrandCloseButtonClass` (Brand Header). A labelled utility such as
- * Lock is `onBrandBarButtonClass`.
- */
+/** On a coloured header the same recipe goes white (WtCloseButton variant="dark", ActionIconButton tone="onBrand"). */
 export const TintedOnHeader: Story = {
   render: () => (
-    <div className="flex items-center justify-between gap-3 bg-linear-135/srgb from-(--brand-deep) to-(--brand) px-4 py-3 text-white">
-      <span className="heading-case text-[15.5px] font-bold">Employee Payrolls</span>
-      <div className="flex items-center gap-2">
-        <Button variant="tinted" size="sm" className={onBrandBarButtonClass} aria-label="Show amounts">
-          <EyeOff />
-          Show amounts
-        </Button>
-        <Button
-          variant="tinted"
-          size="sm"
-          aria-pressed
-          className={`${onBrandBarButtonClass} ${onBrandBarButtonPressedClass}`}
-          aria-label="Hide amounts"
-        >
-          <Eye />
-          Hide amounts
-        </Button>
-        <Button variant="tinted" size="sm" className={onBrandBarButtonClass} aria-label="Lock this page now">
-          <Lock />
-          Lock
-        </Button>
-        <Button variant="tinted" size="icon-sm" aria-label="Close" className={onBrandCloseButtonClass}>
-          <X />
-        </Button>
-      </div>
+    <div className="flex items-center justify-between gap-3 rounded-2xl bg-brand-500 px-4 py-3 text-white">
+      <span className="text-sm font-bold">New Gift Run</span>
+      <Button
+        variant="tinted"
+        size="icon"
+        aria-label="Close"
+        style={{ "--tint": "white", "--tint-ink": "white" } as CSSProperties}
+      >
+        <X />
+      </Button>
     </div>
   ),
-  play: async ({ canvas }) => {
-    const lock = canvas.getByRole("button", { name: "Lock this page now" })
-    const close = canvas.getByRole("button", { name: "Close" })
-    await expect(lock.className).toContain("bg-white/10")
-    await expect(lock.className).not.toContain("bg-white ")
-    await expect(close.className).toContain("rounded-full")
-    await expect(close.offsetWidth).toBe(close.offsetHeight)
-  },
 };
 
 /** Busy: disabled and announced as busy, with a spinner; icon-only buttons swap the glyph for it. */

@@ -22,7 +22,7 @@ Decided in **ADR-001** (`docs/DESIGN_SYSTEM_DECISION.md`).
   with axe and fails on a violation.
 - **One surface per job.** Card for every tile, panel and selectable option (it owns hover, focus, selected
   and disabled); Item for rows in a list. Patterns are layouts on them, never new surfaces.
-- **Titles are Title Case and bold.** Every kit title component (CardTitle, DialogTitle, Label, Button, Badge, TableHead,
+- **Titles are Title Case and bold.** Every kit title component (CardTitle, DialogTitle, Label, Button, TableHead,
   PageHeader, SectionHeader…) applies `titleCase()` (`src/ds/lib/text.ts`, the live kit's rule: minor words stay
   lowercase, any word with a capital is untouched) and one rule in `globals.css` makes titles bold.
 - **Structural headings are UPPERCASE** (`heading-case`): titles that name a region — dialog, page, section,
@@ -34,12 +34,6 @@ Decided in **ADR-001** (`docs/DESIGN_SYSTEM_DECISION.md`).
   (Stat Card is the benchmark), so titles share one left edge. In a list row the icon or avatar leads on the
   left, where the eye scans. In a dialog header it leads too — the top-right corner belongs to Close.
 - **Status is never colour alone.** Badges carry text (and a dot); trends carry an arrow.
-- **Table columns align by kind.** Text, status and dates stay left; counts and money are
-  right-aligned with tabular figures (header and body together). Kit `DataTable` applies this from
-  `meta.exportType` (`number` / `currency`) or optional `meta.align` — do not hand-roll `text-right`
-  per screen.
-- **Table rows separate with hairlines, not a grid.** Horizontal rules only (stronger than the global
-  `--border` wash so long lists stay scannable). No vertical column lines — that reads as a spreadsheet.
 
 ## Where we differ from stock shadcn
 
@@ -48,9 +42,7 @@ changes, each marked in the file:
 
 - **Badge** — the WiseTech status set (`success`, `warning`, `danger`, `info`, `brand`, `neutral`) and `dot`; the
   eight category hues (`blue`, `green`, `amber`, `rose`, `purple`, `indigo`, `cyan`, `slate`); and `custom` for an
-  admin-configured colour (`style={{ '--tone': hex }}`). Labels are **Title Case**; default size is `h-6` / 13px
-  semibold with a stronger `custom` fill so chips stay readable in tables and on soft row tints. Never shrink with
-  `text-[0.7rem]` overrides.
+  admin-configured colour (`style={{ '--tone': hex }}`).
 - **Alert** — the same status set (`success`, `warning`, `danger`, `info`) as soft fills, beside shadcn's `default`
   and `destructive`.
 - **Combobox** — the icon-only trigger, clear and chip-remove buttons carry accessible names ("Show options",
@@ -63,9 +55,6 @@ changes, each marked in the file:
   (the whole card as one link): the states every card-shaped pattern shares.
 - **Dialog, AlertDialog, Sheet and Drawer titles, and TableHead** — `heading-case` (structural headings are
   uppercase).
-- **Fullscreen wizards** (Lead, New Company, Onboarding) use Patterns/Fullscreen Wizard — kit `Dialog` at
-  viewport size with `modal={false}` so nested config dialogs can take focus. Centred create/edit forms stay
-  on Patterns/Form Dialog. See Kit Map.
 - **Field** — `fieldVariants()` vertical carries `field-floating` (floating labels); **Input / Textarea / NumberField**
   default their placeholder to one space so CSS can tell empty from filled.
 - **Pagination** — page links are real links styled with `buttonVariants()`; shadcn's Button-rendered link

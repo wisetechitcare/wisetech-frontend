@@ -3,10 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect } from 'storybook/test'
 import { Badge } from './badge'
 
-/**
- * Status and metadata labels. Status badges always carry text — never colour alone.
- * Labels are Title Case (kit `titleCase`); size is h-6 / 13px semibold for table readability.
- */
+/** Status and metadata labels. Status badges always carry text — never colour alone. */
 const meta = {
   title: 'Components/Badge',
   component: Badge,
@@ -30,14 +27,14 @@ export const Status: Story = {
   },
 }
 
-/** The WiseTech status set — one meaning per colour (attendance shown as the example). Title Case labels. */
+/** The WiseTech status set — one meaning per colour (attendance shown as the example). */
 export const StatusSet: Story = {
   render: () => (
     <div className="flex flex-wrap gap-2">
       <Badge variant="success" dot>Present</Badge>
       <Badge variant="warning" dot>Late</Badge>
       <Badge variant="danger" dot>Absent</Badge>
-      <Badge variant="info" dot>On Leave</Badge>
+      <Badge variant="info" dot>On leave</Badge>
       <Badge variant="brand" dot>Remote</Badge>
       <Badge variant="neutral">Draft</Badge>
     </div>
@@ -49,7 +46,7 @@ export const SolidCount: Story = {
   render: () => (
     <div className="flex flex-wrap gap-3">
       <div className="flex items-center gap-2 rounded-xl bg-warning-soft p-3">
-        <span className="text-sm font-bold">Needs Your Attention</span>
+        <span className="text-sm font-bold">Needs your attention</span>
         <Badge variant="warning-solid">3</Badge>
       </div>
       <div className="flex items-center gap-2 rounded-xl bg-destructive-soft p-3"><Badge variant="danger-solid">Overdue</Badge></div>
@@ -67,7 +64,7 @@ export const Metadata: Story = {
   render: () => (
     <div className="flex flex-wrap gap-2">
       <Badge>Primary</Badge>
-      <Badge variant="secondary">Full-Time</Badge>
+      <Badge variant="secondary">Full-time</Badge>
       <Badge variant="outline">Mumbai</Badge>
       <Badge variant="brand">Probation</Badge>
     </div>
@@ -78,18 +75,18 @@ export const Metadata: Story = {
 export const CategoryHues: Story = {
   render: () => (
     <div className="flex flex-wrap gap-2">
-      <Badge variant="blue">Annual Leave</Badge>
-      <Badge variant="rose">Sick Leave</Badge>
-      <Badge variant="amber">Comp-Off</Badge>
-      <Badge variant="cyan">Work From Home</Badge>
+      <Badge variant="blue">Annual leave</Badge>
+      <Badge variant="rose">Sick leave</Badge>
+      <Badge variant="amber">Comp-off</Badge>
+      <Badge variant="cyan">Work from home</Badge>
       <Badge variant="purple">Recruitment</Badge>
-      <Badge variant="indigo">Batch Query</Badge>
+      <Badge variant="indigo">Batch query</Badge>
       <Badge variant="green">Engineering</Badge>
-      <Badge variant="slate">Unpaid Leave</Badge>
+      <Badge variant="slate">Unpaid leave</Badge>
     </div>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Sick Leave')).toHaveAttribute('data-variant', 'rose')
+    await expect(canvas.getByText('Sick leave')).toHaveAttribute('data-variant', 'rose')
   },
 }
 
@@ -97,10 +94,10 @@ export const CategoryHues: Story = {
 export const CustomColour: Story = {
   render: () => (
     <div className="flex flex-wrap gap-2">
-      <Badge variant="custom" style={{ '--tone': '#0EA5E9' } as React.CSSProperties}>Paternity Leave</Badge>
-      <Badge variant="custom" style={{ '--tone': '#DB2777' } as React.CSSProperties}>Maternity Leave</Badge>
-      <Badge variant="custom" style={{ '--tone': '#65A30D' } as React.CSSProperties}>Bereavement Leave</Badge>
-      <Badge variant="custom" dot style={{ '--tone': '#F59E0B' } as React.CSSProperties}>Marriage Leave</Badge>
+      <Badge variant="custom" style={{ '--tone': '#0EA5E9' } as React.CSSProperties}>Paternity leave</Badge>
+      <Badge variant="custom" style={{ '--tone': '#DB2777' } as React.CSSProperties}>Maternity leave</Badge>
+      <Badge variant="custom" style={{ '--tone': '#65A30D' } as React.CSSProperties}>Bereavement leave</Badge>
+      <Badge variant="custom" dot style={{ '--tone': '#F59E0B' } as React.CSSProperties}>Marriage leave</Badge>
     </div>
   ),
 }
@@ -114,7 +111,7 @@ export const CategoryHuesDark: Story = {
   render: () => (
     <div className="flex flex-wrap gap-2 bg-background p-3">
       {CategoryHues.render?.({} as never, {} as never)}
-      <Badge variant="custom" style={{ '--tone': '#DB2777' } as React.CSSProperties}>Maternity Leave</Badge>
+      <Badge variant="custom" style={{ '--tone': '#DB2777' } as React.CSSProperties}>Maternity leave</Badge>
     </div>
   ),
 }

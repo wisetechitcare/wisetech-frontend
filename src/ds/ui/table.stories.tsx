@@ -9,10 +9,7 @@ const ROWS = [
   { name: 'Rohan Mehta', dept: 'Finance', status: ['warning', 'Late'], leave: 9.5 },
 ] as const
 
-/**
- * Primitive table. Rows use horizontal hairlines only (no column grid) — the SaaS list pattern
- * DataTable inherits. Numbers right-aligned with tabular figures; status uses badges.
- */
+/** Data table. Numbers are right-aligned with tabular figures; status uses badges. */
 const meta = {
   title: 'Components/Table',
   component: Table,
