@@ -291,6 +291,17 @@ export interface MaterialTableProps {
    */
   onColumnFiltersChange?: (filters: Array<{ id: string; value: unknown }>) => void;
   /**
+   * Fires with the rows CURRENTLY VISIBLE after the table's own search box AND its per-column
+   * filters, across every page (before pagination) — exactly the set the footer totals sum.
+   *
+   * A page cannot compute this itself: the engine owns both filter layers (the search box feeds
+   * the table's internal `filteredData`, the column-filter row lives inside MRT), so summary cards,
+   * KPI tiles or external totals that must track the filter have to be told. Emits `row.original`,
+   * guarded by row identity so an unchanged set never re-notifies (a page that setStates on it
+   * would otherwise loop). Fires once on first render with the unfiltered set.
+   */
+  onVisibleRowsChange?: (rows: any[]) => void;
+  /**
    * Every row matching the current server-side filters, for the built-in Export.
    *
    * A server-paginated table holds one page in `data`, so without this its Export would
@@ -502,6 +513,7 @@ function MaterialTable({
   manualFiltering = false,
   onSearchChange,
   onColumnFiltersChange,
+  onVisibleRowsChange,
   fetchAllRows,
   enableRowSelection = false,
   onSelectedRowsChange,
@@ -705,6 +717,10 @@ function MaterialTable({
   const { mode: metronicMode } = useThemeMode();
   const mode = metronicMode === "system" ? "light" : metronicMode;
   const tableContainerRef = useRef<HTMLDivElement>(null);
+  // The live engine instance, captured from a render prop (muiTablePaperProps below). Lets the
+  // visible-rows effect read MRT's own post-filter row model — the only place both filter layers
+  // (search box + column filters) are already combined.
+  const mrtInstanceRef = useRef<MRT_TableInstance<any> | null>(null);
 
   // Arrow-key movement over the body. MRT ships no keyboard support at all (2.13.3),
   // so without this a keyboard user tabs through every interactive element in the grid
@@ -1279,6 +1295,25 @@ function MaterialTable({
     onSelectedRowsChange(selectedRows);
   }, [selectedRows, onSelectedRowsChange]);
 
+  // Surface the post-filter, pre-pagination rows to the page (summary cards / KPI tiles / external
+  // totals). Read from the engine instance, so the set reflects BOTH the search box and the
+  // per-column filters, across all pages. Guarded by row identity so an unchanged set never
+  // re-notifies — a page that setStates on this would otherwise loop. `isInitialized` is a dep so
+  // the first real emit happens once the table (hence the captured instance) exists; `tableData`
+  // covers search changes, `columnFilters` covers the column-filter row.
+  const lastVisibleRowsSigRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!onVisibleRowsChange) return;
+    const inst = mrtInstanceRef.current;
+    if (!inst) return;
+    const rows = inst.getPrePaginationRowModel().rows;
+    const sig = `${rows.length}:${rows.map((r: any) => r.id).join("|")}`;
+    if (sig === lastVisibleRowsSigRef.current) return;
+    lastVisibleRowsSigRef.current = sig;
+    onVisibleRowsChange(rows.map((r: any) => r.original));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reads the ref's current row model; deps are the inputs that change it
+  }, [onVisibleRowsChange, tableData, columnFilters, isInitialized]);
+
   const activePagination = paginationState || preferences.pagination;
   const pageIndex = activePagination?.pageIndex ?? 0;
   const pageSize = activePagination?.pageSize ?? 50;
@@ -1770,9 +1805,14 @@ function MaterialTable({
               isLoading: isLoading && tableData.length === 0,
               showProgressBars: isLoading,
               rowSelection,
-              ...(onColumnFiltersChange ? { columnFilters } : {}),
+              // Column filters are CONTROLLED by this component's own state, always. TanStack turns
+              // "controlled" the moment `onColumnFiltersChange` is supplied, and if the state is not
+              // fed back the table freezes with empty filters — the column-filter row stops working.
+              // Controlling it here keeps client-side filtering working AND gives the server-filter
+              // path (debounced to the page) and the visible-rows effect the live filter state.
+              columnFilters,
             }}
-            {...(onColumnFiltersChange ? { onColumnFiltersChange: setColumnFilters as any } : {})}
+            onColumnFiltersChange={setColumnFilters as any}
             // When the page filters columns on the server, MRT must not re-filter the one page it holds.
             manualFiltering={!!(manualFiltering && onColumnFiltersChange)}
             onColumnVisibilityChange={updateColumnVisibility}
@@ -2344,10 +2384,12 @@ function MaterialTable({
                 </Box>
               );
             }}
-            muiTablePaperProps={{
-              sx: {
-                ...muiTablePaperStyle,
-              },
+            muiTablePaperProps={({ table }: any) => {
+              // Capture the live engine instance (runs every render; the paper always mounts) so the
+              // visible-rows effect can read MRT's own post-filter row model. A ref write, not state —
+              // safe during render.
+              mrtInstanceRef.current = table;
+              return { sx: { ...muiTablePaperStyle } };
             }}
             muiBottomToolbarProps={{
               sx: {
