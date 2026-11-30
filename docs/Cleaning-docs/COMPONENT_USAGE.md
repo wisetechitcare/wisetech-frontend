@@ -67,15 +67,22 @@ import { StatCard } from "@/ds/patterns/stat-card"
 File: `src/ds/patterns/settings-section.tsx`
 
 ```tsx
-import { SettingsRow, SettingsSection } from "@/ds/patterns/settings-section"
+import { SettingsRow, SettingsSection } from "@/ds/patterns/settings-section";
 
-<SettingsSection title="Attendance" description="Check-in rules" icon={<Clock />} status="active">
+<SettingsSection
+  title="Attendance"
+  description="Check-in rules"
+  icon={<Clock />}
+  status="active"
+>
   <SettingsRow
     label="Allow remote check-in"
     htmlFor="remote"
-    control={<Switch id="remote" checked={remote} onCheckedChange={setRemote} />}
+    control={
+      <Switch id="remote" checked={remote} onCheckedChange={setRemote} />
+    }
   />
-</SettingsSection>
+</SettingsSection>;
 ```
 
 ---
