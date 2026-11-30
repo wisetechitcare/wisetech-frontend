@@ -175,7 +175,10 @@ export function setupAxios(axios: any) {
       // Sensitive areas sit behind the security PIN (403 SECURITY_LOCKED — deliberately not a 401, so it
       // never ends the session). Hold the request, let the lock screen collect the PIN, then
       // replay it once. `_securityRetried` stops a loop if the unlock somehow did not take.
-      if (isSecurityLockedResponse(error) && isOwnApiUrl(error.config?.url || '') && !error.config?._securityRetried) {
+      // `skipSecurityPrompt` lets a background/decorative request (e.g. the salary name-resolver
+      // mounted app-wide) opt out: a locked area then rejects quietly instead of hijacking the
+      // current page — which is NOT a protected screen — with the global PIN dialog.
+      if (isSecurityLockedResponse(error) && isOwnApiUrl(error.config?.url || '') && !error.config?._securityRetried && !error.config?.skipSecurityPrompt) {
         return securityPinBus.waitForUnlock(error.response?.data?.meta?.area).then(() => axios({ ...error.config, _securityRetried: true }));
       }
 
