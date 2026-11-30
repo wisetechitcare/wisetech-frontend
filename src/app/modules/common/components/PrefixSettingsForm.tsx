@@ -1,6 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
-import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { Formik, Form as FormikForm, Field, useFormikContext } from 'formik';
 import { useOrgScope } from '@hooks/useOrgScope';
 import * as Yup from 'yup';
@@ -11,17 +9,11 @@ import { fetchCompanyOverview } from '@services/company';
 import { successConfirmation } from '@utils/modal';
 import { FiscalYearRangeField } from '@app/modules/common/components/ui';
 import { canonicalFiscalYear } from '@utils/fiscalYearSegment';
-import {
-  toISODateString,
-  getDefaultFiscalYear,
-  convertFiscalYearToDates,
-  toCanonicalFiscalYearRange,
-} from '@utils/fiscalYearRange';
+import { getDefaultFiscalYear, toCanonicalFiscalYearRange } from '@utils/fiscalYearRange';
 import { Button } from '@/ds/ui/button';
 
-// Re-export helpers so existing PerOrg / LeadWizard imports keep working.
-// Canonical home is `@utils/fiscalYearRange`.
-export { toISODateString, getDefaultFiscalYear, convertFiscalYearToDates };
+// Re-exported so PerOrgPrefixSettings' import keeps working. Canonical home is `@utils/fiscalYearRange`.
+export { getDefaultFiscalYear };
 
 // Props interface simplified - parent only needs to provide type information
 interface PrefixSettingsFormProps {
@@ -252,10 +244,9 @@ const PrefixSettingsForm: React.FC<PrefixSettingsFormProps> = ({
           )}
           
           {error && (
-            <Alert variant="danger" className="mb-4">
-              <CircleAlert aria-hidden />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
+            <div className="alert alert-danger mb-4" role="alert">
+              {error}
+            </div>
           )}
 
           {/* Which organization's prefix is being edited. Shown first because it

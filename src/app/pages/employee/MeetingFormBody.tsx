@@ -17,7 +17,6 @@ import { getAllProjects } from '@services/projects';
 // permissions and offered ones they are not really on.
 import { getMeetingProjects } from '@services/employee';
 import { getLeadById } from '@services/leadService';
-import { rosterIsPersisted } from '@utils/rosterPersisted';
 import { getCompanyMeetingPurposes, createCompanyMeetingPurpose, createAgendaItemsBulk } from '@services/meetingAgendaMom';
 import { openingRange, type SelectedDateTimeInfo } from './meetingOpening';
 import {
@@ -434,13 +433,8 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                     .sort((a, b) => a.label.localeCompare(b.label));
             }
             if (!projectDetail) return [];
-            const members = projectDetail.internalMembers || [];
-            // Same decision as the project's Internal Team: a saved roster, even an empty
-            // one or one whose members are all marked inactive, does not fall back to the
-            // execution team. Invites only offer people currently on that roster.
-            const roster = rosterIsPersisted(projectDetail.execution?.internalRosterSet, members.length)
-                ? members.filter((m: any) => m.isActive !== false)
-                : (projectDetail.execution?.team?.members || []);
+            const persisted = (projectDetail.internalMembers || []).filter((m: any) => m.isActive !== false);
+            const roster = persisted.length ? persisted : (projectDetail.execution?.team?.members || []);
             const seen = new Set<string>();
             return roster
                 .filter((m: any) => m.employeeId && invitable(m.employeeId) && !seen.has(m.employeeId) && seen.add(m.employeeId))
