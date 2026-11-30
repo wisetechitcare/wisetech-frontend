@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { useIsMobile } from '@components/navigation/BottomNavigation/useIsMobile';
 import { useNavTransform } from '@/contexts/NavTransformContext';
 import { WorkspaceLayout } from './components/WorkspaceLayout';
 import { useWorkspaceChrome } from './useWorkspaceChrome';
@@ -34,9 +35,12 @@ import { isWorkspacePath } from './appSlug';
 export default function WorkspaceShell() {
   const { enabled } = useNavTransform();
   const { pathname } = useLocation();
+  const isMobile = useIsMobile();
 
   // Hooks run unconditionally, before any branch — the mode can flip at runtime.
   useWorkspaceChrome(enabled);
+
+  if (isMobile && isWorkspacePath(pathname)) return <Navigate to="/dashboard" replace />;
 
   if (!enabled) {
     if (isWorkspacePath(pathname)) return <Navigate to="/dashboard" replace />;

@@ -40,7 +40,7 @@ import KeyboardArrowRightRounded from '@mui/icons-material/KeyboardArrowRightRou
 import dayjs from 'dayjs';
 import { hasPermission } from '@utils/authAbac';
 import { apiErrorMessage } from '@utils/apiError';
-import { Check, Pencil, Plus, X } from 'lucide-react';
+import { Check, Download, Pencil, Plus, X } from 'lucide-react';
 import { cn } from 'cn';
 import { Button } from '@/ds/ui/button';
 import { Badge as DsBadge } from '@/ds/ui/badge';
@@ -555,7 +555,9 @@ export default function MeetingsAgendaHubTab() {
         // Height follows content — no viewport min-height (that painted empty space under Overview).
         borderTop: `1px solid ${C.line}`,
         bgcolor: C.page,
-        position: 'relative',      }}
+        position: 'relative',
+        overflowX: 'clip',
+      }}
     >
       {error && (
         <Alert
@@ -785,7 +787,7 @@ export default function MeetingsAgendaHubTab() {
           </Stack>
         </Popover>
 
-        <Box ref={listRef} sx={{ flex: 1, overflowY: 'auto', px: 1.25, pb: { xs: 12, md: 2 } }}>
+        <Box ref={listRef} sx={{ flex: 1, overflowY: { lg: 'auto' }, px: 1.25, pb: { xs: 12, md: 2 } }}>
           {grouped.length === 0 ? (
             <EmptyState
               className="mx-1.5"
@@ -833,7 +835,10 @@ export default function MeetingsAgendaHubTab() {
           alignSelf: { lg: 'start' },
           width: '100%',
           maxHeight: { lg: hubHeight },
-          overflowY: 'auto',
+          // Phones scroll the page, not this box — a nested scroller there is what made touch scroll stick.
+          overflowY: { lg: 'auto' },
+          // clip (not hidden) stops sideways panning without breaking the sticky save bar.
+          overflowX: 'clip',
           bgcolor: C.page,
           p: { xs: 1.5, md: 2 },
           // Phones: clear the floating bottom bar + branding so the last MoM lines can scroll into view.
@@ -1015,17 +1020,12 @@ function MeetingListCard({
         {m.projectName && (
           <Typography
             title={[m.projectNumber, m.projectName].filter(Boolean).join(' — ')}
-            // Wraps to 2 lines max; time + place share one line below to keep the card height.
             sx={{
               fontSize: 11.5,
               fontWeight: 600,
               lineHeight: 1.35,
               color: C.blue,
-              overflow: 'hidden',
-              display: '-webkit-box',
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical',
-              wordBreak: 'break-word',
+              overflowWrap: 'anywhere',
             }}
           >
             {[m.projectNumber, m.projectName].filter(Boolean).join(' — ')}
@@ -1451,7 +1451,7 @@ function DetailPane({
                 />
               ) : null}
               {meeting.projectName && (
-                <DsBadge variant="outline" className="max-w-full min-[600px]:max-w-none">
+                <DsBadge variant="outline" className="h-auto max-w-full whitespace-normal break-words py-0.5 text-left">
                   {[meeting.projectNumber, meeting.projectName].filter(Boolean).join(' — ')}
                 </DsBadge>
               )}
@@ -2275,7 +2275,7 @@ function MomPanel({
       sx={interactive ? { pb: { xs: 8, sm: 0 } } : undefined}
     >
       <Box sx={{ p: 2, bgcolor: C.paper, border: `1px solid ${C.line}`, borderRadius: 2.5 }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap gap={1}>
+        <Stack direction="row" justifyContent="space-between" alignItems="center" useFlexGap gap={1} sx={{ flexWrap: { xs: 'nowrap', sm: 'wrap' } }}>
           <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
             {isPhone ? (
               <Box>
@@ -2290,12 +2290,12 @@ function MomPanel({
               </Typography>
             )}
           </Stack>
-          {/* Phones: the two actions share one row, half each. */}
+          {/* Phones: the two actions share one row with the document number. */}
           <Stack
             direction="row"
             useFlexGap
             spacing={1}
-            sx={{ width: { xs: '100%', sm: 'auto' }, flexWrap: { xs: 'nowrap', sm: 'wrap' }, '& > *': { flex: { xs: 1, sm: 'none' } } }}
+            sx={{ flexWrap: { xs: 'nowrap', sm: 'wrap' }, flexShrink: 0 }}
           >
             {rowsEditable && (
               <Tooltip>
@@ -2305,8 +2305,7 @@ function MomPanel({
                     type="button"
                     size="sm"
                     variant="inverted"
-                    className={isPhone ? 'w-full' : undefined}
-                    // Assigning reads the SAVED lines — with edits pending it would assign stale ones.
+                                        // Assigning reads the SAVED lines — with edits pending it would assign stale ones.
                     disabled={dirty || assigning || allAssigned || !meetingOver || !readyToAssign}
                     onClick={assignTasks}
                   >
@@ -2336,7 +2335,8 @@ function MomPanel({
                 <Tooltip>
                   <TooltipTrigger render={<Box component="span" sx={{ display: { xs: 'flex', sm: 'inline' } }} />}>
                     <Button type="button" size="sm" disabled className="min-[600px]:whitespace-normal">
-                      Download PDF
+                      <Download data-icon="inline-start" />
+                      {isPhone ? 'PDF' : 'Download PDF'}
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>Save your changes first — the PDF is built from the saved MoM.</TooltipContent>
@@ -2344,7 +2344,8 @@ function MomPanel({
               ) : (
                 <Box component="span" sx={{ display: { xs: 'flex', sm: 'inline' } }}>
                   <Button type="button" size="sm" disabled={busy} onClick={exportPdf} className="min-[600px]:whitespace-normal">
-                    Download PDF
+                    <Download data-icon="inline-start" />
+                    {isPhone ? 'PDF' : 'Download PDF'}
                   </Button>
                 </Box>
               )
@@ -2380,6 +2381,7 @@ function MomPanel({
             accessorKey: 'description',
             header: 'Tasks',
             size: 220,
+            minSize: 180,
             cell: ({ row }) => (
               <div className={editing ? undefined : 'font-semibold'}>{lineFields(row.original).title}</div>
             ),
@@ -2388,27 +2390,32 @@ function MomPanel({
             accessorKey: 'remarks',
             header: 'Description',
             size: 280,
+            minSize: 200,
             cell: ({ row }) => lineFields(row.original).note,
           },
           {
             id: 'assignee',
             accessorFn: (r) => r.responsibleName || '',
             header: 'Assignee',
-            size: 180,
+            size: 200,
+            minSize: 180,
             cell: ({ row }) => lineFields(row.original).assignee,
           },
           {
             id: 'due',
             accessorFn: (r) => r.targetCompletionDate || '',
             header: 'Due date',
-            size: 130,
+            // The date field + calendar button need ~165px; narrower and it spills over Assignee.
+            size: 175,
+            minSize: 165,
             cell: ({ row }) => lineFields(row.original).due,
           },
           {
             id: 'status',
             accessorFn: (r) => r.statusLabel || r.status || '',
             header: 'Status',
-            size: 150,
+            size: 170,
+            minSize: 150,
             cell: ({ row }) => lineFields(row.original).status,
           },
           ...(interactive
@@ -2484,16 +2491,16 @@ function MomPanel({
                     <div
                       className={
                         tone
-                          ? 'flex flex-col gap-3 rounded-xl p-2 shadow-[inset_3px_0_0_var(--tone)] [--row-bg:color-mix(in_oklch,var(--tone)_7%,transparent)] bg-(--row-bg)'
-                          : 'flex flex-col gap-3 p-1'
+                          ? 'flex flex-col gap-3 rounded-xl py-3 pr-3 pl-4 shadow-[inset_3px_0_0_var(--tone)] [--row-bg:color-mix(in_oklch,var(--tone)_7%,transparent)] bg-(--row-bg)'
+                          : 'flex flex-col gap-3 p-3'
                       }
                       style={tone ? ({ '--tone': tone } as CSSProperties) : undefined}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 font-semibold">{f.title}</div>
+                        <div className="min-w-0 break-words font-semibold leading-snug">{f.title}</div>
                         {f.remove}
                       </div>
-                      <div className="grid gap-2 text-sm">
+                      <div className="grid gap-3 text-sm leading-relaxed">
                         <div>
                           <div className="text-muted-foreground text-xs font-semibold">Description</div>
                           {f.note}
@@ -2544,15 +2551,11 @@ function MomPanel({
           role="region"
           aria-label="Minutes editing"
           className={cn(
-            'sticky bottom-[72px] z-[2] mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3 rounded-2xl border bg-background px-4 py-2.5 sm:bottom-4',
+            'sticky bottom-[72px] z-20 mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border bg-background px-4 py-2.5 sm:bottom-4',
             dirty ? 'border-primary/30 shadow-lg' : 'border-border shadow-sm',
           )}
         >
-          <span
-            aria-hidden
-            className={cn('size-2 shrink-0 rounded-full', dirty ? 'bg-warning' : 'bg-success')}
-          />
-          <p aria-live="polite" className="min-w-0 flex-1 text-sm font-medium">
+          <p aria-live="polite" className={cn('min-w-0 flex-1 text-sm font-medium leading-tight', dirty ? 'text-foreground' : 'text-muted-foreground')}>
             {dirty ? `${dirtyCount} unsaved change${dirtyCount === 1 ? '' : 's'}` : 'Editing minutes, no changes yet'}
           </p>
           {dirty ? (
@@ -2566,7 +2569,7 @@ function MomPanel({
               </Button>
             </>
           ) : (
-            <Button type="button" size="sm" variant="outline" onClick={() => setEditing(false)}>
+            <Button type="button" size="sm" variant="destructive" onClick={() => setEditing(false)}>
               <X data-icon="inline-start" />
               Close editing
             </Button>

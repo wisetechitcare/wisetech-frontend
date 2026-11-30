@@ -49,8 +49,8 @@ const MyTimeSheetPage = () => {
 
   return (
     <>
-      <div className="px-8 py-6">
-        <div className="d-flex align-items-center justify-content-between mb-4">
+      <div className="px-4 py-6 sm:px-8">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div
             // className="mb-4"
             style={{
@@ -61,7 +61,7 @@ const MyTimeSheetPage = () => {
           >
             My Timesheet
           </div>
-          <div className="d-flex align-items-center gap-3">
+          <div className="flex items-center gap-3">
             {canLog && <WtButton
               variant="contained"
               onClick={handleNewTimeLogClick}
