@@ -10,6 +10,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { Dialog, DialogTitle, DialogContent } from "@mui/material";
 import GoogleMaps from './GoogleMaps';
 import { saveCoordinates, saveCurrentAddress, saveWorkingMethodOptions, toggleLocationPermission, toggleOpenModal } from "@redux/slices/attendance";
+import { positionFromCoords, readDeviceFix } from "@utils/deviceLocation";
+import { errorConfirmation } from "@utils/modal";
 import { fetchAddressDetails } from "@services/location";
 import Timer from "./Timer";
 import { fetchWorkingMethods } from "@services/options";
@@ -82,38 +84,28 @@ function MarkAttendance({ variant = 'default' }: MarkAttendanceProps) {
 
         setIsLocationLoading(true);
 
-        // Fetch fresh location every time modal opens
-        navigator.geolocation.getCurrentPosition(
-            async (position) => {
-                const { latitude, longitude } = position.coords;
-
-                // Update coordinates in Redux
-                dispatch(saveCoordinates({ latitude, longitude }));
-                setLatitudeNew(latitude);
-                setLongitudeNew(longitude);
-
-                // Fetch and update current address
+        // Precise GPS, then a network fix. A single high-accuracy timeout used to end here
+        // with the dialog never opening, so an indoor check-in could not be attempted.
+        void (async () => {
+            try {
+                const fix = await readDeviceFix();
+                dispatch(saveCoordinates(fix));
+                setLatitudeNew(fix.latitude);
+                setLongitudeNew(fix.longitude);
                 try {
-                    const { data: { address } } = await fetchAddressDetails(latitude, longitude);
+                    const { data: { address } } = await fetchAddressDetails(fix.latitude, fix.longitude);
                     dispatch(saveCurrentAddress(address));
                 } catch (error) {
                     console.error("Error fetching address:", error);
                 }
-
-                // Open modal after location is updated
                 dispatch(toggleOpenModal(true));
-                setIsLocationLoading(false);
-            },
-            (error) => {
+            } catch (error) {
                 console.error("Location error:", error);
+                errorConfirmation('Could not read your location. Enable location access and try again.');
+            } finally {
                 setIsLocationLoading(false);
-            },
-            {
-                enableHighAccuracy: true,
-                timeout: 10000,
-                maximumAge: 0 // Don't use cached position - always fetch fresh
             }
-        );
+        })();
     }
 
     const handleClose = () => {
@@ -165,10 +157,7 @@ function MarkAttendance({ variant = 'default' }: MarkAttendanceProps) {
                 setLatitudeNew(position?.coords?.latitude);
                 setLongitudeNew(position?.coords?.longitude);
                 if(position?.coords?.latitude && position?.coords?.longitude){
-                    dispatch(saveCoordinates({
-                        latitude: position?.coords?.latitude,
-                        longitude: position?.coords?.longitude
-                    }));
+                    dispatch(saveCoordinates(positionFromCoords(position.coords)));
                 }
             },
             (error) => {
@@ -878,9 +867,8 @@ const getBlockingMessage = async () => {
 
     useEffect(() => {
         if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition((position: any) => {
-                const { coords: { latitude, longitude } } = position;
-                dispatch(saveCoordinates({ latitude, longitude }));
+            navigator.geolocation.getCurrentPosition((position: GeolocationPosition) => {
+                dispatch(saveCoordinates(positionFromCoords(position.coords)));
                 dispatch(toggleLocationPermission(true));
             },()=>{
                 console.warn('Error in fetching location from OverviewView.tsx: Unable to retrieve your location')

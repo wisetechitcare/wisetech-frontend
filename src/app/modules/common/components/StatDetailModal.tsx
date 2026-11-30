@@ -104,7 +104,7 @@ const StatDetailModal: React.FC<StatDetailModalProps> = ({
           icon={onBack ? undefined : <UserRound />}
           subtitle={
             subtitle ? (
-              <DialogDescription className="m-0 text-balance text-[15.5px] leading-snug font-medium text-white/85! sm:text-[17px]">
+              <DialogDescription className="m-0 text-balance text-[15.5px] leading-snug font-bold text-white! sm:text-[17px]">
                 {subtitle}
               </DialogDescription>
             ) : undefined

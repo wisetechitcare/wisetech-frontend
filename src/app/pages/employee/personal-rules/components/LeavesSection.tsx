@@ -1,12 +1,12 @@
 import { safeJsonParse } from '@utils/safeJson';
 import React, { useState, useEffect } from 'react';
-import { Card, Row, Col } from 'react-bootstrap';
+import { Card, CardContent } from '@/ds/ui/card';
+import { ChevronRight } from 'lucide-react';
 import { fetchConfiguration } from '@services/company';
 import { fetchAllAddonLeavesAllowances, IAddonLeavesAllowance } from '@services/addonLeavesAllowance';
 import { LEAVE_MANAGEMENT } from '@constants/configurations-key';
 import Loader from '@app/modules/common/utils/Loader';
 import LeavesAllowanceSection from './LeavesAllowanceSection';
-import { KTIcon } from '@metronic/helpers';
 import SandwichLeave from '@pages/company/settings/SandwhichLeave';
 import { useEventBus } from '@hooks/useEventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
@@ -90,127 +90,50 @@ const LeavesSection: React.FC<LeavesSectionProps> = ({ sectionRef }) => {
   }
 
   return (
-    <Card
-      ref={sectionRef}
-      style={{
-        backgroundColor: 'white',
-        borderRadius: '12px',
-        boxShadow: '8px 8px 16px 0px rgba(0,0,0,0.04)',
-        border: 'none',
-        width: '100%'
-      }}
-    >
-      <Card.Body style={{
-        padding: '20px 24px 44px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px'
-      }}>
-        {/* Section Header */}
-        <div style={{
-          display: 'flex',
-          gap: '16px',
-          alignItems: 'center'
-        }}>
-          <div style={{
-            backgroundColor: '#e9f1fd',
-            borderRadius: '434334px',
-            width: '44px',
-            height: '44px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}>
+    <Card ref={sectionRef} variant="panel" className="w-full gap-0 py-0">
+      <CardContent className="flex flex-col gap-5 px-6 pt-5 pb-11">
+        <div className="flex items-center gap-4">
+          <div className="flex size-11 items-center justify-center rounded-full bg-primary/10">
             <AppIcon name="calendar-tick" className="fs-2" />
           </div>
-          <p style={{
-            fontFamily: 'Barlow, sans-serif',
-            fontWeight: 600,
-            fontSize: '19px',
-            letterSpacing: '0.19px',
-            color: '#000',
-            margin: 0
-          }}>
+          <p className="m-0 text-[19px] font-semibold tracking-[0.19px]">
             Leaves
           </p>
         </div>
 
-        {/* Number of Annual Leaves allowed per month */}
-        <Row className="g-2 align-items-center">
-          <Col xs={6} sm={8} md={8}>
-            <p style={{
-              fontFamily: 'Inter, sans-serif',
-              fontWeight: 500,
-              fontSize: '14px',
-              color: '#000',
-              margin: 0
-            }}>
-              Number of Annual Leaves allowed per month
-            </p>
-          </Col>
-          <Col xs={6} sm={4} md={4}>
-            <p style={{
-              fontFamily: 'Inter, sans-serif',
-              fontWeight: 400,
-              fontSize: '14px',
-              color: '#000',
-              margin: 0,
-              textAlign: 'center'
-            }}>
-              {monthlyAnnualLeaveLimit}
-            </p>
-          </Col>
-        </Row>
+        <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-12">
+          <p className="m-0 text-sm font-medium sm:col-span-8">
+            Number of Annual Leaves allowed per month
+          </p>
+          <p className="m-0 text-center text-sm font-normal sm:col-span-4">
+            {monthlyAnnualLeaveLimit}
+          </p>
+        </div>
 
-        {/* Divider */}
-        <div style={{
-          backgroundColor: '#ced3da',
-          height: '1px',
-          width: '100%',
-          margin: '0'
-        }} />
+        <div className="h-px w-full bg-border" />
 
-        {/* Leaves Allowance Section */}
         <LeavesAllowanceSection addonAllowances={addonAllowances} />
 
+        <div className="h-px w-full bg-border" />
 
-        {/* Divider */}
-        <div style={{
-          backgroundColor: '#ced3da',
-          height: '1px',
-          width: '100%',
-          margin: '0'
-        }} />
-
-        {/* addsandwichhereconfigurehere */}
-
-        {/* Sandwich Leave Settings - Read Only */}
-               
         <Card
+          interactive
+          className="cursor-pointer gap-0 py-0"
           onClick={handleOpenSandwichLeaveModal}
-          style={{
-            borderRadius: '12px',
-            border: 'none',
-            boxShadow: '8px 8px 16px 0px rgba(0, 0, 0, 0.09)',
-            cursor: 'pointer'
-          }}>
-          <Card.Body className="d-flex justify-content-between align-items-center" style={{ padding: '20px 16px' }}>
+        >
+          <CardContent className="flex items-center justify-between px-4 py-5">
             <div>
-              <div style={{ fontSize: '14px', fontWeight: 500, fontFamily: 'Inter, sans-serif', marginBottom: '4px' }}>
-                Sandwich Rules
-              </div>
-              <div style={{ fontSize: '12px', color: '#8696ad', fontFamily: 'Inter, sans-serif' }}>
+              <div className="mb-1 text-sm font-medium">Sandwich Rules</div>
+              <div className="text-xs text-muted-foreground">
                 View sandwich leave scenarios for payroll
               </div>
             </div>
-            <KTIcon iconName="right" className="fs-3 text-danger" />
-          </Card.Body>
+            <ChevronRight aria-hidden className="size-5 text-destructive" />
+          </CardContent>
         </Card>
 
-        {/* Sandwich Leave (read-only) — self-contained glass dialog; no react-bootstrap wrapper. */}
-      <SandwichLeave open={showSandwichLeaveModal} showSandWhichLeaveModal={handleCloseSandwichLeaveModal} readOnly={true} />
-       
-      </Card.Body>
+        <SandwichLeave open={showSandwichLeaveModal} showSandWhichLeaveModal={handleCloseSandwichLeaveModal} readOnly={true} />
+      </CardContent>
     </Card>
   );
 };

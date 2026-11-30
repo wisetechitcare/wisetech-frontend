@@ -4,6 +4,8 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 interface Location {
     latitude: number;
     longitude: number;
+    /** Device-reported metres. Null until a reading includes it. The fence caps this. */
+    accuracyMeters?: number | null;
 }
 
 interface Attendance {
@@ -36,7 +38,8 @@ const initialState: Attendance = {
     btnText: 'Check in',
     position: {
         latitude: 0,
-        longitude: 0
+        longitude: 0,
+        accuracyMeters: null,
     },
     personalAttendance: [],
     activeMonth: "",

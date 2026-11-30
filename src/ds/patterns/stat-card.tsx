@@ -132,8 +132,8 @@ export function StatCard({
         className={cn("flex-row items-center gap-3 px-(--card-spacing)", className)}
       >
         <div className="min-w-0 flex-1 space-y-0.5">
-          <p className="heading-case truncate text-sm text-muted-foreground">{labelText}</p>
-          <p className="tabular text-2xl leading-tight font-semibold motion-safe:animate-stat-rise">{value}</p>
+          <p className="heading-case text-sm font-bold text-balance text-foreground">{labelText}</p>
+          <p className="tabular text-2xl leading-tight font-bold motion-safe:animate-stat-rise">{value}</p>
         </div>
         {trend && (
           <Badge variant={trend.good ? "success" : "danger"}>

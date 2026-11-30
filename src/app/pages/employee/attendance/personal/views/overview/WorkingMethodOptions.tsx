@@ -1104,7 +1104,7 @@ import { generateDatesForMonth, generateDatesForMonth2, convertToTimeZone, MUMBA
 import { toAbsoluteUrl } from '@metronic/helpers';
 import { transformAttendance } from '../../OverviewView';
 import { fetchMyCheckInGeofence, type MyCheckInGeofence } from '@services/options';
-import { evaluateOfficeGeofence, hasLocation, isOfficeWorkingMethod, misconfiguredFenceMessage, outsideFenceMessage } from '@utils/officeGeofence';
+import { evaluateOfficeGeofence, findBuiltinWorkingMethod, hasLocation, isOfficeWorkingMethod, misconfiguredFenceMessage, outsideFenceMessage } from '@utils/officeGeofence';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { fetchAppSettings } from '@redux/slices/appSettings';
 import isSameOrBefore   from 'dayjs/plugin/isSameOrBefore';
@@ -1134,7 +1134,7 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [lastSubmitTime, setLastSubmitTime] = useState<number>(0);
     const dispatch = useDispatch();
-    const { btnText, currentAddress, employeeId, position: { latitude, longitude }, disableBtn, personalAttendance, workingMethodOptions } = useSelector((state: RootState) => {
+    const { btnText, currentAddress, employeeId, position: { latitude, longitude, accuracyMeters }, disableBtn, personalAttendance, workingMethodOptions } = useSelector((state: RootState) => {
         const { employee, attendance } = state;
         return {
             personalAttendance: attendance.personalAttendance,
@@ -1156,7 +1156,12 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
     const appsettings = appSettings;
 
     const [allTheFactorDetails, setAllTheFactorDetails] = useState<any>([])
-    const [selectedWorkingMethod, setSelectedWorkingMethod] = useState(workingMethodOptions[0]?.type);
+    const [selectedWorkingMethod, setSelectedWorkingMethod] = useState('');
+    // By name, not by array index. The list is alphabetical, so a method that sorts before
+    // "Office" used to make the Office card submit that other method and skip the fence.
+    const officeMethod = findBuiltinWorkingMethod(workingMethodOptions, 'office');
+    const onSiteMethod = findBuiltinWorkingMethod(workingMethodOptions, 'onsite');
+    const hybridMethod = findBuiltinWorkingMethod(workingMethodOptions, 'hybrid');
     /** The fence this employee checks in against, from the server (null until it answers). */
     const [geofence, setGeofence] = useState<MyCheckInGeofence | null>(null);
     /**
@@ -1337,6 +1342,7 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
                 checkIn: checkinTimeToUse,
                 latitude,
                 longitude,
+                ...(typeof accuracyMeters === 'number' && Number.isFinite(accuracyMeters) ? { accuracyMeters } : {}),
                 checkInLocation: currentAddress,
                 workingMethodId: values.workingMethod,
                 verificationId,
@@ -1354,7 +1360,7 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
                 .date(actualCheckIn.date());
 
             // Determine which grace time to use based on working method (for KPI calculations only)
-            const isOnSiteCheckIn = values.workingMethod === workingMethodOptions[2]?.id;
+            const isOnSiteCheckIn = values.workingMethod === onSiteMethod?.id;
             const graceTimeForKPI = isOnSiteCheckIn && graceTimeOnSite ? graceTimeOnSite : graceTimeFromStore;
             const { hours, minutes, seconds } = parseGraceTime(graceTimeForKPI.toString());
             const storeCheckInWithGrace = storeCheckIn
@@ -1963,7 +1969,8 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
         center: geofence?.center,
         point: { latitude: Number(latitude), longitude: Number(longitude) },
         radiusMeters: geofence?.radiusMeters,
-    }), [geofence, latitude, longitude]);
+        accuracyMeters,
+    }), [geofence, latitude, longitude, accuracyMeters]);
     /** Shown only when the fence is what's holding the check-in back. */
     const fenceRefusal = dayState !== 'in' && isOfficeMethod
         ? fenceResult.verdict === 'outside' && geofence?.radiusMeters
@@ -2053,10 +2060,11 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
                                 type='radio'
                                 className='btn-check'
                                 name='workingMethod'
-                                value={workingMethodOptions[1]?.id}
+                                value={officeMethod?.id ?? ''}
                                 id='working_method_office'
                                 onClick={() => {
-                                    setSelectedWorkingMethod(workingMethodOptions[1].type);
+                                    if (!officeMethod?.type) return;
+                                    setSelectedWorkingMethod(officeMethod.type);
                                     setIsWorkingMethodSelected(true);
                                 }}
                             />
@@ -2077,10 +2085,11 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
                                 type='radio'
                                 className='btn-check'
                                 name='workingMethod'
-                                value={workingMethodOptions[2]?.id}
+                                value={onSiteMethod?.id ?? ''}
                                 id='working_method_on_site'
                                 onClick={() => {
-                                    setSelectedWorkingMethod(workingMethodOptions[2]?.type);
+                                    if (!onSiteMethod?.type) return;
+                                    setSelectedWorkingMethod(onSiteMethod.type);
                                     setIsWorkingMethodSelected(true);
                                 }}
                             />
@@ -2103,10 +2112,11 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
                                 type='radio'
                                 className='btn-check'
                                 name='workingMethod'
-                                value={workingMethodOptions[0]?.id}
+                                value={hybridMethod?.id ?? ''}
                                 id='working_method_remote'
                                 onClick={() => {
-                                    setSelectedWorkingMethod(workingMethodOptions[0]?.type);
+                                    if (!hybridMethod?.type) return;
+                                    setSelectedWorkingMethod(hybridMethod.type);
                                     setIsWorkingMethodSelected(true);
                                 }}
                             />

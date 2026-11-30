@@ -84,15 +84,16 @@ A second, separate ratchet bans the old UI stack in new code. It reports (1) run
 
 ### The shared kit is the first stop
 
-**Read these three before any UI decision — in this order:**
-1. **`src/ds/Introduction.mdx`** — the principles: token roles not hex, one meaning per colour, Title Case titles,
+**Read these before any UI decision — in this order (updated Storybook catalogue — always):**
+1. **`src/storybook/docs/Introduction.mdx`** — the principles: token roles not hex, one meaning per colour, Title Case titles,
    UPPERCASE structural headings (`heading-case`), floating labels, icons cards-right / rows-left / dialogs-left,
    status never colour alone, effects for moments only.
-2. **`src/ds/KitMap.mdx`** — the component index: every legacy component (`Wt*`, `Glass*`, `ToneChip`,
+2. **`src/storybook/docs/KitMap.mdx`** — the component index: every legacy component (`Wt*`, `Glass*`, `ToneChip`,
    `MaterialTable`, …) and the kit component that replaces it. This is the SSOT for "what do I use instead"; don't
-   copy its table elsewhere.
+   copy its table elsewhere. Sidebar groups match Storybook (Feedback & Overlays, Forms/Date & Time, Components/Cards, …).
 3. **The component's `*.stories.tsx`** (or `docs-show` via the MCP) — use the variant/recipe the catalogue shows for
-   that job (e.g. row icon actions = Button `tinted`). Never choose a variant, size or style yourself.
+   that job (e.g. row icon actions = Button `tinted`; dates = Date Picker Field). Never choose a variant, size or style yourself.
+4. **`docs/Cleaning-docs/STORYBOOK_STRUCTURE.md`** (+ `COMPONENT_USAGE.md` when extending the kit).
 
 **STRICT: `src/ds` IS the globally shared component library (2026-11-16).** It replaces the legacy shared
 components from now on. A new shared component is created only in `src/ds`, with stories, never under

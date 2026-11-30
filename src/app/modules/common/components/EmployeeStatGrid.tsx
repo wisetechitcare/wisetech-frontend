@@ -37,6 +37,7 @@ export const EmployeeStatGrid: React.FC<EmployeeStatGridProps> = ({ items, minTi
       <Card key={item.key} size="sm" variant="panel">
         <CardContent className="flex flex-col gap-2">
           <PersonCell
+            layout="card"
             name={item.name}
             code={item.code}
             avatarUrl={item.avatarUrl}
@@ -150,6 +151,7 @@ export const EmployeeStatGroupView: React.FC<EmployeeStatGroupViewProps> = ({
                 <div className="flex items-start gap-2">
                   <div className="min-w-0 flex-1">
                     <PersonCell
+                      layout="card"
                       name={group.name}
                       code={group.code}
                       avatarUrl={group.avatarUrl}
@@ -193,6 +195,7 @@ export const EmployeeStatOccurrenceList: React.FC<EmployeeStatOccurrenceListProp
       <CardContent className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <PersonCell
+            layout="card"
             name={group.name}
             code={group.code}
             avatarUrl={group.avatarUrl}

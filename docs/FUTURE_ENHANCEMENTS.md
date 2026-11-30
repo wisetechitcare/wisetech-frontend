@@ -71,15 +71,15 @@ Format: **what** — evidence (file / screen) — suggested fix.
   already in KitMap. Do not add a one-off card.
 
 - **Absent-dialog date is a local override of Brand Header** (2026-11-30) — `StatDetailModal` renders the period
-  (“2 November 2026”) as a `DialogDescription` at the title size with no `line-clamp`. Patterns/Brand Header
+  (“2 November 2026”) as a `DialogDescription` at the title size and weight, with no `line-clamp`. Patterns/Brand Header
   still uses `text-[12.5px]` and `line-clamp-2` (story WithClose, title “Absent Employees”). — Leave the
   catalogue subtitle as it is until a spec change says every dialog subtitle matches the title. The override
-  stays in `StatDetailModal` only.
+  stays in `StatDetailModal` only. The people in that dialog use Person `layout="card"` (bold name, wrapping
+  code and role). Table cells stay `layout="cell"` and still ellipsize.
 
-- **Stat Card `size="sm"` truncates the label** (2026-11-30) — the one-row tile uses `truncate` on the caption.
-  A seven-up Overview row can ellipsize “Working Employees” and “Check-out Missing”. The absent-dialog date
-  was required to stay full; these captions were not given a local override. — If a caption clips, widen the
-  slot or shorten the label on that screen. Do not fork Stat Card.
+- ~~**Stat Card `size="sm"` truncates the label**~~ **Done (2026-11-30):** the one-row caption wraps
+  (`text-balance`) so “Working Employees”, “Check-out Missing” and “Early Check-out” stay whole. The period
+  navigator label does the same, and the stepper grows to the date instead of stopping at “Monday, 30 Nove…”.
 
 - **Admin working-location colours are not on the Overview working card** (2026-11-30) — Office / Hybrid /
   On-site used `customColors.workingLocation`. The kit swap maps them to info / warning / success text.
@@ -229,8 +229,13 @@ Format: **what** — evidence (file / screen) — suggested fix.
     (`src/ds/patterns/fullscreen-wizard` + story); app path is a thin re-export. Enterprise wizard layout
     CSS remains in `Workspace.css` (loaded by `EnterpriseFormWizard`).
   - ~~Overview chart Bootstrap `Card` shells~~ **Done 2026-11-30 (wave 11)** — leads/projects/companies/tasks
-    overview charts on kit `Card` `variant="panel"`. Still Bootstrap: personal-rules sections, `TaskOverview`
-    KPI cards, `TaskTimesheet`, loans `Rules.tsx`.
+    overview charts on kit `Card` `variant="panel"`.
+  - ~~personal-rules / TaskOverview / TaskTimesheet / loans Rules Cards~~ **Done 2026-11-30 (wave 12)**.
+  - ~~personal-rules child Row/Col~~ **Done 2026-11-30 (wave 13)**. TaskTimesheet `Table` left for a table wave.
+  - ~~FE features from `codebase-revamp` (selective, 2026-11-30)~~ — Storybook catalogue, Calendar/Date Picker Field,
+    FiscalYearRangeField overhaul, MeetingFormBody/Agenda. **Not** pulled: full towns master deletion (this BE still
+    has `towns_list` + nullable `town_id`; Masters keeps Towns as optional legacy). Do **not** merge whole
+    `codebase-revamp` — it reintroduces MaterialTable / InlineNotice vs this branch.
   - `SmartLocationPicker` (Leaflet map + search) still renders MUI; its Nominatim calls now live in
     `services/geocoding.ts`, so the picker only needs its UI moved.
   - `organizationInfo/` (Rules, FAQs) still uses Metronic classes and `bi-*` icons.

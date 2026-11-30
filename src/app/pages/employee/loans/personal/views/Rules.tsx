@@ -8,7 +8,7 @@ import {
 } from "@services/company";
 import { useEffect, useId, useState } from "react";
 import * as Yup from "yup";
-import { Card, ListGroup } from "react-bootstrap";
+import { Card, CardContent, CardHeader, CardTitle } from "@/ds/ui/card";
 import { Formik } from "formik";
 import { successConfirmation } from "@utils/modal";
 import { LOAN_KEY } from "@constants/configurations-key";
@@ -129,49 +129,50 @@ const LoanRules = ({ fromAdmin = false }: { fromAdmin?: boolean }) => {
 
   return (
     <>
-      <Card style={{ height: "100%" }}>
-        <Card.Body className="d-flex flex-column" style={{ height: "100%" }}>
-          <div className="flex-grow-1">
-            <h5 className="fw-bold mb-3">Loan Rules</h5>
-            <ListGroup variant="flush">
-              {Object.entries(configuration).map(([name, value]) => (
-                <ListGroup.Item key={name}>
-                  <strong className="fs-6">{name}</strong>
-                  <span className="float-end">
-                    {value.details}
-                    {fromAdmin &&
-                      hasPermission(
-                        resourceNameMapWithCamelCase.loan,
-                        permissionConstToUseWithHasPermission.editOthers,
-                      ) && (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          type="button"
-                          aria-label="Edit"
-                          className="ml-1"
-                          onClick={() => handleEdit({ name, value })}
-                        >
-                          <Pencil aria-hidden className="size-4" />
-                        </Button>
-                      )}
-                    {fromAdmin && canDelete("finance.loans") && (
+      <Card variant="panel" className="h-full gap-0 py-0">
+        <CardHeader className="px-6 pt-6 pb-2">
+          <CardTitle>Loan Rules</CardTitle>
+        </CardHeader>
+        <CardContent className="flex h-full flex-col px-6 pb-6 pt-2">
+          <ul className="min-h-0 flex-1 divide-y divide-border">
+            {Object.entries(configuration).map(([name, value]) => (
+              <li
+                key={name}
+                className="flex flex-wrap items-start justify-between gap-2 py-3"
+              >
+                <strong className="text-base font-semibold">{name}</strong>
+                <span className="flex flex-wrap items-center justify-end gap-1 text-sm">
+                  {value.details}
+                  {fromAdmin &&
+                    hasPermission(
+                      resourceNameMapWithCamelCase.loan,
+                      permissionConstToUseWithHasPermission.editOthers,
+                    ) && (
                       <Button
                         variant="ghost"
                         size="icon-sm"
                         type="button"
-                        aria-label="Delete"
-                        className="ml-1"
-                        onClick={() => handleDelete({ name })}
+                        aria-label="Edit"
+                        onClick={() => handleEdit({ name, value })}
                       >
-                        <Trash2 aria-hidden className="size-4" />
+                        <Pencil aria-hidden className="size-4" />
                       </Button>
                     )}
-                  </span>
-                </ListGroup.Item>
-              ))}
-            </ListGroup>
-          </div>
+                  {fromAdmin && canDelete("finance.loans") && (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      type="button"
+                      aria-label="Delete"
+                      onClick={() => handleDelete({ name })}
+                    >
+                      <Trash2 aria-hidden className="size-4" />
+                    </Button>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
           {hasPermission(
             resourceNameMapWithCamelCase.loan,
             permissionConstToUseWithHasPermission.readOthers,
@@ -180,11 +181,11 @@ const LoanRules = ({ fromAdmin = false }: { fromAdmin?: boolean }) => {
               resourceNameMapWithCamelCase.loan,
               permissionConstToUseWithHasPermission.create,
             ) && (
-              <div className="d-flex justify-content-start mt-3">
+              <div className="mt-3 flex justify-start">
                 <Button onClick={handleNew}>Add Loan Rule</Button>
               </div>
             )}
-        </Card.Body>
+        </CardContent>
       </Card>
 
       <Formik

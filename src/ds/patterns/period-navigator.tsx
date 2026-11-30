@@ -79,7 +79,7 @@ export function PeriodNavigator({
 }) {
   const [open, setOpen] = React.useState(false)
   const middle = cn(
-    "min-w-32 flex-1 justify-center px-3 text-sm font-semibold tabular sm:flex-none",
+    "min-w-32 flex-1 justify-center px-3 text-base! font-bold! text-foreground tabular sm:flex-none",
     labelClassName,
   )
 
@@ -93,11 +93,11 @@ export function PeriodNavigator({
         {onPick ? (
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
-              render={<Button variant="outline" className={cn(middle, "min-w-0 gap-1.5")} />}
+              render={<Button variant="outline" className={cn(middle, "gap-1.5")} />}
               data-slot="period-navigator-label"
             >
               {/* The visible label starts the accessible name, so "click October 2026" works by voice. */}
-              <span className="truncate" aria-live="polite">
+              <span className="text-balance whitespace-normal" aria-live="polite">
                 {label}
               </span>
               <span className="sr-only">, {CHOOSE[pickGranularity]}</span>
@@ -120,8 +120,8 @@ export function PeriodNavigator({
             </PopoverContent>
           </Popover>
         ) : (
-          <ButtonGroupText data-slot="period-navigator-label" className={cn(middle, "min-w-0")}>
-            <span className="truncate" aria-live="polite">
+          <ButtonGroupText data-slot="period-navigator-label" className={middle}>
+            <span className="text-balance whitespace-normal" aria-live="polite">
               {label}
             </span>
           </ButtonGroupText>
@@ -132,7 +132,7 @@ export function PeriodNavigator({
         </Button>
       </ButtonGroup>
 
-      {secondaryLabel && <span className="truncate text-xs text-muted-foreground">{secondaryLabel}</span>}
+      {secondaryLabel && <span className="text-balance text-xs whitespace-normal text-muted-foreground">{secondaryLabel}</span>}
       {onToday && (
         <Button variant="ghost" size="sm" onClick={onToday}>
           Today

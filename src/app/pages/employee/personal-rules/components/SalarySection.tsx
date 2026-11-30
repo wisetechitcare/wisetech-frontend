@@ -1,6 +1,6 @@
 import { safeJsonParse } from '@utils/safeJson';
 import React, { useState, useEffect } from 'react';
-import { Card, Row, Col } from 'react-bootstrap';
+import { Card, CardContent } from '@/ds/ui/card';
 import { fetchConfiguration } from '@services/company';
 import { GROSS_PAY, DEDUCTIONS } from '@constants/configurations-key';
 import Loader from '@app/modules/common/utils/Loader';
@@ -98,12 +98,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
   }, []);
 
   const Divider: React.FC = () => (
-    <div style={{
-      backgroundColor: '#ced3da',
-      height: '1px',
-      width: '100%',
-      margin: '20px 0'
-    }} />
+    <div className="my-5 h-px w-full bg-border" />
   );
 
   if (isLoading) {
@@ -111,47 +106,13 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
   }
 
   return (
-    <Card
-      ref={sectionRef}
-      style={{
-        backgroundColor: 'white',
-        borderRadius: '12px',
-        boxShadow: '8px 8px 16px 0px rgba(0,0,0,0.04)',
-        border: 'none',
-        width: '100%'
-      }}
-    >
-      <Card.Body style={{
-        padding: '20px 24px 44px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px'
-      }}>
-        {/* Section Header */}
-        <div style={{
-          display: 'flex',
-          gap: '16px',
-          alignItems: 'center'
-        }}>
-          <div style={{
-            backgroundColor: '#e9f1fd',
-            borderRadius: '434334px',
-            width: '44px',
-            height: '44px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}>
+    <Card ref={sectionRef} variant="panel" className="w-full gap-0 py-0">
+      <CardContent className="flex flex-col gap-5 px-6 pt-5 pb-11">
+        <div className="flex items-center gap-4">
+          <div className="flex size-11 items-center justify-center rounded-full bg-primary/10">
             <AppIcon name="wallet" className="fs-2" />
           </div>
-          <p style={{
-            fontFamily: 'Barlow, sans-serif',
-            fontWeight: 600,
-            fontSize: '19px',
-            letterSpacing: '0.19px',
-            color: '#000',
-            margin: 0
-          }}>
+          <p className="m-0 text-[19px] font-semibold tracking-[0.19px]">
             Salary
           </p>
         </div>
@@ -185,8 +146,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
 
               <div style={{ paddingLeft: '24px' }}>
                 {/* Header */}
-                <Row className="g-2 w-100 mb-3">
-                  <Col xs={12} sm={4} md={4}>
+                <div className="mb-3 grid w-full grid-cols-1 gap-2 sm:grid-cols-3"><div>
                     <p style={{
                       fontFamily: 'Inter, sans-serif',
                       fontWeight: 500,
@@ -196,8 +156,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                     }}>
                       Name
                     </p>
-                  </Col>
-                  <Col xs={12} sm={4} md={4}>
+                  </div><div>
                     <p style={{
                       fontFamily: 'Inter, sans-serif',
                       fontWeight: 500,
@@ -207,8 +166,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                     }}>
                       Period
                     </p>
-                  </Col>
-                  <Col xs={12} sm={4} md={4}>
+                  </div><div>
                     <p style={{
                       fontFamily: 'Inter, sans-serif',
                       fontWeight: 500,
@@ -218,13 +176,11 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                     }}>
                       Deduction/Value
                     </p>
-                  </Col>
-                </Row>
+                  </div></div>
 
                 {/* Data */}
                 {deductionRules.map((rule, index) => (
-                  <Row key={index} className="g-2 w-100 mb-2">
-                    <Col xs={12} sm={4} md={4}>
+                  <div key={index} className="mb-2 grid w-full grid-cols-1 gap-2 sm:grid-cols-3"><div>
                       <p style={{
                         fontFamily: 'Inter, sans-serif',
                         fontWeight: 500,
@@ -234,8 +190,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                       }}>
                         {rule.name}
                       </p>
-                    </Col>
-                    <Col xs={12} sm={4} md={4}>
+                    </div><div>
                       <p style={{
                         fontFamily: 'Inter, sans-serif',
                         fontWeight: 400,
@@ -245,8 +200,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                       }}>
                         {rule.period}
                       </p>
-                    </Col>
-                    <Col xs={12} sm={4} md={4}>
+                    </div><div>
                       <p style={{
                         fontFamily: 'Inter, sans-serif',
                         fontWeight: 400,
@@ -256,8 +210,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                       }}>
                         {rule.value}
                       </p>
-                    </Col>
-                  </Row>
+                    </div></div>
                 ))}
               </div>
             </div>
@@ -295,8 +248,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
 
               <div style={{ paddingLeft: '24px' }}>
                 {/* Header */}
-                <Row className="g-2 w-100 mb-3">
-                  <Col xs={12} sm={8} md={8}>
+                <div className="mb-3 grid w-full grid-cols-1 gap-2 sm:grid-cols-12"><div className="sm:col-span-8">
                     <p style={{
                       fontFamily: 'Inter, sans-serif',
                       fontWeight: 500,
@@ -306,8 +258,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                     }}>
                       Name
                     </p>
-                  </Col>
-                  <Col xs={12} sm={4} md={4}>
+                  </div><div className="sm:col-span-4">
                     <p style={{
                       fontFamily: 'Inter, sans-serif',
                       fontWeight: 500,
@@ -318,13 +269,11 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                     }}>
                       Value
                     </p>
-                  </Col>
-                </Row>
+                  </div></div>
 
                 {/* Data */}
                 {grossPayItems.map((item, index) => (
-                  <Row key={index} className="g-2 w-100 mb-2">
-                    <Col xs={12} sm={8} md={8}>
+                  <div key={index} className="mb-2 grid w-full grid-cols-1 gap-2 sm:grid-cols-12"><div className="sm:col-span-8">
                       <p style={{
                         fontFamily: 'Inter, sans-serif',
                         fontWeight: 500,
@@ -334,8 +283,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                       }}>
                         {item.name}
                       </p>
-                    </Col>
-                    <Col xs={12} sm={4} md={4}>
+                    </div><div className="sm:col-span-4">
                       <p style={{
                         fontFamily: 'Inter, sans-serif',
                         fontWeight: 400,
@@ -346,8 +294,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                       }}>
                         {item.value}
                       </p>
-                    </Col>
-                  </Row>
+                    </div></div>
                 ))}
               </div>
             </div>
@@ -383,8 +330,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
 
           <div style={{ paddingLeft: '24px' }}>
             {/* Header */}
-            <Row className="g-2 w-100 mb-3">
-              <Col xs={12} sm={6} md={6}>
+            <div className="mb-3 grid w-full grid-cols-1 gap-2 sm:grid-cols-2"><div>
                 <p style={{
                   fontFamily: 'Inter, sans-serif',
                   fontWeight: 500,
@@ -394,8 +340,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                 }}>
                   Salary per month
                 </p>
-              </Col>
-              <Col xs={12} sm={6} md={6}>
+              </div><div>
                 <p style={{
                   fontFamily: 'Inter, sans-serif',
                   fontWeight: 500,
@@ -405,13 +350,11 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                 }}>
                   Deduction
                 </p>
-              </Col>
-            </Row>
+              </div></div>
 
             {/* Data */}
             {professionalTax.map((tax, index) => (
-              <Row key={index} className="g-2 w-100 mb-2">
-                <Col xs={12} sm={6} md={6}>
+              <div key={index} className="mb-2 grid w-full grid-cols-1 gap-2 sm:grid-cols-2"><div>
                   <p style={{
                     fontFamily: 'Inter, sans-serif',
                     fontWeight: 500,
@@ -421,8 +364,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                   }}>
                     {tax.range}
                   </p>
-                </Col>
-                <Col xs={12} sm={6} md={6}>
+                </div><div>
                   <p style={{
                     fontFamily: 'Inter, sans-serif',
                     fontWeight: 400,
@@ -432,8 +374,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                   }}>
                     {tax.deduction}
                   </p>
-                </Col>
-              </Row>
+                </div></div>
             ))}
           </div>
         </div>
@@ -467,8 +408,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
 
           <div style={{ paddingLeft: '24px' }}>
             {/* Header */}
-            <Row className="g-2 w-100 mb-3">
-              <Col xs={12} sm={8} md={8}>
+            <div className="mb-3 grid w-full grid-cols-1 gap-2 sm:grid-cols-12"><div className="sm:col-span-8">
                 <p style={{
                   fontFamily: 'Inter, sans-serif',
                   fontWeight: 500,
@@ -478,8 +418,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                 }}>
                   Salary per month
                 </p>
-              </Col>
-              <Col xs={12} sm={4} md={4}>
+              </div><div className="sm:col-span-4">
                 <p style={{
                   fontFamily: 'Inter, sans-serif',
                   fontWeight: 500,
@@ -489,12 +428,10 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                 }}>
                   Deduction
                 </p>
-              </Col>
-            </Row>
+              </div></div>
 
             {/* Data */}
-            <Row className="g-2 w-100">
-              <Col xs={12} sm={8} md={8}>
+            <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-12"><div className="sm:col-span-8">
                 <p style={{
                   fontFamily: 'Inter, sans-serif',
                   fontWeight: 500,
@@ -504,8 +441,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                 }}>
                   Employee Provident Fund (EPF)
                 </p>
-              </Col>
-              <Col xs={12} sm={4} md={4}>
+              </div><div className="sm:col-span-4">
                 <p style={{
                   fontFamily: 'Inter, sans-serif',
                   fontWeight: 400,
@@ -515,8 +451,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                 }}>
                   {providentFund}
                 </p>
-              </Col>
-            </Row>
+              </div></div>
           </div>
         </div>
 
@@ -548,8 +483,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
           </div>
 
           <div style={{ paddingLeft: '24px' }}>
-            <Row className="g-2 w-100 mb-3">
-              <Col xs={12} sm={8} md={8}>
+            <div className="mb-3 grid w-full grid-cols-1 gap-2 sm:grid-cols-12"><div className="sm:col-span-8">
                 <p style={{
                   fontFamily: 'Inter, sans-serif',
                   fontWeight: 500,
@@ -559,8 +493,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                 }}>
                   Salary per month
                 </p>
-              </Col>
-              <Col xs={12} sm={4} md={4}>
+              </div><div className="sm:col-span-4">
                 <p style={{
                   fontFamily: 'Inter, sans-serif',
                   fontWeight: 500,
@@ -570,11 +503,9 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                 }}>
                   Deduction
                 </p>
-              </Col>
-            </Row>
+              </div></div>
 
-            <Row className="g-2 w-100">
-              <Col xs={12} sm={8} md={8}>
+            <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-12"><div className="sm:col-span-8">
                 <p style={{
                   fontFamily: 'Inter, sans-serif',
                   fontWeight: 500,
@@ -584,8 +515,7 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                 }}>
                   Tax Deducted at Source (TDS)
                 </p>
-              </Col>
-              <Col xs={12} sm={4} md={4}>
+              </div><div className="sm:col-span-4">
                 <p style={{
                   fontFamily: 'Inter, sans-serif',
                   fontWeight: 400,
@@ -595,11 +525,10 @@ const SalarySection: React.FC<SalarySectionProps> = ({ sectionRef }) => {
                 }}>
                   {professionalFees}
                 </p>
-              </Col>
-            </Row>
+              </div></div>
           </div>
         </div>
-      </Card.Body>
+      </CardContent>
     </Card>
   );
 };
