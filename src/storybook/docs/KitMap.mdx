@@ -30,17 +30,17 @@ existing API (the way `WtButton` now renders the v2 Button).
 
 ## Surfaces, dialogs and panels
 
-**One card, one benchmark.** Everything card-shaped renders `Components/Cards/Card`, and every card carries the
+**One card, one benchmark.** Everything card-shaped renders `Card` (`src/ds/ui/card.tsx`), and every card carries the
 Stat Card design by default — tone glow, accent bar, spring lift, 44px icon tile with pop and wiggle — as
 decoration, clickable or not. The only exceptions use `variant="panel"`: the frame around a Data Table (lifting
-it would fight scrolling) and the sign-in form in Auth Layout (a still surface to type in; decided 2026-11-14). The compact Stat Card is the same design at a smaller size. Card also owns focus, selected and
+it would fight scrolling), the sign-in form in Auth Layout (a still surface to type in; decided 2026-11-14), and a static or disabled Entity Card (no hover that suggests a click). The compact Stat Card is the same design at a smaller size. Card also owns focus, selected and
 disabled. **Icons: cards right, rows left, dialogs left** (see Introduction). Stat Card, Entity Card and Choice Cards are content layouts _on_ Card, not
 separate cards; rows in a list use `Item`. Hover Preview is a popover, not a card. The consistency test fails
 the build on a hand-drawn card (`bg-card` with a border or radius).
 
 | Live                                                                                                                       | v2                                                                                   |     |
 | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | --- |
-| `GlassCard`, `GlassSurface`, `KTCard`, Bootstrap `.card`                                                                   | Components/Cards/Card                                                                | ✅  |
+| `GlassCard`, `GlassSurface`, `KTCard`, Bootstrap `.card`                                                                   | `Card` (`src/ds/ui/card.tsx`)                                                        | ✅  |
 | `GlassDialog` + `GlassHeader` + `GlassDialogActions`, `ConfigureFormDialog`, `UnsavedChangesModal`, `ConfirmDiscardDialog` | Feedback & Overlays/Modal/Form Dialog                                                | ✅  |
 | `WtFormDialog` (long form with section nav)                                                                                | Feedback & Overlays/Modal/Form Dialog `sections`                                     | ✅  |
 | `WtSheet`, `ShadcnDrawer`                                                                                                  | Feedback & Overlays/Sheet                                                            | ✅  |
