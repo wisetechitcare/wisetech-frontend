@@ -37,11 +37,15 @@ export interface OtpFieldProps {
   onChange?: (value: string) => void;
   onComplete?: (value: string) => void;
   onBlur?: () => void;
+  /** Hide the digits (a security PIN). An emailed code stays visible. */
+  masked?: boolean;
+  /** Focus the first empty box when the step appears. */
+  autoFocus?: boolean;
 }
 
 function digitSlotClassName(isError: boolean): string {
   return cn(
-    "relative flex size-12 items-center justify-center rounded-4xl border border-input bg-input/40 text-base font-semibold tabular-nums shadow-none transition-colors outline-none md:text-sm",
+    "relative flex size-[clamp(2.25rem,12cqw,3rem)] items-center justify-center rounded-4xl border border-input bg-input/40 text-base font-semibold tabular-nums shadow-none transition-colors outline-none md:text-sm",
     "first:rounded-4xl first:border-l last:rounded-4xl border-x border-y",
     "data-[active=true]:z-10 data-[active=true]:border-ring data-[active=true]:bg-background data-[active=true]:ring-[3px] data-[active=true]:ring-ring/50",
     isError &&
@@ -64,6 +68,8 @@ const OtpField = ({
   onChange,
   onComplete,
   onBlur,
+  masked = false,
+  autoFocus = false,
 }: OtpFieldProps) => {
   const generatedId = useId();
   const isError = hasFieldError(error);
@@ -77,7 +83,7 @@ const OtpField = ({
     <Field
       data-invalid={isError || undefined}
       data-disabled={disabled || undefined}
-      className={cn("w-full min-w-0 gap-2", className)}
+      className={cn("@container/otp w-full min-w-0 gap-2", className)}
       onBlur={onBlur}
     >
       {label && (
@@ -95,17 +101,18 @@ const OtpField = ({
         value={value}
         onChange={onChange}
         onComplete={onComplete}
+        autoFocus={autoFocus}
         disabled={disabled}
         aria-invalid={isError || undefined}
         containerClassName={cn(
-          "flex w-auto! max-w-full items-center gap-2.5",
+          "flex w-full min-w-0 max-w-full items-center justify-center gap-1.5",
           disabled && "opacity-50",
         )}
         className="disabled:cursor-not-allowed"
       >
         <InputOTPGroup className="flex items-center gap-2 rounded-none">
           {indices.slice(0, splitAt ?? length).map((index) => (
-            <InputOTPSlot key={index} index={index} className={slotClass} />
+            <InputOTPSlot key={index} index={index} className={slotClass} masked={masked} />
           ))}
         </InputOTPGroup>
         {splitAt !== null && (
@@ -113,7 +120,7 @@ const OtpField = ({
             <InputOTPSeparator className="text-muted-foreground" />
             <InputOTPGroup className="flex items-center gap-2 rounded-none">
               {indices.slice(splitAt).map((index) => (
-                <InputOTPSlot key={index} index={index} className={slotClass} />
+                <InputOTPSlot key={index} index={index} className={slotClass} masked={masked} />
               ))}
             </InputOTPGroup>
           </>

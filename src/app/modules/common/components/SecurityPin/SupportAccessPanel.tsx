@@ -1,15 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Box from '@mui/material/Box';
-import Collapse from '@mui/material/Collapse';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
-import TextField from '@mui/material/TextField';
-import { alpha } from '@mui/material/styles';
-import { WtButton, PinInput, WtField } from '@app/modules/common/components/ui';
-import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { Info } from 'lucide-react';
-import { EmployeePickerField } from '@app/modules/common/components/EmployeePickerField';
+import { useDispatch } from 'react-redux';
+import { useEmployeeDirectory } from '@app/modules/common/components/useEmployeeDirectory';
 import {
     lockError,
     securityPinApi,
@@ -29,7 +22,15 @@ import {
 import { securityPinBus } from '@utils/securityPinBus';
 import { fetchCurrentEmployeeByEmpId } from '@services/employee';
 import { saveSelectedEmployee } from '@redux/slices/employee';
-import { useDispatch } from 'react-redux';
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
+import { Button } from '@/ds/ui/button';
+import { Checkbox } from '@/ds/ui/checkbox';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/ds/ui/field';
+import { Input } from '@/ds/ui/input';
+import { Textarea } from '@/ds/ui/textarea';
+import { MfaCodeField } from '@/ds/patterns/mfa-enroll';
+import { PersonPicker, type PersonOption } from '@/ds/patterns/person-picker';
+import { SearchSelect } from '@/ds/patterns/search-select';
 
 const MFA_SETTINGS_PATH = '/admin/app-settings?area=developer-mfa';
 const DURATION_PRESETS = [5, 10, 15, 30, 60, 120] as const;
@@ -58,6 +59,7 @@ export function SupportAccessPanel({
 }) {
     const navigate = useNavigate();
     const dispatch = useDispatch();
+    const { data: directory = [] } = useEmployeeDirectory();
     const [status, setStatus] = useState<SystemPinSupportStatus | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -78,7 +80,6 @@ export function SupportAccessPanel({
     });
 
     useEffect(() => {
-        // Only seed from the page you are on — never force Employee Payrolls.
         setAreas(pageArea ? [pageArea] : []);
     }, [pageArea]);
 
@@ -97,6 +98,14 @@ export function SupportAccessPanel({
             }));
     }, [policyMaxMinutes]);
 
+    const people: PersonOption[] = directory.map((e) => ({
+        id: e.id,
+        name: e.name,
+        code: e.employeeCode,
+        subtitle: e.designation,
+        avatarUrl: e.avatar || undefined,
+    }));
+
     const refresh = useCallback(async () => {
         const s = await securityPinApi.supportStatus();
         setStatus(s);
@@ -114,7 +123,6 @@ export function SupportAccessPanel({
     const beginSession = async (grant: SupportSessionGrant, landAreas?: SecurityArea[]) => {
         securityPinBus.setSupportGrant(grant);
         onUnlocked?.();
-        // Prefer what the user just picked (and the grant stored), in that order — never invent payroll.
         const raw =
             landAreas?.[0]
             ?? grant.areas?.[0]
@@ -122,7 +130,6 @@ export function SupportAccessPanel({
             ?? null;
         if (!raw) return;
         const land = supportLandingArea(raw);
-        // Prefetch target so Employee Payrolls / Increment open their record, not yours.
         try {
             const res = await fetchCurrentEmployeeByEmpId(grant.targetEmployeeId);
             const emp = res?.data?.employee;
@@ -183,20 +190,28 @@ export function SupportAccessPanel({
         }
     };
 
+    const toggleArea = (area: SecurityArea, on: boolean) => {
+        setAreas((prev) => {
+            const next = on ? [...prev, area] : prev.filter((a) => a !== area);
+            if (!next.length && pageArea) return [pageArea];
+            return next;
+        });
+    };
+
     if (!status) {
-        return <Typography sx={{ fontSize: 13, color: '#64748B' }}>Checking support eligibility…</Typography>;
+        return <p className="m-0 text-sm text-muted-foreground">Checking support eligibility…</p>;
     }
     if (!status.eligible) {
         return (
-            <Stack spacing={2}>
+            <div className="flex flex-col gap-4">
                 <Alert variant="warning">
                     <Info aria-hidden />
                     <AlertDescription>
                         System PIN support access is not enabled for your account. Ask an Admin to grant System PIN MFA under Organization Settings.
                     </AlertDescription>
                 </Alert>
-                <WtButton ghost onClick={onBack}>Back to Security PIN</WtButton>
-            </Stack>
+                <Button type="button" variant="outline" onClick={onBack}>Back to Security PIN</Button>
+            </div>
         );
     }
 
@@ -205,18 +220,19 @@ export function SupportAccessPanel({
     const readyToStart = requests.filter(
         (r) => r.grantId && r.status === 'approved' && !r.grantActivatedAt && !r.grantRevokedAt,
     );
+    const reasonShort = reason.trim().length < MIN_REASON_LENGTH;
 
     return (
-        <Stack spacing={1.75} sx={{ width: '100%' }}>
-            <Typography sx={{ m: 0, fontSize: 13, fontWeight: 700, color: '#0F172A' }}>
-                System PIN Support Access
-            </Typography>
-            <Typography sx={{ m: 0, fontSize: 12, color: '#64748B', lineHeight: 1.45 }}>
-                Read-only help for one employee
-                {status.policy
-                    ? ` · ${shortLockTime(status.policy.durationMinutes)} max${needsApproval ? ' · needs Inbox approval' : ' · MFA only'}`
-                    : ''}
-            </Typography>
+        <div className="flex w-full flex-col gap-4">
+            <div>
+                <p className="m-0 text-sm font-semibold">System PIN Support Access</p>
+                <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+                    Read-only help for one employee
+                    {status.policy
+                        ? ` · ${shortLockTime(status.policy.durationMinutes)} max${needsApproval ? ' · needs Inbox approval' : ' · MFA only'}`
+                        : ''}
+                </p>
+            </div>
 
             {error && (
                 <Alert variant="danger" role="alert">
@@ -226,16 +242,17 @@ export function SupportAccessPanel({
             )}
 
             {status.activeGrant && (
-                <Box sx={{ p: 1.5, borderRadius: '10px', bgcolor: alpha('#B45309', 0.08), border: '1px solid', borderColor: alpha('#B45309', 0.35) }}>
-                    <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#92400E' }}>
+                <Alert variant="warning">
+                    <AlertTitle>
                         Support session active — {status.activeGrant.targetName || status.activeGrant.targetEmployeeId}
-                    </Typography>
-                    <Typography sx={{ fontSize: 12, color: '#78350F' }}>
+                    </AlertTitle>
+                    <AlertDescription>
                         Read-only · expires {new Date(status.activeGrant.expiresAt).toLocaleString()}
-                    </Typography>
-                    <WtButton
-                        size="small"
-                        sx={{ mt: 1 }}
+                    </AlertDescription>
+                    <Button
+                        type="button"
+                        size="sm"
+                        className="mt-2"
                         onClick={async () => {
                             await securityPinApi.supportRevoke(status.activeGrant!.id);
                             securityPinBus.clearSupportGrant();
@@ -245,12 +262,12 @@ export function SupportAccessPanel({
                         }}
                     >
                         End support session
-                    </WtButton>
-                </Box>
+                    </Button>
+                </Alert>
             )}
 
             {step === 'hub' && (
-                <Stack spacing={1.25}>
+                <div className="flex flex-col gap-3">
                     {!mfaReady && (
                         <>
                             <Alert variant="warning">
@@ -262,22 +279,23 @@ export function SupportAccessPanel({
                                 </AlertDescription>
                             </Alert>
                             {status.mfa.configured && (
-                                <WtButton onClick={() => navigate(MFA_SETTINGS_PATH)}>
+                                <Button type="button" onClick={() => navigate(MFA_SETTINGS_PATH)}>
                                     Open System PIN MFA settings
-                                </WtButton>
+                                </Button>
                             )}
                         </>
                     )}
 
                     {mfaReady && readyToStart.length > 0 && (
-                        <Box sx={{ p: 1.25, borderRadius: '10px', border: '1px solid', borderColor: alpha('#0369A1', 0.35), bgcolor: alpha('#0369A1', 0.06) }}>
-                            <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#0C4A6E' }}>
-                                Ready to start
-                            </Typography>
-                            <Typography sx={{ fontSize: 12, color: '#075985', mb: 1 }}>
+                        <Alert variant="info">
+                            <AlertTitle>Ready to start</AlertTitle>
+                            <AlertDescription>
                                 Your request was approved. Enter a fresh authenticator code to open the session.
-                            </Typography>
-                            <WtButton
+                            </AlertDescription>
+                            <Button
+                                type="button"
+                                size="sm"
+                                className="mt-2"
                                 disabled={busy}
                                 onClick={() => {
                                     const g = readyToStart[0];
@@ -289,23 +307,22 @@ export function SupportAccessPanel({
                                 }}
                             >
                                 Start session
-                            </WtButton>
-                        </Box>
+                            </Button>
+                        </Alert>
                     )}
 
                     {mfaReady && pendingRequests.length > 0 && (
-                        <Box sx={{ p: 1.25, borderRadius: '10px', border: '1px solid', borderColor: alpha('#B45309', 0.3), bgcolor: alpha('#B45309', 0.06) }}>
-                            <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#92400E' }}>
-                                Waiting for approval ({pendingRequests.length})
-                            </Typography>
-                            <Typography sx={{ fontSize: 12, color: '#78350F' }}>
+                        <Alert variant="warning">
+                            <AlertTitle>Waiting for approval ({pendingRequests.length})</AlertTitle>
+                            <AlertDescription>
                                 Approvers decide in Inbox. One approval finishes the request for everyone.
-                            </Typography>
-                        </Box>
+                            </AlertDescription>
+                        </Alert>
                     )}
 
                     {mfaReady && !status.activeGrant && (
-                        <WtButton
+                        <Button
+                            type="button"
                             disabled={busy}
                             onClick={() => {
                                 setTotp('');
@@ -317,136 +334,116 @@ export function SupportAccessPanel({
                             }}
                         >
                             {needsApproval ? 'Request support access' : 'Start support session'}
-                        </WtButton>
+                        </Button>
                     )}
 
-                    <WtButton ghost onClick={onBack}>Back to Security PIN</WtButton>
-                </Stack>
+                    <Button type="button" variant="outline" onClick={onBack}>Back to Security PIN</Button>
+                </div>
             )}
 
             {step === 'request' && (
-                <Stack spacing={1.5}>
-                    <EmployeePickerField
-                        label="Affected employee"
-                        value={employeeId || null}
-                        onChange={(ids) => setEmployeeId(ids[0] ?? '')}
-                        dialogTitle="Select affected employee"
-                        dialogSubtitle="System PIN support is scoped to one employee"
-                    />
-                    <TextField
-                        label="Support reason"
-                        value={reason}
-                        onChange={(e) => setReason(e.target.value)}
-                        multiline
-                        minRows={2}
-                        fullWidth
-                        size="small"
-                        required
-                        error={reason.length > 0 && reason.trim().length < MIN_REASON_LENGTH}
-                        helperText={
-                            reason.trim().length < MIN_REASON_LENGTH
-                                ? `At least ${MIN_REASON_LENGTH} characters required (${reason.trim().length}/${MIN_REASON_LENGTH})`
-                                : `${reason.trim().length} characters`
-                        }
-                    />
-                    <PinInput
-                        label="Authenticator code"
-                        length={6}
-                        masked={false}
-                        tone="info"
-                        value={totp}
-                        onChange={setTotp}
-                    />
+                <div className="flex flex-col gap-3">
+                    <Field>
+                        <FieldLabel id="support-employee-label">Affected employee</FieldLabel>
+                        <PersonPicker
+                            people={people}
+                            value={employeeId ? [employeeId] : []}
+                            aria-labelledby="support-employee-label"
+                            onChange={(ids) => setEmployeeId(ids[0] ?? '')}
+                        />
+                    </Field>
+                    <Field data-invalid={reason.length > 0 && reasonShort || undefined}>
+                        <FieldLabel htmlFor="support-reason">Support reason</FieldLabel>
+                        <Textarea
+                            id="support-reason"
+                            required
+                            value={reason}
+                            aria-invalid={reason.length > 0 && reasonShort ? true : undefined}
+                            onChange={(e) => setReason(e.target.value)}
+                        />
+                        {reason.length > 0 && reasonShort ? (
+                            <FieldError>{`At least ${MIN_REASON_LENGTH} characters required (${reason.trim().length}/${MIN_REASON_LENGTH})`}</FieldError>
+                        ) : (
+                            <FieldDescription>{`${reason.trim().length} characters`}</FieldDescription>
+                        )}
+                    </Field>
+                    <MfaCodeField id="support-request-totp" label="Authenticator code" value={totp} onChange={setTotp} />
 
-                    <WtField
-                        label="Areas to open"
-                        icon="abstract-26"
-                        multiple
-                        searchable
-                        limitTags={2}
-                        clearable={!pageArea}
-                        value={areas}
-                        onChange={(ids: string[]) => {
-                            const next = (ids ?? []).filter((a): a is SecurityArea =>
-                                SUPPORT_REQUESTABLE_AREAS.includes(a as SecurityArea),
-                            );
-                            if (!next.length && pageArea) {
-                                setAreas([pageArea]);
-                                return;
-                            }
-                            setAreas(next);
-                        }}
-                        options={AREA_OPTIONS}
-                        hint={pageArea
-                            ? 'This page is selected automatically. Add other tabs if needed.'
-                            : 'Choose which protected tabs this session can open (e.g. Roles & Permissions, Employee Payrolls).'}
-                    />
+                    <Field>
+                        <FieldLabel>Areas to open</FieldLabel>
+                        <div className="space-y-1">
+                            {AREA_OPTIONS.map((opt) => {
+                                const on = areas.includes(opt.value);
+                                return (
+                                    <label key={opt.value} className="flex items-center gap-2 text-sm">
+                                        <Checkbox
+                                            checked={on}
+                                            onCheckedChange={(checked) => toggleArea(opt.value, checked === true)}
+                                        />
+                                        <span>{opt.label}</span>
+                                    </label>
+                                );
+                            })}
+                        </div>
+                        <FieldDescription>
+                            {pageArea
+                                ? 'This page is selected automatically. Add other tabs if needed.'
+                                : 'Choose which protected tabs this session can open.'}
+                        </FieldDescription>
+                    </Field>
 
-                    <WtButton
-                        ghost
-                        size="small"
-                        onClick={() => setMoreOpen((o) => !o)}
-                        sx={{ alignSelf: 'flex-start' }}
-                    >
+                    <Button type="button" variant="link" size="sm" className="h-auto self-start px-1" onClick={() => setMoreOpen((o) => !o)}>
                         {moreOpen ? 'Hide options' : 'More options'}
-                    </WtButton>
+                    </Button>
 
-                    <Collapse in={moreOpen}>
-                        <Stack spacing={1.5} sx={{ pt: 0.5 }}>
-                            <WtField
+                    {moreOpen && (
+                        <div className="flex flex-col gap-3">
+                            <SearchSelect
+                                id="support-duration"
                                 label="Access duration"
-                                icon="time"
                                 value={String(Math.min(durationMinutes, policyMaxMinutes))}
-                                onChange={(v) => setDurationMinutes(Number(v) || policyMaxMinutes)}
+                                onValueChange={(v) => setDurationMinutes(Number(v) || policyMaxMinutes)}
                                 options={durationOptions}
+                                clearable={false}
                                 hint={`Default is ${shortLockTime(policyMaxMinutes)} from your policy.`}
                             />
-                            <TextField
-                                label="Ticket / incident (optional)"
-                                value={ticketRef}
-                                onChange={(e) => setTicketRef(e.target.value)}
-                                fullWidth
-                                size="small"
-                            />
-                        </Stack>
-                    </Collapse>
+                            <Field>
+                                <FieldLabel htmlFor="support-ticket">Ticket / incident (optional)</FieldLabel>
+                                <Input id="support-ticket" value={ticketRef} onChange={(e) => setTicketRef(e.target.value)} />
+                            </Field>
+                        </div>
+                    )}
 
-                    <Typography sx={{ fontSize: 11.5, color: '#64748B' }}>
+                    <p className="m-0 text-xs text-muted-foreground">
                         {needsApproval
                             ? 'Approvers get an Inbox item. After approval, come back here to start the session.'
                             : 'One authenticator code starts the session on the first area you selected.'}
-                    </Typography>
-                    <WtButton
-                        disabled={busy || !employeeId || !areas.length || reason.trim().length < MIN_REASON_LENGTH || totp.length !== 6}
+                    </p>
+                    <Button
+                        type="button"
+                        disabled={busy || !employeeId || !areas.length || reasonShort || totp.length !== 6}
+                        loading={busy}
                         onClick={submitRequest}
                     >
                         {needsApproval ? 'Request access' : 'Start support session'}
-                    </WtButton>
-                    <WtButton ghost onClick={() => setStep('hub')}>Cancel</WtButton>
-                </Stack>
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => setStep('hub')}>Cancel</Button>
+                </div>
             )}
 
             {step === 'activate' && pendingGrantId && (
-                <Stack spacing={1.5}>
-                    <Typography sx={{ fontSize: 12.5, color: '#334155' }}>
+                <div className="flex flex-col gap-3">
+                    <p className="m-0 text-sm text-muted-foreground">
                         Enter a fresh authenticator code to start the support session.
-                    </Typography>
-                    <PinInput
-                        label="Authenticator code"
-                        length={6}
-                        masked={false}
-                        tone="info"
-                        value={totp}
-                        onChange={setTotp}
-                        autoFocus
-                    />
-                    <WtButton disabled={busy || totp.length !== 6} onClick={activate}>
+                    </p>
+                    <MfaCodeField id="support-activate-totp" label="Authenticator code" value={totp} onChange={setTotp} autoFocus />
+                    <Button type="button" disabled={totp.length !== 6} loading={busy} onClick={activate}>
                         Start session
-                    </WtButton>
-                    <WtButton ghost onClick={() => setStep('hub')}>Cancel</WtButton>
-                </Stack>
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => setStep('hub')}>Cancel</Button>
+                </div>
             )}
-        </Stack>
+        </div>
     );
 }
 

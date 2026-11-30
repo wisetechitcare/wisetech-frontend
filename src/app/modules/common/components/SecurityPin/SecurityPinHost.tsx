@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import Box from '@mui/material/Box';
-import { GlassDialog } from '@app/modules/common/components/ui';
+import { Dialog, DialogContent } from '@/ds/ui/dialog';
 import { securityPinApi, isSecurityArea, type SecurityArea } from '@services/securityPin';
 import { securityPinBus } from '@utils/securityPinBus';
 import { useSecurityPin } from './useSecurityPin';
@@ -89,22 +88,14 @@ export function SecurityPinHost() {
     // Never chase the user with a PIN dialog when the feature is off for them.
     const open = pending && gates === 0 && required;
     return (
-        <GlassDialog open={open} onClose={() => securityPinBus.cancel()} maxWidth="xs" mobileFullScreen={false}>
-            <Box
-                sx={{
-                    px: { xs: 1, sm: 2 },
-                    py: { xs: 1, sm: 2 },
-                    bgcolor: 'transparent',
-                    width: '100%',
-                    maxWidth: '100%',
-                    minWidth: 0,
-                    boxSizing: 'border-box',
-                    overflowX: 'hidden',
-                }}
+        <Dialog open={open} onOpenChange={(next) => { if (!next) securityPinBus.cancel(); }}>
+            <DialogContent
+                showCloseButton={false}
+                className="max-w-md gap-0 bg-transparent p-3 shadow-none ring-0 sm:max-w-md"
             >
                 {open && <SecurityPinPanel area={pendingArea} onCancel={() => securityPinBus.cancel()} />}
-            </Box>
-        </GlassDialog>
+            </DialogContent>
+        </Dialog>
     );
 }
 

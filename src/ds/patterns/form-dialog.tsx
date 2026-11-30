@@ -3,19 +3,20 @@ import { titleCase } from "@/ds/lib/text"
 import { cva, type VariantProps } from "class-variance-authority"
 import type { Tone } from "@/ds/lib/tone"
 import { cn } from "@/ds/lib/utils"
-import { Button } from "@/ds/ui/button"
+import { Button, onBrandCloseButtonClass } from "@/ds/ui/button"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/ds/ui/dialog"
+import { XIcon } from "lucide-react"
+import { BrandHeader } from "./brand-header"
 import { ConfirmDialog } from "./confirm-dialog"
-import { IconBox } from "./icon-box"
 
-const formDialogVariants = cva("flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0", {
+const formDialogVariants = cva("flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0", {
   variants: {
     size: {
       sm: "sm:max-w-md",
@@ -72,7 +73,7 @@ export function FormDialogActions({
 }
 
 /**
- * The dialog shell for creating or editing a record: icon + title header, a scrolling body, and a sticky
+ * The dialog shell for creating or editing a record: `BrandHeader` (the GlassHeader band), a scrolling body, and a sticky
  * Cancel / Save footer. Replaces the live kit's `GlassDialog` + `GlassHeader` + `GlassDialogActions`, and
  * `UnsavedChangesModal`: while `dirty`, every way of closing (Esc, ✕, Cancel, backdrop) asks to discard first.
  *
@@ -89,7 +90,6 @@ export function FormDialog({
   title,
   description,
   icon,
-  tone = "brand",
   size,
   children,
   formId,
@@ -109,6 +109,10 @@ export function FormDialog({
   title: React.ReactNode
   description?: React.ReactNode
   icon?: React.ReactNode
+  /**
+   * Kept so existing callers still compile. The band icon is always the frosted white tile;
+   * colour lives in the navy gradient and the crimson rule (`BrandHeader`).
+   */
   tone?: Tone | (string & {})
   children: React.ReactNode
   /** id of the <form> inside the body; the Save button submits it. Omit for a read-only dialog (no Save). */
@@ -153,14 +157,34 @@ export function FormDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : requestClose())}>
-        <DialogContent className={cn(formDialogVariants({ size }))}>
-          <DialogHeader className="flex-row items-center gap-3 border-b border-border px-6 py-4 pr-14 text-left">
-            {icon && <IconBox icon={icon} tone={tone} />}
-            <div className="min-w-0 space-y-0.5">
-              <DialogTitle>{title}</DialogTitle>
-              {description && <DialogDescription>{description}</DialogDescription>}
-            </div>
-          </DialogHeader>
+        <DialogContent showCloseButton={false} className={cn(formDialogVariants({ size }))}>
+          <BrandHeader
+            titleAs={DialogTitle}
+            title={title}
+            icon={icon}
+            subtitle={
+              description ? (
+                <DialogDescription className="line-clamp-2 text-[12.5px]! leading-snug text-white/70!">
+                  {description}
+                </DialogDescription>
+              ) : undefined
+            }
+            action={
+              <DialogClose
+                render={
+                  <Button
+                    variant="tinted"
+                    size="icon-sm"
+                    aria-label="Close"
+                    className={onBrandCloseButtonClass}
+                  />
+                }
+              >
+                <XIcon />
+                <span className="sr-only">Close</span>
+              </DialogClose>
+            }
+          />
           {subheader && <div className="border-b border-border px-6 py-3">{subheader}</div>}
           <div className="flex min-h-0 flex-1">
             {sections && sections.length > 0 && (

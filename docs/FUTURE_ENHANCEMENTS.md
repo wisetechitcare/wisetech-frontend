@@ -58,6 +58,47 @@ Format: **what** — evidence (file / screen) — suggested fix.
 
 ## Design system (ADR-001)
 
+- **Attendance and leave screens are only partly on the kit** (2026-11-30) — admin Overview, the stat dialog,
+  its employee cards, the period summary, the individual profile card, the information tab, the limit-reset
+  table, the Appearance / attendance-settings / daily-shift dialog shells, the year attendance summary, and
+  the punch-identity dialog, the all-time records, and the calendar day detail render `src/ds`. The forms
+  inside those three settings dialogs, and the Amplify face detector, are still the old screens. Still MUI:
+  the calendar day cell, mark-attendance dialog, the statistics cards, the graphical attendance toggle
+  (MUI X date picker), Attendance Config’s
+  page layout and the leave/shift/appearance forms, Personal Leaves, and `DashboardDailyAttendanceOverview`
+  (`Box`, `CircularProgress`, inline styles; it does not pass a date subtitle into the shared dialog). The file
+  list is `summary/plans/ATTENDANCE_LEAVES_V2_UI_2026-11-30.md`. — Convert those files onto the kit recipes
+  already in KitMap. Do not add a one-off card.
+
+- **Absent-dialog date is a local override of Brand Header** (2026-11-30) — `StatDetailModal` renders the period
+  (“2 November 2026”) as a `DialogDescription` at the title size with no `line-clamp`. Patterns/Brand Header
+  still uses `text-[12.5px]` and `line-clamp-2` (story WithClose, title “Absent Employees”). — Leave the
+  catalogue subtitle as it is until a spec change says every dialog subtitle matches the title. The override
+  stays in `StatDetailModal` only.
+
+- **Stat Card `size="sm"` truncates the label** (2026-11-30) — the one-row tile uses `truncate` on the caption.
+  A seven-up Overview row can ellipsize “Working Employees” and “Check-out Missing”. The absent-dialog date
+  was required to stay full; these captions were not given a local override. — If a caption clips, widen the
+  slot or shorten the label on that screen. Do not fork Stat Card.
+
+- **Admin working-location colours are not on the Overview working card** (2026-11-30) — Office / Hybrid /
+  On-site used `customColors.workingLocation`. The kit swap maps them to info / warning / success text.
+  Appearance still stores the hex. — When Appearance moves to the kit, pass the stored value through
+  `toneStyle()` so the label keeps the admin colour. Same rule as the configurable-colour entry below.
+
+- ~~**The amounts eye on the navy tab bar is still a hand-rolled button**~~ **Done (2026-11-30):**
+  `SensitiveDataHeaderToggle` uses `onBrandBarButtonClass` and the kit Tooltip. Amounts showing adds
+  `onBrandBarButtonPressedClass` (inset ring). The light-surface twin `SensitiveDataBarToggle` is kit
+  `outline` too.
+
+- **Phone tab-bar actions are sized in MUI `sx`** (2026-11-30) — `MaterialHeaderTab` forces every
+  `headerAction` button to a square (width, height, radius) via Emotion, so the kit radius and padding lose
+  on a phone. — When that bar moves to the kit, size the action in Tailwind and drop the `sx`.
+
+- **Form Dialog `tone` no longer colours the header** (2026-11-30) — callers still pass `tone`
+  (`cyan`, `purple`, `amber`) but `BrandHeader` is always the navy band and the crimson rule
+  (Patterns / Brand Header). — Remove the prop once those callers stop passing it.
+
 - **`<style>{KEYFRAMES}</style>` is pasted into the DOM by 17 files** (2026-11-20) — the configuration
   animations (`cfgFadeIn`, `cfgSlideIn`, `cfgPulse`) and the `.cfg-tab-btn` focus rules ride along in a
   `<style>` block injected by every Configure page, by `ConfigPageLayout` and by `ErrorBoundary`. They are
@@ -107,7 +148,8 @@ Format: **what** — evidence (file / screen) — suggested fix.
   tables and the batch panel move to the kit. (found 2026-11-09)
 - **Reimbursement migration — what is still legacy** (tracking, 2026-11-09; tables cleared 2026-11-26):
   Submission / payment / admin lists are on kit `DataTable`. Still legacy: Submission detail modal chrome
-  (`UnsavedChangesModal`, `<style>`, hex backgrounds), module `MaterialHeaderTab` page tabs.
+  (`<style>`, hex backgrounds — FormDialog wave cleared `UnsavedChangesModal` app-wide 2026-11-30),
+  module `MaterialHeaderTab` page tabs.
 
 - ~~**App content background stays light in dark mode**~~ **Fixed 2026-11-09 (`ae4e95ed`):** dark `.content` now uses the kit `--background` token (src/main.css). Original note — `#kt_content` (`.content`, `$content-background:
   #F6F9FC` in `_metronic/.../layout/_content.scss`) has no dark override, so it shows through wherever a page
@@ -180,9 +222,15 @@ Format: **what** — evidence (file / screen) — suggested fix.
   `FormSchemaManager` are locked in `MUI_FREE_ROOTS`.** Still legacy elsewhere:
   - `MaterialHeaderTab` should become a thin adapter over the kit `PageTabs` (affects every screen using it).
   - `PerOrgPrefixSettings` (inside the New Organization dialog) still renders MUI fields.
-  - `UnsavedChangesModal` (react-bootstrap `Modal` wrapper, ~47 screens) and the legacy `ui/ConfirmDialog` (MUI)
-    remain. Turning `UnsavedChangesModal` into a kit adapter re-skins all 47 at once, and several host MUI fields
-    whose popups a kit (Base UI) dialog would trap — do it screen by screen, or with an explicit go-ahead.
+  - ~~`UnsavedChangesModal` (~47 screens)~~ **Cleared 2026-11-30** — live screens are on FormDialog /
+    `FullscreenWizardModal` + `useDiscardConfirm`; adapter remains for unit tests only. Legacy
+    `ui/ConfirmDialog` (MUI) still remains → kit Confirm Dialog.
+  - ~~**`FullscreenWizardModal` under `forms/shared`**~~ **Done 2026-11-30** — Patterns/Fullscreen Wizard
+    (`src/ds/patterns/fullscreen-wizard` + story); app path is a thin re-export. Enterprise wizard layout
+    CSS remains in `Workspace.css` (loaded by `EnterpriseFormWizard`).
+  - ~~Overview chart Bootstrap `Card` shells~~ **Done 2026-11-30 (wave 11)** — leads/projects/companies/tasks
+    overview charts on kit `Card` `variant="panel"`. Still Bootstrap: personal-rules sections, `TaskOverview`
+    KPI cards, `TaskTimesheet`, loans `Rules.tsx`.
   - `SmartLocationPicker` (Leaflet map + search) still renders MUI; its Nominatim calls now live in
     `services/geocoding.ts`, so the picker only needs its UI moved.
   - `organizationInfo/` (Rules, FAQs) still uses Metronic classes and `bi-*` icons.

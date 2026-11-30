@@ -1,24 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Box from '@mui/material/Box';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
-import TextField from '@mui/material/TextField';
-import { alpha } from '@mui/material/styles';
 import { useSelector } from 'react-redux';
+import { Info, KeyRound, Lock, RefreshCw, ShieldCheck, ShieldOff, Users } from 'lucide-react';
 import type { RootState } from '@redux/store';
-import { KTIcon } from '@metronic/helpers';
-import {
-    WtButton,
-    PinInput,
-    SettingsSection,
-    GlassDialog,
-    GlassHeader,
-    TRIO,
-    toast,
-    confirmDialog,
-} from '@app/modules/common/components/ui';
+
+import { ConfirmDialog } from '@/ds/patterns/confirm-dialog';
+import { MfaCodeField } from '@/ds/patterns/mfa-enroll';
+import { DataTable, SortableHeader, type ColumnDef } from '@/ds/patterns/data-table';
+import { EmptyState } from '@/ds/patterns/empty-state';
+import { FormDialog } from '@/ds/patterns/form-dialog';
+import { SettingsRow, SettingsSection } from '@/ds/patterns/settings-section';
+import { StatCard } from '@/ds/patterns/stat-card';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
-import { Info } from 'lucide-react';
+import { Badge, type badgeVariants } from '@/ds/ui/badge';
+import { Button } from '@/ds/ui/button';
+import { Field, FieldLabel } from '@/ds/ui/field';
+import { Input } from '@/ds/ui/input';
+import { toast } from '@/ds/ui/sonner';
+import type { VariantProps } from 'class-variance-authority';
+
 import { DeveloperMfaEnrollForm } from '@app/modules/common/components/SecurityPin/DeveloperMfaEnrollForm';
 import { SecurityPinGate, SecurityPinLockButton } from '@app/modules/common/components/SecurityPin';
 import { canSection } from '@utils/can';
@@ -39,28 +38,25 @@ const STATUS_LABEL: Record<MfaRosterStatus, string> = {
     locked: 'Locked out',
 };
 
-const STATUS_TONE: Record<MfaRosterStatus, typeof TRIO.green> = {
-    enrolled: TRIO.green,
-    pending: TRIO.amber,
-    not_enrolled: TRIO.slate,
-    disabled: TRIO.slate,
-    locked: TRIO.rose,
-};
+type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>['variant']>;
 
-function StatusPill({ status }: { status: MfaRosterStatus }) {
-    const tone = STATUS_TONE[status];
-    return (
-        <Box
-            component="span"
-            sx={{
-                display: 'inline-flex', alignItems: 'center', height: 24, px: 1,
-                borderRadius: '999px', fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap',
-                color: tone.c, bgcolor: alpha(tone.c, 0.1), border: `1px solid ${alpha(tone.c, 0.28)}`,
-            }}
-        >
-            {STATUS_LABEL[status]}
-        </Box>
-    );
+function statusBadge(status: MfaRosterStatus): { variant: BadgeVariant; label: string } {
+    switch (status) {
+        case 'enrolled':
+            return { variant: 'success', label: STATUS_LABEL[status] };
+        case 'pending':
+            return { variant: 'warning', label: STATUS_LABEL[status] };
+        case 'not_enrolled':
+            return { variant: 'neutral', label: STATUS_LABEL[status] };
+        case 'disabled':
+            return { variant: 'slate', label: STATUS_LABEL[status] };
+        case 'locked':
+            return { variant: 'danger', label: STATUS_LABEL[status] };
+        default: {
+            const exhaustive: never = status;
+            return exhaustive;
+        }
+    }
 }
 
 type SelfMode = 'idle' | 'enroll' | 'disable' | 'recovery';
@@ -93,11 +89,11 @@ function DeveloperMfaPanelBody() {
     const [status, setStatus] = useState<SystemPinSupportStatus | null>(null);
     const [roster, setRoster] = useState<MfaRosterRow[] | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [query, setQuery] = useState('');
     const [busyId, setBusyId] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [mode, setMode] = useState<SelfMode>('idle');
     const [code, setCode] = useState('');
+    const [removeTarget, setRemoveTarget] = useState<MfaRosterRow | null>(null);
 
     const canManage = !!status?.canManageMfa;
 
@@ -136,16 +132,6 @@ function DeveloperMfaPanelBody() {
     const enrolled = !!mfa?.enabled;
     const recoveryLeft = typeof mfa?.recoveryCodesRemaining === 'number' ? mfa.recoveryCodesRemaining : null;
 
-    const filtered = useMemo(() => {
-        const q = query.trim().toLowerCase();
-        if (!roster) return [];
-        if (!q) return roster;
-        return roster.filter((r) =>
-            [r.name, r.email, r.employeeCode, STATUS_LABEL[r.status]]
-                .filter(Boolean)
-                .some((s) => String(s).toLowerCase().includes(q)));
-    }, [roster, query]);
-
     const counts = useMemo(() => {
         const c = { enrolled: 0, notReady: 0, locked: 0, total: roster?.length ?? 0 };
         for (const r of roster || []) {
@@ -156,38 +142,126 @@ function DeveloperMfaPanelBody() {
         return c;
     }, [roster]);
 
-    const forceDisable = async (row: MfaRosterRow) => {
-        const yes = await confirmDialog({
-            title: `Remove MFA for ${row.name}?`,
-            text: 'Their authenticator stops working immediately. They must set it up again. Recovery codes are cleared.',
-            confirmText: 'Remove MFA', danger: true,
-        });
-        if (!yes) return;
-        setBusyId(row.userId);
-        try {
-            await securityPinApi.mfaForceDisable(row.userId);
-            toast({ icon: 'success', title: `MFA removed for ${row.name}` });
-            if (row.userId === myUserId) setMode('idle');
-            await refreshAll();
-        } catch (e) {
-            toast({ icon: 'error', title: lockError(e).message });
-        } finally {
-            setBusyId(null);
-        }
-    };
-
-    const clearLockout = async (row: MfaRosterRow) => {
+    const clearLockout = useCallback(async (row: MfaRosterRow) => {
         setBusyId(row.userId);
         try {
             await securityPinApi.mfaClearLockout(row.userId);
-            toast({ icon: 'success', title: `Lockout cleared for ${row.name}` });
+            toast.success(`Lockout cleared for ${row.name}`);
             await refreshAll();
         } catch (e) {
-            toast({ icon: 'error', title: lockError(e).message });
+            toast.error(lockError(e).message);
         } finally {
             setBusyId(null);
         }
-    };
+    }, [refreshAll]);
+
+    const openSelf = useCallback((next: Exclude<SelfMode, 'idle'>) => {
+        setCode('');
+        setError(null);
+        setMode(next);
+    }, []);
+
+    const columns = useMemo<ColumnDef<MfaRosterRow>[]>(() => [
+        {
+            id: 'person',
+            accessorFn: (row) => [row.name, row.email, row.employeeCode, STATUS_LABEL[row.status]].filter(Boolean).join(' '),
+            meta: { label: 'Person' },
+            header: ({ column }) => <SortableHeader column={column} title="Person" />,
+            cell: ({ row }) => {
+                const isMe = !!myUserId && row.original.userId === myUserId;
+                const detail = [row.original.employeeCode, row.original.email].filter(Boolean).join(' · ') || row.original.userId;
+                return (
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                            <span className="font-medium text-foreground">{row.original.name}</span>
+                            {isMe ? <Badge variant="purple">You</Badge> : null}
+                        </div>
+                        <p className="truncate text-sm text-muted-foreground">
+                            {detail}
+                            {!row.original.eligible ? ' · access removed' : ''}
+                        </p>
+                    </div>
+                );
+            },
+        },
+        {
+            id: 'status',
+            accessorFn: (row) => STATUS_LABEL[row.status],
+            meta: { label: 'Status', wrap: false },
+            header: ({ column }) => <SortableHeader column={column} title="Status" />,
+            cell: ({ row }) => {
+                const badge = statusBadge(row.original.status);
+                return <Badge variant={badge.variant} dot>{badge.label}</Badge>;
+            },
+        },
+        {
+            id: 'enrolledAt',
+            accessorFn: (row) => row.enrolledAt ?? '',
+            meta: { label: 'Enrolled', wrap: false },
+            header: ({ column }) => <SortableHeader column={column} title="Enrolled" />,
+            cell: ({ row }) => (
+                <span className="text-sm text-muted-foreground">
+                    {row.original.enrolledAt ? formatDate(row.original.enrolledAt) : '—'}
+                </span>
+            ),
+        },
+        {
+            id: 'recovery',
+            accessorFn: (row) => row.status === 'enrolled' ? row.recoveryCodesRemaining : null,
+            meta: { label: 'Recovery', exportType: 'number', wrap: false },
+            header: ({ column }) => <SortableHeader column={column} title="Recovery" />,
+            cell: ({ row }) => (
+                <span className="text-sm tabular-nums text-muted-foreground">
+                    {row.original.status === 'enrolled' ? row.original.recoveryCodesRemaining : '—'}
+                </span>
+            ),
+        },
+        {
+            id: 'actions',
+            meta: { label: 'Actions', export: false, pin: 'end', wrap: false },
+            enableSorting: false,
+            enableHiding: false,
+            header: 'Actions',
+            cell: ({ row }) => {
+                const person = row.original;
+                const isMe = !!myUserId && person.userId === myUserId;
+                const pending = busyId === person.userId;
+                if (isMe) {
+                    return (
+                        <div className="flex justify-end gap-1.5" data-wt-control="container" onClick={(e) => e.stopPropagation()}>
+                            {!enrolled ? (
+                                <Button type="button" size="sm" onClick={() => openSelf('enroll')}>Set up</Button>
+                            ) : (
+                                <>
+                                    <Button type="button" size="sm" variant="outline" onClick={() => openSelf('disable')}>Disable</Button>
+                                    <Button type="button" size="sm" variant="outline" onClick={() => openSelf('recovery')}>Recovery</Button>
+                                </>
+                            )}
+                        </div>
+                    );
+                }
+                const canRemove = person.status === 'enrolled' || person.status === 'pending' || person.status === 'locked';
+                const canClear = person.status === 'locked';
+                if (!canRemove && !canClear) {
+                    return <span className="block text-right text-sm text-muted-foreground">—</span>;
+                }
+                return (
+                    <div className="flex justify-end gap-1.5" data-wt-control="container" onClick={(e) => e.stopPropagation()}>
+                        {canClear ? (
+                            <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => void clearLockout(person)}>
+                                Clear lockout
+                            </Button>
+                        ) : null}
+                        {canRemove ? (
+                            <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => setRemoveTarget(person)}>
+                                Remove MFA
+                            </Button>
+                        ) : null}
+                    </div>
+                );
+            },
+        },
+    ], [busyId, clearLockout, enrolled, myUserId, openSelf]);
 
     const disableSelf = async () => {
         setBusy(true); setError(null);
@@ -217,6 +291,12 @@ function DeveloperMfaPanelBody() {
         }
     };
 
+    const closeSelfDialog = () => {
+        setMode('idle');
+        setCode('');
+        setError(null);
+    };
+
     if (!allowed) {
         return (
             <Alert variant="warning">
@@ -230,7 +310,11 @@ function DeveloperMfaPanelBody() {
     }
 
     if (!status || !mfa) {
-        return <Box sx={{ height: 160, borderRadius: '14px', bgcolor: 'action.hover', maxWidth: 960 }} />;
+        return (
+            <SettingsSection title="System PIN MFA" icon={<ShieldCheck aria-hidden />} loading>
+                <span className="sr-only">Loading System PIN MFA</span>
+            </SettingsSection>
+        );
     }
 
     if (!mfa.configured) {
@@ -244,306 +328,202 @@ function DeveloperMfaPanelBody() {
         );
     }
 
-    const closeSelfDialog = () => {
-        setMode('idle');
-        setCode('');
-        setError(null);
-    };
+    const personalDescription = enrolled
+        ? `Enrolled${mfa.enrolledAt ? ` · ${formatDate(mfa.enrolledAt)}` : ''}${recoveryLeft != null ? ` · ${recoveryLeft} recovery codes left` : ''}. Use a code on System PIN unlock, then System PIN Support Access.`
+        : 'Scan the QR, then enter two consecutive authenticator codes to finish setup.';
 
     return (
         <>
-        <SettingsSection
-            tone={enrolled ? TRIO.green : TRIO.purple}
-            icon={enrolled ? 'shield-tick' : 'security-user'}
-            title="System PIN MFA"
-            description={
-                canManage
-                    ? 'Everyone who can use System PIN MFA — set up yours, and remove or unlock others.'
-                    : enrolled
-                        ? 'Your authenticator for temporary System PIN support access.'
-                        : 'Enroll an authenticator app for temporary System PIN support access.'
-            }
-            action={
-                canManage ? (
-                    <WtButton size="small" ghost onClick={() => void refreshAll()} disabled={roster === null && mode === 'idle'}>
-                        Refresh
-                    </WtButton>
-                ) : undefined
-            }
-        >
-            {/* Compact stats — org when managing, personal otherwise */}
-            <Box
-                sx={{
-                    display: 'grid', gap: 1.25, mb: 2,
-                    gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' },
-                }}
+            <SettingsSection
+                tone={enrolled ? 'success' : 'purple'}
+                icon={<ShieldCheck aria-hidden />}
+                title="System PIN MFA"
+                description={
+                    canManage
+                        ? 'Everyone who can use System PIN MFA — set up yours, and remove or unlock others.'
+                        : enrolled
+                            ? 'Your authenticator for temporary System PIN support access.'
+                            : 'Enroll an authenticator app for temporary System PIN support access.'
+                }
+                action={canManage ? (
+                    <Button type="button" size="sm" variant="outline" onClick={() => void refreshAll()} disabled={roster === null}>
+                        <RefreshCw data-icon="inline-start" aria-hidden /> Refresh
+                    </Button>
+                ) : undefined}
+                divided
             >
-                {(canManage
-                    ? [
-                        { label: 'People', value: roster === null ? '—' : String(counts.total), trio: TRIO.blue },
-                        { label: 'Enrolled', value: roster === null ? '—' : String(counts.enrolled), trio: TRIO.green },
-                        { label: 'Need setup / locked', value: roster === null ? '—' : String(counts.notReady + counts.locked), trio: TRIO.amber },
-                    ]
-                    : [
-                        { label: 'Your status', value: enrolled ? 'Enrolled' : 'Not enrolled', trio: enrolled ? TRIO.green : TRIO.amber },
-                        { label: 'Recovery codes', value: enrolled ? (recoveryLeft == null ? '—' : String(recoveryLeft)) : 'After setup', trio: TRIO.purple },
-                        { label: 'Used for', value: 'System PIN', trio: TRIO.blue },
-                    ]
-                ).map((k) => (
-                    <Box
-                        key={k.label}
-                        sx={{
-                            p: 1.25, borderRadius: '10px', border: '1px solid', borderColor: 'divider',
-                            bgcolor: alpha(k.trio.c, 0.04),
-                        }}
-                    >
-                        <Typography sx={{ fontSize: 11, fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.4 }}>
-                            {k.label}
-                        </Typography>
-                        <Typography sx={{ fontSize: 17, fontWeight: 800, color: 'text.primary', lineHeight: 1.25, mt: 0.25 }}>
-                            {k.value}
-                        </Typography>
-                    </Box>
-                ))}
-            </Box>
+                <div className="grid gap-3 sm:grid-cols-3">
+                    {canManage ? (
+                        <>
+                            <StatCard size="sm" label="People" value={roster === null ? '—' : String(counts.total)} tone="blue" icon={<Users aria-hidden />} />
+                            <StatCard size="sm" label="Enrolled" value={roster === null ? '—' : String(counts.enrolled)} tone="success" icon={<ShieldCheck aria-hidden />} />
+                            <StatCard size="sm" label="Need setup or locked" value={roster === null ? '—' : String(counts.notReady + counts.locked)} tone="warning" icon={<Lock aria-hidden />} />
+                        </>
+                    ) : (
+                        <>
+                            <StatCard size="sm" label="Your status" value={enrolled ? 'Enrolled' : 'Not enrolled'} tone={enrolled ? 'success' : 'warning'} icon={<ShieldCheck aria-hidden />} />
+                            <StatCard size="sm" label="Recovery codes" value={enrolled ? (recoveryLeft == null ? '—' : String(recoveryLeft)) : 'After setup'} tone="purple" icon={<KeyRound aria-hidden />} />
+                            <StatCard size="sm" label="Used for" value="System PIN" tone="blue" icon={<Lock aria-hidden />} />
+                        </>
+                    )}
+                </div>
 
-            {canManage && (
-                <>
-                    <TextField
-                        size="small"
-                        fullWidth
-                        placeholder="Search by name, email, code, or status…"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        sx={{ mb: 1.5, maxWidth: 420 }}
+                {canManage ? (
+                    <DataTable
+                        caption="System PIN MFA roster"
+                        columns={columns}
+                        data={roster ?? []}
+                        getRowId={(row) => row.userId}
+                        searchPlaceholder="Search by name, email, code, or status"
+                        loading={roster === null}
+                        stateKey="settings.developerMfa"
+                        initialPageSize={10}
+                        minWidth={720}
+                        rowTone={(row) => (myUserId && row.userId === myUserId ? 'purple' : undefined)}
+                        empty={(
+                            <EmptyState
+                                size="sm"
+                                title="No eligible people yet"
+                                description="Grant System PIN MFA in Roles & Permissions."
+                            />
+                        )}
                     />
+                ) : (
+                    <SettingsRow
+                        label={enrolled ? 'Your authenticator' : 'Set up authenticator'}
+                        description={personalDescription}
+                        control={enrolled ? (
+                            <div className="flex flex-wrap gap-2">
+                                <Button type="button" variant="outline" onClick={() => openSelf('disable')}>
+                                    <ShieldOff data-icon="inline-start" aria-hidden /> Disable MFA
+                                </Button>
+                                <Button type="button" variant="outline" onClick={() => openSelf('recovery')}>
+                                    <KeyRound data-icon="inline-start" aria-hidden /> Use recovery code
+                                </Button>
+                            </div>
+                        ) : (
+                            <Button type="button" onClick={() => openSelf('enroll')}>
+                                <ShieldCheck data-icon="inline-start" aria-hidden /> Set up authenticator
+                            </Button>
+                        )}
+                    />
+                )}
+            </SettingsSection>
 
-                    {roster === null ? (
-                        <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Loading…</Typography>
-                    ) : filtered.length === 0 ? (
-                        <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-                            {query.trim() ? 'No one matches that search.' : 'No eligible people yet. Grant System PIN MFA in Roles & Permissions.'}
-                        </Typography>
-                    ) : (
-                        <Box sx={{ overflowX: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: '12px' }}>
-                            <Box
-                                component="table"
-                                sx={{
-                                    width: '100%', borderCollapse: 'collapse', minWidth: 640,
-                                    '& th, & td': { px: 1.5, py: 1.15, textAlign: 'left', fontSize: 13, borderBottom: '1px solid', borderColor: 'divider', verticalAlign: 'middle' },
-                                    '& th': { fontSize: 11, fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.4, bgcolor: 'action.hover' },
-                                    '& tr:last-of-type td': { borderBottom: 'none' },
-                                }}
-                            >
-                                <thead>
-                                    <tr>
-                                        <th>Person</th>
-                                        <th>Status</th>
-                                        <th>Enrolled</th>
-                                        <th>Recovery</th>
-                                        <th style={{ textAlign: 'right' }}>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {filtered.map((r) => {
-                                        const isMe = !!myUserId && r.userId === myUserId;
-                                        return (
-                                            <tr key={r.userId} style={isMe ? { background: alpha(TRIO.purple.c, 0.04) } : undefined}>
-                                                <td>
-                                                    <Stack direction="row" spacing={0.75} alignItems="center">
-                                                        <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: 'text.primary' }}>{r.name}</Typography>
-                                                        {isMe && (
-                                                            <Box component="span" sx={{ fontSize: 10, fontWeight: 800, letterSpacing: 0.3, textTransform: 'uppercase', color: TRIO.purple.c, bgcolor: alpha(TRIO.purple.c, 0.12), px: 0.75, py: '1px', borderRadius: '6px' }}>
-                                                                You
-                                                            </Box>
-                                                        )}
-                                                    </Stack>
-                                                    <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
-                                                        {[r.employeeCode, r.email].filter(Boolean).join(' · ') || r.userId}
-                                                        {!r.eligible && ' · access removed'}
-                                                    </Typography>
-                                                </td>
-                                                <td><StatusPill status={r.status} /></td>
-                                                <td>
-                                                    <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>
-                                                        {r.enrolledAt ? formatDate(r.enrolledAt) : '—'}
-                                                    </Typography>
-                                                </td>
-                                                <td>
-                                                    <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>
-                                                        {r.status === 'enrolled' ? r.recoveryCodesRemaining : '—'}
-                                                    </Typography>
-                                                </td>
-                                                <td>
-                                                    <Stack direction="row" spacing={0.75} justifyContent="flex-end" flexWrap="wrap" useFlexGap>
-                                                        {isMe ? (
-                                                            <>
-                                                                {!enrolled && (
-                                                                    <WtButton size="small" onClick={() => setMode('enroll')}>Set up</WtButton>
-                                                                )}
-                                                                {enrolled && (
-                                                                    <>
-                                                                        <WtButton size="small" ghost onClick={() => { setCode(''); setError(null); setMode('disable'); }}>Disable</WtButton>
-                                                                        <WtButton size="small" ghost onClick={() => { setCode(''); setError(null); setMode('recovery'); }}>Recovery</WtButton>
-                                                                    </>
-                                                                )}
-                                                            </>
-                                                        ) : (
-                                                            <>
-                                                                {r.status === 'locked' && (
-                                                                    <WtButton size="small" ghost disabled={busyId === r.userId} onClick={() => void clearLockout(r)}>
-                                                                        Clear lockout
-                                                                    </WtButton>
-                                                                )}
-                                                                {(r.status === 'enrolled' || r.status === 'pending' || r.status === 'locked') && (
-                                                                    <WtButton size="small" ghost disabled={busyId === r.userId} onClick={() => void forceDisable(r)}>
-                                                                        Remove MFA
-                                                                    </WtButton>
-                                                                )}
-                                                                {(r.status === 'not_enrolled' || r.status === 'disabled') && (
-                                                                    <Typography sx={{ fontSize: 12, color: 'text.disabled', py: 0.5 }}>—</Typography>
-                                                                )}
-                                                            </>
-                                                        )}
-                                                    </Stack>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </Box>
-                        </Box>
-                    )}
-                </>
-            )}
+            {error && mode === 'idle' ? (
+                <Alert variant="danger" className="mt-4">
+                    <Info aria-hidden />
+                    <AlertDescription>{error}</AlertDescription>
+                </Alert>
+            ) : null}
 
-            {!canManage && (
-                <Stack spacing={1.5}>
-                    {!enrolled ? (
-                        <WtButton
-                            onClick={() => setMode('enroll')}
-                            startIcon={<KTIcon iconName="shield-tick" className="fs-4" />}
-                            sx={{ alignSelf: 'flex-start' }}
-                        >
-                            Set up authenticator MFA
-                        </WtButton>
-                    ) : (
-                        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                            <WtButton ghost onClick={() => { setCode(''); setError(null); setMode('disable'); }}>Disable MFA</WtButton>
-                            <WtButton ghost onClick={() => { setCode(''); setError(null); setMode('recovery'); }}>Use recovery code</WtButton>
-                        </Stack>
-                    )}
-                    <Typography sx={{ fontSize: 12.5, color: 'text.secondary', lineHeight: 1.45 }}>
-                        {enrolled
-                            ? `Enrolled${mfa.enrolledAt ? ` · ${formatDate(mfa.enrolledAt)}` : ''}${recoveryLeft != null ? ` · ${recoveryLeft} recovery codes left` : ''}. Use a TOTP code on any System PIN unlock → System PIN Support Access.`
-                            : 'Scan the QR, then enter two consecutive authenticator codes to finish setup.'}
-                    </Typography>
-                </Stack>
-            )}
-        </SettingsSection>
-
-        <GlassDialog
-            open={mode === 'enroll'}
-            onClose={closeSelfDialog}
-            maxWidth="sm"
-            fullWidth
-            plain
-            header={
-                <GlassHeader
-                    title="Set up MFA"
-                    icon={<KTIcon iconName="shield-tick" className="fs-1 text-white" />}
-                    onClose={closeSelfDialog}
-                />
-            }
-            PaperProps={{
-                sx: {
-                    width: { xs: '100%', sm: 'auto' },
-                    maxWidth: { xs: '100%', sm: 520 },
-                    margin: { xs: 0, sm: 2 },
-                },
-            }}
-        >
-            <Box sx={{ px: { xs: 2, sm: 2.75 }, py: { xs: 2, sm: 2.5 }, width: '100%', boxSizing: 'border-box' }}>
-                {mode === 'enroll' && (
+            <FormDialog
+                open={mode === 'enroll'}
+                onOpenChange={(open) => { if (!open) closeSelfDialog(); }}
+                title="Set up MFA"
+                description="Scan the QR, then verify two consecutive authenticator codes."
+                icon={<ShieldCheck aria-hidden />}
+                size="default"
+            >
+                {mode === 'enroll' ? (
                     <DeveloperMfaEnrollForm
                         onComplete={() => { closeSelfDialog(); void refreshAll(); }}
                         onCancel={closeSelfDialog}
                     />
-                )}
-            </Box>
-        </GlassDialog>
+                ) : null}
+            </FormDialog>
 
-        <GlassDialog
-            open={mode === 'disable'}
-            onClose={closeSelfDialog}
-            maxWidth="xs"
-            fullWidth
-            plain
-            header={
-                <GlassHeader
-                    title="Disable MFA"
-                    subtitle="Enter a current authenticator code to turn MFA off."
-                    icon={<KTIcon iconName="shield-cross" className="fs-1 text-white" />}
-                    onClose={closeSelfDialog}
-                />
-            }
-        >
-            <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
-                <Stack spacing={1.75}>
-                    {error && (
-                        <Alert variant="danger" role="alert">
+            <FormDialog
+                open={mode === 'disable'}
+                onOpenChange={(open) => { if (!open) closeSelfDialog(); }}
+                title="Disable MFA"
+                description="Enter a current authenticator code to turn MFA off."
+                icon={<ShieldOff aria-hidden />}
+                tone="danger"
+                size="sm"
+                formId="system-pin-mfa-disable"
+                submitLabel="Disable MFA"
+                submitVariant="destructive"
+                submitting={busy}
+                submitDisabled={code.length !== 6}
+                dirty={code.length > 0}
+            >
+                <form id="system-pin-mfa-disable" className="grid gap-4" onSubmit={(event) => { event.preventDefault(); void disableSelf(); }} noValidate>
+                    {error ? (
+                        <Alert variant="danger">
                             <Info aria-hidden />
                             <AlertDescription>{error}</AlertDescription>
                         </Alert>
-                    )}
-                    <PinInput label="Authenticator code" length={6} masked={false} tone="info" value={code} onChange={setCode} autoFocus />
-                    <Stack direction="row" spacing={1}>
-                        <WtButton disabled={busy || code.length !== 6} onClick={disableSelf}>Disable MFA</WtButton>
-                        <WtButton ghost onClick={closeSelfDialog}>Cancel</WtButton>
-                    </Stack>
-                </Stack>
-            </Box>
-        </GlassDialog>
-
-        <GlassDialog
-            open={mode === 'recovery'}
-            onClose={closeSelfDialog}
-            maxWidth="xs"
-            fullWidth
-            plain
-            header={
-                <GlassHeader
-                    title="Use recovery code"
-                    subtitle="MFA will be disabled; you must set it up again afterwards."
-                    icon={<KTIcon iconName="key" className="fs-1 text-white" />}
-                    onClose={closeSelfDialog}
-                />
-            }
-        >
-            <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
-                <Stack spacing={1.75}>
-                    {error && (
-                        <Alert variant="danger" role="alert">
-                            <Info aria-hidden />
-                            <AlertDescription>{error}</AlertDescription>
-                        </Alert>
-                    )}
-                    <TextField
-                        label="Recovery code"
+                    ) : null}
+                    <MfaCodeField
+                        id="system-pin-mfa-disable-code"
+                        label="Authenticator code"
                         value={code}
-                        onChange={(e) => setCode(e.target.value)}
-                        size="small"
-                        fullWidth
-                        autoFocus
-                        placeholder="xxxx-xxxx-xxxx"
+                        onChange={(value) => setCode(value.replace(/\D/g, '').slice(0, 6))}
+                        disabled={busy}
                     />
-                    <Stack direction="row" spacing={1}>
-                        <WtButton disabled={busy || code.trim().length < 8} onClick={recoverSelf}>Use recovery code</WtButton>
-                        <WtButton ghost onClick={closeSelfDialog}>Cancel</WtButton>
-                    </Stack>
-                </Stack>
-            </Box>
-        </GlassDialog>
+                </form>
+            </FormDialog>
+
+            <FormDialog
+                open={mode === 'recovery'}
+                onOpenChange={(open) => { if (!open) closeSelfDialog(); }}
+                title="Use recovery code"
+                description="MFA will be disabled. You must set it up again afterwards."
+                icon={<KeyRound aria-hidden />}
+                size="sm"
+                formId="system-pin-mfa-recovery"
+                submitLabel="Use recovery code"
+                submitting={busy}
+                submitDisabled={code.trim().length < 8}
+                dirty={code.trim().length > 0}
+            >
+                <form id="system-pin-mfa-recovery" className="grid gap-4" onSubmit={(event) => { event.preventDefault(); void recoverSelf(); }} noValidate>
+                    {error ? (
+                        <Alert variant="danger">
+                            <Info aria-hidden />
+                            <AlertDescription>{error}</AlertDescription>
+                        </Alert>
+                    ) : null}
+                    <Field>
+                        <FieldLabel htmlFor="system-pin-mfa-recovery-code">Recovery code</FieldLabel>
+                        <Input
+                            id="system-pin-mfa-recovery-code"
+                            value={code}
+                            onChange={(event) => setCode(event.target.value)}
+                            autoFocus
+                            autoComplete="off"
+                            placeholder="xxxx-xxxx-xxxx"
+                            disabled={busy}
+                        />
+                    </Field>
+                </form>
+            </FormDialog>
+
+            <ConfirmDialog
+                open={removeTarget !== null}
+                onOpenChange={(open) => { if (!open) setRemoveTarget(null); }}
+                variant="delete"
+                title={removeTarget ? `Remove MFA for ${removeTarget.name}?` : 'Remove MFA?'}
+                description="Their authenticator stops working immediately. They must set it up again. Recovery codes are cleared."
+                confirmLabel="Remove MFA"
+                onConfirm={async () => {
+                    if (!removeTarget) return;
+                    const row = removeTarget;
+                    setBusyId(row.userId);
+                    try {
+                        await securityPinApi.mfaForceDisable(row.userId);
+                        toast.success(`MFA removed for ${row.name}`);
+                        if (row.userId === myUserId) setMode('idle');
+                        await refreshAll();
+                    } catch (e) {
+                        toast.error(lockError(e).message);
+                        throw e;
+                    } finally {
+                        setBusyId(null);
+                    }
+                }}
+            />
         </>
     );
 }

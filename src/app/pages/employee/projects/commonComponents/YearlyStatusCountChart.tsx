@@ -1,6 +1,6 @@
 ﻿import React, { useState } from "react";
 import ReactApexChart from "react-apexcharts";
-import { Col, Card } from "react-bootstrap";
+import { Card, CardContent } from "@/ds/ui/card";
 import { ChartDialogModal } from "../../leads/overview/components/ChartDialogModal";
 
 import { Dayjs } from "dayjs";
@@ -348,8 +348,8 @@ const YearlyStatusCountChart: React.FC<YearlyStatusCountChartProps> = ({
 
   return (
     <>
-      <Card className="shadow-sm h-100 w-100">
-        <Card.Body className="d-flex flex-column">
+      <Card variant="panel" className="h-full w-full gap-0 py-0">
+        <CardContent className="flex flex-col p-6">
           <div
             className="mb-3 text-start"
             style={{ fontFamily: "Barlow", fontWeight: "600", fontSize: "19px" }}
@@ -413,7 +413,7 @@ const YearlyStatusCountChart: React.FC<YearlyStatusCountChartProps> = ({
               </div>
             )
           }
-        </Card.Body>
+        </CardContent>
       </Card>
 
       {/* Location Modal */}

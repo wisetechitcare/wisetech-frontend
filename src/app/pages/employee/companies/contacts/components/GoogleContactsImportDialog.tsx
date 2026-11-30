@@ -104,7 +104,7 @@ const FIELD_ORDER: Array<[keyof GoogleContactCandidate['fields'], string]> = [
     ['city', 'City'],
     ['state', 'State'],
     ['country', 'Country'],
-    ['zipCode', 'Postal code'],
+    ['zipCode', 'Postal Code'],
     ['gender', 'Gender'],
     ['dateOfBirth', 'Date of birth'],
     ['anniversary', 'Anniversary'],

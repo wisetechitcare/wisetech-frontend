@@ -10,7 +10,7 @@ import { IFormField, IFormSection } from "@models/company";
 import { uploadCompanyAsset } from "@services/uploader";
 import { BRANCH_BUILTIN_SECTIONS, cloneBranchDefaults, mergeBranchSchema } from "./branchFormSchema";
 import { missingCustomFields } from "@app/modules/common/components/FormSchemaManager/builtinSchema";
-import { FullscreenWizardModal } from "@app/pages/employee/forms/shared/FullscreenWizardModal";
+import { FullscreenWizardModal } from "@/ds/patterns/fullscreen-wizard";
 import { CrmWorkspace } from "../../forms/CrmWorkspace";
 import { CrmSection } from "../../forms/CrmSection";
 import { ContactAddressSection } from "../../forms/ContactAddressSection";

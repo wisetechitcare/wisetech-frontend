@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
-import { Box, Typography } from "@mui/material";
+import { ChevronRight, Users } from "lucide-react";
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
-
-import EmployeeIdentityCell from "@app/modules/common/components/EmployeeIdentityCell";
-import { GlassDialog, GlassHeader, ToneChip, AutoGrid, GlassCard } from "@app/modules/common/components/ui";
-import { KTIcon } from "@metronic/helpers";
+import { AutoGrid } from '@/ds/patterns/auto-grid';
+import { FormDialog } from '@/ds/patterns/form-dialog';
+import { PersonCell } from '@/ds/patterns/person';
+import { Badge } from '@/ds/ui/badge';
+import { Button } from '@/ds/ui/button';
+import { Card } from '@/ds/ui/card';
 import { RootState } from "@redux/store";
 import { safeJsonParse } from "@utils/safeJson";
 import { formatDateLong } from "@utils/dateFormats";
@@ -60,10 +62,10 @@ interface PeriodAttendanceSummaryProps {
  */
 const CountCell = ({ value, tone }: { value: number | null; tone: 'success' | 'danger' | 'warning' | 'brand' }) => {
     if (value === null || value === undefined) {
-        return <Typography component="span" sx={{ fontSize: '0.82rem', color: 'text.disabled' }} title="Not available for this employee">—</Typography>;
+        return <span className="text-xs text-muted-foreground" title="Not available for this employee">—</span>;
     }
-    if (!value) return <Typography component="span" sx={{ fontSize: '0.82rem', color: 'text.disabled' }}>0</Typography>;
-    return <ToneChip tone={tone} dense label={String(value)} />;
+    if (!value) return <span className="text-xs text-muted-foreground">0</span>;
+    return <Badge variant={tone}>{String(value)}</Badge>;
 };
 
 function PeriodAttendanceSummary({ range }: PeriodAttendanceSummaryProps) {
@@ -344,11 +346,11 @@ function PeriodAttendanceSummary({ range }: PeriodAttendanceSummaryProps) {
             header: 'Employee',
             size: 240,
             cell: ({ row }: any) => (
-                <EmployeeIdentityCell
+                <PersonCell
                     name={row.original.name}
                     code={row.original.code}
                     avatarUrl={row.original.avatar}
-                    dense
+                    size="sm"
                 />
             ),
         },
@@ -397,9 +399,9 @@ function PeriodAttendanceSummary({ range }: PeriodAttendanceSummaryProps) {
             // Sorts on the numeric accessor, renders the formatted string — sorting the
             // display text would order "9h 5m" after "142h 10m".
             cell: ({ row }: any) => (
-                <Typography component="span" sx={{ fontSize: '0.82rem', fontWeight: 600 }}>
+                <span className="text-xs font-semibold">
                     {formatWorkedMinutes(row.original.workedMinutes)}
-                </Typography>
+                </span>
             ),
         },
         {
@@ -408,20 +410,16 @@ function PeriodAttendanceSummary({ range }: PeriodAttendanceSummaryProps) {
             size: 90,
             enableSorting: false,
             cell: ({ row }: any) => (
-                <Box
-                    component="button"
+                <Button
                     type="button"
+                    variant="link"
+                    size="sm"
                     onClick={() => setOpenEmployee(row.original.employeeId)}
                     aria-label={`View each day for ${row.original.name}`}
-                    sx={{
-                        display: 'inline-flex', alignItems: 'center', gap: 0.25,
-                        border: 0, background: 'none', p: 0, cursor: 'pointer',
-                        fontSize: '0.75rem', fontWeight: 700, color: 'primary.main',
-                    }}
                 >
                     Details
-                    <KTIcon iconName="right" className="fs-7" />
-                </Box>
+                    <ChevronRight data-icon="inline-end" aria-hidden />
+                </Button>
             ),
         },
     ]), []);
@@ -430,11 +428,11 @@ function PeriodAttendanceSummary({ range }: PeriodAttendanceSummaryProps) {
 
     return (
         <>
-            <div className="d-flex flex-row mt-8 justify-content-between align-items-center flex-wrap gap-2">
-                <h3 className="fw-bold mb-0">Attendance Summary</h3>
-                <Typography component="span" sx={{ fontSize: '0.8rem', color: 'text.secondary' }}>
+            <div className="mt-8 flex flex-row flex-wrap items-center justify-between gap-2">
+                <h3 className="mb-0 text-lg font-bold">Attendance Summary</h3>
+                <span className="text-xs text-muted-foreground">
                     {summaries.length} {summaries.length === 1 ? 'employee' : 'employees'} · {workingDays} working {workingDays === 1 ? 'day' : 'days'}
-                </Typography>
+                </span>
             </div>
 
             <DataTable
@@ -447,24 +445,16 @@ function PeriodAttendanceSummary({ range }: PeriodAttendanceSummaryProps) {
                 searchPlaceholder="Search employees…"
             />
 
-            <GlassDialog
+            <FormDialog
                 open={!!openSummary}
-                onClose={() => setOpenEmployee(null)}
-                maxWidth="lg"
-                scroll="paper"
-                header={
-                    <GlassHeader
-                        title={openSummary?.name || ''}
-                        subtitle={`${formatDateLong(range.start)} → ${formatDateLong(range.end)}`}
-                        onClose={() => setOpenEmployee(null)}
-                        icon={<KTIcon iconName="people" className="fs-2 text-white" />}
-                    />
-                }
+                onOpenChange={(open) => { if (!open) setOpenEmployee(null); }}
+                title={openSummary?.name || 'Attendance'}
+                description={openSummary ? `${formatDateLong(range.start)} → ${formatDateLong(range.end)}` : undefined}
+                icon={<Users aria-hidden />}
+                size="xl"
             >
-                <Box sx={{ flex: 1, overflowY: 'auto', px: { xs: 2, sm: 2.75 }, py: 2 }}>
-                    {openSummary && <DayBreakdown summary={openSummary} />}
-                </Box>
-            </GlassDialog>
+                {openSummary && <DayBreakdown summary={openSummary} />}
+            </FormDialog>
         </>
     );
 }
@@ -473,31 +463,31 @@ function PeriodAttendanceSummary({ range }: PeriodAttendanceSummaryProps) {
 function DayBreakdown({ summary }: { summary: EmployeePeriodSummary }) {
     if (!summary.days.length) {
         return (
-            <Typography sx={{ fontSize: '0.85rem', color: 'text.secondary', textAlign: 'center', py: 4 }}>
+            <p className="py-8 text-center text-sm text-muted-foreground">
                 No attendance records in this period — {summary.absent} working {summary.absent === 1 ? 'day' : 'days'} unaccounted for.
-            </Typography>
+            </p>
         );
     }
 
     return (
-        <AutoGrid min={232} gap={10}>
+        <AutoGrid min={232}>
             {summary.days.map((day) => (
-                <GlassCard key={day.id} preset="row" sx={{ display: 'flex', flexDirection: 'column', gap: 0.6, minWidth: 0 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', minWidth: 0 }}>
-                        <Typography component="span" sx={{ fontSize: '0.82rem', fontWeight: 700, color: 'text.primary' }}>
+                <Card key={day.id} variant="panel" size="sm" className="flex min-w-0 flex-col gap-1.5">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold text-foreground">
                             {formatDateLong(day.date)}
-                        </Typography>
-                        <ToneChip tone="brand" dense label={day.day} />
-                    </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', minWidth: 0 }}>
-                        <Typography component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                        </span>
+                        <Badge variant="brand">{day.day}</Badge>
+                    </div>
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span className="text-xs text-muted-foreground">
                             {day.checkIn} → {day.checkOut}
-                        </Typography>
-                        <Typography component="span" sx={{ fontSize: '0.75rem', fontWeight: 600 }}>
+                        </span>
+                        <span className="text-xs font-semibold">
                             {day.duration}
-                        </Typography>
-                    </Box>
-                </GlassCard>
+                        </span>
+                    </div>
+                </Card>
             ))}
         </AutoGrid>
     );

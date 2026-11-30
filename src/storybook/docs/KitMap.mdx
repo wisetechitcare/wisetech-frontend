@@ -17,7 +17,7 @@ existing API (the way `WtButton` now renders the v2 Button).
 | --- | --- | --- |
 | `WtButton`, `WtIconButton`, `ActionIconButton`, Bootstrap `.btn` | Components/Button | ✅ (live app already on it) |
 | `ToneChip`, `StatusBadge` | Components/Badge — status set, category hues, `custom` colour; Title Case; h-6 / 13px semibold | ✅ |
-| `InlineNotice`, `InlineHint` | Components/Alert | ✅ |
+| `InlineNotice`, `InlineHint` (removed) | Components/Alert | ✅ use `@/ds/ui/alert` directly |
 | `toast`, `GlassNotification`, react-toastify, sonner | Components/Toaster | ✅ |
 | `ConfirmDialog`, `confirmDialog()`, `alertDialog()`, `useConfirmDialog`, `usePromptDialog`, SweetAlert | Patterns/Confirm Dialog | ✅ |
 | `WtTooltip` | Components/Tooltip | ✅ |
@@ -40,14 +40,17 @@ the build on a hand-drawn card (`bg-card` with a border or radius).
 
 | Live | v2 | |
 | --- | --- | --- |
-| `GlassCard`, `GlassSurface`, `KTCard`, Bootstrap `.card` | Components/Card | ✅ |
-| `GlassDialog` + `GlassHeader` + `GlassDialogActions`, `ConfigureFormDialog`, `UnsavedChangesModal`, `ConfirmDiscardDialog` | Patterns/Form Dialog | ✅ |
+| `GlassCard`, `GlassSurface`, `KTCard`, Bootstrap `.card` | Components/Card (`variant="panel"` for chart / table frames — wave 11 overview charts) | ✅ |
+| `GlassDialog` + `GlassHeader` + `GlassDialogActions`, `ConfigureFormDialog`, `ConfirmDiscardDialog` | Patterns/Form Dialog. The band itself is Patterns/Brand Header | ✅ |
+| ~~`UnsavedChangesModal`~~ | Patterns/Form Dialog (+ `useDiscardConfirm` / FormDialog `dirty`) | ✅ **no live call sites** (adapter kept for tests only, 2026-11-30) |
 | `WtFormDialog` (long form with section nav) | Patterns/Form Dialog `sections` | ✅ |
+| `FullscreenWizardModal` (Lead / company / onboarding host) | Patterns/Fullscreen Wizard (`FullscreenWizard` / `FullscreenWizardModal` alias) | ✅ (2026-11-30) |
 | `WtSheet`, `ShadcnDrawer` | Components/Sheet; Components/Drawer (phones) | ✅ |
 | `FilterSheet`, `FilterSheetButton` | Patterns/Filter Sheet (draft → Apply, count on the button) | ✅ |
 | `DrillDownDialog` | Patterns/Form Dialog — read-only, `size="xl"` | ✅ |
 | `OptionPickerDialog` | Components/Combobox — a single value is never a dialog | ✅ |
 | `WtStepper` | Patterns/Stepper | ✅ |
+| Authenticator enrolment (System PIN MFA and platform MFA: stepper, QR beside the key, six-box code, recovery copy/download) | Patterns/Authenticator Enrolment | ✅ |
 | `WtWizardDialog` | Patterns/Form Dialog `subheader` (Stepper) + `footer` via `FormDialogActions` (Cancel left / Next right) | ✅ |
 | Branch / head-office location (country → state → city, address typeahead, lat/long; no town master) | Patterns/Location Fields — Nominatim suggestions via `suggestAddress`; Places later behind same prop | ✅ |
 
@@ -81,7 +84,7 @@ the build on a hand-drawn card (`bg-card` with a border or radius).
 | `WtCheckbox`, `WtCheckboxField`, `WtControlLabel` | Components/Checkbox (+ Field) | ✅ |
 | `WtChoice`, `WtChoiceField` | Patterns/Choice Cards (`cards`); Switch (`switch`); ToggleGroup (`segmented`) | ✅ |
 | `SegmentedControl`, `ViewModeSwitch` (+ 6 presets), `PeriodTabs` | Components/ToggleGroup | ✅ |
-| `PinInput` | Components/InputOTP | ✅ |
+| `PinInput` | Forms/Input/OTP Field | ✅ |
 | `WeightSliderList` | Components/Slider | ✅ |
 | `FormSection`, `WtFormSection` | Components/Field — FieldSet + FieldLegend | ✅ |
 | `WtPhoneField`, `WtPhoneFieldFormik` | Patterns/Phone Field | ✅ |
@@ -127,6 +130,24 @@ Status checked against the code 2026-11-17:
 **Swap progress (2026-11-26):** Waves A–**E** done (CRM + attendance + salary/loans/increments).
 MaterialTable burn-down complete (2026-11-26): Waves A–H in
 `summary/plans/2026-11-26-materialtable-datatable-waves.md`. Use kit `DataTable` only.
+
+**Attendance and leave screens (2026-11-30), partial.** These live screens now render the kit. The rest of that module still imports MUI; the file list is `summary/plans/ATTENDANCE_LEAVES_V2_UI_2026-11-30.md`.
+
+| Live screen | v2 | |
+| --- | --- | --- |
+| Admin Overview stat tiles | Patterns/Stat Card `size="sm"`, Lucide, `tone` | ✅ this screen |
+| Absent / on-leave / late dialog (`StatDetailModal`) | Patterns/Form Dialog shell + Patterns/Brand Header. The date is passed as a `DialogDescription` at the title size, with no line clamp, so “2 November 2026” is not ellipsised. Patterns/Brand Header itself is unchanged: subtitle stays `12.5px` and `line-clamp-2` (story WithClose). | ✅ this dialog |
+| Employee cards inside that dialog | Patterns/Person, Components/Badge, Patterns/Empty State, Patterns/Auto Grid, Components/Card `variant="panel"` | ✅ |
+| Weekly / monthly attendance summary | Patterns/Data Table, Patterns/Person, Patterns/Form Dialog `size="xl"` (the day drill-in) | ✅ this screen |
+| Admin individual profile card | Components/Card `variant="panel"`, Components/Badge | ✅ this card |
+| Limit-reset requests | Patterns/Data Table, Components/Badge, Components/Button `tinted`, Components/Tooltip | ✅ this screen |
+| Appearance, attendance settings, daily shift dialogs | Patterns/Form Dialog. The forms inside are still the old screens. | ✅ the shell |
+| Year attendance summary | Patterns/Stat Card `size="sm"` inside Components/Card `variant="panel"`. A failed load is Patterns/Empty State `error`. | ✅ this screen |
+| Punch identity | Patterns/Form Dialog. Face capture stays the Amplify detector. | ✅ the shell |
+| All-time attendance records | Patterns/Stat Card `size="sm"` inside Components/Card `variant="panel"` | ✅ this screen |
+| Calendar day detail | Patterns/Form Dialog. The day status uses Components/Badge `custom` with `toneStyle` so the admin colour is kept. | ✅ this dialog |
+
+Office / Hybrid / On-site colours on the working card are the kit info / warning / success text. The admin-configured hex is not read on this screen. Do not change Patterns/Brand Header or Stat Card `truncate` to fit one screen; record a product exception in `docs/FUTURE_ENHANCEMENTS.md`.
 
 ## Design decisions (decided 2026-11-03)
 

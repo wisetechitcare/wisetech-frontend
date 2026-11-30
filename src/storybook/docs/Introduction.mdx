@@ -63,6 +63,9 @@ changes, each marked in the file:
   (the whole card as one link): the states every card-shaped pattern shares.
 - **Dialog, AlertDialog, Sheet and Drawer titles, and TableHead** — `heading-case` (structural headings are
   uppercase).
+- **Fullscreen wizards** (Lead, New Company, Onboarding) use Patterns/Fullscreen Wizard — kit `Dialog` at
+  viewport size with `modal={false}` so nested config dialogs can take focus. Centred create/edit forms stay
+  on Patterns/Form Dialog. See Kit Map.
 - **Field** — `fieldVariants()` vertical carries `field-floating` (floating labels); **Input / Textarea / NumberField**
   default their placeholder to one space so CSS can tell empty from filled.
 - **Pagination** — page links are real links styled with `buttonVariants()`; shadcn's Button-rendered link

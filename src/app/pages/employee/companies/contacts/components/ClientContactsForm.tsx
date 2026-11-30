@@ -7,7 +7,7 @@ import DropDownInput from "@app/modules/common/inputs/DropdownInput";
 import { Field, FieldLabel } from "@/ds/ui/field";
 import { Textarea } from "@/ds/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
-import { FullscreenWizardModal } from "@app/pages/employee/forms/shared/FullscreenWizardModal";
+import { FullscreenWizardModal } from "@/ds/patterns/fullscreen-wizard";
 import { ContactWorkspace } from "../../forms/ContactWorkspace";
 import { CrmSection } from "../../forms/CrmSection";
 import { ContactAddressSection } from "../../forms/ContactAddressSection";

@@ -2,12 +2,25 @@ import { AttendanceRecords } from '@models/employee';
 import { RootState } from '@redux/store';
 import { fetchEmpAttendanceAllTimeRecords } from '@services/employee';
 import { convertMinutesIntoHrMinFormat } from '@utils/statistics';
+import { AlarmClock, CalendarCheck, CalendarOff, Clock } from 'lucide-react';
 import dayjs from 'dayjs';
 import React, { useEffect, useState } from 'react';
-import { Box, Card, Grid } from '@mui/material';
 import { useSelector } from 'react-redux';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { ErrorState, Spinner } from '@app/modules/common/components/ui/tw';
+import { EmptyState } from '@/ds/patterns/empty-state';
+import { StatCard } from '@/ds/patterns/stat-card';
+import type { Tone } from '@/ds/lib/tone';
+import { Button } from '@/ds/ui/button';
+import { Card } from '@/ds/ui/card';
+import { Spinner } from '@/ds/ui/spinner';
+
+function RecordValue({ value, detail }: { value: string; detail?: string }) {
+    return (
+        <span className="flex min-w-0 flex-col">
+            <span>{value}</span>
+            {detail ? <span className="text-xs font-normal text-muted-foreground">{detail}</span> : null}
+        </span>
+    );
+}
 
 const AllTimeRecords: React.FC = () => {
     const checkInCheckOut = useSelector((state: RootState) => state.attendance.openModal);
@@ -60,33 +73,29 @@ const AllTimeRecords: React.FC = () => {
     const totalWorkedTime = convertMinutesIntoHrMinFormat(records.totalWorkingTimeMinutes)
         .replace('h : ', 'H ')
         .replace('m', 'M');
-    const statCards = [
+    const sinceJoining = joiningDate ? `Since ${dayjs(joiningDate).format('D MMM YYYY')}` : undefined;
+    const statCards: { tone: Tone; icon: React.ReactNode; value: React.ReactNode; label: string }[] = [
         {
-            icon: 'bi-clock',
-            accent: '#6366f1',
-            bg: '#eef2ff',
-            value: totalWorkedTime,
+            tone: 'brand',
+            icon: <Clock aria-hidden />,
+            value: <RecordValue value={totalWorkedTime} detail={sinceJoining} />,
             label: 'Total Working Time',
-            sub: joiningDate ? `Since ${dayjs(joiningDate).format('D MMM YYYY')}` : undefined,
         },
         {
-            icon: 'bi-calendar-check',
-            accent: '#22c55e',
-            bg: '#f0fdf4',
+            tone: 'success',
+            icon: <CalendarCheck aria-hidden />,
             value: `${records.totalExtraWorkingDays} Days`,
             label: 'Extra Working Days',
         },
         {
-            icon: 'bi-calendar2-x',
-            accent: '#f59e0b',
-            bg: '#fffbeb',
+            tone: 'warning',
+            icon: <CalendarOff aria-hidden />,
             value: `${records.leaveDays} Days`,
             label: 'Total Leave Days',
         },
         {
-            icon: 'bi-alarm',
-            accent: '#ef4444',
-            bg: '#fef2f2',
+            tone: 'danger',
+            icon: <AlarmClock aria-hidden />,
             value: `${records.lateDays} Days`,
             label: 'Late Check-Ins',
         },
@@ -94,9 +103,9 @@ const AllTimeRecords: React.FC = () => {
 
     if (isLoading) {
         return (
-            <Card elevation={0} sx={{ border: '1px solid #f0f0f0', borderRadius: '16px', p: { xs: 1.5, sm: 2 } }}>
-                <div className="d-flex align-items-center justify-content-center py-5" role="status" aria-label="Loading all-time attendance records">
-                    <Spinner size={28} />
+            <Card variant="panel" className="p-4">
+                <div className="flex justify-center py-8">
+                    <Spinner aria-label="Loading all-time attendance records" />
                 </div>
             </Card>
         );
@@ -104,80 +113,30 @@ const AllTimeRecords: React.FC = () => {
 
     if (hasError) {
         return (
-            <Card elevation={0} sx={{ border: '1px solid #f0f0f0', borderRadius: '16px', p: { xs: 1.5, sm: 2 } }}>
-                <ErrorState
-                    compact
+            <Card variant="panel" className="p-4">
+                <EmptyState
+                    variant="error"
+                    size="sm"
                     title="Couldn’t load all-time records"
-                    onRetry={() => setReloadKey((key) => key + 1)}
+                    description="Something went wrong while fetching the data. Check your connection and try again."
+                    action={
+                        <Button type="button" variant="outline" onClick={() => setReloadKey((key) => key + 1)}>
+                            Try again
+                        </Button>
+                    }
                 />
             </Card>
         );
     }
 
     return (
-        <Card elevation={0} sx={{ border: '1px solid #f0f0f0', borderRadius: '16px', boxShadow: '0 2px 12px rgba(0,0,0,0.06)', p: { xs: 1.5, sm: 2 } }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <span style={{ width: 4, height: 18, background: 'linear-gradient(180deg,#6366f1,#8b5cf6)', borderRadius: 99, display: 'inline-block' }} />
-                <h2 className="m-0" style={{ fontWeight: 700, fontSize: 16, color: '#111827', letterSpacing: '-0.01em' }}>All Time Records</h2>
-            </div>
-            <Grid container spacing={1}>
-                {statCards.map(({ icon, accent, bg, value, label, sub }) => (
-                    <Grid item xs={6} md={3} key={label}>
-                        <Box sx={{
-                            border: `1px solid ${accent}22`,
-                            borderRadius: 3,
-                            px: { xs: 1, sm: 1.5 },
-                            py: { xs: 1.25, sm: 1.5 },
-                            backgroundColor: 'background.paper',
-                            boxShadow: `0 2px 8px ${accent}12`,
-                            height: '100%',
-                            minWidth: 0,
-                            display: 'grid',
-                            gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: '36px minmax(0, 1fr)' },
-                            gridTemplateRows: 'auto auto auto auto',
-                            alignContent: 'center',
-                            alignItems: 'center',
-                            columnGap: { xs: 1, sm: 1.25 },
-                            rowGap: { xs: 0.5, sm: 0 },
-                        }}>
-                            <Box sx={{
-                                gridColumn: 1,
-                                gridRow: { xs: 1, sm: '1 / span 3' },
-                                width: { xs: 30, sm: 36 },
-                                height: { xs: 30, sm: 36 },
-                                borderRadius: 2.5,
-                                backgroundColor: bg,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                            }}>
-                                <AppIcon name={icon} className="fs-3" color={accent} />
-                            </Box>
-                            <Box sx={{ gridColumn: { xs: 1, sm: 2 }, gridRow: { xs: 2, sm: 1 }, minWidth: 0, fontSize: 12, color: '#475569', fontWeight: 600, lineHeight: 1.2 }}>
-                                {label}
-                            </Box>
-                            <Box sx={{
-                                gridColumn: { xs: 1, sm: 2 },
-                                gridRow: { xs: 3, sm: 2 },
-                                minWidth: 0,
-                                fontSize: 'clamp(12px, 3.4vw, 17px)',
-                                fontWeight: 800,
-                                color: '#111827',
-                                lineHeight: 1.2,
-                                letterSpacing: '-0.02em',
-                                whiteSpace: 'nowrap',
-                            }}>
-                                {value}
-                            </Box>
-                            {sub && (
-                                <Box sx={{ gridColumn: { xs: 1, sm: 2 }, gridRow: { xs: 4, sm: 3 }, minWidth: 0, fontSize: 11, color: '#64748b', lineHeight: 1.25, overflowWrap: 'anywhere' }}>
-                                    {sub}
-                                </Box>
-                            )}
-                        </Box>
-                    </Grid>
+        <Card variant="panel" className="p-4">
+            <h2 className="heading-case mb-3 text-base font-bold">All Time Records</h2>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {statCards.map((card) => (
+                    <StatCard key={card.label} size="sm" tone={card.tone} icon={card.icon} label={card.label} value={card.value} />
                 ))}
-            </Grid>
+            </div>
         </Card>
     );
 };

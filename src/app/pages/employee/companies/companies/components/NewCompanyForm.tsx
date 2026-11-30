@@ -44,7 +44,7 @@ import { IFormField, IFormSection } from "@models/company";
 import { cloneCompanyDefaults, mergeCompanySchema } from "./companyFormSchema";
 import { sortOptionsAlphabetically } from "@utils/sortUtils";
 import { GST_VALIDATION, GstNumberField, GstStateField, PanNumberField, StatutoryDocumentField } from "./GstStatutory";
-import { FullscreenWizardModal } from "@app/pages/employee/forms/shared/FullscreenWizardModal";
+import { FullscreenWizardModal } from "@/ds/patterns/fullscreen-wizard";
 import { WizardHeaderBadge } from "@/shared/form-engine";
 import { CompanyWorkspace } from "../../forms/CompanyWorkspace";
 import { CrmSection } from "../../forms/CrmSection";

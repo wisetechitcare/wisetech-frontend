@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Row, Col, Card } from 'react-bootstrap';
+import { Row, Col, Card } from 'react-bootstrap';
 import { Formik, Form as FormikForm, FormikValues } from 'formik';
 import * as Yup from 'yup';
+import { Banknote, CheckCircle2, Mail } from 'lucide-react';
 import TextInput from '@app/modules/common/inputs/TextInput';
 import DateInput from '@app/modules/common/inputs/DateInput';
 import DropDownInput from "@app/modules/common/inputs/DropdownInput";
 import { KTIcon } from '@metronic/helpers';
 import { formatMoney2 } from '../../utils/payrollFormatters';
 import { getCurrencyLocale, currencyPrefix } from '@utils/currency';
+import { FormDialog } from '@/ds/patterns/form-dialog';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 
@@ -174,24 +176,18 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
     const firstUnpaidGovt = govtDeductions.find(d => !isDeductionFullyPaid(d.value, d.amount)) || govtDeductions[0];
 
     return (
-        <Modal show={show} onHide={onHide} size="xl" centered className="wt-payment-modal shadow-lg overflow-hidden">
-            <Modal.Header closeButton className="bg-light border-0 py-5">
-                <Modal.Title className="d-flex align-items-center gap-3">
-                    <div className="symbol symbol-50px">
-                        <div className="symbol-label bg-white shadow-sm">
-                            <KTIcon iconName="wallet" className="fs-1 text-primary" />
-                        </div>
-                    </div>
-                    <div>
-                        <span className="fw-bolder fs-2 text-gray-900">{editMode ? 'Edit Transaction' : 'Record Payroll Payout'}</span>
-                        <div className="text-muted fs-7 fw-bold">{employeeName} • {month} {year}</div>
-                    </div>
-                </Modal.Title>
-            </Modal.Header>
-            
-            <Modal.Body className="p-0 bg-light">
+        <FormDialog
+            open={show}
+            onOpenChange={(open) => {
+                if (!open) onHide();
+            }}
+            title={editMode ? 'Edit Transaction' : 'Record Payroll Payout'}
+            description={`${employeeName ?? ''} · ${month ?? ''} ${year ?? ''}`.trim()}
+            icon={<Banknote aria-hidden />}
+            size="xl"
+        >
                 {/* Enterprise Summary Header */}
-                <div className="px-8 py-6 bg-white border-bottom">
+                <div className="px-2 pb-6 border-b border-border">
                     <Row className="g-5">
                         <Col md={3}>
                             <Card className="bg-light-primary border-0 shadow-none h-100">
@@ -604,7 +600,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                                             style={{ width: '2.5rem', height: '1.25rem', cursor: isCurrentMonth ? 'pointer' : 'not-allowed' }}
                                         />
                                         <label className="form-check-label fw-semibold text-gray-700 fs-7" htmlFor="sendEmailToggle">
-                                            <KTIcon iconName="sms" className="fs-5 me-1 text-primary" />
+                                            <Mail className="size-4 me-1 inline text-primary" aria-hidden />
                                             Send Email Notification
                                             {!isCurrentMonth && (
                                                 <span className="text-muted fs-8 ms-1">(current month only)</span>
@@ -612,20 +608,17 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                                         </label>
                                     </div>
                                     <div className="d-flex gap-3">
-                                    <Button variant="outline" onClick={onHide}>
-                                        Cancel
-                                    </Button>
                                     <Button 
                                         type="submit" 
                                         disabled={loading || !formikProps.isValid}
                                     >
                                         {loading ? (
                                             <span className="indicator-label">
-                                                Processing... <span className="spinner-border spinner-border-sm align-middle ms-2"></span>
+                                                Processing… <span className="spinner-border spinner-border-sm align-middle ms-2"></span>
                                             </span>
                                         ) : (
                                             <>
-                                                <KTIcon iconName="check-circle" className="fs-2 me-1" />
+                                                <CheckCircle2 className="size-4" aria-hidden />
                                                 Authorize Disbursement
                                             </>
                                         )}
@@ -636,8 +629,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                         );
                     }}
                 </Formik>
-            </Modal.Body>
-        </Modal>
+        </FormDialog>
     );
 };
 

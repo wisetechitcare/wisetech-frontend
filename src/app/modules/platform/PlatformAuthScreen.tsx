@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { AuthLayout } from '@/ds/patterns/auth-layout'
 import { ThemeToggle } from '@/ds/patterns/theme-toggle'
 import { useColorMode } from '@app/theme/ColorMode'
+import { SIGN_IN_ILLUSTRATION } from '@app/modules/auth/signInIllustration'
 import {
   PLATFORM_CONSOLE_BRAND,
   PLATFORM_CONSOLE_HEADLINE,
@@ -31,6 +32,7 @@ export function PlatformAuthScreen({
       description={description}
       footer={footer}
       actions={<ThemeToggle mode={mode} onToggle={toggle} />}
+      illustration={SIGN_IN_ILLUSTRATION}
     >
       {children}
     </AuthLayout>

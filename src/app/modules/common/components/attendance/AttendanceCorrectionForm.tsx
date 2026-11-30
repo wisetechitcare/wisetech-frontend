@@ -19,9 +19,8 @@ import { CircularProgress, Stack, Typography } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
 import { WtButton } from '@app/modules/common/components/ui/buttons';
 import { WtField } from '@app/modules/common/components/ui/WtField';
-import { InlineHint } from '@app/modules/common/components/ui/InlineNotice';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
-import { CalendarOff, Clock, Lock } from 'lucide-react';
+import { CalendarOff, Clock, Info, Lock } from 'lucide-react';
 import { AttendanceRequestFields } from './AttendanceRequestFields';
 import type { AttendanceCorrection } from './useAttendanceCorrection';
 
@@ -112,13 +111,21 @@ export function AttendanceCorrectionForm({
             .map((k) => c.kindBlocked(k))
             .filter((r, i, all): r is string => Boolean(r) && all.indexOf(r) === i)
             .map((reason) => (
-              <InlineHint key={reason}>{reason}</InlineHint>
+              <Alert key={reason} variant="info" role="status" className="text-xs">
+                <Info aria-hidden />
+                <AlertDescription className="text-xs">{reason}</AlertDescription>
+              </Alert>
             ))}
 
           {/* Says what will happen: "it merged into the one I already raised" is
               surprising if you were expecting a second request. */}
           {c.mode === 'raise' && c.context.pendingCheckIn && !c.context.pendingCheckOut && (
-            <InlineHint>A check-out will be added to that same pending request.</InlineHint>
+            <Alert variant="info" role="status" className="text-xs">
+              <Info aria-hidden />
+              <AlertDescription className="text-xs">
+                A check-out will be added to that same pending request.
+              </AlertDescription>
+            </Alert>
           )}
 
           {showStatus && (

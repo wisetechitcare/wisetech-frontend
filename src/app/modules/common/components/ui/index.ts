@@ -227,9 +227,6 @@ export { toast, alertDialog, confirmDialog } from './feedback';
 // or server message cannot become markup. See safeHtml.ts for why it is a tagged
 // template rather than an escape() helper.
 export { safeHtml, escapeHtml } from './safeHtml';
-// A line of explanation INSIDE a form or panel: toned notice, or a quiet info hint.
-export { InlineNotice, InlineHint } from './InlineNotice';
-export type { InlineNoticeProps } from './InlineNotice';
 export type { FeedbackOptions, FeedbackIcon } from './feedback';
 // App-wide single-select picker modal (glass kit, theme-aware) — use instead of bootstrap <Modal>.
 export { OptionPickerDialog, OptionRow, OptionCard } from './pickers';

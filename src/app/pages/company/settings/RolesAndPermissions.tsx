@@ -5,12 +5,14 @@ import { errorConfirmation, successConfirmation } from '@utils/modal';
 import { useEffect, useState } from 'react'
 import { Box, Stack, Typography } from '@mui/material';
 import {
-  ActionIconButton, GlassDialog, GlassHeader, InlineHint, SettingsSection, ToneChip, TRIO, WtButton, WtEmptyState, WtField, toast,
+  ActionIconButton, GlassDialog, GlassHeader, SettingsSection, ToneChip, TRIO, WtButton, WtEmptyState, WtField, toast,
 } from '@app/modules/common/components/ui';
 import { EmployeeSelectionDialog, type EmployeeOption } from '@app/modules/common/components/EmployeeSelectionDialog';
 import RoleAccessEditor from './RoleAccessEditor';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { Button } from '@/ds/ui/button';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
+import { Info } from 'lucide-react';
 
 // The server's explanation for a refused change (last Super Admin, role still in use, …).
 const serverMessage = (error: any, fallback: string) => error?.response?.data?.detail || fallback;
@@ -115,7 +117,12 @@ function RoleMembers({ setRefetch, roleDetails }: { setRefetch: (show: boolean) 
     >
       {isSuperAdmin(roleDetails) && (
         <Box sx={{ mb: 1.5 }}>
-          <InlineHint>Only a Super Admin can add or remove Super Admins, and the last one can't be removed.</InlineHint>
+          <Alert variant="info" role="status" className="text-xs">
+            <Info aria-hidden />
+            <AlertDescription className="text-xs">
+              Only a Super Admin can add or remove Super Admins, and the last one can&apos;t be removed.
+            </AlertDescription>
+          </Alert>
         </Box>
       )}
       {members.length > 0 && (

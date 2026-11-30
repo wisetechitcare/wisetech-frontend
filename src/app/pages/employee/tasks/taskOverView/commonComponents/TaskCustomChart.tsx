@@ -1,6 +1,7 @@
 ﻿import React, { useMemo } from "react";
 import ReactApexChart from "react-apexcharts";
-import { Card } from "react-bootstrap";
+import { Card, CardContent } from "@/ds/ui/card";
+import { Spinner } from "@/ds/ui/spinner";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 
 type TaskChartDataItem = {
@@ -154,19 +155,17 @@ const TaskCustomChart: React.FC<TaskCustomChartProps> = ({
 
   if (loading) {
     return (
-      <Card className="shadow-sm h-100 w-100 overflow-hidden">
-        <Card.Body className="d-flex flex-column justify-content-center align-items-center">
-          <div className="spinner-border" role="status">
-            <span className="visually-hidden">Loading...</span>
-          </div>
-        </Card.Body>
+      <Card variant="panel" className="h-full w-full overflow-hidden gap-0 py-0">
+        <CardContent className="flex flex-col items-center justify-center p-6">
+          <Spinner />
+        </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="shadow-sm h-100 w-100 overflow-hidden">
-      <Card.Body className="d-flex flex-column" style={{ gap: '26px' }}>
+    <Card variant="panel" className="h-full w-full overflow-hidden gap-0 py-0">
+      <CardContent className="flex flex-col gap-[26px] p-6">
         {/* Header with title */}
         <div className="d-flex justify-content-between align-items-center">
           <h1
@@ -284,7 +283,7 @@ const TaskCustomChart: React.FC<TaskCustomChartProps> = ({
             </div>
           </div>
         )}
-      </Card.Body>
+      </CardContent>
     </Card>
   );
 };

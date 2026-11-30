@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Box, Stack } from '@mui/material';
 import {
     GlassDialog,
-    InlineHint,
     PlainDialogHeader,
     WtButton,
     WtField,
@@ -119,7 +118,10 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
                             {showTransfer && (
                                 <Stack spacing={1.25}>
                                     {transferDescription ? (
-                                        <InlineHint>{transferDescription}</InlineHint>
+                                        <Alert variant="info" role="status" className="text-xs">
+                                            <Info aria-hidden />
+                                            <AlertDescription className="text-xs">{transferDescription}</AlertDescription>
+                                        </Alert>
                                     ) : null}
                                     <WtField
                                         label={`Target ${entityLabel}`}
@@ -134,9 +136,12 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
                                         searchable={transferOptions.length > 8}
                                     />
                                     {!selectedTargetId ? (
-                                        <InlineHint>
-                                            Select a target before deleting.
-                                        </InlineHint>
+                                        <Alert variant="info" role="status" className="text-xs">
+                                            <Info aria-hidden />
+                                            <AlertDescription className="text-xs">
+                                                Select a target before deleting.
+                                            </AlertDescription>
+                                        </Alert>
                                     ) : null}
                                 </Stack>
                             )}

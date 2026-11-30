@@ -3,8 +3,8 @@ import { toast } from 'sonner'
 import { Headset, MoreHorizontal, Plus, ShieldAlert } from 'lucide-react'
 import { Button } from '@/ds/ui/button'
 import { Badge } from '@/ds/ui/badge'
-import { Input } from '@/ds/ui/input'
 import { Textarea } from '@/ds/ui/textarea'
+import { MfaCodeField } from '@/ds/patterns/mfa-enroll'
 import { Field, FieldGroup, FieldLabel } from '@/ds/ui/field'
 import { NumberField } from '@/ds/ui/number-field'
 import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert'
@@ -491,19 +491,12 @@ export default function PlatformSupportPage() {
               </Label>
             ) : null}
             {breakGlass ? (
-              <Field>
-                <FieldLabel htmlFor="support-totp">Authenticator Code</FieldLabel>
-                <Input
-                  id="support-totp"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="\d{6}"
-                  required
-                  maxLength={6}
-                  value={totpCode}
-                  onChange={(e) => setTotpCode(e.target.value)}
-                />
-              </Field>
+              <MfaCodeField
+                id="support-totp"
+                label="Authenticator code"
+                value={totpCode}
+                onChange={(value) => setTotpCode(value.replace(/\D/g, '').slice(0, 6))}
+              />
             ) : null}
           </FieldGroup>
         </form>
@@ -527,17 +520,13 @@ export default function PlatformSupportPage() {
         dirty={Boolean(activateCode)}
       >
         <form id="support-activate-form" className="grid gap-4 p-6" onSubmit={onActivate} noValidate>
-          <Field>
-            <FieldLabel htmlFor="activate-totp">Authenticator Code</FieldLabel>
-            <Input
-              id="activate-totp"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              value={activateCode}
-              onChange={(e) => setActivateCode(e.target.value)}
-            />
-          </Field>
+          <MfaCodeField
+            id="activate-totp"
+            label="Authenticator code"
+            value={activateCode}
+            onChange={(value) => setActivateCode(value.replace(/\D/g, '').slice(0, 6))}
+            disabled={activateBusy}
+          />
         </form>
       </FormDialog>
 

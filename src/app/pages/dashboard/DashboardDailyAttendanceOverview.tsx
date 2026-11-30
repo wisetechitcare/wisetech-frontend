@@ -7,8 +7,14 @@ import { RootState } from "@redux/store";
 import { parseWorkingDays } from "@utils/workingDays";
 import {
   fetchAllEmployees,
+  fetchAttendanceRangeCalendar,
   fetchEmployeesOnLeaveToday,
 } from "@services/employee";
+import {
+  hydrateNonWorking,
+  isNonWorkingForEmployee,
+  type RangeNonWorking,
+} from "@pages/employee/attendance/admin/views/overview/rangeCalendar";
 import { fetchEmpsAttendance } from "@pages/employee/attendance/admin/views/overview/DailyAttendance";
 import {
   saveTotalEmployeeCount,
@@ -179,6 +185,7 @@ const DashboardDailyAttendanceOverview = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [employeesOnLeave, setEmployeesOnLeave] = useState<any[]>([]);
+  const [rangeNonWorking, setRangeNonWorking] = useState<RangeNonWorking | null>(null);
   const [employesLeaveDatas, setEmployesLeaveDatas] = useState<any[]>([]);
   const [attendance, setAttendance] = useState<Attendance[]>([]);
   const [allEmployees, setAllEmployees] = useState<EmployeeWithAttendance[]>(
@@ -439,18 +446,6 @@ const DashboardDailyAttendanceOverview = () => {
     return actualCheckOut.isBefore(expectedCheckOut);
   };
 
-  // Nobody is absent on a day the company does not work. Without this the whole roster
-  // minus whoever came in was reported as absent on weekends and holidays — the "32
-  // absent" on an exempted Saturday. Prefer the server's per-employee `dayKind`; fall
-  // back to the local calendar check when no row carries one. Applied to the absent
-  // LIST below, and the count is that list's length.
-  const dashboardDayKinds = visibleAttendance
-    .map((a: any) => a.dayKind as string | undefined)
-    .filter(Boolean) as string[];
-  const isNonWorkingDay = dashboardDayKinds.length
-    ? dashboardDayKinds.every((k) => k !== "working")
-    : checkIfWeekendOrHoliday(date.toDate());
-
   // Modal handlers
   const handleCardClick = (type: ModalType) => {
     setShowModal(type);
@@ -615,10 +610,6 @@ const DashboardDailyAttendanceOverview = () => {
     });
 
   const getAllAbsentEmployees = () => {
-    // Nobody is absent on a non-working day — the same gate the count used to apply
-    // on its own, so the list showed the roster under a "0".
-    if (isNonWorkingDay) return [];
-
     const presentEmployeeIds = new Set(
       (visibleAttendance || []).map((a) => a.employeeId),
     );
@@ -642,12 +633,18 @@ const DashboardDailyAttendanceOverview = () => {
       }
     });
 
-    return (visibleEmployees || []).filter(
-      (emp) =>
-        emp?._id &&
-        !presentEmployeeIds.has(emp._id) &&
-        !onLeaveIds.has(emp._id),
-    );
+    const dateISO = date.format("YYYY-MM-DD");
+    return (visibleEmployees || []).filter((emp) => {
+      if (!emp?._id) return false;
+      if (presentEmployeeIds.has(emp._id) || onLeaveIds.has(emp._id)) return false;
+      // Each person's own branch calendar. A punch in another branch must not
+      // decide this day for them. No server scope yet: the viewing calendar.
+      const known = rangeNonWorking?.employeeScopes?.[emp._id];
+      const off = known
+        ? isNonWorkingForEmployee(rangeNonWorking, emp._id, dateISO)
+        : checkIfWeekendOrHoliday(date.toDate());
+      return !off;
+    });
   };
 
   // Extra day = a complete punch (in AND out) on a non-working day for THIS employee —
@@ -1037,6 +1034,8 @@ const DashboardDailyAttendanceOverview = () => {
           data: { employees },
         } = await fetchAllEmployees(true, dateString, dateString);
         const response = await fetchEmployeesOnLeaveToday(dateString);
+        const calResp = await fetchAttendanceRangeCalendar(dateString, dateString).catch(() => null);
+        setRangeNonWorking(hydrateNonWorking(calResp));
         const employeesOnLeave = response?.data?.employeesOnLeave || [];
         const employesLeaveData = response?.data?.employeeLeaveDetails || [];
         const allAttendance = await fetchEmpsAttendance(dayjs(dateString));

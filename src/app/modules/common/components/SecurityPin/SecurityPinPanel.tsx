@@ -1,19 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
-import Box from '@mui/material/Box';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
-import ButtonBase from '@mui/material/ButtonBase';
-import Skeleton from '@mui/material/Skeleton';
-import { alpha, useTheme } from '@mui/material/styles';
+import { Info, Lock, LockOpen, Mail } from 'lucide-react';
 import { RootState } from '@redux/store';
-import { WtButton, PinInput, T } from '@app/modules/common/components/ui';
-import { HEADING_CASE_SX, toTitleCase } from '@app/modules/common/components/ui/text';
-import { Alert, AlertDescription } from '@/ds/ui/alert';
-import { Info } from 'lucide-react';
 import { securityPinApi, lockError, shortLockTime, SECURITY_AREAS, type SecurityArea, type SecurityPinStatus } from '@services/securityPin';
 import { securityPinBus } from '@utils/securityPinBus';
 import { SupportAccessPanel } from './SupportAccessPanel';
+import OtpField, { OtpLength } from '@/components/form/otp-field/OtpField';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { Button } from '@/ds/ui/button';
+import { Skeleton } from '@/ds/ui/skeleton';
 
 /**
  * Security PIN flow ("Salary Unlock & PIN Reset"):
@@ -38,18 +34,14 @@ export interface SecurityPinPanelProps {
     area?: SecurityArea | null;
 }
 
-const FOCUS_BLUE = '#2563EB';
-const BORDER_SLATE = '#E2E8F0';
-const SURFACE_IDLE = '#F8FAFC';
-
 const mmss = (ms: number) => {
     const s = Math.max(0, Math.ceil(ms / 1000));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
+const boxesFor = (n: number): OtpLength => (n === OtpLength.THREE ? OtpLength.THREE : OtpLength.SIX);
+
 export function SecurityPinPanel({ onUnlocked, onCancel, area }: SecurityPinPanelProps) {
-    const theme = useTheme();
-    const dark = theme.palette.mode === 'dark';
     const firstName = useSelector((s: RootState) => s.auth.currentUser.firstName);
 
     const [status, setStatus] = useState<SecurityPinStatus | null>(null);
@@ -236,19 +228,20 @@ export function SecurityPinPanel({ onUnlocked, onCancel, area }: SecurityPinPane
     const areaStatus = area ? status?.areas?.[area] : undefined;
     const areaTitle = area ? SECURITY_AREAS[area] : 'Protected Area';
     const lockShort = shortLockTime(areaStatus?.lockMinutes ?? ttl);
+    const slots = boxesFor(length);
 
     const isMailHeader = view.kind === 'setup' && view.step === 'code';
     let title = `${areaTitle} is Locked`;
     let stepPill: string | null = null;
-    let body: React.ReactNode = null;
+    let body: ReactNode = null;
 
     if (view.kind === 'loading') {
         body = (
-            <Stack spacing={2} sx={{ width: '100%' }}>
-                <Skeleton variant="text" width="75%" />
-                <Skeleton variant="rounded" width="100%" height={50} />
-                <Skeleton variant="rounded" width="100%" height={46} />
-            </Stack>
+            <div className="flex w-full flex-col gap-4">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-10 w-full rounded-4xl" />
+            </div>
         );
     } else if (view.kind === 'unlock') {
         // Security PIN unlock (not authenticator MFA — that is Support Access below).
@@ -256,7 +249,7 @@ export function SecurityPinPanel({ onUnlocked, onCancel, area }: SecurityPinPane
         const isMfaSettings = area === 'settings.developerMfa';
         if (isMfaSettings) title = 'Security PIN Required';
         body = (
-            <Stack spacing={1.75} sx={{ width: '100%' }}>
+            <div className="flex w-full flex-col gap-4">
                 <Lead>
                     {isMfaSettings
                         ? `${greet} your ${length}-digit Security PIN to open MFA settings. Authenticator codes are not entered here.`
@@ -268,38 +261,38 @@ export function SecurityPinPanel({ onUnlocked, onCancel, area }: SecurityPinPane
                     </Lead>
                 )}
                 <InfoCard>
-                    <Typography sx={{ m: 0, fontSize: 12, fontWeight: 600, color: '#334155', mb: 1.5 }}>
-                        Enter {length}-digit Security PIN
-                    </Typography>
-                    <PinInput
+                    <OtpField
+                        key={`unlock-${shake}`}
+                        id="security-pin"
                         label="Security PIN"
-                        length={length}
+                        length={slots}
                         value={pin}
-                        onChange={(v) => { setPin(v); setError(null); }}
-                        onComplete={submitUnlock}
+                        masked
                         autoFocus
                         disabled={busy || opening}
                         error={!!error}
-                        shakeKey={shake}
+                        onChange={(v) => { setPin(v); setError(null); }}
+                        onComplete={submitUnlock}
                     />
                     <Feedback error={error} />
                 </InfoCard>
                 <PrimaryButton
-                    disabled={pin.length !== length || busy || opening}
+                    disabled={pin.length !== length || opening}
+                    loading={busy}
                     onClick={() => submitUnlock(pin)}
                 >
-                    {busy ? 'Checking…' : isMfaSettings ? 'Unlock with Security PIN' : `Unlock ${areaTitle}`}
+                    {isMfaSettings ? 'Unlock with Security PIN' : `Unlock ${areaTitle}`}
                 </PrimaryButton>
                 <SecondaryActions>
-                    <GhostLink muted onClick={() => startSetup(true)}>Forgot PIN? Reset with email</GhostLink>
+                    <GhostLink onClick={() => startSetup(true)}>Forgot PIN? Reset with email</GhostLink>
                     {supportEligible && (
-                        <GhostLink muted onClick={() => { setError(null); setView({ kind: 'support' }); }}>
+                        <GhostLink onClick={() => { setError(null); setView({ kind: 'support' }); }}>
                             System PIN Support Access
                         </GhostLink>
                     )}
-                    {onCancel && <GhostLink muted onClick={onCancel}>Close</GhostLink>}
+                    {onCancel && <GhostLink onClick={onCancel}>Close</GhostLink>}
                 </SecondaryActions>
-            </Stack>
+            </div>
         );
     } else if (view.kind === 'support') {
         title = 'System PIN Support Access';
@@ -317,25 +310,24 @@ export function SecurityPinPanel({ onUnlocked, onCancel, area }: SecurityPinPane
     } else if (view.kind === 'lockedOut') {
         title = 'Too Many Wrong PINs';
         body = (
-            <Stack spacing={2.25} sx={{ width: '100%' }}>
+            <div className="flex w-full flex-col gap-5">
                 <Lead>For your safety, PIN entry is temporarily paused.</Lead>
                 <Countdown value={mmss(view.until - now)} caption="until you can try again" />
                 <PrimaryButton onClick={() => startSetup(true)}>Reset PIN with Email Code</PrimaryButton>
                 {onCancel && (
                     <SecondaryActions>
-                        <GhostLink muted onClick={onCancel}>Close</GhostLink>
+                        <GhostLink onClick={onCancel}>Close</GhostLink>
                     </SecondaryActions>
                 )}
-            </Stack>
+            </div>
         );
     } else {
         const { step, reset } = view;
 
         if (step === 'intro') {
-            // Step 2: Request PIN Reset
             title = reset ? 'Reset Security PIN' : 'Set Up Security PIN';
             body = (
-                <Stack spacing={2.25} sx={{ width: '100%' }}>
+                <div className="flex w-full flex-col gap-5">
                     <Lead>
                         {reset
                             ? 'We will send a 6-digit verification code to your email to confirm your identity before you choose a new PIN.'
@@ -343,515 +335,230 @@ export function SecurityPinPanel({ onUnlocked, onCancel, area }: SecurityPinPane
                     </Lead>
                     {email && <EmailChip email={email} />}
                     <Feedback error={error} />
-                    <PrimaryButton disabled={busy || !email} onClick={sendCode}>
-                        {busy ? 'Sending…' : email ? 'Send Code to Email' : 'No login email on your account'}
+                    <PrimaryButton disabled={!email} loading={busy} onClick={sendCode}>
+                        {email ? 'Send Code to Email' : 'No login email on your account'}
                     </PrimaryButton>
                     <SecondaryActions>
                         {reset && status?.hasPin && (
-                            <GhostLink muted onClick={() => { setError(null); setView({ kind: 'unlock' }); }}>
+                            <GhostLink onClick={() => { setError(null); setView({ kind: 'unlock' }); }}>
                                 Back to unlock
                             </GhostLink>
                         )}
-                        {onCancel && <GhostLink muted onClick={onCancel}>Close</GhostLink>}
+                        {onCancel && <GhostLink onClick={onCancel}>Close</GhostLink>}
                     </SecondaryActions>
-                </Stack>
+                </div>
             );
         } else if (step === 'code') {
-            // Step 1 of 3: Enter Email OTP
             title = 'Check Your Email';
             stepPill = '1 / 3';
             const targetEmail = sentTo || email || 'your email';
             const waiting = resendAt > now;
             body = (
-                <Stack spacing={1.75} sx={{ width: '100%' }}>
+                <div className="flex w-full flex-col gap-4">
                     <EmailChip email={targetEmail} />
-
                     <InfoCard>
-                        <Typography sx={{ m: 0, fontSize: 12, fontWeight: 600, color: '#334155', mb: 1.25 }}>
-                            Enter verification code
-                        </Typography>
-                        <Typography sx={{ m: 0, mb: 1.5, fontSize: 12.5, color: '#64748B', lineHeight: 1.45 }}>
-                            Type the code from your inbox. Digits stay visible so you can check them.
-                        </Typography>
-                        <PinInput
-                            key="code"
+                        <OtpField
+                            key={`code-${shake}`}
+                            id="security-pin-email-code"
                             label="Email verification code"
-                            length={length}
-                            masked={false}
-                            tone="info"
+                            hint="Type the code from your inbox. Digits stay visible so you can check them."
+                            length={slots}
                             value={code}
                             autoFocus
-                            onChange={(v) => { setCode(v); setError(null); }}
-                            shakeKey={shake}
                             error={!!error}
+                            onChange={(v) => { setCode(v); setError(null); }}
                             onComplete={goToPinStep}
                         />
                         <Feedback error={error} />
                     </InfoCard>
-
                     <SecondaryActions>
-                        <GhostLink muted disabled={waiting || busy} onClick={sendCode}>
+                        <GhostLink disabled={waiting || busy} onClick={sendCode}>
                             {waiting ? `Resend code in ${mmss(resendAt - now)}` : 'Resend code'}
                         </GhostLink>
-                        <GhostLink muted onClick={cancelAfterCode}>Cancel reset</GhostLink>
+                        <GhostLink onClick={cancelAfterCode}>Cancel reset</GhostLink>
                     </SecondaryActions>
-                </Stack>
+                </div>
             );
         } else if (step === 'pin') {
-            // Step 2 of 3: Choose New PIN
             title = reset ? 'Choose a New PIN' : 'Choose Security PIN';
             stepPill = '2 / 3';
             body = (
-                <Stack spacing={1.75} sx={{ width: '100%' }}>
-                    <Lead>
-                        Create a new PIN — avoid repeats or runs like 123456.
-                    </Lead>
+                <div className="flex w-full flex-col gap-4">
+                    <Lead>Create a new PIN — avoid repeats or runs like 123456.</Lead>
                     <InfoCard>
-                        <Typography sx={{ m: 0, fontSize: 12, fontWeight: 600, color: '#334155', mb: 1.5 }}>
-                            Enter {length}-digit Security PIN
-                        </Typography>
-                        <PinInput
-                            key={`pin-${code}`}
+                        <OtpField
+                            key={`pin-${code}-${shake}`}
+                            id="security-pin-new"
                             label="New security PIN"
-                            length={length}
+                            length={slots}
                             value={newPin}
+                            masked
                             autoFocus
-                            onChange={(v) => { setNewPin(v); setError(null); }}
-                            shakeKey={shake}
                             error={!!error}
+                            onChange={(v) => { setNewPin(v); setError(null); }}
                             onComplete={goToConfirmStep}
                         />
                         <Feedback error={error} />
                     </InfoCard>
-                    <PrimaryButton
-                        disabled={newPin.length !== length || busy}
-                        onClick={goToConfirmStep}
-                    >
+                    <PrimaryButton disabled={newPin.length !== length} onClick={goToConfirmStep}>
                         Continue to Confirm
                     </PrimaryButton>
                     <SecondaryActions>
-                        <GhostLink muted onClick={cancelAfterCode}>Cancel reset</GhostLink>
+                        <GhostLink onClick={cancelAfterCode}>Cancel reset</GhostLink>
                     </SecondaryActions>
-                </Stack>
+                </div>
             );
         } else {
-            // Step 3 of 3: Confirm New PIN
             title = 'Confirm New PIN';
             stepPill = '3 / 3';
             body = (
-                <Stack spacing={1.75} sx={{ width: '100%' }}>
-                    <Lead>
-                        Re-enter the same {length}-digit security PIN to save and unlock.
-                    </Lead>
+                <div className="flex w-full flex-col gap-4">
+                    <Lead>Re-enter the same {length}-digit security PIN to save and unlock.</Lead>
                     <InfoCard>
-                        <Typography sx={{ m: 0, fontSize: 12, fontWeight: 600, color: '#334155', mb: 1.5 }}>
-                            Confirm {length}-digit Security PIN
-                        </Typography>
-                        <PinInput
-                            key={`confirm-${newPin}`}
+                        <OtpField
+                            key={`confirm-${newPin}-${shake}`}
+                            id="security-pin-confirm"
                             label="Confirm security PIN"
-                            length={length}
+                            length={slots}
                             value={confirm}
+                            masked
                             autoFocus
-                            onChange={(v) => { setConfirm(v); setError(null); }}
-                            shakeKey={shake}
-                            error={!!error}
                             disabled={busy || opening}
+                            error={!!error}
+                            onChange={(v) => { setConfirm(v); setError(null); }}
                             onComplete={savePin}
                         />
                         <Feedback error={error} />
                     </InfoCard>
                     <PrimaryButton
-                        disabled={confirm.length !== length || busy || opening}
+                        disabled={confirm.length !== length || opening}
+                        loading={busy}
                         onClick={() => savePin(confirm)}
                     >
-                        {busy ? 'Saving…' : 'Save PIN & Unlock'}
+                        Save PIN & Unlock
                     </PrimaryButton>
                     <SecondaryActions>
-                        <GhostLink muted onClick={() => { setError(null); setConfirm(''); setView({ ...view, step: 'pin' }); }}>
+                        <GhostLink onClick={() => { setError(null); setConfirm(''); setView({ ...view, step: 'pin' }); }}>
                             Change PIN
                         </GhostLink>
-                        <GhostLink muted onClick={cancelAfterCode}>Cancel reset</GhostLink>
+                        <GhostLink onClick={cancelAfterCode}>Cancel reset</GhostLink>
                     </SecondaryActions>
-                </Stack>
+                </div>
             );
         }
     }
 
     return (
-        <Box
-            sx={{
-                width: '100%',
-                maxWidth: { xs: '100%', sm: 448 },
-                minWidth: 0,
-                mx: 'auto',
-                boxSizing: 'border-box',
-                // 12px matches glass `thin` / Material dialog chrome — 16px read as too bubbly.
-                borderRadius: '12px',
-                overflow: 'hidden',
-                bgcolor: dark ? '#111827' : '#FFFFFF',
-                border: '1px solid',
-                borderColor: dark ? alpha('#fff', 0.1) : BORDER_SLATE,
-                boxShadow: dark
-                    ? '0 20px 40px rgba(0,0,0,0.5)'
-                    : '0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04)',
-                textAlign: 'left',
-            }}
-        >
-            {/* Check email = green; choose/confirm PIN = brand navy blue */}
-            <Box
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 1.25,
-                    px: { xs: 1.5, sm: 3 },
-                    py: { xs: 1.35, sm: 1.75 },
-                    background: isMailHeader
-                        ? 'linear-gradient(135deg, #15803d 0%, #16a34a 100%)'
-                        : `linear-gradient(135deg, ${T.color.brandHover} 0%, ${T.color.brand} 100%)`,
-                    color: '#fff',
-                    borderBottom: `3px solid ${isMailHeader ? '#4ade80' : T.color.accent}`,
-                    flexShrink: 0,
-                    minWidth: 0,
-                }}
-            >
-                <Stack direction="row" spacing={1.5} alignItems="center" sx={{ minWidth: 0 }}>
-                    {isMailHeader ? <MailGlyph /> : <LockGlyph open={opening} />}
-                    <Box sx={{ minWidth: 0 }}>
-                        <Typography
-                            component="h2"
-                            sx={{
-                                m: 0,
-                                fontWeight: 700,
-                                fontSize: { xs: 15.5, sm: 17 },
-                                lineHeight: 1.25,
-                                color: '#fff',
-                                ...HEADING_CASE_SX,
-                            }}
-                        >
-                            {toTitleCase(title)}
-                        </Typography>
-                        <Typography
-                            sx={{
-                                m: 0,
-                                fontSize: { xs: 11.5, sm: 12.5 },
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                color: 'rgba(255,255,255,0.72)',
-                            }}
-                        >
-                            Auto-locks after {lockShort} idle
-                        </Typography>
-                    </Box>
-                </Stack>
-                {stepPill && <StepPill label={stepPill} />}
-            </Box>
-
-            {/* Body surface (#FFFFFF) */}
-            <Box
-                sx={{
-                    px: { xs: 1.5, sm: 3 },
-                    py: { xs: 2, sm: 3 },
-                    minWidth: 0,
-                    width: '100%',
-                    boxSizing: 'border-box',
-                    overflow: 'hidden',
-                }}
-            >
-                {body}
-            </Box>
-        </Box>
+        <div className="mx-auto w-full min-w-0 max-w-md overflow-hidden rounded-xl border border-border bg-card text-left shadow-lg">
+            <BrandHeader
+                tone={isMailHeader ? 'success' : 'brand'}
+                icon={isMailHeader ? <Mail /> : opening ? <LockOpen /> : <Lock />}
+                title={title}
+                subtitle={`Auto-locks after ${lockShort} idle`}
+                action={stepPill ? <StepPill label={stepPill} /> : undefined}
+            />
+            <div className="min-w-0 px-4 py-5 sm:px-6 sm:py-6">{body}</div>
+        </div>
     );
 }
 
-// ── Building blocks ────────────────────────────────────────────────────────────
-
-function Lead({ children }: { children: React.ReactNode }) {
-    return (
-        <Typography
-            sx={{
-                m: 0,
-                fontSize: 13,
-                lineHeight: 1.55,
-                color: '#475569',
-            }}
-        >
-            {children}
-        </Typography>
-    );
+function Lead({ children }: { children: ReactNode }) {
+    return <p className="m-0 text-sm leading-relaxed text-muted-foreground">{children}</p>;
 }
 
 function EmailChip({ email }: { email: string }) {
-    const dark = useTheme().palette.mode === 'dark';
     return (
-        <Box
-            sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1.25,
-                px: 1.5,
-                py: 1.15,
-                borderRadius: '10px',
-                bgcolor: dark ? alpha('#fff', 0.04) : SURFACE_IDLE,
-                border: '1px solid',
-                borderColor: dark ? alpha('#fff', 0.1) : BORDER_SLATE,
-            }}
-        >
-            <Box
-                aria-hidden
-                sx={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: '8px',
-                    display: 'grid',
-                    placeItems: 'center',
-                    bgcolor: alpha(FOCUS_BLUE, 0.1),
-                    color: FOCUS_BLUE,
-                    flexShrink: 0,
-                }}
-            >
-                <MailSvg size={18} />
-            </Box>
-            <Box sx={{ minWidth: 0 }}>
-                <Typography sx={{ m: 0, fontSize: 11.5, color: '#64748B', lineHeight: 1.2 }}>
-                    Verification email
-                </Typography>
-                <Typography
-                    sx={{
-                        m: 0,
-                        fontSize: 13,
-                        fontWeight: 600,
-                        color: dark ? '#F8FAFC' : T.color.brand,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                    }}
-                >
-                    {email}
-                </Typography>
-            </Box>
-        </Box>
+        <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-muted/40 px-3 py-2.5">
+            <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                <Mail className="size-4" />
+            </span>
+            <div className="min-w-0">
+                <p className="m-0 text-xs text-muted-foreground">Verification email</p>
+                <p className="m-0 truncate text-sm font-semibold text-foreground">{email}</p>
+            </div>
+        </div>
     );
 }
 
-function InfoCard({ children }: { children: React.ReactNode }) {
-    const dark = useTheme().palette.mode === 'dark';
+function InfoCard({ children }: { children: ReactNode }) {
     return (
-        <Box
-            sx={{
-                width: '100%',
-                maxWidth: '100%',
-                minWidth: 0,
-                boxSizing: 'border-box',
-                px: { xs: 1.25, sm: 1.75 },
-                py: { xs: 1.35, sm: 1.75 },
-                borderRadius: '10px',
-                bgcolor: dark ? alpha('#fff', 0.03) : SURFACE_IDLE,
-                border: '1px solid',
-                borderColor: dark ? alpha('#fff', 0.1) : BORDER_SLATE,
-                overflow: 'hidden',
-            }}
-        >
+        <div className="w-full min-w-0 rounded-xl border border-border bg-muted/40 px-3.5 py-3.5 sm:px-4">
             {children}
-        </Box>
+        </div>
     );
 }
 
-/** Quiet helpers under the primary CTA — centered, muted, never competing with Unlock. */
-function SecondaryActions({ children }: { children: React.ReactNode }) {
+function SecondaryActions({ children }: { children: ReactNode }) {
     return (
-        <Stack
-            direction="row"
-            spacing={2}
-            alignItems="center"
-            justifyContent="center"
-            flexWrap="wrap"
-            useFlexGap
-            sx={{ width: '100%', pt: 0.5 }}
-        >
+        <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-0.5">
             {children}
-        </Stack>
+        </div>
     );
 }
 
 function PrimaryButton({
-    children, onClick, disabled,
+    children, onClick, disabled, loading,
 }: {
-    children: React.ReactNode;
+    children: ReactNode;
     onClick: () => void;
     disabled?: boolean;
+    loading?: boolean;
 }) {
     return (
-        <WtButton
-            fullWidth
-            disabled={disabled}
-            onClick={onClick}
-            sx={{
-                maxWidth: '100%',
-                minWidth: 0,
-                '&.Mui-disabled': {
-                    bgcolor: 'action.disabledBackground',
-                    color: 'text.disabled',
-                    boxShadow: 'none',
-                },
-            }}
-        >
+        <Button type="button" className="w-full" disabled={disabled} loading={loading} onClick={onClick}>
             {children}
-        </WtButton>
+        </Button>
     );
 }
 
 function StepPill({ label }: { label: string }) {
     return (
-        <Box
+        <span
             aria-label={`Step ${label}`}
-            sx={{
-                px: 1.15,
-                py: 0.35,
-                borderRadius: '999px',
-                bgcolor: alpha('#FFFFFF', 0.12),
-                border: `1px solid ${alpha('#FFFFFF', 0.2)}`,
-                fontSize: 12,
-                fontWeight: 600,
-                color: '#FFFFFF',
-                fontVariantNumeric: 'tabular-nums',
-                flexShrink: 0,
-            }}
+            className="shrink-0 rounded-full border border-white/25 bg-white/15 px-2 py-0.5 text-xs font-semibold text-white tabular-nums"
         >
             {label}
-        </Box>
+        </span>
     );
 }
 
 function Feedback({ error }: { error: string | null }) {
     if (!error) return null;
     return (
-        <Box sx={{ width: '100%', mt: 1.5 }}>
-            <Alert variant="danger" role="alert">
-                <Info aria-hidden />
-                <AlertDescription>{error}</AlertDescription>
-            </Alert>
-        </Box>
+        <Alert variant="danger" className="mt-3" role="alert">
+            <Info aria-hidden />
+            <AlertDescription>{error}</AlertDescription>
+        </Alert>
     );
 }
 
 function Countdown({ value, caption }: { value: string; caption: string }) {
     return (
-        <Stack
-            spacing={0.25}
-            alignItems="center"
-            aria-live="polite"
-            sx={{
-                py: 2,
-                borderRadius: '12px',
-                bgcolor: SURFACE_IDLE,
-                border: `1px solid ${BORDER_SLATE}`,
-            }}
-        >
-            <Typography sx={{ fontSize: 30, fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'text.primary', lineHeight: 1.1 }}>
-                {value}
-            </Typography>
-            <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{caption}</Typography>
-        </Stack>
+        <div aria-live="polite" className="flex flex-col items-center gap-1 rounded-xl border border-border bg-muted/40 py-4">
+            <p className="m-0 text-3xl leading-none font-bold tabular-nums">{value}</p>
+            <p className="m-0 text-xs text-muted-foreground">{caption}</p>
+        </div>
     );
 }
 
 function GhostLink({
-    children, onClick, disabled, muted,
+    children, onClick, disabled,
 }: {
-    children: React.ReactNode;
+    children: ReactNode;
     onClick: () => void;
     disabled?: boolean;
-    muted?: boolean;
 }) {
     return (
-        <ButtonBase
-            onClick={onClick}
+        <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto px-1 text-muted-foreground"
             disabled={disabled}
-            sx={{
-                fontSize: 12.5,
-                fontWeight: 500,
-                color: disabled ? '#94A3B8' : muted ? '#64748B' : FOCUS_BLUE,
-                borderRadius: '6px',
-                px: 0.5,
-                py: 0.25,
-                '&:hover': {
-                    color: disabled ? '#94A3B8' : '#334155',
-                    textDecoration: disabled ? 'none' : 'underline',
-                },
-                '&.Mui-focusVisible': { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: 2 },
-            }}
+            onClick={onClick}
         >
             {children}
-        </ButtonBase>
-    );
-}
-
-function GlyphBadge({ children }: { children: React.ReactNode }) {
-    // Matches GlassHeader's gradient icon tile (white frosted chip on the navy band).
-    return (
-        <Box
-            aria-hidden
-            sx={{
-                width: { xs: 36, sm: 44 },
-                height: { xs: 36, sm: 44 },
-                borderRadius: 2,
-                display: 'grid',
-                placeItems: 'center',
-                color: '#fff',
-                bgcolor: 'rgba(255,255,255,0.14)',
-                border: '1px solid rgba(255,255,255,0.22)',
-                flexShrink: 0,
-            }}
-        >
-            {children}
-        </Box>
-    );
-}
-
-function MailGlyph() {
-    return (
-        <GlyphBadge>
-            <MailSvg size={20} />
-        </GlyphBadge>
-    );
-}
-
-function LockGlyph({ open }: { open: boolean }) {
-    return (
-        <GlyphBadge>
-            <LockSvg size={20} open={open} />
-        </GlyphBadge>
-    );
-}
-
-/** Crisp outline lock — inline SVG so we never depend on MUI icon / Emotion styled interop. */
-function LockSvg({ size, open }: { size: number; open?: boolean }) {
-    return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-            <path
-                d={open
-                    ? 'M7 11V8a5 5 0 0 1 9.9-1'
-                    : 'M8 11V8a4 4 0 1 1 8 0v3'}
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
-            <rect x="5" y="11" width="14" height="10" rx="2.5" stroke="currentColor" strokeWidth="2" />
-            <circle cx="12" cy="16" r="1.35" fill="currentColor" />
-        </svg>
-    );
-}
-
-function MailSvg({ size }: { size: number }) {
-    return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-            <rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" strokeWidth="2" />
-            <path d="M4.5 7.5 12 13.5 19.5 7.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        </Button>
     );
 }
 

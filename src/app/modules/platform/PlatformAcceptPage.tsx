@@ -10,8 +10,8 @@ import {
   platformMfaEnrollConfirm,
   platformMfaEnrollStart,
 } from '@services/platformAuth'
+import { MfaEnrollScreen, MfaRecoveryCodes } from '@/ds/patterns/mfa-enroll'
 import { PlatformAuthScreen } from './PlatformAuthScreen'
-import { PlatformMfaEnrollForm } from './PlatformMfaEnrollForm'
 import { usePlatformSession } from './PlatformSessionContext'
 
 function errMessage(err: unknown): string {
@@ -38,6 +38,7 @@ export default function PlatformAcceptPage() {
   const [confirm, setConfirm] = useState('')
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
   const [manualSecret, setManualSecret] = useState<string | null>(null)
+  const [acceptedCode, setAcceptedCode] = useState<string | null>(null)
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -80,6 +81,7 @@ export default function PlatformAcceptPage() {
       const isNext = phase === 'awaiting_next'
       const result = await platformMfaEnrollConfirm(isNext ? '' : entered, isNext ? entered : undefined)
       if ('stage' in result && result.stage === 'awaiting_next') {
+        if (!isNext) setAcceptedCode(entered)
         setPhase('awaiting_next')
         return
       }
@@ -170,16 +172,18 @@ export default function PlatformAcceptPage() {
       ) : null}
 
       {(phase === 'enroll' || phase === 'awaiting_next') && (
-        <PlatformMfaEnrollForm
-          stage={phase}
+        <MfaEnrollScreen
+          stage={phase === 'awaiting_next' ? 'next' : 'setup'}
           qrDataUrl={qrDataUrl}
           manualSecret={manualSecret}
           busy={busy}
-          onConfirm={onEnroll}
-          onBackToFirst={
+          acceptedCode={acceptedCode ?? undefined}
+          onVerify={onEnroll}
+          onBack={
             phase === 'awaiting_next'
               ? () => {
                   setError(null)
+                  setAcceptedCode(null)
                   setPhase('enroll')
                 }
               : undefined
@@ -188,22 +192,13 @@ export default function PlatformAcceptPage() {
       )}
 
       {phase === 'recovery' && (
-        <div className="grid gap-6">
-          <Alert>
-            <AlertTitle>Shown Once</AlertTitle>
-            <AlertDescription>
-              Copy these codes before continuing. Each code signs you in once if you lose your authenticator.
-            </AlertDescription>
-          </Alert>
-          <ul className="grid gap-2 rounded-md border border-border bg-muted/40 p-4 font-mono text-sm">
-            {recoveryCodes.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-          <Button type="button" size="lg" className="w-full" onClick={() => navigate('/platform/tenants', { replace: true })}>
-            Continue To Platform
-          </Button>
-        </div>
+        <MfaRecoveryCodes
+          codes={recoveryCodes}
+          documentTitle="KAIZNOVA — Platform MFA recovery codes"
+          fileNamePrefix="wisetech-platform-mfa-recovery-codes"
+          continueLabel="Continue to platform"
+          onContinue={() => navigate('/platform/tenants', { replace: true })}
+        />
       )}
     </PlatformAuthScreen>
   )

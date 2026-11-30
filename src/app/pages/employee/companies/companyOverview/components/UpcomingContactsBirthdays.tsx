@@ -1,11 +1,22 @@
 import { useState, useMemo } from 'react'
 import { isYearless } from "@utils/birthday";
-import { Card } from 'react-bootstrap';
 import dayjs from 'dayjs';
 import './upcomingContactsBirthdays.css';
-import { FormControl, Select, MenuItem, SelectChangeEvent } from '@mui/material';
 import { DataTable } from '@/ds/patterns/data-table';
-
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardAction,
+} from '@/ds/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/ds/ui/select';
 
 interface ContactBirthday {
   id: string;
@@ -21,7 +32,7 @@ function UpcomingContactsBirthdays({ data }: { data: ContactBirthday[] }) {
     try {
       const date = dayjs(dateString);
       return date.format('D MMM, ddd');
-    } catch (error) {
+    } catch {
       return dateString;
     }
   };
@@ -31,19 +42,12 @@ function UpcomingContactsBirthdays({ data }: { data: ContactBirthday[] }) {
       const today = dayjs();
       const birthDate = dayjs(dateOfBirth);
       return today.diff(birthDate, 'year');
-    } catch (error) {
+    } catch {
       return 0;
     }
   };
 
-
-
-  const [filterData, setFilterData] = useState("");
-
-const filterDataHandler = (e: SelectChangeEvent<string>) => {
-  const value = e.target.value;
-  setFilterData(value);
-};
+  const [filterData, setFilterData] = useState("birthday");
 
   const isAnniversary = filterData === 'aniversary';
 
@@ -91,48 +95,25 @@ const filterDataHandler = (e: SelectChangeEvent<string>) => {
     [isAnniversary],
   );
 
-
   return (
-    <Card className="shadow-sm h-100">
-      <Card.Body>
-        <Card.Title className="mb-4 d-flex justify-content-between">
-          <p>{filterData === 'aniversary' ? 'Upcoming Anniversaries' : 'Upcoming Birthdays'}</p>
-          <FormControl size="small" sx={{ minWidth: 120 }}>
-            <Select
-              value={filterData || 'birthday'}
-              onChange={filterDataHandler}
-              displayEmpty
-              sx={{
-                height: '31px',
-                '& .MuiSelect-select': {
-                  padding: '9px 12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  lineHeight: '1',
-                  height: '31px',
-                  boxSizing: 'border-box',
-                },
-                color: '#1E3A8A',
-                '& .MuiOutlinedInput-notchedOutline': {
-                  borderColor: '#1E3A8A',
-                },
-                '&:hover .MuiOutlinedInput-notchedOutline': {
-                  borderColor: '#1E3A8A',
-                },
-                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                  borderColor: '#1E3A8A',
-                },
-                '& .MuiSelect-icon': {
-                  color: '#1E3A8A',
-                },
-              }}
-            >
-              <MenuItem value="birthday">Birthday</MenuItem>
-              <MenuItem value="aniversary">Anniversary</MenuItem>
-            </Select>
-          </FormControl>
-        </Card.Title>
-
+    <Card variant="panel" className="h-full gap-0 py-0">
+      <CardHeader className="flex-row items-center justify-between gap-3 px-6 pt-6 pb-2">
+        <CardTitle>
+          {isAnniversary ? 'Upcoming Anniversaries' : 'Upcoming Birthdays'}
+        </CardTitle>
+        <CardAction className="static col-auto row-auto self-auto justify-self-auto">
+          <Select value={filterData} onValueChange={(v) => setFilterData(v ?? 'birthday')}>
+            <SelectTrigger className="h-8 w-[8.5rem]" aria-label="Birthday or anniversary">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="birthday">Birthday</SelectItem>
+              <SelectItem value="aniversary">Anniversary</SelectItem>
+            </SelectContent>
+          </Select>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="px-6 pb-6 pt-2">
         {rows.length > 0 ? (
           <DataTable
             caption="Upcoming Contacts Birthdays"
@@ -146,9 +127,9 @@ const filterDataHandler = (e: SelectChangeEvent<string>) => {
             searchPlaceholder="Search…"
           />
         ) : (
-          <div style={{ textAlign: 'center' }}>No upcoming birthdays</div>
+          <p className="m-0 text-center text-sm text-muted-foreground">No upcoming birthdays</p>
         )}
-      </Card.Body>
+      </CardContent>
     </Card>
   );
 }

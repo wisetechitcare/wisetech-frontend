@@ -1,10 +1,10 @@
 import { useRef } from 'react';
-import { KTIcon } from '@metronic/helpers';
-import { WtButton, WtTooltip } from '@app/modules/common/components/ui';
+import { Lock } from 'lucide-react';
 import { securityPinApi } from '@services/securityPin';
 import { securityPinBus } from '@utils/securityPinBus';
+import { Button, onBrandBarButtonClass } from '@/ds/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/ds/ui/tooltip';
 import { useSecurityPin } from './useSecurityPin';
-import { Button } from '@/ds/ui/button';
 
 /**
  * "Lock" — for stepping away from the desk. Locks the tab you are on (and only that tab).
@@ -13,11 +13,10 @@ import { Button } from '@/ds/ui/button';
  * During an active support session, Lock ends the support grant (PIN lock alone would leave
  * the gate open via the grant and look broken).
  *
- *   variant="bar"   white on the navy tab bar (MaterialHeaderTab `headerAction`), same grammar as
- *                   `SensitiveDataHeaderToggle` beside it; label hidden on phones.
- *   variant="light" a quiet inverted button for a light page header (`ListHeader` actions).
- *
- * The `!` utilities: Metronic's unlayered button rules outrank Tailwind's layer (kit README).
+ *   variant="bar"   frosted white on the navy tab bar (MaterialHeaderTab `headerAction`), the same
+ *                   quiet cell as `SensitiveDataHeaderToggle` beside it. A solid white pill read as
+ *                   the page's main action. Label hidden on phones.
+ *   variant="light" an outline button for a light page header (`ListHeader` actions).
  */
 export function SecurityPinLockButton({ variant = 'bar' }: { variant?: 'bar' | 'light' }) {
     const { required, activeArea } = useSecurityPin();
@@ -51,27 +50,25 @@ export function SecurityPinLockButton({ variant = 'bar' }: { variant?: 'bar' | '
     const title = inSupport ? 'End support session and lock' : 'Lock this page now';
     const label = inSupport ? 'End support' : 'Lock';
 
-    if (variant === 'light') {
-        return (
-            <WtTooltip title={title}>
-                <WtButton size="small" inverted onClick={lock} startIcon={<KTIcon iconName="lock-2" className="fs-4" />}>
-                    {label}
-                </WtButton>
-            </WtTooltip>
-        );
-    }
-
     return (
-        <WtTooltip title={title}>
-            <Button variant="inverted" size="sm" className="shrink-0"
-                type="button"
-                onClick={lock}
-                aria-label={title}
+        <Tooltip>
+            <TooltipTrigger
+                render={
+                    <Button
+                        type="button"
+                        variant={variant === 'bar' ? 'tinted' : 'outline'}
+                        size="sm"
+                        className={variant === 'bar' ? onBrandBarButtonClass : 'shrink-0'}
+                        onClick={lock}
+                        aria-label={title}
+                    />
+                }
             >
-                <KTIcon iconName="lock-2" className="fs-2 text-white" />
-                <span className="max-sm:sr-only">{label}</span>
-            </Button>
-        </WtTooltip>
+                <Lock />
+                <span className={variant === 'bar' ? 'max-sm:sr-only' : undefined}>{label}</span>
+            </TooltipTrigger>
+            <TooltipContent>{title}</TooltipContent>
+        </Tooltip>
     );
 }
 

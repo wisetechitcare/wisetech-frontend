@@ -64,5 +64,11 @@ peerDependencyRules:
 #   3. Command.Separator is role="separator" inside the listbox, which allows only options/groups —
 #      it is decorative, so it is aria-hidden instead.
 # Re-check both on any cmdk upgrade (Storybook: Components/Command stories) and drop the patch if fixed upstream.
+# addon-vitest 10.6.7 aborts its child if Vitest does not send "ready" within 30s
+# (MAX_START_TIME in dist/preset.js). On Windows the first start after a lockfile
+# change sits in Vite's dependency scan past that limit, so the Testing panel dies
+# with "Failed to start test runner process". The patch raises the ceiling to 180s.
+# Drop it when Storybook makes that timeout configurable (storybookjs/storybook#34169).
 patchedDependencies:
+  '@storybook/addon-vitest@10.6.7': patches/@storybook__addon-vitest@10.6.7.patch
   cmdk@1.1.1: patches/cmdk@1.1.1.patch

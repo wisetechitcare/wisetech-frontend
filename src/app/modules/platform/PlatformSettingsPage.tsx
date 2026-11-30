@@ -10,6 +10,7 @@ import { Input } from '@/ds/ui/input'
 import { Textarea } from '@/ds/ui/textarea'
 import { Checkbox } from '@/ds/ui/checkbox'
 import { Label } from '@/ds/ui/label'
+import { MfaCodeField } from '@/ds/patterns/mfa-enroll'
 import { Field, FieldGroup, FieldLabel } from '@/ds/ui/field'
 import { NumberField } from '@/ds/ui/number-field'
 import {
@@ -397,17 +398,13 @@ export default function PlatformSettingsPage() {
               <AlertDescription>{mfaError}</AlertDescription>
             </Alert>
           ) : null}
-          <Field>
-            <FieldLabel htmlFor="platform-mfa-disable-code">Authenticator Code</FieldLabel>
-            <Input
-              id="platform-mfa-disable-code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              required
-              value={mfaCode}
-              onChange={(e) => setMfaCode(e.target.value)}
-            />
-          </Field>
+          <MfaCodeField
+            id="platform-mfa-disable-code"
+            label="Authenticator code"
+            value={mfaCode}
+            onChange={(value) => setMfaCode(value.replace(/\D/g, '').slice(0, 6))}
+            disabled={mfaBusy}
+          />
         </form>
       </FormDialog>
 

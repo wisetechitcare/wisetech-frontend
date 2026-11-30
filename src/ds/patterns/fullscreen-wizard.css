@@ -1,0 +1,92 @@
+/**
+ * Fullscreen wizard host chrome (Patterns/Fullscreen Wizard).
+ * Height fill for the kit Dialog shell; close control floats over the brand header.
+ * Enterprise wizard layout (header/footer flex) still comes from Workspace.css via
+ * EnterpriseFormWizard — this file only owns the host.
+ */
+
+.wt-wizard-modal {
+  margin: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  border: none !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+}
+
+.wt-wizard-modal .wt-wizard-body {
+  padding: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+}
+
+.wt-wizard-modal .wt-wizard-body > form {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.wt-wizard-modal .enterprise-wizard {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+.ob-wizard-shell {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Close sits over the navy wizard header (white-on-brand). Scoped so kit Button
+   position resets cannot drop it into document flow above the wizard. */
+.ob-wizard-shell .ob-wizard-close {
+  position: absolute;
+  top: calc((var(--wt-header-height, 92px) - 36px) / 2);
+  right: 20px;
+  z-index: 1300;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid color-mix(in oklab, var(--primary-foreground, #fff) 25%, transparent);
+  background: color-mix(in oklab, var(--primary-foreground, #fff) 12%, transparent);
+  color: var(--primary-foreground, #fff);
+  cursor: pointer;
+  transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ob-wizard-shell .ob-wizard-close:hover {
+  background: color-mix(in oklab, var(--primary-foreground, #fff) 22%, transparent);
+  border-color: color-mix(in oklab, var(--primary-foreground, #fff) 40%, transparent);
+}
+
+.ob-wizard-shell .ob-wizard-close:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary-foreground, #fff) 35%, transparent);
+}
+
+@media (max-width: 768px) {
+  .wt-wizard-modal,
+  .wt-wizard-modal .wt-wizard-body,
+  .wt-wizard-modal .enterprise-wizard {
+    height: 100dvh !important;
+    min-height: 0 !important;
+  }
+
+  .wt-wizard-modal .enterprise-wizard {
+    overflow: hidden !important;
+  }
+
+  .ob-wizard-shell .ob-wizard-close {
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+  }
+}

@@ -577,7 +577,7 @@ const ProjectOverviewById = ({
                             color: "black",
                           }}
                         >
-                          <div style={{ fontWeight: "500" }}>Zip</div>
+                          <div style={{ fontWeight: "500" }}>Postal Code</div>
                           <div style={{ fontWeight: "400" }}>{primaryAddress.zipcode || "-"}</div>
                         </div>
 
