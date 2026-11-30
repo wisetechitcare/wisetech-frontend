@@ -5,9 +5,6 @@ import PeriodNavigator from "@app/modules/common/components/PeriodNavigator";
 import dayjs, { Dayjs } from "dayjs";
 import React, { useCallback, useEffect, useState, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useTheme } from "@mui/material/styles";
-import useMediaQuery from "@mui/material/useMediaQuery";
-import TimePeriodDropdown from "@app/modules/common/components/TimePeriodDropdown";
 import MyTimeSheetPorject from "./MyTimeSheetPorject";
 import { AppDispatch, RootState } from "@redux/store";
 import { loadAllEmployeesIfNeeded } from "@redux/slices/allEmployees";
@@ -22,6 +19,10 @@ export type ToggleItemsCallBackFunctions = {
 };
 
 interface MaterialToggleProps {
+    /** Remembers the chosen period per screen. */
+    storageKey?: string;
+    /** The list for the chosen range; defaults to the person's own logs. */
+    renderTable?: (startDate: Dayjs | null, endDate: Dayjs | null) => React.ReactNode;
     toggleItemsActions?: ToggleItemsCallBackFunctions;
     fromAdmin?: boolean;
     dateSettingsEnabled: boolean;
@@ -31,14 +32,14 @@ const MyTimeSheetToggle = ({
     toggleItemsActions,
     fromAdmin = false,
     dateSettingsEnabled,
+    storageKey = "myTimesheetPeriodMode",
+    renderTable,
 }: MaterialToggleProps) => {
     const today = useMemo(() => dayjs(), []);
-    const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
     
     // Core state
     const [alignment, setAlignment] = usePersistedState(
-        "myTimesheetPeriodMode",
+        storageKey,
         "daily",
         ["daily", "weekly", "monthly", "yearly"] as const
     );
@@ -222,20 +223,9 @@ const MyTimeSheetToggle = ({
 
     return (
         <>
-            <div className="d-flex flex-row justify-content-between align-items-center mt-7">
-                <div className="d-flex flex-row align-items-center gap-3">
-                    {/* Optional content */}
-                </div>
-                <div className="d-flex flex-row justify-content-end align-items-center gap-4">
-                    <div className="d-flex flex-column align-items-center d-md-block">
-                        {isMobile ? (
-                            <TimePeriodDropdown
-                                value={alignment}
-                                onChange={(e) => handleAlignmentChange(e as any, e.target.value)}
-                                fullWidth
-                                showCustom={false}
-                            />
-                        ) : (
+            <div className="mt-6">
+                <div className="flex flex-wrap items-center gap-3">
+                    <div className="max-w-full overflow-x-auto">
                             <PeriodTabs
                                 value={alignment}
                                 options={[
@@ -247,9 +237,8 @@ const MyTimeSheetToggle = ({
                                 onChange={(v) => handleAlignmentChange(null as any, v)}
                                 ariaLabel="view selection"
                             />
-                        )}
                     </div>
-                    <div>
+                    <div className="w-full min-w-0 sm:w-auto">
                         {alignment === "daily" && (
                             <PeriodNavigator
                                 onPrevious={() => navigateDaily("prev")}
@@ -312,7 +301,7 @@ const MyTimeSheetToggle = ({
                 </div>
             </div>
 
-            <MyTimeSheetPorject startDate={startDate} endDate={endDate} />
+            {renderTable ? renderTable(startDate, endDate) : <MyTimeSheetPorject startDate={startDate} endDate={endDate} />}
         </>
     );
 };
