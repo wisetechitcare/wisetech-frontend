@@ -29,7 +29,7 @@ function kitDependencies(): string[] {
 }
 
 const config: StorybookConfig = {
-  // Explicit roots (docs/STORYBOOK_STRUCTURE.md): Storybook-only pages, the kit, the shared form fields,
+  // Explicit roots (docs/Cleaning-docs/STORYBOOK_STRUCTURE.md): Storybook-only pages, the kit, the shared form fields,
   // and app components that document themselves beside their source.
   "stories": [
     "../src/storybook/**/*.mdx",

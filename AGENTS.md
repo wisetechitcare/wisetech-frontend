@@ -5,8 +5,8 @@ Follow these guidelines when generating or modifying code for this project.
 ## Directory Structure
 
 1. Routes are stored in `app`.
-2. All components are stored in `components`.
-3. Shadcn UI components are stored in `components/ui`, highly customized common components are stored in `components/common`.
+2. Application components are stored in `components`. Design-system components are stored in `ds`.
+3. Shadcn UI components are stored in `ds/ui`, and reusable design-system patterns in `ds/patterns`. Application-level shared components are stored in `components/common`.
 4. Custom hooks are stored in `hooks`.
 5. Shared utilities are stored in `lib`.
 6. `lib/constants` — store application-wide constants (strings, keys, feature flags).
@@ -16,7 +16,7 @@ Follow these guidelines when generating or modifying code for this project.
 10. Store feature-specific constants in `<feature>/<name>.ts` file inside the respective directory.
 11. Static assets are stored in `public`.
 12. Global styles and SCSS modules are stored in `styles`.
-13. Make sure to include index files in the leaf directories for `components`, `hooks` and `lib` .
+13. Add index files only when they improve imports or discoverability. Avoid unnecessary barrel files.
 
 ## Naming Conventions
 
@@ -121,8 +121,8 @@ const [mobileNumber, setMobileNumber] = useState<string>("");
 1. Always reuse existing common components before creating new ones.
 2. Do not use native HTML elements if an equivalent reusable component already exists.
 3. Prefer the following shared components whenever applicable:
-   - `src/components/ui/button/Button.tsx`
-   - `src/components/form/input/InputField.tsx`
+   - `src/ds/ui/button.tsx`
+   - `src/ds/ui/input.tsx`
 4. Create a new reusable component only if the existing components cannot satisfy the requirement without unnecessary modifications.
 
 ## Storybook
