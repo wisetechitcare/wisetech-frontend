@@ -65,6 +65,12 @@
   all: revert-layer;
 }
 
+/* Kit table headers (TableHead, the calendar's weekday row): Reboot's `th { text-align: inherit }` beat the kit's
+   `text-right` and the browser's centred `th`, so weekday labels sat left of their date columns. */
+th[data-slot] {
+  all: revert-layer;
+}
+
 /* The floating "scroll to top" button (Metronic .scrolltop: 36px, 40px above the viewport bottom; 30 / 30 on
    phones) sits over the bottom-right of the page. The page reserves that band below its content, so the last row
    — a table's pagination — can always scroll clear of it instead of hiding under it. The container carries
