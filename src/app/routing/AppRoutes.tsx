@@ -21,6 +21,7 @@ import GoogleContactsCallback from '@pages/employee/companies/contacts/component
 import ShareRedirect from '@pages/share/ShareRedirect'
 import { App } from '../App'
 import { Spinner } from '@/ds/ui/spinner'
+import { useHomePath } from '@components/navigation/BottomNavigation/useIsMobile'
 
 const { BASE_URL } = import.meta.env
 
@@ -78,18 +79,20 @@ function SupportProbeSpinner() {
 
 const RootRedirect: FC = () => {
   const hasSession = useHasAuthenticatedSession()
+  const homePath = useHomePath()
   const supportReady = useSupportViewBootstrap(hasSession)
   if (resolveAppHostMode() === 'platform') return <Navigate to="/platform" replace />
-  if (hasSession || supportReady === true) return <Navigate to="/dashboard" replace />
+  if (hasSession || supportReady === true) return <Navigate to={homePath} replace />
   if (supportReady === null) return <SupportProbeSpinner />
   return <Navigate to="/auth" replace />
 }
 
 const AuthRoute: FC = () => {
   const hasSession = useHasAuthenticatedSession()
+  const homePath = useHomePath()
   const supportReady = useSupportViewBootstrap(hasSession)
   if (resolveAppHostMode() === 'platform') return <Navigate to="/platform/login" replace />
-  if (hasSession || supportReady === true) return <Navigate to="/dashboard" replace />
+  if (hasSession || supportReady === true) return <Navigate to={homePath} replace />
   if (supportReady === null) return <SupportProbeSpinner />
   return <AuthPage />
 }

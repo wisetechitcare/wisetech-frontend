@@ -61,14 +61,23 @@ export function SecurityPinLockButton({ variant = 'bar' }: { variant?: 'bar' | '
         );
     }
 
+    // Bar variant: a translucent white-on-navy control, the SAME grammar as the
+    // SensitiveDataHeaderToggle (eye) beside it, so the two read as a pair on the navy tab bar.
+    // It used the kit's `inverted` variant (a solid WHITE pill), on which the forced-white lock
+    // glyph was white-on-white and vanished — leaving a bare "Lock" word that looked broken.
+    // Rendered through the kit Button (ADR-001 / audit:buttons) with the navy-bar look applied as
+    // overrides; the `ghost` base is transparent, so only bg/ink/shape need setting.
     return (
         <WtTooltip title={title}>
-            <Button variant="inverted" size="sm" className="shrink-0"
+            <Button
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={lock}
                 aria-label={title}
+                className="h-[34px]! shrink-0 gap-2 rounded-lg! px-3.5 text-[13px] font-semibold text-white! bg-white/10! shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.28)]! hover:bg-white/20! hover:text-white! active:bg-white/25! focus-visible:outline-white/70! max-sm:size-9! max-sm:px-0! max-sm:rounded-[10px]!"
             >
-                <KTIcon iconName="lock-2" className="fs-2 text-white" />
+                <KTIcon iconName="lock-2" className="fs-4 text-white" />
                 <span className="max-sm:sr-only">{label}</span>
             </Button>
         </WtTooltip>

@@ -12,6 +12,8 @@ import { RootState } from "@redux/store";
 import { createTimeSheet, getAllTasks, updateTask } from "@services/tasks";
 import { getMeetingsByEmployee } from "@services/employee";
 import { successConfirmation } from "@utils/modal";
+import { toast } from "@app/modules/common/components/ui/feedback";
+import { apiErrorMessage } from "@utils/apiError";
 import { Formik, Form as FormikForm, Field, FieldArray, useFormikContext } from "formik";
 import { useState, useEffect } from "react";
 import { useSelector } from "react-redux";
@@ -20,7 +22,7 @@ import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import eventBus from "@utils/EventBus";
-import { getTimesheetById } from "@services/tasks";
+import { getTimesheetById, getTimesheetsEmployeeIdStartDateEndDate } from "@services/tasks";
 import TimeLogAttachments, { TimeLogAttachment } from "@app/pages/employee/timesheet/components/TimeLogAttachments";
 import { updateTimeSheetById } from "@services/tasks";
 dayjs.extend(duration);
@@ -188,7 +190,7 @@ const validationSchema = Yup.object()
 const NewTimeLogForm = ({
   show,
   onClose,
-  timeSheetId,
+  timeSheetId: timeSheetIdProp,
   prefilledProjectId,
   prefilledTaskId,
   prefilledMeetingId,
@@ -226,13 +228,17 @@ const NewTimeLogForm = ({
   const [meetings, setMeetings] = useState<any[]>([]);
   const [editTimeSheetData, setEditTimeSheetData] = useState<any>(null);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
+  // Opened from a meeting the person already logged: edit THAT entry, not a fresh one seeded from the meeting.
+  const [existingMeetingLogId, setExistingMeetingLogId] = useState<string | null>(null);
+  const timeSheetId = timeSheetIdProp || existingMeetingLogId || undefined;
 
   useEffect(() => {
     const fetchProjectsAndTasks = async () => {
       setLoading(true);
-      setIsDataLoaded(false);
+      let foundExisting = false;
+      try {
       const [tasksData, meetingsData] = await Promise.all([
-        getAllTasks(),
+        getAllTasks().catch(() => null),
         getMeetingsByEmployee(employeeId).catch(() => null),
       ]);
       /**
@@ -246,6 +252,22 @@ const NewTimeLogForm = ({
        */
       const myMeetings = ((meetingsData?.data || []) as any[])
         .filter((m) => m?.lifecycle !== 'CANCELLED');
+      const meeting = prefilledMeetingId && !timeSheetIdProp && employeeId
+        ? myMeetings.find((m) => m?.id === prefilledMeetingId)
+        : null;
+      if (meeting?.loggedMinutes) {
+        // Logs are filed by creation date, which is never before the meeting started.
+        const logs = await getTimesheetsEmployeeIdStartDateEndDate(
+          employeeId,
+          dayjs(meeting.startDate).format("YYYY-MM-DD"),
+          dayjs().format("YYYY-MM-DD"),
+        ).catch(() => null);
+        const mine = (logs?.timeSheets || []).find((t: any) => t?.meetingId === prefilledMeetingId);
+        if (mine?.id) {
+          foundExisting = true;
+          setExistingMeetingLogId(mine.id);
+        }
+      }
       setMeetings(myMeetings);
       // ONLY tasks this person is on — owner or shared with. Time is logged by the people doing
       // the work, so a task they are not on is one the API will refuse anyway; offering it would
@@ -279,14 +301,13 @@ const NewTimeLogForm = ({
         }
       }
       setProjects([...byProject.values()] as any);
-      setLoading(false);
-
-      // If not in edit mode, we can show the form now
-      if (!timeSheetId) {
-        setIsDataLoaded(true);
+      } finally {
+        // Always clear: a failed fetch used to leave the spinner up forever.
+        setLoading(false);
+        if (!timeSheetId && !foundExisting) setIsDataLoaded(true);
       }
     };
-    fetchProjectsAndTasks();
+    if (show) fetchProjectsAndTasks();
     // `show`, not `open` — the dependency used to be the GLOBAL `window.open`, which never
     // changes, so reopening the dialog re-used whatever projects and tasks were loaded the
     // first time it was ever opened.
@@ -303,7 +324,7 @@ const NewTimeLogForm = ({
         // Only set data as loaded when we have the timesheet data in edit mode
         setIsDataLoaded(true);
       } catch (error) {
-        console.error("Error fetching timesheet data:", error);
+        toast({ icon: "error", title: "Could not load this time log", text: apiErrorMessage(error) });
       } finally {
         setLoading(false);
       }
@@ -404,10 +425,11 @@ const NewTimeLogForm = ({
     taskProgress: Number.isFinite(seededProgress) ? seededProgress : 0,
   };
 
+  // Formik's isSubmitting drives the button spinner; toggling `loading` here unmounted the form,
+  // so a failed save threw the user's edits away with no message.
   const handleSubmit = async (
     values: NewTimeLogForm & { logTime?: string }
   ) => {
-    setLoading(true);
     try {
       const [hours, minutes, seconds] = values.logTime
         ? values.logTime.split(":").map((v) => parseInt(v, 10))
@@ -488,9 +510,7 @@ const NewTimeLogForm = ({
       onClose();
       setEditTimeSheetData(null);
     } catch (error) {
-      console.error("Error creating time log", error);
-    } finally {
-      setLoading(false);
+      toast({ icon: "error", title: "Time log not saved", text: apiErrorMessage(error) });
     }
   };
 
