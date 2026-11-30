@@ -134,7 +134,8 @@ type DetailCache = {
 };
 
 type MeetingStage = 'AGENDA_NEEDED' | 'SCHEDULED' | 'MOM_PENDING' | 'TASKS_PENDING' | 'COMPLETED';
-type WhenFilter = 'all' | 'upcoming' | 'past';
+type WhenFilter = 'all' | 'month' | 'upcoming' | 'past';
+type KindFilter = 'all' | 'meeting' | 'site';
 type AgendaFilter = 'any' | 'with' | 'none';
 
 /** Doc. No. on screen without `-revxx` — the download filename still uses the full value. */
@@ -261,15 +262,18 @@ export default function MeetingsAgendaHubTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [when, setWhen] = useState<WhenFilter>('all');
+  // Opens on THIS month (a link to a meeting in another month widens it — see the load below).
+  const [when, setWhen] = useState<WhenFilter>('month');
+  const [kindFilter, setKindFilter] = useState<KindFilter>('all');
   const [stages, setStages] = useState<MeetingStage[]>([]);
   const [agendaFilter, setAgendaFilter] = useState<AgendaFilter>('any');
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
   const activeFilterCount =
-    (when !== 'all' ? 1 : 0) + stages.length + (agendaFilter !== 'any' ? 1 : 0) + (overdueOnly ? 1 : 0);
+    (when !== 'all' ? 1 : 0) + (kindFilter !== 'all' ? 1 : 0) + stages.length + (agendaFilter !== 'any' ? 1 : 0) + (overdueOnly ? 1 : 0);
   const clearFilters = () => {
     setWhen('all');
+    setKindFilter('all');
     setStages([]);
     setAgendaFilter('any');
     setOverdueOnly(false);
@@ -352,9 +356,13 @@ export default function MeetingsAgendaHubTab() {
       const list = await loadHub();
       if (cancelled) return;
       const fromUrl = searchParams.get('meeting');
+      const linked = fromUrl ? list.find((m) => m.id === fromUrl) : undefined;
+      const inThisMonth = (m: HubMeeting) => dayjs(m.startDate).isSame(dayjs(), 'month');
+      // A linked meeting from another month must not be hidden by the This-month default.
+      if (linked && !inThisMonth(linked)) setWhen('all');
       const pick =
-        (fromUrl && list.some((m) => m.id === fromUrl) && fromUrl)
-        || (!isMobile ? list[0]?.id : null)
+        linked?.id
+        || (!isMobile ? (list.find(inThisMonth)?.id ?? list[0]?.id) : null)
         || null;
       if (pick) {
         setSelectedId(pick);
@@ -375,6 +383,9 @@ export default function MeetingsAgendaHubTab() {
     return meetings.filter((m) => {
       if (when === 'upcoming' && !m.isUpcoming) return false;
       if (when === 'past' && !m.isPast) return false;
+      if (when === 'month' && !dayjs(m.startDate).isSame(dayjs(), 'month')) return false;
+      if (kindFilter === 'site' && (m as any).meetingType !== 'SITE_VISIT') return false;
+      if (kindFilter === 'meeting' && (m as any).meetingType === 'SITE_VISIT') return false;
       if (stages.length && !stages.includes(m.stage)) return false;
       if (agendaFilter === 'with' && !m.hasAgenda) return false;
       if (agendaFilter === 'none' && m.hasAgenda) return false;
@@ -391,12 +402,14 @@ export default function MeetingsAgendaHubTab() {
       ].filter(Boolean).join(' ');
       return matchesQuery(hay, query);
     });
-  }, [meetings, when, stages, agendaFilter, overdueOnly, query]);
+  }, [meetings, when, kindFilter, stages, agendaFilter, overdueOnly, query]);
 
   // How many meetings each filter option would show, from the whole list.
   const optionCounts = useMemo(() => {
     const n = (f: (m: HubMeeting) => boolean) => meetings.filter(f).length;
     return {
+      month: n((m) => dayjs(m.startDate).isSame(dayjs(), 'month')),
+      site: n((m) => (m as any).meetingType === 'SITE_VISIT'),
       upcoming: n((m) => m.isUpcoming),
       past: n((m) => m.isPast),
       withAgenda: n((m) => m.hasAgenda),
@@ -690,7 +703,10 @@ export default function MeetingsAgendaHubTab() {
         {activeFilterCount > 0 && (
           <Stack direction="row" flexWrap="wrap" useFlexGap gap={0.75} alignItems="center" sx={{ px: 2, pb: 1.25 }}>
             {when !== 'all' && (
-              <Chip size="small" label={when === 'upcoming' ? 'Upcoming' : 'Past'} onDelete={() => setWhen('all')} />
+              <Chip size="small" label={{ month: 'This month', upcoming: 'Upcoming', past: 'Past' }[when]} onDelete={() => setWhen('all')} />
+            )}
+            {kindFilter !== 'all' && (
+              <Chip size="small" label={kindFilter === 'site' ? 'Site visits' : 'Meetings'} onDelete={() => setKindFilter('all')} />
             )}
             {stages.map((st) => (
               <Chip
@@ -732,10 +748,20 @@ export default function MeetingsAgendaHubTab() {
             <FilterGroup title="When">
               {([
                 ['all', 'All', meetings.length],
+                ['month', 'This month', optionCounts.month],
                 ['upcoming', 'Upcoming', optionCounts.upcoming],
                 ['past', 'Past', optionCounts.past],
               ] as const).map(([key, label, count]) => (
                 <FilterOption key={key} active={when === key} onClick={() => setWhen(key)} label={label} count={count} />
+              ))}
+            </FilterGroup>
+            <FilterGroup title="Type">
+              {([
+                ['all', 'All', meetings.length],
+                ['meeting', 'Meetings', meetings.length - optionCounts.site],
+                ['site', 'Site visits', optionCounts.site],
+              ] as const).map(([key, label, count]) => (
+                <FilterOption key={key} active={kindFilter === key} onClick={() => setKindFilter(key)} label={label} count={count} />
               ))}
             </FilterGroup>
             <FilterGroup title="Status" hint="Pick any number">
@@ -949,6 +975,22 @@ export default function MeetingsAgendaHubTab() {
   );
 }
 
+/** The Site Visit tag's amber — the same colour as on the New Meeting chooser. */
+const SITE_VISIT_TONE = { edge: '#D97706', soft: '#FEF3C7', ink: '#B45309' } as const;
+
+function SiteVisitChip({ visitNo }: { visitNo?: number | null }) {
+  return (
+    <Box component="span" sx={{
+      display: 'inline-flex', alignItems: 'center', gap: 0.5, px: 0.9, py: 0.2, borderRadius: 999,
+      fontSize: 11, fontWeight: 700, color: SITE_VISIT_TONE.ink, bgcolor: SITE_VISIT_TONE.soft,
+      border: `1px solid ${SITE_VISIT_TONE.edge}55`,
+    }}>
+      <PlaceOutlined sx={{ fontSize: 13 }} />
+      Site Visit{visitNo ? ` · No. ${visitNo}` : ''}
+    </Box>
+  );
+}
+
 function MeetingListCard({
   meeting: m,
   selected,
@@ -959,6 +1001,8 @@ function MeetingListCard({
   onSelect: () => void;
 }) {
   const start = dayjs(m.startDate);
+  // Site visits are told apart by their tag alone (SiteVisitChip).
+  const visit = (m as any).meetingType === 'SITE_VISIT';
   return (
     <Box
       component="button"
@@ -1055,7 +1099,8 @@ function MeetingListCard({
             {placeLabel(m)}
           </Typography>
         </Stack>
-        <Stack direction="row" alignItems="center" gap={0.75} sx={{ mt: 0.75 }}>
+        <Stack direction="row" alignItems="center" flexWrap="wrap" useFlexGap gap={0.75} sx={{ mt: 0.75 }}>
+          {visit && <SiteVisitChip visitNo={(m as any).visitNo} />}
           <StageChip stage={m.stage} />
           <Typography sx={{ fontSize: 11, color: C.mute }}>
             {m.agendaCount ? `${m.agendaCount} agenda item${m.agendaCount === 1 ? '' : 's'}` : 'No agenda'}
@@ -1452,6 +1497,7 @@ function DetailPane({
                   sx={{ borderStyle: 'dashed', color: C.mute }}
                 />
               ) : null}
+              {meeting.meetingType === 'SITE_VISIT' && <SiteVisitChip visitNo={(meeting as any).visitNo} />}
               {meeting.projectName && (
                 <DsBadge variant="outline" className="h-auto max-w-full whitespace-normal break-words py-0.5 text-left">
                   {[meeting.projectNumber, meeting.projectName].filter(Boolean).join(' — ')}
