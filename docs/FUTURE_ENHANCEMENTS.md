@@ -400,3 +400,17 @@ Format: **what** — evidence (file / screen) — suggested fix.
 - **Payroll screens refetch on mount, not by query key** — `usePayrollData` and the my-salary views fetch through
   `useEffect`, so a salary revision can only invalidate `queryKeys.salary.incrementHistory`. — Move them to React
   Query keys under `queryKeys.salary` so writes can invalidate them.
+- **Date-wise LOP for hourly/daily staff** — currently LOP deducts full or half days; hourly staff could benefit
+  from time-wise LOP that deducts exact hours absent. — Extend the LOP engine to accept a time range per absent
+  slot and compute the deduction at the hourly rate.
+- **Per-component LOP exemption** — some allowances (e.g. transport) should not be reduced on LOP days. — Add an
+  `lopExempt` flag to salary-structure components; the breakdown step skips them when prorating.
+- **Multiple rates per person (split shifts, overtime tiers)** — a single `rateAmount` per revision does not cover
+  shift differentials. — A `salary_history_rates` child table with `rateType`, `rateAmount`, `hoursApplicable`.
+- **Weekly / bi-weekly pay cycles** — `paymentMode` assumes monthly output. — Add a `payCycle` enum
+  (WEEKLY / BI_WEEKLY / MONTHLY) on the org config; the engine runs per cycle instead of per calendar month.
+- **Revision-change notification** — changing a person's pay basis or rate has no alert. — Emit a
+  `salary:revision:changed` event from `compensationService` and wire it to the bell + manager digest.
+- **Effective-dated person-level payment mode override** — the override in `employee_policy_overrides` takes
+  effect immediately. — Add `effectiveFrom` / `effectiveTo` on the override row so a mid-month mode switch
+  splits the month into two proration segments.
