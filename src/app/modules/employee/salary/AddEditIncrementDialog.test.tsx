@@ -146,6 +146,20 @@ describe('AddEditIncrementDialog', () => {
         expect(toast).not.toHaveBeenCalled();
     });
 
+    test('editing a legacy ANNUAL row and saving unchanged sends the exact stored rate back', async () => {
+        const user = userEvent.setup();
+        renderDialog({ record: legacyAnnual });
+        const amount = await screen.findByRole('textbox', { name: /^Annual CTC$/i });
+        expect((amount as HTMLInputElement).value).toMatch(/6,00,000/);
+        await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+        await waitFor(() => expect(updateSalaryHistory).toHaveBeenCalledTimes(1));
+        const [id, body] = updateSalaryHistory.mock.calls[0];
+        expect(id).toBe('r1');
+        expect(body).toMatchObject({ employeeId: 'emp-1', payBasis: 'ANNUAL', rateAmount: 600000, ctcInLpa: 600000 });
+        expect(body.effectiveFrom).toBe('2026-04-01');
+    });
+
     test('submit is never disabled; an empty amount is explained inline instead', async () => {
         const user = userEvent.setup();
         renderDialog();

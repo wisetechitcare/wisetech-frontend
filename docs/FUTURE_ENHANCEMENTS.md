@@ -392,6 +392,11 @@ Format: **what** — evidence (file / screen) — suggested fix.
 - **Increment dialog currency is the viewer's branch currency** (`useCurrencyCode`), like every other figure on the
   increment page. An admin editing an employee of another branch with a different currency sees the wrong symbol. —
   Return the record/employee currency from the salary-history read and pass it to `RateField`.
+- **Editing a joining-date-anchored first revision snaps it to the 1st of the month** —
+  `createInitialRevision` stores `effectiveFrom = dateOfJoining` (which can be mid-month), but the edit dialog
+  always sends the 1st. This moves the revision before the DOJ. Pre-existing (the old dialog did the same). —
+  On PUT, the backend should reject `effectiveFrom < dateOfJoining` for the first revision, or the dialog
+  should leave the date unchanged on an edit of the initial row.
 - **Payroll screens refetch on mount, not by query key** — `usePayrollData` and the my-salary views fetch through
   `useEffect`, so a salary revision can only invalidate `queryKeys.salary.incrementHistory`. — Move them to React
   Query keys under `queryKeys.salary` so writes can invalidate them.

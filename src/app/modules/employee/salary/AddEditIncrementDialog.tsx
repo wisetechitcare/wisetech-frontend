@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import { useQueryClient } from '@tanstack/react-query';
 import { CalendarClock, Info, TrendingDown, TrendingUp, TriangleAlert } from 'lucide-react';
@@ -87,6 +87,8 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
 
     // `null` = the admin has not picked a unit, so it follows the revision (edit) or the org default (new).
     const [basisChoice, setBasisChoice] = useState<PayBasis | null>(null);
+    const rateFieldTouched = useRef(false);
+    const prevDefaultBasis = useRef(defaultBasis);
     const [amount, setAmount] = useState<number | null>(initialAmount);
     const [effectiveDate, setEffectiveDate] = useState<string>(initialDate);
     const [attempted, setAttempted] = useState(false);
@@ -98,6 +100,8 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
     useEffect(() => {
         if (open) {
             setBasisChoice(null);
+            rateFieldTouched.current = false;
+            prevDefaultBasis.current = defaultBasis;
             setAmount(record ? rateOf(record) : null);
             setEffectiveDate(toMonthStart(record ? record.effectiveDate : dayjs().format('YYYY-MM-DD')));
             setAttempted(false);
@@ -105,6 +109,18 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
             setServerError(null);
         }
     }, [open, record]);
+
+    // Pin the visible basis if the org default resolves after the admin has started entering a figure.
+    // React Aria NumberField commits on blur, so amount state alone is not enough — the focus ref catches
+    // the mid-typing case where the state hasn't changed yet.
+    useEffect(() => {
+        if (prevDefaultBasis.current !== defaultBasis) {
+            if (basisChoice === null && rateFieldTouched.current) {
+                setBasisChoice(prevDefaultBasis.current);
+            }
+            prevDefaultBasis.current = defaultBasis;
+        }
+    }, [defaultBasis, basisChoice]);
 
     // Only fetch history when the caller didn't preload it (SalaryReport path)
     useEffect(() => {
@@ -262,19 +278,21 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
                     </Alert>
                 )}
 
-                <RateField
-                    unitLabel="Paid per"
-                    units={PAY_BASIS_UNIT_OPTIONS}
-                    unit={basis}
-                    amount={amount}
-                    currency={currency}
-                    hint={hint}
-                    error={attempted && amountProblem ? amountProblem : undefined}
-                    onChange={(next) => {
-                        setBasisChoice(next.unit as PayBasis);
-                        setAmount(next.amount);
-                    }}
-                />
+                <div onFocusCapture={() => { rateFieldTouched.current = true; }}>
+                    <RateField
+                        unitLabel="Paid per"
+                        units={PAY_BASIS_UNIT_OPTIONS}
+                        unit={basis}
+                        amount={amount}
+                        currency={currency}
+                        hint={hint}
+                        error={attempted && amountProblem ? amountProblem : undefined}
+                        onChange={(next) => {
+                            setBasisChoice(next.unit as PayBasis);
+                            setAmount(next.amount);
+                        }}
+                    />
+                </div>
 
                 {previousRows.length > 0 && <DescriptionList rows={previousRows} />}
             </form>
