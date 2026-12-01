@@ -161,7 +161,6 @@ module.exports = [
   "src/app/modules/configuration/ConfigStatsCards.tsx",
   "src/app/modules/detail-page/DetailPageComponents.tsx",
   "src/app/modules/detail-page/EditableDetailCard.tsx",
-  "src/app/modules/employee/salary/AddEditIncrementDialog.tsx",
   "src/app/modules/errors/ErrorsLayout.tsx",
   "src/app/modules/errors/components/Error404.tsx",
   "src/app/modules/errors/components/Error500.tsx",

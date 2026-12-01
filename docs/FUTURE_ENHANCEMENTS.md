@@ -378,3 +378,20 @@ Format: **what** — evidence (file / screen) — suggested fix.
 - **Tenant-branded sign-in** — a tenant's own logo on its sign-in page needs a tenant hint first (subdomain, e.g.
   `acme.app.kaiznova.com`) and a public endpoint that answers by that hint only (Wave 1 #407). — Build after the
   domain move; never pick "a" tenant's brand without one.
+
+## Frontend: salary increments & pay basis (found 2026-12-01, increment dialog moved to the kit)
+
+- **No month picker in the kit's Date Picker Field** — a salary revision is month-granular (the API stores the 1st),
+  so `AddEditIncrementDialog` uses the day picker and snaps any pick to the 1st. The kit Calendar already supports
+  `granularity="month"` (Calendar story "Month Picker"); `DatePicker` / `DatePickerField` do not forward it. — Add a
+  month granularity to the pickers (with a story) and use it for effective months.
+- **No working time on the client for pay-rate hints** — `payRateHint` needs the branch's hours/day and working
+  days/month for HOURLY/DAILY; no FE source carries them for an employee, so the increment dialog shows no monthly
+  projection for those bases. — Expose them (e.g. on the salary-history read or a branch working-time endpoint) and
+  pass them in.
+- **Increment dialog currency is the viewer's branch currency** (`useCurrencyCode`), like every other figure on the
+  increment page. An admin editing an employee of another branch with a different currency sees the wrong symbol. —
+  Return the record/employee currency from the salary-history read and pass it to `RateField`.
+- **Payroll screens refetch on mount, not by query key** — `usePayrollData` and the my-salary views fetch through
+  `useEffect`, so a salary revision can only invalidate `queryKeys.salary.incrementHistory`. — Move them to React
+  Query keys under `queryKeys.salary` so writes can invalidate them.

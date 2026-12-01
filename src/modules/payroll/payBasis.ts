@@ -37,25 +37,36 @@ export const allowedPaymentModes = (basis: PayBasis): readonly PaymentMode[] => 
   }
 };
 
+/** A stored or configured basis, normalised; null when it is not one of PAY_BASES (twin of the backend's parsePayBasis). */
+export const parsePayBasis = (value: unknown): PayBasis | null => {
+  const normalized = String(value ?? '').trim().toUpperCase();
+  return (PAY_BASES as readonly string[]).includes(normalized) ? (normalized as PayBasis) : null;
+};
+
 /**
  * A rough monthly equivalent shown under a rate field, e.g. "about 31,200 / month at 8 h x 26 days".
- * Null when there is nothing useful to say (monthly, no/invalid amount, non-positive hours or days).
+ * Null when there is nothing useful to say: monthly, no/invalid amount, or an hourly/daily rate without
+ * the working time it needs (hours AND days for hourly, days for daily). Annual needs no working time,
+ * so a caller that does not know the branch's hours still gets its hint.
  */
 export const payRateHint = (
   basis: PayBasis,
   amount: number | null,
-  hoursPerDay: number,
-  workingDaysPerMonth: number,
+  hoursPerDay: number | null | undefined,
+  workingDaysPerMonth: number | null | undefined,
   currency: string = DEFAULT_CURRENCY,
 ): string | null => {
   if (amount == null || !Number.isFinite(amount) || amount <= 0) return null;
-  if (!(hoursPerDay > 0) || !(workingDaysPerMonth > 0)) return null;
+  const hours = hoursPerDay ?? 0;
+  const days = workingDaysPerMonth ?? 0;
   const money = (n: number) => formatCurrencyRounded(n, currency);
   switch (basis) {
     case 'HOURLY':
-      return `≈ ${money(amount * hoursPerDay * workingDaysPerMonth)} / month at ${hoursPerDay} h × ${workingDaysPerMonth} days`;
+      return hours > 0 && days > 0
+        ? `≈ ${money(amount * hours * days)} / month at ${hours} h × ${days} days`
+        : null;
     case 'DAILY':
-      return `≈ ${money(amount * workingDaysPerMonth)} / month at ${workingDaysPerMonth} days`;
+      return days > 0 ? `≈ ${money(amount * days)} / month at ${days} days` : null;
     case 'ANNUAL':
       return `≈ ${money(amount / 12)} / month`;
     default:

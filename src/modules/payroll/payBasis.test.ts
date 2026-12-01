@@ -2,7 +2,7 @@ import { describe, test, expect, vi } from 'vitest';
 
 vi.mock('@redux/store', () => ({ store: { getState: () => ({}) } }));
 
-const { allowedPaymentModes, payRateHint, PAY_BASIS_UNIT_OPTIONS, PAY_BASIS_LABEL } = await import('./payBasis');
+const { allowedPaymentModes, payRateHint, parsePayBasis, PAY_BASIS_UNIT_OPTIONS, PAY_BASIS_LABEL } = await import('./payBasis');
 
 const RUPEE = String.fromCodePoint(0x20b9);
 
@@ -26,6 +26,21 @@ describe('payRateHint', () => {
     expect(payRateHint('HOURLY', 0, 8, 26)).toBeNull();
     expect(payRateHint('HOURLY', 150, 0, 26)).toBeNull();
     expect(payRateHint('DAILY', 150, 8, -1)).toBeNull();
+  });
+  test('without working time: hourly/daily say nothing, annual still hints', () => {
+    expect(payRateHint('HOURLY', 150, null, null)).toBeNull();
+    expect(payRateHint('DAILY', 900, null, undefined)).toBeNull();
+    expect(payRateHint('DAILY', 1200, null, 26)).toBe(`≈ ${RUPEE}31,200 / month at 26 days`);
+    expect(payRateHint('ANNUAL', 600000, null, null)).toBe(`≈ ${RUPEE}50,000 / month`);
+  });
+});
+
+describe('parsePayBasis', () => {
+  test('normalises known bases, rejects the rest', () => {
+    expect(parsePayBasis(' hourly ')).toBe('HOURLY');
+    expect(parsePayBasis('ANNUAL')).toBe('ANNUAL');
+    expect(parsePayBasis('WEEKLY')).toBeNull();
+    expect(parsePayBasis(undefined)).toBeNull();
   });
 });
 
