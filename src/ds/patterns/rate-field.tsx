@@ -20,8 +20,8 @@ type RateFieldProps = {
   units: RateUnit[]
   amount: number | null
   onChange: (next: { unit: string; amount: number | null }) => void
-  /** ISO 4217 code for the amount's formatting. Defaults to INR. */
-  currency?: string
+  /** ISO 4217 code for the amount's formatting. Required: the kit has no default currency (it follows the branch). */
+  currency: string
   /** Label of the unit select. */
   unitLabel?: string
   /** A projection or note under the amount; the caller computes it. */
@@ -40,7 +40,7 @@ function RateField({
   units,
   amount,
   onChange,
-  currency = "INR",
+  currency,
   unitLabel = "Unit",
   hint,
   error,
@@ -58,7 +58,6 @@ function RateField({
     <SelectTrigger
       className="w-full"
       aria-label={unitLabel}
-      aria-describedby={explained ? reasonId : undefined}
     >
       <SelectValue />
     </SelectTrigger>
@@ -81,6 +80,9 @@ function RateField({
                 render={
                   <span
                     tabIndex={0}
+                    role="group"
+                    aria-label={`${unitLabel}: ${current?.label ?? unit}`}
+                    aria-describedby={reasonId}
                     className="block rounded-4xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   />
                 }

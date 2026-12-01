@@ -43,7 +43,7 @@ const meta = {
   title: 'Patterns/Rate Field',
   component: RateField,
   render: (args) => <Host {...args} />,
-  args: { unit: 'ANNUAL', units: UNITS, amount: 600000, unitLabel: 'Paid per', onChange },
+  args: { unit: 'ANNUAL', units: UNITS, currency: 'INR', amount: 600000, unitLabel: 'Paid per', onChange },
   beforeEach: () => onChange.mockClear(),
 } satisfies Meta<typeof RateField>
 
@@ -66,6 +66,7 @@ export const Hourly: Story = {
     await userEvent.click(await screen.findByRole('option', { name: 'Hourly' }))
     await waitFor(() => expect(canvas.getByRole('textbox', { name: /^Hourly rate$/i })).toBeInTheDocument())
     await expect(onChange).toHaveBeenCalledWith({ unit: 'HOURLY', amount: 150 })
+    // Without this axe runs while the closing popup is still aria-hidden with focus guards (aria-hidden-focus).
     await animationsSettled()
     await expect(canvas.getByText('≈ ₹31,200 / month at 8 h × 26 days')).toBeInTheDocument()
   },
@@ -79,6 +80,9 @@ export const Daily: Story = {
     await userEvent.type(amount, '1200')
     await userEvent.tab()
     await expect(onChange).toHaveBeenLastCalledWith({ unit: 'DAILY', amount: 1200 })
+    await userEvent.clear(amount)
+    await userEvent.tab()
+    await expect(onChange).toHaveBeenLastCalledWith({ unit: 'DAILY', amount: null })
   },
 }
 
@@ -106,9 +110,15 @@ export const LockedUnit: Story = {
     lockedUnitReason: 'Payroll has run on this basis, so it cannot be changed.',
   },
   play: async ({ canvas }) => {
-    const select = canvas.getByRole('combobox', { name: 'Paid per' })
-    await expect(select).toBeDisabled()
-    await expect(select).toHaveAccessibleDescription('Payroll has run on this basis, so it cannot be changed.')
+    const reason = 'Payroll has run on this basis, so it cannot be changed.'
+    await expect(canvas.getByRole('combobox', { name: 'Paid per' })).toBeDisabled()
+    await userEvent.tab()
+    const wrapper = canvas.getByRole('group', { name: 'Paid per: Monthly' })
+    await expect(wrapper).toHaveFocus()
+    await expect(wrapper).toHaveAccessibleDescription(reason)
+    await waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveTextContent(reason))
+    // The tooltip fades in; axe would read its mid-fade colours as a contrast failure.
+    await animationsSettled()
     await expect(canvas.getByRole('textbox', { name: /^Monthly salary$/i })).toBeEnabled()
   },
 }
