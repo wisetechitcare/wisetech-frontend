@@ -1,10 +1,9 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import type { ComponentProps, ReactNode } from "react";
 
-import { buttonVariants } from "@/ds/ui/button";
 import { Spinner } from "@/ds/ui/spinner";
 
-import { ButtonSize, ButtonVariant } from "./button-variants";
+import { ButtonSize, ButtonVariant, buttonVariants } from "./button-variants";
 import { titleCaseChildren } from "@/ds/lib/text";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +34,7 @@ function Button({
       data-variant={variant}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={buttonVariants({ variant, size, className: cn("relative", className) })}
+      className={cn(buttonVariants({ variant, size }), "relative", className)}
       {...props}
     >
       {startIcon && (

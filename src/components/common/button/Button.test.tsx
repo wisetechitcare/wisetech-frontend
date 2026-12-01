@@ -3,34 +3,34 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Plus } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { buttonVariants } from "@/ds/ui/button";
 import Button from "./Button";
 
-import { ButtonSize, ButtonVariant } from "./button-variants";
+import { ButtonSize, ButtonVariant, buttonVariants } from "./button-variants";
+import { cn } from "@/lib/utils";
 
 afterEach(cleanup);
 
-const kitClasses = (variant: ButtonVariant, size: ButtonSize) => buttonVariants({ variant, size, className: "relative" });
+const expectedClasses = (variant: ButtonVariant, size: ButtonSize) => cn(buttonVariants({ variant, size }), "relative");
 
 describe("Button", () => {
-  it("renders a primary, medium, type=button kit button by default", () => {
+  it("renders a primary, medium, type=button button by default", () => {
     render(<Button>Save</Button>);
     const button = screen.getByRole("button", { name: "Save" });
     expect(button.getAttribute("type")).toBe("button");
     expect(button.dataset.slot).toBe("button");
-    expect(button.className).toBe(kitClasses(ButtonVariant.PRIMARY, ButtonSize.MD));
+    expect(button.className).toBe(expectedClasses(ButtonVariant.PRIMARY, ButtonSize.MD));
   });
 
   it.each(Object.values(ButtonVariant))("the %s variant renders the Storybook button's classes", (variant) => {
     render(<Button variant={variant}>Go</Button>);
     const button = screen.getByRole("button", { name: "Go" });
-    expect(button.className).toBe(kitClasses(variant, ButtonSize.MD));
+    expect(button.className).toBe(expectedClasses(variant, ButtonSize.MD));
     expect(button.dataset.variant).toBe(variant);
   });
 
   it.each(Object.values(ButtonSize))("the %s size renders the Storybook button's classes", (size) => {
     render(<Button size={size}>Go</Button>);
-    expect(screen.getByRole("button", { name: "Go" }).className).toBe(kitClasses(ButtonVariant.PRIMARY, size));
+    expect(screen.getByRole("button", { name: "Go" }).className).toBe(expectedClasses(ButtonVariant.PRIMARY, size));
   });
 
   it("title-cases a plain label, like the Storybook button", () => {
@@ -38,7 +38,7 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "Add Employee" })).toBeTruthy();
   });
 
-  it("puts the start and end icons in the kit's icon slots", () => {
+  it("puts the start and end icons in their icon slots", () => {
     render(
       <Button startIcon={<svg data-testid="start" />} endIcon={<svg data-testid="end" />}>
         Export

@@ -2,10 +2,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { buttonVariants } from "@/ds/ui/button";
 import IconButton from "./IconButton";
 
-import { ButtonSize, ButtonVariant } from "./button-variants";
+import { ButtonSize, ButtonVariant, iconButtonVariants } from "./button-variants";
+import { cn } from "@/lib/utils";
 
 afterEach(cleanup);
 
@@ -17,20 +17,18 @@ describe("IconButton", () => {
     const button = screen.getByRole("button", { name: "Edit" });
     expect(button.getAttribute("type")).toBe("button");
     expect(button.dataset.slot).toBe("button");
-    expect(button.className).toBe(buttonVariants({ variant: ButtonVariant.GHOST, size: "icon" }));
+    expect(button.className).toBe(cn(iconButtonVariants({ variant: ButtonVariant.GHOST, size: ButtonSize.MD })));
     expect(screen.getByTestId("glyph")).toBeTruthy();
   });
 
   it.each([
-    [ButtonSize.XS, "icon-xs"],
-    [ButtonSize.SM, "icon-sm"],
-    [ButtonSize.MD, "icon"],
-    [ButtonSize.LG, "icon-lg"],
-  ] as const)("size %s renders the Storybook %s button", (size, kitSize) => {
+    [ButtonSize.XS, "size-6"],
+    [ButtonSize.SM, "size-8"],
+    [ButtonSize.MD, "size-10"],
+    [ButtonSize.LG, "size-11"],
+  ] as const)("size %s renders a %s square", (size, squareClass) => {
     render(<IconButton icon={glyph} label="Edit" size={size} />);
-    expect(screen.getByRole("button", { name: "Edit" }).className).toBe(
-      buttonVariants({ variant: ButtonVariant.GHOST, size: kitSize }),
-    );
+    expect(screen.getByRole("button", { name: "Edit" }).className.split(" ")).toContain(squareClass);
   });
 
   it("loading swaps the icon for the spinner, disables the button and keeps the label", () => {

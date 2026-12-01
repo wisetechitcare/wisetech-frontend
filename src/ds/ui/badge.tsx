@@ -1,7 +1,7 @@
-import { mergeProps } from "@base-ui/react/merge-props"
-import { useRender } from "@base-ui/react/use-render"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
 
 const badgeVariants = cva(
   "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
@@ -18,32 +18,30 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
-        // WiseTech status set — one meaning per colour, soft fill + readable text, both themes.
-        success: "bg-success-soft text-success-foreground",
-        warning: "bg-warning-soft text-warning-foreground",
-        danger: "bg-destructive-soft text-destructive-foreground",
-        info: "bg-info-soft text-info-foreground",
-        // Solid counterparts for counts and "needs action" chips that sit ON a same-tone soft panel: the
-        // -foreground token as the fill (dark in light mode, light in dark mode), the page background as ink.
+        // WiseTech status set — one meaning per colour, solid fill + white text, both themes.
+        success: "bg-success-strong text-white",
+        warning: "bg-warning-strong text-white",
+        danger: "bg-destructive-strong text-white",
+        info: "bg-info-strong text-white",
+        // For counts and "needs action" chips that sit ON a same-tone soft panel: the -foreground
+        // token as the fill (dark in light mode, light in dark mode), the page background as ink.
         "success-solid": "bg-success-foreground text-background",
         "warning-solid": "bg-warning-foreground text-background",
         "danger-solid": "bg-destructive-foreground text-background",
         "info-solid": "bg-info-foreground text-background",
-        brand: "bg-accent text-accent-foreground",
-        neutral: "bg-muted text-muted-foreground",
+        brand: "bg-accent-strong text-white",
+        neutral: "bg-muted-strong text-white",
         // WiseTech category hues — identity (leave type, department), never a status.
-        blue: "bg-tone-blue-soft text-tone-blue-foreground",
-        green: "bg-tone-green-soft text-tone-green-foreground",
-        amber: "bg-tone-amber-soft text-tone-amber-foreground",
-        rose: "bg-tone-rose-soft text-tone-rose-foreground",
-        purple: "bg-tone-purple-soft text-tone-purple-foreground",
-        indigo: "bg-tone-indigo-soft text-tone-indigo-foreground",
-        cyan: "bg-tone-cyan-soft text-tone-cyan-foreground",
-        slate: "bg-tone-slate-soft text-tone-slate-foreground",
+        blue: "bg-tone-blue-strong text-white",
+        green: "bg-tone-green-strong text-white",
+        amber: "bg-tone-amber-strong text-white",
+        rose: "bg-tone-rose-strong text-white",
+        purple: "bg-tone-purple-strong text-white",
+        indigo: "bg-tone-indigo-strong text-white",
+        cyan: "bg-tone-cyan-strong text-white",
+        slate: "bg-tone-slate-strong text-white",
         // An admin-configured colour (e.g. a leave type's): pass it as style={{ "--tone": hex }}.
-        // Text is mixed toward the foreground so any hue stays readable in both themes.
-        custom:
-          "bg-[color-mix(in_oklch,var(--tone)_16%,transparent)] text-[color-mix(in_oklch,var(--tone)_55%,var(--foreground))]",
+        custom: "bg-tone-strong text-white",
       },
       dot: {
         true: "before:size-1.5 before:rounded-full before:bg-current before:content-['']",
@@ -54,8 +52,8 @@ const badgeVariants = cva(
       variant: "default",
       dot: false,
     },
-  }
-)
+  },
+);
 
 function Badge({
   className,
@@ -70,14 +68,14 @@ function Badge({
       {
         className: cn(badgeVariants({ variant, dot }), className),
       },
-      props
+      props,
     ),
     render,
     state: {
       slot: "badge",
       variant,
     },
-  })
+  });
 }
 
-export { Badge, badgeVariants }
+export { Badge, badgeVariants };
