@@ -8,9 +8,9 @@ export const PAYMENT_MODES = ['Hour Based', 'Day Based', 'Fixed Monthly'] as con
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 
 export const PAY_BASIS_LABEL: Record<PayBasis, string> = {
-  HOURLY: 'Hourly rate',
-  DAILY: 'Daily rate',
-  MONTHLY: 'Monthly salary',
+  HOURLY: 'Hourly Rate',
+  DAILY: 'Daily Rate',
+  MONTHLY: 'Monthly Salary',
   ANNUAL: 'Annual CTC',
 };
 

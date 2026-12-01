@@ -240,13 +240,13 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
                 {serverError && (
                     <Alert variant="danger">
                         <TriangleAlert aria-hidden />
-                        <AlertTitle>{isEdit ? 'Could not update increment' : 'Could not add increment'}</AlertTitle>
+                        <AlertTitle>{isEdit ? 'Could Not Update Increment' : 'Could Not Add Increment'}</AlertTitle>
                         <AlertDescription className="whitespace-pre-line">{serverError}</AlertDescription>
                     </Alert>
                 )}
 
                 <DatePickerField
-                    label="Effective from"
+                    label="Effective From"
                     value={effectiveDate}
                     onChange={(next) => setEffectiveDate(next ? toMonthStart(next) : '')}
                     minValue={minDate}
@@ -258,7 +258,7 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
                 {isBackdated ? (
                     <Alert variant="warning">
                         <TriangleAlert aria-hidden />
-                        <AlertTitle>Backdated increment</AlertTitle>
+                        <AlertTitle>Backdated Increment</AlertTitle>
                         <AlertDescription>
                             Salary for previous months from the selected date will be updated automatically, and
                             affected salary records will reflect the revised amount.
@@ -280,7 +280,7 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
 
                 <div onFocusCapture={() => { rateFieldTouched.current = true; }}>
                     <RateField
-                        unitLabel="Paid per"
+                        unitLabel="Paid Per"
                         units={PAY_BASIS_UNIT_OPTIONS}
                         unit={basis}
                         amount={amount}

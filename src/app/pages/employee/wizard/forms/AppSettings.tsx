@@ -48,13 +48,13 @@ function AppSettings() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <WtChoiceField
                     name="paymentMode"
-                    label="Payment mode"
+                    label="Payment Mode"
                     variant="segmented"
                     options={[
-                        { value: "inherit", label: "Organization default" },
-                        { value: "Hour Based", label: "Hour based" },
-                        { value: "Day Based", label: "Day based" },
-                        { value: "Fixed Monthly", label: "Fixed monthly" },
+                        { value: "inherit", label: "Organization Default" },
+                        { value: "Hour Based", label: "Hour Based" },
+                        { value: "Day Based", label: "Day Based" },
+                        { value: "Fixed Monthly", label: "Fixed Monthly" },
                     ]}
                     helperText="Hour based pays the minutes worked. Day based pays each day attended. Fixed monthly pays the full salary and deducts absent days. Organization default comes from Salary configuration."
                 />

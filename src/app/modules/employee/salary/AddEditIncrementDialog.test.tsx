@@ -66,7 +66,7 @@ const renderDialog = (props: Partial<React.ComponentProps<typeof AddEditIncremen
 const submitButton = () => screen.getByRole('button', { name: /create increment|save changes/i });
 
 const chooseUnit = async (user: ReturnType<typeof userEvent.setup>, label: string) => {
-    await user.click(screen.getByRole('combobox', { name: 'Paid per' }));
+    await user.click(screen.getByRole('combobox', { name: 'Paid Per' }));
     await user.click(await screen.findByRole('option', { name: label }));
 };
 

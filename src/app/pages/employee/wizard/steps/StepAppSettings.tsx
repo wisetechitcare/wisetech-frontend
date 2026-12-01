@@ -116,7 +116,7 @@ function FinancialConfig({ formikProps, editMode }: { formikProps: any; editMode
             {/* Pay rate (replaces the old CTC-only input) */}
             <div className="mb-4">
                 <RateField
-                    unitLabel="Paid per"
+                    unitLabel="Paid Per"
                     units={PAY_BASIS_UNIT_OPTIONS}
                     unit={basis}
                     amount={rateAmount}
