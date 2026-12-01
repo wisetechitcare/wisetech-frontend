@@ -309,6 +309,17 @@
      Keyframes live at the bottom of this file so plain CSS (main.css) can use them too. */
   --animate-checkbox-bounce-in: checkbox-bounce-in 440ms ease;
   --animate-checkbox-bounce-out: checkbox-bounce-out 440ms ease;
+  /* Accordion (src/ds/ui/accordion.tsx) */
+  --animate-accordion-down: accordion-panel-open var(--duration-panel) var(--ease-enter);
+  --animate-accordion-up: accordion-panel-close calc(var(--duration-panel) * 0.75) var(--ease-exit);
+  @keyframes accordion-panel-open {
+    from { height: 0; }
+    to { height: var(--accordion-panel-height); }
+  }
+  @keyframes accordion-panel-close {
+    from { height: var(--accordion-panel-height); }
+    to { height: 0; }
+  }
 
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
 

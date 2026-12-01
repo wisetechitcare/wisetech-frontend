@@ -1,27 +1,29 @@
 import React, { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Box, CircularProgress, Collapse, DialogActions, DialogContent, LinearProgress, Stack, TextField } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { Box, CircularProgress, DialogActions, DialogContent, LinearProgress, Stack, TextField } from "@mui/material";
+
+import { KTIcon } from "@/_metronic/helpers";
+import {
+  GlassDialog, GlassHeader, WtButton, WtEmptyState, WtIconButton, confirmDialog, toast, toneAlpha, tonePair,
+} from "@/app/modules/common/components/ui";
+import { DetailCard, DetailSummaryBar } from "@/app/modules/detail-page/DetailPageComponents";
+import StatusGlyph from "@/app/pages/employee/tasks/components/StatusGlyph";
+import TaskPath from "@/app/pages/employee/tasks/components/TaskPath";
+import TaskPathSelect, { buildTaskPathOptions, type TaskPathOption } from "@/app/pages/employee/tasks/components/TaskPathSelect";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/ds/ui/accordion";
 import { Button } from "@/ds/ui/button";
-import { Item } from "@/ds/ui/item";
+
+import { C, FONT, RADIUS } from "@/app/modules/configuration/ConfigDesignSystem";
+import { usePresetTasks } from "@/app/pages/employee/tasks/useTaskQueries";
 import {
   addCustomDeliverable, addCustomStage, deleteCustomDeliverable, deleteCustomStage, deliverableBoardQuery,
   type BoardDeliverable, type BoardStage, type BoardTaskStatus,
-} from "@services/projectExecution";
-import { stageSrNo } from "@utils/stageNumbering";
-import { canDelete } from "@utils/can";
-import {
-  GlassDialog, GlassHeader, WtButton, WtEmptyState, WtIconButton, confirmDialog, toast, toneAlpha, tonePair,
-} from "@app/modules/common/components/ui";
-import { DetailCard, DetailSummaryBar } from "@app/modules/detail-page/DetailPageComponents";
-import { C, FONT, RADIUS } from "@app/modules/configuration/ConfigDesignSystem";
-import { apiErrorMessage } from "@utils/apiError";
-import type { PresetTaskLike } from "@utils/presetTaskHierarchy";
-import { usePresetTasks } from "@pages/employee/tasks/useTaskQueries";
-import TaskPath from "@pages/employee/tasks/components/TaskPath";
-import TaskPathSelect, { buildTaskPathOptions, type TaskPathOption } from "@pages/employee/tasks/components/TaskPathSelect";
+} from "@/services/projectExecution";
+import { apiErrorMessage } from "@/utils/apiError";
+import { canDelete } from "@/utils/can";
+import type { PresetTaskLike } from "@/utils/presetTaskHierarchy";
+import { stageSrNo } from "@/utils/stageNumbering";
 import { stageState, type StageState } from "./deliverableStage";
-import StatusGlyph from "@pages/employee/tasks/components/StatusGlyph";
 
 const MARKER = 28;
 const NAME_MAX = 100;
@@ -29,11 +31,6 @@ const SUCCESS = tonePair("success").fg;
 const BRAND = tonePair("brand").fg;
 const DANGER = tonePair("danger").fg;
 
-/**
- * Colour + icon per stage state, and how strongly the stage card wears it. Traffic-light on
- * purpose — green done, blue moving, red untouched — so progress reads down the page from
- * across the room. Only a stage with nothing to do stays grey.
- */
 const STAGE: Record<StageState, { fg: string; label: string; glyph: string | null; tint: number }> = {
   completed: { fg: SUCCESS, label: "Completed", glyph: "completed", tint: 0.1 },
   inProgress: { fg: BRAND, label: "In progress", glyph: "in_progress", tint: 0.06 },
@@ -41,18 +38,19 @@ const STAGE: Record<StageState, { fg: string; label: string; glyph: string | nul
   empty: { fg: C.textMuted, label: "No deliverables", glyph: null, tint: 0.04 },
 };
 
-/** Progress colour: done, moving, or untouched. */
 const progressColor = (p: number) => (p >= 100 ? SUCCESS : p > 0 ? BRAND : DANGER);
 
-/** Only a hex tints cleanly (toneAlpha); anything else would paint text on its own colour. */
 const safeHex = (c: string | null | undefined, fallback: string) =>
   /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c ?? "") ? (c as string) : fallback;
 
-/**
- * The one badge shape on this tab — same tint formula as ToneChip (12% fill, 28% border). Leads
- * with a status's animated glyph (`glyph`, a TaskStatus.icon key) or a plain icon class.
- */
-const Badge: React.FC<{ fg: string; label: string; icon?: string; glyph?: string | null }> = ({ fg, label, icon, glyph }) => (
+interface BadgeProps {
+  fg: string;
+  label: string;
+  icon?: string;
+  glyph?: string | null;
+}
+
+const Badge: React.FC<BadgeProps> = ({ fg, label, icon, glyph }) => (
   <span
     style={{
       display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 11px 3px 7px",
@@ -65,7 +63,6 @@ const Badge: React.FC<{ fg: string; label: string; icon?: string; glyph?: string
   </span>
 );
 
-/** Marks what was added to this project alone, as opposed to the plan's configuration. */
 const ProjectTag = () => (
   <span
     style={{
@@ -77,18 +74,23 @@ const ProjectTag = () => (
   </span>
 );
 
-/**
- * A deliverable's status: its task's Task Status exactly as configured in Settings — the same
- * name, colour and animated glyph the task itself shows — or "Not started" while it has none.
- */
-const StatusBadge: React.FC<{ status: BoardTaskStatus | null }> = ({ status }) =>
+interface StatusBadgeProps {
+  status: BoardTaskStatus | null;
+}
+
+const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) =>
   status ? (
     <Badge key={status.id} fg={safeHex(status.color, BRAND)} glyph={status.icon} label={status.name} />
   ) : (
     <Badge fg={DANGER} glyph="on_hold" label="Not started" />
   );
 
-const ProgressBar: React.FC<{ value: number; width?: number | string }> = ({ value, width = "100%" }) => {
+interface ProgressBarProps {
+  value: number;
+  width?: number | string;
+}
+
+const ProgressBar: React.FC<ProgressBarProps> = ({ value, width = "100%" }) => {
   const fg = progressColor(value);
   return (
     <Stack direction="row" alignItems="center" spacing={1} sx={{ width, minWidth: 0 }}>
@@ -108,7 +110,6 @@ const ProgressBar: React.FC<{ value: number; width?: number | string }> = ({ val
   );
 };
 
-/** Deliverable row: name | progress | status | remove — stacking to two lines on a phone. */
 const ROW_SX = {
   display: "grid",
   alignItems: "center",
@@ -118,7 +119,12 @@ const ROW_SX = {
   gridTemplateAreas: { xs: '"name action" "progress status"', md: '"name progress status action"' },
 } as const;
 
-const DeliverableRow: React.FC<{ d: BoardDeliverable; onRemove: () => void }> = ({ d, onRemove }) => (
+interface DeliverableRowProps {
+  d: BoardDeliverable;
+  onRemove: () => void;
+}
+
+const DeliverableRow: React.FC<DeliverableRowProps> = ({ d, onRemove }) => (
   <Box sx={{ ...ROW_SX, px: 1.75, py: 1.25, bgcolor: C.bgCard, borderRadius: RADIUS.md, border: `1px solid ${C.border}` }}>
     <Box sx={{ gridArea: "name", minWidth: 0, fontFamily: FONT.body }}>
       <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
@@ -147,7 +153,9 @@ const DeliverableRow: React.FC<{ d: BoardDeliverable; onRemove: () => void }> = 
   </Box>
 );
 
-const StageRow: React.FC<{
+const stageKeyOf = (stage: BoardStage) => `${stage.source}-${stage.id}`;
+
+interface StageRowProps {
   label: string;
   stage: BoardStage;
   last: boolean;
@@ -156,12 +164,13 @@ const StageRow: React.FC<{
   onAddDeliverable: () => void;
   onRemoveStage: () => void;
   onRemoveDeliverable: (d: BoardDeliverable) => void;
-}> = ({ label, stage, last, open, onToggle, onAddDeliverable, onRemoveStage, onRemoveDeliverable }) => {
+}
+
+const StageRow: React.FC<StageRowProps> = ({ label, stage, last, open, onToggle, onAddDeliverable, onRemoveStage, onRemoveDeliverable }) => {
   const state = STAGE[stageState(stage)];
   const count = stage.deliverables.length;
   return (
     <div style={{ display: "flex", gap: 12 }}>
-      {/* The spine: number, then a line down to the next stage. */}
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0, paddingTop: 14 }}>
         <div
           style={{
@@ -175,23 +184,18 @@ const StageRow: React.FC<{
         {!last && <div style={{ flex: 1, width: 2, background: C.border, marginTop: 4 }} />}
       </div>
 
-      <div
+      <AccordionItem
+        value={stageKeyOf(stage)}
         style={{
           flex: 1, minWidth: 0, marginBottom: last ? 0 : 12, borderRadius: RADIUS.lg,
           background: toneAlpha(state.fg, state.tint), border: `1px solid ${toneAlpha(state.fg, 0.3)}`,
-          // A solid stripe in the state colour — the part that's readable at a glance.
           borderLeft: `4px solid ${state.fg}`,
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 2, py: 1.5, flexWrap: { xs: "wrap", md: "nowrap" } }}>
-          {/* The stage header row toggles the section. flex-col + p-0 + border-0 + text-left keep
-              the old block layout (it used all: unset). */}
-          <Item
-            render={<button type="button" />}
-            onClick={onToggle}
-            aria-expanded={open}
-            className="flex-col items-stretch gap-0 border-0 p-0 text-left"
-            style={{ cursor: "pointer", flex: 1, minWidth: 0 }}
+          <AccordionTrigger
+            hideIcon
+            className="flex-col items-stretch justify-start gap-0 rounded-2xl border-0 p-0 font-normal leading-normal hover:no-underline"
           >
             <Stack direction="row" alignItems="center" spacing={1}>
               <span style={{ fontFamily: FONT.heading, fontSize: 15, fontWeight: 700, color: C.textPrimary }}>{stage.name}</span>
@@ -200,7 +204,7 @@ const StageRow: React.FC<{
             <div style={{ fontFamily: FONT.body, fontSize: 12, color: C.textSecondary, marginTop: 1 }}>
               {count ? `${count} deliverable${count === 1 ? "" : "s"}` : "No deliverables yet"}
             </div>
-          </Item>
+          </AccordionTrigger>
           {count > 0 && (
             <Box sx={{ width: { xs: "100%", md: 200 }, order: { xs: 3, md: 0 } }}>
               <ProgressBar value={stage.progress} />
@@ -220,7 +224,7 @@ const StageRow: React.FC<{
           </WtIconButton>
         </Box>
 
-        <Collapse in={open} unmountOnExit>
+        <AccordionContent className="p-0 leading-normal">
           <Stack spacing={0.75} sx={{ px: 1.5, pb: 1.5 }}>
             {stage.deliverables.map((d) => (
               <DeliverableRow key={`${d.source}-${d.id}`} d={d} onRemove={() => onRemoveDeliverable(d)} />
@@ -229,16 +233,21 @@ const StageRow: React.FC<{
               <span data-icon="inline-start" className="inline-flex"><i className="bi bi-plus-lg" /></span> Add deliverable
             </Button>
           </Stack>
-        </Collapse>
-      </div>
+        </AccordionContent>
+      </AccordionItem>
     </div>
   );
 };
 
-/** Add a project-only stage: just a name. */
-const AddStageDialog: React.FC<{ open: boolean; onClose: () => void; onSave: (name: string) => Promise<void> }> = ({ open, onClose, onSave }) => {
-  const [name, setName] = useState("");
-  const [saving, setSaving] = useState(false);
+interface AddStageDialogProps {
+  open: boolean;
+  onClose: () => void;
+  onSave: (name: string) => Promise<void>;
+}
+
+const AddStageDialog: React.FC<AddStageDialogProps> = ({ open, onClose, onSave }) => {
+  const [name, setName] = useState<string>("");
+  const [saving, setSaving] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const close = () => { setName(""); setError(null); onClose(); };
   const save = async () => {
@@ -264,20 +273,21 @@ const AddStageDialog: React.FC<{ open: boolean; onClose: () => void; onSave: (na
   );
 };
 
-/** Add a project-only deliverable to a stage: a Project Task, like a configured one. */
-const AddDeliverableDialog: React.FC<{
+interface AddDeliverableDialogProps {
   stage: BoardStage | null;
   onClose: () => void;
   onSave: (task: TaskPathOption, description: string) => Promise<void>;
-}> = ({ stage, onClose, onSave }) => {
+}
+
+const AddDeliverableDialog: React.FC<AddDeliverableDialogProps> = ({ stage, onClose, onSave }) => {
   const presetsQuery = usePresetTasks("PROJECT");
   const options = useMemo(
     () => buildTaskPathOptions((presetsQuery.data?.presetTaskStatuses ?? []) as PresetTaskLike[]),
     [presetsQuery.data],
   );
   const [task, setTask] = useState<TaskPathOption | null>(null);
-  const [description, setDescription] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [description, setDescription] = useState<string>("");
+  const [saving, setSaving] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const close = () => { setTask(null); setDescription(""); setError(null); onClose(); };
   const save = async () => {
@@ -312,19 +322,16 @@ const AddDeliverableDialog: React.FC<{
   );
 };
 
-/**
- * Project → Deliverables. The payment plan's stages and deliverables (read LIVE from
- * Tasks → Configure → Deliverables) plus stages and deliverables added to this project alone.
- * Progress and status come from the project's tasks: a deliverable moves with its task's
- * progress, and a stage with the average of its deliverables — each an equal share.
- */
-const DeliverablesSection: React.FC<{ lead: any }> = ({ lead }) => {
+interface DeliverablesSectionProps {
+  lead: { id?: string } | null;
+}
+
+const DeliverablesSection: React.FC<DeliverablesSectionProps> = ({ lead }) => {
   const projectId: string = lead?.id ?? "";
   const queryClient = useQueryClient();
   const boardQuery = useQuery(deliverableBoardQuery(projectId));
-  // Stages start open; this holds the ones the user folded away.
   const [folded, setFolded] = useState<Set<string>>(new Set());
-  const [addingStage, setAddingStage] = useState(false);
+  const [addingStage, setAddingStage] = useState<boolean>(false);
   const [addingTo, setAddingTo] = useState<BoardStage | null>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: deliverableBoardQuery(projectId).queryKey });
@@ -335,6 +342,7 @@ const DeliverablesSection: React.FC<{ lead: any }> = ({ lead }) => {
   }
 
   const { planName, stageLabels, stages } = boardQuery.data;
+  const stageKeys = stages.map(stageKeyOf);
   const total = stages.reduce((n, s) => n + s.deliverables.length, 0);
   const withRows = stages.filter((s) => s.deliverables.length);
   const overall = withRows.length ? Math.round(withRows.reduce((n, s) => n + s.progress, 0) / withRows.length) : 0;
@@ -407,22 +415,29 @@ const DeliverablesSection: React.FC<{ lead: any }> = ({ lead }) => {
             onAction={() => setAddingStage(true)}
           />
         ) : (
-          stages.map((stage, index) => {
-            const key = `${stage.source}-${stage.id}`;
-            return (
-              <StageRow
-                key={key}
-                label={stageSrNo(index, stageLabels)}
-                stage={stage}
-                last={index === stages.length - 1}
-                open={!folded.has(key)}
-                onToggle={() => toggle(key)}
-                onAddDeliverable={() => setAddingTo(stage)}
-                onRemoveStage={() => void removeStage(stage)}
-                onRemoveDeliverable={(d) => void removeDeliverable(d)}
-              />
-            );
-          })
+          <Accordion
+            multiple
+            value={stageKeys.filter((key) => !folded.has(key))}
+            onValueChange={(openKeys) => setFolded(new Set(stageKeys.filter((key) => !openKeys.includes(key))))}
+            className="overflow-visible rounded-none border-0"
+          >
+            {stages.map((stage, index) => {
+              const key = stageKeyOf(stage);
+              return (
+                <StageRow
+                  key={key}
+                  label={stageSrNo(index, stageLabels)}
+                  stage={stage}
+                  last={index === stages.length - 1}
+                  open={!folded.has(key)}
+                  onToggle={() => toggle(key)}
+                  onAddDeliverable={() => setAddingTo(stage)}
+                  onRemoveStage={() => void removeStage(stage)}
+                  onRemoveDeliverable={(d) => void removeDeliverable(d)}
+                />
+              );
+            })}
+          </Accordion>
         )}
       </DetailCard>
 

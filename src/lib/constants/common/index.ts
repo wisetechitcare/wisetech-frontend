@@ -1,3 +1,4 @@
+export { DANGER_TINT } from "./button";
 export {
   SELECT_CREATABLE_EMPTY_MESSAGE,
   SELECT_EMPTY_MESSAGE,
