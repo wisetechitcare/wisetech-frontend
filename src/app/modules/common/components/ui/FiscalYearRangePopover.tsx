@@ -74,6 +74,7 @@ function BoundCap({ label, fallbackEyebrow, day, active, disabled = false, onSel
       data-slot="fiscal-year-bound"
       title={label}
       aria-label={label}
+      aria-pressed={active}
       data-active={active || undefined}
       disabled={disabled}
       className={cn(
