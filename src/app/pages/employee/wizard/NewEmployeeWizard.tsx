@@ -834,7 +834,7 @@ const initialState = {
   experienceLevel: "", employeeLevelId: "", companyEmailId: "", companyPhoneNumber: "",
   companyPhoneExtension: "", sourceOfHire: "", referredBy: "", referredById: "", referredByName: "", dateOfJoining: "",
   dateOfExit: "", rejoinHistory: [{ dateOfReJoining: "", dateOfReExit: "", reason: "" }],
-  employeeStatusId: "", employeeStatusConfigId: "", ctcInLpa: "", appRole: "",
+  employeeStatusId: "", employeeStatusConfigId: "", ctcInLpa: "", payBasis: null as string | null, rateAmount: null as number | null, appRole: "",
   allowOverTime: "0",
   paymentMode: "inherit",
   // Per-employee opt-out of the company "Require Approval for Site & Hybrid Attendance" setting.
@@ -903,7 +903,7 @@ const saveNewEmployee = async (values: any, userId: string) => {
   let vegMealPreference, nonVegMealPreference, veganMealPreference;
 
   const {
-    dateOfJoining, ctcInLpa, gender, designationId, branchId, dateOfExit,
+    dateOfJoining, ctcInLpa, payBasis, rateAmount, gender, designationId, branchId, dateOfExit,
     employeeTypeId, employeeTypeConfigId, maritalStatus, sourceOfHireId,
     workingMethodId, departmentId, companyEmailId, referredById, referredByName, method,
     employeeCode, companyPhoneNumber, companyPhoneExtension,
@@ -961,6 +961,7 @@ const saveNewEmployee = async (values: any, userId: string) => {
     ...(panNumber && { panNumber }), ...(panCardPath && { panCardPath }),
     ...(workingMethodId && { workingMethodId }),
     ...(departmentId && { departmentId }), ...(ctcInLpa && { ctcInLpa }),
+    ...(payBasis && { payBasis }), ...(rateAmount != null && { rateAmount }),
     ...(designationId && { designationId }),
     ...(maritalStatus && { maritalStatus: parseInt(maritalStatus) }),
     ...(companyEmailId && { companyEmailId }), ...(referredById && { referredById }), ...(referredByName && { referredByName }),
@@ -1892,7 +1893,9 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
         isEmployeeActive: wizardData?.isActive ? "1" : "0",
         isAdmin: wizardData?.isAdmin ? "1" : "0",
         allowOverTime,
-        paymentMode: wizardData?.paymentMode === "Hour Based" || wizardData?.paymentMode === "Day Based" ? wizardData.paymentMode : "inherit",
+        paymentMode: wizardData?.paymentMode === "Hour Based" || wizardData?.paymentMode === "Day Based" || wizardData?.paymentMode === "Fixed Monthly" ? wizardData.paymentMode : "inherit",
+        payBasis: wizardData?.payBasis ?? null,
+        rateAmount: wizardData?.rateAmount != null ? Number(wizardData.rateAmount) : null,
         bloodGroup: wizardData?.users?.bloodGroup || wizardData?.bloodGroup || "",
         ...(wizardData?.employeeTypeConfigId && { employeeTypeConfigId: wizardData.employeeTypeConfigId }),
         ...(wizardData?.employeeStatusConfigId && { employeeStatusConfigId: wizardData.employeeStatusConfigId }),

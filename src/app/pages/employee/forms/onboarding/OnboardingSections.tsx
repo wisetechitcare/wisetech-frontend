@@ -6,6 +6,12 @@ import AddAnotherBtn from "@app/modules/common/utils/AddAnotherBtn";
 import { WtChoiceField, WtDateField, WtFieldFormik } from "@app/modules/common/components/ui";
 import { useSalaryMaster } from "@modules/payroll/hooks/useSalaryComponentNames";
 import { fetchAllEmployees, fetchQualificationMasters } from "@services/employee";
+import { RateField } from "@/ds/patterns/rate-field";
+import { PAY_BASIS_UNIT_OPTIONS, payRateHint, type PayBasis } from "@modules/payroll/payBasis";
+import { useCurrencyCode } from "@hooks/useCurrency";
+import { useDefaultPayBasis } from "@modules/payroll/hooks/useDefaultPayBasis";
+import { formatCurrencyRounded } from "@utils/currency";
+import { MIN_VALID_ANNUAL_CTC } from "@utils/ctc";
 
 import { Notice, ToggleRow } from "../shared/FormPrimitives";
 
@@ -375,8 +381,35 @@ export const FinancialSection: React.FC<OnboardingSectionsProps> = ({ formikProp
       ? tds2Comp.displayName
       : "TDS 2";
 
+  const currency = useCurrencyCode();
+  const defaultBasis = useDefaultPayBasis(!editMode);
+
   const ctcValue = parseFloat(formikProps.values.ctcInLpa || "0");
   const isCTCReadonly = editMode && ctcValue > 0;
+
+  const basis: PayBasis = formikProps.values.payBasis ?? defaultBasis;
+  const rateAmount: number | null = formikProps.values.rateAmount != null ? Number(formikProps.values.rateAmount) : (ctcValue || null);
+  const hint = payRateHint(basis, rateAmount, null, null, currency);
+
+  const rateAmountProblem = (() => {
+    if (rateAmount == null || !Number.isFinite(rateAmount) || rateAmount <= 0) return 'Enter an amount greater than zero.';
+    if (basis === 'ANNUAL' && rateAmount < MIN_VALID_ANNUAL_CTC) return `Annual CTC must be at least ${formatCurrencyRounded(MIN_VALID_ANNUAL_CTC, currency)}.`;
+    if (basis === 'MONTHLY' && rateAmount * 12 < MIN_VALID_ANNUAL_CTC) return `Monthly salary must be at least ${formatCurrencyRounded(Math.ceil(MIN_VALID_ANNUAL_CTC / 12), currency)}.`;
+    return null;
+  })();
+
+  const handleRateChange = (next: { unit: string; amount: number | null }) => {
+    const nextBasis = next.unit as PayBasis;
+    formikProps.setFieldValue('payBasis', nextBasis);
+    formikProps.setFieldValue('rateAmount', next.amount);
+    if (nextBasis === 'ANNUAL') {
+      formikProps.setFieldValue('ctcInLpa', next.amount ?? '');
+    } else if (nextBasis === 'MONTHLY') {
+      formikProps.setFieldValue('ctcInLpa', next.amount != null ? next.amount * 12 : '');
+    } else {
+      formikProps.setFieldValue('ctcInLpa', '');
+    }
+  };
 
   const pfEnabled = String(formikProps.values.professionalFeesEnabled) === "true";
   const pfType = formikProps.values.professionalFeesType === "PERCENTAGE" ? "PERCENTAGE" : "FIXED";
@@ -405,16 +438,21 @@ export const FinancialSection: React.FC<OnboardingSectionsProps> = ({ formikProp
 
   return (
     <>
-      {/* CTC */}
-      <div className="row mb-4">
-        <div className="col-lg-4 col-md-6 col-sm-12">
-          <WtFieldFormik name="ctcInLpa" label="CTC" required readOnly={isCTCReadonly} />
-          {isCTCReadonly && (
-            <span className="wt-field-hint">
-              Salary cannot be updated here — use the Increment option in the Salary module.
-            </span>
-          )}
-        </div>
+      {/* Pay rate (replaces the old CTC-only input) */}
+      <div className="mb-4">
+        <RateField
+          unitLabel="Paid per"
+          units={PAY_BASIS_UNIT_OPTIONS}
+          unit={basis}
+          amount={rateAmount}
+          currency={currency}
+          hint={hint}
+          error={formikProps.submitCount > 0 && rateAmountProblem ? rateAmountProblem : undefined}
+          disabled={isCTCReadonly}
+          lockedUnit={isCTCReadonly}
+          lockedUnitReason={isCTCReadonly ? "Salary cannot be updated here — use the Increment option in the Salary module." : undefined}
+          onChange={handleRateChange}
+        />
       </div>
 
       {/* Professional Fees (TDS1) */}

@@ -17,6 +17,12 @@ import Loader from "@app/modules/common/utils/Loader";
 import ApprovalSettings, { emptyApprovalChains, persistApprovalChains } from "@app/components/ApprovalSettings";
 import { useSalaryMaster } from "@/modules/payroll/hooks/useSalaryComponentNames";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { RateField } from "@/ds/patterns/rate-field";
+import { PAY_BASIS_UNIT_OPTIONS, payRateHint, type PayBasis } from "@modules/payroll/payBasis";
+import { useCurrencyCode } from "@hooks/useCurrency";
+import { useDefaultPayBasis } from "@modules/payroll/hooks/useDefaultPayBasis";
+import { formatCurrencyRounded } from "@utils/currency";
+import { MIN_VALID_ANNUAL_CTC } from "@utils/ctc";
 // Leave Settings section removed — no longer needed
 // import LeaveAllocationStep from "@app/pages/employee/wizard/forms/LeaveAllocationStep";
 
@@ -104,8 +110,9 @@ function GeneralSettings() {
                         { value: "inherit", label: "Organization default" },
                         { value: "Hour Based", label: "Hour based" },
                         { value: "Day Based", label: "Day based" },
+                        { value: "Fixed Monthly", label: "Fixed monthly" },
                     ]}
-                    helperText="Hour based pays the minutes worked. Day based pays each day attended. Organization default comes from Salary configuration."
+                    helperText="Hour based pays the minutes worked. Day based pays each day attended. Fixed monthly pays the full salary and deducts absent days. Organization default comes from Salary configuration."
                 />
             </div>
         </div>
@@ -152,7 +159,7 @@ function ReportingSection({ managerOptions }: { managerOptions: any[] }) {
 
 function FinancialSection() {
     const formik = useFormikContext<any>();
-    const { values, setFieldValue } = formik;
+    const { values, setFieldValue, submitCount } = formik;
     const formatIN = (val: any) => val ? Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number(val)) : "";
     const parseIN = (val: string) => val.replace(/,/g, "");
     const pfEnabled = String(values.professionalFeesEnabled) === "true";
@@ -180,18 +187,52 @@ function FinancialSection() {
     const tds2Label = tds2Comp ? tds2Comp.displayName : "TDS 2 (Additional)";
     const tds2ShortLabel = tds2Comp ? (tds2Comp.shortCode || tds2Comp.displayName) : "TDS 2";
 
+    const currency = useCurrencyCode();
+    const defaultBasis = useDefaultPayBasis(false);
+
+    const ctcValue = parseFloat(values.ctcInLpa || "0");
+    const isCTCReadonly = ctcValue > 0;
+
+    const basis: PayBasis = values.payBasis ?? defaultBasis;
+    const rateAmount: number | null = values.rateAmount != null ? Number(values.rateAmount) : (ctcValue || null);
+    const hint = payRateHint(basis, rateAmount, null, null, currency);
+
+    const rateAmountProblem = (() => {
+        if (rateAmount == null || !Number.isFinite(rateAmount) || rateAmount <= 0) return 'Enter an amount greater than zero.';
+        if (basis === 'ANNUAL' && rateAmount < MIN_VALID_ANNUAL_CTC) return `Annual CTC must be at least ${formatCurrencyRounded(MIN_VALID_ANNUAL_CTC, currency)}.`;
+        if (basis === 'MONTHLY' && rateAmount * 12 < MIN_VALID_ANNUAL_CTC) return `Monthly salary must be at least ${formatCurrencyRounded(Math.ceil(MIN_VALID_ANNUAL_CTC / 12), currency)}.`;
+        return null;
+    })();
+
+    const handleRateChange = (next: { unit: string; amount: number | null }) => {
+        const nextBasis = next.unit as PayBasis;
+        setFieldValue('payBasis', nextBasis);
+        setFieldValue('rateAmount', next.amount);
+        if (nextBasis === 'ANNUAL') {
+            setFieldValue('ctcInLpa', next.amount ?? '');
+        } else if (nextBasis === 'MONTHLY') {
+            setFieldValue('ctcInLpa', next.amount != null ? next.amount * 12 : '');
+        } else {
+            setFieldValue('ctcInLpa', '');
+        }
+    };
+
     return (
         <>
-            <div className="row mb-4">
-                <div className="col-sm-6">
-                    <TextInput
-                        isRequired={false}
-                        label="CTC"
-                        formikField="ctcInLpa"
-                        formatter={formatIN}
-                        parser={parseIN}
-                    />
-                </div>
+            <div className="mb-4">
+                <RateField
+                    unitLabel="Paid per"
+                    units={PAY_BASIS_UNIT_OPTIONS}
+                    unit={basis}
+                    amount={rateAmount}
+                    currency={currency}
+                    hint={hint}
+                    error={submitCount > 0 && rateAmountProblem ? rateAmountProblem : undefined}
+                    disabled={isCTCReadonly}
+                    lockedUnit={isCTCReadonly}
+                    lockedUnitReason={isCTCReadonly ? "Salary cannot be updated here — use the Increment option in the Salary module." : undefined}
+                    onChange={handleRateChange}
+                />
             </div>
             <div className="row g-4">
                 <div className="col-sm-6 col-md-4">
@@ -446,6 +487,8 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
         reportsToId: "",
         // financial
         ctcInLpa: "",
+        payBasis: null as PayBasis | null,
+        rateAmount: null as number | null,
         professionalFeesEnabled: "false",
         professionalFeesType: "FIXED",
         professionalFeesAmount: "",
@@ -489,7 +532,7 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                     // general
                     isAdmin: w?.isAdmin ? "1" : "0",
                     allowOverTime: w?.allowOverTime ?? "0",
-                    paymentMode: w?.paymentMode === "Hour Based" || w?.paymentMode === "Day Based" ? w.paymentMode : "inherit",
+                    paymentMode: w?.paymentMode === "Hour Based" || w?.paymentMode === "Day Based" || w?.paymentMode === "Fixed Monthly" ? w.paymentMode : "inherit",
                     // The column is a Boolean; the radio group speaks "1"/"0".
                     exemptFromSiteHybridApproval:
                         w?.exemptFromSiteHybridApproval === true || w?.exemptFromSiteHybridApproval === "1" ? "1" : "0",
@@ -501,6 +544,8 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                     reportsToId: w?.reportsToId ?? "",
                     // financial
                     ctcInLpa: w?.ctcInLpa ?? "",
+                    payBasis: w?.payBasis ?? null,
+                    rateAmount: w?.rateAmount != null ? Number(w.rateAmount) : null,
                     professionalFeesEnabled: readProfessionalFeesEnabled(w?.professionalFeesEnabled ?? (w as any)?.professional_fees_enabled),
                     professionalFeesType: w?.professionalFeesType ?? (w as any)?.professional_fees_type ?? "FIXED",
                     professionalFeesAmount: (() => { const v = w?.professionalFeesAmount ?? (w as any)?.professional_fees_amount; return v != null && v !== "" ? String(v) : ""; })(),
@@ -567,6 +612,8 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                 exemptFromSiteHybridApproval: values.exemptFromSiteHybridApproval,
                 reportsToId: values.reportsToId || null,
                 ctcInLpa: values.ctcInLpa || null,
+                ...(values.payBasis && { payBasis: values.payBasis }),
+                ...(values.rateAmount != null && { rateAmount: values.rateAmount }),
                 isActive: values.isEmployeeActive === "1",
                 isHiddenFromStaff: values.isHiddenFromStaff === true,
                 reimbursementLimitPerRequest,

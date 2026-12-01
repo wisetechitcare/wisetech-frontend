@@ -54,8 +54,9 @@ function AppSettings() {
                         { value: "inherit", label: "Organization default" },
                         { value: "Hour Based", label: "Hour based" },
                         { value: "Day Based", label: "Day based" },
+                        { value: "Fixed Monthly", label: "Fixed monthly" },
                     ]}
-                    helperText="Hour based pays the minutes worked. Day based pays each day attended. Organization default comes from Salary configuration."
+                    helperText="Hour based pays the minutes worked. Day based pays each day attended. Fixed monthly pays the full salary and deducts absent days. Organization default comes from Salary configuration."
                 />
             </div>
 

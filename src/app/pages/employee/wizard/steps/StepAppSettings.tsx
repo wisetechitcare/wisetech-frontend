@@ -8,6 +8,12 @@ import MonthYearInput from "@app/modules/common/inputs/MonthYearInput";
 import AppSettings from "../forms/AppSettings";
 import WizardSectionLayout from "./WizardSectionLayout";
 import { useSalaryMaster } from "@modules/payroll/hooks/useSalaryComponentNames";
+import { RateField } from "@/ds/patterns/rate-field";
+import { PAY_BASIS_UNIT_OPTIONS, payRateHint, type PayBasis } from "@modules/payroll/payBasis";
+import { useCurrencyCode } from "@hooks/useCurrency";
+import { useDefaultPayBasis } from "@modules/payroll/hooks/useDefaultPayBasis";
+import { formatCurrencyRounded } from "@utils/currency";
+import { MIN_VALID_ANNUAL_CTC } from "@utils/ctc";
 import "./Step2.css";
 
 // ── 1. Reporting Config ───────────────────────────────────────────────────────
@@ -45,6 +51,8 @@ function ReportingConfig() {
 // ── 2. Financial Config ───────────────────────────────────────────────────────
 function FinancialConfig({ formikProps, editMode }: { formikProps: any; editMode: boolean }) {
     const { resolveComponent } = useSalaryMaster();
+    const currency = useCurrencyCode();
+    const defaultBasis = useDefaultPayBasis(!editMode);
     const tds1Comp = resolveComponent('Professional Fees');
     const tds2Comp = resolveComponent('TDS 2');
     const tds1Name = tds1Comp?.shortCode ? tds1Comp.shortCode : tds1Comp?.displayName ? tds1Comp.displayName : 'Tax Deducted at Source (TDS)';
@@ -58,7 +66,30 @@ function FinancialConfig({ formikProps, editMode }: { formikProps: any; editMode
 
     const ctcValue = parseFloat(formikProps.values.ctcInLpa || "0");
     const isCTCReadonly = editMode && ctcValue > 0;
-    const [showTooltip, setShowTooltip] = useState(false);
+
+    const basis: PayBasis = formikProps.values.payBasis ?? defaultBasis;
+    const rateAmount: number | null = formikProps.values.rateAmount != null ? Number(formikProps.values.rateAmount) : (ctcValue || null);
+    const hint = payRateHint(basis, rateAmount, null, null, currency);
+
+    const rateAmountProblem = (() => {
+        if (rateAmount == null || !Number.isFinite(rateAmount) || rateAmount <= 0) return 'Enter an amount greater than zero.';
+        if (basis === 'ANNUAL' && rateAmount < MIN_VALID_ANNUAL_CTC) return `Annual CTC must be at least ${formatCurrencyRounded(MIN_VALID_ANNUAL_CTC, currency)}.`;
+        if (basis === 'MONTHLY' && rateAmount * 12 < MIN_VALID_ANNUAL_CTC) return `Monthly salary must be at least ${formatCurrencyRounded(Math.ceil(MIN_VALID_ANNUAL_CTC / 12), currency)}.`;
+        return null;
+    })();
+
+    const handleRateChange = (next: { unit: string; amount: number | null }) => {
+        const nextBasis = next.unit as PayBasis;
+        formikProps.setFieldValue('payBasis', nextBasis);
+        formikProps.setFieldValue('rateAmount', next.amount);
+        if (nextBasis === 'ANNUAL') {
+            formikProps.setFieldValue('ctcInLpa', next.amount ?? '');
+        } else if (nextBasis === 'MONTHLY') {
+            formikProps.setFieldValue('ctcInLpa', next.amount != null ? next.amount * 12 : '');
+        } else {
+            formikProps.setFieldValue('ctcInLpa', '');
+        }
+    };
 
     const pfEnabled = String(formikProps.values.professionalFeesEnabled) === "true";
     const pfType =
@@ -82,33 +113,21 @@ function FinancialConfig({ formikProps, editMode }: { formikProps: any; editMode
 
     return (
         <>
-            {/* CTC */}
-            <div className="row mb-4">
-                <div className="col-lg-4 col-md-6 col-sm-12">
-                    <div
-                        className="position-relative"
-                        onMouseEnter={() => isCTCReadonly && setShowTooltip(true)}
-                        onMouseLeave={() => setShowTooltip(false)}
-                    >
-                        <WtFieldFormik
-                            required
-                            label="CTC"
-                            name="ctcInLpa"
-                            formatValue={formatINNumber}
-                            parseValue={parseINNumber}
-                            readOnly={isCTCReadonly}
-                            inputMode="decimal"
-                        />
-                        {isCTCReadonly && showTooltip && (
-                            <div className="tooltip bs-tooltip-top show position-absolute">
-                                <div className="tooltip-arrow"></div>
-                                <div className="tooltip-inner">
-                                    Salary cannot be updated here — use the Increment option in the Salary module.
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </div>
+            {/* Pay rate (replaces the old CTC-only input) */}
+            <div className="mb-4">
+                <RateField
+                    unitLabel="Paid per"
+                    units={PAY_BASIS_UNIT_OPTIONS}
+                    unit={basis}
+                    amount={rateAmount}
+                    currency={currency}
+                    hint={hint}
+                    error={formikProps.submitCount > 0 && rateAmountProblem ? rateAmountProblem : undefined}
+                    disabled={isCTCReadonly}
+                    lockedUnit={isCTCReadonly}
+                    lockedUnitReason={isCTCReadonly ? "Salary cannot be updated here — use the Increment option in the Salary module." : undefined}
+                    onChange={handleRateChange}
+                />
             </div>
 
             {/* Professional Fees (TDS1) */}
@@ -266,7 +285,7 @@ function StepAppSettings({ formikProps, editMode, sidebarProfile, activeSection,
             onSectionChange("reporting");
             return;
         }
-        if (errors.ctcInLpa || errors.professionalFeesPercentage || errors.professionalFeesAmount) {
+        if (errors.ctcInLpa || errors.rateAmount || errors.professionalFeesPercentage || errors.professionalFeesAmount) {
             onSectionChange("financial");
             return;
         }
