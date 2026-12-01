@@ -6,6 +6,7 @@ import { Form, Formik, FormikValues, useFormikContext } from "formik";
 import { Box } from '@mui/material';
 import { WtButton, WtIconButton, WtWizardDialog } from '@app/modules/common/components/ui';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { toast } from '@/ds/ui/sonner';
 import { Info } from 'lucide-react';
 import * as Yup from "yup";
 import { uploadUserAsset } from "@services/uploader";
@@ -1037,7 +1038,10 @@ const saveEmployeeData = async (values: any, employeeId: string) => {
     const allSuccessful = responses.every((response) => response?.statusCode === 200);
     if (!allSuccessful) throw new Error("Some operations failed to complete.");
     return true;
-  } catch (err) { console.log(err); }
+  } catch (err) {
+    console.error("Failed to save employee details:", err);
+    throw err;
+  }
 };
 
 // Debounced draft autosave for the create form: writes Formik `values` to sessionStorage as the
@@ -1779,7 +1783,11 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
         }
 
         await saveApprovalChains(values.approvalChains, savedEmployeeId);
-        await saveEmployeeData(values, savedEmployeeId);
+        try {
+          await saveEmployeeData(values, savedEmployeeId);
+        } catch {
+          toast.warning("The employee was created, but some details could not be saved. Please edit the employee to complete the missing information.");
+        }
 
         // Close the recruitment loop: if this onboarding started from a hired
         // application, write the new employee id back onto it. Best-effort — the
@@ -1884,6 +1892,7 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
 
       const newState = {
         ...initialState, ...wizardData, method: "0", gender: normalizeEmployeeGender(wizardData?.gender),
+        bankInfo: wizardData?.bankInfo ?? initialState.bankInfo,
         educationalInfo: withDefaultEducationInfo(wizardData?.educationalInfo),
         familyInfo: withDefaultFamilyInfo(wizardData?.familyInfo),
         workExpInfo: withDefaultWorkExpInfo(wizardData?.workExpInfo),
