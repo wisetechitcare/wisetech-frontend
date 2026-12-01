@@ -2,7 +2,7 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Cards** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Cards**, **Components / Accordion** and **Forms / Date & Time**.
 
 ---
 
@@ -84,6 +84,49 @@ import { SettingsRow, SettingsSection } from "@/ds/patterns/settings-section";
   />
 </SettingsSection>;
 ```
+
+---
+
+## Accordion
+
+### Accordion — sections that open in place (FAQs, policies)
+
+File: `src/ds/ui/accordion.tsx`
+
+```tsx
+import { Accordion, AccordionContent, AccordionHeader, AccordionItem, AccordionTrigger } from "@/ds/ui/accordion"
+
+// One open at a time
+<Accordion>
+  <AccordionItem value="carry">
+    <AccordionTrigger>How much leave carries forward?</AccordionTrigger>
+    <AccordionContent>Up to the carry-forward limit.</AccordionContent>
+  </AccordionItem>
+</Accordion>
+
+// Several open together, one open on load
+<Accordion multiple defaultValue={["carry"]}>…</Accordion>
+
+// A section that cannot open
+<AccordionItem value="half" disabled>…</AccordionItem>
+```
+
+### With buttons — next to the trigger, never inside it
+
+```tsx
+import IconButton from "@/components/common/button/IconButton"
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
+
+<AccordionItem value="carry">
+  <AccordionHeader>
+    <AccordionTrigger>How much leave carries forward?</AccordionTrigger>
+    <IconButton variant={ButtonVariant.TINTED} size={ButtonSize.SM} icon={<Pencil />} label="Edit question" />
+  </AccordionHeader>
+  <AccordionContent>Up to the carry-forward limit.</AccordionContent>
+</AccordionItem>
+```
+
+Only one block to show or hide (like "Advanced options")? Use `Collapsible` from `src/ds/ui/collapsible.tsx` (Storybook → **Components / Collapsible**).
 
 ---
 
