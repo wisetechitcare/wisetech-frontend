@@ -5,6 +5,7 @@ import { store } from "@redux/store";
 import { putToS3 } from "@utils/directUpload";
 import dayjs, { Dayjs } from "dayjs";
 import { cachedRequest, invalidateRequestCache } from "./_requestCache";
+import type { PayBasis } from "@modules/payroll/payBasis";
 const API_BASE_URL = import.meta.env.VITE_APP_WISE_TECH_BACKEND;
 
 /** Short TTL: dedupe the 6–8× GET /company/overview storm on every navigation. */
@@ -762,7 +763,16 @@ export const deleteSubCompany = async (id: string) => {
 }
 
 // Salary History API Functions
-export const createSalaryHistory = async (payload: { employeeId: string; effectiveFrom: string; ctcInLpa: number; createdBy?: string }) => {
+export interface SalaryHistoryPayload {
+    employeeId?: string;
+    effectiveFrom?: string;
+    /** Omitted for HOURLY/DAILY: the server derives it from the rate. */
+    ctcInLpa?: number;
+    payBasis?: PayBasis;
+    rateAmount?: number;
+}
+
+export const createSalaryHistory = async (payload: SalaryHistoryPayload & { employeeId: string; effectiveFrom: string; createdBy?: string }) => {
     try {
         const endpoint = `${API_BASE_URL}/${COMPANY.CREATE_SALARY_HISTORY}`;
         const { data } = await axios.post(endpoint, payload);
@@ -788,7 +798,7 @@ export const fetchSalaryHistory = async (employeeId: string, effectiveFrom: stri
     }
 }
 
-export const updateSalaryHistory = async (id: string, payload: { employeeId?: string; effectiveFrom?: string; ctcInLpa?: number; updatedBy?: string }) => {
+export const updateSalaryHistory = async (id: string, payload: SalaryHistoryPayload & { updatedBy?: string }) => {
     try {
         const endpoint = `${API_BASE_URL}/${COMPANY.UPDATE_SALARY_HISTORY}/${id}`;
         const { data } = await axios.put(endpoint, payload);
