@@ -8,7 +8,7 @@ app is the kit Button, a wrapper over it, or a documented control (see "Approved
 ## Shared Button and IconButton (new code)
 
 New code uses `src/components/common/button/` (Storybook: **Components / Buttons / Button**, **Components / Buttons / Icon Button**),
-built on Base UI with the kit's own `buttonVariants`, so it looks exactly like the kit Button. The kit Button stays as
+built on Base UI with its own CVA in `button-variants.ts` (nothing imported from `src/ds/ui/button.tsx`), matching the kit Button's look. The kit Button stays as
 it is for existing screens.
 
 ```tsx

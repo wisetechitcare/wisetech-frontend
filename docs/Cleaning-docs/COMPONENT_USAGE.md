@@ -2,7 +2,7 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Cards**, **Components / Accordion** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Cards**, **Components / Accordion**, **Components / Badge** and **Forms / Date & Time**.
 
 ---
 
@@ -127,6 +127,47 @@ import { ButtonSize, ButtonVariant } from "@/components/common/button/button-var
 ```
 
 Only one block to show or hide (like "Advanced options")? Use `Collapsible` from `src/ds/ui/collapsible.tsx` (Storybook → **Components / Collapsible**).
+
+---
+
+## Badge
+
+### Badge — status, category or count label
+
+File: `src/ds/ui/badge.tsx`
+
+Status, category and custom variants are a solid fill in the variant's colour with white text, in light and dark mode. Always put a word in it: never colour alone.
+
+```tsx
+import type { CSSProperties } from "react"
+import { TriangleAlert } from "lucide-react"
+
+import { Badge } from "@/ds/ui/badge"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip"
+
+// Status: one meaning per colour — success, warning, danger, info, brand, neutral (dot is optional)
+<Badge variant="success" dot>Present</Badge>
+<Badge variant="warning" dot>Pending</Badge>
+<Badge variant="danger" dot>Rejected</Badge>
+<Badge variant="neutral">Draft</Badge>
+
+// Category: identity, never a status — blue, green, amber, rose, purple, indigo, cyan, slate
+<Badge variant="blue">Annual leave</Badge>
+
+// A colour an admin picked (e.g. a leave type's hex)
+<Badge variant="custom" style={{ "--tone": leaveType.color } as CSSProperties}>{leaveType.name}</Badge>
+
+// With an icon
+<Badge variant="danger"><TriangleAlert aria-hidden /> Over limit</Badge>
+
+// With hover text: the Badge becomes the tooltip trigger, so it must be focusable
+<Tooltip>
+  <TooltipTrigger render={<Badge variant="warning" tabIndex={0} />}>Over limit</TooltipTrigger>
+  <TooltipContent>Over the monthly limit</TooltipContent>
+</Tooltip>
+```
+
+Pick a variant for the colour. Do not change the Badge's background or text colour with `className`: white text on your own background can become unreadable.
 
 ---
 
