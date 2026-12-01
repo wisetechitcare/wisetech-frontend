@@ -614,7 +614,6 @@ module.exports = [
   "src/app/pages/employee/salary/admin/views/salary-configuration/CustomRules.tsx",
   "src/app/pages/employee/salary/admin/views/salary-configuration/DeductionMaster.tsx",
   "src/app/pages/employee/salary/admin/views/salary-configuration/DeductionRules.tsx",
-  "src/app/pages/employee/salary/admin/views/salary-configuration/GeneralSettings.tsx",
   "src/app/pages/employee/salary/admin/views/salary-configuration/GrossPayDistribution.tsx",
   "src/app/pages/employee/salary/components/SalaryPeriodToolbar.tsx",
   "src/app/pages/employee/salary/personal/SalaryView.tsx",
