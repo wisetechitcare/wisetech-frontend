@@ -7,6 +7,20 @@ it ships (link the PR). Security findings do not go here.
 
 Format: **what** — evidence (file / screen) — suggested fix.
 
+## Payroll — Unified Pay Type (Phase 2 / 3)
+
+- **Phase 2: Backend PayType column** — Phase 1 (2026-12-02, `payTypeMap.ts`) unified the FE UX into
+  a single Pay Type dropdown but still writes two backend configs (`payBasis` + `paymentMode`). Phase 2
+  adds a `pay_type` column in the NestJS+PostgreSQL migration, a single API field, and migrates all
+  display sites (`EmployeeDetailsCard`, `salarySlipExport`, `formatPayRate`) to read `payType` directly
+  from the API instead of deriving it client-side. The MONTHLY pay basis gap (no PayType equivalent)
+  must be resolved at this stage — either drop MONTHLY as user-selectable or add `SALARIED_MONTHLY`.
+  Spec: `summary/architecture/PAY_TYPE_360_ARCHITECTURE.md` sections 1–2.
+
+- **Phase 3: Turborepo shared PayType package** — Extract `payTypeMap.ts` and its types into a shared
+  Turborepo package consumed by both frontend and NestJS backend, eliminating the dual-definition.
+  Spec: `summary/architecture/PAY_TYPE_360_ARCHITECTURE.md` section 6.
+
 ## Backend
 
 - **Prod `APP_URL` for email one-click unsubscribe** — digests/greetings already emit RFC 8058
