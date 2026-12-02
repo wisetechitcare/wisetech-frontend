@@ -31,7 +31,7 @@ export const PAY_TYPE_META: Record<PayType, PayTypeMeta> = {
     rateUnit: 'year',
     prorationMethod: 'fixed',
     rateLabel: 'Annual CTC',
-    typeLabel: 'Salaried — Fixed Monthly',
+    typeLabel: 'Salaried — Fixed',
     formatSuffix: '/ year',
     isRateBased: false,
     structureApplies: true,
@@ -41,7 +41,7 @@ export const PAY_TYPE_META: Record<PayType, PayTypeMeta> = {
     rateUnit: 'year',
     prorationMethod: 'days',
     rateLabel: 'Annual CTC',
-    typeLabel: 'Salaried — Day Prorated',
+    typeLabel: 'Salaried — Daily',
     formatSuffix: '/ year',
     isRateBased: false,
     structureApplies: true,
@@ -51,7 +51,7 @@ export const PAY_TYPE_META: Record<PayType, PayTypeMeta> = {
     rateUnit: 'year',
     prorationMethod: 'hours',
     rateLabel: 'Annual CTC',
-    typeLabel: 'Salaried — Hour Prorated',
+    typeLabel: 'Salaried — Hourly',
     formatSuffix: '/ year',
     isRateBased: false,
     structureApplies: true,
@@ -87,19 +87,19 @@ export const PAY_TYPE_OPTIONS: Array<{
 }> = [
   {
     value: 'SALARIED_HOUR_PRORATED',
-    label: 'Salaried — Hour Prorated',
+    label: 'Salaried — Hourly',
     description: 'Annual CTC, pay proportional to hours worked',
     group: 'Salaried',
   },
   {
     value: 'SALARIED_DAY_PRORATED',
-    label: 'Salaried — Day Prorated',
+    label: 'Salaried — Daily',
     description: 'Annual CTC, pay proportional to days present',
     group: 'Salaried',
   },
   {
     value: 'SALARIED_FIXED',
-    label: 'Salaried — Fixed Monthly',
+    label: 'Salaried — Fixed',
     description: 'Annual CTC, full pay minus absence deductions',
     group: 'Salaried',
   },
@@ -139,8 +139,8 @@ export function fieldsToPayType(basis: PayBasis | null, mode: PaymentMode | null
 
 export const PAYMENT_MODE_OVERRIDE_OPTIONS = [
   { value: 'inherit', label: 'Organization Default' },
-  { value: 'Hour Based', label: 'Hourly Prorated' },
-  { value: 'Day Based', label: 'Day Prorated' },
+  { value: 'Hour Based', label: 'Hourly' },
+  { value: 'Day Based', label: 'Daily' },
   { value: 'Fixed Monthly', label: 'Fixed Monthly' },
 ] as const;
 
