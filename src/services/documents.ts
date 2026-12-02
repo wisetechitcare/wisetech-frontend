@@ -17,7 +17,8 @@ const API_BASE_URL = import.meta.env.VITE_APP_WISE_TECH_BACKEND;
 
 export type DocumentKind =
   | "PROFORMA" | "TAX_INVOICE" | "QUOTATION" | "PURCHASE_ORDER"
-  | "CREDIT_NOTE" | "DEBIT_NOTE" | "PAYMENT_RECEIPT" | "DELIVERY_NOTE";
+  | "CREDIT_NOTE" | "DEBIT_NOTE" | "PAYMENT_RECEIPT" | "DELIVERY_NOTE"
+  | "SITE_VISIT_REPORT";
 
 export type DocumentStatus = "DRAFT" | "PUBLISHED" | "SENT" | "CANCELLED";
 
@@ -135,6 +136,15 @@ export const publishDocument = async (id: string, changeNote?: string): Promise<
 
 export const reviseDocument = async (id: string, reason: string): Promise<DocumentPayload> => {
   const { data } = await axios.post(url(DOCUMENT.REVISE, id), { reason }, { withCredentials: true });
+  return data;
+};
+
+/**
+ * "Update Only": fold the newest version back into the previous published one (same revision number), or discard
+ * an unpublished edit. Only for revisable kinds.
+ */
+export const foldDocument = async (id: string, mode: "update" | "discard"): Promise<DocumentPayload> => {
+  const { data } = await axios.post(url(DOCUMENT.FOLD, id), { mode }, { withCredentials: true });
   return data;
 };
 

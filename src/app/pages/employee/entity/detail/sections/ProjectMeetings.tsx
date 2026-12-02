@@ -11,6 +11,7 @@ import MeetingDialog from '@app/pages/employee/MeetingDialog';
 import NewTimeLogForm from '@app/pages/employee/timesheet/employeetimesheet/component/NewTimeLogForm';
 import MeetingRemindersDialog from '@app/pages/employee/MeetingRemindersDialog';
 import ProjectMomRegister from './ProjectMomRegister';
+import ProjectSiteVisits from './ProjectSiteVisits';
 import { deleteMeeting, setMeetingCancelled, updateMeeting } from '@services/employee';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
 import { confirmDialog, showDialog } from '@app/modules/common/components/ui';
@@ -163,6 +164,8 @@ const ProjectMeetings: React.FC<Props> = ({ leadId, leadName, contact }) => {
             />
 
             {/* Project tab only — a contact's meetings span projects, so a per-project MoM count means nothing there. */}
+            {/* Project tab only, like the MoM register below. Hides itself when the project has no site visits. */}
+            {leadId && <ProjectSiteVisits projectId={leadId} reloadToken={reloadToken} canEdit={canWrite} />}
             {leadId && <ProjectMomRegister projectId={leadId} reloadToken={reloadToken} canEdit={canWrite} />}
 
 

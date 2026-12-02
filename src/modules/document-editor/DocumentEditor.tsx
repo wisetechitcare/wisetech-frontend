@@ -55,7 +55,7 @@ export interface DocumentEditorProps {
    * The document is no longer a draft — just published, or opened after it was. The host shows its published view.
    * Left out = navigate to `profile.detailPath` (or `backPath`).
    */
-  onPublished?: (documentId: string) => void;
+  onPublished?: (documentId: string, saveMode?: string) => void;
 }
 
 const DocumentEditor: React.FC<DocumentEditorProps> = ({ profile, documentId, onBack, onPublished }) => {
@@ -193,8 +193,14 @@ const DocumentEditor: React.FC<DocumentEditorProps> = ({ profile, documentId, on
   });
 
   // The editor only edits drafts. A published document is viewed, downloaded, revised and emailed on its own page.
+  // Once only: the publish success and the "no longer a draft" effect both lead here, and the host must not run its
+  // after-save step (e.g. Update Only) twice. `saveModeRef` carries the save-only mode's choice to the host.
+  const leftRef = useRef(false);
+  const saveModeRef = useRef<string | undefined>(undefined);
   const leave = useCallback(() => {
-    if (onPublished) onPublished(id);
+    if (leftRef.current) return;
+    leftRef.current = true;
+    if (onPublished) onPublished(id, saveModeRef.current);
     else navigate(profile.detailPath?.(id) ?? profile.backPath, { replace: true });
   }, [onPublished, navigate, profile, id]);
   const isDraft = data?.isEditable;
@@ -212,6 +218,48 @@ const DocumentEditor: React.FC<DocumentEditorProps> = ({ profile, documentId, on
     onError: (error: any) =>
       toast({ icon: "error", title: errorText(error) ?? "Could not publish" }),
   });
+
+  // Save-only mode: ask (e.g. Save Revision / Update Only), then store + publish in one go.
+  const saveAndPublish = useMutation({
+    mutationFn: async () => {
+      // Editing a saved document and nothing changed: nothing to save — just close (no empty revision, no question).
+      if (!dirty && profile.confirmSave) return { cancelled: false as const, unchanged: true as const };
+      const saveMode = profile.confirmSave ? await profile.confirmSave() : "save";
+      if (saveMode === null) return { cancelled: true as const };
+      if (dirty) await saveDocumentDraft(id, values);
+      await publishDocument(id);
+      return { cancelled: false as const, saveMode };
+    },
+    onSuccess: (result) => {
+      if (result.cancelled) return;
+      if ("unchanged" in result) {
+        if (onBack) onBack();
+        else navigate(profile.backPath);
+        return;
+      }
+      toast({ icon: "success", title: "Saved" });
+      saveModeRef.current = result.saveMode;
+      refresh();
+      leave();
+    },
+    onError: (error: any) =>
+      toast({ icon: "error", title: errorText(error) ?? "Could not save" }),
+  });
+
+  /** Back: in save-only mode, leaving with unsaved changes asks first — they are not kept. */
+  const goBack = async () => {
+    if (profile.saveOnly && dirty) {
+      const leaveAnyway = await confirmDialog({
+        title: "Leave without saving?",
+        text: "Your changes have not been saved and will be lost.",
+        confirmText: "Leave without saving",
+        danger: true,
+      });
+      if (!leaveAnyway) return;
+    }
+    if (onBack) onBack();
+    else navigate(profile.backPath);
+  };
 
   if (isLoading || !data || !data.isEditable) {
     return (
@@ -267,7 +315,21 @@ const DocumentEditor: React.FC<DocumentEditorProps> = ({ profile, documentId, on
   );
 
   /** One rail of actions, so the bar has exactly one primary at any moment. */
-  const actions = (
+  const actions = profile.saveOnly ? (
+    <>
+      <div className="contents max-sm:hidden">{refreshButton}</div>
+      <Button
+        size="sm"
+        loading={saveAndPublish.isPending}
+        disabled={missingRequired.length > 0 || preview.isPending}
+        title={missingRequired.length ? `Fill in ${missingRequired.length} required field(s) first` : "Save the report"}
+        onClick={() => saveAndPublish.mutate()}
+      >
+        <Save data-icon="inline-start" />
+        <span>{saveAndPublish.isPending ? "Saving…" : "Save"}</span>
+      </Button>
+    </>
+  ) : (
     <>
       <div className="contents max-sm:hidden">{refreshButton}{saveButton}</div>
       <Button
@@ -294,12 +356,13 @@ const DocumentEditor: React.FC<DocumentEditorProps> = ({ profile, documentId, on
         className="sticky top-0 z-[5]"
       >
       <DocumentEditorHeader
-        documentNumber={doc.documentNumber}
-        status={profile.renderStatus?.(doc.status) ?? <Badge variant="neutral">{doc.status}</Badge>}
+        documentNumber={profile.headerTitle?.(doc) ?? doc.documentNumber}
+        // Save-only mode has no drafts and no revision until Save decides one: neither is shown.
+        status={profile.saveOnly ? undefined : (profile.renderStatus?.(doc.status) ?? <Badge variant="neutral">{doc.status}</Badge>)}
         templateName={doc.template?.name ?? doc.templateCode}
-        versionCount={doc.versionCount}
+        versionCount={profile.saveOnly ? undefined : doc.versionCount}
         figure={profile.headerFigure?.(doc) ?? null}
-        onBack={() => (onBack ? onBack() : navigate(profile.backPath))}
+        onBack={() => { void goBack(); }}
         actions={actions}
         actionsInline
       />
@@ -324,7 +387,7 @@ const DocumentEditor: React.FC<DocumentEditorProps> = ({ profile, documentId, on
           </ToggleList>
         </Tabs>
         {/* Phone: the two secondary actions ride beside the switch (the title row keeps just Publish). */}
-        <div className="flex shrink-0 gap-2 sm:hidden">{refreshButton}{saveButton}</div>
+        <div className="flex shrink-0 gap-2 sm:hidden">{refreshButton}{!profile.saveOnly && saveButton}</div>
       </div>
       </div>
 
@@ -408,6 +471,7 @@ const DocumentEditor: React.FC<DocumentEditorProps> = ({ profile, documentId, on
             paginator={data.paginator}
             previewToggles={profile.previewToggles}
             fieldTitle={profile.fieldTitle}
+            fieldPlaceholder={(field) => fieldMeta(profile, field).placeholder}
             multilineFields={multilineFields}
             requiredFields={policy.required.filter((key) => !isSectionOff(profile, values, key))}
           />

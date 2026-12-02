@@ -1222,7 +1222,9 @@ const StatCard: React.FC<{
     /** Paints the VALUE only — a CSS gradient, clipped to the glyphs. */
     valueGradient?: string;
     onClick?: () => void;
-}> = ({ label, value, sub, icon, tone, valueGradient, onClick }) => (
+    /** Phones: two to a row, so less padding, a smaller chip and figure, and the sub line kept to two lines. */
+    compact?: boolean;
+}> = ({ label, value, sub, icon, tone, valueGradient, onClick, compact = false }) => (
     <div data-wt-control="row"
         role={onClick ? 'button' : undefined}
         tabIndex={onClick ? 0 : undefined}
@@ -1232,11 +1234,11 @@ const StatCard: React.FC<{
         } : undefined}
         style={{
             borderRadius: 12,
-            padding: '14px 15px',
-            minHeight: 104,
+            padding: compact ? '10px 11px' : '14px 15px',
+            minHeight: compact ? 0 : 104,
             display: 'flex',
-            alignItems: 'center',
-            gap: 13,
+            alignItems: compact ? 'flex-start' : 'center',
+            gap: compact ? 9 : 13,
             textAlign: 'left',
             background: '#F5F8FF',
             border: '1px solid #E2E8F0',
@@ -1246,12 +1248,12 @@ const StatCard: React.FC<{
         <span
             aria-hidden
             style={{
-                width: STAT_ICON, height: STAT_ICON, borderRadius: 13, flexShrink: 0,
+                width: compact ? 30 : STAT_ICON, height: compact ? 30 : STAT_ICON, borderRadius: compact ? 9 : 13, flexShrink: 0,
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                 background: `${tone}1A`, color: tone, border: `1px solid ${tone}33`,
             }}
         >
-            <AppIcon name={icon} className="fs-2" />
+            <AppIcon name={icon} className={compact ? 'fs-5' : 'fs-2'} />
         </span>
         <div style={{ minWidth: 0 }}>
             <div style={{
@@ -1263,7 +1265,7 @@ const StatCard: React.FC<{
             </div>
             <div
                 style={{
-                    fontSize: 23, fontWeight: 800, lineHeight: 1.15, marginTop: 2,
+                    fontSize: compact ? 18 : 23, fontWeight: 800, lineHeight: 1.15, marginTop: 2,
                     // The declared colour is the fallback and has to come FIRST: where
                     // background-clip:text is unsupported the transparent fill is unsupported
                     // with it, so the number lands in this colour instead of disappearing.
@@ -1284,7 +1286,10 @@ const StatCard: React.FC<{
             >
                 {value}
             </div>
-            <div style={{ fontSize: 11.5, marginTop: 3, color: '#94A3B8' }}>
+            <div style={{
+                fontSize: compact ? 11 : 11.5, marginTop: 3, color: '#94A3B8',
+                ...(compact ? { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' } : {}),
+            }}>
                 {sub}
             </div>
         </div>
@@ -1336,7 +1341,8 @@ const CostSummary: React.FC<{
     // position, so crossing 600px would change the order and blow up mid-resize.
     const isPhoneWidth = useMediaQuery(PHONE);
     const isNarrowWidth = useMediaQuery(NARROW);
-    const statColumns = isPhoneWidth ? 1 : isNarrowWidth ? 2 : 4;
+    // Two on a phone too, compact: one per row made the eight cards a long scroll before the meetings themselves.
+    const statColumns = isPhoneWidth || isNarrowWidth ? 2 : 4;
     const plural = (n: number, one: string, many = `${one}s`) => (n === 1 ? one : many);
     // The cost card is the only one with somewhere to go, so it is the only one that behaves
     // like a control — the others stay plain text and do not invite a click that does nothing.
@@ -1441,15 +1447,15 @@ const CostSummary: React.FC<{
               * what the meetings cost and how long they took, the second is the state of the
               * record — what is still coming, what is unlogged, what was called off, who was
               * there. The array below is ordered for that split, so it survives a reflow to two
-              * columns and only collapses on a phone, where a single column is the only honest
-              * option anyway.
+              * columns — phones included, where the cards go compact so all eight fit in a short
+              * scroll.
               */}
             <div style={{
                 display: 'grid',
                 gridTemplateColumns: `repeat(${statColumns}, minmax(0, 1fr))`,
                 gap: 10,
             }}>
-                {cards.map((c) => <StatCard key={c.label} {...c} />)}
+                {cards.map((c) => <StatCard key={c.label} {...c} compact={isPhoneWidth} />)}
             </div>
 
             {/* What the cards cannot say, written as sentences. The counts moved up into cards;

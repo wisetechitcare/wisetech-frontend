@@ -3,9 +3,12 @@ import { useEffect } from "react";
 /**
  * Anything that legitimately holds the page still. Bootstrap modals (`.modal.show`), every MUI
  * modal surface — Dialog, Drawer, Menu, Select, Popover all render a `.MuiModal-root` while open
- * — and hand-rolled overlays, which mark themselves `aria-modal="true"`.
+ * — hand-rolled overlays, which mark themselves `aria-modal="true"`, and the kit's Base UI
+ * Dialog / Sheet / AlertDialog, which set no aria-modal (an open popup carries `data-open`).
+ * Missing those released every kit dialog's own lock ~400ms after it opened.
  */
-const OPEN_OVERLAY = '.modal.show, .MuiModal-root:not(.MuiModal-hidden), [aria-modal="true"]';
+const OPEN_OVERLAY =
+  '.modal.show, .MuiModal-root:not(.MuiModal-hidden), [aria-modal="true"], [role="dialog"][data-open], [role="alertdialog"][data-open]';
 
 /** Long enough for open / close transitions (Bootstrap fade 300ms, MUI ~225ms) to settle. */
 const SETTLE_MS = 400;

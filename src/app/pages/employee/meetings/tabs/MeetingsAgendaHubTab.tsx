@@ -1,3 +1,4 @@
+import { SiteReportPanel } from '../SiteReportPanel';
 import { uid } from '@utils/uid';
 import {
   useCallback,
@@ -280,9 +281,9 @@ export default function MeetingsAgendaHubTab() {
   };
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const panelParam = searchParams.get('panel');
-  const [detailTab, setDetailTab] = useState<'overview' | 'agenda' | 'mom'>(
+  const [detailTab, setDetailTab] = useState<'overview' | 'agenda' | 'mom' | 'report'>(
     // A meeting opens on its Overview; an explicit ?panel=agenda|mom link still lands there.
-    panelParam === 'mom' ? 'mom' : panelParam === 'agenda' ? 'agenda' : 'overview',
+    panelParam === 'mom' ? 'mom' : panelParam === 'agenda' ? 'agenda' : panelParam === 'report' ? 'report' : 'overview',
   );
   const [detailLoading, setDetailLoading] = useState(false);
   const [cache, setCache] = useState<Record<string, DetailCache>>({});
@@ -309,17 +310,12 @@ export default function MeetingsAgendaHubTab() {
     const top = el.getBoundingClientRect().top + window.scrollY;
     setHubHeight(`${Math.max(420, Math.floor(window.innerHeight - top))}px`);
   }, []);
-  // The hub scrolls inside itself, so the page's 88px scroll-to-top band (main.css) and the
-  // footer are just empty space under it — dropped only while the hub is open.
+  // Full-height screen: the hub scrolls inside itself, so the page's end gap (pb-app-end) would only be empty space
+  // under it. `page-flush` drops that gap (Content.tsx); the footer stays — it is part of the app frame.
+  // A body class rather than inline styles on shell elements, which re-render and lose them.
   useEffect(() => {
-    const container = document.getElementById('kt_content_container');
-    const footer = document.getElementById('kt_footer');
-    container?.style.setProperty('padding-bottom', '0', 'important');
-    if (footer) footer.style.display = 'none';
-    return () => {
-      container?.style.removeProperty('padding-bottom');
-      if (footer) footer.style.removeProperty('display');
-    };
+    document.body.classList.add('page-flush');
+    return () => document.body.classList.remove('page-flush');
   }, []);
   const hubRef = useCallback((el: HTMLDivElement | null) => {
     hubEl.current = el;
@@ -369,7 +365,7 @@ export default function MeetingsAgendaHubTab() {
         if (isMobile && fromUrl) setMobileDetail(true);
       }
       const panel = searchParams.get('panel');
-      if (panel === 'mom' || panel === 'agenda' || panel === 'overview') {
+      if (panel === 'mom' || panel === 'agenda' || panel === 'overview' || panel === 'report') {
         setDetailTab(panel);
       }
     })();
@@ -814,7 +810,7 @@ export default function MeetingsAgendaHubTab() {
           </Stack>
         </Popover>
 
-        <Box ref={listRef} sx={{ flex: 1, overflowY: { lg: 'auto' }, px: 1.25, pb: { xs: 12, md: 2 } }}>
+        <Box ref={listRef} sx={{ flex: 1, overflowY: { lg: 'auto' }, px: 1.25, pb: 2 }}>
           {grouped.length === 0 ? (
             <EmptyState
               className="mx-1.5"
@@ -868,8 +864,8 @@ export default function MeetingsAgendaHubTab() {
           overflowX: 'clip',
           bgcolor: C.page,
           p: { xs: 1.5, md: 2 },
-          // Phones: clear the floating bottom bar + branding so the last MoM lines can scroll into view.
-          pb: { xs: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))', md: 2.5 },
+          // The app shell already reserves the bottom bar's height on phones; adding it here too left a big empty band.
+          pb: { xs: 2, md: 2.5 },
           display: showDetail ? 'block' : 'none',
           // Room for the reopen handle when the list is closed.
           pl: { lg: listCollapsed ? 4.5 : 2 },
@@ -950,8 +946,8 @@ export default function MeetingsAgendaHubTab() {
           sx={{
             position: 'fixed',
             right: 20,
-            // Sit above the app's floating bottom bar on phones and tablets.
-            bottom: { xs: 104, md: 24 },
+            // Above the bottom bar on every screen size — the layout contract token (ds/styles/tokens.css), never a guess.
+            bottom: 'var(--spacing-app-float)',
             bgcolor: C.blue,
             '&:hover': { bgcolor: C.blueEdge },
             zIndex: 8,
@@ -1129,7 +1125,7 @@ function MeetingTracker({
   onOpen,
 }: {
   meeting: HubMeeting;
-  onOpen: (t: 'overview' | 'agenda' | 'mom') => void;
+  onOpen: (t: 'overview' | 'agenda' | 'mom' | 'report') => void;
 }) {
   const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'));
   if (!m.stage) return null;
@@ -1349,8 +1345,8 @@ function DetailPane({
   listMeeting: HubMeeting;
   cached?: DetailCache;
   loading: boolean;
-  detailTab: 'overview' | 'agenda' | 'mom';
-  setDetailTab: (t: 'overview' | 'agenda' | 'mom') => void;
+  detailTab: 'overview' | 'agenda' | 'mom' | 'report';
+  setDetailTab: (t: 'overview' | 'agenda' | 'mom' | 'report') => void;
   onBack?: () => void;
   onRefresh: () => Promise<void>;
   onPatchItem: (meetingId: string, itemId: string, patch: Record<string, unknown>) => void;
@@ -1532,12 +1528,13 @@ function DetailPane({
         <Box sx={{ mt: 2, ...(isPhone ? null : { borderBottom: `1px solid ${C.line}`, overflowX: 'auto' }) }}>
           <Tabs
             value={detailTab}
-            onValueChange={(v) => setDetailTab(v as 'overview' | 'agenda' | 'mom')}
+            onValueChange={(v) => setDetailTab(v as 'overview' | 'agenda' | 'mom' | 'report')}
           >
             <TabsList variant={isPhone ? 'default' : 'line'} className={isPhone ? 'w-full' : undefined}>
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="agenda">Agenda ({agendaCount})</TabsTrigger>
               <TabsTrigger value="mom">{isPhone ? 'MoM' : 'Minutes of Meeting'}</TabsTrigger>
+              {meeting.meetingType === 'SITE_VISIT' && <TabsTrigger value="report">{isPhone ? 'Report' : 'Site Report'}</TabsTrigger>}
             </TabsList>
           </Tabs>
         </Box>
@@ -1560,6 +1557,8 @@ function DetailPane({
           onRefresh={onRefresh}
           onError={onError}
         />
+      ) : detailTab === 'report' && meeting.meetingType === 'SITE_VISIT' ? (
+        <SiteReportPanel meetingId={listMeeting.id} />
       ) : detailTab === 'mom' ? (
         <MomPanel
           meetingId={listMeeting.id}
@@ -2610,7 +2609,7 @@ function MomPanel({
           role="region"
           aria-label="Minutes editing"
           className={cn(
-            'sticky bottom-[72px] z-20 mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border bg-background px-4 py-2.5 sm:bottom-4',
+            'sticky bottom-app-sticky z-20 mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border bg-background px-4 py-2.5',
             dirty ? 'border-primary/30 shadow-lg' : 'border-border shadow-sm',
           )}
         >

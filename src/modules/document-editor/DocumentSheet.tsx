@@ -60,6 +60,10 @@ export interface DocumentSheetProps {
   previewToggles?: readonly PreviewToggle[];
   /** Hover text for a field typed on the page; undefined = "Click to edit". */
   fieldTitle?: (field: string) => string | undefined;
+  /** Grey hint inside an empty field typed on the page; undefined = "Click to add". Gone once the field is clicked. */
+  fieldPlaceholder?: (field: string) => string | undefined;
+  /** A finished (published) page: no tint, outline or "Click to add" on the merge fields — it reads like the paper. */
+  readOnly?: boolean;
 }
 
 const NONE: readonly string[] = [];
@@ -92,7 +96,7 @@ const placeCaret = (node: HTMLElement, offset: number) => {
 
 const DocumentSheet: React.FC<DocumentSheetProps> = ({
   html, editable, zoom = null, onFieldPatched, paper = "a4", onFieldEdit, onFieldCommit, multilineFields = NONE, requiredFields = NONE, paginator,
-  previewToggles = NO_TOGGLES, fieldTitle,
+  previewToggles = NO_TOGGLES, fieldTitle, fieldPlaceholder, readOnly = false,
 }) => {
   const commitRef = useRef(onFieldCommit);
   commitRef.current = onFieldCommit;
@@ -105,9 +109,10 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
 
   // Page width in CSS pixels at 96dpi. The sheet itself is sized in mm/in.
   const pagePx = PAPER_SIZES.find((p) => p.key === paper)?.px ?? 794;
-  // Fit = the whole width, but never smaller than the smallest scale the print stays readable at: on a phone the page
-  // then pans sideways instead of shrinking to a strip. (50% in the zoom list is the deliberate whole-page overview.)
-  const scale = zoom ?? Math.max(fitScale, MIN_FIT_SCALE);
+  // Fit = the whole width, but while editing never smaller than the smallest scale the print stays readable at: on a
+  // phone the page then pans sideways instead of shrinking to a strip. A read-only page is for looking at, so it fits
+  // the screen exactly — no sideways scrolling; pinch-zoom reads the detail.
+  const scale = zoom ?? (readOnly ? fitScale : Math.max(fitScale, MIN_FIT_SCALE));
 
   // Fit-to-width. ResizeObserver rather than a window listener, because the panel
   // resizes when the left drawer opens without the window changing at all.
@@ -173,6 +178,9 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
       node.spellcheck = false;
       if (enabled) node.title = fieldTitle?.(node.dataset.field ?? "") ?? "Click to edit";
       else node.removeAttribute("title");
+      const placeholder = enabled ? fieldPlaceholder?.(node.dataset.field ?? "") : undefined;
+      if (placeholder) node.dataset.placeholder = placeholder;
+      else delete node.dataset.placeholder;
     });
   };
 
@@ -238,10 +246,26 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
   }, [html, paper, paginate, enabled, relayout, scale, editable, onFieldPatched, requiredKey]);
 
   // Web fonts arrive after the first layout and change every text height: lay out again once they are in.
+  // `ready` alone misses the page's own font: its @import only starts loading once the HTML is in, which can be after
+  // `ready` resolved — the text then grew taller and spilled past the page instead of flowing on to the next one.
+  // Only a face not seen before counts: every rebuild re-inserts that @import, which "loads" the cached face again —
+  // relaying out on that would rebuild, re-insert, reload… an endless loop that flickers the field being typed in.
   useEffect(() => {
+    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+    if (!fonts) return;
     let live = true;
-    (document as any).fonts?.ready?.then(() => { if (live) setRelayout((n) => n + 1); });
-    return () => { live = false; };
+    const key = (f: FontFace) => `${f.family}|${f.weight}|${f.style}`;
+    const seen = new Set<string>();
+    fonts.forEach((f) => { if (f.status === "loaded") seen.add(key(f)); });
+    const onLoaded = (event: Event) => {
+      const fresh = ((event as FontFaceSetLoadEvent).fontfaces ?? []).filter((f) => !seen.has(key(f)));
+      if (!fresh.length || !live) return;
+      fresh.forEach((f) => seen.add(key(f)));
+      setRelayout((n) => n + 1);
+    };
+    fonts.ready.then(() => { if (live) setRelayout((n) => n + 1); });
+    fonts.addEventListener("loadingdone", onLoaded);
+    return () => { live = false; fonts.removeEventListener("loadingdone", onLoaded); };
   }, []);
 
   useEffect(() => {
@@ -314,18 +338,24 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
           ref={sheetRef}
           className={cn(
             `paper-${paper}`,
-            "origin-top-left shadow-[0_2px_8px_rgba(15,23,42,0.14),0_12px_32px_rgba(15,23,42,0.12)]",
-            // These target the server-injected HTML (`.sheet`, `.ed`), so they are descendant rules.
-            "[&_.sheet]:m-0 [&_.sheet+.sheet]:mt-4",
-            "[&_.ed]:max-w-full [&_.ed]:bg-[rgba(95,168,223,0.13)] [&_.ed]:outline-1 [&_.ed]:outline-offset-1 [&_.ed]:outline-dashed [&_.ed]:outline-[rgba(95,168,223,0.55)] [&_.ed]:[overflow-wrap:anywhere] [&_.ed]:[word-break:break-word]",
+            // Each page's shadow and the gap between pages come from the server stylesheet (paper.ts): it is
+            // unlayered, so it outranks any utility here.
+            "origin-top-left",
+            "[&_.ed]:max-w-full [&_.ed]:[overflow-wrap:anywhere] [&_.ed]:[word-break:break-word]",
+            !readOnly && "[&_.ed]:bg-[rgba(95,168,223,0.13)] [&_.ed]:outline-1 [&_.ed]:outline-offset-1 [&_.ed]:outline-dashed [&_.ed]:outline-[rgba(95,168,223,0.55)]",
             enabled && [
               "[&_.ed]:cursor-text [&_.ed]:rounded-[2px] [&_.ed]:transition-[background-color,outline-color] [&_.ed]:duration-[120ms]",
-              "[&_.ed:hover]:bg-[rgba(95,168,223,0.24)]",
-              // The printed page is white paper in both themes, so the focused field is literally white.
-              "[&_.ed:focus]:bg-white [&_.ed:focus]:outline-2 [&_.ed:focus]:outline-(--edit-blue)",
-              // An empty field still needs something to click.
+              // Not while focused: hover would otherwise replace the white under the pointer, flickering as it moves.
+              "[&_.ed:not(:focus):hover]:bg-[rgba(95,168,223,0.24)]",
+              // The printed page is white paper in both themes, so the focused field is literally white with the
+              // page's ink — also inside a coloured band (a table heading), whose white text would vanish on it.
+              "[&_.ed:focus]:bg-white [&_.ed:focus]:text-[#1D2530] [&_.ed:focus]:outline-2 [&_.ed:focus]:outline-(--edit-blue)",
+              // An empty field still needs something to click: a grey hint — its own placeholder, else "Click to add" —
+              // that goes away once the field is clicked, so typing starts on a clean field.
               "[&_.ed:empty]:inline-block [&_.ed:empty]:min-w-[4em]",
               "[&_.ed:empty]:before:font-normal [&_.ed:empty]:before:text-[#9AA7B5] [&_.ed:empty]:before:content-['Click_to_add']",
+              "[&_.ed[data-placeholder]:empty]:before:content-[attr(data-placeholder)]",
+              "[&_.ed:empty:focus]:before:content-none!",
             ],
             "[&_.ed.ed-missing]:bg-[rgba(229,62,62,0.10)] [&_.ed.ed-missing]:outline-1 [&_.ed.ed-missing]:outline-dashed [&_.ed.ed-missing]:outline-[rgba(229,62,62,0.7)]",
             "[&_.ed.ed-missing:empty]:before:text-[#E53E3E] [&_.ed.ed-missing:empty]:before:content-['Required']",

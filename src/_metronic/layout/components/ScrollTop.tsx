@@ -50,7 +50,7 @@ export function ScrollTop() {
   }, [initialized, pathname])
 
   return (
-    <div id='kt_scrolltop' className='scrolltop opacity-100' data-kt-scrolltop='true'>
+    <div id='kt_scrolltop' className='scrolltop opacity-100 bottom-app-float!' data-kt-scrolltop='true'>
       <KTIcon iconName='arrow-up' />
     </div>
   )
