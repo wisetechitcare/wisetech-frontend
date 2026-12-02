@@ -361,3 +361,74 @@ const [fiscalYear, setFiscalYear] = useState<FiscalYearRangeValue>("")
 
 <FiscalYearRangeField value={fiscalYear} onChange={setFiscalYear} clearable />
 ```
+
+---
+
+## Time Picker
+
+Times are `"HH:mm"` strings, 24-hour, whatever the user sees. The field shows 12-hour (with AM/PM) or 24-hour from the user's setting. Old `"HH:mm:ss"` values are read; the field always writes `"HH:mm"`.
+
+Type into the field, or open the clock button: a dial you drag or tap (hours, then minutes), AM / PM, a keyboard mode, and Cancel / OK. The dialog edits a draft — only OK changes the value.
+
+### TimePickerField — one time
+
+File: `src/ds/ui/TimePickerField.tsx`
+
+```tsx
+import { TimePickerField } from "@/ds/ui/TimePickerField"
+import type { IsoTime } from "@/ds/lib/iso-time"
+
+const [time, setTime] = useState<IsoTime>("")
+
+<TimePickerField label="Check-in" value={time} onChange={setTime} />
+
+// The dial stops on :00 :15 :30 :45 only (typing still takes any minute)
+<TimePickerField label="Send at" value={time} onChange={setTime} minuteStep={15} />
+
+// Error, disabled, read-only, helper text
+<TimePickerField label="Check-out" value={time} onChange={setTime} isInvalid={endsBeforeStart} errorMessage="Check-out must be after check-in." />
+<TimePickerField label="Check-in" value={time} onChange={setTime} isDisabled />
+<TimePickerField label="Check-in" value={time} onChange={setTime} isReadOnly />
+<TimePickerField label="Cutoff time" value={time} onChange={setTime} description="Leave applied after this time counts as same-day." />
+
+// No visible label
+<TimePickerField aria-label="Check-in" value={time} onChange={setTime} />
+```
+
+- `value` / `onChange`: `"HH:mm"`, `""` when empty. OK in the dialog and each complete typed time call `onChange`.
+- `minuteStep`: minutes the dial stops on. Default `1`.
+- `hourCycle`: `HourCycle.TWELVE` or `HourCycle.TWENTY_FOUR` (from `@/ds/lib/iso-time`). Leave it out — the user's setting comes from `KitProvider`.
+- `label`, `description`, `errorMessage`, `isInvalid`, `isDisabled`, `isReadOnly`, `isRequired`, `aria-label`: same as `DatePickerField`.
+
+### Formik
+
+Bind the field to Formik with `useField`:
+
+```tsx
+import { useField } from "formik"
+
+const [field, meta, helpers] = useField<string>("startTime")
+
+<TimePickerField
+  label="Start time"
+  value={field.value}
+  onChange={helpers.setValue}
+  onBlur={() => helpers.setTouched(true)}
+  isInvalid={Boolean(meta.touched && meta.error)}
+  errorMessage={meta.error}
+/>
+```
+
+### Date + time — two fields
+
+Use `DatePickerField` for the day and `TimePickerField` for the time. Join them when saving.
+
+```tsx
+const [date, setDate] = useState<IsoDate>("")
+const [time, setTime] = useState<IsoTime>("")
+
+<DatePickerField label="Interview date" value={date} onChange={setDate} />
+<TimePickerField label="Start time" value={time} onChange={setTime} />
+
+const scheduledStart = date && time ? `${date}T${time}` : ""   // "2026-10-28T14:30", local time
+```
