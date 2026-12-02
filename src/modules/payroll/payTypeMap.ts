@@ -137,6 +137,16 @@ export function fieldsToPayType(basis: PayBasis | null, mode: PaymentMode | null
   }
 }
 
+export const PAYMENT_MODE_OVERRIDE_OPTIONS = [
+  { value: 'inherit', label: 'Organization Default' },
+  { value: 'Hour Based', label: 'Hourly Prorated' },
+  { value: 'Day Based', label: 'Day Prorated' },
+  { value: 'Fixed Monthly', label: 'Fixed Monthly' },
+] as const;
+
+export const PAYMENT_MODE_OVERRIDE_HELPER =
+  "How this employee's payroll is calculated. Organization Default uses the company-wide Pay Type setting from Salary Configuration.";
+
 export const payTypeLabel = (type: PayType): string => PAY_TYPE_META[type].typeLabel;
 export const payTypeRateLabel = (type: PayType): string => PAY_TYPE_META[type].rateLabel;
 export const payTypeFormatSuffix = (type: PayType): string => PAY_TYPE_META[type].formatSuffix;

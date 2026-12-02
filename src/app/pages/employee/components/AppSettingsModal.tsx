@@ -19,6 +19,7 @@ import { useSalaryMaster } from "@/modules/payroll/hooks/useSalaryComponentNames
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { RateField } from "@/ds/patterns/rate-field";
 import { PAY_BASIS_UNIT_OPTIONS, payRateHint, type PayBasis } from "@modules/payroll/payBasis";
+import { PAYMENT_MODE_OVERRIDE_OPTIONS, PAYMENT_MODE_OVERRIDE_HELPER } from "@modules/payroll/payTypeMap";
 import { useCurrencyCode } from "@hooks/useCurrency";
 import { useDefaultPayBasis } from "@modules/payroll/hooks/useDefaultPayBasis";
 import { formatCurrencyRounded } from "@utils/currency";
@@ -106,13 +107,8 @@ function GeneralSettings() {
                     name="paymentMode"
                     label="Pay Type Override"
                     variant="segmented"
-                    options={[
-                        { value: "inherit", label: "Organization Default" },
-                        { value: "Hour Based", label: "Hourly Prorated" },
-                        { value: "Day Based", label: "Day Prorated" },
-                        { value: "Fixed Monthly", label: "Fixed Monthly" },
-                    ]}
-                    helperText="How this employee's payroll is calculated. Organization Default uses the company-wide Pay Type setting from Salary Configuration."
+                    options={PAYMENT_MODE_OVERRIDE_OPTIONS}
+                    helperText={PAYMENT_MODE_OVERRIDE_HELPER}
                 />
             </div>
         </div>
