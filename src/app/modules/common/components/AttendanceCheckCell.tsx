@@ -23,6 +23,8 @@ export interface AttendanceCheckCellProps {
   timeTone?: AttendanceColorTone;
   /** Explains late check-in (hover) */
   timeTooltip?: string;
+  /** `card` lets the method and location use the row width instead of an ellipsis. */
+  layout?: 'cell' | 'card';
 }
 
 const MISSING = new Set(['-NA-', '-', 'N/A', 'NA', '']);
@@ -73,6 +75,7 @@ function AttendanceCheckCell({
   label,
   timeTone,
   timeTooltip,
+  layout = 'cell',
 }: AttendanceCheckCellProps) {
   const hasTime = !isAttendanceValueMissing(time);
   const hasMethod = !isAttendanceValueMissing(method);
@@ -147,7 +150,7 @@ function AttendanceCheckCell({
   );
 
   return (
-    <div className="attendance-check-cell">
+    <div className={layout === 'card' ? 'attendance-check-cell attendance-check-cell--card' : 'attendance-check-cell'}>
       {timeTooltip ? (
         <OverlayTrigger
           placement="auto"

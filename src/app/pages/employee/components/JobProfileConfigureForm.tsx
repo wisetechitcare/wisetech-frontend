@@ -6,10 +6,11 @@ import { createDesignation, updateDesignationById } from "@services/options";
 import { apiErrorMessage } from "@utils/apiError";
 import {
   ConfigureFormDialog,
-  InlineHint,
   WtFieldFormik,
   toast,
 } from "@app/modules/common/components/ui";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { Info } from "lucide-react";
 import HierarchicalTaskSelect, { buildTaskOptions } from "@app/pages/employee/tasks/components/HierarchicalTaskSelect";
 import { PATH_SEPARATOR, getPresetPath, getPresetSubtreeIds } from "@utils/presetTaskHierarchy";
 
@@ -199,9 +200,12 @@ const JobProfileConfigureForm: React.FC<JobProfileFormProps> = ({
             />
           </Box>
 
-          <InlineHint>
-            Also listed as “Designations” under Organization Profile → Configure.
-          </InlineHint>
+          <Alert variant="info" role="status" className="text-xs">
+            <Info aria-hidden />
+            <AlertDescription className="text-xs">
+              Also listed as “Designations” under Organization Profile → Configure.
+            </AlertDescription>
+          </Alert>
         </ConfigureFormDialog>
       )}
     </Formik>

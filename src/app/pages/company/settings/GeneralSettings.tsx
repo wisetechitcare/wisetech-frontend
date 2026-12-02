@@ -1,7 +1,7 @@
 ﻿import TextInput from '@app/modules/common/inputs/TextInput';
 import React, { useEffect, useState } from 'react'
 import { useFormik, Field, FormikProvider, Formik, Form, ErrorMessage, useFormikContext } from "formik";
-import { Container, Row } from 'react-bootstrap';
+import { Spinner } from '@/ds/ui/spinner';
 import { KTCard, KTCardBody } from '@metronic/helpers';
 // The radius is per organization / branch now (the global app_settings value is retired). This
 // screen is not mounted anywhere today; it edits the signed-in user's organization if it returns.
@@ -100,11 +100,11 @@ function GeneralSettings() {
     
 
     if (isLoading) {
-            return <Container fluid className="my-4 w-100 px-0 d-flex justify-content-center align-items-center" style={{ minHeight: '300px' }}>
-                        <div className="spinner-border text-primary" role="status">
-                            <span className="visually-hidden">Loading...</span>
-                        </div>
-                    </Container>
+            return (
+                <div className="my-4 flex min-h-[300px] w-full items-center justify-center px-0">
+                    <Spinner className="size-6 text-primary" />
+                </div>
+            );
         }
 
 

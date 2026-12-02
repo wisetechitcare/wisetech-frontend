@@ -3,9 +3,11 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useReturnContext } from "@hooks/useReturnContext";
 import { useFillViewport } from "@app/hooks/useFillViewport";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  GlassCard, KeyValueRow, SectionDivider, ToneChip, TRIO, toast, confirmDialog,
-} from "@app/modules/common/components/ui";
+import { confirmDialog, toast } from "@app/modules/common/components/ui/feedback";
+import { Badge } from "@/ds/ui/badge";
+import { Card, CardContent, CardHeader } from "@/ds/ui/card";
+import { DescriptionList } from "@/ds/patterns/description-list";
+import { SectionHeader } from "@/ds/patterns/section-header";
 import { formatCurrencyDecimal } from "@utils/currency";
 import { formatDate, formatDateTime } from "@utils/dateFormats";
 import { canDelete } from "@utils/can";
@@ -98,38 +100,67 @@ const SummarySections: React.FC<Pick<Detail, "document" | "project" | "client" |
   const billedPct = contract ? Math.min(100, Math.round((billed / contract) * 100)) : 0;
 
   return (
-    <div>
-      <SectionDivider tone={TRIO.blue} icon="profile-user" label="Billed to" />
-      <div className="mb-4">
-        <KeyValueRow label="Client" value={client?.companyName} />
-        <KeyValueRow label="GSTIN" value={client?.gstNumber} emptyText="Not on file" />
-        <KeyValueRow label="Project" value={project?.name} last />
+    <div className="flex flex-col gap-5">
+      <div className="space-y-3">
+        <SectionHeader
+          as="h3"
+          title="Billed to"
+          tone="blue"
+          icon={<DynamicIcon name="profile-user" className="size-4" />}
+        />
+        <DescriptionList
+          columns={1}
+          rows={[
+            { label: "Client", value: client?.companyName },
+            { label: "GSTIN", value: client?.gstNumber || "Not on file" },
+            { label: "Project", value: project?.name },
+          ]}
+        />
       </div>
 
-      <SectionDivider tone={TRIO.purple} icon="bill" label="This bill" />
-      <div className="mb-4">
-        <KeyValueRow label="Bill no." value={document.billNumber} />
-        <KeyValueRow
-          label={stages.length > 1 ? "Stages" : "Stage"}
-          value={stages.length ? (
-            <div className="flex flex-row flex-wrap justify-end gap-1">
-              {stages.map((s) => <ToneChip key={s} tone="brand" dense label={s} title={document.stageName ?? s} />)}
-            </div>
-          ) : null}
+      <div className="space-y-3">
+        <SectionHeader
+          as="h3"
+          title="This bill"
+          tone="purple"
+          icon={<DynamicIcon name="bill" className="size-4" />}
         />
-        <KeyValueRow label="Issued" value={formatDate(document.issueDate)} />
-        <KeyValueRow label="Amount" value={formatCurrencyDecimal(financial.subtotal)} />
-        <KeyValueRow label="GST" value={formatCurrencyDecimal(financial.taxTotal)} />
+        <DescriptionList
+          columns={1}
+          rows={[
+            { label: "Bill no.", value: document.billNumber },
+            {
+              label: stages.length > 1 ? "Stages" : "Stage",
+              value: stages.length ? (
+                <div className="flex flex-row flex-wrap gap-1">
+                  {stages.map((s) => (
+                    <Badge key={s} variant="brand" title={document.stageName ?? s}>
+                      {s}
+                    </Badge>
+                  ))}
+                </div>
+              ) : null,
+            },
+            { label: "Issued", value: formatDate(document.issueDate) },
+            { label: "Amount", value: formatCurrencyDecimal(financial.subtotal) },
+            { label: "GST", value: formatCurrencyDecimal(financial.taxTotal) },
+          ]}
+        />
         {/* The figure the client pays — set apart so it reads first. */}
-        <div className="mt-2 flex items-baseline justify-between gap-4 rounded-[10px] bg-accent px-3 py-2.5">
+        <div className="flex items-baseline justify-between gap-4 rounded-[10px] bg-accent px-3 py-2.5">
           <p className="text-[13px] font-semibold text-muted-foreground">Total incl. GST</p>
           <p className="tabular text-[18px] font-extrabold">{formatCurrencyDecimal(financial.grandTotal)}</p>
         </div>
       </div>
 
       {contract !== null && (
-        <>
-          <SectionDivider tone={TRIO.green} icon="chart-simple" label="Contract" />
+        <div className="space-y-3">
+          <SectionHeader
+            as="h3"
+            title="Contract"
+            tone="green"
+            icon={<DynamicIcon name="chart-simple" className="size-4" />}
+          />
           <div className="flex flex-col gap-2">
             <div className="flex flex-row items-baseline justify-between gap-4">
               <p className="text-[13px] text-muted-foreground">
@@ -155,22 +186,24 @@ const SummarySections: React.FC<Pick<Detail, "document" | "project" | "client" |
               </div>
             </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );
 };
 
-/** Section title with an icon, matching the rest of the Billing module. */
-const PanelTitle: React.FC<{ icon: string; title: string; action?: React.ReactNode }> = ({
-  icon, title, action,
+/** Section title with an icon — thin wrapper over kit SectionHeader for panel chrome. */
+const PanelTitle: React.FC<{ icon: string; title: string; action?: React.ReactNode; tone?: "blue" | "purple" | "green" | "slate" | "cyan" }> = ({
+  icon, title, action, tone = "slate",
 }) => (
-  <div className="mb-3 flex flex-row items-center gap-2">
-    {/* The icon name is a prop (data), so DynamicIcon resolves it through the kit's registry. */}
-    <DynamicIcon name={icon} className="size-4" />
-    <p className="min-w-0 flex-1 text-[13.5px] font-bold">{title}</p>
-    {action}
-  </div>
+  <SectionHeader
+    as="h2"
+    title={title}
+    tone={tone}
+    icon={<DynamicIcon name={icon} className="size-4" />}
+    action={action}
+    className="mb-3"
+  />
 );
 
 /**
@@ -470,76 +503,87 @@ const DocumentDetailPage: React.FC<DocumentDetailPageProps> = ({ documentId, onB
       >
         {/* ── Left: summaries + versions + tabs ─────────────────────────────── */}
         <div className={PANE}>
-          <GlassCard sx={{ p: 2 }}>
-            <PanelTitle icon="abstract-26" title="Summary" />
-            <SummarySections document={document} project={project} client={client} financial={financial} />
-          </GlassCard>
+          <Card variant="panel" className="gap-0 p-4">
+            <CardHeader className="px-0 pt-0">
+              <PanelTitle icon="abstract-26" title="Summary" tone="blue" />
+            </CardHeader>
+            <CardContent className="px-0 pb-0">
+              <SummarySections document={document} project={project} client={client} financial={financial} />
+            </CardContent>
+          </Card>
 
-          <GlassCard sx={{ p: 2 }}>
-            <PanelTitle icon="time" title="Version History" />
-            <div className="flex flex-col gap-1.5">
-              {versions.map((version) => (
-                // Selecting a version is an action, so each row is a button: tab stop and Enter/Space free.
-                <button
-                  key={version.id}
-                  type="button"
-                  aria-pressed={version.id === activeVersionId}
-                  onClick={() => { setSelectedVersionId(version.id); setSearchParams({}); }}
-                  className={cn(
-                    "w-full cursor-pointer rounded-[10px] border p-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    version.id === activeVersionId ? "border-primary" : "border-border",
-                    version.isCurrent ? "bg-accent" : "bg-transparent",
-                  )}
-                >
-                  <span className="flex flex-row flex-wrap items-center gap-1.5">
-                    <span className={cn("text-[12.5px]", version.isCurrent ? "font-bold" : "font-medium")}>
-                      Version {version.versionNumber}
+          <Card variant="panel" className="gap-0 p-4">
+            <CardHeader className="px-0 pt-0">
+              <PanelTitle icon="time" title="Version History" tone="cyan" />
+            </CardHeader>
+            <CardContent className="px-0 pb-0">
+              <div className="flex flex-col gap-1.5">
+                {versions.map((version) => (
+                  // Selecting a version is an action, so each row is a button: tab stop and Enter/Space free.
+                  <button
+                    key={version.id}
+                    type="button"
+                    aria-pressed={version.id === activeVersionId}
+                    onClick={() => { setSelectedVersionId(version.id); setSearchParams({}); }}
+                    className={cn(
+                      "w-full cursor-pointer rounded-[10px] border p-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      version.id === activeVersionId ? "border-primary" : "border-border",
+                      version.isCurrent ? "bg-accent" : "bg-transparent",
+                    )}
+                  >
+                    <span className="flex flex-row flex-wrap items-center gap-1.5">
+                      <span className={cn("text-[12.5px]", version.isCurrent ? "font-bold" : "font-medium")}>
+                        Version {version.versionNumber}
+                      </span>
+                      {version.isCurrent && <Badge variant="brand">Current</Badge>}
+                      {/* The Bill Stage this version means — Configure's wording and colour, same as the Billing Tracker. */}
+                      <BillingStatusBadge status={version.stageCode ?? version.status} />
                     </span>
-                    {version.isCurrent && <ToneChip tone="brand" label="Current" dense />}
-                    {/* The Bill Stage this version means — Configure's wording and colour, same as the Billing Tracker. */}
-                    <BillingStatusBadge status={version.stageCode ?? version.status} />
-                  </span>
-                  <span className="block text-[11px] text-muted-foreground">
-                    {version.createdByName ?? "—"} · {formatDateTime(version.createdAt)}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            {!isArchived && (
-              <div className="mt-3 flex flex-col gap-2">
-                <Separator />
-                {/* Field carries the floating label the kit makes standard, so no shrink flag is needed. */}
-                <Field>
-                  <FieldLabel htmlFor="revision-reason">Reason for a New Revision</FieldLabel>
-                  <Textarea
-                    id="revision-reason"
-                    rows={2}
-                    value={revisionReason}
-                    onChange={(event) => setRevisionReason(event.target.value)}
-                  />
-                  <FieldDescription>
-                    The current version becomes Superseded — never edited, never removed.
-                  </FieldDescription>
-                </Field>
-                <Button
-                  size="sm"
-                  disabled={revisionReason.trim().length < 3 || revise.isPending}
-                  loading={revise.isPending}
-                  onClick={() => revise.mutate()}
-                >
-                  {revise.isPending ? "Opening…" : "Create Revision"}
-                </Button>
+                    <span className="block text-[11px] text-muted-foreground">
+                      {version.createdByName ?? "—"} · {formatDateTime(version.createdAt)}
+                    </span>
+                  </button>
+                ))}
               </div>
-            )}
-          </GlassCard>
+
+              {!isArchived && (
+                <div className="mt-3 flex flex-col gap-2">
+                  <Separator />
+                  {/* Field carries the floating label the kit makes standard, so no shrink flag is needed. */}
+                  <Field>
+                    <FieldLabel htmlFor="revision-reason">Reason for a New Revision</FieldLabel>
+                    <Textarea
+                      id="revision-reason"
+                      rows={2}
+                      value={revisionReason}
+                      onChange={(event) => setRevisionReason(event.target.value)}
+                    />
+                    <FieldDescription>
+                      The current version becomes Superseded — never edited, never removed.
+                    </FieldDescription>
+                  </Field>
+                  <Button
+                    size="sm"
+                    disabled={revisionReason.trim().length < 3 || revise.isPending}
+                    loading={revise.isPending}
+                    onClick={() => revise.mutate()}
+                  >
+                    {revise.isPending ? "Opening…" : "Create Revision"}
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
 
         {/* ── Right: preview / timeline / compare / activity ─────────────────── */}
         {/* On lg the card fills the column: the tabs stay put and only the tab's content scrolls. */}
         {/* Stacked (below lg) the document comes first: it is what the page is for, not the summary above it. */}
         <div className="order-first min-w-0 flex-col lg:order-none lg:flex lg:h-full">
-          <GlassCard sx={{ p: 0, mb: { xs: 2, lg: 0 }, flex: { lg: 1 }, minHeight: 0, display: { lg: "flex" }, flexDirection: "column" }}>
+          <Card
+            variant="panel"
+            className="mb-4 min-h-0 gap-0 p-0 py-0 lg:mb-0 lg:flex lg:flex-1 lg:flex-col"
+          >
             {/* The kit Tabs key their panels by value, which is why `tab` is a string here rather than
                 MUI's numeric index. `line` is the KitMap's variant for underline tabs. */}
             <Tabs value={tab} onValueChange={(next) => setTab(String(next))} className="flex min-h-0 flex-col lg:flex-1">
@@ -669,7 +713,7 @@ const DocumentDetailPage: React.FC<DocumentDetailPageProps> = ({ documentId, onB
                 </div>
               </TabsContent>
             </Tabs>
-          </GlassCard>
+          </Card>
         </div>
       </div>
     </div>

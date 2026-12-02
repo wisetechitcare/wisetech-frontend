@@ -3,6 +3,7 @@ import { useFormikContext } from "formik";
 import { fetchLeaveOptions } from "@services/company";
 import { fetchLeaveAllocations } from "@services/employee";
 import "./LeaveAllocationStep.css";
+import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 
 interface LeaveOption {
@@ -214,7 +215,7 @@ const LeaveAllocationStep = () => {
                         >
                             <div className="ob-leave-type">
                                 <span className="ob-leave-type-name">{row.leaveType}</span>
-                                <span className="ob-leave-badge">Paid</span>
+                                <Badge variant="success">Paid</Badge>
                             </div>
 
                             <div className="ob-leave-default">
@@ -269,7 +270,7 @@ const LeaveAllocationStep = () => {
                     <span className="ob-leave-derived-label">Unpaid Leave (derived)</span>
                     <span className="ob-leave-derived-sub">= 365 − {totalPaidAllocated} paid days</span>
                 </div>
-                <span className="ob-leave-derived-badge">{unpaidDays} days</span>
+                <Badge variant="danger">{unpaidDays} days</Badge>
             </div>
 
             {rows.some(r => Number(r.allocatedDays) !== r.defaultDays) && (

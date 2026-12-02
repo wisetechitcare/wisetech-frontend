@@ -636,7 +636,7 @@ const ConvertToClientProject: React.FC<ConvertToClientProjectProps> = ({
                                                 <Box sx={{ display: 'flex', flexDirection: "column", gap: 0 }}>
                                                     <TextInput
                                                         formikField='projectZipcode'
-                                                        label='P. Zipcode'
+                                                        label='Postal Code'
                                                         isRequired={true}
 
                                                     />

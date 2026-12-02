@@ -3,9 +3,10 @@ import { deleteMember, getAllTeamsMember, updateMemberRole, deleteTeam, createTe
 import { deleteConfirmation, removeConfirmation, successConfirmation } from '@utils/modal'
 import { canDelete, canSection } from '@utils/can'
 import React, { useState, useEffect } from 'react'
-import { ToneChip, UnsavedChangesModal as Modal } from '@app/modules/common/components/ui'
+import { Users } from 'lucide-react'
+import { ToneChip } from '@app/modules/common/components/ui'
 import { Button } from '@/ds/ui/button'
-import { WtCloseButton } from '@app/modules/common/components/ui/tw/WtCloseButton'
+import { FormDialog } from '@/ds/patterns/form-dialog'
 import { SmartAvatar } from '@/ds/ui/smart-avatar'
 
 // Types
@@ -440,32 +441,35 @@ const TeamForm: React.FC<TeamFormProps> = ({ show, onHide, team, onSave, onDelet
     // console.log("employees:", employees?.users?.firstName + " " + employees?.users?.lastName);
 
     return (
-        <Modal show={show} onHide={onHide} size="lg" centered>
-            <Modal.Body className="p-10">
-                <div className="bg-white p-4 p-md-5" style={{ borderRadius: '12px' }}>
-                    {/* Header */}
-                    <div className="d-flex align-items-center justify-content-between mb-4">
-                        <h4
-                            className="mb-0"
-                            style={{
-                                fontFamily: 'Barlow',
-                                fontSize: '24px',
-                                fontWeight: '600',
-                                color: 'black',
-                                letterSpacing: '0.24px'
-                            }}
-                        >
-                            {isEditMode ? 'Edit Team' : 'Add New Team'}
-                        </h4>
-                        <WtCloseButton
-                            type="button"
-                            data-unsaved-changes-close
-                            onClick={onHide}
-                            aria-label="Close"
-                        />
+        <FormDialog
+            open={show}
+            onOpenChange={(open) => {
+                if (!open) onHide()
+            }}
+            title={isEditMode ? 'Edit Team' : 'Add New Team'}
+            description="Name the team and manage its members"
+            icon={<Users aria-hidden />}
+            size="lg"
+            footer={(requestClose) => (
+                <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <Button type="button" variant="outline" onClick={requestClose} className="w-full sm:w-auto">
+                        Close
+                    </Button>
+                    <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+                        {canRemove && isEditMode && (
+                            <Button type="button" variant="outline" onClick={handleDelete}>
+                                Delete Team
+                            </Button>
+                        )}
+                        {canWrite && (
+                            <Button type="button" onClick={handleSave}>
+                                Save
+                            </Button>
+                        )}
                     </div>
-
-                    {/* Form Content */}
+                </div>
+            )}
+        >
                     <div className="d-flex flex-column gap-4">
                         {/* Team Name */}
                         <div>
@@ -743,29 +747,29 @@ const TeamForm: React.FC<TeamFormProps> = ({ show, onHide, team, onSave, onDelet
                         </div>
 
                         {/* Add Member Modal */}
-                        <Modal show={showAddMemberModal} onHide={() => setShowAddMemberModal(false)} centered>
-                            <Modal.Body className="p-0">
-                                <div className="bg-white p-4" style={{ borderRadius: '12px' }}>
-                                    <div className="d-flex align-items-center justify-content-between mb-4">
-                                        <h5
-                                            className="mb-0"
-                                            style={{
-                                                fontFamily: 'Barlow',
-                                                fontSize: '20px',
-                                                fontWeight: '600',
-                                                color: 'black'
-                                            }}
-                                        >
-                                            Add Team Member
-                                        </h5>
-                                        <WtCloseButton
-                                            type="button"
-                                            data-unsaved-changes-close
-                                            onClick={() => setShowAddMemberModal(false)}
-                                            aria-label="Close"
-                                        />
-                                    </div>
-
+                        <FormDialog
+                            open={showAddMemberModal}
+                            onOpenChange={(open) => {
+                                if (!open) setShowAddMemberModal(false)
+                            }}
+                            title="Add Team Member"
+                            description="Select employees to add to this team"
+                            icon={<Users aria-hidden />}
+                            footer={(requestClose) => (
+                                <div className="flex w-full justify-end gap-2">
+                                    <Button type="button" variant="outline" onClick={requestClose}>
+                                        Close
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        onClick={handleAddSelectedEmployees}
+                                        disabled={selectedEmployees.length === 0}
+                                    >
+                                        Add Members ({selectedEmployees.length})
+                                    </Button>
+                                </div>
+                            )}
+                        >
                                     <div className="mb-3">
                                         <label className="form-label mb-3" style={{
                                             fontFamily: 'Inter',
@@ -1033,55 +1037,9 @@ const TeamForm: React.FC<TeamFormProps> = ({ show, onHide, team, onSave, onDelet
                                         </div>
                                     </div>
 
-                                    <div className="d-flex gap-2">
-                                        <Button
-                                            type="button"
-                                            onClick={handleAddSelectedEmployees}
-                                        >
-                                            Add Members ({selectedEmployees.length})
-                                        </Button>
-                                        {/* <button
-                                            type="button"
-                                            className="btn btn-secondary"
-                                            onClick={() => setShowAddMemberModal(false)}
-                                            style={{
-                                                fontFamily: 'Inter',
-                                                fontSize: '14px',
-                                                fontWeight: '500',
-                                                borderRadius: '6px',
-                                                padding: '8px 20px'
-                                            }}
-                                        >
-                                            Cancel
-                                        </button> */}
-                                    </div>
-                                </div>
-                            </Modal.Body>
-                        </Modal>
-
-                        {/* Action Buttons */}
-                        <div className="d-flex gap-3 mt-3">
-                            {canWrite && <Button
-                                type="button"
-                                onClick={handleSave}
-                            >
-                                Save
-                            </Button>}
-
-                            {canRemove && isEditMode && (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={handleDelete}
-                                >
-                                    Delete Team
-                                </Button>
-                            )}
-                        </div>
+                        </FormDialog>
                     </div>
-                </div>
-            </Modal.Body>
-        </Modal>
+        </FormDialog>
     )
     // one
 }

@@ -4,7 +4,7 @@ import { RootState } from '@redux/store';
 import dayjs from 'dayjs';
 import { saveToggleChange } from '@redux/slices/attendanceStats';
 import { successConfirmation, errorConfirmation } from '@utils/modal';
-import { toast } from 'react-toastify';
+import { toast } from '@/ds/ui/sonner';
 import { PayrollService } from '../services/payroll.service';
 import { payrollService } from '../services/payrollService';
 import { parseCurrencyString } from '../utils/payrollFormatters';
@@ -173,34 +173,14 @@ export const useSalaryReport = () => {
             if (emailNotification) {
                 if (emailNotification.sent) {
                     const uniqueEmails = Array.from(new Set(emailNotification.to.split(',').map(e => e.trim())));
-                    toast.success(
-                        React.createElement('div', { style: { display: 'flex', flexDirection: 'column' } },
-                            React.createElement('div', { style: { fontWeight: 700, color: '#0f172a', marginBottom: '4px', fontSize: '0.95rem' } }, 'Payment Confirmation Sent'),
-                            React.createElement('div', { style: { fontSize: '0.8rem', color: '#64748b', marginBottom: '8px' } }, 'Payment notification emailed to:'),
-                            React.createElement('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } },
-                                uniqueEmails.map((email, i) => 
-                                    React.createElement('div', { key: i, style: { display: 'inline-flex', alignItems: 'center', backgroundColor: '#f8fafc', padding: '6px 10px', borderRadius: '8px', fontSize: '0.8rem', color: '#334155', fontWeight: 600, border: '1px solid #e2e8f0' } },
-                                        React.createElement('span', { style: { marginRight: '8px', fontSize: '1.1em' } }, '✉️'),
-                                        email
-                                    )
-                                )
-                            )
-                        ),
-                        {
-                            position: 'bottom-right',
-                            autoClose: 6000,
-                            style: {
-                                borderRadius: '12px',
-                                padding: '16px',
-                                border: '1px solid #e2e8f0',
-                                boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
-                            }
-                        }
-                    );
+                    toast.success('Payment Confirmation Sent', {
+                        description: `Payment notification emailed to: ${uniqueEmails.join(', ')}`,
+                        duration: 6000,
+                    });
                 } else {
                     toast.warning(
-                        `📧 Email not sent${emailNotification.error ? ` — ${emailNotification.error}` : ''}`,
-                        { position: 'bottom-right', autoClose: 6000 }
+                        `Email not sent${emailNotification.error ? ` — ${emailNotification.error}` : ''}`,
+                        { duration: 6000 },
                     );
                 }
             }

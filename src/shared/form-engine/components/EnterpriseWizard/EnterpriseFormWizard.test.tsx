@@ -2,12 +2,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Form, Formik } from 'formik';
-import { toast } from 'react-toastify';
+import { toast } from '@/ds/ui/sonner';
 import { EnterpriseFormWizard } from './EnterpriseFormWizard';
 
 // The steps layout (Lead / Company / Contact) is the production design restored as-is; it
-// reports through react-toastify. The sections layout is covered by GroupedWizard.test.tsx.
-vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+// reports through @/ds sonner. The sections layout is covered by GroupedWizard.test.tsx.
+vi.mock('@/ds/ui/sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('@app/pages/employee/forms/shared/Workspace.css', () => ({}));
 vi.mock('./GroupedWizard', () => ({ GroupedWizard: () => <div>grouped layout</div> }));
 

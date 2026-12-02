@@ -44,8 +44,10 @@ const buttonVariantClasses = cva(
         // deepens toward the same colour on hover. Ink is --tint held dark enough (light) / light enough
         // (dark) for 4.5:1 on its own pastel. Set --tint per use (style={{ "--tint": color }}); on a
         // coloured header use --tint and --tint-ink white.
+        // Mix in srgb, not oklch: oklch treats `transparent` as opaque, so a white tint painted a solid
+        // white pill and hid the white glyph.
         tinted:
-          "border-[color-mix(in_oklch,var(--tint)_28%,transparent)] bg-[color-mix(in_oklch,var(--tint)_12%,transparent)] text-(--tint-ink) [--glow:var(--tint)] [--tint:var(--primary)] [--tint-ink:oklch(from_var(--tint)_min(l,0.5)_c_h)] dark:[--tint-ink:oklch(from_var(--tint)_max(l,0.8)_c_h)] hover:border-[color-mix(in_oklch,var(--tint)_45%,transparent)] hover:bg-[color-mix(in_oklch,var(--tint)_28%,transparent)] hover:shadow-[0_5px_12px_color-mix(in_oklch,var(--tint)_28%,transparent)] motion-safe:hover:-translate-y-px motion-safe:active:not-aria-[haspopup]:scale-[.93] disabled:opacity-50 dark:border-[color-mix(in_oklch,var(--tint)_40%,transparent)] dark:bg-[color-mix(in_oklch,var(--tint)_22%,transparent)] dark:hover:border-[color-mix(in_oklch,var(--tint)_62%,transparent)] dark:hover:bg-[color-mix(in_oklch,var(--tint)_40%,transparent)]",
+          "border-[color-mix(in_srgb,var(--tint)_28%,transparent)] bg-[color-mix(in_srgb,var(--tint)_12%,transparent)] text-(--tint-ink) [--glow:var(--tint)] [--tint:var(--primary)] [--tint-ink:oklch(from_var(--tint)_min(l,0.5)_c_h)] dark:[--tint-ink:oklch(from_var(--tint)_max(l,0.8)_c_h)] hover:border-[color-mix(in_srgb,var(--tint)_45%,transparent)] hover:bg-[color-mix(in_srgb,var(--tint)_28%,transparent)] hover:shadow-[0_5px_12px_color-mix(in_srgb,var(--tint)_28%,transparent)] motion-safe:hover:-translate-y-px motion-safe:active:not-aria-[haspopup]:scale-[.93] disabled:opacity-50 dark:border-[color-mix(in_srgb,var(--tint)_40%,transparent)] dark:bg-[color-mix(in_srgb,var(--tint)_22%,transparent)] dark:hover:border-[color-mix(in_srgb,var(--tint)_62%,transparent)] dark:hover:bg-[color-mix(in_srgb,var(--tint)_40%,transparent)]",
       },
       size: {
         default:
@@ -93,13 +95,13 @@ function Button({
   const spinner = <Spinner data-icon={iconOnly ? undefined : "inline-start"} aria-hidden />
   return (
     <ButtonPrimitive
+      {...props}
       data-slot="button"
       data-variant={variant ?? undefined}
       data-loading={loading || undefined}
       aria-busy={loading || undefined}
       disabled={disabled || loading}
       className={buttonVariants({ variant, size, glow, className })}
-      {...props}
     >
       {loading && iconOnly ? spinner : <>{loading && spinner}{titleCaseChildren(children)}</>}
     </ButtonPrimitive>
@@ -112,5 +114,23 @@ function Button({
  * emits later wins). Use this for links that look like buttons: <a className={buttonVariants({...})}>.
  */
 const buttonVariants = (props?: Parameters<typeof buttonVariantClasses>[0]) => cn(buttonVariantClasses(props))
+
+/**
+ * Quiet labelled control on a navy bar (the tab-bar Lock, and the eye beside it).
+ * A solid white pill (`inverted`) reads as the page's main action. Story: Buttons / Tinted on header.
+ */
+export const onBrandBarButtonClass =
+  "h-[34px]! shrink-0 rounded-lg! border-transparent! bg-white/10! px-3.5! text-[13px]! font-semibold! text-white! shadow-none! hover:translate-y-0! hover:bg-white/16! hover:shadow-none! focus-visible:ring-2! focus-visible:ring-white/70! [--tint:white]! [--tint-ink:white]!"
+
+/** Amounts showing: the same cell, plus an inset ring so the state is not the glyph alone. */
+export const onBrandBarButtonPressedClass =
+  "bg-white/16! ring-2 ring-inset ring-white/75 hover:bg-white/20!"
+
+/**
+ * Circle close on `BrandHeader`. Explicit frost: mixing white in oklch painted a solid white pill and hid the X.
+ * Story: Buttons / Tinted on header, and Patterns / Brand Header / With close.
+ */
+export const onBrandCloseButtonClass =
+  "size-8! shrink-0! rounded-full! border-white/40! bg-white/15! p-0! text-white! shadow-none! hover:bg-white/25! [--tint:white]! [--tint-ink:white]!"
 
 export { Button, buttonVariants, type ButtonProps }

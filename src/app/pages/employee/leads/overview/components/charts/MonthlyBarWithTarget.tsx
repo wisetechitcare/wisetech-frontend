@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Card, Spinner, Form } from "react-bootstrap";
+import { Card, CardContent } from "@/ds/ui/card";
+import { Spinner } from "@/ds/ui/spinner";
 import dayjs from "dayjs";
 import { getMonthlyLeadAnalytics } from "@services/lead";
 import ManageTargetModal from "../modals/ManageTargetModal";
@@ -226,16 +227,13 @@ const MonthlyBarWithTarget: React.FC<MonthlyBarWithTargetProps> = ({
 
   if (loading) {
     return (
-      <Card
-        className="shadow-sm border-0 rounded-4"
-        style={{ height: "580px" }}
-      >
-        <div className="h-100 d-flex justify-content-center align-items-center">
+      <Card variant="panel" className="gap-0 py-0" style={{ height: "580px" }}>
+        <CardContent className="flex h-full items-center justify-center">
           <div className="text-center">
-            <Spinner animation="border" variant="primary" />
+            <Spinner className="size-6 text-primary" />
             <p className="text-muted mt-2 small fw-bold">Loading Analysis...</p>
           </div>
-        </div>
+        </CardContent>
       </Card>
     );
   }
@@ -255,10 +253,9 @@ const MonthlyBarWithTarget: React.FC<MonthlyBarWithTargetProps> = ({
       style={{ zIndex: 1070 }}
     >
       <Card
-        className={`border-0 rounded-4 overflow-hidden shadow-sm transition-all ${isExpanded ? "h-100" : "mb-4"}`}
+        variant="panel"
+        className={`gap-0 overflow-hidden py-0 transition-all ${isExpanded ? "h-100" : "mb-4"}`}
         style={{
-          background: "#FFFFFF",
-          border: "1px solid #F1F5F9",
           height: isExpanded ? "100%" : "580px",
         }}
       >
@@ -367,7 +364,7 @@ const MonthlyBarWithTarget: React.FC<MonthlyBarWithTargetProps> = ({
           </div>
         </div>
 
-        <Card.Body className="p-4" style={{ height: "calc(100% - 150px)" }}>
+        <CardContent className="p-4" style={{ height: "calc(100% - 150px)" }}>
           <div style={{ width: "100%", height: "100%" }}>
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart
@@ -508,7 +505,7 @@ const MonthlyBarWithTarget: React.FC<MonthlyBarWithTargetProps> = ({
               </ComposedChart>
             </ResponsiveContainer>
           </div>
-        </Card.Body>
+        </CardContent>
         <div className="px-4 pb-4">
           <div className="pt-3 border-top">
             <p

@@ -1,7 +1,7 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
 import {
   safeJsonParse } from '@utils/safeJson';
-import MaterialTable from "@app/modules/common/components/MaterialTable";
+import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+
 import TextInput from "@app/modules/common/inputs/TextInput";
 import { KTIcon,
   toAbsoluteUrl } from "@metronic/helpers";
@@ -10,11 +10,11 @@ import {
   ListGroup
 } from "react-bootstrap";
 import { Button } from "@/ds/ui/button";
-import { WtCloseButton } from "@app/modules/common/components/ui/tw/WtCloseButton";
 import { RootState } from "@redux/store";
 import { Form, Formik, FormikValues } from "formik";
-import { MRT_ColumnDef } from "material-react-table";
-import React, { useEffect, useMemo, useState } from "react";
+import { Scale } from "lucide-react";
+
+import React, { useEffect, useId, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import * as Yup from "yup";
 import { fetchConfiguration, updateConfigurationById } from "@services/company";
@@ -24,6 +24,7 @@ import { hasPermission } from "@utils/authAbac";
 import { canSection } from "@utils/can";
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from "@constants/statistics";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { FormDialog } from "@/ds/patterns/form-dialog";
 
 interface ICustomRules {
   name: string,
@@ -65,6 +66,7 @@ function CustomRules() {
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const [editMode, setEditMode] = useState(false);
+  const formId = useId();
 
   const handleEdit = (rowDetails: any) => {
     setShow(true);
@@ -145,28 +147,28 @@ function CustomRules() {
       header: "Type",
       enableSorting: false,
       enableColumnActions: false,
-      Cell: ({ renderedCellValue }: any) => `${renderedCellValue?.charAt(0)?.toUpperCase() + renderedCellValue?.slice(1)}`,
+      cell: ({ cell }: any) => `${cell.getValue()?.charAt(0)?.toUpperCase() + cell.getValue()?.slice(1)}`,
     },
     {
       accessorKey: "name",
       header: "Name",
       enableSorting: false,
       enableColumnActions: false,
-      Cell: ({ renderedCellValue }: any) => renderedCellValue,
+      cell: ({ cell }: any) => cell.getValue(),
     },
     {
       accessorKey: "period",
       header: "Period",
       enableSorting: false,
       enableColumnActions: false,
-      Cell: ({ renderedCellValue }: any) => Number(renderedCellValue) >1 ? `${renderedCellValue} days` : `${renderedCellValue} day`,
+      cell: ({ cell }: any) => Number(cell.getValue()) >1 ? `${ cell } days` : `${ cell } day`,
     },
     {
       accessorKey: "deduction_amount",
       header: "Deduction Amount",
       enableSorting: false,
       enableColumnActions: false,
-      Cell: ({ renderedCellValue }: any) => `${renderedCellValue}% of daily salary`,
+      cell: ({ cell }: any) => `${ cell }% of daily salary`,
     },
     ...(canWrite
       ? [
@@ -180,7 +182,7 @@ function CustomRules() {
           muiTableBodyCellProps: {
             align: "right" as const,
           },
-          Cell: ({ row }: any) => {
+          cell: ({ row }: any) => {
             const resEdit = hasPermission(resourceNameMapWithCamelCase.salary, permissionConstToUseWithHasPermission.editOthers);
             return  (
               <div className="flex items-center justify-center space-x-4">
@@ -232,30 +234,16 @@ function CustomRules() {
           </p>
         </div>
       </div>
-      <MaterialTable
+      <DataTable
+        caption="ecustom Rules Schema"
         columns={columnsCustomRules}
-        hideFilters={true}
         data={configurationTable}
-        hideExportCenter={true}
-        employeeId={employeeId}
-        enableBottomToolbar={false}
-        muiTableHeadCellStyle={{
-          boxShadow: "none",
-          margin: "0px",
-        }}
-        muiTablePaperStyle={{
-          boxShadow: "none",
-        }}
-        muiTableProps={{
-          sx: {
-            "& .MuiTableBody-root .MuiTableCell-root": {
-              borderBottom: "none",
-              paddingY: "5px",
-            },
-            "& .MuiTableBody-root .MuiTableRow-root": {},
-          },
-        }}
-        tableName="ecustomRulesSchema"
+        getRowId={(r: any, i) => String(r.id ?? r.loanId ?? r.employeeId ?? i)}
+        
+        
+        stateKey="salary.customRules"
+        groupableColumns={false}
+        searchPlaceholder="Search…"
       />
 
       {(hasPermission(resourceNameMapWithCamelCase.salary, permissionConstToUseWithHasPermission.create) && hasPermission(resourceNameMapWithCamelCase.salary, permissionConstToUseWithHasPermission.readOthers)) && <div
@@ -270,82 +258,46 @@ function CustomRules() {
         </button> */}
       </div>}
 
-      <Modal show={show} onHide={handleClose} centered>
-        <Modal.Body className="sc-modal-body" style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '16px',
-          padding: '28px 32px',
-        }}>
-          <div className="d-flex justify-content-between align-items-center mb-5">
-            <div className="sc-modal-title" style={{
-              fontFamily: 'Barlow, sans-serif',
-              fontWeight: 700,
-              fontSize: '20px',
-              color: '#181C32',
-              letterSpacing: '-0.4px',
-            }}>
-              Edit {oldValue.name || "Custom Rule"}
-            </div>
-            <WtCloseButton onClick={handleClose} />
-          </div>
-          <Formik
-            initialValues={initialState}
-            onSubmit={handleSubmit}
-            validationSchema={customRulesSchema}
-            enableReinitialize={true}
+      <Formik
+        initialValues={initialState}
+        onSubmit={handleSubmit}
+        validationSchema={customRulesSchema}
+        enableReinitialize={true}
+      >
+        {(formikProps) => (
+          <FormDialog
+            open={show}
+            onOpenChange={(open) => {
+              if (!open) handleClose();
+            }}
+            title={`Edit ${oldValue.name || "Custom Rule"}`}
+            description="Update period and daily deduction for this rule"
+            icon={<Scale aria-hidden />}
+            formId={formId}
+            submitLabel={loading ? "Saving…" : "Save Rule"}
+            submitting={loading}
+            submitDisabled={!formikProps.isValid}
+            dirty={formikProps.dirty}
           >
-            {(formikProps) => (
-              <Form
-                className="d-flex flex-column"
-                noValidate
-                id="custom_rules_form"
-               
-              >
-                <div className="row">
-                  <div className="col-lg-12">
-                    <TextInput
-                      isRequired={true}
-                      label="Period (Days)"
-                      margin="mb-7"
-                      formikField="period"
-                      type="number"
-                    />
-                  </div>
-
-                  <div className="col-lg-12">
-                    <TextInput
-                      isRequired={true}
-                      label="Deduction Amount of a day (%)"
-                      margin="mb-7"
-                      formikField="deduction_amount"
-                      type="number"
-                    />
-                  </div>
-                </div>
-
-                <div className="d-flex justify-content-end sc-form-footer mt-5 pt-4" style={{ borderTop: '1px solid #E1E3EA' }}>
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    onClick={handleClose}
-                    className="mr-3"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    size="lg"
-                    disabled={loading || !formikProps.isValid}
-                    loading={loading}
-                  >
-                    {loading ? "Saving..." : "Save Rule"}
-                  </Button>
-                </div>
-              </Form>
-            )}
-          </Formik>
-        </Modal.Body>
-      </Modal>
+            <Form className="space-y-4" noValidate id={formId}>
+              <TextInput
+                isRequired={true}
+                label="Period (Days)"
+                margin="mb-0"
+                formikField="period"
+                type="number"
+              />
+              <TextInput
+                isRequired={true}
+                label="Deduction Amount of a day (%)"
+                margin="mb-0"
+                formikField="deduction_amount"
+                type="number"
+              />
+            </Form>
+          </FormDialog>
+        )}
+      </Formik>
     </div>
   );
 }

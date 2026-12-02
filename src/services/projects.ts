@@ -681,10 +681,62 @@ export const getAssignableProjects = async (target: AssignTarget): Promise<Assig
     return data?.data?.projects ?? [];
 }
 
-// Add an employee / contact to many projects at once
-export const assignToProjects = async (target: AssignTarget, leadIds: string[], startDate: string) => {
-    const { data } = await axios.post(`${API_BASE_URL}/${LEAD_PROJECT_COMPANY.ASSIGN_PROJECTS}`, { ...target, leadIds, startDate });
-    return data?.data as { added: string[]; failed: { id: string; message: string }[] };
+/**
+ * Ids per request. The API allows 500 (`assignProjectsSchema`); 80 matches one
+ * server transaction, so each call returns quickly and the dialog can move the
+ * progress bar instead of waiting on one long post.
+ */
+const ASSIGN_PROJECTS_BATCH = 80;
+
+export type AssignProgress = {
+    /** Projects the server accepted. */
+    saved: number;
+    /** Projects whose request has finished (saved or reported failed). */
+    finished: number;
+    total: number;
+    /** Ids accepted so far. A copy — the caller can keep it after the next batch mutates the buffer. */
+    savedIds: string[];
+    /** Ids in the request that is in flight. Empty once saving has stopped on an error. */
+    activeIds: string[];
+};
+
+const assignErrorText = (err: unknown): string => {
+    const data = (err as { response?: { data?: { message?: string; detail?: string; validationError?: { errors?: string[] }[] } } })?.response?.data;
+    const field = data?.validationError?.flatMap((v) => v.errors ?? []).find(Boolean);
+    return field || data?.detail || data?.message || 'Could not update';
+};
+
+// Add an employee / contact to many projects at once.
+// Posted in batches so a large selection is not one request the gateway can drop,
+// and so `onProgress` can tick after each batch.
+export const assignToProjects = async (
+    target: AssignTarget,
+    leadIds: string[],
+    startDate: string,
+    onProgress?: (progress: AssignProgress) => void,
+) => {
+    const added: string[] = [];
+    const failed: { id: string; message: string }[] = [];
+    const total = leadIds.length;
+    for (let i = 0; i < leadIds.length; i += ASSIGN_PROJECTS_BATCH) {
+        const batch = leadIds.slice(i, i + ASSIGN_PROJECTS_BATCH);
+        onProgress?.({ saved: added.length, finished: added.length + failed.length, total, savedIds: added.slice(), activeIds: batch.slice() });
+        try {
+            const { data } = await axios.post(`${API_BASE_URL}/${LEAD_PROJECT_COMPANY.ASSIGN_PROJECTS}`, { ...target, leadIds: batch, startDate });
+            const page = data?.data as { added?: string[]; failed?: { id: string; message: string }[] } | undefined;
+            if (page?.added?.length) added.push(...page.added);
+            if (page?.failed?.length) failed.push(...page.failed);
+            onProgress?.({ saved: added.length, finished: added.length + failed.length, total, savedIds: added.slice(), activeIds: [] });
+        } catch (err) {
+            // Nothing saved yet: let the dialog show the request error as it always has.
+            if (added.length === 0 && failed.length === 0) throw err;
+            const message = assignErrorText(err);
+            batch.forEach((id) => failed.push({ id, message }));
+            onProgress?.({ saved: added.length, finished: added.length + failed.length, total, savedIds: added.slice(), activeIds: [] });
+            break;
+        }
+    }
+    return { added, failed };
 }
 
 export interface ManagedProject {

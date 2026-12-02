@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '@/ds/ui/sonner';
 import { C, FONT, RADIUS, BTN } from '@/app/modules/configuration/ConfigDesignSystem';
 import { AuditEntityType } from './audit.service';
 import { useResetPreview, useReset } from './hooks';

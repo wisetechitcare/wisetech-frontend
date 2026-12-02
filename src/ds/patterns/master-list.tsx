@@ -50,6 +50,8 @@ function Row({
   isTaken,
   maxLength,
   reorderable,
+  deleteIcon,
+  deleteLabel,
 }: {
   item: MasterItem
   index: number
@@ -62,6 +64,10 @@ function Row({
   isTaken: (name: string, exceptId: string) => boolean
   maxLength?: number
   reorderable: boolean
+  /** Defaults to Trash2 — Billing restore passes RefreshCw (per item or fixed). */
+  deleteIcon?: React.ReactNode | ((item: MasterItem) => React.ReactNode)
+  /** Defaults to `Delete {name}`. */
+  deleteLabel?: (item: MasterItem) => string
 }) {
   const controls = useDragControls()
   const [editing, setEditing] = React.useState<string | null>(null)
@@ -152,13 +158,16 @@ function Row({
       {!item.locked && editing === null && (
         <div className="flex shrink-0 items-center gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-focus-within/row:opacity-100 sm:group-hover/row:opacity-100">
           {(onRename || onEdit) && (
-            <RowIcon label={`Rename ${item.name}`} onClick={() => (onRename ? setEditing(item.name) : onEdit?.(item))}>
+            <RowIcon
+              label={onRename ? `Rename ${item.name}` : `Edit ${item.name}`}
+              onClick={() => (onRename ? setEditing(item.name) : onEdit?.(item))}
+            >
               <Pencil aria-hidden />
             </RowIcon>
           )}
           {onDelete && (
-            <RowIcon label={`Delete ${item.name}`} onClick={() => onDelete(item)}>
-              <Trash2 aria-hidden />
+            <RowIcon label={deleteLabel?.(item) ?? `Delete ${item.name}`} onClick={() => onDelete(item)}>
+              {(typeof deleteIcon === "function" ? deleteIcon(item) : deleteIcon) ?? <Trash2 aria-hidden />}
             </RowIcon>
           )}
         </div>
@@ -207,6 +216,8 @@ export function MasterList({
   busy = false,
   empty,
   maxLength,
+  deleteIcon,
+  deleteLabel,
 }: {
   /** Names the list for assistive tech, e.g. "Designations". */
   label: string
@@ -229,6 +240,10 @@ export function MasterList({
   busy?: boolean
   empty?: React.ReactNode
   maxLength?: number
+  /** Override the secondary-action glyph (default Trash2). */
+  deleteIcon?: React.ReactNode | ((item: MasterItem) => React.ReactNode)
+  /** Override the secondary-action accessible name (default `Delete {name}`). */
+  deleteLabel?: (item: MasterItem) => string
 }) {
   const [draft, setDraft] = React.useState("")
   const [announce, setAnnounce] = React.useState("")
@@ -271,6 +286,8 @@ export function MasterList({
       isTaken={isTaken}
       maxLength={maxLength}
       reorderable={reorderable}
+      deleteIcon={deleteIcon}
+      deleteLabel={deleteLabel}
     />
   ))
 

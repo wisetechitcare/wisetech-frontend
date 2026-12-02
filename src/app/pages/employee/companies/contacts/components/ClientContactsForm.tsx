@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Row, Col } from "react-bootstrap";
 import { Formik, Form as FormikForm, type FormikProps } from "formik";
 import * as Yup from "yup";
 import TextInput from "@app/modules/common/inputs/TextInput";
@@ -7,7 +6,7 @@ import DropDownInput from "@app/modules/common/inputs/DropdownInput";
 import { Field, FieldLabel } from "@/ds/ui/field";
 import { Textarea } from "@/ds/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
-import { FullscreenWizardModal } from "@app/pages/employee/forms/shared/FullscreenWizardModal";
+import { FullscreenWizardModal } from "@/ds/patterns/fullscreen-wizard";
 import { ContactWorkspace } from "../../forms/ContactWorkspace";
 import { CrmSection } from "../../forms/CrmSection";
 import { ContactAddressSection } from "../../forms/ContactAddressSection";
@@ -795,20 +794,20 @@ const ClientContactsForm: React.FC<ClientContactsFormProps> = ({
                             </aside>
 
                             <div className="crm-profile-fields">
-                              <Row className="g-3">
-                                <Col md={6}>
+                              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                <div>
                                   <TextInput
                                     label="Full Name"
                                     placeholder="Enter full name"
                                     isRequired={true}
                                     formikField="fullName"
                                   />
-                                </Col>
-                                <Col md={6} className="crm-date-field">
+                                </div>
+                                <div className="crm-date-field">
                                   {/* Day + month; the year is optional — often not known. */}
                                   <BirthdayField name="dob" />
-                                </Col>
-                                <Col md={6}>
+                                </div>
+                                <div>
                                   <Field>
                                     <FieldLabel>Gender</FieldLabel>
                                     <ToggleGroup
@@ -826,12 +825,12 @@ const ClientContactsForm: React.FC<ClientContactsFormProps> = ({
                                       ))}
                                     </ToggleGroup>
                                   </Field>
-                                </Col>
-                                <Col md={6} className="crm-date-field">
+                                </div>
+                                <div className="crm-date-field">
                                   {/* Same control as the birthday: day + month, year optional. */}
                                   <BirthdayField name="anniversary" label="Anniversary" />
-                                </Col>
-                              </Row>
+                                </div>
+                              </div>
                             </div>
                           </div>
                         </CrmSection>

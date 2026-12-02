@@ -2,7 +2,7 @@ import { resolveActiveOrgId } from '@utils/activeOrg';
 import React, { useEffect, useRef, useState } from 'react'
 import { Form, Formik, FormikProps, FormikValues } from 'formik'
 import * as Yup from 'yup'
-import { Building2, Clock, LocateFixed, MapPin, Plus, Settings2, TriangleAlert, Info } from 'lucide-react'
+import { Building2, Clock, MapPin, Plus, Settings2, TriangleAlert, Info } from 'lucide-react'
 import { PageLink, PageTitle } from '@metronic/layout/core'
 import { Alert, AlertDescription } from '@/ds/ui/alert'
 import { Badge } from '@/ds/ui/badge'
@@ -17,12 +17,11 @@ import { EmptyState } from '@/ds/patterns/empty-state'
 import { FormDialog } from '@/ds/patterns/form-dialog'
 import { PageHeader } from '@/ds/patterns/page-header'
 import { SearchSelect } from '@/ds/patterns/search-select'
+import { LocationFields } from '@/ds/patterns/location-fields'
 import {
-  createNewTowns,
   fetchAllCountries,
   fetchAllCurrencies,
   fetchAllStates,
-  fetchAllTowns,
   fetchCountryName,
   fetchStateName,
 } from '@services/options'
@@ -35,7 +34,9 @@ import {
   deleteBranchById,
   promoteBranchToSubOrg,
 } from '@services/company'
-import { geocodeAddress } from '@services/geocoding'
+import { geocodeAddress, searchPlaces, toGeoPick } from '@services/geocoding'
+import { geoTimezoneOptions } from '@services/platformTenants'
+import { PROVISION_LIMITS as L } from '@constants/provisionColumnLimits'
 import { successConfirmation, errorConfirmation, genericConfirmation } from '@utils/modal'
 import BranchEmployeesModal from '@app/modules/common/components/BranchEmployeesModal'
 import BiometricDevicesModal from '@app/modules/common/components/BiometricDevicesModal'
@@ -69,21 +70,34 @@ const branchesBreadCrumb: Array<PageLink> = [
   },
 ]
 
+/** Same caps as platform Create Tenant HO — do not hardcode a twin. */
+const BRANCH_ADDRESS_MAX = L.branchAddress
+
 const branchSchema = Yup.object({
-  name: Yup.string().required().label('Branch Name'),
-  address: Yup.string().required().label('Branch Address'),
+  name: Yup.string()
+    .required()
+    .max(L.branchName, `Branch Name must be at most ${L.branchName} characters`)
+    .label('Branch Name'),
+  address: Yup.string()
+    .required()
+    .max(BRANCH_ADDRESS_MAX, `Branch Address must be at most ${BRANCH_ADDRESS_MAX} characters`)
+    .label('Branch Address'),
   cityId: Yup.string().required().label('City'),
-  countryId: Yup.string().required().label('Town'),
+  countryId: Yup.string().required().label('Country'),
   stateId: Yup.string().required().label('State'),
-  townId: Yup.string().required().label('Town'),
-  postalCode: Yup.string().required().label('Postal Code'),
+  /** Legacy FK — optional; locality lives in the address line (top-SaaS). */
+  townId: Yup.string().optional().nullable().label('Town'),
+  postalCode: Yup.string()
+    .required()
+    .max(L.postalCode, `Postal Code must be at most ${L.postalCode} characters`)
+    .label('Postal Code'),
   latitude: Yup.string().required().label('Latitude'),
   longitude: Yup.string().required().label('Longitude'),
-  currency: Yup.string().optional().label('Currency'),
+  currency: Yup.string().max(L.currency).optional().label('Currency'),
   companyId: Yup.string(),
   isActive: Yup.boolean(),
   showDateIn12HourFormat: Yup.string().optional(),
-  timezone: Yup.string().optional().label('Timezone'),
+  timezone: Yup.string().max(L.timezone).optional().label('Timezone'),
 })
 
 // Curated set of major IANA timezones — one representative per business hub /
@@ -149,7 +163,8 @@ let initialState = {
   longitude: '',
   currency: '',
   companyId: '',
-  isActive: false,
+  /** Matches DB @default(true) and create payload; create also forces true. */
+  isActive: true,
   showDateIn12HourFormat: 'inherit',
   timezone: '',
 }
@@ -189,7 +204,7 @@ const toBranchTimeFormat = (value: string): boolean | null =>
 
 /** One text field of the branch form, bound to Formik: kit Field + floating label + error. */
 function BranchTextField({
-  form, name, label, required, multiline, inputMode,
+  form, name, label, required, multiline, inputMode, maxLength, hint, trailing,
 }: {
   form: FormikProps<typeof initialState>
   name: keyof typeof initialState
@@ -197,23 +212,40 @@ function BranchTextField({
   required?: boolean
   multiline?: boolean
   inputMode?: 'decimal' | 'numeric' | 'text'
+  maxLength?: number
+  hint?: string
+  trailing?: React.ReactNode
 }) {
   const id = `branch-${name}`
   const error = (form.touched[name] || form.submitCount > 0) ? (form.errors[name] as string | undefined) : undefined
+  const value = String(form.values[name] ?? '')
   const common = {
     id,
     name,
     required,
-    value: String(form.values[name] ?? ''),
+    value,
+    maxLength,
     onChange: form.handleChange,
     onBlur: form.handleBlur,
     'aria-invalid': error ? true : undefined,
-    'aria-describedby': error ? `${id}-error` : undefined,
+    'aria-describedby': error ? `${id}-error` : hint ? `${id}-hint` : undefined,
   }
   return (
     <Field data-invalid={error ? true : undefined}>
+      {/* Label must be a direct child or it cannot float, and the control drops below its neighbour. */}
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      {multiline ? <Textarea {...common} rows={2} /> : <Input {...common} inputMode={inputMode} />}
+      {multiline ? <Textarea {...common} rows={2} placeholder="Street, area, landmark" /> : <Input {...common} inputMode={inputMode} />}
+      {trailing}
+      {hint ? (
+        <FieldDescription id={`${id}-hint`}>
+          {hint}
+          {typeof maxLength === 'number' ? ` ${value.length}/${maxLength} characters.` : null}
+        </FieldDescription>
+      ) : typeof maxLength === 'number' ? (
+        <FieldDescription>
+          {value.length}/{maxLength} characters
+        </FieldDescription>
+      ) : null}
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </Field>
   )
@@ -244,7 +276,6 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
   const [statesOption, setStatesOptions] = useState<{ value: string; label: string }[]>([])
   const [selectedState, setSelectedState] = useState<Option | null>(null)
 
-  const [townsOption, setTownsOptions] = useState<{ value: string; label: string }[]>([])
 
   const [currenciesOption, setCurrenciesOptions] = useState<{ value: string; label: string }[]>([])
   const [isDeviceNotDesktop, setIsDeviceNotDesktop] = useState(false)
@@ -252,6 +283,8 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
   const [branches, setBranches] = useState([])
   const [listReady, setListReady] = useState(false)
   const [orgOptions, setOrgOptions] = useState<{ value: string; label: string }[]>([])
+  /** Registered org address by organization id — for “Use organization address” on create. */
+  const [orgAddressById, setOrgAddressById] = useState<Record<string, string>>({})
   const [empModal, setEmpModal] = useState<{ show: boolean; branch: any | null }>({ show: false, branch: null })
   const [devicesModal, setDevicesModal] = useState<{ show: boolean; branch: any | null }>({ show: false, branch: null })
   const [loading, setLoading] = useState(false)
@@ -344,9 +377,13 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
     setCountryTimezoneOptions(null)
     setGeoStatus({ busy: false, message: '' })
 
+    const companyForNew = initialState.companyId
+    const orgAddr = (orgAddressById[companyForNew] || '').trim().slice(0, BRANCH_ADDRESS_MAX)
+
     initialState = {
       name: '',
-      address: '',
+      // Real value (not a placeholder) so Tab/edit/geocode work immediately — same as Create Tenant.
+      address: orgAddr,
       countryId: '',
       cityId: '',
       stateId: '',
@@ -355,8 +392,8 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
       latitude: '',
       longitude: '',
       currency: '',
-      companyId: initialState.companyId,
-      isActive: false,
+      companyId: companyForNew,
+      isActive: true,
       showDateIn12HourFormat: 'inherit',
       timezone: '',
     }
@@ -461,6 +498,7 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
         }
         await updateBranchById(branchId, {
           ...values,
+          townId: values.townId || null,
           latitude: Number(values.latitude),
           longitude: Number(values.longitude),
           showDateIn12HourFormat: toBranchTimeFormat(values.showDateIn12HourFormat),
@@ -474,6 +512,7 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
       const payload = [
         {
           ...values,
+          townId: values.townId || null,
           latitude: Number(values.latitude),
           longitude: Number(values.longitude),
           showDateIn12HourFormat: toBranchTimeFormat(values.showDateIn12HourFormat),
@@ -557,7 +596,6 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
       setListReady(true)
     }
 
-    fetchTowns()
     fetchData()
   }, [loading, companyId])
 
@@ -570,13 +608,11 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
   const resolveCountryTimezones = (iso2: string | null | undefined): { options: { value: string; label: string }[] | null; defaultZone: string | null } => {
     if (!iso2 || !countries) return { options: null, defaultZone: null }
     const country = (countries as any[]).find((c: any) => c.iso2 === iso2)
-    const zones = country?.timezones as { name: string; utcOffsetStr: string }[] | undefined
-    if (!zones || zones.length === 0) return { options: null, defaultZone: null }
-
-    const options = [...zones]
-      .sort((a, b) => a.utcOffsetStr.localeCompare(b.utcOffsetStr))
-      .map((z) => ({ value: z.name, label: `(UTC${z.utcOffsetStr}) ${z.name}` }))
-    const defaultZone: string | null = country?.defaultTimezone || zones[0].name
+    const zones = country?.timezones
+    const options = geoTimezoneOptions(zones)
+    if (!options.length) return { options: null, defaultZone: null }
+    const defaultZone: string | null =
+      (typeof country?.defaultTimezone === 'string' && country.defaultTimezone) || options[0].value
     return { options, defaultZone }
   }
 
@@ -619,16 +655,6 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
     }
   }
 
-  const fetchTowns = async () => {
-    const townsResponse = await fetchAllTowns()
-    const townsOptions = townsResponse.data.towns.map((town: any) => ({
-      value: town.id,
-      label: town.name,
-    }))
-    setTownsOptions(townsOptions)
-    return townsOptions as { value: string; label: string }[]
-  }
-
   const fetchCurrencies = async () => {
     try {
       const currenciesResponse = await fetchAllCurrencies()
@@ -639,18 +665,6 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
       })))
     } catch (error) {
       console.error('Error fetching currencies:', error)
-    }
-  }
-
-  /** Inline create from the Town field: save the town, reload the list, select it. */
-  const createTown = async (name: string, formikProps: FormikProps<typeof initialState>) => {
-    try {
-      await createNewTowns({ companyId: '', towns: [name] })
-      const fresh = await fetchTowns()
-      const created = fresh.find((t) => t.label.toLowerCase() === name.toLowerCase())
-      if (created) formikProps.setFieldValue('townId', created.value, true)
-    } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || `Couldn't add ${name}. Try again.`)
     }
   }
 
@@ -669,7 +683,15 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
     async function loadOrgs() {
       try {
         const { data: { companyOverview } } = await fetchCompanyOverview()
-        setOrgOptions((companyOverview || []).map((o: any) => ({ value: o.id, label: o.name })))
+        const rows = companyOverview || []
+        setOrgOptions(rows.map((o: any) => ({ value: o.id, label: o.name })))
+        const addresses: Record<string, string> = {}
+        for (const o of rows) {
+          if (o?.id && typeof o.address === 'string' && o.address.trim()) {
+            addresses[o.id] = o.address.trim()
+          }
+        }
+        setOrgAddressById(addresses)
       } catch (error) {
         console.error('Failed to load organizations for branch form', error)
       }
@@ -771,8 +793,20 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
               dirty={formikProps.dirty}
               sections={[
                 { id: 'branch-details', label: 'Branch details', icon: <Building2 aria-hidden />, invalid: Boolean(err('name')) },
-                { id: 'branch-location', label: 'Location', icon: <MapPin aria-hidden />, invalid: Boolean(err('countryId') || err('stateId') || err('cityId') || err('townId') || err('postalCode')) },
-                { id: 'branch-coordinates', label: 'Map coordinates', icon: <LocateFixed aria-hidden />, invalid: Boolean(err('latitude') || err('longitude') || err('address')) },
+                {
+                  id: 'branch-location',
+                  label: 'Location & map',
+                  icon: <MapPin aria-hidden />,
+                  invalid: Boolean(
+                    err('countryId') ||
+                      err('stateId') ||
+                      err('cityId') ||
+                      err('postalCode') ||
+                      err('latitude') ||
+                      err('longitude') ||
+                      err('address'),
+                  ),
+                },
                 { id: 'branch-preferences', label: 'Preferences', icon: <Settings2 aria-hidden /> },
               ]}
             >
@@ -781,13 +815,31 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
                   <FieldSet>
                     <FieldLegend>Branch details</FieldLegend>
                     <AutoGrid min={220} stretch>
-                      <BranchTextField form={formikProps} name="name" label="Branch name" required />
+                      <BranchTextField
+                        form={formikProps}
+                        name="name"
+                        label="Branch name"
+                        required
+                        maxLength={L.branchName}
+                      />
                       <SearchSelect
                         id="branch-companyId"
                         label="Organization"
                         required
                         value={v.companyId || null}
-                        onValueChange={(value) => formikProps.setFieldValue('companyId', value ?? '')}
+                        onValueChange={(value) => {
+                          const nextId = value ?? ''
+                          formikProps.setFieldValue('companyId', nextId)
+                          // New branch only: keep address as a real org copy when empty or still the previous org’s.
+                          if (editMode) return
+                          const prevOrg = (orgAddressById[v.companyId] || '').trim()
+                          const nextOrg = (orgAddressById[nextId] || '').trim().slice(0, BRANCH_ADDRESS_MAX)
+                          const current = String(formikProps.values.address ?? '').trim()
+                          if (!nextOrg) return
+                          if (!current || current === prevOrg) {
+                            formikProps.setFieldValue('address', nextOrg, true)
+                          }
+                        }}
                         options={orgOptions}
                       />
                     </AutoGrid>
@@ -796,101 +848,149 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
 
                 <section id="branch-location" className="scroll-mt-4">
                   <FieldSet>
-                    <FieldLegend>Location</FieldLegend>
-                    <AutoGrid min={220} stretch>
-                      {/* Country and Currency side by side: currency is DERIVED from country. */}
-                      <SearchSelect
-                        id="branch-countryId"
-                        label="Country"
-                        required
-                        value={v.countryId || null}
-                        error={err('countryId')}
-                        onBlur={() => formikProps.setFieldTouched('countryId', true)}
-                        onValueChange={(value, option) => {
-                          formikProps.setFieldValue('countryId', value ?? '')
-                          setSelectedCountry(option ? { value: option.value, label: option.label } : null)
-
-                          setSelectedState(null)
-                          formikProps.setFieldValue('stateId', '')
-                          formikProps.setFieldValue('cityId', '')
-                          formikProps.setFieldValue('townId', '')
-                          setStatesOptions([])
-
-                          // Scope the Timezone field to ONLY this country's real zones, and
-                          // prefill its default — never overwriting a timezone the admin already
-                          // picked explicitly in this session (see TIMEZONE_OPTIONS).
+                    <FieldLegend>Location &amp; map</FieldLegend>
+                    <FieldDescription>Address and coordinates validate on-site attendance check-ins.</FieldDescription>
+                    <LocationFields
+                      cityMode="text"
+                      showTimezone
+                      showCurrency
+                      currencyMode="select"
+                      currencyOptions={currenciesOption}
+                      addressMaxLength={BRANCH_ADDRESS_MAX}
+                      postalCodeMaxLength={L.postalCode}
+                      timezoneOptions={(() => {
+                        const list = countryTimezoneOptions ?? TIMEZONE_OPTIONS
+                        const tz =
+                          typeof v.timezone === 'string'
+                            ? v.timezone
+                            : v.timezone && typeof v.timezone === 'object' && 'name' in (v.timezone as object)
+                              ? String((v.timezone as { name: string }).name)
+                              : ''
+                        return tz && !list.some((z) => z.value === tz)
+                          ? [{ value: tz, label: tz }, ...list]
+                          : list
+                      })()}
+                      value={{
+                        countryId: v.countryId,
+                        stateId: v.stateId,
+                        cityId: v.cityId,
+                        postalCode: v.postalCode,
+                        address: v.address,
+                        latitude: v.latitude,
+                        longitude: v.longitude,
+                        timezone:
+                          typeof v.timezone === 'string'
+                            ? v.timezone
+                            : v.timezone && typeof v.timezone === 'object' && 'name' in (v.timezone as object)
+                              ? String((v.timezone as { name: string }).name)
+                              : '',
+                        currency: v.currency,
+                      }}
+                      errors={{
+                        countryId: err('countryId'),
+                        stateId: err('stateId'),
+                        cityId: err('cityId'),
+                        postalCode: err('postalCode'),
+                        address: err('address'),
+                        latitude: err('latitude'),
+                        longitude: err('longitude'),
+                        timezone: err('timezone'),
+                      }}
+                      countryOptions={countriesOption}
+                      stateOptions={
+                        selectedState && !statesOption.some((s) => s.value === selectedState.value)
+                          ? [selectedState, ...statesOption]
+                          : statesOption
+                      }
+                      reuseAddress={(orgAddressById[v.companyId] || '').trim().slice(0, BRANCH_ADDRESS_MAX)}
+                      onReuseAddress={() => {
+                        const orgAddr = (orgAddressById[v.companyId] || '').trim().slice(0, BRANCH_ADDRESS_MAX)
+                        if (!orgAddr) return
+                        formikProps.setFieldValue('address', orgAddr, true)
+                        formikProps.setFieldTouched('address', true, false)
+                      }}
+                      suggestAddress={async (query) => {
+                        const rows = await searchPlaces(query, 5)
+                        return rows.map((raw, i) => {
+                          const pick = toGeoPick(raw)
+                          return {
+                            id: String(raw?.place_id ?? `${pick.lat},${pick.lng},${i}`),
+                            label: pick.formatted || pick.street || query,
+                            address: (pick.street || pick.formatted || query).slice(0, BRANCH_ADDRESS_MAX),
+                            postalCode: pick.postcode || undefined,
+                            latitude: String(pick.lat),
+                            longitude: String(pick.lng),
+                            countryName: pick.country || undefined,
+                            stateName: pick.state || undefined,
+                            cityName: pick.city || undefined,
+                            locality: pick.locality || undefined,
+                          }
+                        })
+                      }}
+                      geoBusy={geoStatus.busy}
+                      geoMessage={geoStatus.message}
+                      onGeocodeFromAddress={() => void fillCoordinatesFromAddress(formikProps)}
+                      onUseCurrentLocation={() => detectCurrentLocation(formikProps)}
+                      onChange={(patch) => {
+                        if (patch.countryId !== undefined) {
+                          const value = patch.countryId
+                          const countryChanged = value !== formikProps.values.countryId
+                          formikProps.setFieldValue('countryId', value)
+                          const option = countriesOption.find((c) => c.value === value) ?? null
+                          setSelectedCountry(option)
+                          if (countryChanged) {
+                            setSelectedState(null)
+                            formikProps.setFieldValue('stateId', '')
+                            formikProps.setFieldTouched('stateId', false, false)
+                            if (patch.cityId === undefined) {
+                              formikProps.setFieldValue('cityId', '')
+                              formikProps.setFieldTouched('cityId', false, false)
+                            }
+                            setStatesOptions([])
+                          }
                           const { options: tzOptions, defaultZone } = resolveCountryTimezones(value)
                           setCountryTimezoneOptions(tzOptions)
-                          if (!timezoneManuallyEdited && defaultZone) {
+                          if (!timezoneManuallyEdited && defaultZone && patch.timezone === undefined) {
                             formikProps.setFieldValue('timezone', defaultZone)
                           }
-
-                          // Currency follows the country, on the same terms as the timezone:
-                          // derived, and stored so the branch says what it bills in.
                           const picked = geoCountries?.find((c) => c.iso2 === value)
-                          if (picked?.currency) {
-                            formikProps.setFieldValue('currency', picked.currency)
+                          if (picked?.currency) formikProps.setFieldValue('currency', picked.currency)
+                        }
+                        if (patch.stateId !== undefined) {
+                          const stateChanged = patch.stateId !== formikProps.values.stateId
+                          formikProps.setFieldValue('stateId', patch.stateId)
+                          const option =
+                            statesOption.find((s) => s.value === patch.stateId) ||
+                            (selectedState?.value === patch.stateId ? selectedState : null)
+                          setSelectedState(option)
+                          if (stateChanged && patch.cityId === undefined) {
+                            formikProps.setFieldValue('cityId', '')
+                            formikProps.setFieldTouched('cityId', false, false)
                           }
-                        }}
-                        options={countriesOption}
-                      />
-
-                      {/* Editable, because a branch that bills in something other than its local
-                          currency is a real arrangement (a Gulf office invoicing in dollars). The
-                          full list, not a country-or-dollar pair. */}
-                      <SearchSelect
-                        id="branch-currency"
-                        label="Currency"
-                        value={v.currency || null}
-                        onValueChange={(value) => formikProps.setFieldValue('currency', value ?? '')}
-                        options={currenciesOption}
-                        hint={v.currency && !currencyDeviates
-                          ? `Salaries, offers and payslips at this branch are shown in ${getCurrencySymbol(v.currency)} ${v.currency}, from the selected country.`
-                          : undefined}
-                      />
-
-                      <SearchSelect
-                        id="branch-stateId"
-                        label="State"
-                        required
-                        disabled={selectedCountry == null}
-                        value={v.stateId || null}
-                        error={err('stateId')}
-                        onBlur={() => formikProps.setFieldTouched('stateId', true)}
-                        onValueChange={(value, option) => {
-                          formikProps.setFieldValue('stateId', value ?? '')
-                          setSelectedState(option ? { value: option.value, label: option.label } : null)
-                          formikProps.setFieldValue('cityId', '')
-                          formikProps.setFieldValue('townId', '')
-                        }}
-                        options={selectedState && !statesOption.some((s) => s.value === selectedState.value)
-                          ? [selectedState, ...statesOption]
-                          : statesOption}
-                      />
-
-                      {/* City is free text: the city dataset isn't available offline (the CSC API
-                          needs a key) and cities are stored by name. */}
-                      <BranchTextField form={formikProps} name="cityId" label="City" required />
-
-                      <SearchSelect
-                        id="branch-townId"
-                        label="Town"
-                        required
-                        value={v.townId || null}
-                        error={err('townId')}
-                        onBlur={() => formikProps.setFieldTouched('townId', true)}
-                        onValueChange={(value) => formikProps.setFieldValue('townId', value ?? '')}
-                        options={townsOption}
-                        onCreate={(name) => createTown(name, formikProps)}
-                        createLabel={(q) => `Add town “${q}”`}
-                      />
-
-                      <BranchTextField form={formikProps} name="postalCode" label="Postal code" required inputMode="numeric" />
-                    </AutoGrid>
-                    {/* Deviating from the country is allowed but never silent. Salary, offers and
-                        exported payslips all read this. */}
+                        }
+                        if (patch.cityId !== undefined) formikProps.setFieldValue('cityId', patch.cityId)
+                        if (patch.postalCode !== undefined) formikProps.setFieldValue('postalCode', patch.postalCode)
+                        if (patch.address !== undefined) formikProps.setFieldValue('address', patch.address)
+                        if (patch.latitude !== undefined) formikProps.setFieldValue('latitude', patch.latitude)
+                        if (patch.longitude !== undefined) formikProps.setFieldValue('longitude', patch.longitude)
+                        if (patch.timezone !== undefined) {
+                          setTimezoneManuallyEdited(true)
+                          formikProps.setFieldValue('timezone', patch.timezone)
+                        }
+                        if (patch.currency !== undefined) formikProps.setFieldValue('currency', patch.currency)
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="mt-2 self-start px-3"
+                      onClick={() => detectBrowserTimezone(formikProps)}
+                    >
+                      <Clock data-icon="inline-start" aria-hidden /> Detect my timezone
+                    </Button>
                     {currencyDeviates && (
-                      <Alert variant="warning">
+                      <Alert variant="warning" className="mt-4">
                         <TriangleAlert aria-hidden />
                         <AlertDescription>
                           This branch bills in <strong>{getCurrencySymbol(v.currency)} {v.currency}</strong>, not its
@@ -898,92 +998,42 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
                         </AlertDescription>
                       </Alert>
                     )}
-                  </FieldSet>
-                </section>
-
-                <section id="branch-coordinates" className="scroll-mt-4">
-                  <FieldSet>
-                    <FieldLegend>Map coordinates</FieldLegend>
-                    <FieldDescription>Used to validate on-site attendance check-ins.</FieldDescription>
-                    <FieldGroup>
-                      <AutoGrid min={220} stretch>
-                        <div className="col-span-full">
-                          <BranchTextField form={formikProps} name="address" label="Branch address" required multiline />
-                        </div>
-                        <BranchTextField form={formikProps} name="latitude" label="Latitude" required inputMode="decimal" />
-                        <BranchTextField form={formikProps} name="longitude" label="Longitude" required inputMode="decimal" />
-                      </AutoGrid>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button type="button" size="sm" variant="outline" disabled={geoStatus.busy} onClick={() => fillCoordinatesFromAddress(formikProps)}>
-                          <MapPin data-icon="inline-start" aria-hidden /> Get coordinates from address
-                        </Button>
-                        <Button type="button" size="sm" variant="outline" disabled={geoStatus.busy} onClick={() => detectCurrentLocation(formikProps)}>
-                          <LocateFixed data-icon="inline-start" aria-hidden /> Use my current location
-                        </Button>
-                        {geoStatus.busy && <Spinner className="size-4" aria-hidden />}
-                      </div>
-                      <p aria-live="polite" className="text-xs text-muted-foreground">{geoStatus.message}</p>
-                      {!isDeviceNotDesktop && (
-                        <Alert variant="info">
-                          <Info aria-hidden />
-                          <AlertDescription>
-                            On a desktop, the current location comes from the network and can be approximate — a phone
-                            or tablet uses GPS. Prefer the address lookup here.
-                          </AlertDescription>
-                        </Alert>
-                      )}
-                    </FieldGroup>
+                    {!isDeviceNotDesktop && (
+                      <Alert variant="info" className="mt-4">
+                        <Info aria-hidden />
+                        <AlertDescription>
+                          On a desktop, the current location comes from the network and can be approximate — a phone
+                          or tablet uses GPS. Prefer the address lookup here.
+                        </AlertDescription>
+                      </Alert>
+                    )}
                   </FieldSet>
                 </section>
 
                 <section id="branch-preferences" className="scroll-mt-4">
                   <FieldSet>
                     <FieldLegend>Preferences</FieldLegend>
-                    <AutoGrid min={220} stretch>
-                      <div className="space-y-2">
-                        <SearchSelect
-                          id="branch-timezone"
-                          label="Timezone"
-                          value={v.timezone || null}
-                          onValueChange={(value) => {
-                            setTimezoneManuallyEdited(true)
-                            formikProps.setFieldValue('timezone', value ?? '')
-                          }}
-                          options={(() => {
-                            const list = countryTimezoneOptions ?? TIMEZONE_OPTIONS
-                            // A detected or saved zone outside the list still shows as chosen.
-                            return v.timezone && !list.some((z) => z.value === v.timezone)
-                              ? [{ value: v.timezone, label: v.timezone }, ...list]
-                              : list
-                          })()}
-                        />
-                        <Button type="button" size="sm" variant="ghost" className="px-3" onClick={() => detectBrowserTimezone(formikProps)}>
-                          <Clock data-icon="inline-start" aria-hidden /> Detect my timezone
-                        </Button>
-                      </div>
-
-                      {/* Three choices, not two. The format is a cascade (personal -> branch -> org
-                          -> 12h) and each layer only applies when the one above it has no opinion. A
-                          Yes/No control cannot say "no opinion". See utils/timeFormat.ts. A Select with the
-                          same floating label as Timezone, so the two controls share one top edge and height. */}
-                      <Field>
-                        <FieldLabel id="branch-time-format-label">Time format</FieldLabel>
-                        <Select
-                          items={TIME_FORMAT_OPTIONS}
-                          value={v.showDateIn12HourFormat}
-                          onValueChange={(next) => { if (next) formikProps.setFieldValue('showDateIn12HourFormat', next) }}
-                        >
-                          <SelectTrigger className="w-full" aria-labelledby="branch-time-format-label">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {TIME_FORMAT_OPTIONS.map((o) => (
-                              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </Field>
-                    </AutoGrid>
+                    {/* Three choices, not two. The format is a cascade (personal -> branch -> org
+                        -> 12h) and each layer only applies when the one above it has no opinion. A
+                        Yes/No control cannot say "no opinion". See utils/timeFormat.ts.
+                        Timezone lives in LocationFields (same recipe as Create Tenant). */}
+                    <Field>
+                      <FieldLabel id="branch-time-format-label">Time format</FieldLabel>
+                      <Select
+                        items={TIME_FORMAT_OPTIONS}
+                        value={v.showDateIn12HourFormat}
+                        onValueChange={(next) => { if (next) formikProps.setFieldValue('showDateIn12HourFormat', next) }}
+                      >
+                        <SelectTrigger className="w-full" aria-labelledby="branch-time-format-label">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {TIME_FORMAT_OPTIONS.map((o) => (
+                            <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
                   </FieldSet>
                 </section>
               </Form>

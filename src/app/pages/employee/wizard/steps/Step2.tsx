@@ -18,6 +18,7 @@ import MealPreferences from '../forms/MealPreference';
 import { fetchQualificationMasters } from '@services/employee';
 import { createEducationRow, getEducationCompletionValues } from '../../../../../utils/educationUtils';
 import './Step2.css';
+import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 
 const ADD_NEW_QUALIFICATION = '__ADD_NEW__';
@@ -118,16 +119,18 @@ function SectionCard({ id, title, icon, filled, total, isValid = true, children 
         <div className="ob-section-status-area">
           {isComplete ? (
             <motion.div
-              className="ob-section-check-badge"
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ type: 'spring', stiffness: 400, damping: 15 }}
             >
-              <CheckCircle size={13} />
+              <Badge variant="success" aria-label="Section complete">
+                <CheckCircle aria-hidden />
+                Complete
+              </Badge>
             </motion.div>
           ) : (
             <>
-              <span className="ob-section-completed-badge">{filled}/{total} Completed</span>
+              <Badge variant="info">{filled}/{total} Completed</Badge>
               <div className="ob-section-progress-bar">
                 <motion.div
                   className="ob-section-progress-fill"

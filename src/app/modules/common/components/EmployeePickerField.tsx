@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Box, Stack, Typography } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { KTIcon } from "@metronic/helpers";
 import { SmartAvatar } from "@/ds/ui/smart-avatar";
-import { fetchAllEmployeesSelectedData } from "@services/employee";
 import { EmployeeSelectionDialog, type EmployeeOption } from "./EmployeeSelectionDialog";
+import { useEmployeeDirectory } from "./useEmployeeDirectory";
+
+export { useEmployeeDirectory };
 import { WtField } from "./ui/WtField";
 
 /**
@@ -25,30 +26,6 @@ import { WtField } from "./ui/WtField";
  * Single-select uses floating Sandwich `WtField` (searchable Autocomplete + avatar options)
  * so height / label / required / hint match neighbouring form fields. Multi keeps the dialog.
  */
-
-const DIRECTORY_KEY = ["employees", "directory"] as const;
-
-/** Company employee directory as {@link EmployeeOption}s (cached 5 min). Shared by every picker. */
-export function useEmployeeDirectory() {
-    return useQuery({
-        queryKey: DIRECTORY_KEY,
-        queryFn: async (): Promise<EmployeeOption[]> => {
-            const res = await fetchAllEmployeesSelectedData();
-            const list: Array<Record<string, any>> = res?.data?.employees ?? [];
-            return list
-                .filter((e) => e?.isActive !== false)
-                .map((e) => ({
-                    id: String(e.id),
-                    name: e.users ? `${e.users.firstName ?? ""} ${e.users.lastName ?? ""}`.trim() || "Unknown" : "Unknown",
-                    employeeCode: e.employeeCode ? String(e.employeeCode) : undefined,
-                    designation: e.designations?.role || undefined,
-                    // The real photo or "" (no gender cartoon): every renderer falls back to initials.
-                    avatar: e.avatar || "",
-                }));
-        },
-        staleTime: 5 * 60_000,
-    });
-}
 
 export interface EmployeePickerFieldProps {
     label: string;

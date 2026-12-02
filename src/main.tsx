@@ -14,6 +14,8 @@ import { splashLogoSrc } from '@utils/splashBrand'
 configureWeekStart()
 
 import { createRoot } from 'react-dom/client'
+// Registers app ExportButton for kit DataTableExport (toast + currency).
+import '@app/modules/common/components/table/DataTableExport'
 // Axios
 import axios from 'axios'
 import { Chart, registerables } from 'chart.js'
@@ -36,9 +38,6 @@ import './_metronic/assets/sass/style.react.scss'
  **/
 import './_metronic/assets/sass/style.scss'
 import { AppRoutes } from './app/routing/AppRoutes'
-import { ToastContainer, Slide } from 'react-toastify'
-import 'react-toastify/dist/ReactToastify.css'
-import './app/theme/toast.css'
 import { getAuth, setupAxios } from './app/modules/auth'
 import { SUPPORT_VIEW_TOKEN_MARKER } from '@services/platformSupport'
 import { holdSplashDuringRequests } from '@utils/splashGate'
@@ -118,7 +117,6 @@ const renderApp = () => {
           <AppRoutes />
         </Provider>
       </MetronicI18nProvider>
-      <ToastContainer position="top-right" theme="light" transition={Slide} newestOnTop limit={4} autoClose={4500} />
     </QueryClientProvider>
   )
 }

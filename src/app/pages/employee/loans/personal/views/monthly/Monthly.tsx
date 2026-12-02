@@ -1,8 +1,9 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
-import MaterialTable from "@app/modules/common/components/MaterialTable";
+import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+
 import { KTIcon } from "@metronic/helpers";
-import { useMemo, useState, useEffect } from "react";
-import { MRT_ColumnDef } from "material-react-table";
+import { Banknote, SkipForward } from "lucide-react";
+import { useId, useMemo, useState, useEffect } from "react";
+
 import { IReimbursements, IReimbursementsFetch, IReimbursementsUpdate } from "@models/employee";
 import { useSelector } from "react-redux";
 import { RootState } from "@redux/store";
@@ -14,10 +15,10 @@ import { InstallmentTypeEnum, permissionConstToUseWithHasPermission, resourceNam
 import CommonCard from "@app/modules/common/components/CommonCard";
 import { useNavigate } from "react-router-dom";
 
-import { Form, Formik } from "formik";
+import { Formik } from "formik";
 import TextInput from "@app/modules/common/inputs/TextInput";
 import { formatNumber } from "@utils/statistics";
-import { Button } from '@/ds/ui/button';
+import { FormDialog } from '@/ds/patterns/form-dialog';
 
 function Monthly({ month, resource, viewOthers, viewOwn }: { month: Dayjs, resource: string, viewOthers: boolean, viewOwn: boolean }) {
     const leaves = useSelector((state: RootState) => state.leaves.personalLeaves);
@@ -37,6 +38,7 @@ function Monthly({ month, resource, viewOthers, viewOwn }: { month: Dayjs, resou
     const [isUpdate, setIsUpdate] = useState(false)
     const [selectedInstallmentForEdit, setSelectedInstallmentForEdit] = useState<any>()
     const [isEditMode, setIsEditMode] = useState(false)
+    const paymentFormId = useId()
     const isAdmin = useSelector(
         (state: RootState) => state.auth.currentUser.isAdmin
     );
@@ -45,21 +47,21 @@ function Monthly({ month, resource, viewOthers, viewOwn }: { month: Dayjs, resou
         (state: RootState) => state.employee.currentEmployee.id
     );
 
-    const columns = useMemo<MRT_ColumnDef<any>[]>(
+    const columns = useMemo<ColumnDef<any>[]>(
         () => [
             {
                 accessorKey: "loanAmount",
                 header: "Loan Amount",
                 enableSorting: false,
                 enableColumnActions: false,
-                Cell: ({ renderedCellValue }: any) => formatNumber(renderedCellValue),
+                cell: ({ cell }: any) => formatNumber(cell.getValue()),
             },
             {
                 accessorKey: "loan",
                 header: "Loan Details",
                 enableSorting: false,
                 enableColumnActions: false,
-                Cell: ({ row }: any) => {
+                cell: ({ row }: any) => {
 
                     return (
                         <div className="flex items-center justify-center space-x-4">
@@ -76,28 +78,28 @@ function Monthly({ month, resource, viewOthers, viewOwn }: { month: Dayjs, resou
                 header: "Due Date",
                 enableSorting: false,
                 enableColumnActions: false,
-                Cell: ({ renderedCellValue }: any) => renderedCellValue,
+                cell: ({ cell }: any) => cell.getValue(),
             },
             {
                 accessorKey: "billDueThisMonth",
                 header: "Bill Due This Month",
                 enableSorting: false,
                 enableColumnActions: false,
-                Cell: ({ renderedCellValue }: any) => formatNumber(renderedCellValue),
+                cell: ({ cell }: any) => formatNumber(cell.getValue()),
             },
             {
                 accessorKey: "status",
                 header: "Status",
                 enableSorting: false,
                 enableColumnActions: false,
-                Cell: ({ renderedCellValue }: any) => renderedCellValue,
+                cell: ({ cell }: any) => cell.getValue(),
             },
             ...([{
                 accessorKey: "actions",
                 header: "Actions",
                 enableSorting: false,
                 enableColumnActions: false,
-                Cell: ({ row }: any) => {
+                cell: ({ row }: any) => {
                       const resEdit = hasPermission(resourceNameMapWithCamelCase.loanInstallment, permissionConstToUseWithHasPermission.editOwn, row?.original);
                     //   const resDelete = hasPermission(resourceNameMapWithCamelCase.reimbursement, permissionConstToUseWithHasPermission.deleteOwn, row?.original);
                     
@@ -286,150 +288,104 @@ function Monthly({ month, resource, viewOthers, viewOwn }: { month: Dayjs, resou
         </CommonCard>
 
             <h4 className='d-flex justify-content-between align-items-center mb-5 pt-8'>This Month Installments</h4>
-            <MaterialTable
-                columns={columns}
-                data={installmentsData}
-                muiTableProps={{
-                    sx: {
-                        "& .MuiTableBody-root .MuiTableCell-root": {
-                            borderBottom: "none",
-                            paddingY: "5px",
-                        },
-                        "& .MuiTableBody-root .MuiTableRow-root": {
-                            // padding: '0px',
-                        },
-                    },
+            <DataTable
+        caption="Monthly Installments"
+        columns={columns}
+        data={installmentsData}
+        getRowId={(r: any, i) => String(r.id ?? r.loanId ?? r.employeeId ?? i)}
+        
+        
+        stateKey="loans.personal.monthly"
+        groupableColumns={false}
+        searchPlaceholder="Search…"
+      />
+
+            <Formik
+                enableReinitialize={true}
+                initialValues={{
+                    paidAmount: 0,
+                    note: "",
                 }}
-                tableName="MonthlyInstallments"
-                resource={resource}
-                viewOwn={viewOwn}
-                viewOthers={viewOthers}
-                employeeId={employeeId}
-            />
-
-            <Modal size="lg" show={showSkipAndCustomPaymentModal} onHide={() => {
-                setShowSkipAndCustomPaymentModal(false)
-                setShowSkipForm(false)
-                setShowCustomPaymentForm(false)
-            }} centered>
-                <Modal.Body className=''>
-                    <div className='mb-10 px-4'>
-                        <h3 className='my-3'>{showSkipForm && 'Skip Installment Payment'} {showCustomPaymentForm && 'Custom Installment Payment'}</h3>
-                    </div>
-                    <div style={{ display: 'flex', gap: '25px', padding: '5px 12px', alignItems: "center" }}>
-                        <div style={{ display: 'flex', flexDirection: "column", alignItems: "start", justifyContent: "center", gap: '5px' }}>
-                            <span style={{ fontSize: '14px', color: '#7A8597' }}>Installment</span>
-                            <span>{selectedInstallmentForEdit?.installment}</span>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: "column", alignItems: "start", justifyContent: "center", gap: '5px' }}>
-                            <span style={{ fontSize: '14px', color: '#7A8597' }}>Total Due This Month</span>
-                            <span>{selectedInstallmentForEdit?.dueThisMonth}</span>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: "column", alignItems: "start", justifyContent: "center", gap: '5px' }}>
-                            <span style={{ fontSize: '14px', color: '#7A8597' }}>Total Due Next Month</span>
-                            <span>{selectedInstallmentForEdit?.dueThisMonth}</span>
-                        </div>
-                    </div>
-                    <Formik
-                        enableReinitialize={true}
-                        initialValues={{
-                            paidAmount: 0,
-                            note: "",
-                        }}
-
-                        onSubmit={async (values: any) => {
-                            setLoading(true);
-                            try {
-                                
-                                const data = values
-                                if (isEditMode) {
-                                    
-                                    if (showCustomPaymentForm) {
-                                       
-                                    }
-                                    else {
-                                        data.deductionMonth = null
-                                    }
-                                    // data.id = defaultData?.id
-
-                                    // const res = await updateEmployeeLoanById(data?.id, data)
-                                    successConfirmation("Loan Updated Successfully!");
-                                }
-                                else {
-                                    // console.log(values);
-                                    if (showCustomPaymentForm) {
-                                        
-                                        const res = await customPaidLoanInstallment(selectedInstallmentForEdit?.id, values?.paidAmount, values?.note)
-                                    }
-                                    else {
-
-                                        const res = await skipLoanInstallment(selectedInstallmentForEdit?.id, values?.note)
-                                    }
-                                    // const res = await createEmployeeLoan(data)
-                                    successConfirmation("Installment Request Applied Successfully!");
-                                }
-                            } catch (err) {
-                                errorConfirmation("Failed to update installments");
-                                console.log(err);
-                                return;
-                            } finally {
-                                setLoading(false);
+                onSubmit={async (values: any) => {
+                    setLoading(true);
+                    try {
+                        const data = values
+                        if (isEditMode) {
+                            if (!showCustomPaymentForm) {
+                                data.deductionMonth = null
                             }
-                            setShowSkipAndCustomPaymentModal(false)
-                        }}
-                    >
-                        {(formikProps) => {
-                            return (
-                                <Form className="form">
-                                    {/* Attendance Request Limit */}
-                                    {!showSkipForm && <div className="row px-3 my-3">
-                                        <div className="col-lg-12 fv-row">
-                                            <TextInput
-                                                isRequired={true}
-                                                label="Enter Deduction AMount"
-                                                margin="mb-1"
-                                                formikField="paidAmount"
-                                                inputTypeNumber={true} />
-                                        </div>
-                                    </div>
-                                    }
-                                    <div>
-                                        <div className="row px-3 my-3">
-                                            <div className="col-lg-12 fv-row">
-                                                <TextInput
-                                                    isRequired={true}
-                                                    label="Note"
-                                                    margin="mb-1"
-                                                    formikField="note"
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="row px-3 mb-0 my-3">
-                                        <div className="col-lg-12 text-start mb-5">
-                                            <Button size="lg"
-                                                type="submit"
-                                                disabled={loading}
-                                            >
-                                                {loading ? (
-                                                    <span>
-                                                        Please wait...
-                                                        <span className="spinner-border spinner-border-sm align-middle ms-2"></span>
-                                                    </span>
-                                                ) : (
-                                                    isUpdate ? "Update" : "Send Request"
-                                                )}
-                                            </Button>
-                                        </div>
-                                    </div>
-
-                                </Form>
-                            )
+                            successConfirmation("Loan Updated Successfully!");
+                        } else {
+                            if (showCustomPaymentForm) {
+                                await customPaidLoanInstallment(selectedInstallmentForEdit?.id, values?.paidAmount, values?.note)
+                            } else {
+                                await skipLoanInstallment(selectedInstallmentForEdit?.id, values?.note)
+                            }
+                            successConfirmation("Installment Request Applied Successfully!");
                         }
-                        }</Formik>
-                </Modal.Body>
-            </Modal>
+                    } catch (err) {
+                        errorConfirmation("Failed to update installments");
+                        console.log(err);
+                        return;
+                    } finally {
+                        setLoading(false);
+                    }
+                    setShowSkipAndCustomPaymentModal(false)
+                }}
+            >
+                {(fk) => (
+                    <FormDialog
+                        open={showSkipAndCustomPaymentModal}
+                        onOpenChange={(open) => {
+                            if (!open) {
+                                setShowSkipAndCustomPaymentModal(false)
+                                setShowSkipForm(false)
+                                setShowCustomPaymentForm(false)
+                            }
+                        }}
+                        title={showSkipForm ? 'Skip Installment Payment' : 'Custom Installment Payment'}
+                        description="Request a change to this installment"
+                        icon={showSkipForm ? <SkipForward aria-hidden /> : <Banknote aria-hidden />}
+                        size="lg"
+                        formId={paymentFormId}
+                        submitLabel={loading ? 'Please wait…' : (isUpdate ? 'Update' : 'Send Request')}
+                        submitting={loading}
+                        dirty={fk.dirty}
+                    >
+                        <form id={paymentFormId} className="space-y-4" onSubmit={fk.handleSubmit} noValidate>
+                            <div className="flex flex-wrap gap-6 rounded-lg border border-border bg-muted/30 px-3 py-3 text-sm">
+                                <div>
+                                    <p className="mb-0.5 text-muted-foreground">Installment</p>
+                                    <p className="m-0 font-medium">{selectedInstallmentForEdit?.installment}</p>
+                                </div>
+                                <div>
+                                    <p className="mb-0.5 text-muted-foreground">Total Due This Month</p>
+                                    <p className="m-0 font-medium">{selectedInstallmentForEdit?.dueThisMonth}</p>
+                                </div>
+                                <div>
+                                    <p className="mb-0.5 text-muted-foreground">Total Due Next Month</p>
+                                    <p className="m-0 font-medium">{selectedInstallmentForEdit?.dueThisMonth}</p>
+                                </div>
+                            </div>
+                            {!showSkipForm && (
+                                <TextInput
+                                    isRequired
+                                    label="Enter Deduction Amount"
+                                    margin="mb-1"
+                                    formikField="paidAmount"
+                                    inputTypeNumber
+                                />
+                            )}
+                            <TextInput
+                                isRequired
+                                label="Note"
+                                margin="mb-1"
+                                formikField="note"
+                            />
+                        </form>
+                    </FormDialog>
+                )}
+            </Formik>
         </>
     );
 }

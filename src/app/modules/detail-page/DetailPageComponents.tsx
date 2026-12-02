@@ -1,7 +1,7 @@
 import React, { type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { toast } from 'react-toastify';
+import { toast } from '@/ds/ui/sonner';
 import type { RootState } from '@redux/store';
 import { canSection } from '@utils/can';
 import { C, FONT, ICON_COLORS, RADIUS, SP } from '../configuration/ConfigDesignSystem';
@@ -276,7 +276,7 @@ export const DetailLink: React.FC<{
           role="button"
           tabIndex={0}
           style={{ ...s, color: 'inherit', cursor: 'not-allowed' }}
-          onClick={() => toast.info(`You're not authorized to open ${lockedSection === 'crm.companies' ? 'Companies' : 'Contacts'}. Ask an admin for Read access.`, { toastId: 'section-not-authorized' })}
+          onClick={() => toast.info(`You're not authorized to open ${lockedSection === 'crm.companies' ? 'Companies' : 'Contacts'}. Ask an admin for Read access.`, { id: 'section-not-authorized' })}
         >
           {children}
         </span>

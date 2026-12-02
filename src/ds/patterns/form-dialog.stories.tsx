@@ -1,7 +1,7 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
-import { BarChart3, Briefcase, Building2, IdCard, Landmark, UserRound, UserPlus } from 'lucide-react'
+import { BarChart3, Briefcase, Building2, ChevronLeft, ChevronRight, IdCard, Landmark, UserRound, UserPlus } from 'lucide-react'
 import { animationsSettled } from '@/ds/lib/motion'
 import { Button } from '@/ds/ui/button'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/ds/ui/field'
@@ -9,7 +9,7 @@ import { Input } from '@/ds/ui/input'
 import { Textarea } from '@/ds/ui/textarea'
 import { AutoGrid } from './auto-grid'
 import { DescriptionList } from './description-list'
-import { FormDialog } from './form-dialog'
+import { FormDialog, FormDialogActions } from './form-dialog'
 import { Stepper } from './stepper'
 import { DateRangePicker } from '@/ds/ui/date-picker'
 import { parseDate } from '@internationalized/date'
@@ -67,8 +67,12 @@ function AddBranch({ slowSave = false }: { slowSave?: boolean }) {
 }
 
 /**
- * The dialog shell for creating or editing a record. Replaces the live kit's `GlassDialog` + `GlassHeader`
- * + `GlassDialogActions` and `UnsavedChangesModal`. The Save button submits the body's `<form>`.
+ * The dialog shell for creating or editing a record. The header is Patterns/Brand Header (the live
+ * `GlassHeader`: navy gradient, crimson rule, frosted icon). Replaces `GlassDialog` + `GlassDialogActions`
+ * and `UnsavedChangesModal`. The Save button submits the body's `<form>`.
+ *
+ * Fullscreen multi-step wizards (Lead, New Company, Onboarding) do **not** use FormDialog —
+ * they use Patterns/Fullscreen Wizard (`modal={false}` for nested config dialogs).
  */
 const meta = {
   title: 'Patterns/Form Dialog',
@@ -255,13 +259,23 @@ function OfferWizard() {
         dirty={step > 0}
         subheader={<Stepper steps={WIZARD} activeStep={step} />}
         footer={(requestClose) => (
-          <>
-            <Button variant="ghost" onClick={requestClose}>Cancel</Button>
-            <div className="flex gap-2">
-              {step > 0 && <Button variant="outline" onClick={() => setStep(step - 1)}>Back</Button>}
-              <Button onClick={() => (last ? setOpen(false) : setStep(step + 1))}>{last ? 'Send offer' : 'Next'}</Button>
-            </div>
-          </>
+          <FormDialogActions onCancel={requestClose}>
+            {step > 0 && (
+              <Button variant="outline" className="w-full sm:w-auto" onClick={() => setStep(step - 1)}>
+                <ChevronLeft data-icon="inline-start" aria-hidden /> Back
+              </Button>
+            )}
+            <Button
+              className="w-full sm:min-w-28 sm:w-auto"
+              onClick={() => (last ? setOpen(false) : setStep(step + 1))}
+            >
+              {last ? 'Send offer' : (
+                <>
+                  Next <ChevronRight data-icon="inline-end" aria-hidden />
+                </>
+              )}
+            </Button>
+          </FormDialogActions>
         )}
       >
         <p className="text-sm text-muted-foreground">Step content for “{WIZARD[step].label}”.</p>

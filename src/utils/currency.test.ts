@@ -80,3 +80,20 @@ describe('currencyPrefix — the symbol as it leads a hand-built figure', () => 
     }
   });
 });
+
+describe('formatPayRate', () => {
+  test('all four bases, null basis is annual, en-IN grouping', async () => {
+    const { formatPayRate } = await import('./currency');
+    expect(formatPayRate('HOURLY', 150, 'INR')).toBe(`${RUPEE}150 / hour`);
+    expect(formatPayRate('DAILY', 900, 'INR')).toBe(`${RUPEE}900 / day`);
+    expect(formatPayRate('MONTHLY', 30000, 'INR')).toBe(`${RUPEE}30,000 / month`);
+    expect(formatPayRate('ANNUAL', 600000, 'INR')).toBe(`${RUPEE}6,00,000 / year`);
+    expect(formatPayRate(null, 600000, 'INR')).toBe(`${RUPEE}6,00,000 / year`);
+    expect(formatPayRate(undefined, 600000, 'INR')).toBe(`${RUPEE}6,00,000 / year`);
+  });
+  test('a non-INR currency uses its own grouping and symbol', async () => {
+    const { formatPayRate } = await import('./currency');
+    expect(formatPayRate('ANNUAL', 600000, 'USD')).toBe('$600,000 / year');
+    expect(formatPayRate('HOURLY', 25, 'GBP')).toBe(`${POUND}25 / hour`);
+  });
+});

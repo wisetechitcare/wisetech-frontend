@@ -1,6 +1,4 @@
 import { resolveActiveOrg } from '@utils/activeOrg';
-import { Box, Typography, Grid, Tooltip } from "@mui/material";
-import { Close, Add, Delete } from "@mui/icons-material";
 import React, {
   useCallback,
   useEffect,
@@ -59,7 +57,9 @@ import {
 } from "@services/options";
 import { convertFiscalYearToYearFormat } from "@app/modules/common/components/PrefixSettingsForm";
 import PrefixInlineEdit from "@app/modules/common/components/PrefixInlineEdit";
-import { confirmDialog, UnsavedChangesModal as Modal } from "@app/modules/common/components/ui";
+import { confirmDialog, useDiscardConfirm } from "@app/modules/common/components/ui";
+import { FullscreenWizardModal } from "@/ds/patterns/fullscreen-wizard";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 import { useOrgScope } from "@hooks/useOrgScope";
 import { loadAllEmployeesIfNeeded } from "@redux/slices/allEmployees";
 import DateInput from "@app/modules/common/inputs/DateInput";
@@ -101,8 +101,6 @@ import { getAllLeadCancellationReasons } from "@services/lead";
 import { LeadWorkspace } from "@app/pages/employee/forms/lead/LeadWorkspace";
 import { fromLeadStages, toLeadStages, stageTotal } from "@app/pages/employee/leads/configuration/components/paymentPlanStages";
 import { useCompanyHierarchy } from "@/shared/form-engine";
-import { WtIconButton } from '@app/modules/common/components/ui/buttons';
-
 interface LeadFormModalProps {
   leadTemplateId: string;
   open: boolean;
@@ -134,8 +132,8 @@ const CompanyNameFieldWithTooltip: React.FC<{ index: number }> = ({
   const companyName = values?.referrals?.[index]?.companyName || "";
 
   return (
-    <Tooltip title={companyName || ""} arrow placement="top">
-      <Box>
+    <Tooltip>
+      <TooltipTrigger render={<div />}>
         <TextInput
           label="Company Name"
           placeholder="Company name (auto-filled)"
@@ -143,7 +141,8 @@ const CompanyNameFieldWithTooltip: React.FC<{ index: number }> = ({
           formikField={`referrals[${index}].companyName`}
           readonly={true}
         />
-      </Box>
+      </TooltipTrigger>
+      {companyName ? <TooltipContent>{companyName}</TooltipContent> : null}
     </Tooltip>
   );
 };
@@ -242,6 +241,12 @@ const LeadWizardModal = ({
   leadSources = [], // rm
   // referralTypes = [] // rm
 }: LeadFormModalProps) => {
+  const formikRef = useRef<any>(null);
+  const handleClose = onClose ?? (() => {});
+  const discard = useDiscardConfirm(
+    () => Boolean(formikRef.current?.dirty),
+    handleClose,
+  );
   const [selectedCompany, setSelectedCompany] = useState<boolean>(false);
   const [referrals, setReferrals] = useState([
     {
@@ -265,7 +270,6 @@ const LeadWizardModal = ({
       companyName: "", // Added: For internal referrals
     },
   ]);
-  const formikRef = useRef<any>(null);
   const dispatch = useDispatch<AppDispatch>();
   const createdById = useSelector(
     (state: RootState) => state.employee?.currentEmployee?.id,
@@ -2896,40 +2900,13 @@ const LeadWizardModal = ({
 
   return (
     <div>
-      {/* Main Modal — full screen for the wizard layout */}
-      <Modal
+      {/* Main Modal — full screen for the wizard layout (shared host with company wizards) */}
+      <FullscreenWizardModal
         show={open}
-        onHide={onClose}
-        fullscreen
-        className="responsive-modal lead-wizard-modal"
-        dialogClassName="responsive-modal"
+        onClose={discard.requestClose}
+        closeLabel="Close lead wizard"
+        className="lead-wizard-modal"
       >
-        <Box
-          sx={{
-            position: "relative",
-            backgroundColor: "#F3F4F7",
-            height: "100%",
-            overflow: "hidden",
-          }}
-        >
-          {/* Close — absolute so it never consumes the wizard's height.
-              The wizard renders its own header (title) and footer (Cancel/Save). */}
-          <WtIconButton size="medium"
-            onClick={onClose}
-            sx={{
-              position: "absolute",
-              right: { xs: 8, md: 16 },
-              top: { xs: 8, md: 12 },
-              zIndex: 1300,
-              color: "text.secondary",
-            }}
-          >
-            <Close />
-          </WtIconButton>
-          <Modal.Body
-            className="responsive-modal"
-            style={{ padding: 0, height: "100%", overflow: "hidden" }}
-          >
             <Formik
               initialValues={initialValues}
               validationSchema={validationSchema}
@@ -3144,7 +3121,7 @@ const LeadWizardModal = ({
                       isEditMode={isEditMode}
                       currLeadData={currLeadData}
                       hasDefaultStatus={hasDefaultStatus}
-                      onHide={onClose || (() => {})}
+                      onHide={discard.requestClose}
                       onFinalSave={() => formikRef.current?.submitForm()}
                       formikProps={formikProps}
                     />
@@ -3152,9 +3129,8 @@ const LeadWizardModal = ({
                 );
               }}
             </Formik>
-          </Modal.Body>
-        </Box>
-      </Modal>
+      </FullscreenWizardModal>
+      {discard.dialog}
 
       {/* Configuration Forms */}
       <div>

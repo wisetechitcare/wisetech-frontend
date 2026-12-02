@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { TriangleAlert } from "lucide-react";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
 import EmployeeInfo from "../forms/EmployeeInfo";
 import HiringInfo from "../forms/HiringInfo";
 import WorkContactInfo from "../forms/WorkContactInfo";
@@ -120,10 +122,12 @@ function Step3({ formikProps, editMode, sidebarProfile, activeSection, onSection
         ),
         leave_settings: (
             <div>
-                <div className="alert alert-warning d-flex align-items-center py-2 px-3 mb-4" role="alert">
-                    <i className="fa-solid fa-triangle-exclamation me-2" />
-                    <span className="fs-7">Please review the leave settings once before saving — allocations depend on the selected branch.</span>
-                </div>
+                <Alert variant="warning" className="mb-4">
+                    <TriangleAlert aria-hidden />
+                    <AlertDescription>
+                        Please review the leave settings once before saving — allocations depend on the selected branch.
+                    </AlertDescription>
+                </Alert>
                 <LeaveAllocationStep />
             </div>
         ),

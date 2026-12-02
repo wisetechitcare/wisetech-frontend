@@ -287,6 +287,10 @@ export interface ICheckInPayload {
   longitude: number;
   checkIn: Date;
   verificationId?: string;
+  workingMethodId?: string;
+  checkInLocation?: string;
+  /** Device-reported accuracy in metres. The server caps how much of it the fence believes. */
+  accuracyMeters?: number;
 }
 
 export interface ICheckOutPayload {
