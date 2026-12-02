@@ -393,6 +393,31 @@ Format: **what** — evidence (file / screen) — suggested fix.
   `acme.app.kaiznova.com`) and a public endpoint that answers by that hint only (Wave 1 #407). — Build after the
   domain move; never pick "a" tenant's brand without one.
 
+## Frontend: salary breakdown kit migration (found 2026-12-02)
+
+The salary breakdown view (`BreakdownTable.tsx`, `DeductionPanel.tsx`, `SalaryReport.tsx`) is entirely legacy
+UI and not SaaS-ready:
+
+- **react-bootstrap tooltips** — both components import `OverlayTrigger` + `Tooltip` from `react-bootstrap`;
+  replace with kit `Tooltip` from `@/ds/ui/tooltip`.
+- **Bootstrap/Metronic layout classes** — `d-flex`, `fw-bolder`, `text-gray-800`, `fs-5`, `mb-6`, `me-3`,
+  `table-responsive`, `table-row-dashed`, `table-row-gray-200`, `gs-6`, `gy-4`, `bg-light`, `rounded-3`,
+  `shadow-sm`, `bullet bullet-vertical`, `h-25px`, `bg-success` throughout. Replace with Tailwind equivalents.
+- **Hardcoded colors** — `#f0fdf4` (subtotal bg), `#e5e7eb` (row borders), inline `backgroundColor` styles.
+  Replace with token roles (`bg-success-soft`, `border-border`).
+- **8+ inline `style={{}}` blocks** — cursor, border-radius, border-bottom, font-variant. Move to Tailwind
+  utilities or kit patterns.
+- **`AppIcon`** — replace with Lucide icons.
+- **Dark mode incompatible** — all hardcoded light-theme colors break in dark mode.
+- **Hand-built `<table>`** — the component hand-renders a 4-column table with `<thead>/<tbody>`. Consider
+  using kit DataTable for consistency, or at minimum style with Tailwind classes.
+- **`DeductionPanel.tsx`** has the same issues (react-bootstrap tooltips, Bootstrap layout, hardcoded colors,
+  inline styles, `AppIcon`).
+- **`EmployeeDetailsCard.tsx`** uses MUI icons (`WorkOutlineOutlinedIcon`, `SavingsOutlinedIcon`, etc.) and
+  `CurrencyRupeeOutlinedIcon` — replace with Lucide equivalents (`Briefcase`, `PiggyBank`, `Wallet`).
+
+Scope: 3 component files + 1 card. No data/calculation changes — pure presentation migration.
+
 ## Frontend: salary increments & pay basis (found 2026-12-01, increment dialog moved to the kit)
 
 - **No month picker in the kit's Date Picker Field** — a salary revision is month-granular (the API stores the 1st),
