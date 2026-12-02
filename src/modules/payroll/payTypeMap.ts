@@ -87,19 +87,19 @@ export const PAY_TYPE_OPTIONS: Array<{
 }> = [
   {
     value: 'SALARIED_HOUR_PRORATED',
-    label: 'Salaried — Hourly',
+    label: 'Hourly',
     description: 'Annual CTC, pay proportional to hours worked',
     group: 'Salaried',
   },
   {
     value: 'SALARIED_DAY_PRORATED',
-    label: 'Salaried — Daily',
+    label: 'Daily',
     description: 'Annual CTC, pay proportional to days present',
     group: 'Salaried',
   },
   {
     value: 'SALARIED_FIXED',
-    label: 'Salaried — Fixed',
+    label: 'Monthly',
     description: 'Annual CTC, full pay minus absence deductions',
     group: 'Salaried',
   },
@@ -141,7 +141,7 @@ export const PAYMENT_MODE_OVERRIDE_OPTIONS = [
   { value: 'inherit', label: 'Organization Default' },
   { value: 'Hour Based', label: 'Hourly' },
   { value: 'Day Based', label: 'Daily' },
-  { value: 'Fixed Monthly', label: 'Fixed Monthly' },
+  { value: 'Fixed Monthly', label: 'Monthly' },
 ] as const;
 
 export const PAYMENT_MODE_OVERRIDE_HELPER =
