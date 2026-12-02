@@ -11,7 +11,7 @@ import { PAY_BASIS } from '@constants/configurations-key';
 import { successConfirmation } from '@utils/modal';
 import { fetchCheckinDeadlineOverrides, saveCheckinDeadlineOverrides, ICheckinDeadlineSaveItem } from '@services/employee';
 import { Button } from '@/ds/ui/button';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/ds/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ds/ui/select';
 import { Switch } from '@/ds/ui/switch';
 import { Badge } from '@/ds/ui/badge';
 import { SettingsSection, SettingsRow } from '@/ds/patterns/settings-section';
@@ -260,7 +260,6 @@ function GeneralSettings() {
   const markDirty = () => setPayTypeDirty(true);
 
   const salariedOptions = PAY_TYPE_OPTIONS.filter(o => o.group === 'Salaried');
-  const rateBasedOptions = PAY_TYPE_OPTIONS.filter(o => o.group === 'Rate Based');
 
   return (
     <div className="flex flex-col gap-5">
@@ -273,7 +272,7 @@ function GeneralSettings() {
       >
         <SettingsRow
           label="Default Pay Type"
-          description="How payroll calculates earnings for employees without a personal override."
+          description="How payroll calculates earnings for salaried employees. Rate-based pay (daily/hourly) is configured per employee during onboarding."
           htmlFor="pay-type"
           control={
             <Select
@@ -284,19 +283,9 @@ function GeneralSettings() {
                 <SelectValue>{payTypeLabel(payType)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectGroup>
-                  <SelectLabel>Salaried</SelectLabel>
-                  {salariedOptions.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                  ))}
-                </SelectGroup>
-                <SelectSeparator />
-                <SelectGroup>
-                  <SelectLabel>Rate Based</SelectLabel>
-                  {rateBasedOptions.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                  ))}
-                </SelectGroup>
+                {salariedOptions.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           }
