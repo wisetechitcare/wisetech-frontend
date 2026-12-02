@@ -120,9 +120,7 @@ const [mobileNumber, setMobileNumber] = useState<string>("");
 
 1. Always reuse existing common components before creating new ones.
 2. Do not use native HTML elements if an equivalent reusable component already exists.
-3. Prefer the following shared components whenever applicable:
-   - `src/ds/ui/button.tsx`
-   - `src/ds/ui/input.tsx`
+3. Prefer the following shared components whenever applicable.
 4. Create a new reusable component only if the existing components cannot satisfy the requirement without unnecessary modifications.
 
 ## Storybook

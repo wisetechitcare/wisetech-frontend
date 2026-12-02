@@ -8,18 +8,23 @@ Related docs this audit builds on and does not repeat: `docs/DATE_LIBRARY_ARCHIT
 `docs/FUTURE_ENHANCEMENTS.md` ("One calendar for the whole app", "Every live calendar onto the one v2 calendar engine"),
 `docs/FISCAL-YEAR-RANGE-FIELD-UI.md`.
 
+**Not counted in this audit:** the latest common date pickers from the Calendar Revamp (#392, 27 Nov): `DatePickerField`,
+`DateRangePickerField` (`ds/ui/date-picker-field.tsx`) and `FiscalYearRangeField`, as documented in
+`docs/Cleaning-docs/COMPONENT_USAGE.md` → *Date Pickers*. They are the target for new code, so they are not inventoried, counted or
+classified below. The kit calendar engine under them (`ds/ui/calendar.tsx`) appears only where a migration needs a target.
+
 ---
 
 ## 1. Executive summary
 
 | Area | Finding |
 |---|---|
-| What exists | **2 event calendars** (workspace calendar on FullCalendar; meetings calendar hand-built), **2 live day-state calendars** (attendance on the app `MonthGrid`; Apply Leave on its own grid), **1 kit date engine** (React Aria `Calendar` / `RangeCalendar`) and **6 families of date entry** (kit pickers, MUI X, Flatpickr, native inputs, plus two wrappers). |
+| What exists | **2 event calendars** (workspace calendar on FullCalendar; meetings calendar hand-built), **2 live day-state calendars** (attendance on the app `MonthGrid`; Apply Leave on its own grid), and, besides the latest common date pickers (not counted), **5 older ways to enter a date**: the low-level kit picker used directly, `DateInput`, MUI X, Flatpickr and native inputs. |
 | FullCalendar today | One consumer: `app/pages/employee/CustomCalendar.tsx` (2,136 lines). Version **6.1.20**. 2 of its 5 plugins do nothing (`timegrid` has no view, `bootstrap` has no `themeSystem`). |
 | Official shadcn integration | **Targets FullCalendar v7 only** (`@fullcalendar/react@^7.1.5` + `temporal-polyfill`). Adopting it means a major upgrade. Because only one file uses FullCalendar, the upgrade is small in reach. |
 | Main issues | The workspace calendar is 3.5× the 600-line limit, carries two unreachable modals, and has **6 verified date/data bugs** (§7.1). It is styled by **3 CSS layers** with hard-coded hex and **no dark mode**. Month-grid maths, keyboard handling and "next birthday" logic are each written 3–4 times. |
-| Inventory | `docs/PROJECT-INVENTORY.md` has **no IDs**. One row (**Calendar / Date Picker**) covers this area. It misses the meetings calendar and misclassifies two pickers (§3). |
-| Recommendation | **Use FullCalendar for event calendars only** (things with a start, an end and overlaps): the workspace calendar now, the meetings calendar when Week/Day views are a confirmed need. Use **one thin themed component**, built from the official **Forma** views file after a v7 upgrade. **Do not** use FullCalendar for attendance, Apply Leave or any date picker. Those stay on the existing engines, which matches decisions already recorded in `FUTURE_ENHANCEMENTS.md`. |
+| Inventory | `docs/PROJECT-INVENTORY.md` has **no IDs**. One row (**Calendar / Date Picker**) covers this area. It misses the meetings calendar and files `DateInput` under MUI X (§3). |
+| Recommendation | **Use FullCalendar for event calendars only** (things with a start, an end and overlaps): the workspace calendar now, the meetings calendar when Week/Day views are a confirmed need. Use **one thin themed component**, built from the official **Forma** views file after a v7 upgrade. **Do not** use FullCalendar for attendance, Apply Leave or any date picker: date entry moves to the latest common `DatePickerField` / `DateRangePickerField`, Apply Leave to the kit `RangeCalendar`, and attendance stays on `MonthGrid`. This matches `FUTURE_ENHANCEMENTS.md`. |
 
 ---
 
@@ -40,25 +45,25 @@ Related docs this audit builds on and does not repeat: `docs/DATE_LIBRARY_ARCHIT
 | D2 | Attendance calendar | `app/pages/employee/attendance/personal/views/overview/calendar/*` (`AttendanceCalendarNext` 154, `AttendanceCalendarPanel` 197, `DayCell` 239, `DayDetailPanel` 326, `DayTooltip` 181, `CalendarLegend` 295, `dayTokens` 407, `appearance` 431, `types` 152) | `personal/OverviewView.tsx:17` → `PersonalAttendanceView` → route `employee/attendance-and-leaves/*` (`PrivateRoutes.tsx:424-433`) | `MonthGrid` + MUI `Popper` / `Dialog` | Month | Status per day (present, absent, leave, half day, holiday, weekly off, …), modifiers (late in, early in, missing punch, regularised, …), configurable colours and labels, legend filters, day detail, correction request | **One** endpoint `GET api/employee/attendance/calendar?employeeId&month` through React Query, socket invalidation, neighbour prefetch (`hooks/useAttendanceCalendar.ts`). Days arrive **already resolved by the server** | Feature-specific | Live, healthy |
 | D3 | `LeaveCalendar` | `app/pages/employee/attendance/personal/views/my-leaves/apply-leave/LeaveCalendar.tsx` (499) | `my-leaves/ApplyLeave.tsx` (1,225) → My Leaves, Leaves, Convert Leaves, approvals `LeaveDetail`, workspace calendar chooser | Own grid on native `Date` (`:184`); copies `MonthGrid`'s keyboard model (`:125-181`) | Month | Single / range pick, fiscal-year backdating floor, joining date, blocked days, per-leave-type colour band, sandwich days, holidays, team off, weekends, tooltips, legend, holiday chips | Props only. `useApplyLeave.ts` loads balance, leave options, `LEAVE_POLICY_KEY` config, approval chain, employees, salary range, leaves, company overview, attendance stats, `fetchAllPublicHolidays`; `ApplyLeave` adds `fetchSandwichPreview` | Single feature | Live |
 | D4 | `calendarDayTones` | `app/modules/common/components/ui/tw/calendarDayTones.ts` (140) | D2 + D3 | Shared structural colours (holiday / weekend / team off / Sunday) | — | Same Saturday looks the same on both grids | — | 2 consumers | Live |
-| D5 | Kit `Calendar` / `RangeCalendar` (+ `CalendarLegend`, `CalendarTitleButton`) | `ds/ui/calendar.tsx` (577), `calendar-legend.tsx`, `calendar-title-button.tsx` | Kit pickers (P1), `ds/patterns/period-navigator.tsx`, Storybook Apply Leave | React Aria + `@internationalized/date` | Day / month / year granularity, single + range, multi-month | `getDayState` (tone, pattern, marker, label), `rangeStyle`, `size`, title-click month/year jump. **No custom cell slot** | — | The designated "one engine" (`FUTURE_ENHANCEMENTS.md:134-143`, `:255-263`; `ds/consistency.test.ts:62-77`) | Live; story **Components/Calendar** (10 stories) + `calendar.test.tsx` |
+| D5 | Kit `Calendar` / `RangeCalendar`: *latest (Calendar Revamp #392), not counted* | `ds/ui/calendar.tsx` | Under the latest common date pickers, `ds/patterns/period-navigator.tsx`, Storybook Apply Leave | React Aria | Day / month / year, single + range | `getDayState` (tone, pattern, marker, label). **No custom cell slot**, which matters for attendance (§5 C) | — | The agreed engine (`FUTURE_ENHANCEMENTS.md:134-143`, `:255-263`) | Target only |
 | D6 | Storybook **Screens/Apply Leave** | `storybook/screens/app/ApplyLeaveScreen.tsx` | Storybook only | Kit `RangeCalendar` + `getDayState` + `CalendarLegend` | Month | The agreed target for D3 (`FUTURE_ENHANCEMENTS.md:261`) | Demo data | — | Prototype, not wired |
 | D7 | `HeatMap` | `app/modules/common/components/Graphs.tsx:1088` | My attendance Weekly / Monthly / Yearly / Custom | Custom grid | Week row / month / year | Attendance status heat map | Precomputed series | — | Live. **A chart, not a calendar.** Out of scope |
 
 ### 2.3 Date entry (pickers)
 
+The latest common pickers (`DatePickerField`, `DateRangePickerField`, `FiscalYearRangeField`) are not counted here; see the note at the top.
+
 | # | Component | Path | Engine | Real usage (1 Dec) | Status |
 |---|---|---|---|---|---|
-| P1 | Kit `DatePicker`, `DateRangePicker`, `DateField` | `ds/ui/date-picker.tsx` (403), `ds/ui/date-field.tsx` (125) | React Aria (D5) | `DatePicker` in 7 app files (BiometricDevicesModal, FiscalYearRangeField, DateInput, PlatformTenantCreatePage, OrganizationProfileForm, ReimbursementFormDialog, RecordPaymentModal); `DateField` in `BillDialogs.tsx`, `ProjectStatusControl.tsx` | Live, the standard |
-| P2 | Kit `DatePickerField`, `DateRangePickerField` | `ds/ui/date-picker-field.tsx` (215) | P1 | 0 app files; story **Forms/Date & Time/Date Picker Field** | Storybook only |
-| P3 | `DateInput` (Formik adapter) | `app/modules/common/inputs/DateInput.tsx` | **Kit P1** | 5 files (leads, loans, payroll, contacts) | Live |
-| P4 | `FiscalYearRangeField` | `app/modules/common/components/ui/FiscalYearRangeField.tsx` | **Kit `DateRangePicker`** | 6 files | Live |
-| P5 | `WtDateField`, `WtDateTimeField` | `app/modules/common/components/ui/dates.tsx` | MUI X | 28 files import it (incl. `WtField`, `WtFormDialog`, `PeriodFilter`, `MonthYearInput`) | Live, legacy |
-| P6 | `PlainDatePicker` | `app/modules/common/inputs/PlainDatePicker.tsx` | MUI X | 2 files | Live, legacy |
-| P7 | `TimePickerField` | `app/modules/common/components/TimePickerField.tsx` | MUI X `TimeClock` | time only | Live (no kit time entry yet) |
-| — | Direct `@mui/x-date-pickers` imports | 17 files in total (includes P5–P7 and the theme files) | MUI X | — | Legacy |
-| P8 | `Flatpickr` wrapper | `app/modules/common/inputs/Flatpickr.tsx` | Flatpickr | 3 live screens: `company/PublicHoliday.tsx`, `common/components/PublicHolidayForm.tsx`, `accounts/.../ProfileDetails.tsx`. Also: the **unreachable** event modal in E1, and `utils/configureWeekStart.ts` imports `flatpickr` at boot | Live, legacy |
-| P9 | Native `type="date"` / `"month"` | `KPITestPanel.tsx`, `DeductionMaster.tsx`, `DelegationsTable.tsx` | Browser | 3 files | Live |
-| P10 | `PeriodNavigator` + `PeriodTabs` | `ds/patterns/period-navigator.tsx` (kit, uses D5 for click-to-jump); `app/modules/common/components/PeriodNavigator.tsx` (thin MUI `Box` wrapper), `PeriodTabs.tsx` | Kit | E1 toolbar and reimbursement admin | Live, the shared period toolbar |
+| P1 | Low-level kit `DatePicker` / `DateField`, used **directly** instead of the common fields | `ds/ui/date-picker.tsx`, `ds/ui/date-field.tsx` | React Aria (D5) | `DatePicker` in `BiometricDevicesModal`, `PlatformTenantCreatePage`, `OrganizationProfileForm`, `ReimbursementFormDialog`, `RecordPaymentModal` (and `DateInput`, P2); `DateField` in `BillDialogs.tsx`, `ProjectStatusControl.tsx` | Live; bypasses `DatePickerField` |
+| P2 | `DateInput` (Formik adapter) | `app/modules/common/inputs/DateInput.tsx` | Low-level kit `DatePicker` | 5 files (leads, loans, payroll, contacts) | Live |
+| P3 | `WtDateField`, `WtDateTimeField` | `app/modules/common/components/ui/dates.tsx` | MUI X | 28 files import it (incl. `WtField`, `WtFormDialog`, `PeriodFilter`, `MonthYearInput`) | Live, legacy |
+| P4 | `PlainDatePicker` | `app/modules/common/inputs/PlainDatePicker.tsx` | MUI X | 2 files | Live, legacy |
+| P5 | `TimePickerField` | `app/modules/common/components/TimePickerField.tsx` | MUI X `TimeClock` | time only | Live (no common time field yet) |
+| — | Direct `@mui/x-date-pickers` imports | 17 files in total (includes P3–P5 and the theme files) | MUI X | — | Legacy |
+| P6 | `Flatpickr` wrapper | `app/modules/common/inputs/Flatpickr.tsx` | Flatpickr | 3 live screens: `company/PublicHoliday.tsx`, `common/components/PublicHolidayForm.tsx`, `accounts/.../ProfileDetails.tsx`. Also: the **unreachable** event modal in E1, and `utils/configureWeekStart.ts` imports `flatpickr` at boot | Live, legacy |
+| P7 | Native `type="date"` / `"month"` | `KPITestPanel.tsx`, `DeductionMaster.tsx`, `DelegationsTable.tsx` | Browser | 3 files | Live |
+| P8 | `PeriodNavigator` + `PeriodTabs` | `ds/patterns/period-navigator.tsx` (kit, uses D5 for click-to-jump); `app/modules/common/components/PeriodNavigator.tsx` (thin MUI `Box` wrapper), `PeriodTabs.tsx` | Kit | E1 toolbar and reimbursement admin | Live, the shared period toolbar |
 
 ### 2.4 Supporting code and things that look like calendars but are not
 
@@ -87,16 +92,16 @@ Related docs this audit builds on and does not repeat: `docs/DATE_LIBRARY_ARCHIT
 | D1 MonthGrid, D2 Attendance | **Calendar / Date Picker** (line 6), "Custom" entry | Attendance & Leaves → Overview | `MonthGrid.tsx (attendance calendar)` | Yes |
 | D3 LeaveCalendar | **Calendar / Date Picker** (line 6), "Custom" entry | My Leaves → Apply Leave | `apply-leave/LeaveCalendar.tsx` | Yes |
 | D4 calendarDayTones | — | Attendance + Apply Leave | — | Unmapped (small shared helper; acceptable) |
-| D5 Kit Calendar engine | **Calendar / Date Picker** (line 6), "React Aria" entry. **Button** (line 9) lists its React Aria buttons | — | `calendar.tsx`, `date-picker.tsx`, `date-field.tsx` | Yes |
 | D6 Storybook Apply Leave | — | — | — | Unmapped (Storybook target) |
 | D7 HeatMap | **Charts / Graphs / Bars** (line 10), "Custom SVG" entry | My attendance | `Graphs.tsx (… HeatMap …)` | Yes, as a chart |
-| P1 Kit pickers | **Calendar / Date Picker** (line 6), "React Aria" | — | lists `RecordPaymentModal`, `ReimbursementFormDialog`, `period-navigator` | **Out of date.** Real users are 7 + 2 app files plus everything through P3/P4 |
-| P2 DatePickerField | — | — | — | Unmapped (Storybook only) |
-| P3 DateInput, P4 FiscalYearRangeField | **Calendar / Date Picker** (line 6), filed under **"MUI X"** | — | `DateInput.tsx`, `FiscalYearRangeField.tsx` | **Wrong engine.** Both now render the kit `DatePicker` / `DateRangePicker` |
-| P5–P7 MUI X | **Calendar / Date Picker** (line 6), "MUI X" | — | `dates.tsx (27 files)`, `PlainDatePicker`, `TimePickerField` | Yes (28 importers now) |
-| P8 Flatpickr | **Calendar / Date Picker** (line 6), "Flatpickr" | Holidays, profile | 3 screens | Partly: misses the boot import in `configureWeekStart.ts` and the dead modal in E1 |
-| P9 Native | **Calendar / Date Picker** (line 6), "Native" | — | 3 files | Yes |
-| P10 PeriodNavigator | — (the **Select / Combobox** row, line 11, mentions `TimePeriodDropdown` / `PeriodTabs` only in passing) | — | — | Unmapped as a calendar control |
+| P1 Low-level kit picker, used directly | **Calendar / Date Picker** (line 6), "React Aria" | — | lists `RecordPaymentModal`, `ReimbursementFormDialog`, `period-navigator` | **Out of date.** Also used directly by `BiometricDevicesModal`, `PlatformTenantCreatePage`, `OrganizationProfileForm`, `BillDialogs`, `ProjectStatusControl` |
+| P2 DateInput | **Calendar / Date Picker** (line 6), filed under **"MUI X"** | — | `DateInput.tsx` | **Wrong engine.** It renders the kit `DatePicker` now |
+| P3–P5 MUI X | **Calendar / Date Picker** (line 6), "MUI X" | — | `dates.tsx (27 files)`, `PlainDatePicker`, `TimePickerField` | Yes (28 importers now) |
+| P6 Flatpickr | **Calendar / Date Picker** (line 6), "Flatpickr" | Holidays, profile | 3 screens | Partly: misses the boot import in `configureWeekStart.ts` and the dead modal in E1 |
+| P7 Native | **Calendar / Date Picker** (line 6), "Native" | — | 3 files | Yes |
+| P8 PeriodNavigator | — (the **Select / Combobox** row, line 11, mentions `TimePeriodDropdown` / `PeriodTabs` only in passing) | — | — | Unmapped as a calendar control |
+
+The same inventory row also files the latest `FiscalYearRangeField` under "MUI X". It is not counted here, but fix that line when the row is next edited.
 | Legend "show more" toggles | **Accordion / Collapsible** (line 17), "Keep separate" | — | `CalendarLegend`, `PublicHolidayListTwo` | Yes |
 | Holiday form selects | **Select / Combobox** (line 11): native `<select>` in "holidays, … calendar"; raw react-select in `PublicHoliday`, `PublicHolidayForm` | — | — | Yes |
 
@@ -111,12 +116,12 @@ Related docs this audit builds on and does not repeat: `docs/DATE_LIBRARY_ARCHIT
 ```
 /employees/calendar/*  (Calendar.tsx, MaterialHeaderTab, useTabRoute)
 ├─ Calendar   → CustomCalendar (E1) ── FullCalendar v6 (daygrid, multimonth, interaction | timegrid, bootstrap unused)
-│               ├─ toolbar: PeriodTabs + PeriodNavigator (P10 → kit Calendar D5)
+│               ├─ toolbar: PeriodTabs + PeriodNavigator (P8 → kit Calendar D5)
 │               ├─ data: company.fetchPublicHolidays · fetchBranchById · fetchConfiguration ×13 · options.fetchAllColors
 │               │        users.fetchAllUsers · employee.fetchAllEmployees · employee.getMeetings · calendar.fetchCalendarEvents
 │               │        companies.getUpcomingContactsBirthdays
 │               ├─ state: local useState only (+ Redux: auth, employee, customColors) · localStorage wt_calendar_hidden_cats
-│               ├─ opens: PublicHoliday (Flatpickr P8) · ApplyLeave (D3) · MeetingDialog · BirthdayCardDialog
+│               ├─ opens: PublicHoliday (Flatpickr P6) · ApplyLeave (D3) · MeetingDialog · BirthdayCardDialog
 │               └─ styles: CustomCalendar.premium.css (.mrd) + Metronic _full-calendar.scss + _fullcalendar.scss (global)
 ├─ Meetings   → calendar/views/Meetings → MeetingsList (E2, mode=employee) ── meetings/by-employee
 ├─ Holidays   → calendar/admin/Holidays → PublicHolidayListTwo ── fetchPublicHolidays(year, country, branch)
@@ -171,7 +176,8 @@ D2 has a server contract (`overview/calendar/types.ts`). **State:** E1 and E2 us
 (late in, early in, missing punch, …) only through custom cell content. That is excessive customisation for no gain. APIs, calculations
 (server-side) and status indicators (`dayTokens`, `appearance`) are preserved by keeping D2 as is.
 
-**D — answers.** The kit `DatePicker`/`RangeCalendar` is sufficient, as the Storybook screen proves. Fiscal-year and leave rules
+**D — answers.** The kit `RangeCalendar` (the engine under the latest common pickers) is sufficient, shown inline as the Storybook
+screen does. The popover `DateRangePickerField` suits form fields, not this always-open grid. Fiscal-year and leave rules
 (`balanceProgressUtils`, `useApplyLeave`, sandwich preview) stay in Apply Leave and only map to `getDayState`. FullCalendar would add complexity here.
 
 ---
@@ -286,15 +292,15 @@ Monarch is the fallback. Confirm with one Storybook story before committing, sin
 | `@fullcalendar/bootstrap` | Inert; removed in v7; not in the `vendor-calendar` chunk |
 | `@fullcalendar/timegrid` | Unused today; needed only if Meetings gets Week/Day |
 | `flatpickr`, `react-flatpickr` | 3 live screens; imported at boot by `configureWeekStart.ts:15` |
-| `@mui/x-date-pickers` | 17 files; replacement agreed (kit) |
+| `@mui/x-date-pickers` | 17 files; replacement: the latest common `DatePickerField` / `DateRangePickerField` |
 | Size limit (600 lines) | `CustomCalendar.tsx` 2,136 · `MeetingsList.tsx` 3,207 · `ApplyLeave.tsx` 1,225 |
 
 ---
 
 ## 8. Recommended architecture
 
-**Rule of thumb:** *event* calendars → one themed FullCalendar component. *Day-state* calendars and pickers → the kit React Aria engine
-(attendance keeps `MonthGrid` until the kit has a cell slot). No calendar framework, no factories, no renderer registry.
+**Rule of thumb:** *event* calendars → one themed FullCalendar component. Date entry → the latest common `DatePickerField` /
+`DateRangePickerField`. *Day-state* calendars → the kit `RangeCalendar` engine (attendance keeps `MonthGrid` until the kit has a cell slot). No calendar framework, no factories, no renderer registry.
 
 ```
 src/ds/ui/event-calendar.tsx                  NEW · Forma views file, adapted. Shared defaults only (below). The one FullCalendar import
@@ -313,7 +319,7 @@ src/app/modules/common/components/MeetingsList.tsx   later (B): month/week/day v
 | 1. Standardise on FullCalendar for event calendars? | **Yes, for event calendars only:** A now, B when Week/Day is confirmed |
 | 2. Which adopt it? | A (already on it; upgrade + theme). B's Calendar layout |
 | 3. Which stay custom? | Attendance (D1/D2). Apply Leave until it moves to the kit engine. `HeatMap` (a chart) |
-| 4. Which use the existing DatePicker? | All date entry: P1–P4 already; P5, P6, P8, P9 move to it (agreed plan). Apply Leave → kit `RangeCalendar`. P7 waits for kit time entry |
+| 4. Which use the existing DatePicker? | All date entry moves to the latest common `DatePickerField` / `DateRangePickerField` (`COMPONENT_USAGE.md`): P1 direct uses, P2 `DateInput`, P3, P4, P6, P7. P5 `TimePickerField` waits for a common time field. Apply Leave → kit `RangeCalendar` (inline grid, not a field) |
 | 5. One shared component or building blocks? | **One** thin `EventCalendar` (≈ the registry views file). Pages compose it with existing parts (`PeriodTabs`, `PeriodNavigator`, `Item`, dialogs) |
 | 6. Shared configuration | `locale` en-gb, `firstDay = APP_WEEK_START`, `headerToolbar={false}`, `height="auto"`, `dayMaxEvents`, `longPressDelay={1000}`, `fixedWeekCount={false}`, `eventDisplay="block"`, theme class hooks, base plugins (`dayGrid`, `interaction`, `multiMonth`). Nothing else |
 | 7. Page-specific | `views`, `events`, `eventContent`, `dayCellContent`, handlers (`select`, `dateClick`, `eventClick`, `eventDrop`), toolbar, side panel, dialogs, permissions, data fetching |
@@ -331,7 +337,7 @@ src/app/modules/common/components/MeetingsList.tsx   later (B): month/week/day v
 | **2. FullCalendar v7 + official shadcn theme** | Upgrade to `@fullcalendar/react@7` + `temporal-polyfill`. Drop `bootstrap`, `daygrid`, `timegrid`, `interaction`, `multimonth` packages. Add `@fullcalendar` registry. Take only the Forma views file → `ds/ui/event-calendar.tsx`. Delete `_fullcalendar.scss`, `_full-calendar.scss` and the `.fc`/`.mrd` grid overrides. Apply v7 renames | E1, `vite.config.ts`, Metronic SCSS, `components.json` | Phase 1; Forma confirmed in one Storybook story | Major-version API changes (some renames unverified); unknown polyfill size (measure); removing global SCSS (only E1 uses `.fc`) | Dark mode works; tokens instead of hex; one style layer; FullCalendar on the supported line | Calendar / Date Picker (line 6) |
 | **3. Meetings calendar on the shared component** *(only if Week/Day is confirmed)* | E2 Calendar layout → `<EventCalendar>` with Month (AM/PM via `dayCellContent`), Week, Day (`timeGrid`). `rescheduleTo` → `eventDrop`. Table unchanged. Split `MeetingsList` | E2 and its 4 screens | Phase 2 | 4 screens; AM/PM visuals must survive; touch drag on tablets *(unverified today)* | Week/Day views, overlap handling, one engine for event calendars | **Unmapped today** — needs a line under Calendar / Date Picker |
 | **4. Apply Leave on the kit engine** (already decided) | Replace `LeaveCalendar` internals with kit `RangeCalendar` + `getDayState`, as in Storybook **Screens/Apply Leave** | D3, D4 | None (kit engine exists) | Leave rules must map 1:1 to day tones; keep `useApplyLeave` untouched | One fewer grid and keyboard model | Calendar / Date Picker (line 6) — Custom entry |
-| **5. Date entry on the kit picker** (already decided) | Swap insides of `WtDateField` (28 files at once), `PlainDatePicker`, the 3 Flatpickr screens, 3 native inputs. Then remove `flatpickr`, `react-flatpickr` and the boot import | P5, P6, P8, P9 | None | Formatting/time differences; check with `pnpm visual:check` | MUI X limited to time entry; Flatpickr gone | Calendar / Date Picker (line 6) — MUI X, Flatpickr, Native entries |
+| **5. Date entry on the latest common pickers** (already decided) | Swap insides of `WtDateField` (28 files at once) and `DateInput` to `DatePickerField`; move `PlainDatePicker`, the 3 Flatpickr screens, the 3 native inputs and the direct low-level kit uses to `DatePickerField` / `DateRangePickerField`. Then remove `flatpickr`, `react-flatpickr` and the boot import | P1–P4, P6, P7 | None | Formatting/time differences; a direct use may need a prop the field lacks (check each); `pnpm visual:check` | MUI X limited to time entry; Flatpickr gone; one way to enter a date | Calendar / Date Picker (line 6) — React Aria, MUI X, Flatpickr, Native entries |
 | **6. Guard and inventory hygiene** | Widen `consistency.test.ts`'s calendar rule to `src/app`, with `MonthGrid` (and E1/E2 until migrated) as named exceptions. Correct the inventory row (§3) and `FUTURE_ENHANCEMENTS.md:260` | Tests, docs | Approval to edit the inventory | None | New hand-built grids are caught | Calendar / Date Picker (line 6) |
 
 Attendance (D1/D2) is in no phase on purpose. Revisit only if the kit `Calendar` gains a custom cell slot.
@@ -353,18 +359,16 @@ Attendance (D1/D2) is in no phase on purpose. Revisit only if the kit `Calendar`
 | D2 Attendance calendar | **Keep As Is** | Server-resolved, cached, accessible. FullCalendar would add customisation for no gain |
 | D3 `LeaveCalendar` | **Consolidate** | Onto kit `RangeCalendar`. Target verified in Storybook (demo data, not wired). Leave logic stays |
 | D4 `calendarDayTones` | **Keep As Is** | Shared structural colours |
-| D5 Kit `Calendar` / `RangeCalendar` | **Keep As Is** | The agreed date engine |
 | D6 Storybook Apply Leave | **Keep As Is** | Migration target for D3 |
 | D7 `HeatMap` | **Keep As Is** | A chart, not a calendar |
-| P1 Kit `DatePicker` / `DateRangePicker` / `DateField` | **Keep As Is** | The standard |
-| P2 Kit `DatePickerField` | **Keep As Is** | Storybook form adapter; adopt with the form-field work |
-| P3 `DateInput`, P4 `FiscalYearRangeField` | **Keep As Is** | Already on the kit |
-| P5 `WtDateField` / `WtDateTimeField` | **Consolidate** | Swap internals to the kit behind the same props. `WtDateTimeField` waits for kit time entry |
-| P6 `PlainDatePicker` | **Consolidate** | 2 files → kit `DatePicker` |
-| P7 `TimePickerField` | **Keep As Is** | No kit time entry yet |
-| P8 Flatpickr wrapper | **Deprecate** after Phase 5 | Verified replacement: kit `DatePicker`, already in 7+ files |
-| P9 Native date inputs | **Consolidate** | → kit `DatePicker` |
-| P10 `PeriodNavigator` / `PeriodTabs` | **Keep As Is** | The shared toolbar for every event calendar |
+| P1 Low-level kit `DatePicker` / `DateField` used directly | **Consolidate** | Move each to `DatePickerField` where its props fit (check each screen) |
+| P2 `DateInput` | **Consolidate** | Already on the kit engine; swap to `DatePickerField` behind the same Formik props |
+| P3 `WtDateField` / `WtDateTimeField` | **Consolidate** | Swap internals to `DatePickerField` behind the same props. `WtDateTimeField` waits for a common time field |
+| P4 `PlainDatePicker` | **Consolidate** | 2 files → `DatePickerField` |
+| P5 `TimePickerField` | **Keep As Is** | No common time field yet |
+| P6 Flatpickr wrapper | **Deprecate** after Phase 5 | Verified replacement: the latest common `DatePickerField` (built, tested, in Storybook) |
+| P7 Native date inputs | **Consolidate** | → `DatePickerField` |
+| P8 `PeriodNavigator` / `PeriodTabs` | **Keep As Is** | The shared toolbar for every event calendar |
 | `my-leaves/PersonalLeaves.tsx` + `Holidays.tsx` | **Deprecate** | No importers (verified). Nothing to replace |
 | `TasksMainCalenderPage`, `rangeCalendar.ts`, `WORK_CALENDAR` constants | Out of scope | Not calendar UIs (see §2.4) |
 
