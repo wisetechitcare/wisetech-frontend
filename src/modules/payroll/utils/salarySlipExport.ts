@@ -981,7 +981,7 @@ export async function downloadSalarySlipXlsx(input: SalarySlipExportInput): Prom
         ['PAN Number', m.panNumber], ['Company Email', m.companyEmail],
         ['Bank Name', m.bankName], ['A/C No (Last 4)', m.accountNo],
         ['IFSC Code', m.ifscCode], ['Payment Status', m.paymentStatus],
-        ...(m.payBasisLabel ? [['Pay Basis', m.payBasisLabel]] as [string, string][] : []),
+        ...(m.payBasisLabel ? [['Pay Type', m.payBasisLabel]] as [string, string][] : []),
     ];
     const lblStyle: CellStyle = { bold: true, size: 9, color: C.muted, bg: C.grey, border: C.slateSoft };
     const valStyle: CellStyle = { bold: true, size: 10, color: C.ink, bg: C.white, border: C.slateSoft };
@@ -1655,7 +1655,7 @@ export function downloadSalarySlipCsv(input: SalarySlipExportInput): void {
     row('PAN Number', m.panNumber, 'Company Email', m.companyEmail);
     row('Bank Name', m.bankName, 'A/C No (Last 4)', m.accountNo);
     row('IFSC Code', m.ifscCode, 'Payment Status', m.paymentStatus);
-    if (m.payBasisLabel) row('Pay Basis', m.payBasisLabel);
+    if (m.payBasisLabel) row('Pay Type', m.payBasisLabel);
     L.push('');
 
     row('ATTENDANCE, TIME & SALARY RATES');

@@ -336,6 +336,8 @@ type SavedTableState = {
   pageSize?: number
   /** Global search box text. */
   globalFilter?: string
+  /** Whether the per-column filter row is open. */
+  filtersOpen?: boolean
 }
 const storageKey = (key: string) => `wt-table:${key}`
 function readTableState(key?: string): SavedTableState {
@@ -463,6 +465,7 @@ export function DataTable<T extends RowData>({
   groupableColumns = true,
   /** The icon strip (filters, density, columns, reset, full screen). Off for a quieter table that only needs search + `toolbar`. */
   tools = true,
+  initialFiltersOpen = true,
   /** Vertical alignment of body cells. `top` keeps short cells with tall notes (MoM document view). */
   cellAlign = "middle",
   /**
@@ -575,6 +578,11 @@ export function DataTable<T extends RowData>({
   groupableColumns?: boolean
   /** When false, the table tools ButtonGroup is omitted (filters / density / columns / reset / full screen). */
   tools?: boolean
+  /**
+   * Open the per-column filter row on first render. On by default. Pass `false` for a quieter table where
+   * the viewer can still open filters via the ListFilter tool. Remembered per-viewer when `stateKey` is set.
+   */
+  initialFiltersOpen?: boolean
   /** Body cell vertical alignment. Default keeps the kit's middle look. */
   cellAlign?: "top" | "middle"
 }) {
@@ -636,7 +644,7 @@ export function DataTable<T extends RowData>({
   // null = the columns' own defaults (so a page that changes `meta.pin` is followed until the viewer pins).
   const pins = userPinning ?? defaultPinning
   const [density, setDensity] = React.useState<"comfortable" | "compact">(saved.density ?? "comfortable")
-  const [showFilters, setShowFilters] = React.useState(false)
+  const [showFilters, setShowFilters] = React.useState(() => saved.filtersOpen ?? initialFiltersOpen)
   const [fullscreen, setFullscreen] = React.useState(false)
   const canGroupColumns = groupableColumns && rowCount === undefined && !rowReorder
   // Remembered grouping, minus any column that no longer exists (a screen dropped or renamed it).
@@ -794,6 +802,7 @@ export function DataTable<T extends RowData>({
     setGlobalFilter("")
     setLocalPagination({ pageIndex: 0, pageSize: initialPageSize })
     setGrouping([])
+    setShowFilters(initialFiltersOpen)
     table.resetColumnFilters()
     if (stateKey) {
       try { window.localStorage.removeItem(`wt-table:${stateKey}`) } catch { /* storage unavailable */ }
@@ -853,9 +862,10 @@ export function DataTable<T extends RowData>({
       sorting: sorting.length ? sorting : undefined,
       pageSize: pagination.pageSize,
       globalFilter: globalFilter || undefined,
+      filtersOpen: showFilters,
     }), 300)
     return () => window.clearTimeout(t)
-  }, [stateKey, columnSizing, columnVisibility, density, columnOrder, userPinning, grouping, sorting, pagination.pageSize, globalFilter])
+  }, [stateKey, columnSizing, columnVisibility, density, columnOrder, userPinning, grouping, sorting, pagination.pageSize, globalFilter, showFilters])
   // Fixed layout (drag to resize) once every visible column has a width — measured or remembered. Until then
   // the table lays out naturally, which is exactly what gets measured.
   const fixedLayout = resizableColumns && visibleIds.every((id) => columnSizing[id] !== undefined)
@@ -1193,7 +1203,11 @@ export function DataTable<T extends RowData>({
                         columnAlignClass(metaOf(h.column)),
                       )}
                     >
-                      {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
+                      {h.isPlaceholder ? null : (
+                        typeof h.column.columnDef.header === 'string' && h.column.getCanSort()
+                          ? <SortableHeader column={h.column} title={h.column.columnDef.header} />
+                          : flexRender(h.column.columnDef.header, h.getContext())
+                      )}
                       {fixedLayout && h.column.getCanResize() && !narrowCol(h.column.id) && (
                         <ResizeHandle
                           header={h}
@@ -1211,7 +1225,7 @@ export function DataTable<T extends RowData>({
                 {/* Cells, not headers: they hold inputs (an empty <th> is an a11y error for columns with no filter). */}
                 {table.getVisibleLeafColumns().map((c) => {
                   const label = columnLabel(c)
-                  const comboOptions = facetOptionsOf(metaOf(c))
+                  const comboOptions = facetOptionsOf(metaOf(c)) ?? facets.find((f) => f.columnId === c.id)?.options ?? null
                   return (
                     <TableCell key={c.id} style={pinStyle(c)} className={cn("px-3 py-1.5", narrowCol(c.id), pinClass(c))}>
                       {c.getCanFilter() ? (

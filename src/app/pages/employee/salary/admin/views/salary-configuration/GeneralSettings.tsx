@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Settings, Wallet, UserX, Clock, CalendarDays, Banknote, CalendarCheck, CalendarOff, HardHat, Save, ArrowRight } from 'lucide-react';
+import { UserX, Clock, Banknote, Save, ArrowRight } from 'lucide-react';
 import { safeJsonParse } from '@utils/safeJson';
 import { fetchAllEmployeesSelectedData } from '@services/employee';
 import { EmployeeSelectionDialog } from '@app/modules/common/components/EmployeeSelectionDialog';
@@ -11,11 +11,12 @@ import { PAY_BASIS } from '@constants/configurations-key';
 import { successConfirmation } from '@utils/modal';
 import { fetchCheckinDeadlineOverrides, saveCheckinDeadlineOverrides, ICheckinDeadlineSaveItem } from '@services/employee';
 import { Button } from '@/ds/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ds/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/ds/ui/select';
 import { Switch } from '@/ds/ui/switch';
 import { Badge } from '@/ds/ui/badge';
 import { SettingsSection, SettingsRow } from '@/ds/patterns/settings-section';
-import { PAYMENT_MODES, PAY_BASES, type PayBasis, type PaymentMode, PAY_BASIS_LABEL, allowedPaymentModes } from '@modules/payroll/payBasis';
+import { PAYMENT_MODES, PAY_BASES, type PayBasis, type PaymentMode } from '@modules/payroll/payBasis';
+import { type PayType, PAY_TYPE_OPTIONS, PAY_TYPE_META, payTypeToFields, fieldsToPayType, payTypeLabel } from '@modules/payroll/payTypeMap';
 
 const HHMM_24H = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const to24hDefault = (t?: string | null): string => {
@@ -110,16 +111,15 @@ const PAYABLE_DAYS_OPTIONS = [
 ];
 
 function GeneralSettings() {
-  // Payment mode
-  const [paymentMode, setPaymentMode] = useState<PaymentMode>('Hour Based');
+  // Unified pay type (replaces separate paymentMode + payBasisPolicy state)
+  const [payType, setPayType] = useState<PayType>('SALARIED_HOUR_PRORATED');
   const [fixedPayableDays, setFixedPayableDays] = useState<number | null>(null);
+  const [payHolidaysForRateBased, setPayHolidaysForRateBased] = useState(false);
+  const [payWeeklyOffsForRateBased, setPayWeeklyOffsForRateBased] = useState(false);
+  const [fullDayForShortDailyShift, setFullDayForShortDailyShift] = useState(false);
   const [paymentModeConfigId, setPaymentModeConfigId] = useState<string>('');
-  const [paymentModeDirty, setPaymentModeDirty] = useState(false);
-
-  // Pay basis policy
-  const [payBasisPolicy, setPayBasisPolicy] = useState<PayBasisPolicy>(parsePayBasisPolicy(null));
   const [payBasisConfigId, setPayBasisConfigId] = useState<string>('');
-  const [payBasisDirty, setPayBasisDirty] = useState(false);
+  const [payTypeDirty, setPayTypeDirty] = useState(false);
 
   // Excluded employees
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
@@ -166,21 +166,26 @@ function GeneralSettings() {
           if (Array.isArray(parsed)) setSelectedEmployeeIds(parsed);
         }
 
-        // Payment mode
+        // Payment mode config
         const pmRaw = typeof paymentModeResponse?.data?.configuration?.configuration === 'string'
           ? safeJsonParse(paymentModeResponse.data.configuration.configuration)
           : paymentModeResponse?.data?.configuration?.configuration;
         const pm = parsePaymentModeConfig(pmRaw);
-        setPaymentMode(pm.mode);
         setFixedPayableDays(pm.fixedPayableDays);
         setPaymentModeConfigId(paymentModeResponse?.data?.configuration?.id ?? '');
 
-        // Pay basis policy
+        // Pay basis policy config
         const pbRaw = typeof payBasisResponse?.data?.configuration?.configuration === 'string'
           ? safeJsonParse(payBasisResponse.data.configuration.configuration)
           : payBasisResponse?.data?.configuration?.configuration;
-        setPayBasisPolicy(parsePayBasisPolicy(pbRaw));
+        const pbPolicy = parsePayBasisPolicy(pbRaw);
+        setPayHolidaysForRateBased(pbPolicy.payHolidaysForRateBased);
+        setPayWeeklyOffsForRateBased(pbPolicy.payWeeklyOffsForRateBased);
+        setFullDayForShortDailyShift(pbPolicy.fullDayForShortDailyShift);
         setPayBasisConfigId(payBasisResponse?.data?.configuration?.id ?? '');
+
+        // Derive unified pay type from both configs
+        setPayType(fieldsToPayType(pbPolicy.defaultBasis, pm.mode));
       } catch {
         setEmployees([]);
         setSelectedEmployeeIds([]);
@@ -191,30 +196,40 @@ function GeneralSettings() {
     fetchAllData();
   }, []);
 
-  const handleSavePaymentMode = useCallback(async () => {
-    const configuration = { mode: paymentMode, fixedPayableDays: paymentMode === 'Fixed Monthly' ? fixedPayableDays : null };
-    const payload = { module: PAYMENT_MODE, configuration };
+  const handleSavePayType = useCallback(async () => {
+    const { payBasis, paymentMode } = payTypeToFields(payType);
+
+    // Save payment mode config (same backend shape)
+    const pmConfig = {
+      mode: paymentMode,
+      fixedPayableDays: PAY_TYPE_META[payType].fixedPayableDaysAllowed ? fixedPayableDays : null,
+    };
+    const pmPayload = { module: PAYMENT_MODE, configuration: pmConfig };
     if (paymentModeConfigId) {
-      await updateConfigurationById(paymentModeConfigId, payload);
+      await updateConfigurationById(paymentModeConfigId, pmPayload);
     } else {
-      const res = await createNewConfiguration(payload);
+      const res = await createNewConfiguration(pmPayload);
       setPaymentModeConfigId(res?.data?.configuration?.id ?? '');
     }
-    setPaymentModeDirty(false);
-    successConfirmation('Payment mode updated.');
-  }, [paymentMode, fixedPayableDays, paymentModeConfigId]);
 
-  const handleSavePayBasis = useCallback(async () => {
-    const payload = { module: PAY_BASIS, configuration: payBasisPolicy };
+    // Save pay basis config (same backend shape)
+    const pbConfig = {
+      defaultBasis: payBasis,
+      payHolidaysForRateBased,
+      payWeeklyOffsForRateBased,
+      fullDayForShortDailyShift,
+    };
+    const pbPayload = { module: PAY_BASIS, configuration: pbConfig };
     if (payBasisConfigId) {
-      await updateConfigurationById(payBasisConfigId, payload);
+      await updateConfigurationById(payBasisConfigId, pbPayload);
     } else {
-      const res = await createNewConfiguration(payload);
+      const res = await createNewConfiguration(pbPayload);
       setPayBasisConfigId(res?.data?.configuration?.id ?? '');
     }
-    setPayBasisDirty(false);
-    successConfirmation('Pay basis settings updated.');
-  }, [payBasisPolicy, payBasisConfigId]);
+
+    setPayTypeDirty(false);
+    successConfirmation('Pay type settings updated.');
+  }, [payType, fixedPayableDays, payHolidaysForRateBased, payWeeklyOffsForRateBased, fullDayForShortDailyShift, paymentModeConfigId, payBasisConfigId]);
 
   const handleSaveEmployees = async (selectedIds: string[]) => {
     setSelectedEmployeeIds(selectedIds);
@@ -242,51 +257,59 @@ function GeneralSettings() {
     setShowDeadlineModal(false);
   };
 
-  const updatePayBasis = (patch: Partial<PayBasisPolicy>) => {
-    setPayBasisPolicy(prev => ({ ...prev, ...patch }));
-    setPayBasisDirty(true);
-  };
+  const markDirty = () => setPayTypeDirty(true);
+
+  const salariedOptions = PAY_TYPE_OPTIONS.filter(o => o.group === 'Salaried');
+  const rateBasedOptions = PAY_TYPE_OPTIONS.filter(o => o.group === 'Rate Based');
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Payment mode */}
+      {/* Unified Pay Type */}
       <SettingsSection
-        title="Payment Mode"
-        description="Select the base payment structure for all employees"
-        icon={<Wallet />}
+        title="PAY TYPE"
+        description="How employees are paid by default"
+        icon={<Banknote />}
         tone="blue"
       >
         <SettingsRow
-          label="Default Payment Mode"
+          label="Default Pay Type"
           description="How payroll calculates earnings for employees without a personal override."
-          htmlFor="payment-mode"
+          htmlFor="pay-type"
           control={
-            <div className="flex items-center gap-2">
-              <Select
-                value={paymentMode}
-                onValueChange={(v) => { setPaymentMode(v as PaymentMode); setPaymentModeDirty(true); }}
-              >
-                <SelectTrigger id="payment-mode" className="w-44">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PAYMENT_MODES.map((m) => (
-                    <SelectItem key={m} value={m}>{m}</SelectItem>
+            <Select
+              value={payType}
+              onValueChange={(v) => { setPayType(v as PayType); markDirty(); }}
+            >
+              <SelectTrigger id="pay-type" className="w-56">
+                <SelectValue>{payTypeLabel(payType)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectLabel>Salaried</SelectLabel>
+                  {salariedOptions.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
                   ))}
-                </SelectContent>
-              </Select>
-            </div>
+                </SelectGroup>
+                <SelectSeparator />
+                <SelectGroup>
+                  <SelectLabel>Rate Based</SelectLabel>
+                  {rateBasedOptions.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           }
         />
-        {paymentMode === 'Fixed Monthly' && (
+        {PAY_TYPE_META[payType].fixedPayableDaysAllowed && (
           <SettingsRow
             label="Payable Days"
-            description="The divisor for the daily rate when prorating. Calendar days uses the actual days in the month."
+            description="The divisor for the daily deduction rate. Calendar days uses the actual days in the month."
             htmlFor="payable-days"
             control={
               <Select
                 value={fixedPayableDays != null ? String(fixedPayableDays) : 'calendar'}
-                onValueChange={(v) => { setFixedPayableDays(v === 'calendar' ? null : Number(v)); setPaymentModeDirty(true); }}
+                onValueChange={(v) => { setFixedPayableDays(v === 'calendar' ? null : Number(v)); markDirty(); }}
               >
                 <SelectTrigger id="payable-days" className="w-40">
                   <SelectValue />
@@ -300,63 +323,27 @@ function GeneralSettings() {
             }
           />
         )}
-        {paymentModeDirty && (
-          <div className="flex justify-end pt-1">
-            <Button size="sm" onClick={handleSavePaymentMode}>
-              <Save aria-hidden /> Save Payment Mode
-            </Button>
-          </div>
-        )}
-      </SettingsSection>
-
-      {/* Pay basis policy */}
-      <SettingsSection
-        title="Pay Basis"
-        description="Default rate unit and policy switches for rate-based staff"
-        icon={<Banknote />}
-        tone="green"
-      >
         <SettingsRow
-          label="Default Pay Basis"
-          description="The rate unit a new salary revision starts on. Employees can be overridden individually."
-          htmlFor="default-basis"
-          control={
-            <Select
-              value={payBasisPolicy.defaultBasis}
-              onValueChange={(v) => updatePayBasis({ defaultBasis: v as PayBasis })}
-            >
-              <SelectTrigger id="default-basis" className="w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {PAY_BASES.map((b) => (
-                  <SelectItem key={b} value={b}>{PAY_BASIS_LABEL[b]}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          }
-        />
-        <SettingsRow
-          label="Pay Public Holidays to Hourly/Daily Staff"
+          label="Pay Public Holidays to Rate-Based Staff"
           description="When enabled, hourly and daily staff are paid for public holidays they don't work."
           htmlFor="pay-holidays"
           control={
             <Switch
               id="pay-holidays"
-              checked={payBasisPolicy.payHolidaysForRateBased}
-              onCheckedChange={(v) => updatePayBasis({ payHolidaysForRateBased: v })}
+              checked={payHolidaysForRateBased}
+              onCheckedChange={(v) => { setPayHolidaysForRateBased(v); markDirty(); }}
             />
           }
         />
         <SettingsRow
-          label="Pay Weekly Offs to Hourly/Daily Staff"
+          label="Pay Weekly Offs to Rate-Based Staff"
           description="When enabled, hourly and daily staff are paid for their weekly off days."
           htmlFor="pay-weekly-offs"
           control={
             <Switch
               id="pay-weekly-offs"
-              checked={payBasisPolicy.payWeeklyOffsForRateBased}
-              onCheckedChange={(v) => updatePayBasis({ payWeeklyOffsForRateBased: v })}
+              checked={payWeeklyOffsForRateBased}
+              onCheckedChange={(v) => { setPayWeeklyOffsForRateBased(v); markDirty(); }}
             />
           }
         />
@@ -367,15 +354,15 @@ function GeneralSettings() {
           control={
             <Switch
               id="full-day-short"
-              checked={payBasisPolicy.fullDayForShortDailyShift}
-              onCheckedChange={(v) => updatePayBasis({ fullDayForShortDailyShift: v })}
+              checked={fullDayForShortDailyShift}
+              onCheckedChange={(v) => { setFullDayForShortDailyShift(v); markDirty(); }}
             />
           }
         />
-        {payBasisDirty && (
+        {payTypeDirty && (
           <div className="flex justify-end pt-1">
-            <Button size="sm" onClick={handleSavePayBasis}>
-              <Save aria-hidden /> Save Pay Basis
+            <Button size="sm" onClick={handleSavePayType}>
+              <Save aria-hidden /> Save Pay Type
             </Button>
           </div>
         )}

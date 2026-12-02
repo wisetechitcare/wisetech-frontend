@@ -96,7 +96,9 @@ describe("PaymentHistoryTable (kit DataTable)", () => {
   it("sorts a column from its header", () => {
     setup();
     const table = screen.getByRole("table");
-    const firstRowName = () => within(table).getAllByRole("row")[1].textContent ?? "";
+    // Target <tbody> (rowgroup[1]) so the filter row in <thead> does not shift the index.
+    const tbody = () => within(table).getAllByRole("rowgroup")[1]!;
+    const firstRowName = () => within(tbody()).getAllByRole("row")[0]!.textContent ?? "";
     fireEvent.click(within(table).getByRole("button", { name: /^Payment Date/ }));
     const asc = firstRowName();
     fireEvent.click(within(table).getByRole("button", { name: /^Payment Date/ }));

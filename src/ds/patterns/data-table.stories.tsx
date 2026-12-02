@@ -7,7 +7,7 @@ import { Badge } from '@/ds/ui/badge'
 import { Button } from '@/ds/ui/button'
 import { Card, CardContent } from '@/ds/ui/card'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ds/ui/dropdown-menu'
-import { DataTable, SortableHeader, type ColumnDef } from './data-table'
+import { DataTable, type ColumnDef } from './data-table'
 import { EmptyState } from './empty-state'
 import { PersonCell } from './person'
 
@@ -49,14 +49,10 @@ const COLUMNS: ColumnDef<Employee, any>[] = [
     accessorKey: 'name',
     meta: { label: 'Employee', pin: 'start' },
     enableHiding: false,
-    header: ({ column }) => <SortableHeader column={column} title="Employee" />,
+    header: 'Employee',
     cell: ({ row }) => <PersonCell name={row.original.name} code={row.original.code} subtitle={row.original.designation} />,
   },
-  {
-    accessorKey: 'department',
-    meta: { label: 'Department', facet: true },
-    header: ({ column }) => <SortableHeader column={column} title="Department" />,
-  },
+  { accessorKey: 'department', meta: { label: 'Department', facet: true }, header: 'Department' },
   { accessorKey: 'branch', meta: { label: 'Branch', facet: true }, header: 'Branch' },
   {
     accessorKey: 'status',
@@ -69,12 +65,13 @@ const COLUMNS: ColumnDef<Employee, any>[] = [
   },
   {
     accessorKey: 'joined',
-    meta: { label: 'Date of joining' },
-    header: ({ column }) => <SortableHeader column={column} title="Joined" />,
+    meta: { label: 'Date of joining', wrap: false },
+    header: 'Joined',
     cell: ({ getValue }) => <span className="tabular">{getValue() as string}</span>,
   },
   {
     id: 'actions',
+    enableSorting: false,
     enableHiding: false,
     meta: { label: 'Actions', pin: 'end' },
     header: 'Actions',
@@ -205,7 +202,7 @@ const COMBOBOX_FILTER_COLUMNS: ColumnDef<Employee, any>[] = [
   {
     accessorKey: 'department',
     meta: { label: 'Department' },
-    header: ({ column }) => <SortableHeader column={column} title="Department" />,
+    header: 'Department',
   },
   { accessorKey: 'branch', meta: { label: 'Branch' }, header: 'Branch' },
   {

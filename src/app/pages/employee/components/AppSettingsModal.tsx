@@ -19,6 +19,7 @@ import { useSalaryMaster } from "@/modules/payroll/hooks/useSalaryComponentNames
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { RateField } from "@/ds/patterns/rate-field";
 import { PAY_BASIS_UNIT_OPTIONS, payRateHint, type PayBasis } from "@modules/payroll/payBasis";
+import { PAYMENT_MODE_OVERRIDE_OPTIONS, PAYMENT_MODE_OVERRIDE_HELPER } from "@modules/payroll/payTypeMap";
 import { useCurrencyCode } from "@hooks/useCurrency";
 import { useDefaultPayBasis } from "@modules/payroll/hooks/useDefaultPayBasis";
 import { formatCurrencyRounded } from "@utils/currency";
@@ -104,15 +105,10 @@ function GeneralSettings() {
             <div className="col-12">
                 <WtChoiceField
                     name="paymentMode"
-                    label="Payment Mode"
+                    label="Pay Type Override"
                     variant="segmented"
-                    options={[
-                        { value: "inherit", label: "Organization Default" },
-                        { value: "Hour Based", label: "Hour Based" },
-                        { value: "Day Based", label: "Day Based" },
-                        { value: "Fixed Monthly", label: "Fixed Monthly" },
-                    ]}
-                    helperText="Hour based pays the minutes worked. Day based pays each day attended. Fixed monthly pays the full salary and deducts absent days. Organization default comes from Salary configuration."
+                    options={PAYMENT_MODE_OVERRIDE_OPTIONS}
+                    helperText={PAYMENT_MODE_OVERRIDE_HELPER}
                 />
             </div>
         </div>
