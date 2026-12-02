@@ -104,15 +104,15 @@ function GeneralSettings() {
             <div className="col-12">
                 <WtChoiceField
                     name="paymentMode"
-                    label="Payment Mode"
+                    label="Pay Type Override"
                     variant="segmented"
                     options={[
                         { value: "inherit", label: "Organization Default" },
-                        { value: "Hour Based", label: "Hour Based" },
-                        { value: "Day Based", label: "Day Based" },
+                        { value: "Hour Based", label: "Hourly Prorated" },
+                        { value: "Day Based", label: "Day Prorated" },
                         { value: "Fixed Monthly", label: "Fixed Monthly" },
                     ]}
-                    helperText="Hour based pays the minutes worked. Day based pays each day attended. Fixed monthly pays the full salary and deducts absent days. Organization default comes from Salary configuration."
+                    helperText="How this employee's payroll is calculated. Organization Default uses the company-wide Pay Type setting from Salary Configuration."
                 />
             </div>
         </div>
