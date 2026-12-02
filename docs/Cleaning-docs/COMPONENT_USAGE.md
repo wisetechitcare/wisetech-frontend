@@ -8,6 +8,8 @@ More examples: Storybook → **Components / Cards**, **Components / Accordion**,
 
 ## Cards
 
+Every card takes `hoverable` to switch its hover effect on or off as the screen needs it. `false` keeps the card's look and only drops the hover reaction.
+
 ### EntityCard — show a record or info
 
 File: `src/ds/patterns/entity-card.tsx`
@@ -39,6 +41,10 @@ import { EntityCard } from "@/ds/patterns/entity-card"
 
 // Disabled — can see it, cannot click it
 <EntityCard title="Approvals" href="/approvals" disabled />
+
+// Hover — on for a clickable card, off for a static one. Override either way
+<EntityCard title="Pune office" subtitle="FC Road, Pune" hoverable />
+<EntityCard title="Leave policy" href="/settings/leave" hoverable={false} />
 ```
 
 ### StatCard — show a number / KPI
@@ -60,6 +66,9 @@ import { StatCard } from "@/ds/patterns/stat-card"
 
 // Big card with a small chart
 <StatCard size="comfortable" label="Paid" value="3.2L" sparkline={[42, 38, 45, 36, 33]} />
+
+// No hover — a number to read, not to click (hover is on by default)
+<StatCard label="Employees" value="248" icon={<Users />} hoverable={false} />
 ```
 
 ### SettingsSection — group of settings
@@ -83,6 +92,9 @@ import { SettingsRow, SettingsSection } from "@/ds/patterns/settings-section";
     }
   />
 </SettingsSection>;
+
+// No hover — a form to fill, not a tile to hover (hover is on by default)
+<SettingsSection title="Payroll" icon={<Wallet />} hoverable={false}>…</SettingsSection>
 ```
 
 ---
@@ -206,6 +218,10 @@ import { ButtonSize, ButtonVariant } from "@/components/common/button/button-var
 // Whole row is a link (href) or a button (onClick) — actions, if any, stay separate buttons
 <ItemCard title="Leave policy" description="Types and accrual" href="/settings/leave" trailing={<ChevronRight className="size-4" />} />
 <ItemCard title="Offer letter" description="PDF · signed 12 Oct" onClick={openPreview} />
+
+// Hover tint — on for a clickable row, off for a static one. Override either way
+<ItemCard title="Diwali — office closed" description="Company holiday" hoverable />
+<ItemCard title="Leave policy" href="/settings/leave" hoverable={false} />
 
 // In a list, wrap each card
 <ItemGroup>

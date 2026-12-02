@@ -19,6 +19,8 @@ export interface ItemCardProps {
   href?: string
   /** Makes the whole row one button; with `href`, runs when the link is followed. */
   onClick?: () => void
+  /** Hover tint. Defaults to on for a clickable row, off for a static one. */
+  hoverable?: boolean
   className?: string
 }
 
@@ -31,6 +33,7 @@ export function ItemCard({
   trailing,
   href,
   onClick,
+  hoverable,
   className,
 }: ItemCardProps) {
   const isClickable = Boolean(href || onClick)
@@ -39,8 +42,8 @@ export function ItemCard({
     <Item
       variant="outline"
       className={cn(
-        isClickable &&
-          "relative hover:bg-muted has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+        isClickable && "relative has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+        (hoverable ?? isClickable) && "hover:bg-muted",
         className
       )}
     >
