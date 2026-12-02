@@ -13,7 +13,9 @@ import eventBus from "@utils/EventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { ToneChip } from '@app/modules/common/components/ui';
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
 import { Button } from '@/ds/ui/button';
+import { Info } from 'lucide-react';
 
 interface FormValues {
     experience1: number;
@@ -480,17 +482,15 @@ function AddonLeavesAllowanceForm({ onClose }: { onClose?: () => void }) {
                     </div>
 
                     {/* Info Section */}
-                    <div className="alert alert-primary d-flex align-items-center mt-5">
-                        <AppIcon name="information-5" className="fs-2hx text-primary me-4" />
-                        <div className="d-flex flex-column">
-                            <h4 className="mb-1 text-dark">How It Works</h4>
-                            <span>
-                                The system will automatically create new records for experience levels that don't exist,
-                                and update existing records. Each employee's addon leaves will be calculated based on
-                                their years of experience in the company.
-                            </span>
-                        </div>
-                    </div>
+                    <Alert variant="info" className="mt-5">
+                        <Info aria-hidden />
+                        <AlertTitle>How It Works</AlertTitle>
+                        <AlertDescription>
+                            The system will automatically create new records for experience levels that don't exist,
+                            and update existing records. Each employee's addon leaves will be calculated based on
+                            their years of experience in the company.
+                        </AlertDescription>
+                    </Alert>
 
                     {/* Action Buttons */}
                     <div className="text-center pt-5">

@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react'
 import ApexChart from 'react-apexcharts';
 import { Box, Typography } from '@mui/material';
-import { Card } from 'react-bootstrap';
+import { Card, CardContent } from '@/ds/ui/card';
 import { CompanyDialogModal } from './CompanyDialogModal';
 import dayjs, { Dayjs } from 'dayjs';
 import { WtField } from '@app/modules/common/components/ui';
@@ -249,9 +249,9 @@ const processedData = useMemo(() => {
 
   return (
     <>
-    <Card className="shadow-sm h-100 w-100">
-      <Card.Body>
-        <h2>Companies By Locations</h2>
+    <Card variant="panel" className="h-full w-full gap-0 py-0">
+      <CardContent className="px-6 pb-6 pt-6">
+        <h2 className="mb-3 text-lg font-semibold">Companies By Locations</h2>
         {
           processedData.length === 0 ? (
             <div style={{ backgroundColor: "#f8faff", margin: 0, border: "2px solid #EAEEF5" }} className="rounded-2 m-6">
@@ -360,7 +360,7 @@ const processedData = useMemo(() => {
         </Box></>)
         }
         
-      </Card.Body>
+      </CardContent>
     </Card>
 
     <CompanyDialogModal

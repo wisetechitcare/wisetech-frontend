@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { GlassDialog } from '@app/modules/common/components/ui/tw';
 import { createLeaveManagement, getAllEmployeeWithMonthDailyHourlySalary } from '@services/employee';
 import { fetchLeaveOptions } from '@services/company';
-import { toast } from 'react-toastify';
+import { toast } from '@/ds/ui/sonner';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
 import dayjs from 'dayjs';

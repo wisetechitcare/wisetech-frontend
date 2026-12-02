@@ -11,6 +11,7 @@ import { GlassCard, Spinner, ErrorState } from "@app/modules/common/components/u
 import { fetchAttendanceDetails, fetchEmployeeLeaves, getAttendanceRequest } from "@services/employee";
 import { convertToTimeZone, findTimeDifference, formatTime, generateDatesForMonth, getWeekDay, isDateAfterOrSameAsEmployeeOnboardingDate, isDateBeforeOrSameAsCurrDate, MUMBAI_TZ as mumbaiTz } from "@utils/date";
 import { saveCoordinates, savePersonalAttendance, toggleLocationPermission } from "@redux/slices/attendance";
+import { positionFromCoords } from "@utils/deviceLocation";
 import { savePersonalLeaves } from "@redux/slices/leaves";
 // The attendance calendar. Lazy so the Overview tab does not pull the grid,
 // tooltip and correction dialog until it actually renders.
@@ -305,9 +306,8 @@ function OverviewView() {
 
     useEffect(() => {
         if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition((position: any) => {
-                const { coords: { latitude, longitude } } = position;
-                dispatch(saveCoordinates({ latitude, longitude }));
+            navigator.geolocation.getCurrentPosition((position: GeolocationPosition) => {
+                dispatch(saveCoordinates(positionFromCoords(position.coords)));
                 dispatch(toggleLocationPermission(true));
             },()=>{ 
                 console.warn('Error in fetching ocation from OverviewView.tsx: Unable to retrieve your location')

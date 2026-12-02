@@ -23,6 +23,16 @@ overrides:
   dompurify: '>=3.4.17' # SAFE_FOR_TEMPLATES bypass (critical, GHSA-cg2g-xh64-v4q7) + IN_PLACE hook (GHSA-mrv2-3pqr-j5jr); covers jspdf's copy
   undici: '>=8.12.2' # DoS via excessive content-encodings (GHSA-xjj6-f33q-929c), via jsdom
   '@tanstack/react-virtual': '3.14.22' # React 19 support; material-react-table pins 3.10.6 (same major)
+  cross-spawn: '^7.1.0'       # command injection on Windows when spawning a batch file (critical, GHSA-ghv9-86vm-4v8m), via shadcn>execa and shadcn>@modelcontextprotocol/sdk. Caret, NOT '>=': 8.0.0 is ESM-only and needs Node >=22.13, so an open range breaks execa's require()
+  ws: '>=8.23.0 <9'           # memory-exhaustion DoS from unbounded automatic pong responses (GHSA-37g9-w4hg-h9qr), via puppeteer-core and storybook. Capped at the major, like vite above
+
+# Advisories with NO patched release on npm yet, so no override can fix them. Each is skipped by
+# `pnpm audit` only until its fix ships: then delete the entry and add an override floor above.
+auditConfig:
+  ignoreGhsas:
+    # picomatch ReDoS via repeated extglobs; fix is 4.0.8, not yet published (latest 4.0.7, checked 2026-11-18).
+    # Build/dev tooling only (shadcn CLI, Vite file scanning) on globs we write — never shipped to the browser.
+    - GHSA-fc5q-39xc-vjpf
 
 # pnpm blocks dependency install scripts by default. These need theirs:
 #   esbuild              -> Storybook's bundler (Vite 8 itself uses Rolldown/Oxc)
@@ -56,5 +66,11 @@ peerDependencyRules:
 #   3. Command.Separator is role="separator" inside the listbox, which allows only options/groups —
 #      it is decorative, so it is aria-hidden instead.
 # Re-check both on any cmdk upgrade (Storybook: Components/Command stories) and drop the patch if fixed upstream.
+# addon-vitest 10.6.7 aborts its child if Vitest does not send "ready" within 30s
+# (MAX_START_TIME in dist/preset.js). On Windows the first start after a lockfile
+# change sits in Vite's dependency scan past that limit, so the Testing panel dies
+# with "Failed to start test runner process". The patch raises the ceiling to 180s.
+# Drop it when Storybook makes that timeout configurable (storybookjs/storybook#34169).
 patchedDependencies:
+  '@storybook/addon-vitest@10.6.7': patches/@storybook__addon-vitest@10.6.7.patch
   cmdk@1.1.1: patches/cmdk@1.1.1.patch

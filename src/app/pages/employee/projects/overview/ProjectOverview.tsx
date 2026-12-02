@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
+import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { useSelector } from "react-redux";
 import dayjs, { Dayjs } from "dayjs";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -497,9 +499,10 @@ const ProjectOverview = () => {
       {loading ? (
         <Loader />
       ) : error ? (
-        <div className="alert alert-danger" role="alert">
-          Error loading project analytics: {error}
-        </div>
+        <Alert variant="danger">
+          <CircleAlert aria-hidden />
+          <AlertDescription>Error loading project analytics: {error}</AlertDescription>
+        </Alert>
       ) : !rangeReady ? (
         alignment === "custom" ? (
           <Container

@@ -6,9 +6,11 @@ import {
 import { KTIcon } from '@metronic/helpers';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import {
-    GlassDialog, GlassHeader, WtButton, ToneChip, InlineNotice, WtEmptyState,
-    SegmentedControl, toneAlpha, TRIO, disclosureSx, DISCLOSURE,
+    GlassDialog, GlassHeader, WtButton, ToneChip, WtEmptyState,
+    SegmentedControl, toneAlpha, disclosureSx, DISCLOSURE,
 } from '@app/modules/common/components/ui';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { CheckCircle2, Info } from 'lucide-react';
 import { tonePair, type SemanticTone } from '@app/theme/tokens';
 import { formatMaybeDate } from '@utils/dateFormats';
 import { formatBirthday, isYearless } from '@utils/birthday';
@@ -102,7 +104,7 @@ const FIELD_ORDER: Array<[keyof GoogleContactCandidate['fields'], string]> = [
     ['city', 'City'],
     ['state', 'State'],
     ['country', 'Country'],
-    ['zipCode', 'Postal code'],
+    ['zipCode', 'Postal Code'],
     ['gender', 'Gender'],
     ['dateOfBirth', 'Date of birth'],
     ['anniversary', 'Anniversary'],
@@ -577,22 +579,30 @@ export const GoogleContactsImportDialog = ({ open, onClose, onReview, onImported
         >
             <Box sx={{ display: 'flex', flexDirection: 'column', maxHeight: { xs: 'none', sm: '74vh' } }}>
                 <Stack spacing={1.5} sx={{ p: { xs: 1.75, sm: 2.25 }, pb: 1.25 }}>
-                    {error && <InlineNotice trio={TRIO.rose} icon="information-5">{error}</InlineNotice>}
+                    {error && (
+                        <Alert variant="danger">
+                            <Info aria-hidden />
+                            <AlertDescription>{error}</AlertDescription>
+                        </Alert>
+                    )}
 
                     {result && (
-                        <InlineNotice trio={result.skipped.length ? TRIO.amber : TRIO.green} icon="check-circle">
-                            <Box>
-                                <strong>{result.imported} contact{result.imported === 1 ? '' : 's'} imported.</strong>
-                                {result.skipped.length > 0 && (
-                                    <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5 }}>
-                                        {result.skipped.slice(0, 5).map((sk, i) => (
-                                            <li key={i}><strong>{sk.fullName}</strong> — {sk.reason}</li>
-                                        ))}
-                                        {result.skipped.length > 5 && <li>and {result.skipped.length - 5} more</li>}
-                                    </Box>
-                                )}
-                            </Box>
-                        </InlineNotice>
+                        <Alert variant={result.skipped.length ? 'warning' : 'success'}>
+                            <CheckCircle2 aria-hidden />
+                            <AlertDescription>
+                                <Box>
+                                    <strong>{result.imported} contact{result.imported === 1 ? '' : 's'} imported.</strong>
+                                    {result.skipped.length > 0 && (
+                                        <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5 }}>
+                                            {result.skipped.slice(0, 5).map((sk, i) => (
+                                                <li key={i}><strong>{sk.fullName}</strong> — {sk.reason}</li>
+                                            ))}
+                                            {result.skipped.length > 5 && <li>and {result.skipped.length - 5} more</li>}
+                                        </Box>
+                                    )}
+                                </Box>
+                            </AlertDescription>
+                        </Alert>
                     )}
 
                     {(phase === 'idle' || phase === 'connecting' || phase === 'error') && (
@@ -643,10 +653,13 @@ export const GoogleContactsImportDialog = ({ open, onClose, onReview, onImported
                                 InputProps={{ startAdornment: <KTIcon iconName="magnifier" className="fs-3 me-2" /> }}
                             />
                             {truncated && (
-                                <InlineNotice icon="information-5">
-                                    This account has more contacts than we load at once. Search narrows what is
-                                    below, but it may not cover everything.
-                                </InlineNotice>
+                                <Alert variant="warning">
+                                    <Info aria-hidden />
+                                    <AlertDescription>
+                                        This account has more contacts than we load at once. Search narrows what is
+                                        below, but it may not cover everything.
+                                    </AlertDescription>
+                                </Alert>
                             )}
                             <Stack direction="row" alignItems="center" spacing={0.5}>
                                 <Checkbox

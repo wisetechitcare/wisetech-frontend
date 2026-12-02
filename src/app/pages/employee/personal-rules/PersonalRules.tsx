@@ -1,9 +1,8 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Row, Col } from 'react-bootstrap';
 import AttendanceSection from './components/AttendanceSection';
 import LeavesSection from './components/LeavesSection';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Button } from '@/ds/ui/button';
+import { Menu, X } from 'lucide-react';
 
 const PersonalRules: React.FC = () => {
   const [activeSection, setActiveSection] = useState<string>('attendance');
@@ -11,11 +10,9 @@ const PersonalRules: React.FC = () => {
   const contentRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
 
-  // Scroll spy effect
   useEffect(() => {
     const handleScroll = () => {
-      const scrollPosition = window.scrollY + 200; // offset for better UX
-
+      const scrollPosition = window.scrollY + 200;
       const sections = ['attendance', 'leaves'];
 
       for (let i = sections.length - 1; i >= 0; i--) {
@@ -42,7 +39,7 @@ const PersonalRules: React.FC = () => {
       const elementTop = element.getBoundingClientRect().top + window.scrollY;
       window.scrollTo({
         top: elementTop - 100,
-        behavior: 'smooth'
+        behavior: 'smooth',
       });
     }
   };
@@ -52,163 +49,97 @@ const PersonalRules: React.FC = () => {
 
     const handleClick = () => {
       scrollToSection(section);
-      setShowSidebar(false); // Close mobile menu
+      setShowSidebar(false);
     };
 
     return (
-      <div data-wt-control="row"
+      <button
+        type="button"
+        data-wt-control="row"
         onClick={handleClick}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'hidden',
-          padding: '7px 8px',
-          height: '24px',
-          cursor: 'pointer',
-          transition: 'all 0.2s'
-        }}
+        className={`flex h-6 items-center justify-center overflow-hidden px-2 py-1.5 text-sm font-medium whitespace-pre transition-colors ${
+          isActive ? 'text-primary' : 'text-foreground'
+        }`}
       >
-        <p style={{
-          fontFamily: 'Inter, sans-serif',
-          fontWeight: 500,
-          fontSize: '14px',
-          color: isActive ? '#1E3A8A' : '#000',
-          margin: 0,
-          whiteSpace: 'pre'
-        }}>
-          {label}
-        </p>
-      </div>
+        {label}
+      </button>
     );
   };
 
   return (
-    <div style={{
-      backgroundColor: '#f7f9fc',
-      padding: '20px',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '16px',
-      alignItems: 'flex-end',
-      minHeight: '100vh',
-      height: 'auto'
-    }}>
-      {/* Page Title */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        width: '100%'
-      }}>
-        <div style={{
-          display: 'flex',
-          gap: '16px',
-          alignItems: 'center'
-        }}>
-          <p style={{
-            fontFamily: 'Barlow, sans-serif',
-            fontWeight: 600,
-            fontSize: '24px',
-            letterSpacing: '0.24px',
-            color: '#000',
-            margin: 0
-          }}>
-            Rules
-          </p>
-        </div>
+    <div className="flex min-h-screen flex-col items-end gap-4 bg-muted/40 p-5">
+      <div className="flex w-full items-center justify-between">
+        <p className="m-0 text-2xl font-semibold tracking-[0.24px]">Rules</p>
       </div>
 
-      {/* Mobile Menu Toggle */}
-      <div className="d-lg-none mb-3 w-100">
-        <Button size="sm" type="submit"
+      <div className="mb-3 w-full lg:hidden">
+        <Button
+          size="sm"
+          type="button"
           onClick={() => setShowSidebar(!showSidebar)}
         >
-          <AppIcon name="burger-menu" className="fs-2" /> Menu
+          <Menu aria-hidden className="size-4" />
+          Menu
         </Button>
       </div>
 
-      {/* Main Content Area */}
-      <Row className="g-3 w-100">
-        {/* Sidebar Navigation - Desktop */}
-        <Col lg={2} className="d-none d-lg-block" style={{ flexShrink: 0 }}>
-          <div style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '24px',
-            alignItems: 'flex-start'
-          }}>
-            <div style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
-              alignItems: 'flex-start'
-            }}>
-              <SidebarLink section="attendance" label="Attendance" />
-              <SidebarLink section="leaves" label="Leaves" />
-            </div>
-          </div>
-        </Col>
+      <div className="grid w-full grid-cols-1 gap-3 lg:grid-cols-12">
+        <aside className="hidden shrink-0 flex-col items-start gap-6 lg:col-span-2 lg:flex">
+          <nav className="flex flex-col items-start gap-2">
+            <SidebarLink section="attendance" label="Attendance" />
+            <SidebarLink section="leaves" label="Leaves" />
+          </nav>
+        </aside>
 
-        {/* Mobile Sidebar Overlay */}
         {showSidebar && (
-          <div data-wt-control="backdrop"
-            className="d-lg-none position-fixed top-0 start-0 w-100 h-100"
-            style={{
-              backgroundColor: 'rgba(0,0,0,0.5)',
-              zIndex: 1050
-            }}
+          <div
+            data-wt-control="backdrop"
+            className="fixed inset-0 z-50 bg-black/50 lg:hidden"
             onClick={() => setShowSidebar(false)}
           >
-            <div data-wt-control="container"
-              className="bg-white p-4"
-              style={{
-                width: '250px',
-                height: '100%',
-                boxShadow: '2px 0 8px rgba(0,0,0,0.1)'
-              }}
+            <div
+              data-wt-control="container"
+              className="h-full w-[250px] bg-background p-4 shadow-md"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="d-flex justify-content-between align-items-center mb-4">
-                <h5 className="mb-0">Menu</h5>
-                <Button variant="outline" size="icon-sm" type="submit" aria-label="Close"
+              <div className="mb-4 flex items-center justify-between">
+                <h5 className="m-0 text-base font-semibold">Menu</h5>
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  type="button"
+                  aria-label="Close"
                   onClick={() => setShowSidebar(false)}
                 >
-                  <AppIcon name="cross" className="fs-2" />
+                  <X aria-hidden className="size-4" />
                 </Button>
               </div>
-              <div style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px'
-              }}>
+              <nav className="flex flex-col gap-2">
                 <SidebarLink section="attendance" label="Attendance" />
                 <SidebarLink section="leaves" label="Leaves" />
-              </div>
+              </nav>
             </div>
           </div>
         )}
 
-        {/* Scrollable Content */}
-        <Col lg={10} xs={12}>
+        <div className="col-span-1 lg:col-span-10">
           <div
             ref={contentRef}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '16px',
-              alignItems: 'flex-start',
-              width: '100%'
-            }}
+            className="flex w-full flex-col items-start gap-4"
           >
-            {/* Attendance Section */}
-            <AttendanceSection sectionRef={(el) => (sectionRefs.current['attendance'] = el)} />
-
-            {/* Leaves Section */}
-            <LeavesSection sectionRef={(el) => (sectionRefs.current['leaves'] = el)} />
+            <AttendanceSection
+              sectionRef={(el) => {
+                sectionRefs.current['attendance'] = el;
+              }}
+            />
+            <LeavesSection
+              sectionRef={(el) => {
+                sectionRefs.current['leaves'] = el;
+              }}
+            />
           </div>
-        </Col>
-      </Row>
+        </div>
+      </div>
     </div>
   );
 };

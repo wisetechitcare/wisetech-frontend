@@ -1,6 +1,6 @@
 import React, { useState, type CSSProperties } from 'react';
 import Select, { components } from 'react-select';
-import { ColourOption, SingleValue, DropdownIndicator } from '../common/inputs/ColorInDropdwon';
+import { ColourOption, SingleValue, DropdownIndicator } from '../common/inputs/ColorInDropdown';
 import PlainDatePicker from '../common/inputs/PlainDatePicker';
 import { C, FONT, RADIUS } from '../configuration/ConfigDesignSystem';
 import { DetailCard, type AccentColor } from './DetailPageComponents';

@@ -2,8 +2,8 @@ import React from 'react';
 import { Box, Stack } from '@mui/material';
 import { GlassDialog, PlainDialogHeader } from './glass';
 import { WtButton } from './buttons';
-import { InlineNotice } from './InlineNotice';
-import { TRIO } from './tw/tokens';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { CircleAlert } from 'lucide-react';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 
 export interface ConfigureFormDialogProps {
@@ -93,9 +93,10 @@ export function ConfigureFormDialog({
                 >
                     <Stack spacing={2.5}>
                         {error ? (
-                            <InlineNotice trio={TRIO.rose} icon="information-5" role="alert">
-                                {error}
-                            </InlineNotice>
+                            <Alert variant="danger" role="alert">
+                                <CircleAlert aria-hidden />
+                                <AlertDescription>{error}</AlertDescription>
+                            </Alert>
                         ) : null}
 
                         {children}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Card, Spinner, Form } from "react-bootstrap";
+import { Card, CardContent } from "@/ds/ui/card";
+import { Spinner } from "@/ds/ui/spinner";
 import {
   XAxis,
   YAxis,
@@ -289,30 +290,30 @@ const MonthlyLeadsChart: React.FC<MonthlyLeadsChartProps> = ({
 
   if (loading) {
     return (
-      <Card className="shadow-sm border-0" style={{ height: "400px" }}>
-        <div className="h-100 d-flex justify-content-center align-items-center">
-          <Spinner animation="border" variant="primary" />
-        </div>
+      <Card variant="panel" className="gap-0 py-0" style={{ height: "400px" }}>
+        <CardContent className="flex h-full items-center justify-center">
+          <Spinner className="size-6 text-primary" />
+        </CardContent>
       </Card>
     );
   }
 
   if (error && !rawData) {
     return (
-      <Card className="shadow-sm border-0" style={{ height: "400px" }}>
-        <div className="h-100 d-flex justify-content-center align-items-center text-danger">
+      <Card variant="panel" className="gap-0 py-0" style={{ height: "400px" }}>
+        <CardContent className="flex h-full items-center justify-center text-danger">
           {error}
-        </div>
+        </CardContent>
       </Card>
     );
   }
 
   if (!transformedData || transformedData.length === 0) {
     return (
-      <Card className="shadow-sm border-0" style={{ height: "400px" }}>
-        <div className="h-100 d-flex justify-content-center align-items-center text-muted">
+      <Card variant="panel" className="gap-0 py-0" style={{ height: "400px" }}>
+        <CardContent className="flex h-full items-center justify-center text-muted-foreground">
           No data available for this period.
-        </div>
+        </CardContent>
       </Card>
     );
   }
@@ -330,10 +331,9 @@ const MonthlyLeadsChart: React.FC<MonthlyLeadsChartProps> = ({
       style={{ zIndex: isExpanded ? 1070 : "auto" }}
     >
       <Card
-        className={`border-0 rounded-4 overflow-hidden shadow-sm ${isExpanded ? "h-100" : "mb-4"}`}
+        variant="panel"
+        className={`gap-0 overflow-hidden py-0 ${isExpanded ? "h-100" : "mb-4"}`}
         style={{
-          background: "#FFFFFF",
-          border: "1px solid #F1F5F9",
           height: isExpanded ? "100%" : "580px",
         }}
       >
@@ -463,7 +463,7 @@ const MonthlyLeadsChart: React.FC<MonthlyLeadsChartProps> = ({
           </div>
         </div>
 
-        <Card.Body className="p-4" style={{ height: "calc(100% - 160px)" }}>
+        <CardContent className="p-4" style={{ height: "calc(100% - 160px)" }}>
           <div style={{ width: "100%", height: "100%" }}>
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart
@@ -554,7 +554,7 @@ const MonthlyLeadsChart: React.FC<MonthlyLeadsChartProps> = ({
               </ComposedChart>
             </ResponsiveContainer>
           </div>
-        </Card.Body>
+        </CardContent>
 
       </Card>
 

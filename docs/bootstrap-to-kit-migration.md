@@ -40,9 +40,9 @@ Use the kit barrel. Do **not** invent one-off maroon/navy hex buttons.
 | Date / datetime inputs | `WtDateField` / `WtDateTimeField` |
 | Empty copy (`text-muted` center) | `WtEmptyState` |
 | Section title blocks | `SectionHead` / `EntityPageHeader` / `ListHeader` |
-| Toast / confirm | kit `toast` / `confirmDialog` (not raw Swal styling) |
+| Toast / confirm | Toast → **`@/ds/ui/sonner`** (`toast.*` or kit `feedback.toast` bridge). Confirm → kit `confirmDialog`. Not raw Swal / not new `react-toastify` |
 | Page-size pager (non-table) | `Pager` |
-| Bootstrap `Alert` | `InlineNotice` / `WtEmptyState variant="error"` |
+| Bootstrap `Alert` / in-form banners | **`@/ds/ui/alert`** (`Alert` + `AlertDescription` + Lucide icon). Legacy `InlineNotice` = adapter only. Page-level empty → `WtEmptyState` / DS empty |
 
 **Hard rules**
 
@@ -175,7 +175,7 @@ Suggested order:
 1. Employee list / profile chrome still on Bootstrap  
 2. Calendar / public holiday admin — **started 2026-10-12**: `CalendarConfigForm` → `ConfigureFormDialog`; Add/Edit holiday shells on `PublicHolidayListTwo` / `RenameHoliday` → `GlassDialog`; weekends modal → `ConfigureFormDialog`; dead Bootstrap import removed from `Holidays.tsx`. Inner `PublicHoliday` / `Holiday` forms still legacy.  
 3. Announcements admin — **done 2026-10-16**: delete confirmation → kit `confirmDialog` (create/edit already `AnnouncementFormDialog` / `GlassDialog`); `Announcements.tsx` off `react-bootstrap`  
-4. Org masters (designation, employee types, onboarding docs) that use Bootstrap Modal / `CommonModal`
+4. Org masters — **Designation + EmployeeTypes + OnboardingDocs done 2026-11-26**: create/edit → v2 `@/ds` `FormDialog` + Field/Input (+ Switch where needed); off `UnsavedChangesModal`
 
 ### Phase 4 — Pay / Workforce deep screens
 

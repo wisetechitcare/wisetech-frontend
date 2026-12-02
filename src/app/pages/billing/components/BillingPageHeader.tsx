@@ -1,24 +1,35 @@
 /**
- * Billing’s title block — thin alias of the shared {@link EntityPageHeader}
- * so Billing pages and App Settings cannot drift on spacing / type scale.
+ * Billing’s title block — IconBox + PageHeader so Billing pages and App Settings
+ * cannot drift on spacing / type scale, and the module never reaches EntityPageHeader (MUI).
  */
 import type { ReactNode } from "react";
-import { EntityPageHeader, TRIO, type Trio } from "@app/modules/common/components/ui";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import { IconBox } from "@/ds/patterns/icon-box";
+import { PageHeader } from "@/ds/patterns/page-header";
+import type { Tone } from "@/ds/lib/tone";
 
 const BillingPageHeader = ({
   title,
   description,
   icon,
-  trio = TRIO.blue,
+  tone = "blue",
   action,
 }: {
   title: string;
   description?: string;
   icon: string;
-  trio?: Trio;
+  tone?: Tone;
   action?: ReactNode;
 }) => (
-  <EntityPageHeader title={title} description={description} icon={icon} trio={trio} action={action} />
+  <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+    <IconBox icon={<DynamicIcon name={icon} className="size-5" />} tone={tone} size="lg" />
+    <PageHeader
+      title={title}
+      description={description}
+      actions={action}
+      className="mb-0 min-w-0 flex-1 gap-3 sm:items-center"
+    />
+  </div>
 );
 
 export default BillingPageHeader;

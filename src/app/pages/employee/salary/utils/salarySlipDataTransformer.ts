@@ -40,6 +40,7 @@ export interface SalarySlipProps {
     variableDeductions: { name: string; earned: string }[];
     fixedDeductions: { name: string; earned: string }[];
   };
+  payBasisLabel?: string;
   hourlySalary?: number;
   presentDays?: number;
   monthStartDate?: string;
@@ -283,6 +284,7 @@ export function transformApiDataToSalarySlipProps(
       variableDeductions: formatLineItems(validApiData.deductionBreakdown?.variable),
       fixedDeductions: formatLineItems(validApiData.deductionBreakdown?.fixed),
     },
+    payBasisLabel: (validApiData as any).payBasisLabel ?? undefined,
     hourlySalary: (validApiData as any).hourlySalary ?? undefined,
     presentDays: (validApiData as any).presentDays ?? (validApiData as any).extraData?.presentDays ?? undefined,
     monthStartDate: validApiData.monthStartDate ?? undefined,

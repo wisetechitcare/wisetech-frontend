@@ -3,7 +3,8 @@ import { Dayjs } from "dayjs";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@redux/store";
 import SalarySummaryCard from "./SalarySummaryCard";
-import MaterialTable from "@app/modules/common/components/MaterialTable";
+import { DataTable } from '@/ds/patterns/data-table';
+
 import ExportButton from "@app/modules/common/components/ExportButton";
 import { useSalaryFilters, SalaryFilterToolbar, StatusFilter } from "./SalaryTableFilters";
 import { useSalaryMaster } from "@modules/payroll/hooks/useSalaryComponentNames";
@@ -67,10 +68,6 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
   // Employee details modal state
   const [selectedEmpForDetail, setSelectedEmpForDetail] = useState<any | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
-  // The rows the table currently shows after ITS OWN search + column filters (reported by
-  // MaterialTable). The KPI cards and footer totals read this so they track the live filter,
-  // not just the toolbar filters. Null until the table first reports — fall back to the full set.
-  const [visibleRows, setVisibleRows] = useState<any[] | null>(null);
 
   const filters = useSalaryFilters(employeesData);
   const { filteredEmployeeSummaries, statusFilter } = filters;
@@ -112,6 +109,59 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
   const tds1Name = tds1Comp?.shortCode ? tds1Comp.shortCode.toUpperCase() : tds1Comp?.displayName ? tds1Comp.displayName.toUpperCase() : 'TDS';
   const tds2Name = tds2Comp?.shortCode ? tds2Comp.shortCode.toUpperCase() : tds2Comp?.displayName ? tds2Comp.displayName.toUpperCase() : 'TDS 2';
 
+  // Memoized calculation for optimal performance
+  const salarySummary = useMemo<SalarySummary>(() => {
+    if (!employeesData?.message) {
+      return {
+        totalEmployeesPaid: 0,
+        totalPayableAmount: 0,
+        totalGrossAmount: 0,
+        totalDeductAmount: 0,
+        totalPaidAmount: 0,
+      };
+    }
+
+    const employeeSummaries = filteredEmployeeSummaries;
+
+    // Use reduce for better performance
+    const totals = employeeSummaries.reduce(
+      (acc: any, summary: any) => {
+        if (summary?.rawTotals) {
+          const { netAmount = 0, amountPaid = 0, totalGrossPayAmount = 0, totalDeductedAmount = 0 } = summary.rawTotals;
+
+          if (amountPaid > 0) {
+            acc.totalEmployeesPaid += 1;
+          }
+          acc.totalPayableAmount += (netAmount - amountPaid);
+          acc.totalGrossAmount += totalGrossPayAmount;
+          acc.totalDeductAmount += totalDeductedAmount;
+          acc.totalPaidAmount += amountPaid;
+        }
+        return acc;
+      },
+      {
+        totalEmployeesPaid: 0,
+        totalPayableAmount: 0,
+        totalGrossAmount: 0,
+        totalDeductAmount: 0,
+        totalPaidAmount: 0,
+      }
+    );
+
+    return {
+      ...totals,
+    };
+  }, [filteredEmployeeSummaries]);
+
+  const totalPayableAmountTillDate = useMemo(() => {
+    return filteredEmployeeSummaries.reduce((sum: number, summary: any) => {
+      const rawTotals = summary.rawTotals || {};
+      const netAmount = Number(rawTotals.netAmount ?? 0);
+      const amountPaid = Number(rawTotals.amountPaid ?? 0);
+      return sum + Math.max(0, netAmount - amountPaid);
+    }, 0);
+  }, [filteredEmployeeSummaries]);
+
   // Transform employee data for table
   const tableData = useMemo(() => {
     const rows = filteredEmployeeSummaries.map((summary: any) => {
@@ -130,10 +180,6 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
         netAmount: rawTotals.netAmount ?? '-',
         amountPaid: rawTotals.amountPaid ?? '-',
         dueAmount: rawTotals.dueAmount ?? '-',
-        // Carried for the KPI cards (not shown as columns): the summary tiles sum these over the
-        // rows the table actually shows, so they track the filter like the footer does.
-        grossAmount: Number(rawTotals.totalGrossPayAmount) || 0,
-        deductAmount: Number(rawTotals.totalDeductedAmount) || 0,
         // Statutory (govt) dues still unpaid — TDS/PT/TDS2 owed minus non-retention
         // challans paid. Falls back to governmentPaid for stale API responses.
         govtOwed: (Number(rawTotals.professionalFeesDeducted) || 0)
@@ -187,45 +233,27 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
     return rows.sort(byName);
   }, [filteredEmployeeSummaries, statusFilter]);
 
-  // The rows the KPI cards summarise: what the table actually shows once its own search / column
-  // filters are applied (reported via onVisibleRowsChange), falling back to the full toolbar-
-  // filtered set before the first report. This is what makes the cards track the filter.
-  const summaryRows = visibleRows ?? tableData;
-
-  const num = (v: any): number => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
-
-  const salarySummary = useMemo<SalarySummary>(() =>
-    summaryRows.reduce(
-      (acc: SalarySummary, r: any) => {
-        const net = num(r.netAmount);
-        const paid = num(r.amountPaid);
-        if (paid > 0) acc.totalEmployeesPaid += 1;
-        acc.totalPayableAmount += net - paid;
-        acc.totalGrossAmount += num(r.grossAmount);
-        acc.totalDeductAmount += num(r.deductAmount);
-        acc.totalPaidAmount += paid;
+  // Column totals across ALL filtered rows (matches the export totals).
+  const fmtMoney = (n: number) => `${currencyPrefix()}${Math.round(n).toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+  const columnTotals = useMemo(() => {
+    const num = (v: any) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+    return tableData.reduce(
+      (acc: any, r: any) => {
+        acc.basicSalary += num(r.basicSalary);
+        acc.overTimeAmount += num(r.overTimeAmount);
+        acc.totalSalaryAfterAttendance += num(r.totalSalaryAfterAttendance);
+        acc.professionalFees += num(r.professionalFees);
+        acc.tds2 += num(r.tds2);
+        acc.professionalTax += num(r.professionalTax);
+        acc.retention += num(r.retention);
+        acc.netAmount += num(r.netAmount);
+        acc.amountPaid += num(r.amountPaid);
+        acc.dueAmount += num(r.dueAmount);
         return acc;
       },
-      { totalEmployeesPaid: 0, totalPayableAmount: 0, totalGrossAmount: 0, totalDeductAmount: 0, totalPaidAmount: 0 },
-    ),
-  [summaryRows]);
-
-  const totalPayableAmountTillDate = useMemo(() =>
-    summaryRows.reduce((sum: number, r: any) => sum + Math.max(0, num(r.netAmount) - num(r.amountPaid)), 0),
-  [summaryRows]);
-
-  // Footer totals reflect the rows ACTUALLY ON SCREEN, not the whole dataset.
-  // MaterialTable runs its own search / per-column filter pass INSIDE the engine
-  // (its `filteredData`), so a total summed from the full `tableData` here ignored it:
-  // searching one employee still printed the whole-table sum. Sum the engine's own
-  // post-filter, pre-pagination row model instead, so the footer always matches what the
-  // filter leaves visible (across pages, not just the current page).
-  const fmtMoney = (n: number) => `${currencyPrefix()}${Math.round(n).toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
-  const sumVisible = (table: any, key: string): number =>
-    table.getPrePaginationRowModel().rows.reduce((s: number, r: any) => {
-      const n = Number(r.original?.[key]);
-      return s + (Number.isFinite(n) ? n : 0);
-    }, 0);
+      { basicSalary: 0, overTimeAmount: 0, totalSalaryAfterAttendance: 0, professionalFees: 0, tds2: 0, professionalTax: 0, retention: 0, netAmount: 0, amountPaid: 0, dueAmount: 0 }
+    );
+  }, [tableData]);
 
   const exportColumns = useMemo(() => [
     { key: 'id', header: 'ID', type: 'text' as const },
@@ -280,11 +308,10 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
       {/* Employee Salary Table */}
       {/* No heading: the period tabs right above already say Monthly. */}
       <div className="mt-4">
-        <MaterialTable
-          renderTopToolbarRightActions={() => (
-            <SalaryFilterToolbar filters={filters} onStatusChange={onStatusFilterChange} />
-          )}
-          renderExportActions={() => (
+        <DataTable
+          caption="Monthly Salary"
+          filters={<SalaryFilterToolbar filters={filters} onStatusChange={onStatusFilterChange} />}
+          toolbar={() => (
             <ExportButton
               data={tableData}
               columns={exportColumns}
@@ -301,122 +328,122 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
             {
               accessorKey: "id",
               header: "ID",
-              Cell: ({ renderedCellValue }: any) => renderedCellValue || "N/A",
-              Footer: () => <span style={{ fontWeight: 900, color: '#1E3A8A', fontSize: '1.05rem', letterSpacing: '0.08em' }}>TOTAL</span>,
+              cell: ({ cell }: any) => cell.getValue() || "N/A",
+              footer: () => <span style={{ fontWeight: 900, color: '#1E3A8A', fontSize: '1.05rem', letterSpacing: '0.08em' }}>TOTAL</span>,
             },
             {
               accessorKey: "name",
               header: "Name",
               // Plain text, like every other cell. It used to be link-blue, which
               // promised a target of its own; the whole row opens the payroll dialog.
-              Cell: ({ renderedCellValue }: any) => renderedCellValue || "N/A",
+              cell: ({ cell }: any) => cell.getValue() || "N/A",
             },
             {
               accessorKey: "subOrganization",
               header: "Sub Organization",
-              Cell: ({ renderedCellValue }: any) => renderedCellValue || "N/A"
+              cell: ({ cell }: any) => cell.getValue() || "N/A"
             },
             {
               accessorKey: "department",
               header: "Department",
-              Cell: ({ renderedCellValue }: any) => renderedCellValue || "N/A"
+              cell: ({ cell }: any) => cell.getValue() || "N/A"
             },
             {
               accessorKey: "branch",
               header: "Branch",
-              Cell: ({ renderedCellValue }: any) => renderedCellValue || "N/A"
+              cell: ({ cell }: any) => cell.getValue() || "N/A"
             },
             {
               accessorKey: "basicSalary",
               header: "Basic Salary",
-              Cell: ({ renderedCellValue }: any) => {
-                if (renderedCellValue === "-" || !renderedCellValue) return "-";
-                return `${currencyPrefix()}${Math.round(Number(renderedCellValue))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+              cell: ({ cell }: any) => {
+                if (cell.getValue() === "-" || !cell.getValue()) return "-";
+                return `${currencyPrefix()}${Math.round(Number(cell.getValue()))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              Footer: ({ table }: any) => fmtMoney(sumVisible(table, 'basicSalary')),
+              footer: () => fmtMoney(columnTotals.basicSalary),
             },
             {
               accessorKey: "overTimeAmount",
               header: "Over Time Amount",
-              Cell: ({ renderedCellValue }: any) => {
-                if (renderedCellValue === "-" || !renderedCellValue) return "-";
-                return `${currencyPrefix()}${Math.round(Number(renderedCellValue))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+              cell: ({ cell }: any) => {
+                if (cell.getValue() === "-" || !cell.getValue()) return "-";
+                return `${currencyPrefix()}${Math.round(Number(cell.getValue()))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              Footer: ({ table }: any) => fmtMoney(sumVisible(table, 'overTimeAmount')),
+              footer: () => fmtMoney(columnTotals.overTimeAmount),
             },
             {
               accessorKey: "totalSalaryAfterAttendance",
               header: "Total Salary After Attendance Adjustments",
-              Cell: ({ renderedCellValue }: any) => {
-                if (renderedCellValue === "-" || !renderedCellValue) return "-";
-                return `${currencyPrefix()}${Math.round(Number(renderedCellValue))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+              cell: ({ cell }: any) => {
+                if (cell.getValue() === "-" || !cell.getValue()) return "-";
+                return `${currencyPrefix()}${Math.round(Number(cell.getValue()))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              Footer: ({ table }: any) => fmtMoney(sumVisible(table, 'totalSalaryAfterAttendance')),
+              footer: () => fmtMoney(columnTotals.totalSalaryAfterAttendance),
             },
             {
               accessorKey: "retention",
               header: "Retention",
-              Cell: ({ renderedCellValue }: any) => {
-                const val = Math.round(Number(renderedCellValue));
+              cell: ({ cell }: any) => {
+                const val = Math.round(Number(cell.getValue()));
                 if (!val || val === 0) return "-";
                 return `${currencyPrefix()}${val.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              Footer: ({ table }: any) => fmtMoney(sumVisible(table, 'retention')),
+              footer: () => fmtMoney(columnTotals.retention),
             },
             {
               accessorKey: "professionalFees",
               header: tds1Name,
-              Cell: ({ renderedCellValue }: any) => {
-                const val = Math.round(Number(renderedCellValue));
+              cell: ({ cell }: any) => {
+                const val = Math.round(Number(cell.getValue()));
                 if (!val || val === 0) return "-";
                 return `${currencyPrefix()}${val.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              Footer: ({ table }: any) => fmtMoney(sumVisible(table, 'professionalFees')),
+              footer: () => fmtMoney(columnTotals.professionalFees),
             },
             {
               accessorKey: "tds2",
               header: tds2Name,
-              Cell: ({ renderedCellValue }: any) => {
-                const val = Math.round(Number(renderedCellValue));
+              cell: ({ cell }: any) => {
+                const val = Math.round(Number(cell.getValue()));
                 if (!val || val === 0) return "-";
                 return `${currencyPrefix()}${val.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              Footer: ({ table }: any) => fmtMoney(sumVisible(table, 'tds2')),
+              footer: () => fmtMoney(columnTotals.tds2),
             },
             {
               accessorKey: "professionalTax",
               header: "Prof. Tax",
-              Cell: ({ renderedCellValue }: any) => {
-                const val = Math.round(Number(renderedCellValue));
+              cell: ({ cell }: any) => {
+                const val = Math.round(Number(cell.getValue()));
                 if (!val || val === 0) return "-";
                 return `${currencyPrefix()}${val.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              Footer: ({ table }: any) => fmtMoney(sumVisible(table, 'professionalTax')),
+              footer: () => fmtMoney(columnTotals.professionalTax),
             },
             {
               accessorKey: "netAmount",
               header: "Net Payable",
-              Cell: ({ renderedCellValue }: any) => {
-                if (renderedCellValue === "-" || !renderedCellValue) return "-";
-                return `${currencyPrefix()}${Math.round(Number(renderedCellValue))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+              cell: ({ cell }: any) => {
+                if (cell.getValue() === "-" || !cell.getValue()) return "-";
+                return `${currencyPrefix()}${Math.round(Number(cell.getValue()))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              Footer: ({ table }: any) => fmtMoney(sumVisible(table, 'netAmount')),
+              footer: () => fmtMoney(columnTotals.netAmount),
             },
             {
               accessorKey: "amountPaid",
               header: "Paid",
-              Cell: ({ renderedCellValue }: any) => {
-                if (renderedCellValue === "-" || !renderedCellValue) return "-";
-                return `${currencyPrefix()}${Math.round(Number(renderedCellValue))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+              cell: ({ cell }: any) => {
+                if (cell.getValue() === "-" || !cell.getValue()) return "-";
+                return `${currencyPrefix()}${Math.round(Number(cell.getValue()))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              Footer: ({ table }: any) => <span style={{ color: '#1d4ed8', fontWeight: 800 }}>{fmtMoney(sumVisible(table, 'amountPaid'))}</span>,
+              footer: () => <span style={{ color: '#1d4ed8', fontWeight: 800 }}>{fmtMoney(columnTotals.amountPaid)}</span>,
             },
             {
               accessorKey: "dueAmount",
               header: "Due Amount",
-              Cell: ({ renderedCellValue }: any) => {
-                if (renderedCellValue === "-" || renderedCellValue === null || renderedCellValue === undefined) return "-";
-                const amount = Math.round(Number(renderedCellValue));
+              cell: ({ cell }: any) => {
+                if (cell.getValue() === "-" || cell.getValue() === null || cell.getValue() === undefined) return "-";
+                const amount = Math.round(Number(cell.getValue()));
                 if (amount < 0) {
                   return <span className="text-info fw-bold">Paid Extra ({currencyPrefix()}{Math.abs(amount).toLocaleString(getCurrencyLocale())})</span>;
                 } else if (amount > 0) {
@@ -425,8 +452,8 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                   return <span className="text-success fw-bold">{currencyPrefix()}0</span>;
                 }
               },
-              Footer: ({ table }: any) => {
-                const t = Math.round(sumVisible(table, 'dueAmount'));
+              footer: () => {
+                const t = Math.round(columnTotals.dueAmount);
                 const color = t > 0 ? '#dc2626' : t < 0 ? '#0369a1' : '#16a34a';
                 return <span style={{ color, fontWeight: 800 }}>{fmtMoney(t)}</span>;
               },
@@ -434,58 +461,58 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
             {
               accessorKey: "totalWorkingTime",
               header: "Total Working Time",
-              Cell: ({ renderedCellValue }: any) => renderedCellValue || "-"
+              cell: ({ cell }: any) => cell.getValue() || "-"
             },
             {
               accessorKey: "workedTime",
               header: "Worked Time",
-              Cell: ({ renderedCellValue }: any) => renderedCellValue || "-"
+              cell: ({ cell }: any) => cell.getValue() || "-"
             },
             {
               accessorKey: "overTime",
               header: "Over Time",
-              Cell: ({ renderedCellValue }: any) => renderedCellValue || "-"
+              cell: ({ cell }: any) => cell.getValue() || "-"
             },
             {
               accessorKey: "remainingMinutes",
               header: "Remaining Time",
-              Cell: ({ renderedCellValue }: any) => renderedCellValue || "-"
+              cell: ({ cell }: any) => cell.getValue() || "-"
             },
 
             {
               accessorKey: "totalDays",
               header: "Total Days",
-              Cell: ({ renderedCellValue }: any) => renderedCellValue ?? "0"
+              cell: ({ cell }: any) => cell.getValue() ?? "0"
             },
             {
               accessorKey: "present",
               header: "Present",
-              Cell: ({ renderedCellValue }: any) => renderedCellValue ?? "0"
+              cell: ({ cell }: any) => cell.getValue() ?? "0"
             },
             {
               accessorKey: "absent",
               header: "Absent",
-              Cell: ({ renderedCellValue }: any) => renderedCellValue ?? "0"
+              cell: ({ cell }: any) => cell.getValue() ?? "0"
             },
             {
               accessorKey: "late",
               header: "Late",
-              Cell: ({ renderedCellValue }: any) => renderedCellValue ?? "0"
+              cell: ({ cell }: any) => cell.getValue() ?? "0"
             },
             {
               accessorKey: "paidLeave",
               header: "Paid Leave",
-              Cell: ({ renderedCellValue }: any) => renderedCellValue ?? "0"
+              cell: ({ cell }: any) => cell.getValue() ?? "0"
             },
             {
               accessorKey: "unpaidLeave",
               header: "Unpaid Leave",
-              Cell: ({ renderedCellValue }: any) => renderedCellValue ?? "0"
+              cell: ({ cell }: any) => cell.getValue() ?? "0"
             },
             {
               accessorKey: "extraDay",
               header: "Extra day",
-              Cell: ({ renderedCellValue }: any) => renderedCellValue ?? "0"
+              cell: ({ cell }: any) => cell.getValue() ?? "0"
             },
             {
               // No row carries a `payAction` field, so an accessorKey sorted every
@@ -496,9 +523,9 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
               accessorFn: (row: any) => PAY_ACTION_LABEL[payActionRank(row)],
               // Sort by how much is still owed, not alphabetically — "Paid ✓" would
               // otherwise land between "Pay" and "Pay Govt".
-              sortingFn: (a: any, b: any) => payActionRank(a.original) - payActionRank(b.original),
+              sortFn: (a: any, b: any) => payActionRank(a.original) - payActionRank(b.original),
               header: "Action",
-              Cell: ({ row }: any) => {
+              cell: ({ row }: any) => {
                 if (!row.original.employeeId) return "-";
                 const salaryDue = Math.round(Number(row.original.dueAmount) || 0);
                 const govtDue = Math.round(Number(row.original.govtPending) || 0);
@@ -554,26 +581,19 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
             },
           ]}
           data={tableData}
-          tableName="MonthlySalaryEmployeeData"
-          employeeId={employeeIdCurrent}
-          enableColumnSpecificSearch={true}
-          showColumnFooter={true}
-          // Drives the KPI cards: they summarise exactly the rows the filter leaves visible.
-          onVisibleRowsChange={setVisibleRows}
           // Bound the table's own height so rows scroll *inside* the table (not the page),
           // which lets the already-enabled sticky header stay pinned while scrolling.
-          muiTableContainerProps={{ sx: { maxHeight: '60vh', overflowY: 'auto' } }}
-          muiTableProps={{
-            muiTableBodyRowProps: ({ row }: any) => ({
-              onClick: () => {
-                if (row.original.employeeId) {
-                  handleRowClick(row.original.employeeId, row.original.name, row.original.id);
-                }
-              },
-              sx: { cursor: row.original.employeeId ? 'pointer' : 'default' },
-            }),
+          onRowClick={(r: any) => {
+            if (r.employeeId) handleRowClick(r.employeeId, r.name, r.id);
           }}
-        />
+          rowLabel={(r: any) => r.name || "Open salary"}
+          stateKey="salary.monthly"
+          groupableColumns={false}
+          virtualized
+          virtualMaxHeight="60vh"
+          getRowId={(r: any) => String(r.employeeId ?? r.id)}
+          searchPlaceholder="Search…"
+          />
       </div>
 
       {/* Record Payroll Payout — opened in place by the Pay button */}

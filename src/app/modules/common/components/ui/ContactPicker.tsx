@@ -8,9 +8,9 @@ import { menuOptionSx } from './patterns';
 import { AppIcon } from './AppIcon';
 import { contactLabel, missingEmailNotice } from './contactLabel';
 import { useDropdownBoundary } from './dropdownBoundary';
-import { InlineNotice } from './InlineNotice';
 import { WtTooltip } from './WtTooltip';
-import { TRIO } from './tw/tokens';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { TriangleAlert } from 'lucide-react';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 
 /**
@@ -435,9 +435,12 @@ export function ContactPicker({
                 person who most needed telling never hears. There is no bounce to notice later —
                 the recipient list is built from whoever HAS an address. */}
             {unreachable.length > 0 && (
-                <InlineNotice trio={TRIO.rose} icon="warning">
-                    {missingEmailNotice(unreachable.map((o) => o.name || o.label))}
-                </InlineNotice>
+                <Alert variant="danger">
+                    <TriangleAlert aria-hidden />
+                    <AlertDescription>
+                        {missingEmailNotice(unreachable.map((o) => o.name || o.label))}
+                    </AlertDescription>
+                </Alert>
             )}
         </Box>
     );

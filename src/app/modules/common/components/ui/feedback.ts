@@ -1,5 +1,5 @@
 import { createElement, type ReactNode } from 'react';
-import { toast as toastify, type ToastOptions } from 'react-toastify';
+import { toast as sonnerToast } from '@/ds/ui/sonner';
 import type { ConfirmDialogVariant } from './ConfirmDialog';
 import { sanitizeHtml, showDialog, type DialogResult } from './dialogStore';
 
@@ -7,8 +7,8 @@ import { sanitizeHtml, showDialog, type DialogResult } from './dialogStore';
  * Kit feedback helpers — toast, alert and confirm — for code that wants a one-liner.
  *
  * `alertDialog` / `confirmDialog` render the kit ConfirmDialog through the dialog service
- * (`showDialog`), so there is one dialog skin app-wide. `toast` goes to react-toastify, which
- * is mounted once as <ToastContainer> in main.tsx.
+ * (`showDialog`), so there is one dialog skin app-wide. `toast` goes to `@/ds` sonner
+ * (mounted once as `<Toaster />` from `@/ds/ui/sonner` in App.tsx).
  *
  * Any `html` is sanitised before it renders (DOMPurify, in dialogService). Build the string
  * with `safeHtml` as well — that escapes at the point of interpolation, where the intent is
@@ -33,23 +33,12 @@ const VARIANT_FOR_ICON: Record<FeedbackIcon, ConfirmDialogVariant> = {
   question: 'info',
 };
 
-/** Read at fire time — the toast container lives outside the MUI theme. */
-const isDark = () =>
-  typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
-
-function toastBody(opts: FeedbackOptions): ReactNode {
+function toastDescription(opts: FeedbackOptions): ReactNode | undefined {
   const html = sanitizeHtml(opts.html);
-  const detail = html !== undefined
-    ? createElement('div', { style: { opacity: 0.8, fontSize: '0.9em' }, dangerouslySetInnerHTML: { __html: html } })
-    : opts.text
-      ? createElement('div', { style: { opacity: 0.8, fontSize: '0.9em' } }, opts.text)
-      : null;
-  return createElement(
-    'div',
-    { style: { overflowWrap: 'anywhere' } },
-    createElement('div', { style: { fontWeight: 600 } }, opts.title),
-    detail,
-  );
+  if (html !== undefined) {
+    return createElement('div', { dangerouslySetInnerHTML: { __html: html } });
+  }
+  return opts.text;
 }
 
 /**
@@ -61,19 +50,26 @@ function toastBody(opts: FeedbackOptions): ReactNode {
  * still compiles and runs; nothing after it is held up by the notice.
  */
 export function toast(opts: FeedbackOptions & { timer?: number }): Promise<void> {
-  const options: ToastOptions = {
-    autoClose: opts.timer ?? 3200,
-    pauseOnHover: true,
-    theme: isDark() ? 'dark' : 'light',
-  };
-  const body = toastBody(opts);
+  const duration = opts.timer ?? 3200;
+  const description = toastDescription(opts);
+  const options = description !== undefined ? { description, duration } : { duration };
+
   switch (opts.icon) {
-    case 'success': toastify.success(body, options); break;
-    case 'error': toastify.error(body, options); break;
-    case 'warning': toastify.warning(body, options); break;
+    case 'success':
+      sonnerToast.success(opts.title, options);
+      break;
+    case 'error':
+      sonnerToast.error(opts.title, options);
+      break;
+    case 'warning':
+      sonnerToast.warning(opts.title, options);
+      break;
     case 'info':
-    case 'question': toastify.info(body, options); break;
-    default: toastify(body, options);
+    case 'question':
+      sonnerToast.info(opts.title, options);
+      break;
+    default:
+      sonnerToast(opts.title, options);
   }
   return Promise.resolve();
 }

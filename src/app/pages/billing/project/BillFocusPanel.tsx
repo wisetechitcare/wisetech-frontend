@@ -1,8 +1,11 @@
 import React from "react";
 import { Button } from "@/ds/ui/button";
 import { cn } from "@/ds/lib/utils";
-import { isHexColor } from "@app/modules/common/components/ui";
 import { tonePair } from "@app/theme/tokens";
+
+/** Admin hex — local so this panel never reaches WtColorPicker (MUI). */
+const isHexColor = (value: unknown): value is string =>
+  typeof value === "string" && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.trim());
 import { useBillingLabels } from "@pages/billing/components";
 import { formatCurrencyDecimal } from "@utils/currency";
 import { formatDate } from "@utils/dateFormats";

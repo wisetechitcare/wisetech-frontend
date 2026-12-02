@@ -7,7 +7,6 @@ import { KTIcon } from "@metronic/helpers";
 import IconPickerModal, { SelectedIcon } from "@app/pages/employee/reimbursement/views/admin/IconPickerModal";
 import {
   ConfigureFormDialog,
-  InlineHint,
   KIT_HEX_SWATCHES,
   WtButton,
   WtColorPicker,
@@ -15,6 +14,8 @@ import {
   WtSwitchField,
   toast,
 } from "@app/modules/common/components/ui";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { Info } from "lucide-react";
 import { apiErrorMessage } from "@utils/apiError";
 
 export interface CalendarConfigItem {
@@ -200,9 +201,12 @@ const CalendarConfigForm: React.FC<CalendarConfigFormProps> = ({
                   placeholder={textLabel.fallback}
                   disabled={isSubmitting}
                 />
-                <InlineHint>
-                  Leave it empty to keep &ldquo;{textLabel.fallback}&rdquo;. It sits in a small pill, so short wins.
-                </InlineHint>
+                <Alert variant="info" role="status" className="text-xs">
+                  <Info aria-hidden />
+                  <AlertDescription className="text-xs">
+                    Leave it empty to keep &ldquo;{textLabel.fallback}&rdquo;. It sits in a small pill, so short wins.
+                  </AlertDescription>
+                </Alert>
               </Stack>
             ) : null}
 

@@ -333,10 +333,10 @@ export function convertMinutesIntoHrMinFormats(minutes: number): string {
 
         // Parse lunch start/end
         const [startRaw, endRaw] = lunchTime.replace(/\s*-\s*/, '-').split("-");
-        const startMin = parseFlexibleTime(startRaw.replace(/(AM|PM)/i, "").trim());
-        const endMin = parseFlexibleTime(endRaw.replace(/(AM|PM)/i, "").trim());
+        const startMin = parseFlexibleTime(startRaw.trim());
+        const endMin = parseFlexibleTime(endRaw.trim());
 
-        if (workingTimeMinutes !== null && startMin !== null && endMin !== null) {
+        if (workingTimeMinutes !== null && startMin !== null && endMin !== null && endMin > startMin) {
             const calculatedLunchMinutes = endMin - startMin;
 
             // Threshold = (half of working time) + lunch duration — matches backend salary and KPI.
@@ -1813,17 +1813,6 @@ export function barWeeklyData(stats: Attendance[]) {
     return data;
 }
 
-function parseFlexibleTimes(timeStr: string): number | null {
-    const parts = timeStr.trim().split(":");
-    if (parts.length !== 2) return null;
-
-    const [hh, mm] = parts.map(x => parseInt(x, 10));
-    if (isNaN(hh) || isNaN(mm)) return null;
-
-    return hh * 60 + mm;
-}
-
-
 export function barMonthlyData(stats: Attendance[]) {
     const leaveManagement = store.getState().featureConfiguration?.leaveManagement;
     const disableLunchTimeDeduction = store.getState().featureConfiguration?.disableLaunchDeductionTime;
@@ -1841,10 +1830,10 @@ export function barMonthlyData(stats: Attendance[]) {
 
             if (disableLunchTimeDeduction === true && lunchTime) {
                 const [startRaw, endRaw] = lunchTime.replace(/\s*-\s*/, '-').split("-");
-                const startMin = parseFlexibleTimes(startRaw);
-                const endMin = parseFlexibleTimes(endRaw);
+                const startMin = parseFlexibleTime(startRaw.trim());
+                const endMin = parseFlexibleTime(endRaw.trim());
 
-                if (startMin !== null && endMin !== null) {
+                if (startMin !== null && endMin !== null && endMin > startMin) {
                     const lunchMinutes = endMin - startMin;
 
                     // Only deduct if total working time is reasonable

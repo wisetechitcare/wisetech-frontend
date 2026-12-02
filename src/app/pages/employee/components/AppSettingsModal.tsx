@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useId, useState, useEffect } from "react";
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
+import { CircleAlert, Settings, TriangleAlert } from 'lucide-react';
 
-import { UnsavedChangesModal as Modal, WtChoiceField } from "@app/modules/common/components/ui";
+import { WtChoiceField } from "@app/modules/common/components/ui";
+import { FormDialog } from "@/ds/patterns/form-dialog";
 import { Formik, Form as FormikForm, useFormikContext } from "formik";
 import * as Yup from "yup";
 import { fetchWizardData, updateEmployee, fetchAllEmployees, saveEmployeeAccessSettings } from "@services/employee";
@@ -14,7 +17,12 @@ import Loader from "@app/modules/common/utils/Loader";
 import ApprovalSettings, { emptyApprovalChains, persistApprovalChains } from "@app/components/ApprovalSettings";
 import { useSalaryMaster } from "@/modules/payroll/hooks/useSalaryComponentNames";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { Button } from '@/ds/ui/button';
+import { RateField } from "@/ds/patterns/rate-field";
+import { PAY_BASIS_UNIT_OPTIONS, payRateHint, type PayBasis } from "@modules/payroll/payBasis";
+import { useCurrencyCode } from "@hooks/useCurrency";
+import { useDefaultPayBasis } from "@modules/payroll/hooks/useDefaultPayBasis";
+import { formatCurrencyRounded } from "@utils/currency";
+import { MIN_VALID_ANNUAL_CTC } from "@utils/ctc";
 // Leave Settings section removed — no longer needed
 // import LeaveAllocationStep from "@app/pages/employee/wizard/forms/LeaveAllocationStep";
 
@@ -93,6 +101,20 @@ function GeneralSettings() {
             <div className="col-sm-6">
                 <WtChoiceField name="exemptFromSiteHybridApproval" label="Exempt from Site & Hybrid Attendance Approval" variant="switch" />
             </div>
+            <div className="col-12">
+                <WtChoiceField
+                    name="paymentMode"
+                    label="Payment Mode"
+                    variant="segmented"
+                    options={[
+                        { value: "inherit", label: "Organization Default" },
+                        { value: "Hour Based", label: "Hour Based" },
+                        { value: "Day Based", label: "Day Based" },
+                        { value: "Fixed Monthly", label: "Fixed Monthly" },
+                    ]}
+                    helperText="Hour based pays the minutes worked. Day based pays each day attended. Fixed monthly pays the full salary and deducts absent days. Organization default comes from Salary configuration."
+                />
+            </div>
         </div>
     );
 }
@@ -137,7 +159,7 @@ function ReportingSection({ managerOptions }: { managerOptions: any[] }) {
 
 function FinancialSection() {
     const formik = useFormikContext<any>();
-    const { values, setFieldValue } = formik;
+    const { values, setFieldValue, submitCount } = formik;
     const formatIN = (val: any) => val ? Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number(val)) : "";
     const parseIN = (val: string) => val.replace(/,/g, "");
     const pfEnabled = String(values.professionalFeesEnabled) === "true";
@@ -165,18 +187,52 @@ function FinancialSection() {
     const tds2Label = tds2Comp ? tds2Comp.displayName : "TDS 2 (Additional)";
     const tds2ShortLabel = tds2Comp ? (tds2Comp.shortCode || tds2Comp.displayName) : "TDS 2";
 
+    const currency = useCurrencyCode();
+    const defaultBasis = useDefaultPayBasis(false);
+
+    const ctcValue = parseFloat(values.ctcInLpa || "0");
+    const isCTCReadonly = ctcValue > 0;
+
+    const basis: PayBasis = values.payBasis ?? defaultBasis;
+    const rateAmount: number | null = values.rateAmount != null ? Number(values.rateAmount) : (ctcValue || null);
+    const hint = payRateHint(basis, rateAmount, null, null, currency);
+
+    const rateAmountProblem = (() => {
+        if (rateAmount == null || !Number.isFinite(rateAmount) || rateAmount <= 0) return 'Enter an amount greater than zero.';
+        if (basis === 'ANNUAL' && rateAmount < MIN_VALID_ANNUAL_CTC) return `Annual CTC must be at least ${formatCurrencyRounded(MIN_VALID_ANNUAL_CTC, currency)}.`;
+        if (basis === 'MONTHLY' && rateAmount * 12 < MIN_VALID_ANNUAL_CTC) return `Monthly salary must be at least ${formatCurrencyRounded(Math.ceil(MIN_VALID_ANNUAL_CTC / 12), currency)}.`;
+        return null;
+    })();
+
+    const handleRateChange = (next: { unit: string; amount: number | null }) => {
+        const nextBasis = next.unit as PayBasis;
+        setFieldValue('payBasis', nextBasis);
+        setFieldValue('rateAmount', next.amount);
+        if (nextBasis === 'ANNUAL') {
+            setFieldValue('ctcInLpa', next.amount ?? '');
+        } else if (nextBasis === 'MONTHLY') {
+            setFieldValue('ctcInLpa', next.amount != null ? next.amount * 12 : '');
+        } else {
+            setFieldValue('ctcInLpa', '');
+        }
+    };
+
     return (
         <>
-            <div className="row mb-4">
-                <div className="col-sm-6">
-                    <TextInput
-                        isRequired={false}
-                        label="CTC"
-                        formikField="ctcInLpa"
-                        formatter={formatIN}
-                        parser={parseIN}
-                    />
-                </div>
+            <div className="mb-4">
+                <RateField
+                    unitLabel="Paid Per"
+                    units={PAY_BASIS_UNIT_OPTIONS}
+                    unit={basis}
+                    amount={rateAmount}
+                    currency={currency}
+                    hint={hint}
+                    error={submitCount > 0 && rateAmountProblem ? rateAmountProblem : undefined}
+                    disabled={isCTCReadonly}
+                    lockedUnit={isCTCReadonly}
+                    lockedUnitReason={isCTCReadonly ? "Salary cannot be updated here — use the Increment option in the Salary module." : undefined}
+                    onChange={handleRateChange}
+                />
             </div>
             <div className="row g-4">
                 <div className="col-sm-6 col-md-4">
@@ -360,8 +416,7 @@ function ModalContent({
     const activeLabel = SECTIONS.find(s => s.id === activeSection)?.label ?? "";
 
     return (
-        <>
-            <Modal.Body style={{ padding: 0, display: "flex", minHeight: 480 }}>
+        <div className="flex min-h-[480px]">
                 {/* ── Left sidebar ── */}
                 <div className="app-settings-sidebar" role="tablist" aria-orientation="vertical" aria-label="Sections">
                     <div className="app-settings-sidebar-label">SECTIONS</div>
@@ -387,21 +442,16 @@ function ModalContent({
                         <span>{activeLabel}</span>
                     </div>
 
-                    {error && <div className="alert alert-danger mb-4">{error}</div>}
+                    {error && (
+                      <Alert variant="danger" className="mb-4">
+                        <CircleAlert aria-hidden />
+                        <AlertDescription>{error}</AlertDescription>
+                      </Alert>
+                    )}
 
                     <div>{sectionContent[activeSection]}</div>
                 </div>
-            </Modal.Body>
-
-            <Modal.Footer style={{ borderTop: "1px solid #f0f0f0", gap: 8 }}>
-                <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
-                    Cancel
-                </Button>
-                <Button type="submit" variant="default" disabled={isSubmitting}>
-                    {isSubmitting ? "Saving..." : "Save Changes"}
-                </Button>
-            </Modal.Footer>
-        </>
+        </div>
     );
 }
 
@@ -414,6 +464,7 @@ interface AppSettingsModalProps {
 }
 
 const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSuccess, employeeId }) => {
+    const formId = useId();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -424,6 +475,7 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
         // general
         isAdmin: "0",
         allowOverTime: "0",
+        paymentMode: "inherit",
         exemptFromSiteHybridApproval: "0",
         // Seeded by ApprovalSettings once it loads this employee's saved chains.
         approvalChains: emptyApprovalChains(),
@@ -435,6 +487,8 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
         reportsToId: "",
         // financial
         ctcInLpa: "",
+        payBasis: null as PayBasis | null,
+        rateAmount: null as number | null,
         professionalFeesEnabled: "false",
         professionalFeesType: "FIXED",
         professionalFeesAmount: "",
@@ -478,6 +532,7 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                     // general
                     isAdmin: w?.isAdmin ? "1" : "0",
                     allowOverTime: w?.allowOverTime ?? "0",
+                    paymentMode: w?.paymentMode === "Hour Based" || w?.paymentMode === "Day Based" || w?.paymentMode === "Fixed Monthly" ? w.paymentMode : "inherit",
                     // The column is a Boolean; the radio group speaks "1"/"0".
                     exemptFromSiteHybridApproval:
                         w?.exemptFromSiteHybridApproval === true || w?.exemptFromSiteHybridApproval === "1" ? "1" : "0",
@@ -489,6 +544,8 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                     reportsToId: w?.reportsToId ?? "",
                     // financial
                     ctcInLpa: w?.ctcInLpa ?? "",
+                    payBasis: w?.payBasis ?? null,
+                    rateAmount: w?.rateAmount != null ? Number(w.rateAmount) : null,
                     professionalFeesEnabled: readProfessionalFeesEnabled(w?.professionalFeesEnabled ?? (w as any)?.professional_fees_enabled),
                     professionalFeesType: w?.professionalFeesType ?? (w as any)?.professional_fees_type ?? "FIXED",
                     professionalFeesAmount: (() => { const v = w?.professionalFeesAmount ?? (w as any)?.professional_fees_amount; return v != null && v !== "" ? String(v) : ""; })(),
@@ -551,9 +608,12 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                 id: employeeId,
                 isAdmin: values.isAdmin === "1",
                 allowOverTime: values.allowOverTime,
+                paymentMode: values.paymentMode || "inherit",
                 exemptFromSiteHybridApproval: values.exemptFromSiteHybridApproval,
                 reportsToId: values.reportsToId || null,
                 ctcInLpa: values.ctcInLpa || null,
+                ...(values.payBasis && { payBasis: values.payBasis }),
+                ...(values.rateAmount != null && { rateAmount: values.rateAmount }),
                 isActive: values.isEmployeeActive === "1",
                 isHiddenFromStaff: values.isHiddenFromStaff === true,
                 reimbursementLimitPerRequest,
@@ -600,60 +660,56 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
         }
     };
 
-    if (!show) return null;
-
     return (
-        <Modal show={show} onHide={onClose} centered scrollable dialogClassName="app-settings-modal-wide">
-            <Modal.Header closeButton style={{ borderBottom: "1px solid #f0f0f0" }}>
-                <Modal.Title style={{ fontWeight: 600, fontSize: 18, color: "#1a1a1a" }}>
-                    App Settings
-                </Modal.Title>
-            </Modal.Header>
-
-            {isLoading ? (
-                <Modal.Body style={{ minHeight: 300, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <>
+        {isLoading ? (
+            <FormDialog
+                open={show}
+                onOpenChange={(open) => {
+                    if (!open) onClose();
+                }}
+                title="App Settings"
+                description="Configure employee app preferences"
+                icon={<Settings aria-hidden />}
+                size="2xl"
+            >
+                <div className="flex min-h-[300px] items-center justify-center">
                     <Loader />
-                </Modal.Body>
-            ) : (
-                <Formik initialValues={initialValues} onSubmit={handleSubmit} enableReinitialize>
-                    <FormikForm>
-                        <ModalContent
-                            employeeId={employeeId}
-                            managerOptions={managerOptions}
-                            roleOptions={roleOptions}
-                            isSubmitting={isSubmitting}
-                            error={error}
-                            onClose={onClose}
-                        />
-                    </FormikForm>
-                </Formik>
-            )}
+                </div>
+            </FormDialog>
+        ) : (
+            <Formik initialValues={initialValues} onSubmit={handleSubmit} enableReinitialize>
+                {(fk) => (
+                    <FormDialog
+                        open={show}
+                        onOpenChange={(open) => {
+                            if (!open) onClose();
+                        }}
+                        title="App Settings"
+                        description="Configure employee app preferences"
+                        icon={<Settings aria-hidden />}
+                        size="2xl"
+                        formId={formId}
+                        submitLabel={isSubmitting ? "Saving…" : "Save Changes"}
+                        submitting={isSubmitting}
+                        dirty={fk.dirty}
+                    >
+                        <FormikForm id={formId}>
+                            <ModalContent
+                                employeeId={employeeId}
+                                managerOptions={managerOptions}
+                                roleOptions={roleOptions}
+                                isSubmitting={isSubmitting}
+                                error={error}
+                                onClose={onClose}
+                            />
+                        </FormikForm>
+                    </FormDialog>
+                )}
+            </Formik>
+        )}
 
             <style>{`
-                .app-settings-modal-wide { max-width: min(1100px, 95vw) !important; width: 95vw !important; }
-                @media (max-width: 767px) {
-                    .app-settings-modal-wide { width: 100vw !important; margin: 0 !important; }
-                    .app-settings-modal-wide .modal-content { border-radius: 0 !important; min-height: 100vh; }
-                }
-
-                /* Frosted-glass modal surface (matches the wizard/overview accent system) */
-                .app-settings-modal-wide .modal-content {
-                    background: rgba(255, 255, 255, 0.82);
-                    backdrop-filter: blur(16px) saturate(1.3);
-                    -webkit-backdrop-filter: blur(16px) saturate(1.3);
-                    border: 1px solid rgba(255, 255, 255, 0.55);
-                }
-                [data-bs-theme="dark"] .app-settings-modal-wide .modal-content {
-                    background: rgba(27, 27, 41, 0.8);
-                    border-color: rgba(255, 255, 255, 0.1);
-                }
-                .app-settings-sidebar { background: rgba(249, 250, 251, 0.55); }
-                [data-bs-theme="dark"] .app-settings-sidebar { background: rgba(43, 43, 64, 0.4); }
-                @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
-                    .app-settings-modal-wide .modal-content { background: #fff; }
-                    [data-bs-theme="dark"] .app-settings-modal-wide .modal-content { background: var(--gh-surface, #161b22); }
-                }
-
                 /* Sidebar */
                 .app-settings-sidebar {
                     width: 220px;
@@ -711,7 +767,7 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                     .app-settings-sidebar { display: none; }
                 }
             `}</style>
-        </Modal>
+        </>
     );
 };
 

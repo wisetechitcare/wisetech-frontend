@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
+import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { useNavigate, useParams } from "react-router-dom";
 import LeadWizardModal from "./LeadWizardModal";
 import { getLeadById } from "@services/leads";
@@ -63,9 +65,10 @@ const LeadWizardBetaPage: React.FC = () => {
 
   if (error) {
     return (
-      <div className="alert alert-danger m-10" role="alert">
-        {error}
-      </div>
+      <Alert variant="danger" className="m-10">
+        <CircleAlert aria-hidden />
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
     );
   }
 

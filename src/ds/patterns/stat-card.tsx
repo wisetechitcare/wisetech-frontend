@@ -84,6 +84,7 @@ export function StatCard({
   tone = "brand",
   size = "compact",
   href,
+  interactive,
   className,
   children,
   ...props
@@ -101,6 +102,11 @@ export function StatCard({
   size?: StatCardSize
   /** The list behind the number (a KPI that filters the table below it). Makes the whole card a link. */
   href?: string
+  /**
+   * Clickable states without an `href` — SPA filter tiles that navigate via `onClick`.
+   * Defaults on when `href` is set.
+   */
+  interactive?: boolean
 }) {
   const TrendIcon = trend?.direction === "down" ? TrendingDown : TrendingUp
   const compact = size === "compact"
@@ -110,6 +116,7 @@ export function StatCard({
   const inlineHint = compact && hint && !trend && !hasSparkline
   const hasFooter = trend || hasSparkline || (hint && !inlineHint)
   const labelText = href ? <CardLink href={href}>{titleCaseChildren(label)}</CardLink> : titleCaseChildren(label)
+  const isInteractive = interactive ?? !!href
 
   // The horizontal tile is the benchmark at a smaller size, not a different design: same glow, accent
   // bar, lift, icon tile with pop and wiggle, same label style and number rise. Only what makes it
@@ -120,13 +127,13 @@ export function StatCard({
         {...props}
         size="sm"
         tone={tone}
-        interactive={!!href}
+        interactive={isInteractive}
         data-stat-size={size}
         className={cn("flex-row items-center gap-3 px-(--card-spacing)", className)}
       >
         <div className="min-w-0 flex-1 space-y-0.5">
-          <p className="heading-case truncate text-sm text-muted-foreground">{labelText}</p>
-          <p className="tabular text-2xl leading-tight font-semibold motion-safe:animate-stat-rise">{value}</p>
+          <p className="heading-case text-sm font-bold text-balance text-foreground">{labelText}</p>
+          <p className="tabular text-2xl leading-tight font-bold motion-safe:animate-stat-rise">{value}</p>
         </div>
         {trend && (
           <Badge variant={trend.good ? "success" : "danger"}>
@@ -144,7 +151,7 @@ export function StatCard({
       {...props}
       variant="tile"
       tone={tone}
-      interactive={!!href}
+      interactive={isInteractive}
       size={compact ? "sm" : "default"}
       data-stat-size={size}
       className={cn("@container/stat", compact ? "gap-2" : "gap-4", className)}

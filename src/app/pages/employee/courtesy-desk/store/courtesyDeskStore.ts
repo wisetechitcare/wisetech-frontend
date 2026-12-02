@@ -19,7 +19,7 @@ import {
   giftRunTotalAmount,
 } from "../types";
 import * as giftsApi from "@services/gifts";
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
 import { apiErrorMessage } from "@utils/apiError";
 
 const LEGACY_STORAGE_KEYS = [
@@ -104,7 +104,7 @@ export async function bootstrapCourtesyDeskFromApi() {
     state = emptyState();
     // The screen falls back to built-in defaults; say so, or they pass for real config.
     toast.error(apiErrorMessage(err, "Could not load Gift Management — showing defaults only"), {
-      toastId: "gift-hydrate-failed",
+      id: "gift-hydrate-failed",
     });
     listeners.forEach((l) => l());
   }

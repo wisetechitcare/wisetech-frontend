@@ -1,18 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
 import { Formik, Form, FormikValues } from 'formik';
 import * as Yup from 'yup';
+import { Info, Pencil, X } from 'lucide-react';
 import { KTIcon } from '@metronic/helpers';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
 import { createUpdateDeductionConfiguration, fetchDeductionConfiguration } from '@services/employee';
 import { IMonthlyApiResponse, IBreakdownData } from '@redux/slices/salaryData';
-import { Close, InfoOutlined } from '@mui/icons-material';
 import { formatMoneyDecimal } from '../../../../../../../modules/payroll/utils/payrollFormatters';
 import { deductionMasterService } from '@modules/payroll/services/payrollService';
 import { MASTER_KEY_TO_HARDCODED } from '@modules/payroll/hooks/useSalaryComponentNames';
 import dayjs from 'dayjs';
 import { getCurrencySymbol } from '@utils/currency';
 import { ToneChip } from '@app/modules/common/components/ui';
+import { FormDialog } from '@/ds/patterns/form-dialog';
+import { Spinner } from '@/ds/ui/spinner';
 import { Button } from '@/ds/ui/button';
 
 interface DeductionDistributionModalProps {
@@ -404,22 +405,19 @@ export const DeductionDistributionModal: React.FC<DeductionDistributionModalProp
     }, [show]);
 
     return (
-        <Modal show={show} onHide={onClose} centered size="lg" backdrop="static" scrollable>
-            <Modal.Header closeButton className="border-bottom-0 pb-2 px-6 pt-5">
-                <div>
-                    <Modal.Title className="fw-bolder fs-4 text-gray-800">Modify Deductions</Modal.Title>
-                    <p className="text-muted fs-8 mb-0 mt-1">
-                        Positive increases deduction · Negative reduces it · Does not overwrite auto-calculations
-                    </p>
-                </div>
-            </Modal.Header>
-
-            <Modal.Body className="px-6 pt-4 pb-0" style={{ maxHeight: '72vh', overflowY: 'auto' }}>
+        <FormDialog
+            open={show}
+            onOpenChange={(open) => {
+                if (!open) onClose();
+            }}
+            title="Modify Deductions"
+            description="Positive increases deduction · Negative reduces it · Does not overwrite auto-calculations"
+            icon={<Pencil aria-hidden />}
+            size="lg"
+        >
                 {loading ? (
-                    <div className="d-flex justify-content-center py-20">
-                        <div className="spinner-border text-primary" role="status">
-                            <span className="visually-hidden">Loading...</span>
-                        </div>
+                    <div className="flex justify-center py-16">
+                        <Spinner className="size-8" />
                     </div>
                 ) : (
                     <Formik
@@ -576,7 +574,7 @@ export const DeductionDistributionModal: React.FC<DeductionDistributionModalProp
                                             type="button"
                                             onClick={() => removeField(field.id, field.isNew)}
                                         >
-                                            <Close fontSize="small" />
+                                            <X className="size-4" aria-hidden />
                                         </Button>
                                     </div>
                                 );
@@ -651,30 +649,23 @@ export const DeductionDistributionModal: React.FC<DeductionDistributionModalProp
                                     {renderSection('Attendance Deductions', '#ffa621', editableAttFields, true, false, 'attendance')}
                                     {renderSection('Other Deductions', '#7239ea', otherFields, true, false, 'custom')}
 
-                                    <div className="d-flex justify-content-between align-items-center py-4 border-top mt-2">
-                                        <span className="text-muted fs-9 d-flex align-items-center gap-1">
-                                            <InfoOutlined sx={{ fontSize: 13, verticalAlign: 'middle' }} />
+                                    <div className="flex items-center justify-between gap-3 border-t border-border py-4 mt-2">
+                                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                                            <Info className="size-3.5" aria-hidden />
                                             Positive increases · Negative reduces
                                         </span>
-                                        <div className="d-flex gap-3">
-                                            <Button variant="outline" type="button" onClick={onClose} disabled={loading}>
-                                                Cancel
-                                            </Button>
-                                            <Button
-                                                type="submit"
-                                                disabled={loading || !formikProps.isValid}
-                                                style={{ backgroundColor: '#1E3A8A', borderColor: '#1E3A8A', color: '#fff' }}
-                                            >
-                                                {loading ? 'Saving…' : 'Save Changes'}
-                                            </Button>
-                                        </div>
+                                        <Button
+                                            type="submit"
+                                            disabled={loading || !formikProps.isValid}
+                                        >
+                                            {loading ? 'Saving…' : 'Save Changes'}
+                                        </Button>
                                     </div>
                                 </Form>
                             );
                         }}
                     </Formik>
                 )}
-            </Modal.Body>
-        </Modal>
+        </FormDialog>
     );
 };

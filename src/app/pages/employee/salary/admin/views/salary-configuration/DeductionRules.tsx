@@ -1,18 +1,19 @@
 import { safeJsonParse } from '@utils/safeJson';
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
+import { Landmark, Percent } from "lucide-react";
 import { fetchConfiguration, updateConfigurationById } from "@services/company";
 import { successConfirmation } from "@utils/modal";
 import { DEDUCTIONS } from "@constants/configurations-key";
 import { hasPermission } from "@utils/authAbac";
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from "@constants/statistics";
 import TextInput from "@app/modules/common/inputs/TextInput";
-import { WtFieldFormik, WtSwitch, UnsavedChangesModal as Modal } from "@app/modules/common/components/ui";
+import { WtFieldFormik, WtSwitch } from "@app/modules/common/components/ui";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Button } from '@/ds/ui/button';
-import { WtCloseButton } from '@app/modules/common/components/ui/tw/WtCloseButton';
+import { FormDialog } from "@/ds/patterns/form-dialog";
 import { currencyPrefix } from '@utils/currency';
 
 // Interfaces matching the specific JSON structure
@@ -150,6 +151,8 @@ function DeductionRules() {
   const [loading, setLoading] = useState(false);
   const [showPFModal, setShowPFModal] = useState(false);
   const [showPTModal, setShowPTModal] = useState(false);
+  const ptFormId = useId();
+  const pfFormId = useId();
 
   // const defaultConfig = { "providentFund": { "name": "Employee Provident Fund (EPF)", "type": "percentage", "deduction": 12 }, "professionalTax": { "male": { "till": { "isActive": true, "maxValue": 7500, "minValue": 0, "monthlyTax": 100 }, "range": { "isActive": true, "maxValue": 10000, "minValue": 7501, "monthlytax": 175 }, "moreThan": { "isActive": true, "minValue": 10000, "monthlyTax": 175 }, "lastMonth": { "month": 0, "isActive": true, "MonthlyTax": 300 } }, "female": { "till": { "isActive": true, "maxValue": 7500, "minValue": 0, "monthlyTax": 0 }, "range": { "isActive": true, "maxValue": 10000, "minValue": 7501, "monthlytax": 175 }, "moreThan": { "isActive": true, "minValue": 10000, "monthlyTax": 175 }, "lastMonth": { "month": 0, "isActive": true, "MonthlyTax": 300 } } } }
 
@@ -700,38 +703,28 @@ function DeductionRules() {
 
 
       {/* Professional Tax Modal */}
-      <Modal show={showPTModal} onHide={() => setShowPTModal(false)} size="lg" centered>
-        <Modal.Body className="sc-modal-body-lg" style={{
-          backgroundColor: '#f8f9fa',
-          borderRadius: '16px',
-          padding: '28px 32px',
-          maxHeight: '85vh',
-          overflowY: 'auto'
-        }}>
-          <div className="d-flex justify-content-between align-items-center mb-4">
-            <div className="sc-modal-title" style={{
-              fontFamily: 'Barlow, sans-serif',
-              fontWeight: 700,
-              fontSize: '22px',
-              color: '#181C32',
-              letterSpacing: '-0.5px',
-            }}>
-              Edit Professional tax rule
-            </div>
-            <WtCloseButton onClick={() => setShowPTModal(false)} />
-          </div>
-
-          <Formik
-            initialValues={professionalTax || defaultProfessionalTax}
-            validationSchema={professionalTaxSchema}
-            onSubmit={handleSavePT}
-            enableReinitialize
+      <Formik
+        initialValues={professionalTax || defaultProfessionalTax}
+        validationSchema={professionalTaxSchema}
+        onSubmit={handleSavePT}
+        enableReinitialize
+      >
+        {({ values, setFieldValue, dirty }) => (
+          <FormDialog
+            open={showPTModal}
+            onOpenChange={(open) => {
+              if (!open) setShowPTModal(false);
+            }}
+            title="Edit Professional Tax Rule"
+            description="Configure male and female professional tax brackets"
+            icon={<Landmark aria-hidden />}
+            size="xl"
+            formId={ptFormId}
+            submitLabel={loading ? "Saving…" : "Save Configuration"}
+            submitting={loading}
+            dirty={dirty}
           >
-            {({ values, setFieldValue }) => {
-
-
-              return (
-              <Form >
+              <Form id={ptFormId} className="space-y-4">
                 {/* Male Section */}
                 <div style={{ ...styles.sectionHeader, marginTop: '10px' }}>
                   <div style={styles.sectionLine}></div>
@@ -923,93 +916,46 @@ function DeductionRules() {
                   </div>
                 </div>
 
-                {/* Save Button */}
-                <div className="d-flex justify-content-end sc-form-footer mt-4 pt-3" style={{ borderTop: '1px solid #E1E3EA' }}>
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    onClick={() => setShowPTModal(false)}
-                    className="mr-3"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    size="lg"
-                    disabled={loading}
-                  >
-                    {loading ? "Saving..." : "Save Configuration"}
-                  </Button>
-                </div>
               </Form>
-            )
-            }}
-          </Formik>
-        </Modal.Body>
-      </Modal>
+          </FormDialog>
+        )}
+      </Formik>
 
       {/* Provident Fund Modal */}
-      <Modal show={showPFModal} onHide={() => setShowPFModal(false)} centered>
-        <Modal.Body className="sc-pf-modal sc-modal-body" style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '12px',
-          padding: '32px 36px',
-        }}>
-          <div style={{
-            fontFamily: 'Barlow, sans-serif',
-            fontWeight: 600,
-            fontSize: '24px',
-            color: '#000000',
-            marginBottom: '28px',
-            letterSpacing: '0.24px',
-          }}>
-            Edit Provident Fund Rule
-          </div>
-
-          <Formik
-            initialValues={providentFund || defaultProvidentFund}
-            validationSchema={providentFundSchema}
-            onSubmit={handleSavePF}
-            enableReinitialize
+      <Formik
+        initialValues={providentFund || defaultProvidentFund}
+        validationSchema={providentFundSchema}
+        onSubmit={handleSavePF}
+        enableReinitialize
+      >
+        {({ isValid, dirty }) => (
+          <FormDialog
+            open={showPFModal}
+            onOpenChange={(open) => {
+              if (!open) setShowPFModal(false);
+            }}
+            title="Edit Provident Fund Rule"
+            description="Set the employee provident fund deduction percentage"
+            icon={<Percent aria-hidden />}
+            formId={pfFormId}
+            submitLabel={loading ? "Saving…" : "Save"}
+            submitting={loading}
+            submitDisabled={!isValid}
+            dirty={dirty}
           >
-            {({ isValid }) => (
-              <Form>
-                <div style={{ marginBottom: '20px' }}>
-                  <div style={{
-                    fontFamily: 'Inter, sans-serif',
-                    fontWeight: 500,
-                    fontSize: '14px',
-                    color: '#000000',
-                    marginBottom: '12px',
-                  }}>
-                    Deduction (%)
-                  </div>
-                  <div style={{
-                    backgroundColor: '#eef1f7',
-                    borderRadius: '7px',
-                    padding: '14px 16px',
-                  }}>
-                    <TextInput
-                      formikField="deduction"
-                      type="number"
-                      isRequired={true}
-                      parser={numberParser}
-                      placeholder="Enter deduction percentage"
-                    />
-                  </div>
-                </div>
-
-                <Button
-                  type="submit"
-                  disabled={loading || !isValid}
-                >
-                  {loading ? "Saving..." : "Save"}
-                </Button>
-              </Form>
-            )}
-          </Formik>
-        </Modal.Body>
-      </Modal>
+            <Form id={pfFormId} className="space-y-4">
+              <TextInput
+                formikField="deduction"
+                type="number"
+                isRequired={true}
+                parser={numberParser}
+                label="Deduction (%)"
+                placeholder="Enter deduction percentage"
+              />
+            </Form>
+          </FormDialog>
+        )}
+      </Formik>
 
     </div>
   );

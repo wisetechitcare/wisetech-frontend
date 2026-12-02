@@ -1,15 +1,17 @@
 import { safeJsonParse } from '@utils/safeJson';
-import MaterialTable from "@app/modules/common/components/MaterialTable";
+import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+
 import TextInput from "@app/modules/common/inputs/TextInput";
 import { KTIcon } from "@metronic/helpers";
 
 import { RootState } from "@redux/store";
 import { Form, Formik, FormikValues } from "formik";
-import { MRT_ColumnDef } from "material-react-table";
-import { useEffect, useMemo, useState } from "react";
+
+import { useEffect, useId, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import * as Yup from "yup";
-import { WtFieldFormik, UnsavedChangesModal as Modal } from "@app/modules/common/components/ui";
+import { PieChart } from "lucide-react";
+import { WtFieldFormik } from "@app/modules/common/components/ui";
 import { deleteConfirmation, successConfirmation } from "@utils/modal";
 import { fetchConfiguration, updateConfigurationById } from "@services/company";
 import { GROSS_PAY } from "@constants/configurations-key";
@@ -17,6 +19,7 @@ import { hasPermission } from "@utils/authAbac";
 import { canSection } from "@utils/can";
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from "@constants/statistics";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { FormDialog } from "@/ds/patterns/form-dialog";
 import { Button } from '@/ds/ui/button';
 
 interface ISalary {
@@ -54,6 +57,7 @@ const GrossPayDistribution = () => {
   const [loading, setLoading] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [isBasicSalaryRow, setIsBasicSalaryRow] = useState(false);
+  const formId = useId();
 
   const handleEdit = (rowDetails: any) => {
     setShow(true);
@@ -184,21 +188,21 @@ const GrossPayDistribution = () => {
       header: "Name",
       enableSorting: false,
       enableColumnActions: false,
-      Cell: ({ renderedCellValue }: any) => renderedCellValue,
+      cell: ({ cell }: any) => cell.getValue(),
     },
     {
       accessorKey: "value",
       header: "Value",
       enableSorting: false,
       enableColumnActions: false,
-      Cell: ({ renderedCellValue }: any) => `${renderedCellValue}`,
+      cell: ({ cell }: any) => `${ cell }`,
     },
     {
       accessorKey: "type",
       header: "Type",
       enableSorting: false,
       enableColumnActions: false,
-      Cell: ({ renderedCellValue }: any) => `${renderedCellValue?.charAt(0)?.toUpperCase() + renderedCellValue?.slice(1)}`,
+      cell: ({ cell }: any) => `${cell.getValue()?.charAt(0)?.toUpperCase() + cell.getValue()?.slice(1)}`,
     },
     ...(canWrite
       ? [
@@ -212,7 +216,7 @@ const GrossPayDistribution = () => {
           muiTableBodyCellProps: {
             align: "right" as const,
           },
-          Cell: ({ row }: any) => {            
+          cell: ({ row }: any) => {            
             const resEdit = hasPermission(resourceNameMapWithCamelCase.salary, permissionConstToUseWithHasPermission.editOthers);
             const resDelete = hasPermission(resourceNameMapWithCamelCase.salary, permissionConstToUseWithHasPermission.deleteOthers);
             
@@ -301,32 +305,16 @@ const GrossPayDistribution = () => {
           </div>
         )}
       </div>
-      <MaterialTable
+      <DataTable
+        caption="Gross Pay Distribution"
         columns={columnsGrossPay}
         data={configurationTable}
-        hideFilters={true}
-        hideExportCenter={true}
-        enableBottomToolbar={false}
-        employeeId={employeeId}
-        muiTableHeadCellStyle={{
-          boxShadow: "none",
-          margin: "0px",
-        }}
-        muiTablePaperStyle={{
-          boxShadow: "none",
-        }}
-        muiTableProps={{
-          sx: {
-            "& .MuiTableBody-root .MuiTableCell-root": {
-              borderBottom: "none",
-              paddingY: "5px",
-            },
-            "& .MuiTableFooter-root	": {
-              display: "none",
-            },
-          },
-        }}
-        tableName="Gross Pay Distribution"
+        getRowId={(r: any, i) => String(r.id ?? r.loanId ?? r.employeeId ?? i)}
+        
+        
+        stateKey="salary.grossPay"
+        groupableColumns={false}
+        searchPlaceholder="Search…"
       />
       {grossPayDataError && (
         <div style={{
@@ -346,94 +334,53 @@ const GrossPayDistribution = () => {
         </div>
       )}
 
-      <Modal show={show} onHide={handleClose} centered>
-        <Modal.Body className="sc-modal-body" style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '16px',
-          padding: '28px 32px',
-        }}>
-          <div className="d-flex justify-content-between align-items-center mb-5">
-            <div style={{
-              fontFamily: 'Barlow, sans-serif',
-              fontWeight: 700,
-              fontSize: '22px',
-              color: '#181C32',
-              letterSpacing: '-0.5px',
-            }}>
-              {editMode ? "Edit Distribution Category" : "New Distribution Category"}
-            </div>
-            <Button variant="ghost" size="icon-sm" type="submit" aria-label="Close" 
-              onClick={handleClose}
-            >
-              <AppIcon name="bi-x" />
-            </Button>
-          </div>
-          <Formik
-            initialValues={initialState}
-            onSubmit={handleSubmit}
-            validationSchema={grossPayTypeSchema}
+      <Formik
+        initialValues={initialState}
+        onSubmit={handleSubmit}
+        validationSchema={grossPayTypeSchema}
+        enableReinitialize
+      >
+        {(formikProps) => (
+          <FormDialog
+            open={show}
+            onOpenChange={(open) => {
+              if (!open) handleClose();
+            }}
+            title={editMode ? "Edit Distribution Category" : "New Distribution Category"}
+            description="Configure how gross pay splits across categories"
+            icon={<PieChart aria-hidden />}
+            formId={formId}
+            submitLabel={loading ? "Saving…" : "Save Category"}
+            submitting={loading}
+            submitDisabled={!formikProps.isValid}
+            dirty={formikProps.dirty}
           >
-            {(formikProps) => (
-              <Form
-                className="d-flex flex-column"
-                noValidate
-                id="gross_pay_distribution_form"
-               
-              >
-                <div className="row g-3">
-                  <div className="col-12 col-sm-6">
-                    <TextInput
-                      isRequired={true}
-                      label="Enter Name"
-                      margin="mb-3"
-                      formikField="name"
-                      readonly={isBasicSalaryRow}
-                    />
-                  </div>
-
-                  <div className="col-12 col-sm-6">
-                    <TextInput
-                      isRequired={true}
-                      label="Enter value"
-                      margin="mb-3"
-                      formikField="value"
-                    />
-                  </div>
-
-                  <div className="col-12">
-                    <WtFieldFormik
-                      required
-                      name="type"
-                      label="Enter Type"
-                      options={options}
-                    />
-                  </div>
-                </div>
-
-                <div className="d-flex justify-content-end sc-form-footer mt-5 pt-4" style={{ borderTop: '1px solid #E1E3EA' }}>
-                  <Button variant="outline" style={{ marginRight: '12px' }}
-                    type="button"
-                    onClick={handleClose}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={loading || !formikProps.isValid}
-                  >
-                    {!loading && "Save Category"}
-                    {loading && (
-                      <>
-                        Saving... <span className="spinner-border spinner-border-sm align-middle ms-2"></span>
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </Form>
-            )}
-          </Formik>
-        </Modal.Body>
-      </Modal>
+            <Form className="space-y-4" noValidate id={formId}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextInput
+                  isRequired={true}
+                  label="Enter Name"
+                  margin="mb-0"
+                  formikField="name"
+                  readonly={isBasicSalaryRow}
+                />
+                <TextInput
+                  isRequired={true}
+                  label="Enter value"
+                  margin="mb-0"
+                  formikField="value"
+                />
+              </div>
+              <WtFieldFormik
+                required
+                name="type"
+                label="Enter Type"
+                options={options}
+              />
+            </Form>
+          </FormDialog>
+        )}
+      </Formik>
     </div>
   );
 }

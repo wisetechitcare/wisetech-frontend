@@ -1,4 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
+import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { EmployeeTeamLevelMainProps, Level, Employee } from './types';
 import { LevelSection, FormModal } from './components';
 import { FormMode, FormSubmitData } from './components/FormModal';
@@ -187,14 +189,21 @@ const EmployeeTeamLevelMain: React.FC<EmployeeTeamLevelMainProps> = ({
 
                 {/* Error Display */}
                 {error && (
-                    <div className="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-                        <strong>Error:</strong> {error}
-                        <Button variant="ghost"
-                            type="button"
-                            onClick={() => setError(null)}
-                            aria-label="Close"
-                        ></Button>
-                    </div>
+                    <Alert variant="danger" className="mb-4">
+                        <CircleAlert aria-hidden />
+                        <AlertTitle>Error</AlertTitle>
+                        <AlertDescription className="flex flex-wrap items-center gap-2">
+                            <span>{error}</span>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                type="button"
+                                onClick={() => setError(null)}
+                            >
+                                Dismiss
+                            </Button>
+                        </AlertDescription>
+                    </Alert>
                 )}
 
                 {/* Loading State */}

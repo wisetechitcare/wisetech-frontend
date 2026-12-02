@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
-import Skeleton from '@mui/material/Skeleton';
-import { WtField, WtButton, toast, TRIO } from '@app/modules/common/components/ui';
 import { lockError, formatLockTime, shortLockTime, type PinPolicy, type PinPolicySource, type SecurityArea } from '@services/securityPin';
+import { Button } from '@/ds/ui/button';
+import { Field, FieldError, FieldLabel } from '@/ds/ui/field';
+import { Input } from '@/ds/ui/input';
+import { Skeleton } from '@/ds/ui/skeleton';
+import { toast } from '@/ds/ui/sonner';
+import { SearchSelect } from '@/ds/patterns/search-select';
 import { useSecurityPinPolicy, type SecurityPinSubject } from './useSecurityPinPolicy';
 
 /**
@@ -16,7 +18,11 @@ import { useSecurityPinPolicy, type SecurityPinSubject } from './useSecurityPinP
  */
 
 const PRESETS = [5, 15, 30, 60, 120, 240, 480, 720, 1440, 2880, 4320, 10080];
-const UNITS = [{ value: '1', label: 'Minutes' }, { value: '60', label: 'Hours' }, { value: '1440', label: 'Days' }];
+const UNITS = [
+    { value: '1', label: 'Minutes' },
+    { value: '60', label: 'Hours' },
+    { value: '1440', label: 'Days' },
+];
 const MAX_MINUTES = 10080;
 
 const describe = (p: PinPolicy) => (p.mode === 'off' ? 'No PIN' : shortLockTime(p.lockMinutes));
@@ -61,22 +67,22 @@ export function SecurityPinAreaControl({ subject, area, label = 'Security PIN', 
         setBusy(true);
         try {
             await save(body);
-            toast({ icon: 'success', title: 'Security PIN saved' });
+            toast.success('Security PIN saved');
         } catch (e) {
-            toast({ icon: 'error', title: lockError(e).message });
+            toast.error(lockError(e).message);
             setChoice(valueOf(own));
         } finally { setBusy(false); }
     };
 
     const onChoose = (v: string) => {
         setChoice(v);
-        if (v === 'custom') return; // saved from its own button
+        if (v === 'custom') return;
         if (v === 'inherit') void persist({ area, inherit: true });
         else if (v === 'off') void persist({ area, mode: 'off', lockMinutes: 0 });
         else void persist({ area, mode: 'required', lockMinutes: Number(v) });
     };
 
-    if (!data) return <Skeleton variant="rounded" height={40} sx={{ width: '100%', maxWidth: 260 }} />;
+    if (!data) return <Skeleton className="h-10 w-full max-w-[260px]" />;
 
     const customMinutes = Math.round(Number(amount) * Number(unit));
     const customError = !Number.isFinite(customMinutes) || customMinutes < 1 || customMinutes > MAX_MINUTES ? 'Between 1 minute and 7 days' : undefined;
@@ -90,33 +96,58 @@ export function SecurityPinAreaControl({ subject, area, label = 'Security PIN', 
     ];
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, width: '100%', minWidth: 0 }}>
-            <WtField
+        <div className="flex w-full min-w-0 flex-col gap-2">
+            <SearchSelect
+                id={`pin-${area}`}
                 label={label}
-                icon="lock-2"
                 value={choice}
-                onChange={onChoose}
+                onValueChange={(v) => onChoose(v ?? 'inherit')}
                 options={options}
                 disabled={disabled || !editable || busy}
+                clearable={false}
                 hint={choice === 'inherit' && !isRole ? `From the ${fromText(inheritedSource)}.` : undefined}
-                tone={effective.mode === 'off' ? TRIO.amber.c : undefined}
             />
             {choice === 'custom' && (
-                <Box sx={{ display: 'grid', gap: 1, alignItems: 'start', gridTemplateColumns: { xs: '1fr 1fr', sm: 'minmax(0,1fr) minmax(0,1fr) auto' } }}>
-                    <WtField label="Lock after" type="number" inputMode="numeric" min={1} value={amount} onChange={setAmount} error={customError} disabled={!editable || busy} />
-                    <WtField label="Unit" value={unit} onChange={setUnit} options={UNITS} disabled={!editable || busy} />
-                    <WtButton size="small" flat disabled={!!customError || busy || !editable} onClick={() => persist({ area, mode: 'required', lockMinutes: customMinutes })}
-                        sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' }, alignSelf: 'center' }}>
+                <div className="grid items-start gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                    <Field data-invalid={customError || undefined}>
+                        <FieldLabel htmlFor={`pin-${area}-amount`}>Lock after</FieldLabel>
+                        <Input
+                            id={`pin-${area}-amount`}
+                            inputMode="numeric"
+                            min={1}
+                            value={amount}
+                            disabled={!editable || busy}
+                            aria-invalid={customError ? true : undefined}
+                            onChange={(e) => setAmount(e.target.value)}
+                        />
+                        {customError ? <FieldError>{customError}</FieldError> : null}
+                    </Field>
+                    <SearchSelect
+                        id={`pin-${area}-unit`}
+                        label="Unit"
+                        value={unit}
+                        onValueChange={(v) => setUnit(v ?? '1440')}
+                        options={UNITS}
+                        disabled={!editable || busy}
+                        clearable={false}
+                    />
+                    <Button
+                        type="button"
+                        size="sm"
+                        className="self-center sm:mt-5"
+                        disabled={!!customError || busy || !editable}
+                        onClick={() => persist({ area, mode: 'required', lockMinutes: customMinutes })}
+                    >
                         Save
-                    </WtButton>
-                </Box>
+                    </Button>
+                </div>
             )}
             {effective.mode === 'off' && (
-                <Typography sx={{ fontSize: 11.5, color: 'warning.main' }}>
+                <p className="m-0 text-xs text-warning-foreground">
                     No PIN: anyone at their unlocked computer can open this tab.
-                </Typography>
+                </p>
             )}
-        </Box>
+        </div>
     );
 }
 

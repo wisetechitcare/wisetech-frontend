@@ -1,10 +1,10 @@
 import { missingCustomFields } from "@app/modules/common/components/FormSchemaManager/builtinSchema";
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
 import {
   AppIcon, FloatingLabelFrame, FloatingLabels, WtButton, WtDateField, WtField, WtFieldFormik, WtSwitch, WtTooltip, useDiscardConfirm,
 } from '@app/modules/common/components/ui';
 import { Button } from "@/ds/ui/button";
-import { FullscreenWizardModal } from "@app/pages/employee/forms/shared/FullscreenWizardModal";
+import { FullscreenWizardModal } from "@/ds/patterns/fullscreen-wizard";
 import { CrmWorkspace } from "../../forms/CrmWorkspace";
 import { CrmSection } from "../../forms/CrmSection";
 import { ContactAddressSection } from "../../forms/ContactAddressSection";

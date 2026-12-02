@@ -5,8 +5,10 @@ import {
   TextField, InputAdornment, ToggleButtonGroup, ToggleButton,
   Drawer,
 } from '@mui/material';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { Button } from '@/ds/ui/button';
 import { WtCloseButton } from '@app/modules/common/components/ui/tw/WtCloseButton';
+import { CircleAlert, Info } from 'lucide-react';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import SearchIcon from '@mui/icons-material/Search';
@@ -443,22 +445,27 @@ function ComponentFormModal({
 
           <form onSubmit={handleSubmit}>
             <div className="modal-body px-6 py-5">
-              {err && <div className="alert alert-danger py-2 mb-4">{err}</div>}
+              {err && (
+                <Alert variant="danger" className="mb-4">
+                  <CircleAlert aria-hidden />
+                  <AlertDescription>{err}</AlertDescription>
+                </Alert>
+              )}
 
               {/* Current effective date info banner for edit mode */}
               {isEdit && (
-                <div className="alert py-2 mb-4 d-flex align-items-center gap-2"
-                  style={{ background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 8 }}>
-                  <AppIcon name="bi-info-circle" className="text-primary" />
-                  <span className="fs-8 text-gray-700">
-                    Current effective: <strong>
+                <Alert variant="info" className="mb-4">
+                  <Info aria-hidden />
+                  <AlertDescription>
+                    Current effective:{' '}
+                    <strong>
                       {isBaseDate(existingEffectiveFrom) ? 'All time (base record)' : formatDate(existingEffectiveFrom)}
                     </strong>
                     {existingEffectiveTo && (
                       <> → expires <strong>{formatDate(existingEffectiveTo)}</strong></>
                     )}
-                  </span>
-                </div>
+                  </AlertDescription>
+                </Alert>
               )}
 
               <div className="row g-4">
@@ -873,7 +880,12 @@ function CloneModal({
           </div>
           <form onSubmit={handleSubmit}>
             <div className="modal-body px-5 py-4">
-              {err && <div className="alert alert-danger py-2 mb-3">{err}</div>}
+              {err && (
+                <Alert variant="danger" className="mb-3">
+                  <CircleAlert aria-hidden />
+                  <AlertDescription>{err}</AlertDescription>
+                </Alert>
+              )}
               <div className="text-muted fs-8 mb-3">
                 Cloning <strong>{item?.displayName}</strong>. Provide a new name and key for the copy.
               </div>

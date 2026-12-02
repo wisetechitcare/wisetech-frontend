@@ -4,7 +4,7 @@ import { render, screen, within, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Provider } from 'react-redux';
-import { configureStore } from '@reduxjs/toolkit';
+import { makeTestStore } from '@/test-store';
 import { MemoryRouter } from 'react-router-dom';
 
 // The pipeline's List view. Its actions were four worded buttons that did not fit the column and
@@ -73,7 +73,7 @@ const application = {
 
 const renderList = async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const store = configureStore({ reducer: { employee: () => ({ currentEmployee: { id: 'emp-me' } }) } });
+    const store = makeTestStore({ employee: { currentEmployee: { id: 'emp-me' } } });
     render(
         <Provider store={store}>
             <QueryClientProvider client={client}>

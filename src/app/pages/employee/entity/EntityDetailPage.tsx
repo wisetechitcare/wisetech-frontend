@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useTabKeyRoute } from "@app/hooks/useTabRoute";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
 import { Button } from "@/ds/ui/button";
+import { CircleAlert } from "lucide-react";
 import { useDispatch } from "react-redux";
 import { getLeadById } from "@services/leads";
 import {
@@ -253,7 +255,10 @@ const EntityDetailPage: React.FC = () => {
   const renderTab = () => {
     if (error || !lead || !vm)
       return (
-        <div className="alert alert-danger">{error || "No data available"}</div>
+        <Alert variant="danger">
+          <CircleAlert aria-hidden />
+          <AlertDescription>{error || "No data available"}</AlertDescription>
+        </Alert>
       );
     switch (activeTab) {
       case "leads":

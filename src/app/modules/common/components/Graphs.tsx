@@ -1,8 +1,10 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
 import {
   safeJsonParse } from '@utils/safeJson';
 import { KTIcon,
   toAbsoluteUrl } from '@metronic/helpers';
+import { FormDialog } from '@/ds/patterns/form-dialog';
+import { Spinner } from '@/ds/ui/spinner';
+import { CircleHelp, GitBranch } from 'lucide-react';
 import AttendanceStatusBadge from './AttendanceStatusBadge';
 import AttendanceCheckCell,
   {
@@ -20,14 +22,16 @@ import {
 import { RootState,
   store } from '@redux/store';
 import ReactApexChart from 'react-apexcharts';
-import { Image, Card, Col, OverlayTrigger } from 'react-bootstrap';
+import { Image, OverlayTrigger } from 'react-bootstrap';
+import { Card } from '@/ds/ui/card';
 import MuiGrid from '@mui/material/Grid';
 import Identifiers from '../utils/Identifiers';
 import { ATTENDANCE_STATUS, LEAVE_STATUS, LeaveStatus, WORKING_METHOD_TYPE } from '@constants/attendance';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { CustomLeaves, IAttendance, IAttendanceRequests } from '@models/employee';
-import { MRT_ColumnDef } from 'material-react-table';
-import MaterialTable from './MaterialTable';
+import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { DataTableExport } from '@/ds/patterns/data-table-export';
+import { RowAction } from '@/ds/patterns/row-action';
 import { convertMinutesIntoHrMinFormat, convertToIST, convertToTime, markWeekendOrHoliday, markWeekendOrHolidayForReportsTable } from '@utils/statistics';
 import { useDispatch, useSelector } from 'react-redux';
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase, Status, weekDays } from '@constants/statistics';
@@ -48,13 +52,13 @@ import { fetchAttendanceClassification } from '@services/employee';
 import { formatTimeString } from '@utils/date';
 import { toCalendarKey } from '@utils/calendarKey';
 import { AttendanceCorrectionDialog } from '@app/modules/common/components/attendance/AttendanceCorrectionDialog';
+import { Map as MapIcon, Pencil, Trash2 } from 'lucide-react';
 import { LEAVE_MANAGEMENT } from '@constants/configurations-key';
 import { fetchAppSettings } from '@redux/slices/appSettings';
 import { loadAllEmployeesIfNeeded } from '@redux/slices/allEmployees';
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { useTimeFormat } from '@hooks/useTimeFormat';
 import { getTimeTokens } from '@utils/timeFormat';
-import { Button } from '@/ds/ui/button';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 
 // Attendance records carry `formattedDate` as "DD/MM/YYYY" (IST). Convert to ISO "YYYY-MM-DD"
@@ -76,8 +80,8 @@ export const ProgessBar = ({ progessBarSeries, checkIn, checkOut, totalWorkingHo
     const checkOutFmt = checkOut && checkOut !== 'N/A' ? formatTimeString(checkOut) : 'N/A';
 
     return (
-        <Col md={4} className="mb-4" style={{ display: 'flex' }}>
-            <Card style={{ border: '1px solid #f0f0f0', borderRadius: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.06)', overflow: 'hidden', width: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div className="col-md-4 mb-4 d-flex" style={{ display: 'flex' }}>
+            <Card variant="panel" className="mb-0 flex h-full w-full flex-col gap-0 overflow-hidden py-0">
                 {/* Header */}
                 <div style={{ padding: '16px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontWeight: 700, fontSize: 15, color: '#1a1a2e', letterSpacing: '-0.01em' }}>Working Time</span>
@@ -138,7 +142,7 @@ export const ProgessBar = ({ progessBarSeries, checkIn, checkOut, totalWorkingHo
                     </div>
                 </div>
             </Card>
-        </Col>
+        </div>
     );
 };
 
@@ -194,8 +198,8 @@ export const Donut = ({ donutLabels, donutSeries, totalDays, customHeading, cust
     const rateGradient = presentPct >= 80 ? 'linear-gradient(90deg,#22c55e,#16a34a)' : presentPct >= 60 ? 'linear-gradient(90deg,#0ea5e9,#0891b2)' : 'linear-gradient(90deg,#f59e0b,#d97706)';
 
     return (
-        <Col md={4} className="mb-4" style={{ ...customStylesForCol }}>
-            <Card style={{ borderRadius: 16, border: '1px solid #f0f0f0', boxShadow: '0 2px 12px rgba(0,0,0,0.06)', height: '100%', ...customStylesForCard }}>
+        <div className="col-md-4 mb-4" style={{ ...customStylesForCol }}>
+            <Card variant="panel" className="h-full w-full gap-0 overflow-hidden py-0" style={{ borderRadius: 16, border: '1px solid #f0f0f0', boxShadow: '0 2px 12px rgba(0,0,0,0.06)', height: '100%', ...customStylesForCard }}>
                 <div style={{ padding: '18px 20px 16px', display: 'flex', flexDirection: 'column', height: '100%' }}>
 
                     {/* Header */}
@@ -271,7 +275,7 @@ export const Donut = ({ donutLabels, donutSeries, totalDays, customHeading, cust
 
                 </div>
             </Card>
-        </Col>
+        </div>
     );
 };
 
@@ -291,8 +295,8 @@ export const MultipleRadialBar = ({ multipleRadialBarLabels, multipleRadialBarSe
     ];
 
     return (
-        <Col md={4} className="mb-4">
-            <Card style={{ borderRadius: 16, border: '1px solid #f0f0f0', boxShadow: '0 2px 12px rgba(0,0,0,0.06)', height: '100%' }}>
+        <div className="col-md-4 mb-4">
+            <Card variant="panel" className="mb-0 flex h-full w-full flex-col gap-0 overflow-hidden py-0">
                 <div style={{ padding: '20px 20px 18px', display: 'flex', flexDirection: 'column', height: '100%' }}>
                     {/* Header */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
@@ -349,7 +353,7 @@ export const MultipleRadialBar = ({ multipleRadialBarLabels, multipleRadialBarSe
                     </div>
                 </div>
             </Card>
-        </Col>
+        </div>
     );
 };
 
@@ -404,8 +408,8 @@ export const Polar = ({ polarLabels, polarSeries, totalDays }: { polarLabels: st
     };
 
     return (
-        <Col md={4} xs={12} className="mb-4" style={{ display: 'flex' }}>
-            <Card style={{ border: '1px solid #f0f0f0', borderRadius: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.06)', overflow: 'hidden', width: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div className="col-12 col-md-4 mb-4 d-flex" style={{ display: 'flex' }}>
+            <Card variant="panel" className="mb-0 flex h-full w-full flex-col gap-0 overflow-hidden py-0">
                 {/* Header */}
                 <div style={{ padding: '16px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontWeight: 700, fontSize: 15, color: '#1a1a2e', letterSpacing: '-0.01em' }}>Working Locations</span>
@@ -453,7 +457,7 @@ export const Polar = ({ polarLabels, polarSeries, totalDays }: { polarLabels: st
                     <span style={{ fontSize: 11, color: '#9ca3af' }}>Location breakdown for the period</span>
                 </div>
             </Card>
-        </Col>
+        </div>
     );
 };
 
@@ -486,8 +490,8 @@ export const StokedCircle = ({ stokedCircleSeries, totalWorkedDays, totalDays = 
     const labelFontSize = totalTiles >= 5 ? 8 : (totalTiles === 4 ? 9 : 10);
 
     return (
-        <Col md={4} className="mb-4" style={{ display: 'flex' }}>
-            <Card style={{ border: '1px solid #f0f0f0', borderRadius: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.06)', width: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div className="col-md-4 mb-4 d-flex" style={{ display: 'flex' }}>
+            <Card variant="panel" className="mb-0 flex h-full w-full flex-col gap-0 overflow-hidden py-0">
                 <div style={{ padding: '18px 20px 16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
 
                     {/* Header */}
@@ -579,7 +583,7 @@ export const StokedCircle = ({ stokedCircleSeries, totalWorkedDays, totalDays = 
 
                 </div>
             </Card>
-        </Col>
+        </div>
     );
 };
 
@@ -603,7 +607,7 @@ export const StreakIndicator = ({ currentStreak, lastStreak, totalDays, layout =
         : 100;
 
     const card = (
-        <Card style={{ border: '1px solid #f0f0f0', borderRadius: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.06)', overflow: 'hidden', width: '100%', display: 'flex', flexDirection: 'column' }}>
+        <Card variant="panel" className="mb-0 flex h-full w-full flex-col gap-0 overflow-hidden py-0">
 
                 {/* Header */}
                 <div style={{ padding: '12px 14px 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -692,7 +696,7 @@ export const StreakIndicator = ({ currentStreak, lastStreak, totalDays, layout =
 
     return layout === 'mui'
         ? <MuiGrid item xs={12} md={4} className="mb-2" style={{ display: 'flex' }}>{card}</MuiGrid>
-        : <Col md={4} className="mb-2" style={{ display: 'flex' }}>{card}</Col>;
+        : <div className="col-md-4 mb-2 d-flex" style={{ display: 'flex' }}>{card}</div>;
 };
 
 export const TotalWorkingTime = ({ totalWorkingTime, totalAllowedTime }: { totalWorkingTime: string, totalAllowedTime: string }) => {
@@ -708,8 +712,8 @@ export const TotalWorkingTime = ({ totalWorkingTime, totalAllowedTime }: { total
     const done = remainingMin === 0 && workedMin > 0;
 
     return (
-        <Col md={4} className="mb-4" style={{ display: 'flex' }}>
-            <Card style={{ border: '1px solid #f0f0f0', borderRadius: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.06)', overflow: 'hidden', width: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div className="col-md-4 mb-4 d-flex" style={{ display: 'flex' }}>
+            <Card variant="panel" className="mb-0 flex h-full w-full flex-col gap-0 overflow-hidden py-0">
                 {/* Header */}
                 <div style={{ padding: '18px 20px 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={{ width: 4, height: 18, background: done ? 'linear-gradient(180deg,#22c55e,#16a34a)' : 'linear-gradient(180deg,#6366f1,#3b82f6)', borderRadius: 99, display: 'inline-block', flexShrink: 0 }} />
@@ -761,7 +765,7 @@ export const TotalWorkingTime = ({ totalWorkingTime, totalAllowedTime }: { total
                     <span style={{ fontSize: 11, color: '#9ca3af' }}>Based on today's attendance</span>
                 </div>
             </Card>
-        </Col>
+        </div>
     );
 };
 
@@ -1547,20 +1551,20 @@ export const StatisticsTable = ({
         [attendance, allWeekends, allHolidays]
     );
 
-    // Don't slice data here - let MaterialTable handle pagination internally
+    // Don't slice data here - let DataTable handle pagination internally
     // when manualPagination is false, or handle it externally when true
     const paginatedData = useMemo(() => {
         return isWeekendOrHoliday;
     }, [isWeekendOrHoliday]);
 
-    const columns = useMemo<MRT_ColumnDef<IAttendance>[]>(() => [
+    const columns = useMemo<ColumnDef<any>[]>(() => [
         {
             accessorKey: "date",
             header: "Date",
             size: 150,
             minSize: 130,
             maxSize: 180,
-            Cell: ({ row }: any) => {
+            cell: ({ row }) => {
                 const date = row.original.date;
                 const day = row.original.day;
                 return (
@@ -1582,7 +1586,7 @@ export const StatisticsTable = ({
                 row.workingMethod,
                 row.checkInLocation
             ),
-            Cell: ({ row }: { row: any }) => {
+            cell: ({ row }) => {
                 const employee = row.original;
                 const checkIn = employee.checkIn;
                 const displayTime =
@@ -1651,7 +1655,7 @@ export const StatisticsTable = ({
                 row.checkoutWorkingMethod ?? row.checkoutWokringMethod,
                 row.checkOutLocation
             ),
-            Cell: ({ row }: any) => {
+            cell: ({ row }) => {
                 const employee = row.original;
                 const checkOut = employee.checkOut;
                 const checkoutMethod =
@@ -1671,8 +1675,8 @@ export const StatisticsTable = ({
                 const coords = resolveAttendanceCoordinates(
                     employee.id,
                     location,
-                    employee.checkOutLatitude,
-                    employee.checkOutLongitude,
+                    (employee as any).checkOutLatitude,
+                    (employee as any).checkOutLongitude,
                     false
                 );
 
@@ -1758,11 +1762,11 @@ export const StatisticsTable = ({
             size: 120,
             minSize: 100,
             maxSize: 150,
-            Cell: ({ row, renderedCellValue }: any) => (
+            cell: ({ row, getValue }) => (
                 <AttendanceDurationCell
-                    duration={renderedCellValue as string}
+                    duration={getValue() as string}
                     checkOut={row.original.checkOut}
-                    skipIncompleteHighlight={row.original.isWeekendOrHoliday}
+                    skipIncompleteHighlight={(row.original as any).isWeekendOrHoliday}
                 />
             ),
         },
@@ -1772,7 +1776,8 @@ export const StatisticsTable = ({
             size: 120,
             minSize: 100,
             maxSize: 150,
-            Cell: ({ row, renderedCellValue }: any) => {
+            cell: ({ row, getValue }) => {
+                const renderedCellValue = getValue() as string | null | undefined;
                 if (!renderedCellValue) return null;
 
                 const { PRESENT, ABSENT, CHECK_IN_MISSING, CHECK_OUT_MISSING, LEAVE, WEEKEND, WORKING_WEEKEND, RAISE_REQUEST, ADMIN_RAISE_REQUEST, ON_LEAVE, HOLIDAY, LEAVE_TYPE } = ATTENDANCE_STATUS;
@@ -1803,9 +1808,9 @@ export const StatisticsTable = ({
                 // e.g. "Present (Admin Raised: John Doe)". Colour still keys off the raw
                 // status value. Falls back to the plain label if the name isn't resolved
                 // (e.g. older requests raised before the admin id was captured).
-                let label = renderedCellValue as string;
+                let label = renderedCellValue;
                 if (renderedCellValue === ADMIN_RAISE_REQUEST) {
-                    const adminName = employeeNameMap.get(row?.original?.raisedById);
+                    const adminName = employeeNameMap.get((row.original as any)?.raisedById);
                     if (adminName) label = `Present (Admin Raised: ${adminName})`;
                 }
 
@@ -1870,12 +1875,13 @@ export const StatisticsTable = ({
         // },        
 
         ...(!fromAdmin ? [{
-            accessorKey: "actions",
+            id: "actions",
             header: "Actions",
             size: 120,
             minSize: 100,
             maxSize: 150,
-            Cell: ({ row }: any) => {
+            enableSorting: false,
+            cell: ({ row }: any) => {
                 const res = hasPermission(resourceNameMapWithCamelCase.attendanceRequest, permissionConstToUseWithHasPermission.create);
                 /**
                  * TODAY only, deliberately. This table corrects the day in progress; a past
@@ -1884,94 +1890,66 @@ export const StatisticsTable = ({
                  * here too would be a second entry point to the same action.
                  */
                 const isPastDate = dayjs(row?.original?.date).isBefore(dayjs(), 'day');
-                return !(row?.original?.id == "-") && res && !isPastDate ?
-                    < Button variant="ghost" size="icon-sm" type="submit" aria-label="Edit" onClick={() => raiseRequest(row?.original)} >
-                        <KTIcon iconName='pencil' className='fs-3' />
-                    </Button > : 'Not Allowed'
+                return !(row?.original?.id == "-") && res && !isPastDate ? (
+                    <RowAction label="Edit" size="icon-sm" onClick={() => raiseRequest(row.original)}>
+                        <Pencil className="size-4" aria-hidden />
+                    </RowAction>
+                ) : 'Not Allowed';
             },
-        }] : []),
+        } as ColumnDef<any>] : []),
     ], [location, lateCheckInThreshold, earlyCheckOutThreshold, allEmployeeThresholds, leaveConfiguration, backendLateDates, backendDatesReady]);
 
 
     return (
         <>
-            <MaterialTable
+            <DataTable
+                caption="Attendance Report"
                 columns={columns}
                 data={paginatedData}
-                employeeId={stableEmployeeId}
-                tableName="Report"
-                resource={resource}
-                viewOwn={viewOwn}
-                viewOthers={viewOthers}
-                checkOwnWithOthers={checkOwnWithOthers}
-                manualPagination={manualPagination}
-                rowCount={rowCount || isWeekendOrHoliday.length}
-                onPaginationChange={onPaginationChange}
-                paginationState={paginationState}
-                isLoading={isLoading}
-                muiTableProps={{
-                    muiTableBodyRowProps: ({ row }) => {
-                        const status = row.original?.status ?? "";
-                        const { ANNUAL_LEAVE, CASUAL_LEAVE, FLOATER_LEAVE, MATERNAL_LEAVE, SICK_LEAVE, UNPAID_LEAVE } = ATTENDANCE_STATUS.LEAVE_TYPE;
-                        const statusColors: Record<string, string> = {
-                            [ATTENDANCE_STATUS.PRESENT]: colorValuesForAttendanceCalendar?.presentColor || "#28a745",
-                            [ATTENDANCE_STATUS.ABSENT]: colorValuesForAttendanceCalendar?.absentColor || "#dc3545",
-                            [ATTENDANCE_STATUS.WEEKEND]: colorValuesForAttendanceCalendar?.weekendColor || "#6c757d",
-                            [ATTENDANCE_STATUS.WORKING_WEEKEND]: colorValuesForAttendanceCalendar?.workingWeekendColor || "#6610f2",
-                            [ATTENDANCE_STATUS.CHECK_OUT_MISSING]: missingColor?.missingCheckoutColor || '#ffff',
-                            [ATTENDANCE_STATUS.RAISE_REQUEST]: colorValuesForAttendanceCalendar?.markedPresentViaRequestRaisedColor || '#6610f2',
-                            [ATTENDANCE_STATUS.ADMIN_RAISE_REQUEST]: colorValuesForAttendanceCalendar?.adminRaisedRequestColor || '#F97316',
-                            [ATTENDANCE_STATUS.LEAVE]: colorValuesForAttendanceCalendar?.onLeaveColor || '#6610f2',
-                            [ATTENDANCE_STATUS.CHECK_IN_MISSING]: missingColor?.missingCheckoutColor || '#6610f2',
-                            // Singular keys (ATTENDANCE_STATUS.LEAVE_TYPE constants)
-                            [ANNUAL_LEAVE]: leaveTypesColor?.annualLeaveColor || "#2ECC71",
-                            [CASUAL_LEAVE]: leaveTypesColor?.casualLeaveColor || "#3498DB",
-                            [FLOATER_LEAVE]: leaveTypesColor?.floaterLeaveColor || "#F39C12",
-                            [SICK_LEAVE]: leaveTypesColor?.sickLeaveColor || "#E74C3C",
-                            [UNPAID_LEAVE]: leaveTypesColor?.unpaidLeaveColor || "#95A5A6",
-                            [MATERNAL_LEAVE]: leaveTypesColor?.maternalLeaveColor || "#9B59B6",
-                            // Plural keys — DB stores "Annual Leaves", "Sick Leaves" etc. (with trailing 's').
-                            // Both singular and plural must be present so row background works regardless of source.
-                            'Annual Leaves': leaveTypesColor?.annualLeaveColor || "#2ECC71",
-                            'Casual Leaves': leaveTypesColor?.casualLeaveColor || "#3498DB",
-                            'Floater Leaves': leaveTypesColor?.floaterLeaveColor || "#F39C12",
-                            'Sick Leaves': leaveTypesColor?.sickLeaveColor || "#E74C3C",
-                            'Unpaid Leaves': leaveTypesColor?.unpaidLeaveColor || "#95A5A6",
-                            'Maternal Leaves': leaveTypesColor?.maternalLeaveColor || "#9B59B6",
-                            [ATTENDANCE_STATUS.HOLIDAY]: colorValues?.holidayColor || "#28a745",
-                            [ATTENDANCE_STATUS.ON_LEAVE]: colorValuesForAttendanceCalendar?.onLeaveColor || "#dc3545",
-                        };
-
-                        // Tint all rows uniformly — 15% opacity of the status colour.
-                        // Previously CHECK_OUT_MISSING was forced to white, which broke
-                        // the visual rhythm. Now every status gets the same tint treatment.
-                        const bgColor = statusColors[status] || null;
-                        const backgroundColor = bgColor ? `${bgColor}22` : 'transparent';
-                        const borderColor = statusColors[status] ?? 'transparent';
-
-                        return {
-                            sx: {
-                                backgroundColor,
-                                borderLeft: `4px solid ${borderColor}`,
-                                '&:hover td': { backgroundColor: bgColor ? `${bgColor}3a !important` : '#F8FAFC' },
-                                transition: 'background-color 0.15s ease-in-out',
-                                '& .MuiTableCell-root': {
-                                    padding: '11px 16px',
-                                    verticalAlign: 'middle',
-                                    textAlign: 'left',
-                                    fontSize: '13px',
-                                    // Ensure text is readable on any tinted background
-                                    color: '#1e293b',
-                                },
-                                // "—" dashes that use the muted helper class
-                                '& .attendance-duration-cell__muted': {
-                                    color: '#64748b',
-                                    fontWeight: 500,
-                                },
-                            }
-                        };
+                getRowId={(r, i) => String((r as any).id ?? `${r.date}-${i}`)}
+                stateKey="Report"
+                loading={isLoading}
+                groupableColumns={false}
+                {...(manualPagination
+                    ? {
+                        rowCount: rowCount ?? isWeekendOrHoliday.length,
+                        pagination: paginationState,
+                        onPaginationChange,
                     }
+                    : {})}
+                rowTone={(row) => {
+                    const status = row?.status ?? "";
+                    const { ANNUAL_LEAVE, CASUAL_LEAVE, FLOATER_LEAVE, MATERNAL_LEAVE, SICK_LEAVE, UNPAID_LEAVE } = ATTENDANCE_STATUS.LEAVE_TYPE;
+                    const statusColors: Record<string, string> = {
+                        [ATTENDANCE_STATUS.PRESENT]: colorValuesForAttendanceCalendar?.presentColor || "#28a745",
+                        [ATTENDANCE_STATUS.ABSENT]: colorValuesForAttendanceCalendar?.absentColor || "#dc3545",
+                        [ATTENDANCE_STATUS.WEEKEND]: colorValuesForAttendanceCalendar?.weekendColor || "#6c757d",
+                        [ATTENDANCE_STATUS.WORKING_WEEKEND]: colorValuesForAttendanceCalendar?.workingWeekendColor || "#6610f2",
+                        [ATTENDANCE_STATUS.CHECK_OUT_MISSING]: missingColor?.missingCheckoutColor || '#ffff',
+                        [ATTENDANCE_STATUS.RAISE_REQUEST]: colorValuesForAttendanceCalendar?.markedPresentViaRequestRaisedColor || '#6610f2',
+                        [ATTENDANCE_STATUS.ADMIN_RAISE_REQUEST]: colorValuesForAttendanceCalendar?.adminRaisedRequestColor || '#F97316',
+                        [ATTENDANCE_STATUS.LEAVE]: colorValuesForAttendanceCalendar?.onLeaveColor || '#6610f2',
+                        [ATTENDANCE_STATUS.CHECK_IN_MISSING]: missingColor?.missingCheckoutColor || '#6610f2',
+                        [ANNUAL_LEAVE]: leaveTypesColor?.annualLeaveColor || "#2ECC71",
+                        [CASUAL_LEAVE]: leaveTypesColor?.casualLeaveColor || "#3498DB",
+                        [FLOATER_LEAVE]: leaveTypesColor?.floaterLeaveColor || "#F39C12",
+                        [SICK_LEAVE]: leaveTypesColor?.sickLeaveColor || "#E74C3C",
+                        [UNPAID_LEAVE]: leaveTypesColor?.unpaidLeaveColor || "#95A5A6",
+                        [MATERNAL_LEAVE]: leaveTypesColor?.maternalLeaveColor || "#9B59B6",
+                        'Annual Leaves': leaveTypesColor?.annualLeaveColor || "#2ECC71",
+                        'Casual Leaves': leaveTypesColor?.casualLeaveColor || "#3498DB",
+                        'Floater Leaves': leaveTypesColor?.floaterLeaveColor || "#F39C12",
+                        'Sick Leaves': leaveTypesColor?.sickLeaveColor || "#E74C3C",
+                        'Unpaid Leaves': leaveTypesColor?.unpaidLeaveColor || "#95A5A6",
+                        'Maternal Leaves': leaveTypesColor?.maternalLeaveColor || "#9B59B6",
+                        [ATTENDANCE_STATUS.HOLIDAY]: colorValues?.holidayColor || "#28a745",
+                        [ATTENDANCE_STATUS.ON_LEAVE]: colorValuesForAttendanceCalendar?.onLeaveColor || "#dc3545",
+                    };
+                    return statusColors[status];
                 }}
+                toolbar={(ctx) => (
+                    <DataTableExport columns={columns} ctx={ctx} filename="Attendance Report" />
+                )}
             />
 
             {/* The ONE correction form — the same one the calendar, the open-request
@@ -2151,14 +2129,13 @@ export const ReportsTable = ({
     }, [employeeDeatils?.companyId, employeeDeatils?.branchId]);
 
 
-    const columns = [
+    const columns: ColumnDef<any>[] = [
         {
             accessorKey: "date",
             header: "Date",
             size: 120,
             minSize: 100,
             maxSize: 150,
-            Cell: ({ renderedCellValue }: any) => renderedCellValue
         },
         {
             accessorKey: "day",
@@ -2166,7 +2143,6 @@ export const ReportsTable = ({
             size: 120,
             minSize: 100,
             maxSize: 150,
-            Cell: ({ renderedCellValue }: any) => renderedCellValue
         },
         {
             accessorKey: "remarks",
@@ -2174,7 +2150,6 @@ export const ReportsTable = ({
             size: 120,
             minSize: 100,
             maxSize: 150,
-            Cell: ({ renderedCellValue }: any) => renderedCellValue
         },
         {
             accessorKey: "status",
@@ -2182,7 +2157,8 @@ export const ReportsTable = ({
             size: 120,
             minSize: 100,
             maxSize: 150,
-            Cell: ({ renderedCellValue }: any) => {
+            cell: ({ getValue }) => {
+                const renderedCellValue = getValue();
                 let statusText = '';
                 let backgroundColor = '';
 
@@ -2204,7 +2180,7 @@ export const ReportsTable = ({
                         backgroundColor = '#F39C12';
                         break;
                     default:
-                        return renderedCellValue;
+                        return renderedCellValue as string | number | null | undefined;
                 }
 
                 return (
@@ -2233,7 +2209,7 @@ export const ReportsTable = ({
             size: 120,
             minSize: 100,
             maxSize: 150,
-            Cell: ({ row }: { row: any }) => {
+            cell: ({ row }) => {
                 const employee = row.original;
                 const checkIn = employee.checkIn;
                 const displayTime =
@@ -2277,7 +2253,7 @@ export const ReportsTable = ({
             size: 120,
             minSize: 100,
             maxSize: 150,
-            Cell: ({ row }: { row: any }) => {
+            cell: ({ row }) => {
                 const checkOut = row.original.checkOut;
                 const displayTime =
                     checkOut && checkOut !== '-NA-'
@@ -2298,7 +2274,7 @@ export const ReportsTable = ({
             minSize: 100,
             maxSize: 150,
             meta: { defaultVisible: true },
-            Cell: ({ row }: any) => {
+            cell: ({ row }) => {
                 const renderedCellValue = row.original.workingMethod;
                 const { OFFICE, ON_SITE, REMOTE } = WORKING_METHOD_TYPE;
 
@@ -2308,7 +2284,7 @@ export const ReportsTable = ({
                     [REMOTE]: worktypeColorValues?.remoteColor || "#2ecc71",
                 };
 
-                const getIdentifier = (text: string, color: string) => (
+                const getIdentifier = () => (
                     <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         <span
                             style={{
@@ -2324,11 +2300,11 @@ export const ReportsTable = ({
 
                 switch (renderedCellValue) {
                     case OFFICE:
-                        return getIdentifier('OFFICE', 'working-method-office');
+                        return getIdentifier();
                     case ON_SITE:
-                        return getIdentifier('ON-SITE', 'working-method-on-site')
+                        return getIdentifier();
                     case REMOTE:
-                        return getIdentifier('REMOTE', 'working-method-remote');
+                        return getIdentifier();
                     default:
                         return renderedCellValue;
                 }
@@ -2340,7 +2316,7 @@ export const ReportsTable = ({
             size: 180,
             minSize: 150,
             maxSize: 220,
-            Cell: ({ row }: any) => {
+            cell: ({ row }) => {
                 const { status, approvedById, rejectedById } = row.original;
                 const isApproved = status === LeaveStatus.Approved;
                 const isRejected = status === LeaveStatus.Rejected;
@@ -2373,43 +2349,39 @@ export const ReportsTable = ({
             },
         },
         ...(!fromAdmin ? [{
-            accessorKey: "actions",
+            id: "actions",
             header: "Actions",
             size: 120,
             minSize: 100,
             maxSize: 150,
-            Cell: ({ row }: any) => {
+            enableSorting: false,
+            cell: ({ row }: any) => {
                 const deleteRes = hasPermission(resourceNameMapWithCamelCase.attendanceRequest, permissionConstToUseWithHasPermission.deleteOwn, row?.original);
                 const isApproved = row.original.status === Status.Approved || row.original.statusNumber === Status.Approved;
                 const isPending = row.original.status === LeaveStatus.ApprovalPending;
                 const editRes = hasPermission(resourceNameMapWithCamelCase.attendanceRequest, permissionConstToUseWithHasPermission.editOwn, row?.original);
                 return (
-                    <>
-                        {editRes && !isApproved && <Button variant="ghost" size="icon-sm" type="submit" aria-label="Edit"
-                            onClick={() => raiseRequest(row?.original)}
-                        >
-                            <KTIcon iconName='pencil' className='fs-3' />
-                        </Button>}
-                        {deleteRes && !isApproved && <Button variant="ghost" size="icon-sm" type="submit" aria-label="Delete"
-                            className="ms-2"
-                            onClick={() => deleteRequest(row?.original)}
-                        >
-                            <KTIcon iconName='trash' className='fs-3' />
-                        </Button>}
+                    <div className="flex gap-1">
+                        {editRes && !isApproved && (
+                            <RowAction label="Edit" size="icon-sm" onClick={() => raiseRequest(row.original)}>
+                                <Pencil className="size-4" aria-hidden />
+                            </RowAction>
+                        )}
+                        {deleteRes && !isApproved && (
+                            <RowAction label="Delete" size="icon-sm" tint="danger" onClick={() => deleteRequest(row.original)}>
+                                <Trash2 className="size-4" aria-hidden />
+                            </RowAction>
+                        )}
                         {isPending && row.original.hasApprovalInstance && (
-                            <Button variant="ghost" size="icon-sm" type="submit" aria-label="Track Approval"
-                                className="ms-2"
-                                title='Track Approval'
-                                onClick={() => openTracker(row.original.id)}
-                            >
-                                <KTIcon iconName='map' className='fs-3' />
-                            </Button>
+                            <RowAction label="Track Approval" size="icon-sm" onClick={() => openTracker(row.original.id)}>
+                                <MapIcon className="size-4" aria-hidden />
+                            </RowAction>
                         )}
                         {((!editRes && !deleteRes) || isApproved) && !isPending && "Not Allowed"}
-                    </>
+                    </div>
                 );
             },
-        }] : []),
+        } as ColumnDef<any>] : []),
     ];
 
     const raiseRequest = (attendance: any) => setEditRow(attendance);
@@ -2428,20 +2400,24 @@ export const ReportsTable = ({
 
     return (
         <>
-            <MaterialTable
-                resource={resource}
-                viewOwn={viewOwn}
-                viewOthers={viewOthers}
+            <DataTable
+                caption="Attendance Requests"
                 columns={columns}
                 data={attendanceRequestWithIsHolidayorWeekend}
-                tableName="Request"
-                employeeId={employeeId}
-                checkOwnWithOthers={checkOwnWithOthers}
-                manualPagination={manualPagination}
-                rowCount={rowCount}
-                onPaginationChange={onPaginationChange}
-                paginationState={paginationState}
-                isLoading={isLoading}
+                getRowId={(r, i) => String(r.id ?? `${r.date}-${i}`)}
+                stateKey="Request"
+                loading={isLoading}
+                groupableColumns={false}
+                {...(manualPagination
+                    ? {
+                        rowCount,
+                        pagination: paginationState,
+                        onPaginationChange,
+                    }
+                    : {})}
+                toolbar={(ctx) => (
+                    <DataTableExport columns={columns} ctx={ctx} filename="Attendance Requests" />
+                )}
             />
 
             {/* The ONE correction form, in edit mode. The old modal was seeded with the
@@ -2468,31 +2444,33 @@ export const ReportsTable = ({
                     }}
                 />
             )}
-            <Modal
-                show={!!trackingRequestId}
-                onHide={() => { setTrackingRequestId(null); setTrackInstanceId(null); }}
-                centered
-                size='lg'
+            <FormDialog
+                open={!!trackingRequestId}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setTrackingRequestId(null);
+                        setTrackInstanceId(null);
+                    }
+                }}
+                title="Approval Status"
+                description="Workflow progress for this attendance request"
+                icon={<GitBranch aria-hidden />}
+                size="lg"
             >
-                <Modal.Header closeButton>
-                    <Modal.Title style={{ fontSize: 16, fontWeight: 700 }}>Approval Status</Modal.Title>
-                </Modal.Header>
-                <Modal.Body style={{ padding: '20px 24px' }}>
-                    {trackInstanceLoading ? (
-                        <div style={{ textAlign: 'center', padding: '20px 0' }}>
-                            <span className='spinner-border spinner-border-sm text-primary me-2' />
-                            <span style={{ fontSize: 13, color: '#a1a5b7' }}>Loading approval status...</span>
-                        </div>
-                    ) : trackInstanceId ? (
-                        <ApprovalStatusTracker instanceId={trackInstanceId} showAuditLog />
-                    ) : (
-                        <div style={{ textAlign: 'center', padding: '20px 0' }}>
-                            <KTIcon iconName='information' className='fs-3x text-muted mb-3' />
-                            <div style={{ fontSize: 13, color: '#a1a5b7' }}>No approval workflow found for this request.</div>
-                        </div>
-                    )}
-                </Modal.Body>
-            </Modal>
+                {trackInstanceLoading ? (
+                    <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+                        <Spinner className="size-4" />
+                        Loading approval status…
+                    </div>
+                ) : trackInstanceId ? (
+                    <ApprovalStatusTracker instanceId={trackInstanceId} showAuditLog />
+                ) : (
+                    <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
+                        <CircleHelp aria-hidden className="size-8" />
+                        No approval workflow found for this request.
+                    </div>
+                )}
+            </FormDialog>
         </>
     );
 }

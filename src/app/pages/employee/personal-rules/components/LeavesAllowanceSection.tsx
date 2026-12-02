@@ -1,5 +1,4 @@
 import React from 'react';
-import { Row, Col } from 'react-bootstrap';
 import { IAddonLeavesAllowance } from '@services/addonLeavesAllowance';
 
 interface LeavesAllowanceSectionProps {
@@ -8,101 +7,45 @@ interface LeavesAllowanceSectionProps {
 
 const LeavesAllowanceSection: React.FC<LeavesAllowanceSectionProps> = ({ addonAllowances }) => {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
-      {/* Section Header */}
-      <div style={{ display: 'flex', gap: '8px', flexDirection: 'column' }}>
-        <p style={{
-          fontFamily: 'Barlow, sans-serif',
-          fontWeight: 600,
-          fontSize: '16px',
-          letterSpacing: '0.16px',
-          textTransform: 'uppercase',
-          color: '#000',
-          margin: 0
-        }}>
+    <div className="flex w-full flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <p className="m-0 text-base font-semibold tracking-[0.16px] uppercase">
           Leaves allowance
         </p>
-        <p style={{
-          fontFamily: 'Inter, sans-serif',
-          fontWeight: 500,
-          fontSize: '14px',
-          color: '#8998ab',
-          margin: 0
-        }}>
+        <p className="m-0 text-sm font-medium text-muted-foreground">
           Additional leaves based on experience
         </p>
       </div>
 
-      {/* Addon Allowances List */}
-      <div style={{ paddingLeft: '24px', maxWidth: '820px' }}>
-        {/* Header Row */}
-        <Row className="g-2 mb-3">
-          <Col xs={6} sm={8} md={8}>
-            <p style={{
-              fontFamily: 'Inter, sans-serif',
-              fontWeight: 500,
-              fontSize: '14px',
-              color: '#8998ab',
-              margin: 0
-            }}>
-              Experience
-            </p>
-          </Col>
-          <Col xs={6} sm={4} md={4}>
-            <p style={{
-              fontFamily: 'Inter, sans-serif',
-              fontWeight: 500,
-              fontSize: '14px',
-              color: '#8998ab',
-              margin: 0,
-              textAlign: 'right'
-            }}>
-              Extra Leaves
-            </p>
-          </Col>
-        </Row>
+      <div className="max-w-[820px] pl-6">
+        <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-12">
+          <p className="m-0 text-sm font-medium text-muted-foreground sm:col-span-8">
+            Experience
+          </p>
+          <p className="m-0 text-right text-sm font-medium text-muted-foreground sm:col-span-4">
+            Extra Leaves
+          </p>
+        </div>
 
-        {/* Data Rows */}
         {addonAllowances.length > 0 ? (
-          addonAllowances
+          [...addonAllowances]
             .sort((a, b) => a.experienceInCompany - b.experienceInCompany)
             .map((allowance) => (
-              <Row key={allowance.id} className="g-2 align-items-center mb-2">
-                <Col xs={6} sm={8} md={8}>
-                  <p style={{
-                    fontFamily: 'Inter, sans-serif',
-                    fontWeight: 500,
-                    fontSize: '14px',
-                    color: '#000',
-                    margin: 0
-                  }}>
-                    {allowance.experienceInCompany} Year{allowance.experienceInCompany > 1 ? 's' : ''}
-                  </p>
-                </Col>
-                <Col xs={6} sm={4} md={4}>
-                  <p style={{
-                    fontFamily: 'Inter, sans-serif',
-                    fontWeight: 400,
-                    fontSize: '14px',
-                    color: '#000',
-                    margin: 0,
-                    textAlign: 'right'
-                  }}>
-                    + {allowance.addonLeavesCount} Leaves
-                  </p>
-                </Col>
-              </Row>
+              <div
+                key={allowance.id}
+                className="mb-2 grid grid-cols-2 items-center gap-2 sm:grid-cols-12"
+              >
+                <p className="m-0 text-sm font-medium sm:col-span-8">
+                  {allowance.experienceInCompany} Year
+                  {allowance.experienceInCompany > 1 ? 's' : ''}
+                </p>
+                <p className="m-0 text-right text-sm font-normal sm:col-span-4">
+                  + {allowance.addonLeavesCount} Leaves
+                </p>
+              </div>
             ))
         ) : (
-          <p style={{
-            fontFamily: 'Inter, sans-serif',
-            fontWeight: 400,
-            fontSize: '14px',
-            color: '#8998ab',
-            margin: 0,
-            textAlign: 'center',
-            padding: '20px 0'
-          }}>
+          <p className="m-0 py-5 text-center text-sm font-normal text-muted-foreground">
             No addon leaves configured
           </p>
         )}

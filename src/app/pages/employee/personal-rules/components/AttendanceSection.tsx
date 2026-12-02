@@ -1,6 +1,6 @@
 import { safeJsonParse } from '@utils/safeJson';
 import React, { useState, useEffect } from 'react';
-import { Card } from 'react-bootstrap';
+import { Card, CardContent } from '@/ds/ui/card';
 import { fetchDayWiseShifts } from '@services/dayWiseShift';
 import { fetchConfiguration, fetchCompanyOverview } from '@services/company';
 import {
@@ -152,63 +152,21 @@ const AttendanceSection: React.FC<AttendanceSectionProps> = ({ sectionRef }) => 
 
 
   return (
-    <Card
-      ref={sectionRef}
-      style={{
-        backgroundColor: 'white',
-        borderRadius: '12px',
-        boxShadow: '8px 8px 16px 0px rgba(0,0,0,0.04)',
-        border: 'none',
-        width: '100%'
-      }}
-    >
-      <Card.Body style={{
-        padding: '20px 24px 44px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px'
-      }}>
-        {/* Section Header */}
-        <div style={{
-          display: 'flex',
-          gap: '16px',
-          alignItems: 'center'
-        }}>
-          <div style={{
-            backgroundColor: '#e9f1fd',
-            borderRadius: '434334px',
-            width: '44px',
-            height: '44px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}>
+    <Card ref={sectionRef} variant="panel" className="w-full gap-0 py-0">
+      <CardContent className="flex flex-col gap-5 px-6 pt-5 pb-11">
+        <div className="flex items-center gap-4">
+          <div className="flex size-11 items-center justify-center rounded-full bg-primary/10">
             <AppIcon name="calendar-8" className="fs-2" />
           </div>
-          <p style={{
-            fontFamily: 'Barlow, sans-serif',
-            fontWeight: 600,
-            fontSize: '19px',
-            letterSpacing: '0.19px',
-            color: '#000',
-            margin: 0
-          }}>
+          <p className="m-0 text-[19px] font-semibold tracking-[0.19px]">
             Attendance
           </p>
         </div>
 
-        {/* Daily Shift Time Section */}
         <DailyShiftTimeSection dayWiseShifts={dayWiseShifts} />
 
-        {/* Divider */}
-        <div style={{
-          backgroundColor: '#ced3da',
-          height: '1px',
-          width: '100%',
-          margin: '0'
-        }} />
+        <div className="h-px w-full bg-border" />
 
-        {/* Other Settings Section */}
         <OtherSettingsSection
           lunchTime={lunchTime}
           deductionTime={deductionTime}
@@ -221,7 +179,7 @@ const AttendanceSection: React.FC<AttendanceSectionProps> = ({ sectionRef }) => 
           showDataUpToToday={showDataUpToToday}
           dayWiseShifts={dayWiseShifts}
         />
-      </Card.Body>
+      </CardContent>
     </Card>
   );
 };

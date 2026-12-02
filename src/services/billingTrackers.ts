@@ -133,6 +133,8 @@ export interface BillingTrackerParams {
   status?: TrackerStatus | "";
   stage?: TrackerStage | "";
   projectManagerId?: string;
+  /** Lead execution project status id (`project_statuses`). */
+  projectStatusId?: string;
   organizationId?: string;
   billPaymentStatus?: string;
   poApprovedOnly?: boolean;

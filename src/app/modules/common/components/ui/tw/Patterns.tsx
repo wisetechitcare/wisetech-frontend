@@ -100,8 +100,8 @@ export function StatTile({ label, value, trio, icon, compact = false }: { label:
     >
       <IconBox icon={icon} trio={trio} size={compact ? 28 : 40} fs={compact ? 'fs-3' : 'fs-2'} />
       <div className="min-w-0">
-        <p className={cn(TILE_LABEL_CLASS, compact ? 'text-[9.5px]' : 'text-[10.5px]', 'text-slate-500 dark:text-slate-400 uppercase tracking-[0.04em] font-bold truncate m-0 transition-colors duration-200')}>{label}</p>
-        <p className={cn(compact ? 'text-[14px]' : 'text-[16px] sm:text-[19px]', 'font-extrabold leading-tight text-slate-900 dark:text-slate-100 truncate m-0')}>{value}</p>
+        <p className={cn(TILE_LABEL_CLASS, 'text-xs leading-snug font-bold text-balance text-foreground m-0 transition-colors duration-200')}>{label}</p>
+        <p className={cn(compact ? 'text-base' : 'text-lg', 'font-bold leading-tight text-balance text-foreground m-0')}>{value}</p>
       </div>
     </div>
   );

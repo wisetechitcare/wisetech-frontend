@@ -4,7 +4,10 @@ import { Fragment, useEffect, useRef, useState, type MutableRefObject } from "re
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Form, Formik, FormikValues, useFormikContext } from "formik";
 import { Box } from '@mui/material';
-import { InlineNotice, WtButton, WtIconButton, WtWizardDialog } from '@app/modules/common/components/ui';
+import { WtButton, WtIconButton, WtWizardDialog } from '@app/modules/common/components/ui';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { toast } from '@/ds/ui/sonner';
+import { Info } from 'lucide-react';
 import * as Yup from "yup";
 import { uploadUserAsset } from "@services/uploader";
 import dayjs from "dayjs";
@@ -639,17 +642,17 @@ const newEmployeeWizardSchema = [
       permanentCountry: optionalString().label("Country"),
       permanentState: optionalString().label("State"),
       permanentCity: optionalString().label("City"),
-      permanentPostalCode: optionalString().label("Zip Code")
-        .min(4, "Zip Code must be at least 4 characters").max(16, "Zip Code must be at most 16 characters")
-        .matches(employeeOnBardingFormRegexes["addressInfo.permanentPostalCode"], "Zip Code can only contain numeric characters"),
+      permanentPostalCode: optionalString().label("Postal Code")
+        .min(4, "Postal Code must be at least 4 characters").max(16, "Postal Code must be at most 16 characters")
+        .matches(employeeOnBardingFormRegexes["addressInfo.permanentPostalCode"], "Postal Code can only contain numeric characters"),
       presentAddressLine1: Yup.string().required().label("Address").max(150, "Address must be at most 150 characters"),
       presentAddressLine2: optionalString().label("Address Line 2").max(150, "Address Line 2 must be at most 150 characters"),
       presentCountry: optionalString().label("Country"),
       presentState: optionalString().label("State"),
       presentCity: optionalString().label("City"),
-      presentPostalCode: optionalString().label("Zip Code")
-        .min(4, "Zip Code must be at least 4 characters").max(16, "Zip Code must be at most 16 characters")
-        .matches(employeeOnBardingFormRegexes["addressInfo.permanentPostalCode"], "Zip Code can only contain numeric characters"),
+      presentPostalCode: optionalString().label("Postal Code")
+        .min(4, "Postal Code must be at least 4 characters").max(16, "Postal Code must be at most 16 characters")
+        .matches(employeeOnBardingFormRegexes["addressInfo.permanentPostalCode"], "Postal Code can only contain numeric characters"),
     }).required(),
   }),
   Yup.object({
@@ -832,8 +835,9 @@ const initialState = {
   experienceLevel: "", employeeLevelId: "", companyEmailId: "", companyPhoneNumber: "",
   companyPhoneExtension: "", sourceOfHire: "", referredBy: "", referredById: "", referredByName: "", dateOfJoining: "",
   dateOfExit: "", rejoinHistory: [{ dateOfReJoining: "", dateOfReExit: "", reason: "" }],
-  employeeStatusId: "", employeeStatusConfigId: "", ctcInLpa: "", appRole: "",
+  employeeStatusId: "", employeeStatusConfigId: "", ctcInLpa: "", payBasis: null as string | null, rateAmount: null as number | null, appRole: "",
   allowOverTime: "0",
+  paymentMode: "inherit",
   // Per-employee opt-out of the company "Require Approval for Site & Hybrid Attendance" setting.
   exemptFromSiteHybridApproval: "0",
   // Approval chains picked during onboarding. Declared here (not written in by the
@@ -900,7 +904,7 @@ const saveNewEmployee = async (values: any, userId: string) => {
   let vegMealPreference, nonVegMealPreference, veganMealPreference;
 
   const {
-    dateOfJoining, ctcInLpa, gender, designationId, branchId, dateOfExit,
+    dateOfJoining, ctcInLpa, payBasis, rateAmount, gender, designationId, branchId, dateOfExit,
     employeeTypeId, employeeTypeConfigId, maritalStatus, sourceOfHireId,
     workingMethodId, departmentId, companyEmailId, referredById, referredByName, method,
     employeeCode, companyPhoneNumber, companyPhoneExtension,
@@ -908,6 +912,7 @@ const saveNewEmployee = async (values: any, userId: string) => {
     anniversary, documentFields, documentInfo, appRole, isAdmin, rejoinHistory,
     teamId, shift, experienceLevel, employeeLevelId,
     allowOverTime,
+    paymentMode,
     exemptFromSiteHybridApproval,
     professionalFeesEnabled, professionalFeesAmount,
     professionalFeesPercentage, professionalFeesType, isHiddenFromStaff,
@@ -957,6 +962,7 @@ const saveNewEmployee = async (values: any, userId: string) => {
     ...(panNumber && { panNumber }), ...(panCardPath && { panCardPath }),
     ...(workingMethodId && { workingMethodId }),
     ...(departmentId && { departmentId }), ...(ctcInLpa && { ctcInLpa }),
+    ...(payBasis && { payBasis }), ...(rateAmount != null && { rateAmount }),
     ...(designationId && { designationId }),
     ...(maritalStatus && { maritalStatus: parseInt(maritalStatus) }),
     ...(companyEmailId && { companyEmailId }), ...(referredById && { referredById }), ...(referredByName && { referredByName }),
@@ -971,6 +977,7 @@ const saveNewEmployee = async (values: any, userId: string) => {
     ...(shift && { shift }), ...(experienceLevel && { experienceLevel }),
     ...(employeeLevelId && { employeeLevelId }),
     ...(allowOverTime && { allowOverTime }),
+    paymentMode: paymentMode || "inherit",
     ...(exemptFromSiteHybridApproval && { exemptFromSiteHybridApproval }),
     // Leave Settings section removed — no longer needed
     // ...(Array.isArray(values.leaveAllocations) && { leaveAllocations: values.leaveAllocations }),
@@ -1031,7 +1038,10 @@ const saveEmployeeData = async (values: any, employeeId: string) => {
     const allSuccessful = responses.every((response) => response?.statusCode === 200);
     if (!allSuccessful) throw new Error("Some operations failed to complete.");
     return true;
-  } catch (err) { console.log(err); }
+  } catch (err) {
+    console.error("Failed to save employee details:", err);
+    throw err;
+  }
 };
 
 // Debounced draft autosave for the create form: writes Formik `values` to sessionStorage as the
@@ -1484,7 +1494,7 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       departmentId, companyEmailId, referredById, referredByName, method, employeeCode,
       companyPhoneNumber, companyPhoneExtension, employeeStatusId, employeeStatusConfigId,
       avatar, meal, anniversary, reportsToId,
-      allowOverTime, professionalFeesEnabled, professionalFeesAmount,
+      allowOverTime, paymentMode, professionalFeesEnabled, professionalFeesAmount,
       professionalFeesPercentage, professionalFeesType, isAdmin, rejoinHistory, teamId,
       shift, experienceLevel, employeeLevelId, isHiddenFromStaff: isHiddenFromStaffEdit,
       tds2Enabled, tds2Type, tds2Amount, tds2Percentage,
@@ -1544,6 +1554,7 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       companyId, method: parseInt(method), companyPhoneNumber, companyPhoneExtension, employeeCode,
       ...(isAdmin && { isAdmin: isAdmin === "1" }),
       ...(allowOverTime && { allowOverTime }),
+      paymentMode: paymentMode || "inherit",
       ...(aadharNumber && { aadharNumber }), ...(aadharCardPath && { aadharCardPath }),
       ...(panNumber && { panNumber }), ...(panCardPath && { panCardPath }),
       ...(anniversary && { anniversary }), referredById: referredById || null, referredByName: referredByName || null,
@@ -1772,7 +1783,11 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
         }
 
         await saveApprovalChains(values.approvalChains, savedEmployeeId);
-        await saveEmployeeData(values, savedEmployeeId);
+        try {
+          await saveEmployeeData(values, savedEmployeeId);
+        } catch {
+          toast.warning("The employee was created, but some details could not be saved. Please edit the employee to complete the missing information.");
+        }
 
         // Close the recruitment loop: if this onboarding started from a hired
         // application, write the new employee id back onto it. Best-effort — the
@@ -1877,6 +1892,7 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
 
       const newState = {
         ...initialState, ...wizardData, method: "0", gender: normalizeEmployeeGender(wizardData?.gender),
+        bankInfo: wizardData?.bankInfo ?? initialState.bankInfo,
         educationalInfo: withDefaultEducationInfo(wizardData?.educationalInfo),
         familyInfo: withDefaultFamilyInfo(wizardData?.familyInfo),
         workExpInfo: withDefaultWorkExpInfo(wizardData?.workExpInfo),
@@ -1886,6 +1902,9 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
         isEmployeeActive: wizardData?.isActive ? "1" : "0",
         isAdmin: wizardData?.isAdmin ? "1" : "0",
         allowOverTime,
+        paymentMode: wizardData?.paymentMode === "Hour Based" || wizardData?.paymentMode === "Day Based" || wizardData?.paymentMode === "Fixed Monthly" ? wizardData.paymentMode : "inherit",
+        payBasis: wizardData?.payBasis ?? null,
+        rateAmount: wizardData?.rateAmount != null ? Number(wizardData.rateAmount) : null,
         bloodGroup: wizardData?.users?.bloodGroup || wizardData?.bloodGroup || "",
         ...(wizardData?.employeeTypeConfigId && { employeeTypeConfigId: wizardData.employeeTypeConfigId }),
         ...(wizardData?.employeeStatusConfigId && { employeeStatusConfigId: wizardData.employeeStatusConfigId }),
@@ -2019,16 +2038,19 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
                       wizard so it never disturbs the sticky header/footer layout. */}
                   {!editMode && showDraftNotice && (
                     <Box sx={{ position: 'absolute', bottom: { xs: 112, sm: 88 }, left: 16, right: 16, maxWidth: 780, mx: 'auto', zIndex: 4 }}>
-                      <InlineNotice role="status">
-                        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
-                          <Box sx={{ flex: 1, minWidth: 180 }}>
-                            Restored your unsaved draft — pick up where you left off.
-                            <Box sx={{ fontSize: 12, mt: 0.5 }}>Your profile photo was kept. Document uploads may need re-attaching.</Box>
+                      <Alert variant="info" role="status">
+                        <Info aria-hidden />
+                        <AlertDescription>
+                          <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+                            <Box sx={{ flex: 1, minWidth: 180 }}>
+                              Restored your unsaved draft — pick up where you left off.
+                              <Box sx={{ fontSize: 12, mt: 0.5 }}>Your profile photo was kept. Document uploads may need re-attaching.</Box>
+                            </Box>
+                            <WtButton ghost onClick={discardDraft}>Discard &amp; start fresh</WtButton>
+                            <WtIconButton title="Dismiss draft notice" onClick={() => setShowDraftNotice(false)}><AppIcon name="cross" /></WtIconButton>
                           </Box>
-                          <WtButton ghost onClick={discardDraft}>Discard &amp; start fresh</WtButton>
-                          <WtIconButton title="Dismiss draft notice" onClick={() => setShowDraftNotice(false)}><AppIcon name="cross" /></WtIconButton>
-                        </Box>
-                      </InlineNotice>
+                        </AlertDescription>
+                      </Alert>
                     </Box>
                   )}
                 </Form>

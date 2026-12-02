@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Card, Spinner } from "react-bootstrap";
+import { Card, CardContent } from "@/ds/ui/card";
 import {
   XAxis,
   YAxis,
@@ -248,8 +248,8 @@ const YearlyCumulativePerformance: React.FC<
       style={{ zIndex: 1070 }}
     >
       <Card
-        className={`border-0 rounded-4 overflow-hidden shadow-sm ${isExpanded ? "h-100" : "mb-4"}`}
-        style={{ background: "#FFFFFF", border: "1px solid #F1F5F9" }}
+        variant="panel"
+        className={`gap-0 overflow-hidden py-0 ${isExpanded ? "h-100" : "mb-4"}`}
       >
         <div className="p-4 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-3">
           <div className="d-flex flex-column gap-1">
@@ -350,7 +350,7 @@ const YearlyCumulativePerformance: React.FC<
           </div>
         </div>
 
-        <Card.Body className="p-4">
+        <CardContent className="p-4">
           <div
             style={{
               width: "100%",
@@ -443,7 +443,7 @@ const YearlyCumulativePerformance: React.FC<
               </ComposedChart>
             </ResponsiveContainer>
           </div>
-        </Card.Body>
+        </CardContent>
         <div className="px-4 pb-4">
           <div className="bg-light rounded p-3 d-flex justify-content-between align-items-center">
             <div className="text-muted small">

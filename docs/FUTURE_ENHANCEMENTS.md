@@ -58,6 +58,47 @@ Format: **what** — evidence (file / screen) — suggested fix.
 
 ## Design system (ADR-001)
 
+- **Attendance and leave screens are only partly on the kit** (2026-11-30) — admin Overview, the stat dialog,
+  its employee cards, the period summary, the individual profile card, the information tab, the limit-reset
+  table, the Appearance / attendance-settings / daily-shift dialog shells, the year attendance summary, and
+  the punch-identity dialog, the all-time records, and the calendar day detail render `src/ds`. The forms
+  inside those three settings dialogs, and the Amplify face detector, are still the old screens. Still MUI:
+  the calendar day cell, mark-attendance dialog, the statistics cards, the graphical attendance toggle
+  (MUI X date picker), Attendance Config’s
+  page layout and the leave/shift/appearance forms, Personal Leaves, and `DashboardDailyAttendanceOverview`
+  (`Box`, `CircularProgress`, inline styles; it does not pass a date subtitle into the shared dialog). The file
+  list is `summary/plans/ATTENDANCE_LEAVES_V2_UI_2026-11-30.md`. — Convert those files onto the kit recipes
+  already in KitMap. Do not add a one-off card.
+
+- **Absent-dialog date is a local override of Brand Header** (2026-11-30) — `StatDetailModal` renders the period
+  (“2 November 2026”) as a `DialogDescription` at the title size and weight, with no `line-clamp`. Patterns/Brand Header
+  still uses `text-[12.5px]` and `line-clamp-2` (story WithClose, title “Absent Employees”). — Leave the
+  catalogue subtitle as it is until a spec change says every dialog subtitle matches the title. The override
+  stays in `StatDetailModal` only. The people in that dialog use Person `layout="card"` (bold name, wrapping
+  code and role). Table cells stay `layout="cell"` and still ellipsize.
+
+- ~~**Stat Card `size="sm"` truncates the label**~~ **Done (2026-11-30):** the one-row caption wraps
+  (`text-balance`) so “Working Employees”, “Check-out Missing” and “Early Check-out” stay whole. The period
+  navigator label does the same, and the stepper grows to the date instead of stopping at “Monday, 30 Nove…”.
+
+- **Admin working-location colours are not on the Overview working card** (2026-11-30) — Office / Hybrid /
+  On-site used `customColors.workingLocation`. The kit swap maps them to info / warning / success text.
+  Appearance still stores the hex. — When Appearance moves to the kit, pass the stored value through
+  `toneStyle()` so the label keeps the admin colour. Same rule as the configurable-colour entry below.
+
+- ~~**The amounts eye on the navy tab bar is still a hand-rolled button**~~ **Done (2026-11-30):**
+  `SensitiveDataHeaderToggle` uses `onBrandBarButtonClass` and the kit Tooltip. Amounts showing adds
+  `onBrandBarButtonPressedClass` (inset ring). The light-surface twin `SensitiveDataBarToggle` is kit
+  `outline` too.
+
+- **Phone tab-bar actions are sized in MUI `sx`** (2026-11-30) — `MaterialHeaderTab` forces every
+  `headerAction` button to a square (width, height, radius) via Emotion, so the kit radius and padding lose
+  on a phone. — When that bar moves to the kit, size the action in Tailwind and drop the `sx`.
+
+- **Form Dialog `tone` no longer colours the header** (2026-11-30) — callers still pass `tone`
+  (`cyan`, `purple`, `amber`) but `BrandHeader` is always the navy band and the crimson rule
+  (Patterns / Brand Header). — Remove the prop once those callers stop passing it.
+
 - **`<style>{KEYFRAMES}</style>` is pasted into the DOM by 17 files** (2026-11-20) — the configuration
   animations (`cfgFadeIn`, `cfgSlideIn`, `cfgPulse`) and the `.cfg-tab-btn` focus rules ride along in a
   `<style>` block injected by every Configure page, by `ConfigPageLayout` and by `ErrorBoundary`. They are
@@ -68,22 +109,15 @@ Format: **what** — evidence (file / screen) — suggested fix.
   all 17 injections. `cfgPulse` goes last: `ConfigSettingsRow` and `ConfigStatsCards` still draw their
   skeletons with it, and both should move to the kit `Skeleton` as `ConfigSectionCard` has.
 
-- **Billing's own files are kit-only; its dependency GRAPH is not** (2026-11-20) — every `.tsx` under
-  `src/app/pages/billing` is now free of MUI, KTIcon and Metronic imports, but
-  `node scripts/legacy-ui-reach.mjs src/app/pages/billing` still reports 45 files, every chain ending in a legacy
-  adapter: `MaterialHeaderTab`, `ModuleOrgFilter`, `PerOrgPrefixSettings`, `ui/buttons`, `ui/checkbox`, `ui/chips`,
-  `ConfigColorChip`, `DetailCard`, `EntityPageHeader`, `ui/glass`, `ui/patterns`, `SegmentedControl`,
-  `WtColorPicker`, `WtField`, `ConfigPageLayout`, `ConfigSectionCard`, `MaterialTableImpl`, `ui/dates`,
-  `FloatingLabel` — plus one cross-module screen, `tasks/TaskFormDialog`. Billing therefore cannot join
-  `MUI_FREE_ROOTS` yet, and the last step is not an adapter at all: five billing screens sit on `MaterialTable`,
-  whose swap KitMap gates until kit Data Table gains per-column filters, pinning, virtualisation, export and saved
-  column preferences. — Convert the adapters (each is a KitMap row); `src/app/pages/billing` can only join
-  `MUI_FREE_ROOTS` after the Data Table swap, which is last by design.
+- **Billing's own files are kit-only; its dependency GRAPH is not** (2026-11-20; table gate cleared
+  2026-11-26) — every `.tsx` under `src/app/pages/billing` is free of MUI / KTIcon / Metronic imports, and
+  billing tables are on kit `DataTable` (MaterialTable removed). `legacy-ui-reach` still reports chains into
+  legacy adapters (`MaterialHeaderTab`, `ModuleOrgFilter`, `WtField`, `ConfigPageLayout`, …) plus
+  `tasks/TaskFormDialog`. — Convert those adapters (KitMap rows); then billing can join `MUI_FREE_ROOTS`.
 
-- **`BillingLayout` still uses Metronic `PageTitle` and `MaterialHeaderTab`** (2026-11-20) — neither lint rule
-  flags it, because `PageTitle` is the app-wide breadcrumb *context* rather than a styled component, and
-  `MaterialHeaderTab` is a shared component (Approvals and Attendance use the same bar). KitMap maps the bar to
-  Components/Tabs (`line`). — Both belong to the app-shell wave, not to a per-module pass.
+- ~~**`BillingLayout` still uses Metronic `PageTitle` and `MaterialHeaderTab`**~~ **Partial (2026-11-26):**
+  tab bar → kit `PageTabs`. `PageTitle` kept as app-wide breadcrumb context (same as Reimbursement /
+  Org Profile). Full Metronic breadcrumb retirement stays with the app-shell wave.
 
 - **Tax-rate "retired" rail changed shade** (2026-11-20) — `TaxRateSections` painted its retired-row rail
   `#cbd5e1` (Tailwind slate-300), which has no token equivalent; it now takes the SSOT's `inkFaint` (`#97A1AF`),
@@ -92,20 +126,18 @@ Format: **what** — evidence (file / screen) — suggested fix.
   which parses six hex digits and returns its input untouched on failure — a `var(--token)` would paint a
   fully-opaque fill instead of a 16% hover tint. — The indirection dies with the Master List move.
 
-- **Column reorder has no keyboard path yet** — kit `DataTable` (`src/ds/patterns/data-table.tsx`): headers move
-  by pointer drag only, while rows move with ↑ / ↓ on a focused grip. Suggested: Move Left / Move Right in the
-  Columns panel (`data-table-columns.tsx`), announced like the row moves.
+- ~~**Column reorder has no keyboard path yet**~~ **Done (2026-11-26):** Columns panel Move Left / Right
+  (`data-table-columns.tsx`), announced on the table live region like row ↑ / ↓.
 
-- **Kit DataTable: sort, page size and search text are not remembered** — `stateKey` persists column
-  visibility, order, pin and width only; the legacy `MaterialTable` also kept sort, rows-per-page and the search box
-  between visits, so every kit table (Payment History, Payment Queue, Submissions) now opens on its defaults.
-  — Persist `sorting`, `pageSize` and `globalFilter` under the same `stateKey`. (found 2026-11-13)
+- ~~**Kit DataTable: sort, page size and search text are not remembered**~~ **Done (2026-11-26):**
+  `stateKey` already writes `sorting`, `pageSize` and `globalFilter` with layout (see `SavedTableState` /
+  `writeTableState` in `data-table.tsx`). Story coverage extended under RemembersWidths / remount.
 
-- **Kit DataTable: faceted filters and nested sub-rows are not built** — per-column TEXT filters exist (the
-  "Show column filters" tool adds a filter row; checked 2026-11-17), but shadcn's examples (ui.shadcn.com
-  data-table, shadcn.io "Data Table with Filters" / "Expandable Sub-Rows") also show a status/category dropdown per
-  column and nested sub-rows. — Add `facets` and `getSubRows` when the first screen needs them, not before.
-  (found 2026-11-09, narrowed 2026-11-17)
+- ~~**Kit DataTable: faceted filters**~~ **Done (2026-11-26):** `meta.facet` multi-select chips, active-filter
+  chips + Clear all, range line names the sort, shift-click range select; `employeeColumn` defaults
+  `meta.pin: "start"`, `actionsColumn` defaults `pin: "end"`.
+- **Kit DataTable: nested sub-rows are not built** — expandable nested rows (`getSubRows`) are not.
+  — Add `getSubRows` when the first screen needs them. (found 2026-11-09, narrowed 2026-11-26)
 
 - ~~**`ExportButton` (14 users) still draws an MUI menu and MUI icons**~~ **Already fixed (checked 2026-11-17):**
   `ExportButton` renders the kit `DropdownMenu` + lucide icons and reaches no legacy UI
@@ -114,10 +146,10 @@ Format: **what** — evidence (file / screen) — suggested fix.
   `utils/reimbursementFormat.ts` is a hex palette (light-only) used by `PaymentQueueTable`; `BatchWorkflowPanel`
   keeps its own status map (Needs info = cyan "Query"). — Replace both with the tone tokens when the Payment
   tables and the batch panel move to the kit. (found 2026-11-09)
-- **Reimbursement migration — what is still legacy** (tracking, 2026-11-09): the Submission detail modal
-  (MaterialTable + `UnsavedChangesModal`, a `<style>` block, hex backgrounds), the payment history table, the
-  Payment tab's queue/history tables, the admin tables (All Employee, By Project, limits), the module's
-  `MaterialHeaderTab` page tabs.
+- **Reimbursement migration — what is still legacy** (tracking, 2026-11-09; tables cleared 2026-11-26):
+  Submission / payment / admin lists are on kit `DataTable`. Still legacy: Submission detail modal chrome
+  (`<style>`, hex backgrounds — FormDialog wave cleared `UnsavedChangesModal` app-wide 2026-11-30),
+  module `MaterialHeaderTab` page tabs.
 
 - ~~**App content background stays light in dark mode**~~ **Fixed 2026-11-09 (`ae4e95ed`):** dark `.content` now uses the kit `--background` token (src/main.css). Original note — `#kt_content` (`.content`, `$content-background:
   #F6F9FC` in `_metronic/.../layout/_content.scss`) has no dark override, so it shows through wherever a page
@@ -128,8 +160,8 @@ Format: **what** — evidence (file / screen) — suggested fix.
   `group-data-horizontal/tabs:*`, but the Base UI root sets `data-orientation="horizontal"`, not
   `data-horizontal`, so the `::after` is zero-sized. Reimbursement → Payment uses the default (pill) variant
   until this is fixed. — Key the variants on `data-[orientation=horizontal]`, with a story test.
-- **Shared table in dark mode** — `MaterialTableImpl`'s header row and search box stay light, and numeric
-  cells read dim on dark rows (visible in the reimbursement payment baselines). Due with the `DataTable` swap.
+- ~~**Shared table in dark mode**~~ **Superseded (2026-11-26):** MaterialTable removed; kit DataTable owns
+  light/dark via tokens. Re-check reimbursement payment tables visually if any residual contrast issues.
 
 - **One calendar for the whole app** — today: MUI X pickers (`WtDateField`, 20 files), `FiscalYearRangeField`,
   Apply Leave's `LeaveCalendar`, FullCalendar, flatpickr, plus the v2 kit Calendar. Decided 2026-10-28:
@@ -174,16 +206,11 @@ Format: **what** — evidence (file / screen) — suggested fix.
   own border, 8px corners, 11px text), `CsvUploadStep` / `MatchReviewTable` (danger text colour),
   `AddAnotherBtn` (dashed). They win over the kit by design, so they are not pills. — Replace each with a
   kit variant (`outline` / `destructive`, or a new tinted variant if approve/reject needs one) and drop the sx.
-- **Data Table must reach MaterialTable parity before the swap** — status checked against the code 2026-11-17
-  (the Kit Map's gap table had gone stale and is corrected with it). BUILT in the kit Data Table: per-column text
-  filters, column pinning, column drag, full screen, resizing, expandable rows (`renderDetail`), saved column
-  preferences (`stateKey`: widths, hidden, order, pins, density) and export (`table/DataTableExport` in the
-  `toolbar` slot, as every Reimbursement table does) and grouping ("Group rows" tool, 2026-11-17). STILL MISSING: row virtualisation (5 screens) and remembering sort / page size / search (entry above). —
-  Build virtualisation before the first long-list screen moves.
-- **`DataTableExport` lives outside the kit** — `app/modules/common/components/table/DataTableExport.tsx` (9 users)
-  is the Data Table's export, but sits in the legacy `components/` tree, against the rule that shared UI lives in
-  `src/ds`. It depends on `ExportButton` (app toast + currency utils). — Move both into `src/ds/patterns` with a story,
-  injecting the currency/toast deps. (found 2026-11-17)
+- ~~**Data Table MaterialTable parity**~~ **Done (2026-11-26)** — Waves A–H complete;
+  `MaterialTable` / `MaterialTableImpl` and `material-react-table` removed. Plan:
+  `summary/plans/2026-11-26-materialtable-datatable-waves.md`.
+- **`DataTableExport` kit move (done 2026-11-26)** — `src/ds/patterns/data-table-export.tsx` +
+  `registerDataTableExportButton`; thin adapter under `components/table` still wires ExportButton.
 - **Legacy `ui/ConfirmDialog.tsx` still draws its own GlassDialog** — used by `IdleLogoutGuard`,
   `ConfirmDiscardDialog`, `useConfirmDialog` and `usePromptDialog`, while `DialogServiceHost` (every
   `showDialog` / `errorConfirmation` call) already renders the kit Confirm Dialog. — Turn it into a thin adapter
@@ -195,9 +222,23 @@ Format: **what** — evidence (file / screen) — suggested fix.
   `FormSchemaManager` are locked in `MUI_FREE_ROOTS`.** Still legacy elsewhere:
   - `MaterialHeaderTab` should become a thin adapter over the kit `PageTabs` (affects every screen using it).
   - `PerOrgPrefixSettings` (inside the New Organization dialog) still renders MUI fields.
-  - `UnsavedChangesModal` (react-bootstrap `Modal` wrapper, ~47 screens) and the legacy `ui/ConfirmDialog` (MUI)
-    remain. Turning `UnsavedChangesModal` into a kit adapter re-skins all 47 at once, and several host MUI fields
-    whose popups a kit (Base UI) dialog would trap — do it screen by screen, or with an explicit go-ahead.
+  - ~~`UnsavedChangesModal` (~47 screens)~~ **Cleared 2026-11-30** — live screens are on FormDialog /
+    `FullscreenWizardModal` + `useDiscardConfirm`; adapter remains for unit tests only. Legacy
+    `ui/ConfirmDialog` (MUI) still remains → kit Confirm Dialog.
+  - ~~**`FullscreenWizardModal` under `forms/shared`**~~ **Done 2026-11-30** — Patterns/Fullscreen Wizard
+    (`src/ds/patterns/fullscreen-wizard` + story); app path is a thin re-export. Enterprise wizard layout
+    CSS remains in `Workspace.css` (loaded by `EnterpriseFormWizard`).
+  - ~~Overview chart Bootstrap `Card` shells~~ **Done 2026-11-30 (wave 11)** — leads/projects/companies/tasks
+    overview charts on kit `Card` `variant="panel"`.
+  - ~~personal-rules / TaskOverview / TaskTimesheet / loans Rules Cards~~ **Done 2026-11-30 (wave 12)**.
+  - ~~personal-rules child Row/Col~~ **Done 2026-11-30 (wave 13)**.
+  - ~~loans/KPI layout shells~~ **Done 2026-11-30 (wave 14)**.
+  - ~~LeaderBoard / Graphs cards / contact form grids~~ **Done 2026-11-30 (wave 15)**. Still Bootstrap: LeadWizard
+    Form/Row/Col/Dropdown; attendance `.row` hosts around Graphs; TaskTimesheet `Table` for a table wave.
+  - ~~FE features from `codebase-revamp` (selective, 2026-11-30)~~ — Storybook catalogue, Calendar/Date Picker Field,
+    FiscalYearRangeField overhaul, MeetingFormBody/Agenda. **Not** pulled: full towns master deletion (this BE still
+    has `towns_list` + nullable `town_id`; Masters keeps Towns as optional legacy). Do **not** merge whole
+    `codebase-revamp` — it reintroduces MaterialTable / InlineNotice vs this branch.
   - `SmartLocationPicker` (Leaflet map + search) still renders MUI; its Nominatim calls now live in
     `services/geocoding.ts`, so the picker only needs its UI moved.
   - `organizationInfo/` (Rules, FAQs) still uses Metronic classes and `bi-*` icons.
@@ -337,3 +378,100 @@ Format: **what** — evidence (file / screen) — suggested fix.
 - **Tenant-branded sign-in** — a tenant's own logo on its sign-in page needs a tenant hint first (subdomain, e.g.
   `acme.app.kaiznova.com`) and a public endpoint that answers by that hint only (Wave 1 #407). — Build after the
   domain move; never pick "a" tenant's brand without one.
+
+## Frontend: salary increments & pay basis (found 2026-12-01, increment dialog moved to the kit)
+
+- **No month picker in the kit's Date Picker Field** — a salary revision is month-granular (the API stores the 1st),
+  so `AddEditIncrementDialog` uses the day picker and snaps any pick to the 1st. The kit Calendar already supports
+  `granularity="month"` (Calendar story "Month Picker"); `DatePicker` / `DatePickerField` do not forward it. — Add a
+  month granularity to the pickers (with a story) and use it for effective months.
+- **No working time on the client for pay-rate hints** — `payRateHint` needs the branch's hours/day and working
+  days/month for HOURLY/DAILY; no FE source carries them for an employee, so the increment dialog shows no monthly
+  projection for those bases. — Expose them (e.g. on the salary-history read or a branch working-time endpoint) and
+  pass them in.
+- **Increment dialog currency is the viewer's branch currency** (`useCurrencyCode`), like every other figure on the
+  increment page. An admin editing an employee of another branch with a different currency sees the wrong symbol. —
+  Return the record/employee currency from the salary-history read and pass it to `RateField`.
+- **Editing a joining-date-anchored first revision snaps it to the 1st of the month** —
+  `createInitialRevision` stores `effectiveFrom = dateOfJoining` (which can be mid-month), but the edit dialog
+  always sends the 1st. This moves the revision before the DOJ. Pre-existing (the old dialog did the same). —
+  On PUT, the backend should reject `effectiveFrom < dateOfJoining` for the first revision, or the dialog
+  should leave the date unchanged on an edit of the initial row.
+- **Payroll screens refetch on mount, not by query key** — `usePayrollData` and the my-salary views fetch through
+  `useEffect`, so a salary revision can only invalidate `queryKeys.salary.incrementHistory`. — Move them to React
+  Query keys under `queryKeys.salary` so writes can invalidate them.
+- **Date-wise LOP for hourly/daily staff** — currently LOP deducts full or half days; hourly staff could benefit
+  from time-wise LOP that deducts exact hours absent. — Extend the LOP engine to accept a time range per absent
+  slot and compute the deduction at the hourly rate.
+- **Per-component LOP exemption** — some allowances (e.g. transport) should not be reduced on LOP days. — Add an
+  `lopExempt` flag to salary-structure components; the breakdown step skips them when prorating.
+- **Multiple rates per person (split shifts, overtime tiers)** — a single `rateAmount` per revision does not cover
+  shift differentials. — A `salary_history_rates` child table with `rateType`, `rateAmount`, `hoursApplicable`.
+- **Weekly / bi-weekly pay cycles** — `paymentMode` assumes monthly output. — Add a `payCycle` enum
+  (WEEKLY / BI_WEEKLY / MONTHLY) on the org config; the engine runs per cycle instead of per calendar month.
+- **Revision-change notification** — changing a person's pay basis or rate has no alert. — Emit a
+  `salary:revision:changed` event from `compensationService` and wire it to the bell + manager digest.
+- **Effective-dated person-level payment mode override** — the override in `employee_policy_overrides` takes
+  effect immediately. — Add `effectiveFrom` / `effectiveTo` on the override row so a mid-month mode switch
+  splits the month into two proration segments.
+
+## Frontend: dependencies (2026-12-02)
+
+- **React Router is on v7 while v8 is current.** GHSA-x8j4-g9rr-8j87 (ReDoS in `matchPath` trailing-slash
+  handling, published 2026-12-01) has no patched 6.x release, so the router went 6.30.4 -> 7.18.7. The bump
+  needed no source change at all: every one of the 213 call sites imports `react-router-dom`, which in v7 is a
+  pure re-export of `react-router`, and the app passes no `future` flags and uses none of what v7 removed
+  (`json`, `defer`, `fallbackElement`, `unstable_*`, `UNSAFE_*`). v8.3.1+ is also patched. — Plan the v8 bump
+  deliberately rather than under advisory pressure; `pnpm install` already prints "8.5.3 is available".
+
+## Frontend: test-suite truth & kit reuse (found 2026-12-02, fixing 17 red unit tests)
+
+Seventeen unit tests across eight files were red on `feat/multi-tenancy`. They had **four** independent
+causes, not one; everything below is what the fixes surfaced but did not themselves change.
+
+- **`QueryConversation.tsx:371` reads a slice that does not exist** — `(state as any)?.auth?.user?.employeeId`.
+  The `auth` slice has `currentUser`, never `user`, so `myEmployeeId` is `undefined` for every viewer and no
+  message is ever marked as the reader's own. The `as any` is what hid it, and the test's store mock
+  (`auth: () => ({ user: { employeeId: 'me' } })`) enshrined the wrong shape. — The employee id lives in
+  `state.employee.currentEmployee.id`; read it from there and drop the cast. Visible behaviour change
+  (messages start being attributed), so it wants a deliberate go-ahead.
+- **`RecordPaymentModal` should use the kit's `DatePickerField`, not raw `DatePicker`** — it hand-rolls the
+  ISO↔`CalendarDate` conversion (`toCalendarDate`) and a `dateTouched` flag to hold the error back until blur.
+  `DatePickerField` already "takes and returns ISO strings and holds partial years back" (the note at the top of
+  `ds/ui/date-picker.tsx`), which is exactly that job. Worse, `dateTouched` does not work: because `minValue` /
+  `maxValue` are passed, React Aria's own range validation marks the field invalid by itself, so the message
+  appears mid-edit — and since `onChange` fires per keystroke, typing a year emits `0002-…` first and flashes
+  the range error. — Swap to `DatePickerField` and delete the local gating.
+- **The address suggestion list in `ds/patterns/location-fields.tsx` is a hand-built combobox** — a
+  `<ul role="listbox">` whose every `role="option"` wraps a button (nested interactive content, which ARIA
+  forbids), with no `aria-activedescendant` and no arrow-key handling; the only way to reach a suggestion is to
+  Tab out of the input into it. — Rebuild on the kit's `Command` / `CommandGroup` / `CommandItem` (the recipe the
+  phone field's country list already uses) so the input keeps focus and arrows move the active option. The raw
+  `<button>` is now a kit `Button`, which satisfies `consistency.test.ts` but not the real pattern.
+- **`Badge` title-cases anything inside it, including timestamps** — `Stale · 3 hours ago` renders
+  `Stale · 3 Hours Ago` (`ds/ui/badge.tsx` → `titleCaseChildren`). Correct for a status word, odd for a relative
+  time. — Either keep relative time out of badges (chip + separate muted text), or give `Badge` an opt-out for
+  content that is not a title. Do not change the title-case rule itself; it is finalised.
+- **`VersionHistoryDialog.tsx:179` lowercases a status only for `Badge` to title-case it back** —
+  `{q.status.toLowerCase()}` inside a `Badge`. — Pass the status as-is.
+- **Ten test files still hand-roll a redux store** — `src/test-store.ts` is now the one test store (every slice
+  present, typed against `RootState` so a new slice cannot be forgotten). `CandidateDrawer` and `PipelineList`
+  use it; the rest still declare partial reducer maps and will break the same way the next time a shared hook
+  reads a new slice. — Move each to `makeTestStore` as it is touched.
+- **Four story tests fail axe, and did so before this work** (proven by re-running them with these kit
+  changes stashed: the same 4 of 11 fail either way). `pnpm test` / CI run the **unit** project only, so they
+  block nothing today, but `pnpm test-storybook` is red:
+  - `location-fields.stories.tsx` — `Create Tenant Recipe`, `Interactive`, `Registered Address Only` all fail
+    **`aria-allowed-attr`**. — Audit which element carries an ARIA attribute its role does not allow; a likely
+    culprit is the `role="listbox"` / `role="option"` markup noted above, which is being rebuilt on `Command`
+    anyway.
+  - `mfa-enroll.stories.tsx` — `Next Code` fails **`color-contrast`** at `.leading-relaxed > p`. In the
+    "first code accepted" state the whole QR block takes `opacity-70`, which drags the already-quiet
+    `text-muted-foreground` copy under 4.5:1. — Dim only the QR image, not the text beside it, so the spent
+    look is kept without putting prose below the contrast floor. Touches a finalised visual state, so it
+    wants a go-ahead.
+
+- **`BiometricDevicesModal`'s test logs `DataTableExport: call registerDataTableExportButton(...)`** — its table
+  offers an export but the test never registers a button (the app does it once in `main.tsx:18`), so that modal's
+  Export button is effectively untested. — Import the registration module in that test, as
+  `PaymentHistoryTable.test.tsx` now does, and assert the export columns.

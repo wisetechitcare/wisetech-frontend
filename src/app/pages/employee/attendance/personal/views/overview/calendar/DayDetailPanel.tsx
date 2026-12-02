@@ -28,13 +28,13 @@
 import { useEffect, useState } from 'react';
 import dayjs from 'dayjs';
 import { useSelector } from 'react-redux';
-import { Box, Divider, Stack } from '@mui/material';
-import { KTIcon } from '@metronic/helpers';
-import { GlassDialog, PlainDialogHeader } from '@app/modules/common/components/ui/glass';
-import { WtButton } from '@app/modules/common/components/ui/buttons';
-import { ToneChip } from '@app/modules/common/components/ui/chips';
-import { InlineNotice } from '@app/modules/common/components/ui/InlineNotice';
-import { useIsDark, toneSurface } from '@app/modules/common/components/ui/tw/useIsDark';
+import { FormDialog } from '@/ds/patterns/form-dialog';
+import { toneStyle } from '@/ds/lib/tone';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { Badge } from '@/ds/ui/badge';
+import { Button } from '@/ds/ui/button';
+import { Separator } from '@/ds/ui/separator';
+import { CalendarDays, Clock, Lock, TriangleAlert } from 'lucide-react';
 import type { RootState } from '@redux/store';
 import { hasPermission } from '@utils/authAbac';
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from '@constants/statistics';
@@ -64,14 +64,12 @@ export interface DayDetailPanelProps {
 type Mode = 'read' | 'form';
 
 export function DayDetailPanel({ day, open, overrides, modifierOverrides, labels, onClose, onSubmitted }: DayDetailPanelProps) {
-    const dark = useIsDark();
     const [mode, setMode] = useState<Mode>('read');
     const [adminOpen, setAdminOpen] = useState(false);
 
     const employeeId = useSelector((s: RootState) => s.employee?.currentEmployee?.id) ?? '';
 
     const visual = day ? resolveDayVisual(day.status, day.modifiers, overrides, day.lateMark?.lateMinutes, modifierOverrides) : null;
-    const tone = visual ? toneSurface(visual.trio, dark) : null;
 
     /* Reset to the read view whenever a different day opens. */
     useEffect(() => {
@@ -126,49 +124,28 @@ export function DayDetailPanel({ day, open, overrides, modifierOverrides, labels
         permissionConstToUseWithHasPermission.editOthers,
     );
 
-    if (!day || !visual || !tone) return null;
+    if (!day || !visual) return null;
 
     return (
         <>
-            {/**
-             * `plain`, not frosted. Glass reads well over a dashboard; over a
-             * column of inputs it shows the calendar through the surface a
-             * person is trying to read. Same dialog, same scroll region and
-             * phone full-screen — the blur turned off.
-             */}
-            <GlassDialog
+            <FormDialog
                 open={open}
-                onClose={onClose}
-                maxWidth="sm"
-                plain
-                header={
-                    <PlainDialogHeader
-                        title={dayjs(day.date).format('dddd, D MMMM YYYY')}
-                        subtitle={legendLabel(day.status, labels)}
-                        onClose={onClose}
-                    />
-                }
+                onOpenChange={(next) => { if (!next) onClose(); }}
+                title={dayjs(day.date).format('dddd, D MMMM YYYY')}
+                description={legendLabel(day.status, labels)}
+                icon={<CalendarDays aria-hidden />}
+                size="sm"
             >
-                <Box sx={{ p: { xs: 2, sm: 2.5 }, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {/* ── Record ─────────────────────────────────────────── */}
-                    <Stack spacing={1.25}>
-                        <Stack direction="row" flexWrap="wrap" gap={0.75} alignItems="center">
-                            <ToneChip color={visual.trio.c} label={legendLabel(day.status, labels)} />
+                <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge variant="custom" style={toneStyle(visual.trio.c)}>{legendLabel(day.status, labels)}</Badge>
                             {day.modifiers.map((m) => (
-                                <ToneChip key={m} tone="neutral" label={legendLabel(m, labels)} />
+                                <Badge key={m} variant="neutral">{legendLabel(m, labels)}</Badge>
                             ))}
-                        </Stack>
+                        </div>
 
-                        <Box
-                            component="dl"
-                            sx={{
-                                m: 0,
-                                display: 'grid',
-                                gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
-                                columnGap: 2,
-                                rowGap: 1.25,
-                            }}
-                        >
+                        <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
                             {/* The recorded time, and — when a correction is in flight —
                                 what it is being asked to become. Showing only "—" beside
                                 "Approval pending" left the reader with no way to see what
@@ -225,49 +202,55 @@ export function DayDetailPanel({ day, open, overrides, modifierOverrides, labels
                                     } · ${day.request.status}`}
                                 />
                             )}
-                        </Box>
+                        </dl>
 
                         {day.lateMark?.isLate && (
-                            <InlineNotice>
-                                {day.lateMark.reason}
-                                {day.lateMark.lateMinutes > 0 && ` · ${day.lateMark.lateMinutes} min late`}
-                            </InlineNotice>
+                            <Alert variant="warning">
+                                <TriangleAlert aria-hidden />
+                                <AlertDescription>
+                                    {day.lateMark.reason}
+                                    {day.lateMark.lateMinutes > 0 && ` · ${day.lateMark.lateMinutes} min late`}
+                                </AlertDescription>
+                            </Alert>
                         )}
-                    </Stack>
+                    </div>
 
-                    {/* ── Correction ─────────────────────────────────────── */}
                     {(day.canRaiseCorrection || windowClosed) && (
                         <>
-                            <Divider />
+                            <Separator />
 
                             {mode === 'read' && (
-                                <Stack spacing={1}>
-                                    {windowReason && <InlineNotice icon="lock-2">{windowReason}</InlineNotice>}
-                                    <Stack direction="row" flexWrap="wrap" gap={1} alignItems="center">
+                                <div className="flex flex-col gap-2">
+                                    {windowReason && (
+                                        <Alert variant="warning">
+                                            <Lock aria-hidden />
+                                            <AlertDescription>{windowReason}</AlertDescription>
+                                        </Alert>
+                                    )}
+                                    <div className="flex flex-wrap items-center gap-2">
                                         {/* Hidden rather than disabled once both halves are
                                             spoken for. A disabled control implies "not yet" —
                                             that something you could do would enable it. Nothing
                                             on this screen can: it takes an approver, elsewhere. */}
                                         {day.canRaiseCorrection &&
                                             (nothingLeftToRaise(context) ? (
-                                                <ToneChip
-                                                    tone="warning"
-                                                    icon={<KTIcon iconName="time" className="fs-7" />}
-                                                    label="Both times awaiting approval"
-                                                />
+                                                <Badge variant="warning">
+                                                    <Clock aria-hidden data-icon="inline-start" />
+                                                    Both times awaiting approval
+                                                </Badge>
                                             ) : (
-                                                <WtButton onClick={() => setMode('form')}>Raise a Request</WtButton>
+                                                <Button type="button" onClick={() => setMode('form')}>Raise a Request</Button>
                                             ))}
                                         {/* Carried over from the legacy calendar rather than lost with it:
                                             admins could raise a request on someone else's behalf from the
                                             day they clicked. Same permission gate, same modal. */}
                                         {canRaiseForOthers && (
-                                            <WtButton inverted onClick={() => setAdminOpen(true)}>
+                                            <Button type="button" variant="inverted" onClick={() => setAdminOpen(true)}>
                                                 Raise for another employee
-                                            </WtButton>
+                                            </Button>
                                         )}
-                                    </Stack>
-                                </Stack>
+                                    </div>
+                                </div>
                             )}
 
                             {mode === 'form' && (
@@ -275,8 +258,8 @@ export function DayDetailPanel({ day, open, overrides, modifierOverrides, labels
                             )}
                         </>
                     )}
-                </Box>
-            </GlassDialog>
+                </div>
+            </FormDialog>
 
             {/* Admin path, preserved from the legacy calendar. A sibling of the
                 dialog rather than a child, so closing the day panel does not
@@ -292,31 +275,15 @@ export function DayDetailPanel({ day, open, overrides, modifierOverrides, labels
 
 function Field({ k, v, hint }: { k: string; v: string; hint?: string }) {
     return (
-        <Box sx={{ minWidth: 0 }}>
-            <Box component="dt" sx={{ m: 0, fontSize: 10.5, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'text.disabled' }}>
+        <div className="min-w-0">
+            <dt className="heading-case m-0 text-[10.5px] font-bold tracking-wide text-muted-foreground">
                 {k}
-            </Box>
-            <Box
-                component="dd"
-                sx={{
-                    m: 0,
-                    fontSize: 13,
-                    fontWeight: 700,
-                    fontVariantNumeric: 'tabular-nums',
-                    color: 'text.primary',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                }}
-            >
+            </dt>
+            <dd className="m-0 text-balance text-[13px] font-bold text-foreground tabular-nums">
                 {v}
-                {hint && (
-                    <Box component="span" sx={{ ml: 0.75, fontSize: 11, fontWeight: 500, color: 'text.disabled' }}>
-                        {hint}
-                    </Box>
-                )}
-            </Box>
-        </Box>
+                {hint ? <span className="ml-1.5 text-[11px] font-medium text-muted-foreground">{hint}</span> : null}
+            </dd>
+        </div>
     );
 }
 

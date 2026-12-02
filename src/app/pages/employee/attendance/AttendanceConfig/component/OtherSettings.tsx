@@ -24,6 +24,7 @@ import {
   updateCompanyOverview
 } from '@services/company';
 import { fetchCheckInRadius, updateCheckInRadius, type ScopedCheckInRadius } from '@services/options';
+import { GPS_ACCURACY_CREDIT_CAP_METERS } from '@utils/officeGeofence';
 import { successConfirmation, errorConfirmation } from '@utils/modal';
 import { useDispatch, useSelector } from 'react-redux';
 import { setFeatureConfiguration } from '@redux/slices/featureConfiguration';
@@ -394,8 +395,8 @@ const OtherSettings: React.FC<OtherSettingsProps> = ({ scope }) => {
                 icon="geolocation" trio={TRIO.cyan}
                 title="Allowed check-in distance from office (meters)"
                 desc={radius?.inheritedRadiusMeters
-                  ? `Office check-in must be within this distance of the branch's map pin. Blank uses ${scope?.branchId ? "the organization's" : "the parent organization's"} ${radius.inheritedRadiusMeters} m.`
-                  : "Office check-in must be within this distance of the branch's map pin. Blank means no limit."}
+                  ? `Office check-in must be within this distance of the branch's map pin. Blank uses ${scope?.branchId ? "the organization's" : "the parent organization's"} ${radius.inheritedRadiusMeters} m. When a distance applies, reported phone GPS error counts as well, up to ${GPS_ACCURACY_CREDIT_CAP_METERS} m.`
+                  : `Office check-in must be within this distance of the branch's map pin. Blank means no limit. When a distance is set, reported phone GPS error counts as well, up to ${GPS_ACCURACY_CREDIT_CAP_METERS} m.`}
                 control={<Box sx={{ width: { xs: '100%', sm: 160 } }}><TextInput formikField="allowedDistance" isRequired={false} placeholder={radius?.inheritedRadiusMeters ? String(radius.inheritedRadiusMeters) : 'No limit'} inputValidation="numbers" /></Box>}
               />
               <SettingRow

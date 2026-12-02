@@ -3,7 +3,7 @@ import React, { useMemo, useState } from "react";
 import { useIsMobile } from "@components/navigation/BottomNavigation/useIsMobile";
 import ReactApexChart from "react-apexcharts";
 import Chart from "react-apexcharts";
-import { Col, Card, Form } from "react-bootstrap";
+import { Card, CardContent } from "@/ds/ui/card";
 import LeadsConfigForm from "../../configuration/components/LeadsConfigForm";
 import { ConfigItem } from "../../configuration/components/LeadsConfigForm";
 import ProjectConfigForm from "@pages/employee/projects/configure/components/ProjectConfigForm";
@@ -99,16 +99,6 @@ const CustomPieCharts: React.FC<CustomPieChartProps> = ({
   // Mobile chart width: responsive but fits common phone widths (280–360px).
   // Desktop: use the provided `width` prop (typically 380).
   const chartWidth = isMobile ? Math.min(360, width) : width;
-  // if (!data || data.length === 0) {
-  //   return (
-  //     <Card className="shadow-sm h-100 w-100">
-  //       <Card.Body className="d-flex flex-column justify-content-center align-items-center">
-  //         <div>No data to display</div>
-  //       </Card.Body>
-  //     </Card>
-  //   );
-  // }
-  // ===============================all statas============
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [editingStatus, setEditingStatus] = useState<ConfigItem | null>(null);
 
@@ -127,7 +117,6 @@ const CustomPieCharts: React.FC<CustomPieChartProps> = ({
   const [showCompanyTypeModal, setShowCompanyTypeModal] = useState(false);
   const [editingCompanyType, setEditingCompanyType] = useState<ProjectItem | null>(null);
 
-  //  ===============close handle=============
   const handleStatusModalClose = () => {
     setShowStatusModal(false);
     setEditingStatus(null);
@@ -157,7 +146,6 @@ const CustomPieCharts: React.FC<CustomPieChartProps> = ({
     setEditingCompanyType(null);
   };
 
-  //  ===============open handle=============
   const handleDirectSourceModalOpen = () => {
     setShowDirectSourceModal(true);
   };
@@ -182,8 +170,6 @@ const CustomPieCharts: React.FC<CustomPieChartProps> = ({
   const handleCompanyTypeModalOpen = () => {
     setShowCompanyTypeModal(true);
   };
-
-  // ===================success handle===================
 
   const handleStatusSuccess = () => {
     handleStatusModalClose();
@@ -401,8 +387,8 @@ const CustomPieCharts: React.FC<CustomPieChartProps> = ({
   };
 
   return (
-    <Card className="shadow-sm h-100 w-100 overflow-hidden ">
-      <Card.Body className="d-flex flex-column" style={{ gap: '26px' }}>
+    <Card variant="panel" className="h-full w-full overflow-hidden gap-0 py-0">
+      <CardContent className="flex flex-col gap-[26px] p-6">
         {/* Header with title and filter */}
         <div className="d-flex justify-content-between align-items-center">
           <h1
@@ -639,7 +625,7 @@ const CustomPieCharts: React.FC<CustomPieChartProps> = ({
           )
 
         }
-      </Card.Body>
+      </CardContent>
       <LeadsConfigForm
         show={showStatusModal}
         onClose={handleStatusModalClose}

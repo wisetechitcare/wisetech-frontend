@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import axios from 'axios';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
+import { toast } from '@/ds/ui/sonner';
 import { LEAD_PROJECT_COMPANY } from '@constants/api-endpoint';
 import { canSection } from '@utils/can';
 
@@ -33,7 +33,7 @@ export const useOpenRecord = () => {
   const openRecord = useCallback((id?: string | null, isProject?: boolean, preferred?: string) => {
     if (!id) return;
     if (!canOpen(id, isProject)) {
-      toast.info(`You're not authorized to open this ${isProject ? 'project' : 'lead'}. It isn't assigned to you and you're not on its team — ask an admin if you need access.`, { toastId: 'record-not-authorized' });
+      toast.info(`You're not authorized to open this ${isProject ? 'project' : 'lead'}. It isn't assigned to you and you're not on its team — ask an admin if you need access.`, { id: 'record-not-authorized' });
       return;
     }
     navigate(preferred && (preferred.startsWith('/leads') ? canSection('crm.leads') : canSection('projects')) ? preferred : routeFor(id, isProject)!);

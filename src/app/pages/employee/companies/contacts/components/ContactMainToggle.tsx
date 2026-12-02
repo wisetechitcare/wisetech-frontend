@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
+import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { useParams, useNavigate } from "react-router-dom";
 import { useTabKeyRoute } from "@app/hooks/useTabRoute";
 import { getClientContactById } from "@services/companies";
@@ -128,9 +130,10 @@ const ContactMainToggle = () => {
   if (!contact) {
     return (
       <div className="p-2 p-md-4">
-        <div className="alert alert-warning">
-          Company not found or failed to load.
-        </div>
+        <Alert variant="warning">
+          <TriangleAlert aria-hidden />
+          <AlertDescription>Company not found or failed to load.</AlertDescription>
+        </Alert>
       </div>
     );
   }

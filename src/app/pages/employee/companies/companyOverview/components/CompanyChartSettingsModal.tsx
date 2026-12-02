@@ -1,5 +1,7 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
 import React from "react";
+import { SlidersHorizontal } from "lucide-react";
+
+import { FormDialog } from "@/ds/patterns/form-dialog";
 
 import CompanyChartSettingsForm from "./CompanyChartSettingsForm";
 
@@ -11,19 +13,19 @@ interface CompanyChartSettingsModalProps {
 const CompanyChartSettingsModal: React.FC<CompanyChartSettingsModalProps> = ({
   show,
   onHide,
-}) => {
-  return (
-    <Modal show={show} onHide={onHide} size="lg" centered>
-      <Modal.Header closeButton>
-        <Modal.Title style={{ fontFamily: "Inter", fontSize: "18px", fontWeight: "600" }}>
-          Company Chart Settings
-        </Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <CompanyChartSettingsForm onSaveSuccess={onHide} />
-      </Modal.Body>
-    </Modal>
-  );
-};
+}) => (
+  <FormDialog
+    open={show}
+    onOpenChange={(open) => {
+      if (!open) onHide();
+    }}
+    title="Company Chart Settings"
+    description="Toggle which company overview charts are shown"
+    icon={<SlidersHorizontal aria-hidden />}
+    size="lg"
+  >
+    <CompanyChartSettingsForm onSaveSuccess={onHide} />
+  </FormDialog>
+);
 
 export default CompanyChartSettingsModal;

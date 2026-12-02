@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import dayjs, { Dayjs } from "dayjs";
 import PeriodTabs from "./PeriodTabs";
 import PeriodNavigator from "./PeriodNavigator";
-import { Box, Typography } from "@mui/material";
 import {
   DATE_FORMATS,
   formatDateRange,
@@ -249,10 +248,7 @@ const PeriodFilter: React.FC<Props> = ({
 
   return (
     // Phones: tabs, navigator and custom dates stack full width. Tablet up: one wrapping row.
-    <div
-      className="d-flex flex-column flex-md-row flex-md-wrap align-items-stretch align-items-md-center w-100 w-md-auto"
-      style={{ gap: 10 }}
-    >
+    <div className="flex w-full min-w-0 flex-col items-stretch gap-2.5 md:w-auto md:flex-row md:flex-wrap md:items-center">
       {showTabs && (
         <PeriodTabs
           value={mode}
@@ -280,34 +276,27 @@ const PeriodFilter: React.FC<Props> = ({
       )}
 
       {mode === "custom" && (
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: { xs: "column", sm: "row" },
-            alignItems: { xs: "stretch", sm: "center" },
-            gap: 1,
-          }}
-        >
-          <WtDateField
-            label="From"
-            value={customStart}
-            maxDate={customEnd || undefined}
-            onChange={setCustomStart}
-            sx={{ flex: "1 1 150px", minWidth: 0 }}
-          />
-          <Typography
-            sx={{ color: "text.disabled", textAlign: "center", flexShrink: 0 }}
-          >
+        <div className="flex w-full min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <WtDateField
+              label="From"
+              value={customStart}
+              maxDate={customEnd || undefined}
+              onChange={setCustomStart}
+            />
+          </div>
+          <span className="shrink-0 text-center text-muted-foreground" aria-hidden>
             –
-          </Typography>
-          <WtDateField
-            label="To"
-            value={customEnd}
-            minDate={customStart || undefined}
-            onChange={setCustomEnd}
-            sx={{ flex: "1 1 150px", minWidth: 0 }}
-          />
-        </Box>
+          </span>
+          <div className="min-w-0 flex-1">
+            <WtDateField
+              label="To"
+              value={customEnd}
+              minDate={customStart || undefined}
+              onChange={setCustomEnd}
+            />
+          </div>
+        </div>
       )}
     </div>
   );
