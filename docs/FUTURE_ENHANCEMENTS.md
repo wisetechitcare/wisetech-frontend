@@ -514,3 +514,28 @@ causes, not one; everything below is what the fixes surfaced but did not themsel
   offers an export but the test never registers a button (the app does it once in `main.tsx:18`), so that modal's
   Export button is effectively untested. — Import the registration module in that test, as
   `PaymentHistoryTable.test.tsx` now does, and assert the export columns.
+
+## Frontend: kit DataTable defaults & label SSOT (found 2026-12-02, syncing `feat/multi-tenancy` with `dev`)
+
+Surfaced while syncing the branch with `dev`. Both items come from `7577a941`
+("perf(added sorting feature in DataTable)"); neither is changed here beyond the one-line test fix.
+
+- **The per-column filter row's default flipped to open, app-wide and undeclared.**
+  `ds/patterns/data-table.tsx` moved from `React.useState(false)` to
+  `React.useState(() => saved.filtersOpen ?? initialFiltersOpen)` with `initialFiltersOpen = true`. Because no
+  existing viewer has a saved `filtersOpen` key, `?? true` applies to **every** table and **every** user, not
+  just new ones: each list now paints an extra row of inputs under its headers. There is no story showing the
+  new default and no note anywhere (`grep initialFiltersOpen docs/` is empty). The kit rule is that finalised
+  behaviour does not change silently. — Decide the default deliberately: if open is wanted, add the story and
+  say so here; if not, `initialFiltersOpen = false` restores the old look and the prop still lets a screen opt
+  in. Either way it needs a visual pass at 360px, where a filter row costs a lot of vertical space.
+- **That flip also changes what `role="row"` means in every table test.** The filter row is rendered as
+  `TableCell`s inside `<thead>`, so it answers to `role="row"`; `getAllByRole("row")[1]` no longer means "first
+  data row". It broke the committed `PaymentHistoryTable` sorting assertion. — The durable form is to scope to
+  the body first (`getAllByRole("rowgroup")[1]`, i.e. `<tbody>`), never to index rows across the whole table.
+  Worth applying to any table test written from here on.
+- **A test re-typed a label the component exports.** `AddEditIncrementDialog.test.tsx` asserted the literal
+  `'A pay-basis change starts on the 1st of a month'` while the component exports `BASIS_SWITCH_HINT` for
+  exactly that purpose, so `638497d9`'s rename to "pay-type" left the copy stale and the suite red. Fixed by
+  asserting on the export. — The same duplication pattern is worth a sweep: a user-visible string a component
+  exports should never be re-typed in its test.
