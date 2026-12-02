@@ -181,7 +181,7 @@ export function SearchSelect({
             <span
               aria-hidden
               data-slot="search-select-value"
-              className="pointer-events-none order-first flex-1 py-2 pr-2 pl-3 text-base wrap-break-words whitespace-normal md:text-sm [:focus-within>&]:hidden"
+              className="pointer-events-none order-first flex-1 py-2 pr-2 pl-3 text-base wrap-break-word whitespace-normal md:text-sm [:focus-within>&]:hidden"
             >
               {selected.label}
             </span>
@@ -208,7 +208,7 @@ export function SearchSelect({
               <ComboboxItem key={o.value} value={o} disabled={o.disabled}>
                 {o.icon != null && <OptionIcon icon={o.icon} />}
                 {/* Wraps: a long project or company name is read in full, never cut to "WT/PROJECT/26…". */}
-                <span className="min-w-0 flex-1 wrap-break-words whitespace-normal">
+                <span className="min-w-0 flex-1 wrap-break-word whitespace-normal">
                   {o.label}
                 </span>
               </ComboboxItem>

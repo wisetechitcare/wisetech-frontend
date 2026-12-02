@@ -270,7 +270,7 @@ function FactLine({
       className="m-0 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground [&>svg]:size-3.5 [&>svg]:shrink-0"
     >
       {icon}
-      <span className="min-w-0 wrap-break-words">{children}</span>
+      <span className="min-w-0 wrap-break-word">{children}</span>
     </p>
   );
 }

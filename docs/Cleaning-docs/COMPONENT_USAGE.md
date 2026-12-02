@@ -2,7 +2,7 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Cards**, **Components / Accordion**, **Components / Badge** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item** and **Forms / Date & Time**.
 
 ---
 
@@ -168,6 +168,135 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip"
 ```
 
 Pick a variant for the colour. Do not change the Badge's background or text colour with `className`: white text on your own background can become unreadable.
+
+---
+
+## Item
+
+### ItemCard — the common rows, ready-made
+
+File: `src/ds/patterns/item-card.tsx`
+
+```tsx
+import { CalendarDays, ChevronRight } from "lucide-react"
+
+import Button from "@/components/common/button/Button"
+import { ItemCard } from "@/ds/patterns/item-card"
+import { Avatar, AvatarFallback } from "@/ds/ui/avatar"
+import { ItemGroup } from "@/ds/ui/item"
+
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
+
+// Avatar + actions
+<ItemCard
+  avatar={<Avatar aria-hidden><AvatarFallback name="Tara Menon" /></Avatar>}
+  title="Tara Menon · Annual leave"
+  description="3–5 November · 3 days"
+  actions={
+    <>
+      <Button size={ButtonSize.SM} variant={ButtonVariant.OUTLINE} onClick={decline}>Decline</Button>
+      <Button size={ButtonSize.SM} onClick={approve}>Approve</Button>
+    </>
+  }
+/>
+
+// Icon + date on the right
+<ItemCard icon={<CalendarDays />} title="Diwali — office closed" description="Company holiday" trailing={<time dateTime="2026-11-01">1 Nov</time>} />
+
+// Whole row is a link (href) or a button (onClick) — actions, if any, stay separate buttons
+<ItemCard title="Leave policy" description="Types and accrual" href="/settings/leave" trailing={<ChevronRight className="size-4" />} />
+<ItemCard title="Offer letter" description="PDF · signed 12 Oct" onClick={openPreview} />
+
+// In a list, wrap each card
+<ItemGroup>
+  <div role="listitem"><ItemCard title="Leave policy" href="/settings/leave" /></div>
+</ItemGroup>
+```
+
+Need a layout ItemCard does not cover? Build it from the `Item` parts below.
+
+### Item — one row in a short list (approvals, people, documents, settings links)
+
+File: `src/ds/ui/item.tsx`
+
+Data with columns, sorting or paging goes in a table, not `Item`.
+
+```tsx
+import { CalendarDays, ChevronRight, FileText } from "lucide-react"
+import { Link } from "react-router-dom"
+
+import Button from "@/components/common/button/Button"
+import { Avatar, AvatarFallback } from "@/ds/ui/avatar"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/ds/ui/item"
+
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
+
+// A list of rows — ItemGroup is the list, each static row is a listitem
+<ItemGroup>
+  <Item role="listitem" variant="outline">
+    <ItemMedia>
+      <Avatar aria-hidden>
+        <AvatarFallback name="Tara Menon" />
+      </Avatar>
+    </ItemMedia>
+    <ItemContent>
+      <ItemTitle>Tara Menon · Annual leave</ItemTitle>
+      <ItemDescription>3–5 November · 3 days</ItemDescription>
+    </ItemContent>
+    <ItemActions>
+      <Button size={ButtonSize.SM} variant={ButtonVariant.OUTLINE} onClick={decline}>Decline</Button>
+      <Button size={ButtonSize.SM} onClick={approve}>Approve</Button>
+    </ItemActions>
+  </Item>
+</ItemGroup>
+
+// A date or count on the right — a second ItemContent, not ItemActions
+<Item role="listitem" size="sm">
+  <ItemMedia variant="icon"><CalendarDays /></ItemMedia>
+  <ItemContent>
+    <ItemTitle>Diwali — office closed</ItemTitle>
+  </ItemContent>
+  <ItemContent>
+    <time dateTime="2026-11-01" className="text-xs text-muted-foreground">1 Nov</time>
+  </ItemContent>
+</Item>
+```
+
+### Whole row clicks — a button or a link
+
+```tsx
+// Opens something in place (a preview, a sheet). In a list, the wrapper is the listitem, so the row stays a button
+<ItemGroup>
+  <div role="listitem">
+    <Item
+      variant="outline"
+      render={<button type="button" />}
+      onClick={() => openDocument(doc)}
+      className="text-left hover:bg-muted"
+    >
+      <ItemMedia variant="icon"><FileText /></ItemMedia>
+      <ItemContent>
+        <ItemTitle>Offer letter</ItemTitle>
+        <ItemDescription>PDF · signed 12 Oct</ItemDescription>
+      </ItemContent>
+      <ItemActions><ChevronRight className="size-4" /></ItemActions>
+    </Item>
+  </div>
+</ItemGroup>
+
+// Goes to a page — render a router Link (inside an ItemGroup, wrap it in <div role="listitem"> the same way)
+<Item variant="muted" render={<Link to="/settings/leave" />}>
+  <ItemContent>
+    <ItemTitle>Leave policy</ItemTitle>
+    <ItemDescription>Types, accrual, carry-forward</ItemDescription>
+  </ItemContent>
+  <ItemActions><ChevronRight className="size-4" /></ItemActions>
+</Item>
+```
+
+- Long title on one line: `<ItemTitle className="truncate">`. Do not add `min-w-0` to `ItemContent`: it stops the actions wrapping under the text on phones.
+- No buttons inside a row that is itself a button or a link — use a static row with `ItemActions` instead.
+- Card, tile, drop zone or expand / collapse header? Not `Item`: see `docs/BUTTONS.md` ("Not a button?") and **Accordion** above.
 
 ---
 

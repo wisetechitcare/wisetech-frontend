@@ -104,9 +104,15 @@ title / tooltip text).
 - Tab → kit `Tabs`, or `role="tab"` + `aria-selected` on the existing element.
 - Toggle / segmented control / filter chip → keep the element, add `aria-pressed`.
 - Menu item in a dropdown → `role="menuitem"` (or kit `DropdownMenu`).
-- Clickable row, card, list item, calendar cell, or a `div`/`span` with `onClick` → kit `Item` rendered as a
-  button (`<Item render={<button type="button" />} ...>`) keeping its content and layout classes, or a real
-  `<Link>` when it navigates. Never a bare `div` with `onClick`.
+- Clickable row in a list (media, title, description, trailing actions or chevron) → kit `Item` rendered as a
+  button (`<Item render={<button type="button" />} ...>`) using its slots, or rendered as a real `<Link>` when it
+  navigates. Inside an `ItemGroup`, wrap the row in `<div role="listitem">` (Storybook: **Components / Item /
+  Clickable Row**). Never a bare `div` with `onClick`.
+- Card, tile, drop zone or calendar cell → not `Item`: keep the element as a native `<button>` with
+  `data-wt-control="tile"`, `"dropzone"` or `"cell"` (see "Approved exceptions").
+- Expand / collapse header → kit `Accordion` (grouped sections) or `Collapsible` (one block); see
+  `docs/Cleaning-docs/COMPONENT_USAGE.md`. Until it moves, a header keeps its element with
+  `data-wt-control="accordion"` + `aria-expanded`.
 
 If a site cannot be migrated safely, leave it, and add it with the reason to "Approved exceptions" below.
 

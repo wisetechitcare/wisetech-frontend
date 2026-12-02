@@ -109,7 +109,7 @@ export default function EditBanner({
               </p>
               <p
                 data-slot="banner-text"
-                className="m-0 wrap-break-words text-[12.5px] leading-[1.4] text-foreground"
+                className="m-0 wrap-break-word text-[12.5px] leading-[1.4] text-foreground"
               >
                 "{rejectionReason}"
               </p>
@@ -123,7 +123,7 @@ export default function EditBanner({
               </p>
               <p
                 data-slot="banner-text"
-                className="m-0 wrap-break-words text-[12.5px] leading-[1.4] text-foreground"
+                className="m-0 wrap-break-word text-[12.5px] leading-[1.4] text-foreground"
               >
                 "{queryText}"
               </p>
