@@ -414,3 +414,55 @@ Format: **what** — evidence (file / screen) — suggested fix.
 - **Effective-dated person-level payment mode override** — the override in `employee_policy_overrides` takes
   effect immediately. — Add `effectiveFrom` / `effectiveTo` on the override row so a mid-month mode switch
   splits the month into two proration segments.
+
+## Frontend: test-suite truth & kit reuse (found 2026-12-02, fixing 17 red unit tests)
+
+Seventeen unit tests across eight files were red on `feat/multi-tenancy`. They had **four** independent
+causes, not one; everything below is what the fixes surfaced but did not themselves change.
+
+- **`QueryConversation.tsx:371` reads a slice that does not exist** — `(state as any)?.auth?.user?.employeeId`.
+  The `auth` slice has `currentUser`, never `user`, so `myEmployeeId` is `undefined` for every viewer and no
+  message is ever marked as the reader's own. The `as any` is what hid it, and the test's store mock
+  (`auth: () => ({ user: { employeeId: 'me' } })`) enshrined the wrong shape. — The employee id lives in
+  `state.employee.currentEmployee.id`; read it from there and drop the cast. Visible behaviour change
+  (messages start being attributed), so it wants a deliberate go-ahead.
+- **`RecordPaymentModal` should use the kit's `DatePickerField`, not raw `DatePicker`** — it hand-rolls the
+  ISO↔`CalendarDate` conversion (`toCalendarDate`) and a `dateTouched` flag to hold the error back until blur.
+  `DatePickerField` already "takes and returns ISO strings and holds partial years back" (the note at the top of
+  `ds/ui/date-picker.tsx`), which is exactly that job. Worse, `dateTouched` does not work: because `minValue` /
+  `maxValue` are passed, React Aria's own range validation marks the field invalid by itself, so the message
+  appears mid-edit — and since `onChange` fires per keystroke, typing a year emits `0002-…` first and flashes
+  the range error. — Swap to `DatePickerField` and delete the local gating.
+- **The address suggestion list in `ds/patterns/location-fields.tsx` is a hand-built combobox** — a
+  `<ul role="listbox">` whose every `role="option"` wraps a button (nested interactive content, which ARIA
+  forbids), with no `aria-activedescendant` and no arrow-key handling; the only way to reach a suggestion is to
+  Tab out of the input into it. — Rebuild on the kit's `Command` / `CommandGroup` / `CommandItem` (the recipe the
+  phone field's country list already uses) so the input keeps focus and arrows move the active option. The raw
+  `<button>` is now a kit `Button`, which satisfies `consistency.test.ts` but not the real pattern.
+- **`Badge` title-cases anything inside it, including timestamps** — `Stale · 3 hours ago` renders
+  `Stale · 3 Hours Ago` (`ds/ui/badge.tsx` → `titleCaseChildren`). Correct for a status word, odd for a relative
+  time. — Either keep relative time out of badges (chip + separate muted text), or give `Badge` an opt-out for
+  content that is not a title. Do not change the title-case rule itself; it is finalised.
+- **`VersionHistoryDialog.tsx:179` lowercases a status only for `Badge` to title-case it back** —
+  `{q.status.toLowerCase()}` inside a `Badge`. — Pass the status as-is.
+- **Ten test files still hand-roll a redux store** — `src/test-store.ts` is now the one test store (every slice
+  present, typed against `RootState` so a new slice cannot be forgotten). `CandidateDrawer` and `PipelineList`
+  use it; the rest still declare partial reducer maps and will break the same way the next time a shared hook
+  reads a new slice. — Move each to `makeTestStore` as it is touched.
+- **Four story tests fail axe, and did so before this work** (proven by re-running them with these kit
+  changes stashed: the same 4 of 11 fail either way). `pnpm test` / CI run the **unit** project only, so they
+  block nothing today, but `pnpm test-storybook` is red:
+  - `location-fields.stories.tsx` — `Create Tenant Recipe`, `Interactive`, `Registered Address Only` all fail
+    **`aria-allowed-attr`**. — Audit which element carries an ARIA attribute its role does not allow; a likely
+    culprit is the `role="listbox"` / `role="option"` markup noted above, which is being rebuilt on `Command`
+    anyway.
+  - `mfa-enroll.stories.tsx` — `Next Code` fails **`color-contrast`** at `.leading-relaxed > p`. In the
+    "first code accepted" state the whole QR block takes `opacity-70`, which drags the already-quiet
+    `text-muted-foreground` copy under 4.5:1. — Dim only the QR image, not the text beside it, so the spent
+    look is kept without putting prose below the contrast floor. Touches a finalised visual state, so it
+    wants a go-ahead.
+
+- **`BiometricDevicesModal`'s test logs `DataTableExport: call registerDataTableExportButton(...)`** — its table
+  offers an export but the test never registers a button (the app does it once in `main.tsx:18`), so that modal's
+  Export button is effectively untested. — Import the registration module in that test, as
+  `PaymentHistoryTable.test.tsx` now does, and assert the export columns.

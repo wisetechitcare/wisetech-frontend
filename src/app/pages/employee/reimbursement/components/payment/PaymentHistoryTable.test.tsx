@@ -7,6 +7,12 @@ vi.mock("@app/modules/common/components/ExportButton", () => ({
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { SensitiveProvider, SensitiveToggle } from "@/ds/patterns/sensitive";
+// The table's Export button is not imported by the table — the kit's DataTableExport resolves it
+// from a registry that the app fills once at startup (main.tsx:18 imports exactly this module).
+// Without it the kit logs "call registerDataTableExportButton(...)" and renders nothing, which is
+// why `exportProps.last` was null. The vi.mock above is hoisted, so what gets registered here is
+// the mock, and it still captures the props this file asserts on.
+import "@app/modules/common/components/table/DataTableExport";
 import PaymentHistoryTable from "./PaymentHistoryTable";
 import type { PaymentBatchRow, PaymentRecord } from "./paymentData";
 import { findBareElements } from "../../test-utils/rebootShield";
@@ -68,8 +74,11 @@ describe("PaymentHistoryTable (kit DataTable)", () => {
 
   it("exports in the old column order with the old sheet name", () => {
     setup();
+    // "Payment Status" is NOT a regression to roll back: c2bf6f69 added it to the table with its own
+    // `exportValue: paymentLabel(r.status)`, so it was meant to export. The pre-kit order is otherwise
+    // intact, which is what this test is really guarding.
     expect(exportProps.last.columns.map((c: any) => c.header)).toEqual([
-      "Payment Date", "Batch ID", "Employee ID", "Employee", "Amount Paid", "Method", "Reference", "Recorded By",
+      "Payment Date", "Batch ID", "Employee ID", "Employee", "Amount Paid", "Payment Status", "Method", "Reference", "Recorded By",
     ]);
     expect(exportProps.last.sheetName).toBe("Payment History");
     expect(exportProps.last.filename).toBe("payment-history-nov-2026");
