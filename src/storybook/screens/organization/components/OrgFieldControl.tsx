@@ -1,13 +1,13 @@
-import { parseDate } from "@internationalized/date"
-
+import { FiscalYearRangeField } from "@/app/modules/common/components/ui/FiscalYearRangeField"
 import { PhoneField } from "@/ds/patterns/phone-field"
 import { Button } from "@/ds/ui/button"
-import { DatePicker, DateRangePicker } from "@/ds/ui/date-picker"
+import { DatePickerField } from "@/ds/ui/date-picker-field"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/ds/ui/field"
 import { Input } from "@/ds/ui/input"
 import { Textarea } from "@/ds/ui/textarea"
 
 import { cn } from "@/ds/lib/utils"
+import { composeFiscalYearRange, splitFiscalYearRange } from "@/utils/fiscalYearRange"
 import type { IFormField } from "@/models/company"
 import { BuiltinFieldId, ProfileFieldType, ProfileInputKind, type FiscalYear } from "@/storybook/screens/organization/types/organization"
 import { aprilToMarchContaining } from "@/storybook/screens/organization/utils/organization"
@@ -21,14 +21,6 @@ interface OrgFieldControlProps {
   error?: string
 }
 
-function safeDate(iso: string) {
-  try {
-    return iso ? parseDate(iso.slice(0, 10)) : null
-  } catch {
-    return null
-  }
-}
-
 /** One profile field, drawn by what it holds: built-ins by their own widget, custom fields by their type. */
 export function OrgFieldControl({ field, value, onChange, fiscalYear, onFiscalYearChange, error }: OrgFieldControlProps) {
   const id = `org-field-${field.id}`
@@ -40,13 +32,16 @@ export function OrgFieldControl({ field, value, onChange, fiscalYear, onFiscalYe
   if (field.id === BuiltinFieldId.FISCAL_YEAR) {
     return (
       <div className="space-y-1.5 sm:col-span-2">
-        <DateRangePicker
-          label={label}
-          isRequired={field.required}
-          isInvalid={!!error}
-          errorMessage={error}
-          value={{ start: parseDate(fiscalYear.start), end: parseDate(fiscalYear.end) }}
-          onChange={(range) => range && onFiscalYearChange({ start: range.start.toString(), end: range.end.toString() })}
+        <FiscalYearRangeField
+          label={field.label}
+          required={field.required}
+          error={!!error}
+          helperText={error}
+          value={composeFiscalYearRange(fiscalYear.start, fiscalYear.end)}
+          onChange={(next) => {
+            const { from, to } = splitFiscalYearRange(next)
+            if (from && to) onFiscalYearChange({ start: from, end: to })
+          }}
         />
         <Button type="button" variant="link" size="xs" className="px-0" onClick={() => onFiscalYearChange(aprilToMarchContaining(new Date()))}>
           Use this April – March
@@ -57,13 +52,13 @@ export function OrgFieldControl({ field, value, onChange, fiscalYear, onFiscalYe
 
   if (field.type === ProfileFieldType.DATE) {
     return (
-      <DatePicker
+      <DatePickerField
         label={label}
         isRequired={field.required}
         isInvalid={!!error}
         errorMessage={error}
-        value={safeDate(value)}
-        onChange={(date) => onChange(date?.toString() ?? "")}
+        value={value.slice(0, 10)}
+        onChange={onChange}
       />
     )
   }

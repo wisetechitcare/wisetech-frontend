@@ -3,9 +3,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
 import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { useSelector } from "react-redux";
 import dayjs, { Dayjs } from "dayjs";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DateRangePickerField } from "@/ds/ui/date-picker-field";
+import { toWireDateRange } from "@utils/dateFormats";
 import { Container } from "@mui/material";
 import { generateFiscalYearFromGivenYear } from "@utils/file";
 import PeriodTabs from "@app/modules/common/components/PeriodTabs";
@@ -429,26 +428,15 @@ const ProjectOverview = () => {
 
             {alignment === "custom" && (
               <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-3 gap-sm-4 w-100">
-                <LocalizationProvider dateAdapter={AdapterDayjs}>
-                  <DatePicker
-                    label="Start Date"
-                    value={customStartDate}
-                    onChange={(newValue) =>
-                      setCustomStartDate(newValue ?? undefined)
-                    }
-                    maxDate={customEndDate}
-                    format="DD MMM, YYYY"
-                  />
-                  <DatePicker
-                    label="End Date"
-                    value={customEndDate}
-                    onChange={(newValue) =>
-                      setCustomEndDate(newValue ?? undefined)
-                    }
-                    minDate={customStartDate}
-                    format="DD MMM, YYYY"
-                  />
-                </LocalizationProvider>
+                <DateRangePickerField
+                  aria-label="Custom date range"
+                  className="w-full sm:w-80"
+                  value={toWireDateRange(customStartDate, customEndDate)}
+                  onChange={(range) => {
+                    setCustomStartDate(range ? dayjs(range.start) : undefined);
+                    setCustomEndDate(range ? dayjs(range.end) : undefined);
+                  }}
+                />
               </div>
             )}
           </div>

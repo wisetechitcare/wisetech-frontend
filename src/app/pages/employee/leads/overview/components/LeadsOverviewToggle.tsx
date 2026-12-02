@@ -4,9 +4,7 @@ import { generateFiscalYearFromGivenYear } from "@utils/file";
 import dayjs, { Dayjs } from "dayjs";
 import React, { useEffect, useState, useMemo } from "react";
 import { useDispatch } from "react-redux";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DateRangePickerField } from "@/ds/ui/date-picker-field";
 import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import PeriodFilter, {
@@ -14,7 +12,7 @@ import PeriodFilter, {
 } from "@app/modules/common/components/PeriodFilter";
 import PeriodTabs from "@app/modules/common/components/PeriodTabs";
 import { ChartMetric } from "@pages/dashboard/leadAnalytics";
-import { DATE_FORMATS } from "@utils/dateFormats";
+import { toWireDateRange } from "@utils/dateFormats";
 import { canSection, canViewCommercial } from "@utils/can";
 import Monthly from "./Monthly";
 import Yearly from "./Yearly";
@@ -214,26 +212,15 @@ const LeadsOverviewToggle = ({
 
           {periodRange.mode === "custom" && (
             <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-3 gap-sm-4">
-              <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DatePicker
-                  label="Start Date"
-                  value={customStartDate}
-                  onChange={(newValue) =>
-                    setCustomStartDate(newValue ?? undefined)
-                  }
-                  maxDate={customEndDate}
-                  format={DATE_FORMATS.DATE_PICKER}
-                />
-                <DatePicker
-                  label="End Date"
-                  value={customEndDate}
-                  onChange={(newValue) =>
-                    setCustomEndDate(newValue ?? undefined)
-                  }
-                  minDate={customStartDate}
-                  format={DATE_FORMATS.DATE_PICKER}
-                />
-              </LocalizationProvider>
+              <DateRangePickerField
+                aria-label="Custom date range"
+                className="w-full sm:w-80"
+                value={toWireDateRange(customStartDate, customEndDate)}
+                onChange={(range) => {
+                  setCustomStartDate(range ? dayjs(range.start) : undefined);
+                  setCustomEndDate(range ? dayjs(range.end) : undefined);
+                }}
+              />
             </div>
           )}
         </div>

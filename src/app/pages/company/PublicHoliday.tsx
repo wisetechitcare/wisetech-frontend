@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import * as Yup from 'yup';
 import Select from 'react-select';
 import { useFormik } from 'formik';
-import Flatpickr from "@app/modules/common/inputs/Flatpickr";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
+import { toWireDate } from "@utils/dateFormats";
 import { PageLink, PageTitle } from '@metronic/layout/core'
 import { KTIcon } from '@metronic/helpers'
 import { IPublicHoliday, IPublicHolidayUpdate } from "@models/company";
@@ -12,7 +13,6 @@ import { createPublicHoliday, fetchAllBranches, fetchCompanyOverview, updatePubl
 import { fetchAllCountries } from "@services/options";
 import { fetchHolidays } from '@services/company';
 import { errorConfirmation, successConfirmation } from "@utils/modal";
-import { dateFormatter } from "@utils/date";
 import { Box } from '@mui/material';
 import { GlassDialog, GlassHeader } from '@app/modules/common/components/ui';
 import Holiday from "./Holiday";
@@ -392,25 +392,16 @@ function PublicHoliday({ onClose, setShowNewHolidayForm, isEditMode = false, edi
                     <div style={{ background: '#f8fafc', borderRadius: '12px', padding: '20px', marginBottom: '14px', border: '1px solid #e9edf2', borderTop: `3px solid ${T.color.brand}` }}>
                         <SectionHeading icon="calendar" label="Schedule" />
                         <label className="fs-7 fw-bold text-gray-700 d-block mb-2">Date <span className="text-danger">*</span></label>
-                        <div style={{ position: 'relative' }}>
-                            <Flatpickr
-                                value={formik.values.date}
-                                defaultValue={isEditMode ? editData?.date.toString() : ''}
-                                className='form-control form-control-solid'
-                                placeholder='Pick a holiday date…'
-                                onChange={(selectedDates: Date[]) => {
-                                    formik.setFieldValue('date', dateFormatter.format(selectedDates[0]), true);
-                                    formik.setFieldTouched('date', true);
-                                }}
-                                options={{
-                                    dateFormat: "Y-m-d",
-                                    altInput: true,
-                                    altFormat: "F j, Y",
-                                    enableTime: false,
-                                }}
-                            />
-                            <AppIcon name="bi-calendar3" className="fs-4 position-absolute" color={T.color.brand} style={{ right: '14px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
-                        </div>
+                        <DatePickerField
+                            aria-label="Holiday date"
+                            isRequired
+                            value={toWireDate(formik.values.date)}
+                            onChange={(iso) => {
+                                formik.setFieldValue('date', iso, true);
+                                formik.setFieldTouched('date', true);
+                            }}
+                            isInvalid={Boolean(formik.touched.date && formik.errors.date)}
+                        />
                         {formik.touched.date && formik.errors.date && (
                             <div className="text-danger fs-8 mt-1">{formik.errors.date}</div>
                         )}

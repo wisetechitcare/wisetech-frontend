@@ -11,7 +11,9 @@ import { Close, Add, Delete, Help, CheckCircleOutline, InfoOutlined } from "@mui
 import TextInput from "@app/modules/common/inputs/TextInput";
 import DropDownInput from "@app/modules/common/inputs/DropdownInput";
 import TextAreaInput from "@app/modules/common/inputs/TextAreaInput";
-import DateInput from "@app/modules/common/inputs/DateInput";
+import dayjs from "dayjs";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
+import { toWireDate } from "@utils/dateFormats";
 import MultiSelectWithInlineCreate from "@app/modules/common/components/MultiSelectWithInlineCreate";
 import PrefixInlineEdit from "@app/modules/common/components/PrefixInlineEdit";
 import { CommercialsGrid } from "../shared/CommercialsGrid";
@@ -191,7 +193,14 @@ export const LeadDetailsSection: React.FC<LeadSectionsProps> = (props) => {
           <PrefixInlineEdit label="Inquiry No." required value={props.prefix} onChange={props.setPrefix} />
         </Grid>
         <Grid item xs={12} md={6}>
-          <DateInput formikField="leadInquiryDate" inputLabel="Lead Inquiry Date" formikProps={props.formikProps} placeHolder="Select Date" isRequired={false} />
+          <DatePickerField
+            label="Lead Inquiry Date"
+            value={toWireDate(props.formikProps.values.leadInquiryDate)}
+            onChange={(iso) => props.formikProps.setFieldValue("leadInquiryDate", iso, true)}
+            onBlur={() => props.formikProps.setFieldTouched("leadInquiryDate", true, false)}
+            isInvalid={Boolean(props.formikProps.touched.leadInquiryDate && props.formikProps.errors.leadInquiryDate)}
+            errorMessage={props.formikProps.errors.leadInquiryDate}
+          />
         </Grid>
         <Grid item xs={12}>
           <TextInput formikField="projectName" label="Lead Name" isRequired={true} />
@@ -1356,12 +1365,17 @@ export const StatusSection: React.FC<LeadSectionsProps> = (props) => {
         {isReceived && (
           <>
             <Grid item xs={12} md={4}>
-              <DateInput
-                formikField="receivedDate"
-                inputLabel="Received Date"
-                formikProps={props.formikProps}
-                placeHolder="Select received date"
-                isRequired={false}
+              <DatePickerField
+                label="Received Date"
+                value={toWireDate(props.formikProps.values.receivedDate)}
+                onChange={(iso) => {
+                  const stored = props.formikProps.values.receivedDate;
+                  const keepsStoredInstant = Boolean(stored && iso && dayjs(stored).isSame(iso, "day"));
+                  props.formikProps.setFieldValue("receivedDate", keepsStoredInstant ? stored : iso, true);
+                }}
+                onBlur={() => props.formikProps.setFieldTouched("receivedDate", true, false)}
+                isInvalid={Boolean(props.formikProps.touched.receivedDate && props.formikProps.errors.receivedDate)}
+                errorMessage={props.formikProps.errors.receivedDate}
               />
               <p className="text-muted fs-8 mt-2 mb-0">
                 Auto-filled with the current date and time when you move the status to Received. Left as-is otherwise — clear it and it stays cleared.
@@ -1388,12 +1402,13 @@ export const StatusSection: React.FC<LeadSectionsProps> = (props) => {
               <TextInput formikField="poNumber" label="PO Number" isRequired={false} />
             </Grid>
             <Grid item xs={12} md={4}>
-              <DateInput
-                formikField="poDate"
-                inputLabel="PO Date"
-                formikProps={props.formikProps}
-                placeHolder="Select PO Date"
-                isRequired={false}
+              <DatePickerField
+                label="PO Date"
+                value={toWireDate(props.formikProps.values.poDate)}
+                onChange={(iso) => props.formikProps.setFieldValue("poDate", iso, true)}
+                onBlur={() => props.formikProps.setFieldTouched("poDate", true, false)}
+                isInvalid={Boolean(props.formikProps.touched.poDate && props.formikProps.errors.poDate)}
+                errorMessage={props.formikProps.errors.poDate}
               />
             </Grid>
           </>
@@ -1447,7 +1462,14 @@ export const PODetailsSection: React.FC<LeadSectionsProps> = (props) => {
           <TextInput formikField="poNumber" label="PO Number" isRequired={false} />
         </Grid>
         <Grid item xs={12} md={4}>
-          <DateInput formikField="poDate" inputLabel="PO Date" formikProps={props.formikProps} placeHolder="Select PO Date" isRequired={false} />
+          <DatePickerField
+            label="PO Date"
+            value={toWireDate(props.formikProps.values.poDate)}
+            onChange={(iso) => props.formikProps.setFieldValue("poDate", iso, true)}
+            onBlur={() => props.formikProps.setFieldTouched("poDate", true, false)}
+            isInvalid={Boolean(props.formikProps.touched.poDate && props.formikProps.errors.poDate)}
+            errorMessage={props.formikProps.errors.poDate}
+          />
         </Grid>
       </Grid>
     </CrmSection>
@@ -1556,7 +1578,14 @@ export const LeadBasicInfoSection: React.FC<LeadSectionsProps> = (props) => {
         </Grid>
         {/* Revision No. is shown as a chip in the step header (LeadWorkspace). */}
         <Grid item xs={12} md={4}>
-          <DateInput formikField="leadInquiryDate" inputLabel="Lead Inquiry Date" formikProps={props.formikProps} placeHolder="Select Date" isRequired={false} />
+          <DatePickerField
+            label="Lead Inquiry Date"
+            value={toWireDate(props.formikProps.values.leadInquiryDate)}
+            onChange={(iso) => props.formikProps.setFieldValue("leadInquiryDate", iso, true)}
+            onBlur={() => props.formikProps.setFieldTouched("leadInquiryDate", true, false)}
+            isInvalid={Boolean(props.formikProps.touched.leadInquiryDate && props.formikProps.errors.leadInquiryDate)}
+            errorMessage={props.formikProps.errors.leadInquiryDate}
+          />
         </Grid>
 
         {/* Lead Name */}

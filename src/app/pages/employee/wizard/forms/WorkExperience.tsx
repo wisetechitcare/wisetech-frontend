@@ -1,5 +1,6 @@
 import { Stack, Box, Typography } from "@mui/material";
-import { ActionIconButton, WtFieldFormik, WtDateField, WtCheckboxField } from "@app/modules/common/components/ui";
+import { ActionIconButton, WtFieldFormik, WtCheckboxField } from "@app/modules/common/components/ui";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
 
 function WorkExperience({
   formikProps,
@@ -56,13 +57,13 @@ function WorkExperience({
       >
         <WtFieldFormik name={`${element}.companyName`} label="Company Name" fullWidth />
         <WtFieldFormik name={`${element}.jobTitle`} label="Job Title" fullWidth />
-        <WtDateField
+        <DatePickerField
           label="From Date"
           value={fromDate}
           onChange={(v) => formikProps.setFieldValue(`${element}.fromDate`, v ?? "")}
         />
         {!isCurrentEmployer ? (
-          <WtDateField
+          <DatePickerField
             label="To Date"
             value={toDate}
             onChange={(v) => formikProps.setFieldValue(`${element}.toDate`, v ?? "")}

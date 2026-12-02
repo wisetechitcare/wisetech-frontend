@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { parseDate, type DateValue } from '@internationalized/date'
 import { Building2, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, LoaderCircle, Mail } from 'lucide-react'
 import { Button } from '@/ds/ui/button'
 import {
@@ -17,7 +16,8 @@ import { Checkbox } from '@/ds/ui/checkbox'
 import { Switch } from '@/ds/ui/switch'
 import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert'
 import { Label } from '@/ds/ui/label'
-import { DatePicker } from '@/ds/ui/date-picker'
+import { DatePickerField } from '@/ds/ui/date-picker-field'
+import type { IsoDate } from '@/ds/lib/iso-date'
 import { FormDialog, FormDialogActions } from '@/ds/patterns/form-dialog'
 import { Stepper } from '@/ds/patterns/stepper'
 import { DescriptionList } from '@/ds/patterns/description-list'
@@ -107,7 +107,7 @@ export function PlatformTenantCreateWizard({ open, onOpenChange, onCreated }: Pl
   const [lastName, setLastName] = useState('')
   const [workEmail, setWorkEmail] = useState('')
   const [personalEmail, setPersonalEmail] = useState('')
-  const [dob, setDob] = useState<DateValue | null>(null)
+  const [dob, setDob] = useState<IsoDate>('')
   const [ownerErrors, setOwnerErrors] = useState<Partial<Record<OwnerField, string>>>({})
   /** Live uniqueness from GET /availability — idle until blur / Next. */
   const [workEmailAvail, setWorkEmailAvail] = useState<ProvisionAvailabilitySlot | null>(null)
@@ -288,7 +288,7 @@ export function PlatformTenantCreateWizard({ open, onOpenChange, onCreated }: Pl
     setLastName('')
     setWorkEmail('')
     setPersonalEmail('')
-    setDob(null)
+    setDob('')
     setOwnerErrors({})
     setWorkEmailAvail(null)
     setWorkEmailChecking(false)
@@ -326,7 +326,7 @@ export function PlatformTenantCreateWizard({ open, onOpenChange, onCreated }: Pl
         lastName: lastName.trim(),
         workEmail: workEmail.trim(),
         ...(personalEmail.trim() ? { personalEmail: personalEmail.trim() } : {}),
-        dateOfBirth: dob ? dob.toString() : '',
+        dateOfBirth: dob,
       },
       sendMail,
     }
@@ -1024,7 +1024,7 @@ export function PlatformTenantCreateWizard({ open, onOpenChange, onCreated }: Pl
               </FieldDescription>
               {ownerErrors.personalEmail ? <FieldError>{ownerErrors.personalEmail}</FieldError> : null}
             </Field>
-            <DatePicker
+            <DatePickerField
               label="Date Of Birth"
               isRequired
               value={dob}
@@ -1032,7 +1032,7 @@ export function PlatformTenantCreateWizard({ open, onOpenChange, onCreated }: Pl
                 setDob(d)
                 clearOwnerError('dob')
               }}
-              placeholderValue={parseDate('1990-01-01')}
+              placeholderValue="1990-01-01"
               description="Open the calendar, then click the month title to jump by month or year."
               errorMessage={ownerErrors.dob}
             />

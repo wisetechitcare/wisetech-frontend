@@ -1,5 +1,6 @@
 import { Stack, Typography } from "@mui/material";
-import { WtField, WtDateField, WtMoneyField } from "@app/modules/common/components/ui";
+import { WtField, WtMoneyField } from "@app/modules/common/components/ui";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
 import { DepartmentDesignationFields } from "@app/modules/common/components/DepartmentDesignationFields";
 import { RecruitmentBranchField } from "./RecruitmentBranchField";
 import { bandErrors, parseHeadcount } from "./requisitionFormModel";
@@ -83,12 +84,12 @@ export function RequisitionFormFields({
                     error={headcountText !== "" && !headcountValid ? "At least 1" : undefined}
                     disabled={disabled}
                 />
-                <WtDateField
+                <DatePickerField
                     label="Target Start Date"
-                    sx={{ flex: 1 }}
+                    className="flex-1"
                     value={value.targetStartDate}
                     onChange={(v) => patch({ targetStartDate: v || null })}
-                    disabled={disabled}
+                    isDisabled={disabled}
                 />
                 {!hideLevels && (
                     <WtField

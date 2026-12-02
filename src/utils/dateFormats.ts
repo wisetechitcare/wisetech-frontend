@@ -1,4 +1,6 @@
 import dayjs, { Dayjs } from "dayjs";
+
+import type { IsoDateRange } from "@/ds/lib/iso-date";
 import { getTimeTokens } from "./timeFormat";
 
 /**
@@ -143,6 +145,13 @@ export const toWireDate = (value: DateLike): string => {
   if (value === null || value === undefined || value === "") return "";
   const d = dayjs(value);
   return d.isValid() ? d.format(DATE_FORMATS.WIRE) : "";
+};
+
+/** A start / end pair → the ISO range `DateRangePickerField` takes; null until both ends are set. */
+export const toWireDateRange = (start: DateLike, end: DateLike): IsoDateRange | null => {
+  const startIso = toWireDate(start);
+  const endIso = toWireDate(end);
+  return startIso && endIso ? { start: startIso, end: endIso } : null;
 };
 
 /**

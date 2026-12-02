@@ -8,7 +8,7 @@
  * different application from the task form beside it.
  *
  * This is the same shape as `TaskFormDialog`: the kit's `GlassDialog` + `GlassHeader`, MUI
- * fields with the label notched into the border, `WtDateField` for dates, and a footer of
+ * fields with the label notched into the border, `DatePickerField` for dates, and a footer of
  * `WtButton`s pinned below a scrolling body.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -27,8 +27,9 @@ import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { apiErrorMessage } from '@utils/apiError';
 import { uploadUserAsset } from '@services/uploader';
 import {
-    GlassDialog, GlassHeader, SegmentedControl, WtButton, WtDateField, toast,
+    GlassDialog, GlassHeader, SegmentedControl, WtButton, toast,
 } from '@app/modules/common/components/ui';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
 import {
     POSTER_ACCEPT, POSTER_ASPECT, POSTER_HINT, POSTER_SIZE_HINT, inspectPosterFile,
 } from './announcementPoster';
@@ -350,22 +351,22 @@ export const AnnouncementFormDialog = ({
 
                     <Grid container spacing={2}>
                         <Grid item xs={12} sm={6}>
-                            <WtDateField
-                                required label="Show from"
+                            <DatePickerField
+                                isRequired label="Show from"
                                 value={values.fromDate}
                                 onChange={(fromDate) => set({ fromDate })}
-                                error={touched && !!errors.fromDate}
-                                helperText={touched ? errors.fromDate : undefined}
+                                isInvalid={touched && !!errors.fromDate}
+                                errorMessage={errors.fromDate}
                             />
                         </Grid>
                         <Grid item xs={12} sm={6}>
-                            <WtDateField
-                                required label="Show until"
+                            <DatePickerField
+                                isRequired label="Show until"
                                 value={values.toDate}
                                 onChange={(toDate) => set({ toDate })}
-                                minDate={values.fromDate || undefined}
-                                error={touched && !!errors.toDate}
-                                helperText={touched ? errors.toDate : undefined}
+                                minValue={values.fromDate || undefined}
+                                isInvalid={touched && !!errors.toDate}
+                                errorMessage={errors.toDate}
                             />
                         </Grid>
                     </Grid>

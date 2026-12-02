@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
-import { parseDate, type CalendarDate } from "@internationalized/date";
 import { SquareCheckBig } from "lucide-react";
 import { FormDialog } from "@/ds/patterns/form-dialog";
 import { SearchSelect, type SearchSelectOption } from "@/ds/patterns/search-select";
-import { DatePicker } from "@/ds/ui/date-picker";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
 import { Field, FieldError, FieldLabel } from "@/ds/ui/field";
 import { Input } from "@/ds/ui/input";
 import { Textarea } from "@/ds/ui/textarea";
@@ -45,13 +44,6 @@ const emptyValues = (): TaskFormValues => ({
   billingType: "BILLABLE",
 });
 
-const toCalendarDate = (value: string | null | undefined): CalendarDate | null => {
-  try {
-    return value ? parseDate(value.slice(0, 10)) : null;
-  } catch {
-    return null;
-  }
-};
 
 export interface BillingTrackerTaskDialogProps {
   open: boolean;
@@ -188,11 +180,11 @@ export const BillingTrackerTaskDialog: React.FC<BillingTrackerTaskDialogProps> =
           onValueChange={(v) => patch({ assignedToId: v ?? "" })}
         />
 
-        <DatePicker
+        <DatePickerField
           label="Due date"
-          value={toCalendarDate(values.dueDate)}
+          value={values.dueDate?.slice(0, 10)}
           isDisabled={createMutation.isPending}
-          onChange={(d) => patch({ dueDate: d ? d.toString() : null })}
+          onChange={(d) => patch({ dueDate: d || null })}
         />
 
         <Field>

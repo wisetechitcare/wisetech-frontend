@@ -3,7 +3,8 @@ import { Formik, Form as FormikForm, type FormikProps } from "formik";
 import { toast } from '@/ds/ui/sonner';
 import { Box } from "@mui/material";
 import { Button } from "@/ds/ui/button";
-import { AppIcon, FloatingLabels, useDiscardConfirm, WtButton, WtDateField, WtField, WtTooltip } from "@app/modules/common/components/ui";
+import { AppIcon, FloatingLabels, useDiscardConfirm, WtButton, WtField, WtTooltip } from "@app/modules/common/components/ui";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
 import FormSchemaManager from "@app/modules/common/components/FormSchemaManager";
 import DragDropFileField from "@app/modules/common/components/DragDropFileField";
 import { IFormField, IFormSection } from "@models/company";
@@ -143,14 +144,13 @@ const CompaniesBranchForm: React.FC<CompaniesBranchFormProps> = ({
     }
     if (field.type === "date") {
       return (
-        <WtDateField
+        <DatePickerField
           label={field.label}
-          required={field.required}
+          isRequired={field.required}
           value={field.value ?? ""}
           onChange={(v) => updateCustomValue(sectionId, field.id, v)}
-          error={!!customErrors[field.id]}
-          helperText={customErrors[field.id]}
-          fullWidth
+          isInvalid={!!customErrors[field.id]}
+          errorMessage={customErrors[field.id]}
         />
       );
     }

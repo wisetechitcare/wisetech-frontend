@@ -15,7 +15,7 @@ import { ToneChip } from '@app/modules/common/components/ui';
 import { FormDialog } from '@/ds/patterns/form-dialog';
 import { Button } from '@/ds/ui/button';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/ds/ui/field';
-import { Input } from '@/ds/ui/input';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
 import {
   Select,
   SelectContent,
@@ -208,35 +208,25 @@ function CreateDelegationModal({ show, employees, onClose, onCreated }: CreateMo
             {attempted && !delegateId ? <FieldError>Select who receives the approvals.</FieldError> : null}
           </Field>
 
-          <Field data-invalid={attempted && !startDate ? true : undefined}>
-            <FieldLabel htmlFor={`${formId}-start`}>
-              Start Date <span className="text-destructive">*</span>
-            </FieldLabel>
-            <Input
-              id={`${formId}-start`}
-              type="date"
-              value={startDate}
-              disabled={submitting}
-              onChange={(e) => setStartDate(e.target.value)}
-            />
-          </Field>
+          <DatePickerField
+            label="Start Date"
+            isRequired
+            value={startDate}
+            isDisabled={submitting}
+            isInvalid={attempted && !startDate}
+            onChange={setStartDate}
+          />
 
-          <Field data-invalid={attempted && (!endDate || endBeforeStart) ? true : undefined}>
-            <FieldLabel htmlFor={`${formId}-end`}>
-              End Date <span className="text-destructive">*</span>
-            </FieldLabel>
-            <Input
-              id={`${formId}-end`}
-              type="date"
-              value={endDate}
-              min={startDate || undefined}
-              disabled={submitting}
-              onChange={(e) => setEndDate(e.target.value)}
-            />
-            {endBeforeStart ? (
-              <FieldError>End date must be on or after start date.</FieldError>
-            ) : null}
-          </Field>
+          <DatePickerField
+            label="End Date"
+            isRequired
+            value={endDate}
+            minValue={startDate || undefined}
+            isDisabled={submitting}
+            isInvalid={(attempted && !endDate) || endBeforeStart}
+            errorMessage={endBeforeStart ? 'End date must be on or after start date.' : undefined}
+            onChange={setEndDate}
+          />
 
           <Field className="sm:col-span-2">
             <FieldLabel htmlFor={`${formId}-reason`}>Reason (optional)</FieldLabel>

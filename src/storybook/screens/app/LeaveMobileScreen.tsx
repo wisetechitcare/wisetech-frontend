@@ -1,17 +1,17 @@
 import { useState } from "react"
 import { toast } from "sonner"
-import { parseDate } from "@internationalized/date"
 import { ArrowLeft, Info, Send } from "lucide-react"
 import { Button } from "@/ds/ui/button"
 import { Badge } from "@/ds/ui/badge"
 import { Card, CardContent } from "@/ds/ui/card"
-import { DateRangePicker } from "@/ds/ui/date-picker"
+import { DateRangePickerField } from "@/ds/ui/date-picker-field"
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/ds/ui/field"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/ds/ui/item"
 import { RadioGroup, RadioGroupItem } from "@/ds/ui/radio-group"
 import { Switch } from "@/ds/ui/switch"
 import { Textarea } from "@/ds/ui/textarea"
 import { cn } from "@/ds/lib/utils"
+import type { IsoDateRange } from "@/ds/lib/iso-date"
 
 const TYPES = [
   { id: "casual", label: "Casual", balance: 6, tone: "bg-primary" },
@@ -25,10 +25,11 @@ const REQUESTS = [
   { when: "2 Sep", type: "Earned · 2 days", status: { label: "Approved", variant: "success" as const } },
 ]
 
-const DEFAULT_DATES = { start: parseDate("2026-10-28"), end: parseDate("2026-10-31") }
+const DEFAULT_DATES: IsoDateRange = { start: "2026-10-28", end: "2026-10-31" }
 
 export function LeaveMobileScreen() {
   const [type, setType] = useState<(typeof TYPES)[number]["id"]>("casual")
+  const [dates, setDates] = useState<IsoDateRange | null>(DEFAULT_DATES)
   const [half, setHalf] = useState(false)
   const t = TYPES.find((x) => x.id === type)!
   const days = half ? 2.5 : 3
@@ -70,7 +71,7 @@ export function LeaveMobileScreen() {
             <Card size="sm">
               <CardContent>
                 <FieldGroup>
-                  <DateRangePicker label="Dates" defaultValue={DEFAULT_DATES} />
+                  <DateRangePickerField label="Dates" value={dates} onChange={setDates} />
                   <Field orientation="horizontal">
                     <FieldContent>
                       <FieldLabel htmlFor="half">Half day on last day</FieldLabel>

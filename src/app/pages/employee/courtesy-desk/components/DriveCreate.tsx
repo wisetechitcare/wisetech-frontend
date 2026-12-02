@@ -19,8 +19,8 @@ import {
   GlassDialog,
   GlassHeader,
   WtButton,
-  WtDateField,
 } from "@app/modules/common/components/ui";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
 import type { PersonRef } from "../types";
 import { driveGroupIds, groupMembersOf, uniquePeopleCount } from "../types";
 import GroupsField from "./GroupsField";
@@ -328,13 +328,7 @@ export function DriveCreateModal({
                 </MenuItem>
               ))}
             </TextField>
-            <WtDateField
-              label="Date"
-              value={driveDate}
-              onChange={(v) => setDriveDate(v || "")}
-              fullWidth
-              sx={fieldHeightSx}
-            />
+            <DatePickerField label="Date" value={driveDate} onChange={(v) => setDriveDate(v || "")} />
             <GiftSizeFields
               units={units}
               value={size}
@@ -627,13 +621,7 @@ export function DriveEditModal({ open, drive, onClose }: DriveEditModalProps) {
                 </MenuItem>
               ))}
             </TextField>
-            <WtDateField
-              label="Date"
-              value={driveDate}
-              onChange={(v) => setDriveDate(v || "")}
-              fullWidth
-              sx={fieldHeightSx}
-            />
+            <DatePickerField label="Date" value={driveDate} onChange={(v) => setDriveDate(v || "")} />
             <GiftSizeFields
               units={units}
               value={size}

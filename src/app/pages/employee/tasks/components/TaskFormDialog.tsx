@@ -33,10 +33,12 @@ import {
     useAvailableProjects, useProjectAssignees, useGeneralAssignees,
     useTaskStatuses, useTaskPriorities, usePresetTasks, useCreateTask, useUpdateTask,
 } from '../useTaskQueries';
-import { FormSectionHead, LabelledTimeField, choiceCardSx, type SectionTone } from './primitives';
+import { FormSectionHead, choiceCardSx, type SectionTone } from './primitives';
 import { IconBox, TRIO, menuOptionSx, type Trio } from '@app/modules/common/components/ui/patterns';
 import { popperInside } from '@app/modules/common/components/ui/dropdownBoundary';
-import { GlassDialog, PlainDialogHeader, WtButton, WtDateField, toast } from '@app/modules/common/components/ui';
+import { GlassDialog, PlainDialogHeader, WtButton, toast } from '@app/modules/common/components/ui';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
+import { TimePickerField } from '@/ds/ui/TimePickerField';
 import MeetingFormBody, { type MeetingFormBodyHandle } from '@pages/employee/MeetingFormBody';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
@@ -1004,57 +1006,41 @@ export const TaskFormDialog = ({
                             </TextField>
                         </Grid>
 
-                        {/* The kit's date field, not a text box with a format hint in the
-                            placeholder. That asked people to type a format correctly and had no
-                            way to answer them when they did not: it took any string, showed it
-                            back verbatim and sent it to an API expecting `YYYY-MM-DD`.
-
-                            WtDateField masks and formats as you type, opens a calendar, and
-                            speaks the company display format (`YYYY.MM.DD`) while its value stays
-                            wire ISO — so the form still submits exactly what it did before. It is
-                            NOT Formik-bound, despite what the note here used to claim; it is a
-                            plain value/onChange field, which is why it drops straight in. */}
-                        {/* The kit's wheel, not `<input type="time">` — the native control is
-                            browser chrome: unstyleable, OS-locale formatted, and light-on-white
-                            in dark mode. Labelled here because the wheel is a bare field. */}
                         <Grid item xs={12} md={6}>
-                            <WtDateField
+                            <DatePickerField
                                 label="Start date"
-                                disabled={progressLock}
+                                isDisabled={progressLock}
                                 value={values.startDate ?? ''}
                                 onChange={(next) => set({ startDate: next })}
-                                helperText=" "
                             />
                         </Grid>
 
                         <Grid item xs={12} md={6}>
-                            <WtDateField
+                            <DatePickerField
                                 label="Due date"
-                                disabled={progressLock}
+                                isDisabled={progressLock}
                                 value={values.dueDate ?? ''}
                                 onChange={(next) => set({ dueDate: next })}
-                                // The calendar cannot offer a date before the start; the error
-                                // below still guards the case where the start moves afterwards.
-                                minDate={values.startDate || undefined}
-                                error={touched && !!dateError}
-                                helperText={(touched && dateError) || ' '}
+                                minValue={values.startDate || undefined}
+                                isInvalid={touched && !!dateError}
+                                errorMessage={dateError}
                             />
                         </Grid>
 
                         {/* Task-only. A meeting carries its own start and end datetime instead,
                             so these are not rendered in meeting mode. */}
                         <Grid item xs={12} md={4}>
-                            <LabelledTimeField label="Start time" trio={TRIO.blue} disabled={progressLock}
+                            <TimePickerField label="Start time" isDisabled={progressLock}
                                 value={values.startTime ?? ''} onChange={(v) => set({ startTime: v })} />
                         </Grid>
 
                         <Grid item xs={12} md={4}>
-                            <LabelledTimeField label="Due time" trio={TRIO.amber} disabled={progressLock}
+                            <TimePickerField label="Due time" isDisabled={progressLock}
                                 value={values.dueTime ?? ''} onChange={(v) => set({ dueTime: v })} />
                         </Grid>
 
                         <Grid item xs={12} md={4}>
-                            <LabelledTimeField label="Log time" trio={TRIO.green} disabled={progressLock}
+                            <TimePickerField label="Log time" isDisabled={progressLock}
                                 value={values.logTime ?? ''} onChange={(v) => set({ logTime: v })} />
                         </Grid>
 

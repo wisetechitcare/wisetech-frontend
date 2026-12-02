@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Formik, Form, type FormikProps } from "formik";
 import * as Yup from "yup";
-import { parseDate, today, getLocalTimeZone } from "@internationalized/date";
+import { today, getLocalTimeZone } from "@internationalized/date";
 import {
   Activity,
   CalendarRange,
@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/ds/ui/badge";
 import { Button } from "@/ds/ui/button";
-import { DateRangePicker } from "@/ds/ui/date-picker";
+import { DateRangePickerField } from "@/ds/ui/date-picker-field";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -88,7 +88,7 @@ import {
   alertDialog,
   confirmDialog,
 } from "@app/modules/common/components/ui/feedback";
-import { formatDateTime } from "@utils/dateFormats";
+import { formatDateTime, toWireDateRange } from "@utils/dateFormats";
 import { canDelete } from "@utils/can";
 
 interface Props {
@@ -1361,29 +1361,15 @@ export default function BiometricDevicesModal({
             — use this when a punch is correct on the biometric device but never
             made it into the app (the automated sync only ever checks today).
           </p>
-          <DateRangePicker
+          <DateRangePickerField
             label="Dates"
             isRequired
             isDisabled={backfillSubmitting}
             // A backfill can't reach into the future, and the picker's range can't run backwards.
-            maxValue={today(getLocalTimeZone())}
-            value={
-              backfillDates.fromDate && backfillDates.toDate
-                ? {
-                    start: parseDate(backfillDates.fromDate),
-                    end: parseDate(backfillDates.toDate),
-                  }
-                : null
-            }
+            maxValue={today(getLocalTimeZone()).toString()}
+            value={toWireDateRange(backfillDates.fromDate, backfillDates.toDate)}
             onChange={(range) =>
-              setBackfillDates(
-                range
-                  ? {
-                      fromDate: range.start.toString(),
-                      toDate: range.end.toString(),
-                    }
-                  : { fromDate: "", toDate: "" },
-              )
+              setBackfillDates({ fromDate: range?.start ?? "", toDate: range?.end ?? "" })
             }
           />
         </form>
