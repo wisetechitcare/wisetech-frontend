@@ -174,7 +174,7 @@ export function AttendanceCalendarPanel({
       </div>
 
       {tiles.length > 0 && (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
           {tiles.map((t) => (
             <StatTile key={t.key} label={t.label} value={t.value} trio={t.trio} icon={t.icon} compact />
           ))}

@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
-import { Col, Row } from "react-bootstrap";
 import { useSelector } from "react-redux";
 import { RootState } from "@redux/store";
+import { Card, CardContent } from "@/ds/ui/card";
 import { SmartAvatar } from "@/ds/ui/smart-avatar";
 import ScoreBar from "./ScoreBar";
 import { ToneChip } from "@app/modules/common/components/ui";
@@ -97,7 +97,7 @@ const PerformanceBadge: React.FC<PerformanceBadgeProps> = ({
   }, [percentage]);
 
   return (
-    <div className="d-flex flex-column flex-lg-row gap-3 mb-4">
+    <div className="mb-4 flex flex-col gap-3 lg:flex-row">
       <style>{`
         @keyframes pulse-soft {
           0%, 100% { opacity: 1; transform: scale(1); }
@@ -106,7 +106,6 @@ const PerformanceBadge: React.FC<PerformanceBadgeProps> = ({
         .animate-pulse-soft {
           animation: pulse-soft 2.5s ease-in-out infinite;
         }
-        
         @keyframes float-soft {
           0%, 100% { transform: translateY(0); }
           50% { transform: translateY(-4px); }
@@ -114,7 +113,6 @@ const PerformanceBadge: React.FC<PerformanceBadgeProps> = ({
         .animate-float-soft {
           animation: float-soft 4s ease-in-out infinite;
         }
-        
         @keyframes shine-premium {
           0% { opacity: 0.8; transform: scale(1); }
           50% { opacity: 1; transform: scale(1.1); }
@@ -123,27 +121,23 @@ const PerformanceBadge: React.FC<PerformanceBadgeProps> = ({
         .animate-shine-premium {
           animation: shine-premium 3s ease-in-out infinite;
         }
-        
         .hover-elevated:hover {
           transform: translateY(-2px);
           box-shadow: 0 4px 12px rgba(0,0,0,0.08);
         }
       `}</style>
 
-      <div className="flex-grow-1">
-        <div className="card shadow-sm border-0" style={{ borderRadius: "12px" }}>
-          <div className="card-body p-3 p-lg-4">
-            <Row className="align-items-center g-3">
-              {/* Modern KPI Mood Widget */}
-              <Col lg={3} className="border-end-lg border-gray-200">
-                <div className="d-flex align-items-center gap-4 py-1 px-1">
+      <div className="min-w-0 flex-1">
+        <Card variant="panel" className="gap-0 py-0">
+          <CardContent className="p-3 lg:p-4">
+            <div className="grid grid-cols-2 items-center gap-3 lg:grid-cols-12">
+              <div className="col-span-2 border-border lg:col-span-3 lg:border-r">
+                <div className="flex items-center gap-4 px-1 py-1">
                   <div
-                    className={`symbol symbol-55px d-flex align-items-center justify-content-center rounded-3 transition-all hover-elevated`}
+                    className="hover-elevated flex h-20 w-[100px] items-center justify-center rounded-lg transition-all"
                     style={{
-                      width: "100px",
-                      height: "80px",
                       backgroundColor: `${moodData.color}15`,
-                      border: `5px solid ${moodData.color}30`
+                      border: `5px solid ${moodData.color}30`,
                     }}
                   >
                     <i
@@ -151,65 +145,69 @@ const PerformanceBadge: React.FC<PerformanceBadgeProps> = ({
                       style={{ color: moodData.color, fontSize: "1.8rem" }}
                     />
                   </div>
-                  <div className="d-flex flex-column">
-                    <h4 className={`fw-bolder mb-1 fs-5 text-dark`} style={{ fontFamily: "Barlow" }}>
-                      {moodData.state}
-                    </h4>
-                    <span className="text-muted fw-bold fs-9 text-uppercase ls-1">
+                  <div className="flex flex-col">
+                    <h4 className="mb-1 text-lg font-bold">{moodData.state}</h4>
+                    <span className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
                       {moodData.subtitle}
                     </span>
                   </div>
                 </div>
-              </Col>
+              </div>
 
-              {/* Rank Section */}
-              <Col xs={6} lg={2} className="d-flex flex-column align-items-center border-end border-end-lg-1 border-gray-200">
-                <span className="text-muted fw-bold fs-9 text-uppercase ls-1 mb-2">Rank</span>
-                <h2 className="fw-boldest text-dark mb-0 fs-2" style={{ fontFamily: "Barlow", letterSpacing: "-0.5px" }}>
+              <div className="col-span-1 flex flex-col items-center border-r border-border lg:col-span-2">
+                <span className="mb-2 text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+                  Rank
+                </span>
+                <h2 className="m-0 text-2xl font-extrabold tracking-tight">
                   {rank && rank !== 0 && rank !== "0"
                     ? getOrdinalSuffix(Number(rank))
                     : "NR"}
                 </h2>
-              </Col>
+              </div>
 
-              {/* Efficiency Section */}
-              <Col xs={6} lg={2} className="d-flex flex-column align-items-center border-end-lg border-gray-200">
-                <span className="text-muted fw-bold fs-9 text-uppercase ls-1 mb-2">Efficiency</span>
-                <h2 className="fw-boldest text-success mb-0 fs-2" style={{ fontFamily: "Barlow", letterSpacing: "-0.5px" }}>
+              <div className="col-span-1 flex flex-col items-center border-border lg:col-span-2 lg:border-r">
+                <span className="mb-2 text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+                  Efficiency
+                </span>
+                <h2 className="m-0 text-2xl font-extrabold tracking-tight text-success">
                   {percentage.toFixed(0)}%
                 </h2>
-              </Col>
+              </div>
 
-              {/* Progress Bar Section - High-Density Vertical Layout */}
-              <Col lg={5} className="ps-lg-8">
-                <div className="d-flex flex-column h-100 justify-content-center py-0">
-                  <div className="d-flex justify-content-between align-items-center mb-5">
-                    <span className="text-muted fw-bolder fs-9 text-uppercase ls-1">Points</span>
-                    {/* <span className={`fw-bolder fs-6`} style={{ fontFamily: "Barlow", color: moodData.color }}> {parseFloat(yourPoints.toFixed(2))}</span> */}
+              <div className="col-span-2 lg:col-span-5 lg:pl-8">
+                <div className="flex h-full flex-col justify-center py-0">
+                  <div className="mb-5 flex items-center justify-between">
+                    <span className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+                      Points
+                    </span>
                   </div>
 
                   <ScoreBar score={yourPoints} maxScore={maxTotal} />
 
-                  <div className="d-flex flex-column mt-4">
-                    <div className="d-flex justify-content-between align-items-center">
-                      <span className="text-dark fs-5 fw-boldest">0</span>
-                      <span className="fs-5 fw-boldest" style={{ color: "#1E3A8A" }}>{maxTotal}</span>
+                  <div className="mt-4 flex flex-col">
+                    <div className="flex items-center justify-between">
+                      <span className="text-lg font-extrabold">0</span>
+                      <span className="text-lg font-extrabold text-primary">
+                        {maxTotal}
+                      </span>
                     </div>
-                    <div className="text-center mt-n1">
-                      <span className="text-muted fw-bold text-uppercase ls-2 fs-9">Target</span>
+                    <div className="mt-0 text-center">
+                      <span className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase">
+                        Target
+                      </span>
                     </div>
                   </div>
                 </div>
-              </Col>
-            </Row>
-          </div>
-        </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
-      <div style={{ flex: "0 0 auto", minWidth: "280px" }}>
-        <div className="card shadow-sm border-0 h-100" style={{ borderRadius: "12px" }}>
-          <div className="card-body p-4 d-flex align-items-center">
-            <div className="d-flex align-items-center gap-4 w-100">
+      <div className="min-w-[280px] shrink-0">
+        <Card variant="panel" className="h-full gap-0 py-0">
+          <CardContent className="flex items-center p-4">
+            <div className="flex w-full items-center gap-4">
               <SmartAvatar
                 src={employee?.avatar}
                 name={`${employee?.users?.firstName ?? ""} ${employee?.users?.lastName ?? ""}`}
@@ -217,26 +215,36 @@ const PerformanceBadge: React.FC<PerformanceBadgeProps> = ({
                 size={60}
                 decorative
               />
-              <div className="d-flex flex-column min-w-0">
-                <h5 className="fw-boldest text-dark mb-1 fs-4" style={{ fontFamily: "Barlow", lineHeight: "1.2" }}>
+              <div className="flex min-w-0 flex-col">
+                <h5 className="mb-1 text-lg leading-tight font-extrabold">
                   {employee?.users?.firstName} {employee?.users?.lastName}
                 </h5>
-                <div className="d-flex align-items-center gap-2 flex-wrap">
+                <div className="flex flex-wrap items-center gap-2">
                   {employee?.employeeCode ? (
                     <ToneChip dense tone="neutral" label={employee.employeeCode} />
                   ) : null}
-                  <span className="text-muted fs-9 fw-bold">Active</span>
+                  <span className="text-[10px] font-bold text-muted-foreground">Active</span>
                   {policyFlag === "custom-deadline" && (
-                    <ToneChip dense tone="brand" label="Custom Deadline" title="Has a personal on-time cutoff" />
+                    <ToneChip
+                      dense
+                      tone="brand"
+                      label="Custom Deadline"
+                      title="Has a personal on-time cutoff"
+                    />
                   )}
                   {policyFlag === "late-exempt" && (
-                    <ToneChip dense tone="warning" label="Late-Exempt" title="Exempt from late-attendance deduction" />
+                    <ToneChip
+                      dense
+                      tone="warning"
+                      label="Late-Exempt"
+                      title="Exempt from late-attendance deduction"
+                    />
                   )}
                 </div>
               </div>
             </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

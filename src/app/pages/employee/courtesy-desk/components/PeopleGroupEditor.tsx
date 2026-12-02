@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Alert, Box } from "@mui/material";
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
 import { apiErrorMessage } from "@utils/apiError";
 import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { GIFT_MANAGEMENT_BASE } from "../giftPaths";

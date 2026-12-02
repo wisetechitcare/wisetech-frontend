@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 // Tailwind UI kit (tw/) — the re-platformed glass design system, zero MUI.
 import { GlassDialog } from '@app/modules/common/components/ui/tw';
 import { createLeaveManagement, getAllEmployeeWithMonthDailyHourlySalary } from '@services/employee';
-import { toast } from 'react-toastify';
+import { toast } from '@/ds/ui/sonner';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
 import dayjs from 'dayjs';

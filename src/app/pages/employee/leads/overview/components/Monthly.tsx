@@ -1,3 +1,5 @@
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { CircleAlert } from 'lucide-react';
 import {
   getLeadsByStatusAnalytics,
   getLeadsByServiceAnalytics,
@@ -632,9 +634,10 @@ const Monthly = ({ month, endDate, metric = "count" }: Props) => {
   if (error) {
     return (
       <div className="container-fluid">
-        <div className="alert alert-danger" role="alert">
-          Error loading chart data: {error}
-        </div>
+        <Alert variant="danger">
+          <CircleAlert aria-hidden />
+          <AlertDescription>Error loading chart data: {error}</AlertDescription>
+        </Alert>
       </div>
     );
   }

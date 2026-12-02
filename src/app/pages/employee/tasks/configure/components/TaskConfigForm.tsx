@@ -1,8 +1,31 @@
-﻿import React, { useState, useEffect } from "react";
-import { UnsavedChangesModal as Modal } from "@app/modules/common/components/ui";
-import { Form } from "react-bootstrap";
-import { Formik, Form as FormikForm, Field, ErrorMessage } from "formik";
+﻿import React, { useEffect, useMemo, useState } from "react";
+import { Form, Formik } from "formik";
 import * as Yup from "yup";
+import { CircleAlert, ListTodo, X } from "lucide-react";
+
+import { FormDialog } from "@/ds/patterns/form-dialog";
+import { ColorPicker } from "@/ds/patterns/pickers";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { Button } from "@/ds/ui/button";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/ds/ui/field";
+import { Input } from "@/ds/ui/input";
+import { Switch } from "@/ds/ui/switch";
+import { toast } from "@/ds/ui/sonner";
+import HierarchicalTaskSelect, {
+  buildTaskOptions,
+} from "@app/pages/employee/tasks/components/HierarchicalTaskSelect";
+import {
+  PATH_SEPARATOR,
+  getPresetPath,
+  getPresetSubtreeIds,
+} from "@utils/presetTaskHierarchy";
 import {
   createTasksStatus,
   updateTasksStatus,
@@ -12,11 +35,8 @@ import {
   updatePresetTask,
   getAllPersetTasks,
   createTaskStage,
-  updateTaskStage
-} from "@services/tasks"
-import { successConfirmation } from "@utils/modal";
-import HierarchicalTaskSelect, { buildTaskOptions } from "@app/pages/employee/tasks/components/HierarchicalTaskSelect";
-import { PATH_SEPARATOR, getPresetPath, getPresetSubtreeIds } from "@utils/presetTaskHierarchy";
+  updateTaskStage,
+} from "@services/tasks";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import eventBus from "@utils/EventBus";
 import { ConfigItem } from "@models/clientProject";
@@ -28,9 +48,11 @@ import {
   nodeIdFromScope,
   scopeFromNodeId,
 } from "@utils/categoryScope";
-import { AppIcon, WtSwitchField } from "@app/modules/common/components/ui";
-import StatusGlyph, { STATUS_ICONS, STATUS_ICON_LABELS } from "@app/pages/employee/tasks/components/StatusGlyph";
-import { Button } from '@/ds/ui/button';
+import StatusGlyph, {
+  STATUS_ICONS,
+  STATUS_ICON_LABELS,
+} from "@app/pages/employee/tasks/components/StatusGlyph";
+import { cn } from "@/ds/lib/utils";
 
 interface ConfigFormProps {
   show: boolean;
@@ -42,52 +64,33 @@ interface ConfigFormProps {
   isEditing?: boolean;
   type: "taskStatus" | "taskPriority" | "presetTask" | "stage";
   title: string;
-  // presetTask callers that already hold the list (e.g. TasksConfigure, which loads it
-  // for the tree) should pass it here — avoids an internal re-fetch racing the modal's
-  // first open, which would briefly show the Parent Task picker as empty.
   presetTasks?: ConfigItem[];
-  // stage callers pass the project-category tree they already hold, so the scope picker opens
-  // populated instead of racing its own fetch.
   categories?: CategoryLike[];
   subCategories?: SubCategoryLike[];
-  // presetTask callers only — which catalogue the node is filed in. PROJECT is a job's work,
-  // GENERAL is internal overhead. Set once at creation; a task never changes catalogue.
   scope?: "PROJECT" | "GENERAL";
 }
 
+const FORM_ID = "task-config-form";
+
 const validationSchema = (type: string) => {
   const baseSchema = {
-    name: Yup.string().required('Name is required'),
-    // Preset tasks carry no colour — the tree derives one from the row id.
-    color: type === 'presetTask'
-      ? Yup.string()
-      : Yup.string().required('Color is required'),
-    isActive: Yup.boolean().required()
+    name: Yup.string().required("Name is required"),
+    color: type === "presetTask" ? Yup.string() : Yup.string().required("Color is required"),
+    isActive: Yup.boolean().required(),
   };
 
-  // Subcategory require a category
-  if (type === 'subcategory') {
-    return Yup.object().shape({
-      ...baseSchema,
-      categoryId: Yup.string().required('Category is required')
-    });
-  }
-
-  // Tasks are OPTIONAL: a stage is often named before anyone knows what goes in it, and
-  // blocking the save would mean losing the name to keep an empty list. The project type is
-  // NOT optional — a stage that belongs to no category is one nothing can ever list.
-  if (type === 'stage') {
+  if (type === "stage") {
     return Yup.object().shape({
       ...baseSchema,
       presetTaskIds: Yup.array().of(Yup.string()),
-      scopeNodeId: Yup.string().required('Project category is required'),
+      scopeNodeId: Yup.string().required("Project category is required"),
     });
   }
 
   return Yup.object().shape(baseSchema);
 };
 
-const ProjectConfigForm: React.FC<ConfigFormProps> = ({
+const TaskConfigForm: React.FC<ConfigFormProps> = ({
   show,
   onClose,
   onSuccess,
@@ -99,21 +102,15 @@ const ProjectConfigForm: React.FC<ConfigFormProps> = ({
   presetTasks: presetTasksProp,
   categories = [],
   subCategories = [],
-  scope = "PROJECT"
+  scope = "PROJECT",
 }) => {
-  // This screen writes through plain service calls, but the task board and the New Task dialog
-  // read the same configuration through React Query with a 5-minute staleTime. Without this the
-  // two caches drift: a task added here would not appear in the dialog's picker until the entry
-  // aged out. Invalidating covers statuses, priorities and BOTH preset catalogues at once.
   const invalidateTasks = useInvalidateTasks();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // presetTask → every node this one could be filed under.
   const [fetchedPresetTasks, setFetchedPresetTasks] = useState<ConfigItem[]>([]);
   const presetTasks = presetTasksProp || fetchedPresetTasks;
 
   useEffect(() => {
-    // Stages pick FROM the preset tree, so they need the same list the parent picker uses.
     if (!presetTasksProp && show && (type === "presetTask" || type === "stage")) {
       getAllPersetTasks(type === "presetTask" ? scope : "PROJECT")
         .then((res: any) => setFetchedPresetTasks(res?.presetTaskStatuses || []))
@@ -121,58 +118,33 @@ const ProjectConfigForm: React.FC<ConfigFormProps> = ({
     }
   }, [show, type, presetTasksProp, scope]);
 
-  // Any node may be the parent, at any depth — EXCEPT the node being edited and
-  // everything beneath it, which would detach that subtree from every root. The server
-  // rejects those moves too; excluding them here keeps the invalid choice off-screen.
-  const parentTaskOptions = React.useMemo(() => {
-    // ConfigItem types `id` as optional; a saved row always has one.
-    const nodes = presetTasks.filter((t) => !!t.id) as { id: string; name: string; parentId?: string | null }[];
-    // A stage REFERENCES tasks rather than being one, so no node is off-limits to it — the
-    // subtree exclusion only exists to stop a preset task being filed under itself.
-    if (type === 'stage') return buildTaskOptions(nodes);
+  const parentTaskOptions = useMemo(() => {
+    const nodes = presetTasks.filter((t) => !!t.id) as {
+      id: string;
+      name: string;
+      parentId?: string | null;
+    }[];
+    if (type === "stage") return buildTaskOptions(nodes);
     return buildTaskOptions(nodes, getPresetSubtreeIds(nodes, initialData?.id));
   }, [presetTasks, initialData?.id, type]);
 
-  // The category tree in the picker's own shape. Cheap enough to rebuild per render, and the
-  // two lists are small config data.
-  const categoryOptions = React.useMemo(
+  const categoryOptions = useMemo(
     () => buildTaskOptions(buildCategoryNodes(categories, subCategories)),
-    [categories, subCategories]
+    [categories, subCategories],
   );
 
-  /** The picked node's own hierarchy — "Industrial → Factory" — so the scope is unambiguous. */
   const scopeLabel = (nodeId: string): string => {
     const nodes = buildCategoryNodes(categories, subCategories);
     return getPresetPath(nodes, nodeId).join(PATH_SEPARATOR);
   };
 
-  /** The chosen parent's own hierarchy, so it is obvious where this task will sit. */
   const parentPathFor = (parentId?: string) =>
-    parentId ? getPresetPath(presetTasks as { id: string; name: string; parentId?: string | null }[], parentId) : [];
-
-  // const needsCategory = type === 'subcategory';
-
-  // useEffect(() => {
-  //   if (show && needsCategory) {
-  //     fetchCategories();
-  //   }
-  // }, [show, type, needsCategory]);
-
-  // const fetchCategories = async () => {
-  //   try {
-  //     setLoadingCategories(true);
-  //     const response = await getAllProjectCategories();
-  //     console.log("Fetched Categories:", response);
-  //     if (response && response.projectCategories) {
-  //       setCategories(response.projectCategories);
-  //     }
-  //   } catch (error) {
-  //     console.error('Error fetching categories:', error);
-  //     setError('Failed to load categories');
-  //   } finally {
-  //     setLoadingCategories(false);
-  //   }
-  // };
+    parentId
+      ? getPresetPath(
+          presetTasks as { id: string; name: string; parentId?: string | null }[],
+          parentId,
+        )
+      : [];
 
   const initialValues = {
     name: initialData?.name || "",
@@ -181,19 +153,14 @@ const ProjectConfigForm: React.FC<ConfigFormProps> = ({
     isFinal: initialData?.isFinal ?? false,
     icon: initialData?.icon ?? "",
     categoryId: initialData?.categoryId || "",
-    // Preset from the tree's "Add child" action, or the row's current parent when editing.
     parentId: initialData?.parentId || "",
-    // Stages only — the membership, in stage order. The API returns it as `tasks`; the form
-    // works in plain ids and sends them back as one ordered list.
     presetTaskIds:
-      initialData?.presetTaskIds
-      || initialData?.tasks?.map((t) => t.presetTaskId ?? t.presetTask?.id).filter(Boolean) as string[]
-      || [],
-    // Scratch field for the stage's "add a task" picker — never submitted. It resets to empty
-    // after every pick so the control reads as an ADD action, not a single-value selection.
+      initialData?.presetTaskIds ||
+      ((initialData?.tasks
+        ?.map((t) => t.presetTaskId ?? t.presetTask?.id)
+        .filter(Boolean) as string[]) ??
+        []),
     taskPicker: "",
-    // Stages only — the picked category OR subcategory node. One field, because the picker
-    // returns one id; it is split back into the (categoryId, subCategoryId) pair on submit.
     scopeNodeId: nodeIdFromScope({
       categoryId: initialData?.categoryId,
       subCategoryId: initialData?.subCategoryId ?? null,
@@ -202,234 +169,215 @@ const ProjectConfigForm: React.FC<ConfigFormProps> = ({
 
   type ApiFunction = ((id: string, payload: any) => Promise<any>) | ((payload: any) => Promise<any>);
 
-  const getApiFunction = (type: string, isEditing: boolean): ApiFunction => {
-    console.log("type ===========>",type)
-    if (isEditing) {
-      switch (type) {
+  const getApiFunction = (formType: string, editing: boolean): ApiFunction => {
+    if (editing) {
+      switch (formType) {
         case "taskStatus": return updateTasksStatus;
         case "taskPriority": return updatePriority;
         case "presetTask": return updatePresetTask;
         case "stage": return updateTaskStage;
-        default: throw new Error(`Unknown type: ${type}`);
+        default: throw new Error(`Unknown type: ${formType}`);
       }
-    } else {
-      switch (type) {
-        case "taskStatus": return createTasksStatus;
-        case "taskPriority": return createPriority;
-        case "presetTask": return createPresetTask;
-        case "stage": return createTaskStage;
-        default: throw new Error(`Unknown type: ${type}`);
-      }
+    }
+    switch (formType) {
+      case "taskStatus": return createTasksStatus;
+      case "taskPriority": return createPriority;
+      case "presetTask": return createPresetTask;
+      case "stage": return createTaskStage;
+      default: throw new Error(`Unknown type: ${formType}`);
     }
   };
 
-  const getEventKey = (type: string) => {
-    switch (type) {
+  const getEventKey = (formType: string) => {
+    switch (formType) {
       case "taskStatus": return EVENT_KEYS.taskPriorityCreated;
       case "taskPriority": return EVENT_KEYS.taskStatusCreated;
       case "presetTask": return EVENT_KEYS.presetTaskCreated;
       case "stage": return EVENT_KEYS.taskStageCreated;
-      default: throw new Error(`Unknown type: ${type}`);
+      default: throw new Error(`Unknown type: ${formType}`);
     }
   };
 
   const handleSubmit = async (values: typeof initialValues) => {
-    setError("");
+    setError(null);
     setIsSubmitting(true);
 
     try {
       const apiFunction = getApiFunction(type, isEditing);
-      // console.log("types ===========:", type, "isEditing ===========:", isEditing, "apiFunction ===========:", apiFunction);
-      // Prepare the payload based on the type
       const payload: any = {
         name: values.name,
         isActive: values.isActive,
-        // ...(type === 'subcategory' && values.categoryId ? { categoryId: values.categoryId } : {})
       };
-      if (type === 'taskStatus') {
+      if (type === "taskStatus") {
         payload.isFinal = values.isFinal;
         payload.icon = values.icon || null;
       }
-      // Only include color if not presetTask
-      if (type !== 'presetTask') {
+      if (type !== "presetTask") {
         payload.color = values.color;
       } else {
-        // Only preset tasks carry a parent; null = a top-level task.
         payload.parentId = values.parentId || null;
-        // Sent on create only — the server rejects a parent from the other catalogue, and a
-        // saved task never moves between them.
         if (!isEditing) payload.scope = scope;
       }
 
-      // The whole membership, every save — the server replaces the stage's task list with it,
-      // so the order on screen is the order stored.
-      if (type === 'stage') {
+      if (type === "stage") {
         payload.presetTaskIds = values.presetTaskIds;
-        // One picked node → the pair the API stores. The server re-checks that the subcategory
-        // belongs to the category, so a stale tree here cannot file a stage under two branches.
-        const scope = scopeFromNodeId(values.scopeNodeId, subCategories);
-        payload.categoryId = scope?.categoryId;
-        payload.subCategoryId = scope?.subCategoryId ?? null;
+        const stageScope = scopeFromNodeId(values.scopeNodeId, subCategories);
+        payload.categoryId = stageScope?.categoryId;
+        payload.subCategoryId = stageScope?.subCategoryId ?? null;
       }
 
       if (isEditing && initialData?.id) {
         await (apiFunction as (id: string, payload: any) => Promise<any>)(initialData.id, payload);
-        successConfirmation(`${effectiveTitle} updated.`);
+        toast.success(`${title} updated`);
       } else {
         const created = await (apiFunction as (payload: any) => Promise<any>)(payload);
-        successConfirmation(`${effectiveTitle} created.`);
+        toast.success(`${title} created`);
         const row = created?.presetTaskStatus;
         if (row?.id) onCreated?.(row);
       }
 
-      const eventKey = getEventKey(type);
-      eventBus.emit(eventKey, { id: isEditing ? "updated" : "created" });
+      eventBus.emit(getEventKey(type), { id: isEditing ? "updated" : "created" });
       invalidateTasks();
-
-      if (onSuccess) onSuccess();
+      onSuccess?.();
       onClose();
     } catch (err: any) {
       const action = isEditing ? "update" : "create";
-      // `detail` carries the specific reason (e.g. a rejected circular move); `message`
-      // is only the generic status text.
       setError(
-        err.response?.data?.detail
-        || err.response?.data?.message
-        || `Failed to ${action} ${effectiveTitle.toLowerCase()}`
+        err.response?.data?.detail ||
+          err.response?.data?.message ||
+          `Failed to ${action} ${title.toLowerCase()}`,
       );
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const getFieldLabel = (type: string) => {
+  const fieldLabel = (() => {
     switch (type) {
-      case 'taskStatus': return 'Task Status Name';
-      case 'taskPriority': return 'Task Priority Name';
-      // The name is always the node's OWN name — never its path.
-      case 'presetTask': return 'Task Name';
-      case 'stage': return 'Stage Name';
-      default: return 'Name';
+      case "taskStatus": return "Task Status Name";
+      case "taskPriority": return "Task Priority Name";
+      case "presetTask": return "Task Name";
+      case "stage": return "Stage Name";
+      default: return "Name";
     }
-  };
+  })();
 
-  const getFieldPlaceholder = (type: string) => {
+  const fieldPlaceholder = (() => {
     switch (type) {
-      case 'taskStatus': return 'Enter task status name';
-      case 'taskPriority': return 'Enter task priority name';
-      case 'presetTask': return 'Enter task name';
-      case 'stage': return 'e.g. Design, Execution';
-      default: return 'Enter name';
+      case "taskStatus": return "Enter task status name";
+      case "taskPriority": return "Enter task priority name";
+      case "presetTask": return "Enter task name";
+      case "stage": return "e.g. Design, Execution";
+      default: return "Enter name";
     }
-  };
-
-  // Every level is the same entity, so the modal reads "Preset Task" at any depth.
-  const effectiveTitle = title;
+  })();
 
   if (!show) return null;
 
   return (
-    <>
-      <Modal show={show} onHide={onClose} centered style={{ zIndex: 1500 }}>
-        <Modal.Header closeButton style={{ borderBottom: 'none', paddingBottom: '8px' }}>
-          <Modal.Title style={{ fontWeight: '600', fontSize: '18px', color: '#1a1a1a' }}>
-            {isEditing ? "Edit" : "New"} {effectiveTitle}
-          </Modal.Title>
-        </Modal.Header>
-        <Formik
-          initialValues={initialValues}
-          validationSchema={validationSchema(type)}
-          onSubmit={handleSubmit}
-          enableReinitialize
-        >
-          {({ values, setFieldValue }) => (
-            <FormikForm>
-              <Modal.Body style={{ paddingTop: '16px' }}>
-                {error && <div className="alert alert-danger mb-3">{error}</div>}
-                {/* Name Input */}
-                <div className="mb-4">
-                  <label
-                    className="form-label"
-                    style={{
-                      fontWeight: '500',
-                      color: '#1a1a1a',
-                      fontSize: '14px',
-                      marginBottom: '8px'
-                    }}
-                  >
-                    {getFieldLabel(type)}
-                    <span
-                      style={{
-                        color: '#dc3545',
-                        marginLeft: '4px',
-                        fontSize: '14px'
-                      }}
-                    >
-                      *
-                    </span>
-                  </label>
-                  <Field
-                    name="name"
-                    type="text"
-                    placeholder={getFieldPlaceholder(type)}
-                    className="form-control"
-                    style={{
-                      backgroundColor: '#f8f9fa',
-                      border: '1px solid #e9ecef',
-                      borderRadius: '8px',
-                      padding: '12px 16px',
-                      fontSize: '14px',
-                      color: '#6c757d',
-                      fontFamily: 'Inter, sans-serif',
-                    }}
-                    disabled={isSubmitting}
-                  />
-                  <ErrorMessage name="name" component="div" className="text-danger mt-1" />
-                </div>
+    <Formik
+      initialValues={initialValues}
+      validationSchema={validationSchema(type)}
+      onSubmit={handleSubmit}
+      enableReinitialize
+    >
+      {(fk) => {
+        const nameError =
+          fk.touched.name || fk.submitCount > 0
+            ? (fk.errors.name as string | undefined)
+            : undefined;
+        const scopeError =
+          fk.touched.scopeNodeId || fk.submitCount > 0
+            ? (fk.errors.scopeNodeId as string | undefined)
+            : undefined;
 
-                {/* Parent Task — one searchable picker over the whole tree. Choosing a
-                    parent is what places this node in the hierarchy; leaving it empty
-                    makes it a root. A node can be moved to any branch except its own. */}
-                {type === 'presetTask' && (
-                  <div className="mb-4">
+        return (
+          <FormDialog
+            open={show}
+            onOpenChange={(open) => {
+              if (!open) onClose();
+            }}
+            title={`${isEditing ? "Edit" : "New"} ${title}`}
+            description="Task configuration used on boards, pickers, and stages"
+            icon={<ListTodo aria-hidden />}
+            size={type === "stage" ? "default" : "sm"}
+            formId={FORM_ID}
+            submitLabel={isSubmitting ? "Saving…" : isEditing ? "Update" : "Save"}
+            submitting={isSubmitting}
+            dirty={fk.dirty}
+          >
+            <Form id={FORM_ID} noValidate className="space-y-4">
+              {error ? (
+                <Alert variant="danger">
+                  <CircleAlert aria-hidden />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              ) : null}
+
+              <FieldGroup>
+                <Field data-invalid={nameError ? true : undefined}>
+                  <FieldLabel htmlFor="task-config-name">
+                    {fieldLabel} <span className="text-destructive">*</span>
+                  </FieldLabel>
+                  <Input
+                    id="task-config-name"
+                    name="name"
+                    required
+                    autoFocus
+                    placeholder={fieldPlaceholder}
+                    disabled={isSubmitting}
+                    value={fk.values.name}
+                    onChange={fk.handleChange}
+                    onBlur={fk.handleBlur}
+                    aria-invalid={nameError ? true : undefined}
+                    aria-describedby={nameError ? "task-config-name-error" : undefined}
+                  />
+                  {nameError ? (
+                    <FieldError id="task-config-name-error">{nameError}</FieldError>
+                  ) : null}
+                </Field>
+
+                {type === "presetTask" ? (
+                  <Field>
                     <HierarchicalTaskSelect
                       formikField="parentId"
                       inputLabel={
                         <>
-                          Parent Task <span style={{ color: '#6c757d', fontWeight: 400, marginLeft: 4 }}>(optional)</span>
+                          Parent Task{" "}
+                          <span className="font-normal text-muted-foreground">(optional)</span>
                         </>
                       }
                       options={parentTaskOptions}
                       placeholder="None — top-level task"
                       helpText={
-                        <div className="text-muted mt-1" style={{ fontSize: '12px' }}>
-                          {values.parentId ? (
+                        <FieldDescription>
+                          {fk.values.parentId ? (
                             <>
-                              <span style={{ fontWeight: 500 }}>Parent:</span>{' '}
-                              {parentPathFor(values.parentId).join(PATH_SEPARATOR)}
-                              {values.name ? (
+                              <span className="font-medium text-foreground">Parent:</span>{" "}
+                              {parentPathFor(fk.values.parentId).join(PATH_SEPARATOR)}
+                              {fk.values.name ? (
                                 <>
                                   <br />
-                                  <span style={{ fontWeight: 500 }}>{isEditing ? 'Full hierarchy:' : 'Will be created as:'}</span>{' '}
-                                  {[...parentPathFor(values.parentId), values.name].join(PATH_SEPARATOR)}
+                                  <span className="font-medium text-foreground">
+                                    {isEditing ? "Full hierarchy:" : "Will be created as:"}
+                                  </span>{" "}
+                                  {[...parentPathFor(fk.values.parentId), fk.values.name].join(
+                                    PATH_SEPARATOR,
+                                  )}
                                 </>
                               ) : null}
                             </>
                           ) : (
-                            'Leave empty for a top-level task. Pick any task to file this one under it.'
+                            "Leave empty for a top-level task. Pick any task to file this one under it."
                           )}
-                        </div>
+                        </FieldDescription>
                       }
                     />
-                  </div>
-                )}
+                  </Field>
+                ) : null}
 
-                {/* Project type — which category (or one subcategory within it) these phases
-                    belong to. Same drill-down picker as the task field below, over the category
-                    tree: the whole category and any single subcategory are both selectable,
-                    which a grouped select could not offer. */}
-                {type === 'stage' && (
-                  <div className="mb-4">
+                {type === "stage" ? (
+                  <Field data-invalid={scopeError ? true : undefined}>
                     <HierarchicalTaskSelect
                       formikField="scopeNodeId"
                       isRequired
@@ -437,289 +385,181 @@ const ProjectConfigForm: React.FC<ConfigFormProps> = ({
                       options={categoryOptions}
                       placeholder="Search categories & subcategories…"
                       helpText={
-                        <div className="text-muted mt-1" style={{ fontSize: '12px' }}>
-                          {values.scopeNodeId
-                            ? scopeLabel(values.scopeNodeId)
-                            : 'Pick a category for the whole type, or a subcategory for just that one.'}
-                        </div>
+                        <FieldDescription>
+                          {fk.values.scopeNodeId
+                            ? scopeLabel(fk.values.scopeNodeId)
+                            : "Pick a category for the whole type, or a subcategory for just that one."}
+                        </FieldDescription>
                       }
                     />
-                  </div>
-                )}
+                    {scopeError ? <FieldError>{scopeError}</FieldError> : null}
+                  </Field>
+                ) : null}
 
-                {/* Stage tasks — the stage's whole content. The picker ADDS from the preset
-                    tree (one searchable control over every level); chosen tasks are listed
-                    below in stage order and removed from the list itself. A stage references
-                    preset tasks, it never copies or moves them. */}
-                {type === 'stage' && (
-                  <div className="mb-4">
+                {type === "stage" ? (
+                  <Field>
                     <HierarchicalTaskSelect
                       formikField="taskPicker"
                       inputLabel={
                         <>
-                          Tasks <span style={{ color: '#6c757d', fontWeight: 400, marginLeft: 4 }}>(optional)</span>
+                          Tasks{" "}
+                          <span className="font-normal text-muted-foreground">(optional)</span>
                         </>
                       }
-                      options={parentTaskOptions.filter((o) => !values.presetTaskIds.includes(o.value))}
+                      options={parentTaskOptions.filter(
+                        (o) => !fk.values.presetTaskIds.includes(o.value),
+                      )}
                       placeholder="Search preset tasks to add…"
                       onChange={(option) => {
                         if (!option) return;
-                        if (!values.presetTaskIds.includes(option.value)) {
-                          setFieldValue('presetTaskIds', [...values.presetTaskIds, option.value], true);
+                        if (!fk.values.presetTaskIds.includes(option.value)) {
+                          void fk.setFieldValue(
+                            "presetTaskIds",
+                            [...fk.values.presetTaskIds, option.value],
+                            true,
+                          );
                         }
-                        // Clear the control so the next pick starts fresh.
-                        setFieldValue('taskPicker', '', false);
+                        void fk.setFieldValue("taskPicker", "", false);
                       }}
                       helpText={
-                        <div className="text-muted mt-1" style={{ fontSize: '12px' }}>
+                        <FieldDescription>
                           Pick tasks from Project Tasks. They stay in the task tree — this only
                           records which of them belong to this stage.
-                        </div>
+                        </FieldDescription>
                       }
                     />
 
-                    {values.presetTaskIds.length > 0 && (
-                      <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        {values.presetTaskIds.map((taskId, index) => {
+                    {fk.values.presetTaskIds.length > 0 ? (
+                      <ul className="mt-3 flex flex-col gap-1.5">
+                        {fk.values.presetTaskIds.map((taskId, index) => {
                           const path = getPresetPath(
-                            presetTasks as { id: string; name: string; parentId?: string | null }[],
-                            taskId
+                            presetTasks as {
+                              id: string;
+                              name: string;
+                              parentId?: string | null;
+                            }[],
+                            taskId,
                           );
+                          const label = path.join(PATH_SEPARATOR) || taskId;
                           return (
-                            <div
+                            <li
                               key={taskId}
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                gap: '8px',
-                                backgroundColor: '#f8f9fa',
-                                border: '1px solid #e9ecef',
-                                borderRadius: '8px',
-                                padding: '8px 12px',
-                              }}
+                              className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2"
                             >
-                              <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <span style={{ fontSize: '12px', color: '#adb5bd', flexShrink: 0 }}>{index + 1}</span>
+                              <div className="flex min-w-0 items-center gap-2">
+                                <span className="shrink-0 text-xs text-muted-foreground">
+                                  {index + 1}
+                                </span>
                                 <span
-                                  style={{
-                                    fontSize: '13px',
-                                    color: '#1a1a1a',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                  }}
-                                  // The full path disambiguates two tasks of the same name in
-                                  // different branches — the same rule the tree search follows.
-                                  title={path.join(PATH_SEPARATOR)}
+                                  className="truncate text-sm text-foreground"
+                                  title={label}
                                 >
-                                  {path.join(PATH_SEPARATOR) || taskId}
+                                  {label}
                                 </span>
                               </div>
-                              <Button variant="ghost" size="icon-xs" style={{ flexShrink: 0 }}
+                              <Button
                                 type="button"
-                                aria-label={`Remove ${path.join(PATH_SEPARATOR) || 'task'} from this stage`}
+                                variant="ghost"
+                                size="icon-xs"
+                                className="shrink-0"
+                                aria-label={`Remove ${label} from this stage`}
                                 onClick={() =>
-                                  setFieldValue(
-                                    'presetTaskIds',
-                                    values.presetTaskIds.filter((id) => id !== taskId),
-                                    true
+                                  void fk.setFieldValue(
+                                    "presetTaskIds",
+                                    fk.values.presetTaskIds.filter((id) => id !== taskId),
+                                    true,
                                   )
                                 }
                               >
-                                <AppIcon name="bi-x-lg" />
+                                <X aria-hidden />
                               </Button>
-                            </div>
+                            </li>
                           );
                         })}
-                      </div>
-                    )}
-                    <ErrorMessage name="presetTaskIds" component="div" className="text-danger mt-1" />
-                  </div>
-                )}
+                      </ul>
+                    ) : null}
+                  </Field>
+                ) : null}
 
-                {/* Color Picker — preset tasks don't store a colour, the tree derives one. */}
-                {type !== 'presetTask' && (
-                <div className="mb-4">
-                  <label
-                    className="form-label"
-                    style={{
-                      fontWeight: '500',
-                      color: '#1a1a1a',
-                      fontSize: '14px',
-                      marginBottom: '8px'
-                    }}
-                  >
-                    Choose Color
-                  </label>
-                  <div className="position-relative">
-                    <div data-wt-control="accordion"
-                      className="d-flex align-items-center justify-content-between"
-                      style={{
-                        backgroundColor: '#f8f9fa',
-                        border: '1px solid #e9ecef',
-                        borderRadius: '8px',
-                        padding: '12px 16px',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        color: '#6c757d'
-                      }}
-                      onClick={() => document.getElementById("colorInput")?.click()}
-                    >
-                      <div className="d-flex align-items-center">
-                        <div
-                          className="rounded-circle me-3"
-                          style={{
-                            width: '20px',
-                            height: '20px',
-                            backgroundColor: values.color,
-                            border: '2px solid #fff',
-                            boxShadow: '0 0 0 1px rgba(0,0,0,0.1)'
-                          }}
-                        />
-                        <span>Choose Color</span>
-                      </div>
-                      <span
-                        className="text-uppercase fw-medium"
-                        style={{ fontSize: '12px', color: '#6c757d' }}
-                      >
-                        {values.color}
-                      </span>
-                    </div>
-                    <input
-                      id="colorInput"
-                      type="color"
-                      name="color"
-                      value={values.color || '#1E3A8A'}
-                      onChange={(e) => {
-                        setFieldValue("color", e.target.value, true);
-                      }}
-                      onBlur={() => {
-                        if (!values.color) {
-                          setFieldValue("color", "#1E3A8A", true);
-                        }
-                      }}
-                      style={{
-                        opacity: 0,
-                        position: 'absolute',
-                        width: '1px',
-                        height: '1px',
-                        overflow: 'hidden',
-                        padding: 0,
-                        border: 'none',
-                        pointerEvents: 'none'
-                      }}
+                {type !== "presetTask" ? (
+                  <Field>
+                    <ColorPicker
+                      label="Choose Color"
+                      value={fk.values.color}
+                      onChange={(next) => void fk.setFieldValue("color", next, true)}
                     />
-                  </div>
-                  <ErrorMessage name="color" component="div" className="text-danger mt-1" />
-                </div>
-                )}
+                  </Field>
+                ) : null}
 
-                {type === 'taskStatus' && (
-                  <div className="mt-4">
-                    <label className="form-label fw-semibold" style={{ fontSize: 14, color: '#1a1a1a' }}>Icon</label>
-                    {/* What a task in this stage shows beside its name — shown in the stage's own
-                        colour, so the pick is made against what people will actually see. */}
-                    <div role="radiogroup" aria-label="Icon" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 8 }}>
-                      {(['', ...STATUS_ICONS] as string[]).map((key) => {
-                        const selected = (values.icon || '') === key;
+                {type === "taskStatus" ? (
+                  <Field>
+                    <FieldLabel id="task-config-icon-label">Icon</FieldLabel>
+                    <div
+                      role="radiogroup"
+                      aria-labelledby="task-config-icon-label"
+                      className="grid grid-cols-5 gap-2"
+                    >
+                      {(["", ...STATUS_ICONS] as string[]).map((key) => {
+                        const selected = (fk.values.icon || "") === key;
                         return (
                           <button
-                            key={key || 'default'}
+                            key={key || "default"}
                             type="button"
                             role="radio"
                             aria-checked={selected}
-                            onClick={() => setFieldValue("icon", key)}
-                            style={{
-                              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '10px 4px',
-                              borderRadius: 10, cursor: 'pointer', fontSize: 11.5, fontWeight: 600,
-                              border: `1.5px solid ${selected ? values.color || '#1E3A8A' : '#E1E3EA'}`,
-                              background: selected ? `${values.color || '#1E3A8A'}14` : '#fff',
-                              color: selected ? '#181C32' : '#7E8299',
-                            }}
+                            onClick={() => void fk.setFieldValue("icon", key)}
+                            className={cn(
+                              "flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border px-1 py-2.5 text-[11.5px] font-semibold transition-colors",
+                              selected
+                                ? "border-primary bg-primary/10 text-foreground"
+                                : "border-border bg-background text-muted-foreground hover:bg-muted/50",
+                            )}
                           >
-                            <StatusGlyph icon={key || null} color={values.color || '#1E3A8A'} size={24} />
-                            {STATUS_ICON_LABELS[(key || 'default') as keyof typeof STATUS_ICON_LABELS]}
+                            <StatusGlyph
+                              icon={key || null}
+                              color={fk.values.color || "#1E3A8A"}
+                              size={24}
+                            />
+                            {
+                              STATUS_ICON_LABELS[
+                                (key || "default") as keyof typeof STATUS_ICON_LABELS
+                              ]
+                            }
                           </button>
                         );
                       })}
                     </div>
-                  </div>
-                )}
+                  </Field>
+                ) : null}
 
-                {type === 'taskStatus' && (
-                  <div className="mt-4">
-                    <WtSwitchField
-                      title="Marks the task complete"
-                      description="A task moved here is done: its progress becomes 100% and its deliverable counts as completed."
-                      checked={values.isFinal}
-                      onChange={(e) => setFieldValue("isFinal", e.target.checked)}
+                {type === "taskStatus" ? (
+                  <Field orientation="horizontal">
+                    <FieldContent>
+                      <FieldLabel htmlFor="task-config-is-final">
+                        Marks the task complete
+                      </FieldLabel>
+                      <FieldDescription>
+                        A task moved here is done: its progress becomes 100% and its deliverable
+                        counts as completed.
+                      </FieldDescription>
+                    </FieldContent>
+                    <Switch
+                      id="task-config-is-final"
+                      checked={fk.values.isFinal}
+                      disabled={isSubmitting}
+                      onCheckedChange={(checked) => {
+                        void fk.setFieldValue("isFinal", checked);
+                      }}
                     />
-                  </div>
-                )}
-              </Modal.Body>
-
-              <Modal.Footer style={{ borderTop: 'none', paddingTop: '0' }}>
-                <Button
-                  type="submit"
-                  disabled={isSubmitting}
-                  style={{
-                    backgroundColor: '#1E3A8A',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '10px 24px',
-                    fontWeight: '500',
-                    fontSize: '14px'
-                  }}
-                >
-                  {isSubmitting ? "Saving..." : isEditing ? "Update" : "Save"}
-                </Button>
-              </Modal.Footer>
-            </FormikForm>
-          )}
-        </Formik>
-      </Modal>
-
-      <style jsx>{`
-        .form-control:focus,
-        .form-select:focus {
-          background-color: #fff !important;
-          border-color: #1E3A8A !important;
-          box-shadow: 0 0 0 0.2rem rgba(30, 58, 138, 0.1) !important;
-          color: #495057 !important;
-        }
-        
-        .form-control::placeholder {
-          color: #adb5bd !important;
-        }
-        
-        .modal-content {
-          border-radius: 12px !important;
-          border: none !important;
-          box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1) !important;
-        }
-        
-        .btn-close {
-          font-size: 12px !important;
-          opacity: 0.6 !important;
-        }
-        
-        .btn-primary:hover {
-          background-color: #172554 !important;
-        }
-        
-        .btn-secondary:hover {
-          background-color: #5a6268 !important;
-        }
-        
-        .btn-primary:disabled,
-        .btn-secondary:disabled {
-          background-color: #ccc !important;
-          opacity: 0.6 !important;
-        }
-      `}</style>
-    </>
+                  </Field>
+                ) : null}
+              </FieldGroup>
+            </Form>
+          </FormDialog>
+        );
+      }}
+    </Formik>
   );
 };
 
-export default ProjectConfigForm;
+export default TaskConfigForm;

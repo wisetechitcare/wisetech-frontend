@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Formik, Form as FormikForm, type FormikProps } from "formik";
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
 import { Box } from "@mui/material";
 import { Button } from "@/ds/ui/button";
 import { AppIcon, FloatingLabels, useDiscardConfirm, WtButton, WtDateField, WtField, WtTooltip } from "@app/modules/common/components/ui";
@@ -10,7 +10,7 @@ import { IFormField, IFormSection } from "@models/company";
 import { uploadCompanyAsset } from "@services/uploader";
 import { BRANCH_BUILTIN_SECTIONS, cloneBranchDefaults, mergeBranchSchema } from "./branchFormSchema";
 import { missingCustomFields } from "@app/modules/common/components/FormSchemaManager/builtinSchema";
-import { FullscreenWizardModal } from "@app/pages/employee/forms/shared/FullscreenWizardModal";
+import { FullscreenWizardModal } from "@/ds/patterns/fullscreen-wizard";
 import { CrmWorkspace } from "../../forms/CrmWorkspace";
 import { CrmSection } from "../../forms/CrmSection";
 import { ContactAddressSection } from "../../forms/ContactAddressSection";

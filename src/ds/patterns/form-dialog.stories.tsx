@@ -61,8 +61,12 @@ function AddBranch() {
 }
 
 /**
- * The dialog shell for creating or editing a record. Replaces the live kit's `GlassDialog` + `GlassHeader`
- * + `GlassDialogActions` and `UnsavedChangesModal`. The Save button submits the body's `<form>`.
+ * The dialog shell for creating or editing a record. The header is Patterns/Brand Header (the live
+ * `GlassHeader`: navy gradient, crimson rule, frosted icon). Replaces `GlassDialog` + `GlassDialogActions`
+ * and `UnsavedChangesModal`. The Save button submits the body's `<form>`.
+ *
+ * Fullscreen multi-step wizards (Lead, New Company, Onboarding) do **not** use FormDialog —
+ * they use Patterns/Fullscreen Wizard (`modal={false}` for nested config dialogs).
  */
 const meta = {
   title: 'Feedback & Overlays/Modal/Form Dialog',

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
 import { ACCESS_AREAS, AccessArea } from "@utils/accessAreas";
 import Loader from "@app/modules/common/utils/Loader";
 import AccessControlTree, { EffLevel } from "@app/pages/employee/components/AccessControlTree";
@@ -7,7 +7,11 @@ import { getRoleAccess, getRoleOverrides, setRoleSectionAccess, setRoleTabAccess
 import { setSectionAccessLevel, setTabAccess } from "@services/employeeAccess";
 import { SECTION_TABS } from "@utils/sectionTabs";
 import { formatDate } from "@utils/dateFormats";
-import { InlineNotice, SettingsSection, TRIO, WtButton, UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
+import { SettingsSection, TRIO, WtButton } from '@app/modules/common/components/ui';
+import { FormDialog, FormDialogActions } from '@/ds/patterns/form-dialog';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { Button } from '@/ds/ui/button';
+import { Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Checkbox } from "@/ds/ui/checkbox";
 
 interface Props {
@@ -41,6 +45,7 @@ const RoleAccessEditor: React.FC<Props> = ({ roleId, roleName, setRefetch }) => 
   const [fullAccess, setFullAccess] = useState(false);
   const [roleCode, setRoleCode] = useState<string | null>(null);
   const [editable, setEditable] = useState(true);
+  const [sharedRole, setSharedRole] = useState(false);
   const [levels, setLevels] = useState<Record<string, EffLevel>>({});
   const [origLevels, setOrigLevels] = useState<Record<string, EffLevel>>({});
   // Tabs this role turns off (Access -> Advanced), staged like the levels.
@@ -69,6 +74,7 @@ const RoleAccessEditor: React.FC<Props> = ({ roleId, roleName, setRefetch }) => 
       setFullAccess(!!data?.fullAccess);
       setRoleCode(data?.code ?? null);
       setEditable(data?.editable !== false);
+      setSharedRole(!!data?.isSystem);
       const sectionLevels = data?.sectionLevels || {};
       const lv: Record<string, EffLevel> = {};
       for (const m of allLeaves) lv[m] = (sectionLevels[m] as EffLevel) || "none";
@@ -173,7 +179,7 @@ const RoleAccessEditor: React.FC<Props> = ({ roleId, roleName, setRefetch }) => 
       description={
         fullAccess
           ? undefined
-          : `What everyone with the ${roleName ? `"${roleName}"` : "this"} role can see (Read) and change (Write). Exceptions for one person are set in People → employee → Access.`
+          : `What everyone with the ${roleName ? `"${roleName}"` : "this"} role can see (Read) and change (Write)${sharedRole ? " in your organization" : ""}. Exceptions for one person are set in People → employee → Access.`
       }
       action={
         fullAccess || !editable ? undefined : (
@@ -184,41 +190,65 @@ const RoleAccessEditor: React.FC<Props> = ({ roleId, roleName, setRefetch }) => 
       }
     >
       {fullAccess ? (
-        <InlineNotice trio={TRIO.green} icon="shield-tick">
-          {roleName || "This role"} can see and edit every section
-          {isSuperAdminRole ? ", in every organization" : " of its organization"}, so there is nothing to set here.
-        </InlineNotice>
+        <Alert variant="success">
+          <ShieldCheck aria-hidden />
+          <AlertDescription>
+            {roleName || "This role"} can see and edit every section
+            {isSuperAdminRole ? ", in every organization" : " of its organization"}, so there is nothing to set here.
+          </AlertDescription>
+        </Alert>
       ) : (
         <>
           {!editable && (
-            <InlineNotice trio={TRIO.slate} icon="lock">
-              Only a Super Admin can change the {roleName || "Admin"} role's access.
-            </InlineNotice>
+            <Alert variant="info">
+              <Lock aria-hidden />
+              <AlertDescription>
+                Only a Super Admin can change the {roleName || "Admin"} role's access.
+              </AlertDescription>
+            </Alert>
           )}
           <AccessControlTree variant="role" levels={levels} dirtyModules={dirtyModules} onSetLevel={onSetLevel} readOnly={!editable} tabs={tabs} pinSubject={{ kind: "role", roleId, roleName }} />
         </>
       )}
-      <Modal show={!!conflicts} onHide={() => setConflicts(null)} centered size="lg">
-        <Modal.Header closeButton>
-          <Modal.Title className="fs-5">Some people have their own setting</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <p className="fs-7 text-muted mb-3">
-            These people hold the {roleName ? `"${roleName}"` : "this"} role but have a personal setting on a section you changed, so the
-            role change won't reach them. Tick the ones to reset to the role; the rest keep their own setting.
-          </p>
-          <div className="d-flex justify-content-end gap-2 mb-2">
-            <WtButton ghost size="small" onClick={() => setToReset(new Set((conflicts ?? []).map(overrideKey)))}>Select all</WtButton>
-            <WtButton ghost size="small" onClick={() => setToReset(new Set())}>Clear</WtButton>
-          </div>
-          <table className="table table-sm align-middle fs-7 mb-0">
+      <FormDialog
+        open={!!conflicts}
+        onOpenChange={(open) => {
+          if (!open) setConflicts(null);
+        }}
+        title="Some people have their own setting"
+        description="Tick who should reset to the role; others keep their personal setting"
+        icon={<ShieldAlert aria-hidden />}
+        tone="warning"
+        size="lg"
+        dirty={toReset.size > 0}
+        footer={(requestClose) => (
+          <FormDialogActions onCancel={requestClose}>
+            <Button
+              type="button"
+              onClick={() => saveAll((conflicts ?? []).filter((o) => toReset.has(overrideKey(o))))}
+            >
+              {toReset.size ? `Save and reset ${toReset.size}` : "Save, keep their settings"}
+            </Button>
+          </FormDialogActions>
+        )}
+      >
+        <p className="mb-3 text-sm text-muted-foreground">
+          These people hold the {roleName ? `"${roleName}"` : "this"} role but have a personal setting on a section you changed, so the
+          role change won't reach them.
+        </p>
+        <div className="mb-2 flex justify-end gap-2">
+          <WtButton ghost size="small" onClick={() => setToReset(new Set((conflicts ?? []).map(overrideKey)))}>Select all</WtButton>
+          <WtButton ghost size="small" onClick={() => setToReset(new Set())}>Clear</WtButton>
+        </div>
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <table className="w-full text-left text-sm">
             <thead>
-              <tr className="text-muted fw-bold">
-                <th style={{ width: 36 }} />
-                <th>Person</th>
-                <th>Section</th>
-                <th>Their setting</th>
-                <th>Role will give</th>
+              <tr className="border-b border-border text-muted-foreground">
+                <th className="w-9 px-2 py-2" />
+                <th className="px-2 py-2 font-semibold">Person</th>
+                <th className="px-2 py-2 font-semibold">Section</th>
+                <th className="px-2 py-2 font-semibold">Their setting</th>
+                <th className="px-2 py-2 font-semibold">Role will give</th>
               </tr>
             </thead>
             <tbody>
@@ -233,30 +263,32 @@ const RoleAccessEditor: React.FC<Props> = ({ roleId, roleName, setRefetch }) => 
                   return n;
                 });
                 return (
-                  <tr key={key} style={{ cursor: "pointer" }} onClick={toggle}>
-                    <td onClick={(e) => e.stopPropagation()}>
-                      <Checkbox checked={checked} onCheckedChange={toggle} aria-label={`Reset ${o.name}'s ${labelOf(o.section)} to the role`} />
+                  <tr
+                    key={key}
+                    className="cursor-pointer border-b border-border last:border-0 hover:bg-muted/40"
+                    onClick={toggle}
+                  >
+                    <td className="px-2 py-2" onClick={(e) => e.stopPropagation()}>
+                      <Checkbox
+                        checked={checked}
+                        onCheckedChange={() => toggle()}
+                        aria-label={`Reset ${o.name}'s ${labelOf(o.section)} to the role`}
+                      />
                     </td>
-                    <td className="fw-semibold">{o.name || "—"}</td>
-                    <td>{labelOf(o.section)}</td>
-                    <td>
+                    <td className="px-2 py-2 font-semibold">{o.name || "—"}</td>
+                    <td className="px-2 py-2">{labelOf(o.section)}</td>
+                    <td className="px-2 py-2">
                       {LEVEL_TEXT[o.level] ?? o.level}
-                      {o.expiresAt ? <span className="text-muted"> (until {formatDate(o.expiresAt)})</span> : null}
+                      {o.expiresAt ? <span className="text-muted-foreground"> (until {formatDate(o.expiresAt)})</span> : null}
                     </td>
-                    <td>{LEVEL_TEXT[roleGives] ?? roleGives}</td>
+                    <td className="px-2 py-2">{LEVEL_TEXT[roleGives] ?? roleGives}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-        </Modal.Body>
-        <Modal.Footer>
-          <WtButton ghost onClick={() => setConflicts(null)}>Cancel</WtButton>
-          <WtButton onClick={() => saveAll((conflicts ?? []).filter((o) => toReset.has(overrideKey(o))))}>
-            {toReset.size ? `Save and reset ${toReset.size}` : "Save, keep their settings"}
-          </WtButton>
-        </Modal.Footer>
-      </Modal>
+        </div>
+      </FormDialog>
     </SettingsSection>
   );
 };

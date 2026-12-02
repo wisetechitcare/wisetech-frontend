@@ -34,6 +34,7 @@ import {
 } from '@app/modules/detail-page/DetailPageComponents';
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { getCurrencyLocale, currencyPrefix } from '@utils/currency';
+import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 
 /**
@@ -286,7 +287,7 @@ const ProjectWorkspacePage: React.FC = () => {
                 </span>
                 <span style={{ fontFamily: 'Inter, sans-serif', fontWeight: 500, fontSize: 13 }}>{`#${lead?.prefix || 'N/A'}`}</span>
                 {delayed && (
-                  <span className="badge" style={{ backgroundColor: '#f1416c', color: '#fff', fontSize: 10 }}>DELAYED</span>
+                  <Badge variant="danger-solid">Delayed</Badge>
                 )}
               </div>
               <h2 className="mb-0 text-truncate" style={{ fontFamily: 'Barlow', fontWeight: 600, fontSize: 24 }}>{lead?.title}</h2>

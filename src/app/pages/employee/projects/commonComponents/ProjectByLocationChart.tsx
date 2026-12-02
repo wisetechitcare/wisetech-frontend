@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import ApexChart from "react-apexcharts";
 import { Box } from "@mui/material";
-import { Card } from "react-bootstrap";
+import { Card, CardContent, CardHeader, CardTitle } from "@/ds/ui/card";
 
 import dayjs, { Dayjs } from "dayjs";
 import { WtField } from "@app/modules/common/components/ui";
@@ -398,9 +398,11 @@ export default function ProjectByLocationAndStatus({
  
   return (
     <>
-    <Card className="shadow-sm h-100 w-100">
-      <Card.Body>
-        <h2 style={{ marginBottom: 12 }}>Projects By Locations</h2>
+    <Card variant="panel" className="h-full w-full gap-0 py-0">
+      <CardHeader className="px-6 pt-6 pb-2">
+        <CardTitle>Projects By Locations</CardTitle>
+      </CardHeader>
+      <CardContent className="px-6 pb-6 pt-2">
         <Box sx={{  borderRadius: 2 }}>
           <Box sx={{ display: "flex", mb: 3, gap: 2, flexWrap: "wrap" }}>
             <WtField
@@ -512,7 +514,7 @@ export default function ProjectByLocationAndStatus({
             )}
           </Box>
         </Box>
-      </Card.Body>
+      </CardContent>
     </Card>
 
     </>

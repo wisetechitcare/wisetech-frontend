@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from "react";
 import ReactApexChart from "react-apexcharts";
 import Chart from "react-apexcharts";
-import { Col, Card, Form } from "react-bootstrap";
+import { Card, CardContent } from "@/ds/ui/card";
 import ProjectConfigForm from "../configure/components/ProjectConfigForm";
 import { ProjectItem } from "@models/clientProject";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
@@ -90,16 +90,6 @@ const CustomPieCharts: React.FC<CustomPieChartProps> = ({
   filterMode = "auto",
   onChartClick,
 }) => {
-  // if (!data || data.length === 0) {
-  //   return (
-  //     <Card className="shadow-sm h-100 w-100">
-  //       <Card.Body className="d-flex flex-column justify-content-center align-items-center">
-  //         <div>No data to display</div>
-  //       </Card.Body>
-  //     </Card>
-  //   ); 
-  // }
-
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [editingStatus, setEditingStatus] = useState<ProjectItem | null>(null);
 
@@ -360,8 +350,8 @@ const CustomPieCharts: React.FC<CustomPieChartProps> = ({
   };
 
   return (
-    <Card className="shadow-sm h-100 w-100 overflow-hidden ">
-      <Card.Body className="d-flex flex-column" style={{ gap: '26px' }}>
+    <Card variant="panel" className="h-full w-full overflow-hidden gap-0 py-0">
+      <CardContent className="flex flex-col gap-[26px] p-6">
         {/* Header with title and filter */}
         <div className="d-flex justify-content-between align-items-center">
           <h1
@@ -558,7 +548,7 @@ const CustomPieCharts: React.FC<CustomPieChartProps> = ({
           )
 
         }
-      </Card.Body>
+      </CardContent>
 
 
       <ProjectConfigForm

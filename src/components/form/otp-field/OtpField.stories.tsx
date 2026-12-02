@@ -66,6 +66,20 @@ export const Invalid: Story = {
   },
 };
 
+/** A security PIN hides each digit. The value is still the digits. */
+export const SecurityPin: Story = {
+  args: {
+    label: "Security PIN",
+    hint: "Enter your 6-digit security PIN.",
+    masked: true,
+    value: "482913",
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByText("•")).toHaveLength(6);
+    await expect(canvas.queryByText("482913")).not.toBeInTheDocument();
+  },
+};
+
 export const Disabled: Story = {
   args: {
     value: "482913",

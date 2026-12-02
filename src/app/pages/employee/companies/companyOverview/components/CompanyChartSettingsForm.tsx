@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
+import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { useSelector, useDispatch } from "react-redux";
 import type { AppDispatch } from "@redux/store";
 import {
@@ -129,9 +131,10 @@ const CompanyChartSettingsForm: React.FC<CompanyChartSettingsFormProps> = ({ onS
   return (
     <div className="container">
       {error && (
-        <div className="alert alert-danger" role="alert">
-          {error}
-        </div>
+        <Alert variant="danger" className="mb-4">
+          <CircleAlert aria-hidden />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
       {renderSection("", COMPANY_CONFIG_ITEMS)}

@@ -20,6 +20,7 @@ export function PersonCell({
   avatarUrl,
   inactive = false,
   size = "default",
+  layout = "cell",
   showAvatar = true,
   className,
 }: {
@@ -29,13 +30,21 @@ export function PersonCell({
   avatarUrl?: string | null
   inactive?: boolean
   size?: "default" | "sm"
+  /**
+   * `cell` (a table or a menu): one line, then an ellipsis — the row height stays fixed.
+   * `card`: the name is the bold scan target and the code plus role wrap in full. A card has
+   * the height; cutting “Freshers Draughtsman” to “Freshers Draughts…” hides the thing that
+   * tells two people apart.
+   */
+  layout?: "cell" | "card"
   /** `false` for text-first tables (money, payments) where the face adds width but no information. */
   showAvatar?: boolean
   className?: string
 }) {
   const secondary = [code, subtitle].filter(Boolean).join(" · ")
+  const card = layout === "card"
   return (
-    <div data-slot="person-cell" className={cn("flex min-w-0 items-center gap-2.5", className)}>
+    <div data-slot="person-cell" className={cn("flex min-w-0 gap-3", card ? "items-start" : "items-center gap-2.5", className)}>
       {showAvatar && (
         <SmartAvatar
           name={name}
@@ -43,15 +52,32 @@ export function PersonCell({
           src={avatarUrl}
           size={size === "sm" ? 28 : "default"}
           decorative
-          className={cn(inactive && "grayscale")}
+          className={cn("shrink-0", inactive && "grayscale")}
         />
       )}
-      <div className="min-w-0">
-        <p data-slot="person-name" className="flex items-center gap-1.5 truncate font-medium">
-          <span className="truncate">{name}</span>
+      <div className="min-w-0 flex-1">
+        <p
+          data-slot="person-name"
+          className={cn(
+            "flex items-center gap-1.5",
+            card ? "flex-wrap text-base leading-snug font-bold text-foreground" : "truncate font-medium",
+          )}
+        >
+          <span className={card ? "text-balance" : "truncate"}>{name}</span>
           {inactive && <Badge variant="neutral">Inactive</Badge>}
         </p>
-        {secondary && size !== "sm" && <p data-slot="person-secondary" className="truncate text-xs text-muted-foreground">{secondary}</p>}
+        {secondary && size !== "sm" && (
+          <p
+            data-slot="person-secondary"
+            className={cn(
+              card
+                ? "text-sm leading-snug font-semibold text-balance text-foreground"
+                : "truncate text-xs text-muted-foreground",
+            )}
+          >
+            {secondary}
+          </p>
+        )}
       </div>
     </div>
   )

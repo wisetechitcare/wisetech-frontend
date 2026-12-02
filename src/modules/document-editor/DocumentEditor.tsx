@@ -316,7 +316,7 @@ const DocumentEditor: React.FC<DocumentEditorProps> = ({ profile, documentId, on
             <TabsTrigger value="settings" className={cn(TOGGLE_TAB, "flex-1 py-1 max-sm:text-[13px]")}>
               <SlidersHorizontal data-icon="inline-start" /> Settings
               {missingRequired.length > 0 && (
-                <Badge variant="danger" className="ml-1 h-5 min-w-5 px-1.5 tabular-nums" aria-label={`${missingRequired.length} required fields empty`}>
+                <Badge variant="danger" className="ml-1 min-w-6 px-1.5 tabular-nums" aria-label={`${missingRequired.length} required fields empty`}>
                   {missingRequired.length}
                 </Badge>
               )}

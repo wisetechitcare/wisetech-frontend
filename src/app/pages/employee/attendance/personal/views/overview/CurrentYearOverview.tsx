@@ -7,15 +7,17 @@ import { fetchDayWiseShifts } from '@services/dayWiseShift';
 import { donutaDataLabel, getWorkingDaysInRange, getWorkingDaysInYear, totalWorkingTime } from '@utils/statistics';
 import dayjs from 'dayjs';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Card, Grid } from '@mui/material';
+import { CalendarCheck, CalendarClock, Clock, Palmtree } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { customLeaves, filterLeavesPublicHolidays, handleDatesChange, leavesBalance } from "@utils/statistics";
 import { saveLeaves } from '@redux/slices/attendanceStats';
 import { calculateTotalDuration } from '@utils/calculateTotalDuration';
 import { useEventBus } from '@hooks/useEventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
-import { ErrorState } from '@app/modules/common/components/ui/tw';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { EmptyState } from '@/ds/patterns/empty-state';
+import { StatCard } from '@/ds/patterns/stat-card';
+import { Button } from '@/ds/ui/button';
+import { Card } from '@/ds/ui/card';
 
 interface CurrentYearOverviewProps {
     yearlyStats: Attendance[];
@@ -152,75 +154,39 @@ const CurrentYearOverview: React.FC<CurrentYearOverviewProps> = ({ yearlyStats, 
     // const actualTotalWorkingDayInYear = (totalWorkingDayInYear - findIsWeekendTrueAndCount) + workedOnHolidaOrWeekend;
     
 
+    const workingDays = !Number.isNaN(presentDay! + extraDay!) ? presentDay! + extraDay! : 0;
+
     if (errored) {
         return (
-            <ErrorState
-                compact
-                onRetry={() => setReloadKey((k) => k + 1)}
+            <EmptyState
+                variant="error"
+                size="sm"
+                title="Couldn’t load this section"
+                description="Something went wrong while fetching the data. Check your connection and try again."
+                action={
+                    <Button type="button" variant="outline" onClick={() => setReloadKey((k) => k + 1)}>
+                        Try again
+                    </Button>
+                }
             />
         );
     }
 
     return (
-        <>
-            <Card elevation={0} className="p-4 mt-4">
-                <h2 className="fs-5 fw-bold">Attendance Summary <span className="text-muted fs-6">{fiscalYearDisplay}</span></h2>
-                <Grid container className="text-center mt-3">
-                    <Grid item xs className='mb-2'>
-                        <Card elevation={0} className="border p-4">
-                            <div className="d-flex align-items-center">
-                                <div className="d-flex align-items-center justify-content-center rounded-circle bg-light border me-3" style={{ width: '50px', height: '50px' }}>
-                                    <AppIcon name="bi-calendar-check" className="fs-2" />
-                                </div>
-                                <div className="text-start">
-                                    <div className="text-muted">Working Days</div>
-                                    <div className="fs-4 fw-bold">{!Number.isNaN(presentDay! + extraDay!) ? presentDay! + extraDay! : 0}/{totalWorkingDay}</div>
-                                </div>
-                            </div>
-                        </Card>
-                    </Grid>
-                    <Grid item xs>
-                        <Card elevation={0} className="border p-4">
-                            <div className="d-flex align-items-center">
-                                <div className="d-flex align-items-center justify-content-center rounded-circle bg-light border me-3" style={{ width: '50px', height: '50px' }}>
-                                    <AppIcon name="bi-clock" className="fs-2" />
-                                </div>
-                                <div className="text-start">
-                                    <div className="text-muted">Working Time</div>
-                                    <div className="fs-4 fw-bold">{totalWorkedTime}</div>
-                                </div>
-                            </div>
-                        </Card>
-                    </Grid>
-                    <Grid item xs>
-                        <Card elevation={0} className="border p-4">
-                            <div className="d-flex align-items-center">
-                                <div className="d-flex align-items-center justify-content-center rounded-circle bg-light border me-3" style={{ width: '50px', height: '50px' }}>
-                                    <AppIcon name="bi-calendar2-event" className="fs-2" />
-                                </div>
-                                <div className="text-start">
-                                    <div className="text-muted">Late Check-Ins</div>
-                                    <div className="fs-4 fw-bold">{lateCheckIns} Days</div>
-                                </div>
-                            </div>
-                        </Card>
-                    </Grid>
-                    {showLevesColumn && <Grid item xs>
-                        <Card elevation={0} className="border p-4">
-                            <div className="d-flex align-items-center">
-                                <div className="d-flex align-items-center justify-content-center rounded-circle bg-light border me-3" style={{ width: '50px', height: '50px' }}>
-                                    <AppIcon name="bi-calendar-event" className="fs-2" />
-                                </div>
-                                <div className="text-start">
-                                    <div className="text-muted">Leaves Taken</div>
-                                    <div className="fs-4 fw-bold">{leavesTaken}/{leaveBalances}</div>
-                                </div>
-                            </div>
-                        </Card>
-                    </Grid>}
-                </Grid>
-            </Card>
-        </>
+        <Card variant="panel" className="mt-4 p-4">
+            <h2 className="text-lg font-bold">
+                Attendance Summary{' '}
+                {fiscalYearDisplay ? <span className="text-base font-normal text-muted-foreground">{fiscalYearDisplay}</span> : null}
+            </h2>
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <StatCard size="sm" tone="success" icon={<CalendarCheck aria-hidden />} label="Working Days" value={`${workingDays}/${totalWorkingDay}`} />
+                <StatCard size="sm" tone="info" icon={<Clock aria-hidden />} label="Working Time" value={totalWorkedTime} />
+                <StatCard size="sm" tone="danger" icon={<CalendarClock aria-hidden />} label="Late Check-Ins" value={`${lateCheckIns} Days`} />
+                {showLevesColumn ? (
+                    <StatCard size="sm" tone="warning" icon={<Palmtree aria-hidden />} label="Leaves Taken" value={`${leavesTaken}/${leaveBalances}`} />
+                ) : null}
+            </div>
+        </Card>
     );
 }
 

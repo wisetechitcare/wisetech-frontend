@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
+import { CircleAlert, TriangleAlert } from 'lucide-react';
 import {
   getProjectStatusCount,
   getProjectCategoryCount,
@@ -99,9 +101,10 @@ const ProjectAnalyticsDashboard: React.FC = () => {
 
   if (error) {
     return (
-      <div className="alert alert-danger" role="alert">
-        Error loading project analytics: {error}
-      </div>
+      <Alert variant="danger">
+        <CircleAlert aria-hidden />
+        <AlertDescription>Error loading project analytics: {error}</AlertDescription>
+      </Alert>
     );
   }
 

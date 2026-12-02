@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState } from 'react';
-import { Alert, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack } from '@mui/material';
+import { ShieldCheck } from 'lucide-react';
 import { Amplify } from 'aws-amplify';
 import {
   beginAttendanceFace,
@@ -10,7 +10,10 @@ import {
   type AttendancePunchAction,
 } from '@services/attendanceIdentity';
 import '@aws-amplify/ui-react-liveness/styles.css';
-import { WtButton } from '@app/modules/common/components/ui/buttons';
+import { FormDialog } from '@/ds/patterns/form-dialog';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { Button } from '@/ds/ui/button';
+import { Spinner } from '@/ds/ui/spinner';
 
 const FaceLivenessDetector = lazy(async () => {
   const module = await import('@aws-amplify/ui-react-liveness');
@@ -113,33 +116,46 @@ export function usePunchIdentity() {
   };
 
   const dialog = (
-    <Dialog open={Boolean(pending)} onClose={() => close(new Error('Identity verification was cancelled'))} fullWidth maxWidth="sm">
-      <DialogTitle>Verify it’s you</DialogTitle>
-      <DialogContent>
-        {error && <Alert severity="warning" sx={{ mb: 2 }}>{error}</Alert>}
-        {face ? (
-          <Suspense fallback={<Stack alignItems="center" p={4}><CircularProgress /></Stack>}>
-            <FaceLivenessDetector
-              sessionId={face.sessionId}
-              region={face.region}
-              onAnalysisComplete={finishFace}
-              onUserCancel={() => setFace(null)}
-              onError={(e) => { setFace(null); setError(e.error.message); }}
-            />
-          </Suspense>
-        ) : (
-          <Stack spacing={2} pt={1}>
-            <p className="mb-0">Confirm your identity before this attendance punch is accepted.</p>
-            {pending?.status.passkeys.length ? <WtButton variant="contained" disabled={busy} onClick={passkey}>Use device passkey</WtButton> : null}
-            {pending?.status.faceEnrolled ? <WtButton variant="outlined" disabled={busy} onClick={startFace}>Use face verification</WtButton> : null}
-            {busy && <Stack alignItems="center"><CircularProgress size={24} /></Stack>}
-          </Stack>
-        )}
-      </DialogContent>
-      <DialogActions>
-        <WtButton variant="text" onClick={() => close(new Error('Identity verification was cancelled'))}>Cancel</WtButton>
-      </DialogActions>
-    </Dialog>
+    <FormDialog
+      open={Boolean(pending)}
+      onOpenChange={(open) => { if (!open) close(new Error('Identity verification was cancelled')); }}
+      title="Verify it’s you"
+      description="Confirm your identity before this attendance punch is accepted."
+      icon={<ShieldCheck aria-hidden />}
+      size={face ? 'lg' : 'sm'}
+      footer={(requestClose) => (
+        <div className="flex w-full justify-end">
+          <Button type="button" variant="outline" onClick={requestClose}>Cancel</Button>
+        </div>
+      )}
+    >
+      {error ? (
+        <Alert variant="warning" className="mb-4">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : null}
+      {face ? (
+        <Suspense fallback={<div className="flex justify-center p-8"><Spinner /></div>}>
+          <FaceLivenessDetector
+            sessionId={face.sessionId}
+            region={face.region}
+            onAnalysisComplete={finishFace}
+            onUserCancel={() => setFace(null)}
+            onError={(e) => { setFace(null); setError(e.error.message); }}
+          />
+        </Suspense>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {pending?.status.passkeys.length ? (
+            <Button type="button" disabled={busy} onClick={passkey}>Use device passkey</Button>
+          ) : null}
+          {pending?.status.faceEnrolled ? (
+            <Button type="button" variant="outline" disabled={busy} onClick={startFace}>Use face verification</Button>
+          ) : null}
+          {busy ? <div className="flex justify-center"><Spinner /></div> : null}
+        </div>
+      )}
+    </FormDialog>
   );
 
   return { verify, dialog };

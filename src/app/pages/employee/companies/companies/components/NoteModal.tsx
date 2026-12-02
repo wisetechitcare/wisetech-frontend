@@ -1,75 +1,101 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
-import { Form } from "react-bootstrap";
-import { Button } from "@/ds/ui/button";
+import { useEffect, useId, useState } from "react";
+import { NotebookPen } from "lucide-react";
+
+import { FormDialog } from "@/ds/patterns/form-dialog";
+import { Field, FieldGroup, FieldLabel } from "@/ds/ui/field";
+import { Textarea } from "@/ds/ui/textarea";
+
 import { updateClientCompany, getClientCompanyById } from "@services/companies";
-import { useState, useEffect } from "react";
 import { Company } from "@models/companies";
 import eventBus from "@utils/EventBus";
 
-const NoteModal = ({show, onClose, companyId}: {show: boolean, onClose: () => void, companyId: string}) => {
-    const [note, setNote] = useState('');
-    const [response, setResponse] = useState<Company | null>(null);
-    const [loading, setLoading] = useState(false);
-    
-    const handleUpdateNote = async () => {
-        setLoading(true);
-        try {
-            const updatedCompany = {
-                ...response,
-                note,
-            };
+const NoteModal = ({
+  show,
+  onClose,
+  companyId,
+}: {
+  show: boolean;
+  onClose: () => void;
+  companyId: string;
+}) => {
+  const formId = useId();
+  const [note, setNote] = useState("");
+  const [baseline, setBaseline] = useState("");
+  const [response, setResponse] = useState<Company | null>(null);
+  const [loading, setLoading] = useState(false);
 
-            await updateClientCompany(companyId, updatedCompany);
-            eventBus.emit("companyCreated");
-            onClose();
-        } catch (error) {
-            console.error('Failed to update note', error);
-        } finally {
-            setLoading(false);
-        }
+  useEffect(() => {
+    if (!show || !companyId) return;
+    let cancelled = false;
+    const fetchCompany = async () => {
+      try {
+        const res = await getClientCompanyById(companyId);
+        if (cancelled) return;
+        const next = res?.data?.company?.note || "";
+        setNote(next);
+        setBaseline(next);
+        setResponse(res?.data?.company || null);
+      } catch (error) {
+        console.error("Failed to fetch company", error);
+      }
     };
+    void fetchCompany();
+    return () => {
+      cancelled = true;
+    };
+  }, [show, companyId]);
 
-    useEffect(() => {
-        const fetchCompany = async () => {
-            try {
-                const response = await getClientCompanyById(companyId);
-                setNote(response?.data?.company?.note || '');
-                setResponse(response?.data?.company || null);
-            } catch (error) {
-                console.error('Failed to fetch company', error);
-            }
-        };
-        fetchCompany();
-    }, [companyId]);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const updatedCompany = {
+        ...response,
+        note,
+      };
+      await updateClientCompany(companyId, updatedCompany);
+      eventBus.emit("companyCreated");
+      onClose();
+    } catch (error) {
+      console.error("Failed to update note", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-
-    return (
-        <Modal show={show} onHide={onClose}>
-            <Modal.Header closeButton>
-                <Modal.Title>Notes</Modal.Title>
-            </Modal.Header>
-            <Modal.Body>
-                <Form>
-                    <Form.Group controlId="note">
-                        <Form.Control
-                            type="text"
-                            value={note}
-                            onChange={(e) => setNote(e.target.value)}
-                            placeholder="Enter notes"
-                        />
-                    </Form.Group>
-                </Form>
-            </Modal.Body>
-            <Modal.Footer>
-                <Button variant="outline" data-unsaved-changes-close onClick={onClose}>
-                    Close
-                </Button>
-                <Button onClick={handleUpdateNote} disabled={loading}>
-                    {loading ? 'Updating...' : 'Update'}
-                </Button>
-            </Modal.Footer>
-        </Modal>
-    );
+  return (
+    <FormDialog
+      open={show}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title="Notes"
+      description="Company notes shown on the CRM record"
+      icon={<NotebookPen aria-hidden />}
+      size="sm"
+      formId={formId}
+      submitLabel={loading ? "Updating…" : "Update"}
+      submitting={loading}
+      dirty={note !== baseline}
+    >
+      <form id={formId} noValidate className="space-y-4" onSubmit={handleSubmit}>
+        <FieldGroup>
+          <Field>
+            <FieldLabel htmlFor="company-note">Notes</FieldLabel>
+            <Textarea
+              id="company-note"
+              name="note"
+              rows={5}
+              placeholder="Enter notes"
+              disabled={loading}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </Field>
+        </FieldGroup>
+      </form>
+    </FormDialog>
+  );
 };
 
 export default NoteModal;

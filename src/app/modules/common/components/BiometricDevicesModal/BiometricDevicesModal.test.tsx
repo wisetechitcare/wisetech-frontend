@@ -73,7 +73,7 @@ describe("BiometricDevicesModal", () => {
     expect(within(row("Gate C")).getByText("Never")).toBeTruthy();
     expect(within(row("Gate C")).getByText("Push + Pull")).toBeTruthy();
     // Past the server's one-hour PUSH_STALE window.
-    expect(within(row("Gate D")).getByText("Stale · 3 hours ago")).toBeTruthy();
+    expect(within(row("Gate D")).getByText(/stale · 3 hours ago/i)).toBeTruthy();
   });
 
   it("offers Sync only to devices the server pulls from", async () => {

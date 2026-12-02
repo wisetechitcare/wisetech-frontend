@@ -1,10 +1,22 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
-import React, { useState, useEffect } from "react";
-import { Form } from "react-bootstrap";
+import React, { useEffect, useState } from "react";
+import { CalendarRange, CircleAlert, Plus, Trash2, X } from "lucide-react";
+
+import { FormDialog } from "@/ds/patterns/form-dialog";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
 import { Button } from "@/ds/ui/button";
-import { KTIcon } from "@metronic/helpers";
+import { Checkbox } from "@/ds/ui/checkbox";
+import {
+  Field,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/ds/ui/field";
+import { Input } from "@/ds/ui/input";
+import { Textarea } from "@/ds/ui/textarea";
+import { toast } from "@/ds/ui/sonner";
+
 import { createMeetingSchedule, updateMeetingSchedule } from "@services/meetingSchedule";
-import { showSuccess } from "@utils/modal";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import eventBus from "@utils/EventBus";
 import type {
@@ -21,7 +33,6 @@ interface MeetingScheduleModalProps {
   isEditing?: boolean;
 }
 
-// Editable draft shapes (numbers-as-strings while typing).
 interface DraftItem {
   name: string;
   value: string;
@@ -34,7 +45,8 @@ interface DraftBracket {
   items: DraftItem[];
 }
 
-// A helpful starting set matching the common meeting schedule.
+const FORM_ID = "meeting-schedule-form";
+
 const DEFAULT_MEETINGS = [
   "RCC Slab Checking for MEP up to Typical Floor",
   "RCC Slab Checking after Typical Floor",
@@ -54,8 +66,12 @@ const newBracket = (): DraftBracket => ({
 const toDraftBracket = (b: MeetingScheduleBracket): DraftBracket => ({
   minArea: String(b.minArea ?? ""),
   maxArea: String(b.maxArea ?? ""),
-  completionYear: b.completionYear === undefined || b.completionYear === null ? "" : String(b.completionYear),
-  completionMonth: b.completionMonth === undefined || b.completionMonth === null ? "" : String(b.completionMonth),
+  completionYear:
+    b.completionYear === undefined || b.completionYear === null ? "" : String(b.completionYear),
+  completionMonth:
+    b.completionMonth === undefined || b.completionMonth === null
+      ? ""
+      : String(b.completionMonth),
   items: (b.items || [])
     .slice()
     .sort((a, c) => (a.sortOrder ?? 0) - (c.sortOrder ?? 0))
@@ -78,10 +94,12 @@ const MeetingScheduleModal: React.FC<MeetingScheduleModalProps> = ({
   const [brackets, setBrackets] = useState<DraftBracket[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
     if (!show) return;
     setError(null);
+    setDirty(false);
     if (isEditing && initialData) {
       setName(initialData.name || "");
       setDescription(initialData.description || "");
@@ -99,12 +117,20 @@ const MeetingScheduleModal: React.FC<MeetingScheduleModalProps> = ({
     }
   }, [show, isEditing, initialData]);
 
-  // ── bracket / item mutations ────────────────────────────────────────────────
+  const markDirty = () => setDirty(true);
+
   const updateBracket = (bi: number, patch: Partial<DraftBracket>) => {
     setBrackets((prev) => prev.map((b, i) => (i === bi ? { ...b, ...patch } : b)));
+    markDirty();
   };
-  const addBracket = () => setBrackets((prev) => [...prev, newBracket()]);
-  const removeBracket = (bi: number) => setBrackets((prev) => prev.filter((_, i) => i !== bi));
+  const addBracket = () => {
+    setBrackets((prev) => [...prev, newBracket()]);
+    markDirty();
+  };
+  const removeBracket = (bi: number) => {
+    setBrackets((prev) => prev.filter((_, i) => i !== bi));
+    markDirty();
+  };
 
   const updateItem = (bi: number, ii: number, patch: Partial<DraftItem>) => {
     setBrackets((prev) =>
@@ -112,17 +138,21 @@ const MeetingScheduleModal: React.FC<MeetingScheduleModalProps> = ({
         i === bi ? { ...b, items: b.items.map((it, j) => (j === ii ? { ...it, ...patch } : it)) } : b,
       ),
     );
+    markDirty();
   };
-  const addItem = (bi: number) =>
+  const addItem = (bi: number) => {
     setBrackets((prev) =>
       prev.map((b, i) => (i === bi ? { ...b, items: [...b.items, { name: "", value: "" }] } : b)),
     );
-  const removeItem = (bi: number, ii: number) =>
+    markDirty();
+  };
+  const removeItem = (bi: number, ii: number) => {
     setBrackets((prev) =>
       prev.map((b, i) => (i === bi ? { ...b, items: b.items.filter((_, j) => j !== ii) } : b)),
     );
+    markDirty();
+  };
 
-  // ── validation ──────────────────────────────────────────────────────────────
   const validate = (): string | null => {
     if (!name.trim()) return "Meeting schedule name is required.";
     if (brackets.length === 0) return "Add at least one area bracket.";
@@ -133,7 +163,9 @@ const MeetingScheduleModal: React.FC<MeetingScheduleModalProps> = ({
       if (isNaN(min) || min < 0) return `Bracket #${i + 1}: enter a valid non-negative Min Area.`;
       if (isNaN(max) || max < 0) return `Bracket #${i + 1}: enter a valid non-negative Max Area.`;
       if (max < min) return `Bracket #${i + 1}: Max Area cannot be less than Min Area.`;
-      if (b.items.some((it) => !it.name.trim())) return `Bracket #${i + 1}: every meeting needs a name.`;
+      if (b.items.some((it) => !it.name.trim())) {
+        return `Bracket #${i + 1}: every meeting needs a name.`;
+      }
     }
     return null;
   };
@@ -169,14 +201,16 @@ const MeetingScheduleModal: React.FC<MeetingScheduleModalProps> = ({
     try {
       if (isEditing && initialData?.id) {
         await updateMeetingSchedule(initialData.id, payload);
-        showSuccess("Success", "Meeting schedule updated.");
+        toast.success("Meeting schedule updated");
         eventBus.emit(EVENT_KEYS.meetingScheduleUpdated, { id: initialData.id });
       } else {
         const res = await createMeetingSchedule(payload);
-        showSuccess("Success", "Meeting schedule created.");
-        eventBus.emit(EVENT_KEYS.meetingScheduleCreated, { id: res?.meetingSchedule?.id || "created" });
+        toast.success("Meeting schedule created");
+        eventBus.emit(EVENT_KEYS.meetingScheduleCreated, {
+          id: res?.meetingSchedule?.id || "created",
+        });
       }
-      if (onSuccess) onSuccess();
+      onSuccess?.();
       onClose();
     } catch (e: any) {
       setError(
@@ -188,214 +222,225 @@ const MeetingScheduleModal: React.FC<MeetingScheduleModalProps> = ({
     }
   };
 
+  const defaultLocked = Boolean(isEditing && initialData?.isDefault);
+
   if (!show) return null;
 
   return (
-    <Modal show={show} onHide={onClose} centered size="xl" scrollable>
-      <Modal.Header closeButton style={{ borderBottom: "none", paddingBottom: 8 }}>
-        <Modal.Title style={{ fontWeight: 600, fontSize: 18, color: "#1a1a1a" }}>
-          {isEditing ? "Edit" : "New"} Meeting Schedule
-        </Modal.Title>
-      </Modal.Header>
+    <FormDialog
+      open={show}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={`${isEditing ? "Edit" : "New"} Meeting Schedule`}
+      description="Area brackets and meeting counts for a project type"
+      icon={<CalendarRange aria-hidden />}
+      size="xl"
+      formId={FORM_ID}
+      submitLabel={isSubmitting ? "Saving…" : isEditing ? "Update Schedule" : "Save Schedule"}
+      submitting={isSubmitting}
+      submitDisabled={!name.trim() || brackets.length === 0}
+      dirty={dirty}
+    >
+      <form
+        id={FORM_ID}
+        noValidate
+        className="space-y-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSave();
+        }}
+      >
+        {error ? (
+          <Alert variant="danger">
+            <CircleAlert aria-hidden />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        ) : null}
 
-      <Modal.Body style={{ paddingTop: 16 }}>
-        {error && <div className="alert alert-danger mb-4">{error}</div>}
-
-        <div className="row g-4 mb-2">
-          <div className="col-md-7">
-            <Form.Label className="fw-semibold text-gray-800 fs-7 mb-2">
-              Project Type / Name <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Control
-              type="text"
-              className="form-control-solid"
+        <FieldGroup className="grid gap-4 sm:grid-cols-12">
+          <Field className="sm:col-span-7">
+            <FieldLabel htmlFor="meeting-schedule-name">
+              Project Type / Name <span className="text-destructive">*</span>
+            </FieldLabel>
+            <Input
+              id="meeting-schedule-name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              disabled={isSubmitting}
+              autoFocus
+              onChange={(e) => {
+                setName(e.target.value);
+                markDirty();
+              }}
               placeholder="e.g. Residential / Commercial"
             />
-          </div>
-          <div className="col-md-5 d-flex align-items-end">
-            <Form.Check
-              type="checkbox"
-              id="meetingScheduleIsDefault"
-              label="Set as default"
+          </Field>
+          <Field orientation="horizontal" className="items-end sm:col-span-5">
+            <Checkbox
+              id="meeting-schedule-is-default"
               checked={isDefault}
-              // The default moves only by setting another schedule as default (the server refuses otherwise).
-              disabled={Boolean(isEditing && initialData?.isDefault)}
-              title={isEditing && initialData?.isDefault ? "This is the default. To change it, set another one as the default instead." : undefined}
-              onChange={(e) => setIsDefault(e.target.checked)}
-              className="fw-semibold text-gray-700"
+              disabled={defaultLocked || isSubmitting}
+              title={
+                defaultLocked
+                  ? "This is the default. To change it, set another one as the default instead."
+                  : undefined
+              }
+              onCheckedChange={(checked) => {
+                setIsDefault(checked === true);
+                markDirty();
+              }}
             />
-          </div>
-          <div className="col-12">
-            <Form.Label className="fw-semibold text-gray-800 fs-7 mb-2">Description</Form.Label>
-            <Form.Control
-              as="textarea"
+            <FieldLabel htmlFor="meeting-schedule-is-default" className="font-normal">
+              Set as default
+            </FieldLabel>
+          </Field>
+          <Field className="sm:col-span-12">
+            <FieldLabel htmlFor="meeting-schedule-description">Description</FieldLabel>
+            <Textarea
+              id="meeting-schedule-description"
               rows={2}
-              className="form-control-solid"
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              disabled={isSubmitting}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                markDirty();
+              }}
               placeholder="Optional note about this project type"
             />
-          </div>
-        </div>
+          </Field>
+        </FieldGroup>
 
-        <div className="separator separator-dashed my-4" />
-
-        <div className="d-flex justify-content-between align-items-center mb-3">
-          <h6 className="fw-bolder mb-0">
-            <KTIcon iconName="chart-simple" className="text-primary me-2 fs-3" />
-            Area Brackets
-          </h6>
-          <Button variant="tinted" size="sm" onClick={addBracket}>
-            <span data-icon="inline-start" className="inline-flex"><KTIcon iconName="plus" className="fs-3" /></span>
+        <div className="flex items-center justify-between gap-3 border-t border-dashed border-border pt-4">
+          <h3 className="text-sm font-semibold text-foreground">Area Brackets</h3>
+          <Button type="button" variant="tinted" size="sm" onClick={addBracket}>
+            <Plus data-icon="inline-start" aria-hidden />
             Add Bracket
           </Button>
         </div>
 
-        <div className="d-flex flex-column gap-5">
+        <div className="flex flex-col gap-5">
           {brackets.map((b, bi) => (
-            <div key={bi} className="border border-gray-300 border-dashed rounded-3 p-5 bg-light-primary bg-opacity-25 position-relative">
-              {brackets.length > 1 && (
+            <FieldSet
+              key={bi}
+              className="relative rounded-xl border border-dashed border-border bg-muted/30 p-4"
+            >
+              {brackets.length > 1 ? (
                 <Button
+                  type="button"
                   variant="tinted"
                   size="icon-sm"
-                  className="position-absolute top-0 end-0 mt-3 me-3"
-                  style={{ '--tint': 'var(--cta-danger)' } as React.CSSProperties}
+                  className="absolute end-3 top-3"
+                  style={{ "--tint": "var(--cta-danger)" } as React.CSSProperties}
                   aria-label="Remove bracket"
                   onClick={() => removeBracket(bi)}
                 >
-                  <KTIcon iconName="trash" className="fs-4" />
+                  <Trash2 aria-hidden />
                 </Button>
-              )}
+              ) : null}
 
-              <div className="row g-3 mb-4 pe-10">
-                <div className="col-6 col-md-3">
-                  <Form.Label className="fs-8 fw-bold text-uppercase text-muted mb-1">Min Area (Sqft)</Form.Label>
-                  <Form.Control
+              <FieldLegend className="sr-only">Bracket {bi + 1}</FieldLegend>
+              <FieldGroup className="mb-4 grid gap-3 pe-10 sm:grid-cols-2 lg:grid-cols-4">
+                <Field>
+                  <FieldLabel htmlFor={`bracket-${bi}-min`}>Min Area (Sqft)</FieldLabel>
+                  <Input
+                    id={`bracket-${bi}-min`}
                     type="number"
-                    size="sm"
-                    className="form-control-solid"
                     value={b.minArea}
+                    disabled={isSubmitting}
                     onChange={(e) => updateBracket(bi, { minArea: e.target.value })}
                   />
-                </div>
-                <div className="col-6 col-md-3">
-                  <Form.Label className="fs-8 fw-bold text-uppercase text-muted mb-1">Max Area (Sqft)</Form.Label>
-                  <Form.Control
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`bracket-${bi}-max`}>Max Area (Sqft)</FieldLabel>
+                  <Input
+                    id={`bracket-${bi}-max`}
                     type="number"
-                    size="sm"
-                    className="form-control-solid"
                     value={b.maxArea}
+                    disabled={isSubmitting}
                     onChange={(e) => updateBracket(bi, { maxArea: e.target.value })}
                     placeholder="e.g. 100000"
                   />
-                </div>
-                <div className="col-6 col-md-3">
-                  <Form.Label className="fs-8 fw-bold text-uppercase text-muted mb-1">Completion (Years)</Form.Label>
-                  <Form.Control
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`bracket-${bi}-years`}>Completion (Years)</FieldLabel>
+                  <Input
+                    id={`bracket-${bi}-years`}
                     type="number"
-                    size="sm"
-                    className="form-control-solid"
                     value={b.completionYear}
+                    disabled={isSubmitting}
                     onChange={(e) => updateBracket(bi, { completionYear: e.target.value })}
                     placeholder="e.g. 4"
                   />
-                </div>
-                <div className="col-6 col-md-3">
-                  <Form.Label className="fs-8 fw-bold text-uppercase text-muted mb-1">Completion (Months)</Form.Label>
-                  <Form.Control
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`bracket-${bi}-months`}>Completion (Months)</FieldLabel>
+                  <Input
+                    id={`bracket-${bi}-months`}
                     type="number"
-                    size="sm"
-                    className="form-control-solid"
                     value={b.completionMonth}
+                    disabled={isSubmitting}
                     onChange={(e) => updateBracket(bi, { completionMonth: e.target.value })}
                     placeholder="0"
                   />
-                </div>
-              </div>
+                </Field>
+              </FieldGroup>
 
-              <div className="bg-white rounded p-3 shadow-sm">
-                <div className="d-flex justify-content-between align-items-center mb-2">
-                  <span className="fw-bold fs-8 text-uppercase text-gray-600">Meetings</span>
-                  <Button variant="tinted" size="icon-xs" aria-label="Add meeting" onClick={() => addItem(bi)}>
-                    <KTIcon iconName="plus" className="fs-4" />
+              <div className="rounded-lg border border-border bg-background p-3 shadow-xs">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Meetings
+                  </span>
+                  <Button
+                    type="button"
+                    variant="tinted"
+                    size="icon-xs"
+                    aria-label="Add meeting"
+                    onClick={() => addItem(bi)}
+                  >
+                    <Plus aria-hidden />
                   </Button>
                 </div>
-                <div className="table-responsive">
-                  <table className="table table-sm align-middle mb-0">
-                    <thead>
-                      <tr className="fw-bold fs-8 text-muted text-uppercase border-bottom">
-                        <th style={{ minWidth: 200 }}>Meeting</th>
-                        <th style={{ width: 160 }}>Value / Count</th>
-                        <th style={{ width: 40 }}></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {b.items.map((it, ii) => (
-                        <tr key={ii}>
-                          <td>
-                            <Form.Control
-                              type="text"
-                              size="sm"
-                              className="form-control-solid"
-                              value={it.name}
-                              onChange={(e) => updateItem(bi, ii, { name: e.target.value })}
-                              placeholder="e.g. Handover"
-                            />
-                          </td>
-                          <td>
-                            <Form.Control
-                              type="text"
-                              size="sm"
-                              className="form-control-solid"
-                              value={it.value}
-                              onChange={(e) => updateItem(bi, ii, { value: e.target.value })}
-                              placeholder='e.g. 3 or "NA"'
-                            />
-                          </td>
-                          <td className="text-end">
-                            <Button
-                              variant="tinted"
-                              size="icon-xs"
-                              style={{ '--tint': 'var(--cta-danger)' } as React.CSSProperties}
-                              aria-label="Remove meeting"
-                              onClick={() => removeItem(bi, ii)}
-                            >
-                              <KTIcon iconName="cross" className="fs-4" />
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
-                      {b.items.length === 0 && (
-                        <tr>
-                          <td colSpan={3} className="text-center text-muted fs-8 py-3">
-                            No meetings — click + to add.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+                <div className="flex flex-col gap-2">
+                  {b.items.map((it, ii) => (
+                    <div key={ii} className="grid grid-cols-[1fr_8rem_auto] items-center gap-2">
+                      <Input
+                        value={it.name}
+                        disabled={isSubmitting}
+                        onChange={(e) => updateItem(bi, ii, { name: e.target.value })}
+                        placeholder="e.g. Handover"
+                        aria-label={`Meeting name ${ii + 1}`}
+                      />
+                      <Input
+                        value={it.value}
+                        disabled={isSubmitting}
+                        onChange={(e) => updateItem(bi, ii, { value: e.target.value })}
+                        placeholder='e.g. 3 or "NA"'
+                        aria-label={`Meeting value ${ii + 1}`}
+                      />
+                      <Button
+                        type="button"
+                        variant="tinted"
+                        size="icon-xs"
+                        style={{ "--tint": "var(--cta-danger)" } as React.CSSProperties}
+                        aria-label="Remove meeting"
+                        onClick={() => removeItem(bi, ii)}
+                      >
+                        <X aria-hidden />
+                      </Button>
+                    </div>
+                  ))}
+                  {b.items.length === 0 ? (
+                    <p className="py-3 text-center text-xs text-muted-foreground">
+                      No meetings — click + to add.
+                    </p>
+                  ) : null}
                 </div>
               </div>
-            </div>
+            </FieldSet>
           ))}
         </div>
-      </Modal.Body>
-
-      <Modal.Footer style={{ borderTop: "none" }}>
-        <Button variant="outline" data-unsaved-changes-close onClick={onClose} disabled={isSubmitting}>
-          Cancel
-        </Button>
-        <Button
-          variant="default"
-          onClick={handleSave}
-          disabled={isSubmitting || !name.trim() || brackets.length === 0}
-        >
-          {isSubmitting ? "Saving..." : isEditing ? "Update Schedule" : "Save Schedule"}
-        </Button>
-      </Modal.Footer>
-    </Modal>
+      </form>
+    </FormDialog>
   );
 };
 

@@ -3,6 +3,7 @@ import { saveAs } from 'file-saver';
 import { formatValue } from './payrollFormatters';
 import { getTimeTokens } from '@utils/timeFormat';
 import { getCurrencySymbol, usesIndianGrouping, getCurrencyLocale, currencyPrefix } from '@utils/currency';
+import { PAY_BASIS_LABEL, type PayBasis } from '@modules/payroll/payBasis';
 
 /**
  * Spreadsheet export of a month's salary slip.
@@ -253,6 +254,7 @@ export interface SlipModel {
     accountNo: string;
     ifscCode: string;
     paymentStatus: string;
+    payBasisLabel: string;
 
     attendance: { label: string; value: string | number }[];
     rates: { label: string; value: number | string; money: boolean }[];
@@ -482,8 +484,9 @@ export function buildSlipModel(input: SalarySlipExportInput): SlipModel {
         { label: 'Remaining Time', value: safe(rec.remainingTime) },
     ];
 
+    const basisLabel = PAY_BASIS_LABEL[(rec.payBasis as PayBasis) ?? 'ANNUAL'] ?? 'Annual CTC';
     const rates: { label: string; value: number | string; money: boolean }[] = [
-        { label: 'Annual CTC', value: rec.annualCTC ? num(rec.annualCTC) : '—', money: !!rec.annualCTC },
+        { label: basisLabel, value: rec.annualCTC ? num(rec.annualCTC) : '—', money: !!rec.annualCTC },
         { label: 'Monthly Basic Salary', value: rec.basicSalaryInNumber ? num(rec.basicSalaryInNumber) : '—', money: !!rec.basicSalaryInNumber },
         { label: 'Per Day Rate', value: dailySalary || '—', money: !!dailySalary },
         { label: 'Per Hour Rate', value: hourlySalary || '—', money: !!hourlySalary },
@@ -576,6 +579,7 @@ export function buildSlipModel(input: SalarySlipExportInput): SlipModel {
         accountNo: maskAcct(bank?.accountNumber),
         ifscCode: safe(bank?.ifscCode),
         paymentStatus: safe(rec.status),
+        payBasisLabel: (rec.payBasisLabel as string) || '',
 
         attendance,
         rates,
@@ -977,6 +981,7 @@ export async function downloadSalarySlipXlsx(input: SalarySlipExportInput): Prom
         ['PAN Number', m.panNumber], ['Company Email', m.companyEmail],
         ['Bank Name', m.bankName], ['A/C No (Last 4)', m.accountNo],
         ['IFSC Code', m.ifscCode], ['Payment Status', m.paymentStatus],
+        ...(m.payBasisLabel ? [['Pay Basis', m.payBasisLabel]] as [string, string][] : []),
     ];
     const lblStyle: CellStyle = { bold: true, size: 9, color: C.muted, bg: C.grey, border: C.slateSoft };
     const valStyle: CellStyle = { bold: true, size: 10, color: C.ink, bg: C.white, border: C.slateSoft };
@@ -1650,6 +1655,7 @@ export function downloadSalarySlipCsv(input: SalarySlipExportInput): void {
     row('PAN Number', m.panNumber, 'Company Email', m.companyEmail);
     row('Bank Name', m.bankName, 'A/C No (Last 4)', m.accountNo);
     row('IFSC Code', m.ifscCode, 'Payment Status', m.paymentStatus);
+    if (m.payBasisLabel) row('Pay Basis', m.payBasisLabel);
     L.push('');
 
     row('ATTENDANCE, TIME & SALARY RATES');

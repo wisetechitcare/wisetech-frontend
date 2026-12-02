@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { withDeleteSection } from '@app/modules/common/components/ui/DeleteSection';
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
 import {
   ConfigPageLayout,
   ConfigSectionCard,

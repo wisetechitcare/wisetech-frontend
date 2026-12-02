@@ -34,6 +34,8 @@ import {
   promoteBranchToSubOrg,
 } from '@services/company'
 import { geocodeAddress } from '@services/geocoding'
+import { geoTimezoneOptions } from '@services/platformTenants'
+import { PROVISION_LIMITS as L } from '@constants/provisionColumnLimits'
 import { successConfirmation, errorConfirmation, genericConfirmation } from '@utils/modal'
 import BranchEmployeesModal from '@app/modules/common/components/BranchEmployeesModal'
 import BiometricDevicesModal from '@app/modules/common/components/BiometricDevicesModal'
@@ -67,21 +69,33 @@ const branchesBreadCrumb: Array<PageLink> = [
   },
 ]
 
+/** Same caps as platform Create Tenant HO — do not hardcode a twin. */
+const BRANCH_ADDRESS_MAX = L.branchAddress
+
 const branchSchema = Yup.object({
-  name: Yup.string().required().label('Branch Name'),
-  address: Yup.string().required().label('Branch Address'),
+  name: Yup.string()
+    .required()
+    .max(L.branchName, `Branch Name must be at most ${L.branchName} characters`)
+    .label('Branch Name'),
+  address: Yup.string()
+    .required()
+    .max(BRANCH_ADDRESS_MAX, `Branch Address must be at most ${BRANCH_ADDRESS_MAX} characters`)
+    .label('Branch Address'),
   cityId: Yup.string().required().label('City'),
   countryId: Yup.string().required().label('Country'),
   stateId: Yup.string().required().label('State'),
   locality: Yup.string().optional().label('Locality'),
-  postalCode: Yup.string().required().label('Postal Code'),
+  postalCode: Yup.string()
+    .required()
+    .max(L.postalCode, `Postal Code must be at most ${L.postalCode} characters`)
+    .label('Postal Code'),
   latitude: Yup.string().required().label('Latitude'),
   longitude: Yup.string().required().label('Longitude'),
-  currency: Yup.string().optional().label('Currency'),
+  currency: Yup.string().max(L.currency).optional().label('Currency'),
   companyId: Yup.string(),
   isActive: Yup.boolean(),
   showDateIn12HourFormat: Yup.string().optional(),
-  timezone: Yup.string().optional().label('Timezone'),
+  timezone: Yup.string().max(L.timezone).optional().label('Timezone'),
 })
 
 // Curated set of major IANA timezones — one representative per business hub /
@@ -147,7 +161,8 @@ let initialState = {
   longitude: '',
   currency: '',
   companyId: '',
-  isActive: false,
+  /** Matches DB @default(true) and create payload; create also forces true. */
+  isActive: true,
   showDateIn12HourFormat: 'inherit',
   timezone: '',
 }
@@ -187,7 +202,7 @@ const toBranchTimeFormat = (value: string): boolean | null =>
 
 /** One text field of the branch form, bound to Formik: kit Field + floating label + error. */
 function BranchTextField({
-  form, name, label, required, multiline, inputMode,
+  form, name, label, required, multiline, inputMode, maxLength, hint, trailing,
 }: {
   form: FormikProps<typeof initialState>
   name: keyof typeof initialState
@@ -195,23 +210,40 @@ function BranchTextField({
   required?: boolean
   multiline?: boolean
   inputMode?: 'decimal' | 'numeric' | 'text'
+  maxLength?: number
+  hint?: string
+  trailing?: React.ReactNode
 }) {
   const id = `branch-${name}`
   const error = (form.touched[name] || form.submitCount > 0) ? (form.errors[name] as string | undefined) : undefined
+  const value = String(form.values[name] ?? '')
   const common = {
     id,
     name,
     required,
-    value: String(form.values[name] ?? ''),
+    value,
+    maxLength,
     onChange: form.handleChange,
     onBlur: form.handleBlur,
     'aria-invalid': error ? true : undefined,
-    'aria-describedby': error ? `${id}-error` : undefined,
+    'aria-describedby': error ? `${id}-error` : hint ? `${id}-hint` : undefined,
   }
   return (
     <Field data-invalid={error ? true : undefined}>
+      {/* Label must be a direct child or it cannot float, and the control drops below its neighbour. */}
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      {multiline ? <Textarea {...common} rows={2} /> : <Input {...common} inputMode={inputMode} />}
+      {multiline ? <Textarea {...common} rows={2} placeholder="Street, area, landmark" /> : <Input {...common} inputMode={inputMode} />}
+      {trailing}
+      {hint ? (
+        <FieldDescription id={`${id}-hint`}>
+          {hint}
+          {typeof maxLength === 'number' ? ` ${value.length}/${maxLength} characters.` : null}
+        </FieldDescription>
+      ) : typeof maxLength === 'number' ? (
+        <FieldDescription>
+          {value.length}/{maxLength} characters
+        </FieldDescription>
+      ) : null}
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </Field>
   )
@@ -249,6 +281,8 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
   const [branches, setBranches] = useState([])
   const [listReady, setListReady] = useState(false)
   const [orgOptions, setOrgOptions] = useState<{ value: string; label: string }[]>([])
+  /** Registered org address by organization id — for “Use organization address” on create. */
+  const [orgAddressById, setOrgAddressById] = useState<Record<string, string>>({})
   const [empModal, setEmpModal] = useState<{ show: boolean; branch: any | null }>({ show: false, branch: null })
   const [devicesModal, setDevicesModal] = useState<{ show: boolean; branch: any | null }>({ show: false, branch: null })
   const [loading, setLoading] = useState(false)
@@ -341,9 +375,13 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
     setCountryTimezoneOptions(null)
     setGeoStatus({ busy: false, message: '' })
 
+    const companyForNew = initialState.companyId
+    const orgAddr = (orgAddressById[companyForNew] || '').trim().slice(0, BRANCH_ADDRESS_MAX)
+
     initialState = {
       name: '',
-      address: '',
+      // Real value (not a placeholder) so Tab/edit/geocode work immediately — same as Create Tenant.
+      address: orgAddr,
       countryId: '',
       cityId: '',
       stateId: '',
@@ -352,8 +390,8 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
       latitude: '',
       longitude: '',
       currency: '',
-      companyId: initialState.companyId,
-      isActive: false,
+      companyId: companyForNew,
+      isActive: true,
       showDateIn12HourFormat: 'inherit',
       timezone: '',
     }
@@ -566,13 +604,11 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
   const resolveCountryTimezones = (iso2: string | null | undefined): { options: { value: string; label: string }[] | null; defaultZone: string | null } => {
     if (!iso2 || !countries) return { options: null, defaultZone: null }
     const country = (countries as any[]).find((c: any) => c.iso2 === iso2)
-    const zones = country?.timezones as { name: string; utcOffsetStr: string }[] | undefined
-    if (!zones || zones.length === 0) return { options: null, defaultZone: null }
-
-    const options = [...zones]
-      .sort((a, b) => a.utcOffsetStr.localeCompare(b.utcOffsetStr))
-      .map((z) => ({ value: z.name, label: `(UTC${z.utcOffsetStr}) ${z.name}` }))
-    const defaultZone: string | null = country?.defaultTimezone || zones[0].name
+    const zones = country?.timezones
+    const options = geoTimezoneOptions(zones)
+    if (!options.length) return { options: null, defaultZone: null }
+    const defaultZone: string | null =
+      (typeof country?.defaultTimezone === 'string' && country.defaultTimezone) || options[0].value
     return { options, defaultZone }
   }
 
@@ -643,7 +679,15 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
     async function loadOrgs() {
       try {
         const { data: { companyOverview } } = await fetchCompanyOverview()
-        setOrgOptions((companyOverview || []).map((o: any) => ({ value: o.id, label: o.name })))
+        const rows = companyOverview || []
+        setOrgOptions(rows.map((o: any) => ({ value: o.id, label: o.name })))
+        const addresses: Record<string, string> = {}
+        for (const o of rows) {
+          if (o?.id && typeof o.address === 'string' && o.address.trim()) {
+            addresses[o.id] = o.address.trim()
+          }
+        }
+        setOrgAddressById(addresses)
       } catch (error) {
         console.error('Failed to load organizations for branch form', error)
       }
@@ -755,13 +799,31 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
                   <FieldSet>
                     <FieldLegend>Branch details</FieldLegend>
                     <AutoGrid min={220} stretch>
-                      <BranchTextField form={formikProps} name="name" label="Branch name" required />
+                      <BranchTextField
+                        form={formikProps}
+                        name="name"
+                        label="Branch name"
+                        required
+                        maxLength={L.branchName}
+                      />
                       <SearchSelect
                         id="branch-companyId"
                         label="Organization"
                         required
                         value={v.companyId || null}
-                        onValueChange={(value) => formikProps.setFieldValue('companyId', value ?? '')}
+                        onValueChange={(value) => {
+                          const nextId = value ?? ''
+                          formikProps.setFieldValue('companyId', nextId)
+                          // New branch only: keep address as a real org copy when empty or still the previous org’s.
+                          if (editMode) return
+                          const prevOrg = (orgAddressById[v.companyId] || '').trim()
+                          const nextOrg = (orgAddressById[nextId] || '').trim().slice(0, BRANCH_ADDRESS_MAX)
+                          const current = String(formikProps.values.address ?? '').trim()
+                          if (!nextOrg) return
+                          if (!current || current === prevOrg) {
+                            formikProps.setFieldValue('address', nextOrg, true)
+                          }
+                        }}
                         options={orgOptions}
                       />
                     </AutoGrid>
@@ -846,7 +908,7 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
 
                       <BranchTextField form={formikProps} name="locality" label="Locality" />
 
-                      <BranchTextField form={formikProps} name="postalCode" label="Postal code" required inputMode="numeric" />
+                      <BranchTextField form={formikProps} name="postalCode" label="Postal code" required inputMode="numeric" maxLength={L.postalCode} />
                     </AutoGrid>
                     {/* Deviating from the country is allowed but never silent. Salary, offers and
                         exported payslips all read this. */}
@@ -869,7 +931,7 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
                     <FieldGroup>
                       <AutoGrid min={220} stretch>
                         <div className="col-span-full">
-                          <BranchTextField form={formikProps} name="address" label="Branch address" required multiline />
+                          <BranchTextField form={formikProps} name="address" label="Branch address" required multiline maxLength={BRANCH_ADDRESS_MAX} />
                         </div>
                         <BranchTextField form={formikProps} name="latitude" label="Latitude" required inputMode="decimal" />
                         <BranchTextField form={formikProps} name="longitude" label="Longitude" required inputMode="decimal" />

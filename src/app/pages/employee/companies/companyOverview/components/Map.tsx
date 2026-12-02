@@ -1,5 +1,10 @@
-import { UnsavedChangesModal as Modal, toast } from '@app/modules/common/components/ui';
-import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { toast } from '@app/modules/common/components/ui';
+import React, { useState, useEffect, useId, useRef, useMemo, useCallback } from "react";
+import { FormDialog } from "@/ds/patterns/form-dialog";
+import { Checkbox } from "@/ds/ui/checkbox";
+import { Field, FieldGroup, FieldLabel } from "@/ds/ui/field";
+import { Textarea } from "@/ds/ui/textarea";
+import { TriangleAlert } from "lucide-react";
 import {
   MapContainer,
   TileLayer,
@@ -32,7 +37,6 @@ import {
 } from "@mui/icons-material";
 import { shareLink, mapsPlaceUrl } from "@utils/webShare";
 import { flagLocationError } from "@services/companies";
-import { Form } from "react-bootstrap";
 import { successConfirmation } from "@utils/modal";
 import { mapStyles } from "./mapTheme";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
@@ -499,6 +503,7 @@ const LocationMarker = React.memo(({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showConnection, setShowConnection] = useState(false);
   const [isReporting, setIsReporting] = useState(false);
+  const reportFormId = useId();
 
   // zoomBucket (0–4) is computed once in the parent from the live zoom. Because it only
   // changes when the icon SIZE tier actually changes, this marker doesn't re-render on
@@ -938,62 +943,58 @@ const LocationMarker = React.memo(({
       </Popup>
 
       {/* Report Issue Modal */}
-      <Modal 
-        show={isReporting} 
-        onHide={() => setIsReporting(false)} 
-        centered
-        backdrop="static"
-        style={{ zIndex: 9999 }} // Ensure it's above everything
+      <FormDialog
+        open={isReporting}
+        onOpenChange={(open) => {
+          if (!open) setIsReporting(false);
+        }}
+        title="Report Location Issue"
+        description={`Reporting an issue for ${itemTitle}`}
+        icon={<TriangleAlert aria-hidden />}
+        tone="danger"
+        size="sm"
+        formId={reportFormId}
+        submitLabel={isSubmitting ? "Submitting…" : "Submit Report"}
+        submitVariant="destructive"
+        submitting={isSubmitting}
+        submitDisabled={!isError && remark.trim() === "" && !loc.item?.isLocationIncorrect}
+        dirty={isError !== Boolean(loc.item?.isLocationIncorrect) || remark !== ((loc.item?.locationRemark ?? "") as string)}
       >
-        <Modal.Header closeButton>
-          <Modal.Title style={{ fontSize: '18px', fontWeight: 600 }}>
-            Report Location Issue
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <div style={{ marginBottom: '15px' }}>
-            <p style={{ fontSize: '13px', color: '#64748b', marginBottom: '10px' }}>
-              Reporting an issue for: <strong>{itemTitle}</strong>
-            </p>
-          </div>
-          <Form.Group className="mb-3">
-            <Form.Check 
-              type="checkbox"
-              id="location-error-checkbox"
-              label="Location is incorrect"
-              checked={isError}
-              onChange={(e) => setIsError(e.target.checked)}
-              style={{ fontWeight: 500, color: isError ? '#ef4444' : '#475569' }}
-            />
-          </Form.Group>
-          <Form.Group className="mb-3">
-            <Form.Label style={{ fontSize: '13px', fontWeight: 500 }}>Remarks / Description</Form.Label>
-            <Form.Control 
-              as="textarea" 
-              rows={3} 
-              value={remark}
-              onChange={(e) => setRemark(e.target.value)}
-              placeholder="Please describe what is wrong with this location..."
-              style={{ fontSize: '13px' }}
-            />
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="outline" size="sm"
-            data-unsaved-changes-close
-            onClick={() => setIsReporting(false)}
-            disabled={isSubmitting}
-          >
-            Cancel
-          </Button>
-          <Button variant="destructive" size="sm"
-            onClick={handleSubmitError}
-            disabled={isSubmitting || (!isError && remark.trim() === "" && !loc.item?.isLocationIncorrect)}
-          >
-            {isSubmitting ? "Submitting..." : "Submit Report"}
-          </Button>
-        </Modal.Footer>
-      </Modal>
+        <form
+          id={reportFormId}
+          noValidate
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleSubmitError();
+          }}
+        >
+          <FieldGroup>
+            <Field orientation="horizontal">
+              <Checkbox
+                id={`${reportFormId}-incorrect`}
+                checked={isError}
+                disabled={isSubmitting}
+                onCheckedChange={(checked) => setIsError(checked === true)}
+              />
+              <FieldLabel htmlFor={`${reportFormId}-incorrect`} className={isError ? "text-destructive" : undefined}>
+                Location is incorrect
+              </FieldLabel>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${reportFormId}-remark`}>Remarks / Description</FieldLabel>
+              <Textarea
+                id={`${reportFormId}-remark`}
+                rows={3}
+                value={remark}
+                disabled={isSubmitting}
+                onChange={(e) => setRemark(e.target.value)}
+                placeholder="Please describe what is wrong with this location…"
+              />
+            </Field>
+          </FieldGroup>
+        </form>
+      </FormDialog>
     </Marker>
   );
 });

@@ -1,7 +1,6 @@
 import { safeJsonParse } from '@utils/safeJson';
 import { EARLY_CHECKOUT, EXTRA_DAYS, LATE_CHECKIN, onSiteAndHolidayWeekendSettingsOnOffName } from "@constants/statistics";
 import { useTeamFilter } from '@/contexts/TeamFilterContext';
-import { toAbsoluteUrl } from "@metronic/helpers";
 import { Attendance } from "@models/employee";
 import { Employee } from "@redux/slices/employee";
 import { saveTotalEmployeeCount } from "@redux/slices/attendance";
@@ -20,37 +19,18 @@ import {
 import dayjs from "dayjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAttendanceRealtime } from "@hooks/useAttendanceRealtime";
-import {
-    Card,
-    CardContent,
-    Grid,
-    Avatar,
-    Alert,
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    Button,
-    IconButton,
-    TextField,
-    InputAdornment,
-    Menu,
-    MenuItem,
-    Divider,
-    Box,
-    Typography,
-} from "@mui/material";
+import { Calendar, CalendarPlus, Clock, Info, LogOut, MapPin, MessageSquare, Palmtree, UserCheck, UserRoundX, UserX } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchEmpsAttendance, fetchEmpsAttendanceRange } from "./DailyAttendance";
-import EmployeeIdentityCell from "@app/modules/common/components/EmployeeIdentityCell";
-import locationIcon from "@metronic/assets/sidepanelicons/location_11383462.png";
 import { fetchConfiguration } from "@services/company";
 import { getUserTablePreferences, upsertUserTablePreferences } from "@services/users";
 import { isCheckOutMissing } from "@app/modules/common/components/attendanceDurationUtils";
 import ReorderableGroup from "@app/modules/common/components/ReorderableGroup";
-import { pressableProps } from "@app/modules/common/components/ui/a11y";
-import "./OverviewStatsGrid.css";
-import { ToneChip, AppIcon } from '@app/modules/common/components/ui';
-import { WtTooltip } from '@app/modules/common/components/ui/WtTooltip';
+import { StatCard } from "@/ds/patterns/stat-card";
+import type { Tone } from "@/ds/lib/tone";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { Badge } from "@/ds/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 import AttendanceDayTimes from '@app/modules/common/components/AttendanceDayTimes';
 import type { SemanticTone } from '@app/theme/tokens';
 import { DATE_FORMATS, formatDateLong } from '@utils/dateFormats';
@@ -119,25 +99,20 @@ function countDistinct<T>(rows: readonly T[], idOf: (row: T) => string | null | 
     return ids.size;
 }
 
-type StatCardAccent =
-    | 'working'
-    | 'leave'
-    | 'late'
-    | 'checkout-missing'
-    | 'early'
-    | 'extra'
-    | 'absent';
-
 type StatCardConfig = {
     type: Exclude<ModalType, null>;
     stat: string;
     label: string;
-    accent: StatCardAccent;
-    img?: string;
-    iconClass?: string;
-    iconBg?: string;
-    iconColor?: string;
+    tone: Tone;
+    icon: React.ReactNode;
 };
+
+function workingMethodClass(type: string | undefined): string {
+    if (type === 'Office') return 'text-info-foreground';
+    if (type === 'Hybrid') return 'text-warning-foreground';
+    if (type === 'On-site') return 'text-success-foreground';
+    return 'text-muted-foreground';
+}
 
 interface EmployeeWithAttendance {
     _id: string;
@@ -293,7 +268,6 @@ function Overview({ date, range }: OverviewProps) {
 
     // All these calculations are date-specific because they depend on state
     // updated by useEffect with date dependency (line 803)
-    const workingLocationColors = useSelector((state: RootState) => state?.customColors?.workingLocation);
     const getAllWeekends = useSelector((state: RootState) => state?.employee?.currentEmployee?.branches?.workingAndOffDays);
     const weekends = safeJsonParse(getAllWeekends);
     const allHolidays = useSelector((state: RootState) => state?.attendanceStats?.publicHolidays);
@@ -828,16 +802,17 @@ function Overview({ date, range }: OverviewProps) {
                             designation: employeeData.designations?.role || emp.designations?.role,
                             meta: (
                                 <>
-                                    <div className="d-flex align-items-center gap-2 small flex-wrap">
-                                        <ToneChip tone="warning" dense label={leaveType} />
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Badge variant="warning">{leaveType}</Badge>
                                     </div>
-                                    <div className="small mt-1 text-gray-700">
-                                        <AppIcon name="bi-calendar3" className="me-1" />
-                                        {isSameDay ? startDate : `${startDate} to ${endDate}`}
+                                    <div className="mt-1 flex items-center gap-1 text-xs text-foreground">
+                                        <Calendar className="size-3.5 shrink-0" aria-hidden />
+                                        <span>{isSameDay ? startDate : `${startDate} to ${endDate}`}</span>
                                     </div>
                                     {reason && (
-                                        <div className="small mt-1 text-muted text-truncate" title={reason} style={{ maxWidth: 220 }}>
-                                            <AppIcon name="bi-chat-square-text" className="me-1" />{reason}
+                                        <div className="mt-1 flex items-start gap-1 text-xs text-muted-foreground" title={reason}>
+                                            <MessageSquare className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                                            <span className="text-balance">{reason}</span>
                                         </div>
                                     )}
                                 </>
@@ -1035,21 +1010,26 @@ function Overview({ date, range }: OverviewProps) {
                                         on the card, per-day heading in the drill-in), and daily
                                         states it once in the modal subtitle — repeating the same
                                         date on all 30 cards was noise no other stat modal had. */}
-                                    <div className="d-flex align-items-center gap-2 small mt-1 flex-wrap">
+                                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                                         {att?.checkIn && (
-                                            <span className="text-gray-700"><AppIcon name="bi-clock" className="me-1" />{dayjs(att.checkIn).format(getTimeTokens().TIME)}</span>
+                                            <span className="inline-flex items-center gap-1 text-foreground">
+                                                <Clock className="size-3.5 shrink-0" aria-hidden />
+                                                {dayjs(att.checkIn).format(getTimeTokens().TIME)}
+                                            </span>
                                         )}
                                         {workingMethod && (
-                                            <ToneChip tone="cyan" dense label={workingMethod} />
+                                            <Badge variant="info">{workingMethod}</Badge>
                                         )}
                                         {att?.checkInLocation && (
                                             att.latitude && att.longitude ? (
-                                                <a href={`https://www.google.com/maps?q=${att.latitude},${att.longitude}`} target="_blank" rel="noopener noreferrer" className="text-truncate d-inline-block" style={{ maxWidth: 180 }} onClick={(e) => e.stopPropagation()}>
-                                                    <AppIcon name="bi-geo-alt" className="me-1" />{att.checkInLocation}
+                                                <a href={`https://www.google.com/maps?q=${att.latitude},${att.longitude}`} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 text-primary underline-offset-2 hover:underline" onClick={(e) => e.stopPropagation()}>
+                                                    <MapPin className="size-3.5 shrink-0" aria-hidden />
+                                                    <span className="text-balance">{att.checkInLocation}</span>
                                                 </a>
                                             ) : (
-                                                <span className="text-muted text-truncate d-inline-block" style={{ maxWidth: 180 }}>
-                                                    <AppIcon name="bi-geo-alt" className="me-1" />{att.checkInLocation}
+                                                <span className="inline-flex max-w-full items-center gap-1 text-muted-foreground">
+                                                    <MapPin className="size-3.5 shrink-0" aria-hidden />
+                                                    <span className="text-balance">{att.checkInLocation}</span>
                                                 </span>
                                             )
                                         )}
@@ -1063,7 +1043,7 @@ function Overview({ date, range }: OverviewProps) {
                 }
 
                 default:
-                    return <div className="p-3 text-muted">No data available</div>;
+                    return <div className="p-3 text-sm text-muted-foreground">No data available</div>;
             }
 
             // Apply search filter and sort for all non-leave modals
@@ -1112,15 +1092,15 @@ function Overview({ date, range }: OverviewProps) {
                             meta: hasMeta ? (
                                 <>
                                     {leaveTypeLabel && (
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                                            <ToneChip tone="warning" dense label={leaveTypeLabel} />
-                                        </Box>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <Badge variant="warning">{leaveTypeLabel}</Badge>
+                                        </div>
                                     )}
                                     {additionalInfo[emp._id] && (
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5, color: 'primary.main', fontSize: '0.8125rem' }}>
-                                            <AppIcon name="bi-info-circle" className="fs-7" />
+                                        <div className="mt-1 flex items-center gap-1 text-xs text-primary">
+                                            <Info className="size-3.5 shrink-0" aria-hidden />
                                             {additionalInfo[emp._id]}
-                                        </Box>
+                                        </div>
                                     )}
                                     {!additionalInfo[emp._id] && emp.attendance?.checkIn && (() => {
                                         const att = emp.attendance;
@@ -1169,35 +1149,28 @@ function Overview({ date, range }: OverviewProps) {
                                                 isEarly={serverIsEarlyCheckout(att) ?? localEarly}
                                                 skipDurationHighlight={isWeekendOrHoliday}
                                                 trailing={showModal === 'working' && att.workingMethod ? (
-                                                    <Box
-                                                        component="span"
-                                                        sx={{
-                                                            display: 'inline-flex',
-                                                            alignItems: 'center',
-                                                            fontWeight: 600,
-                                                            color:
-                                                                att.workingMethod.type === 'Office' ? workingLocationColors?.officeColor :
-                                                                att.workingMethod.type === 'Hybrid' ? workingLocationColors?.remoteColor :
-                                                                att.workingMethod.type === 'On-site' ? workingLocationColors?.onSiteColor : 'text.secondary',
-                                                        }}
-                                                    >
+                                                    <span className={`inline-flex items-center gap-1.5 font-semibold ${workingMethodClass(att.workingMethod.type)}`}>
                                                         {att.workingMethod.type}
                                                         {att.workingMethod.type === 'On-site' && att.checkInLocation && att.latitude && att.longitude && (
-                                                            <WtTooltip title={att.checkInLocation}>
-                                                                <Box
-                                                                    component="a"
-                                                                    href={`https://www.google.com/maps?q=${att.latitude},${att.longitude}`}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    aria-label={`Open check-in location in Google Maps: ${att.checkInLocation}`}
-                                                                    onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                                                                    sx={{ ml: 0.75, display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}
+                                                            <Tooltip>
+                                                                <TooltipTrigger
+                                                                    render={
+                                                                        <a
+                                                                            href={`https://www.google.com/maps?q=${att.latitude},${att.longitude}`}
+                                                                            target="_blank"
+                                                                            rel="noopener noreferrer"
+                                                                            aria-label={`Open check-in location in Google Maps: ${att.checkInLocation}`}
+                                                                            onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                                                                            className="inline-flex items-center text-foreground"
+                                                                        />
+                                                                    }
                                                                 >
-                                                                    <Box component="img" src={locationIcon} alt="" sx={{ width: 20, height: 20, objectFit: 'contain', display: 'block' }} />
-                                                                </Box>
-                                                            </WtTooltip>
+                                                                    <MapPin className="size-4" aria-hidden />
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>{att.checkInLocation}</TooltipContent>
+                                                            </Tooltip>
                                                         )}
-                                                    </Box>
+                                                    </span>
                                                 ) : undefined}
                                             />
                                         );
@@ -1211,7 +1184,7 @@ function Overview({ date, range }: OverviewProps) {
 
         } catch (err) {
             console.error('Error in getModalContent:', err);
-            return <div className="p-3 text-danger">Error loading data. Please try again.</div>;
+            return <div className="p-3 text-sm text-destructive">Error loading data. Please try again.</div>;
         }
     };
 
@@ -1423,21 +1396,13 @@ function Overview({ date, range }: OverviewProps) {
     const stat = (v: string | number) => (statsReady ? `${v}` : '…');
 
     const cardsData: StatCardConfig[] = [
-        { type: 'working', accent: 'working', img: toAbsoluteUrl('media/svg/misc/working-employees.svg'), stat: stat(`${presentEmployees}/${totalEmployee || 0}`), label: 'Working Employees' },
-        { type: 'leave', accent: 'leave', img: toAbsoluteUrl('media/svg/misc/on-leave.svg'), stat: stat(leaveEmployees), label: 'On Leave' },
-        { type: 'late', accent: 'late', img: toAbsoluteUrl('media/svg/misc/late.svg'), stat: stat(lateCheckInsCount), label: 'Late Check-ins' },
-        {
-            type: 'checkoutMissing',
-            accent: 'checkout-missing',
-            iconClass: 'bi bi-person-exclamation',
-            iconBg: '#FFF4E6',
-            iconColor: '#F59E0B',
-            stat: stat(checkoutMissingCount),
-            label: 'Check-out Missing',
-        },
-        { type: 'early', accent: 'early', img: toAbsoluteUrl('media/svg/misc/checkout.svg'), stat: stat(earlyCheckOutsCount), label: 'Early Check-out' },
-        { type: 'extra', accent: 'extra', img: toAbsoluteUrl('media/svg/misc/extra-days.svg'), stat: stat(extraDayCount), label: 'Extra Day' },
-        { type: 'absent', accent: 'absent', img: toAbsoluteUrl('media/svg/misc/absent.svg'), stat: stat(absentEmployees), label: 'Absent' },
+        { type: 'working', tone: 'success', icon: <UserCheck aria-hidden />, stat: stat(`${presentEmployees}/${totalEmployee || 0}`), label: 'Working Employees' },
+        { type: 'leave', tone: 'warning', icon: <Palmtree aria-hidden />, stat: stat(leaveEmployees), label: 'On Leave' },
+        { type: 'late', tone: 'danger', icon: <Clock aria-hidden />, stat: stat(lateCheckInsCount), label: 'Late Check-ins' },
+        { type: 'checkoutMissing', tone: 'warning', icon: <UserRoundX aria-hidden />, stat: stat(checkoutMissingCount), label: 'Check-out Missing' },
+        { type: 'early', tone: 'info', icon: <LogOut aria-hidden />, stat: stat(earlyCheckOutsCount), label: 'Early Check-out' },
+        { type: 'extra', tone: 'brand', icon: <CalendarPlus aria-hidden />, stat: stat(extraDayCount), label: 'Extra Day' },
+        { type: 'absent', tone: 'danger', icon: <UserX aria-hidden />, stat: stat(absentEmployees), label: 'Absent' },
     ];
 
     // Apply the user's saved order; any card not in the saved order keeps its
@@ -1448,20 +1413,10 @@ function Overview({ date, range }: OverviewProps) {
         ...cardsData.filter((c) => !cardOrder.includes(c.type)),
     ];
 
-    // if (isLoading) {
-    //     return (
-    //         <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '200px' }}>
-    //             <Spinner animation="border" role="status">
-    //                 <span className="visually-hidden">Loading...</span>
-    //             </Spinner>
-    //         </div>
-    //     );
-    // }
-
     if (error) {
         return (
-            <Alert severity="error" sx={{ mt: 3 }}>
-                {error}
+            <Alert variant="danger" className="mt-6">
+                <AlertDescription>{error}</AlertDescription>
             </Alert>
         );
     }
@@ -1473,36 +1428,26 @@ function Overview({ date, range }: OverviewProps) {
         : formatDateLong(date);
 
     const renderStatCard = (card: StatCardConfig) => (
-        <Card
+        <StatCard
             key={card.type}
-            elevation={0}
-            className={`overview-stat-card overview-stat-card--${card.accent}`}
+            size="sm"
+            tone={card.tone}
+            icon={card.icon}
+            label={card.label}
+            value={card.stat || 0}
+            interactive
+            className="h-full w-full"
             onClick={() => handleCardClick(card.type)}
+            onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    handleCardClick(card.type);
+                }
+            }}
+            role="button"
+            tabIndex={0}
             aria-label={`${card.label}: ${card.stat || 0}. View details`}
-            {...pressableProps(() => handleCardClick(card.type))}
-            sx={{ '&:focus-visible': { outline: '2px solid #1E3A8A', outlineOffset: '2px' } }}
-        >
-            <CardContent sx={{ p: 0, '&:last-child': { pb: 0 } }}>
-                <div className="overview-stat-card-content">
-                    <div className="overview-stat-card-metric">
-                        {card.iconClass ? (
-                            <span
-                                className="overview-stat-card-icon"
-                                style={{ backgroundColor: card.iconBg, color: card.iconColor }}
-                            >
-                                <i className={card.iconClass} style={{ fontSize: '1.25rem' }} />
-                            </span>
-                        ) : (
-                            <span className="overview-stat-card-icon">
-                                <img src={card.img} alt={card.label} />
-                            </span>
-                        )}
-                        <span className="overview-stat-card-value">{card.stat || 0}</span>
-                    </div>
-                    <p className="overview-stat-card-label">{card.label}</p>
-                </div>
-            </CardContent>
-        </Card>
+        />
     );
 
     return (
@@ -1513,8 +1458,8 @@ function Overview({ date, range }: OverviewProps) {
                 onReorder={(items) => persistCardOrder(items.map((c) => c.type))}
                 renderItem={(card) => renderStatCard(card)}
                 axis="x"
-                className="overview-stats-container mt-3"
-                itemClassName="overview-stat-card-slot"
+                className="mt-3 grid w-full grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                itemClassName="flex min-w-0"
             />
 
             <StatDetailModal

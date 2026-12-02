@@ -12,6 +12,7 @@ import { FONT, ICON_COLORS } from "@app/modules/configuration/ConfigDesignSystem
 import { StatGrid, SectionHeading, TwoUpGrid } from "./entity/detail/sections/SummarySection";
 import { fmtDate, DASH } from "./entity/detail/entityViewModel";
 import { employeeGenderLabel } from "@utils/employeeGender";
+import { formatPayRate } from "@utils/currency";
 
 /**
  * The employee's Details tab, built from the same pieces as the lead/project detail page
@@ -163,7 +164,7 @@ const ShowEmployeeDetailsById = ({ employee }: { employee: any }) => {
           <DetailCard title="Hiring Details" subtitle="How and when they joined" icon="bi bi-person-check" accentColor="green">
             <DetailRow label="Hiring Source" value={val(employee?.companySrcOfHire?.source)} />
             {canSeePackage && (
-              <DetailRow label="Current Package" value={ctcInLpa ? `${(parseInt(ctcInLpa) / 100000).toFixed(2)} LPA` : DASH} />
+              <DetailRow label="Current Package" value={ctcInLpa ? formatPayRate(null, Number(ctcInLpa)) : DASH} />
             )}
             <DetailRow label="Date of Joining" value={fmtDate(dateOfJoining)} />
             <DetailRow label="Date of Exit" value={fmtDate(dateOfExit)} />

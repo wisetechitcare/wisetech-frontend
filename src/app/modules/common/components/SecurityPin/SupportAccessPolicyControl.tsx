@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
-import { WtField } from '@app/modules/common/components/ui/WtField';
-import { toast } from '@app/modules/common/components/ui/feedback';
-import { useEmployeeDirectory } from '@app/modules/common/components/EmployeePickerField';
+import { useEmployeeDirectory } from '@app/modules/common/components/useEmployeeDirectory';
 import {
     lockError, formatLockTime, shortLockTime,
     type SupportAccessPolicy, type SupportApprovalMode,
 } from '@services/securityPin';
 import { fetchRoles } from '@services/roles';
-import { CompactPeoplePicker } from './CompactPeoplePicker';
 import { useSupportAccessPolicy } from './useSupportAccessPolicy';
 import type { SecurityPinSubject } from './useSecurityPinPolicy';
-import { WtButton } from '@app/modules/common/components/ui/buttons';
+import { Button } from '@/ds/ui/button';
+import { Checkbox } from '@/ds/ui/checkbox';
+import { Field, FieldDescription, FieldLabel } from '@/ds/ui/field';
+import { Input } from '@/ds/ui/input';
+import { Skeleton } from '@/ds/ui/skeleton';
+import { toast } from '@/ds/ui/sonner';
+import { PersonPicker, type PersonOption } from '@/ds/patterns/person-picker';
+import { SearchSelect } from '@/ds/patterns/search-select';
 
 /**
  * Three choices only — no repeated “Admins approve” lines.
@@ -92,6 +94,7 @@ export function SupportAccessPolicyControl({
     const [rolesReady, setRolesReady] = useState(false);
     const [busy, setBusy] = useState(false);
     const [customizeApprovers, setCustomizeApprovers] = useState(false);
+    const [roleQuery, setRoleQuery] = useState('');
 
     useEffect(() => {
         fetchRoles()
@@ -164,9 +167,9 @@ export function SupportAccessPolicyControl({
         setBusy(true);
         try {
             await save(body);
-            toast({ icon: 'success', title: 'Saved' });
+            toast.success('Saved');
         } catch (e) {
-            toast({ icon: 'error', title: lockError(e).message });
+            toast.error(lockError(e).message);
         } finally {
             setBusy(false);
         }
@@ -237,103 +240,120 @@ export function SupportAccessPolicyControl({
         saveApprove(durationMinutes, nextRoles, people);
     };
 
-    if (!data) {
-        return <Typography sx={{ fontSize: 13, color: '#64748B' }}>Loading…</Typography>;
-    }
+    if (!data) return <Skeleton className="h-24 w-full" />;
 
     const fieldDisabled = disabled || !editable || busy;
     const showExtras = !inherit;
+    const roleQueryNorm = roleQuery.trim().toLowerCase();
+    const visibleRoles = roleOptions.filter((r) => !roleQueryNorm || r.label.toLowerCase().includes(roleQueryNorm));
+    const people: PersonOption[] = directory.map((e) => ({
+        id: e.id,
+        name: e.name,
+        code: e.employeeCode,
+        subtitle: e.designation,
+        avatarUrl: e.avatar || undefined,
+    }));
+
+    const toggleRole = (id: string, on: boolean) => {
+        const next = on ? [...approverRoleIds, id] : approverRoleIds.filter((rid) => rid !== id);
+        onRolesChange(next);
+    };
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, width: '100%', minWidth: 0 }}>
-            <WtField
+        <div className="flex w-full min-w-0 flex-col gap-3">
+            <SearchSelect
+                id="support-rule"
                 label="Rule"
-                icon="shield-tick"
                 value={rule}
-                onChange={(v) => applyRule(v as RuleSelect)}
+                onValueChange={(v) => applyRule((v ?? 'inherit') as RuleSelect)}
                 options={ruleOptions}
                 disabled={fieldDisabled}
+                clearable={false}
                 hint={inherit ? `From roles: ${summarize(inherited)}` : undefined}
             />
 
             {showExtras && (
-                <WtField
+                <SearchSelect
+                    id="support-duration"
                     label="Session length"
-                    icon="time"
                     value={String(durationMinutes)}
-                    onChange={(v) => {
+                    onValueChange={(v) => {
                         const n = Number(v) || durationMinutes;
                         if (rule === 'mfa') saveMfa(n);
                         else saveApprove(n, approverRoleIds, approverEmployeeIds);
                     }}
                     options={durationOptions}
                     disabled={fieldDisabled}
+                    clearable={false}
                 />
             )}
 
             {showExtras && rule === 'approve' && !customizeApprovers && (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-                    <Typography sx={{ m: 0, fontSize: 12.5, color: '#64748B', lineHeight: 1.4 }}>
-                        Approvers: Admins
-                    </Typography>
-                    <WtButton variant="text"
-                        size="small"
-                        disabled={fieldDisabled}
-                        onClick={() => setCustomizeApprovers(true)}
-                        sx={{ textTransform: 'none', fontSize: 12, minWidth: 0, px: 0.5 }}
-                    >
+                <div className="flex items-center justify-between gap-2">
+                    <p className="m-0 text-sm text-muted-foreground">Approvers: Admins</p>
+                    <Button type="button" variant="link" size="sm" className="h-auto px-1" disabled={fieldDisabled} onClick={() => setCustomizeApprovers(true)}>
                         Change
-                    </WtButton>
-                </Box>
+                    </Button>
+                </div>
             )}
 
             {showExtras && rule === 'approve' && customizeApprovers && (
                 <>
-                    <WtField
-                        label="Roles"
-                        icon="abstract-26"
-                        multiple
-                        searchable
-                        limitTags={1}
-                        clearable
-                        value={approverRoleIds}
-                        onChange={(ids: string[]) => onRolesChange(ids ?? [])}
-                        options={roleOptions}
-                        disabled={fieldDisabled}
-                        placeholder={roleOptions.length ? 'Select…' : 'No roles'}
-                        hint="Empty = Admins"
-                        sx={{
-                            '& .MuiAutocomplete-inputRoot': {
-                                flexWrap: 'nowrap',
-                                maxHeight: 42,
-                                overflow: 'hidden',
-                            },
-                        }}
-                    />
-                    <CompactPeoplePicker
-                        label="People"
-                        value={approverEmployeeIds}
-                        onChange={(ids) => saveApprove(durationMinutes, approverRoleIds, ids)}
-                        employees={directory}
-                        loading={directoryLoading}
-                        disabled={fieldDisabled || directoryLoading}
-                    />
+                    <Field>
+                        <FieldLabel htmlFor="support-role-search">Roles</FieldLabel>
+                        <Input
+                            id="support-role-search"
+                            value={roleQuery}
+                            disabled={fieldDisabled}
+                            placeholder={roleOptions.length ? 'Search roles' : 'No roles'}
+                            onChange={(e) => setRoleQuery(e.target.value)}
+                        />
+                        <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
+                            {visibleRoles.map((role) => {
+                                const on = approverRoleIds.includes(role.value);
+                                return (
+                                    <label key={role.value} className="flex items-center gap-2 text-sm">
+                                        <Checkbox
+                                            checked={on}
+                                            disabled={fieldDisabled}
+                                            onCheckedChange={(checked) => toggleRole(role.value, checked === true)}
+                                        />
+                                        <span className="min-w-0 truncate">{role.label}</span>
+                                    </label>
+                                );
+                            })}
+                        </div>
+                        <FieldDescription>Empty means Admins approve.</FieldDescription>
+                    </Field>
+                    <Field>
+                        <FieldLabel id="support-approver-people">People</FieldLabel>
+                        <PersonPicker
+                            people={people}
+                            value={approverEmployeeIds}
+                            multiple
+                            aria-labelledby="support-approver-people"
+                            disabled={fieldDisabled || directoryLoading}
+                            onChange={(ids) => saveApprove(durationMinutes, approverRoleIds, ids)}
+                        />
+                    </Field>
                     {(approverRoleIds.length > 0 || approverEmployeeIds.length > 0) && (
-                        <WtButton variant="text"
-                            size="small"
+                        <Button
+                            type="button"
+                            variant="link"
+                            size="sm"
+                            className="h-auto self-start px-1"
                             disabled={fieldDisabled}
                             onClick={() => {
                                 setCustomizeApprovers(false);
                                 saveApprove(durationMinutes, [], []);
                             }}
-                            sx={{ textTransform: 'none', fontSize: 12, alignSelf: 'flex-start', minWidth: 0, px: 0.5 }}
                         >
                             Reset to Admins
-                        </WtButton>
+                        </Button>
                     )}
                 </>
             )}
-        </Box>
+        </div>
     );
 }
 

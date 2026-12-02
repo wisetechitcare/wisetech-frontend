@@ -1,25 +1,21 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-    Alert,
-    Box,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    TextField,
-    Typography,
-} from '@mui/material';
-import { Button } from '@/ds/ui/button';
-import { WtCloseButton } from '@app/modules/common/components/ui/tw/WtCloseButton';
-import dayjs, { Dayjs } from 'dayjs';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import dayjs from 'dayjs';
+import { useQueryClient } from '@tanstack/react-query';
+import { CalendarClock, Info, TrendingDown, TrendingUp, TriangleAlert } from 'lucide-react';
+import { FormDialog } from '@/ds/patterns/form-dialog';
+import { RateField } from '@/ds/patterns/rate-field';
+import { DescriptionList } from '@/ds/patterns/description-list';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
+import { Badge } from '@/ds/ui/badge';
+import { queryKeys } from '@/lib/queryKeys';
 import { incrementService, IncrementRecord } from '@services/incrementService';
-import { formatCurrencyRounded, currencyPrefix } from '@utils/currency';
+import { useCurrencyCode } from '@hooks/useCurrency';
+import { formatCurrencyRounded, formatPayRate } from '@utils/currency';
 import { MIN_VALID_ANNUAL_CTC } from '@utils/ctc';
-import { T } from '@app/modules/common/components/ui/tokens';
-import { toast, alertDialog } from '@app/modules/common/components/ui/feedback';
+import { PAY_BASIS_UNIT_OPTIONS, payRateHint, type PayBasis } from '@modules/payroll/payBasis';
+import { useDefaultPayBasis } from '@modules/payroll/hooks/useDefaultPayBasis';
+import { toast } from '@app/modules/common/components/ui/feedback';
 
 export interface AddEditIncrementDialogProps {
     open: boolean;
@@ -30,28 +26,44 @@ export interface AddEditIncrementDialogProps {
     record?: IncrementRecord | null;
     /** Preloaded history for the previous-salary preview. When omitted, the dialog fetches it on open. */
     history?: IncrementRecord[];
-    /** Employee's joining date — the month picker starts there (nothing can take effect before it). */
+    /** Employee's joining date — the picker starts there (nothing can take effect before it). */
     joiningDate?: string | null;
     /** Called after a successful create/update — caller refetches its own data. */
     onSuccess?: () => void;
 }
 
-/**
- * The API rejects an annual CTC under ₹1,000 (yup `min` on both salary-history
- * schemas). Mirror that floor here — otherwise the save leaves as valid and
- * comes back as a bare 422 the user cannot act on.
- */
-const MIN_ANNUAL_CTC = MIN_VALID_ANNUAL_CTC;
-const MIN_MONTHLY_SALARY = Math.ceil(MIN_ANNUAL_CTC / 12);
+/** Shown under the date while the chosen unit differs from the revision before it (the server enforces it). */
+export const BASIS_SWITCH_HINT = 'A pay-basis change starts on the 1st of a month';
 
-const fieldSx = {
-    '& .MuiOutlinedInput-root': {
-        backgroundColor: T.color.panel,
-        borderRadius: `${T.radius.sm}px`,
-        '& fieldset': { borderColor: T.color.line },
-        '&:hover fieldset': { borderColor: T.color.inkFaint },
-        '&.Mui-focused fieldset': { borderColor: T.color.brand },
-    },
+/**
+ * A revision is month-granular: the API stores the 1st of the month (create normalises to it, and this
+ * dialog has always sent the 1st). The date is read off the wire string, not through a time zone.
+ */
+const toMonthStart = (value: string): string => dayjs(String(value).slice(0, 10)).startOf('month').format('YYYY-MM-DD');
+
+const basisOf = (r: IncrementRecord): PayBasis => r.payBasis ?? 'ANNUAL';
+
+/** A row's annual figure: the server's projection, else the legacy monthly x 12. */
+const annualOf = (r: IncrementRecord): number => r.annualProjection ?? r.newSalary * 12;
+
+/** A row's rate in its own basis (legacy rows are ANNUAL at their annual CTC). */
+const rateOf = (r: IncrementRecord): number => r.rateAmount ?? annualOf(r);
+
+/** A row's pay expressed in `basis`, or null when the browser cannot derive it (hourly/daily need working time). */
+const rateIn = (r: IncrementRecord, basis: PayBasis): number | null => {
+    if (basisOf(r) === basis) return rateOf(r);
+    if (basis === 'ANNUAL') return annualOf(r);
+    if (basis === 'MONTHLY') return annualOf(r) / 12;
+    return null;
+};
+
+/** The server's reason for a refused write: field errors (422), else its `detail`, else the status text. */
+const serverReason = (error: any): string => {
+    const data = error?.response?.data;
+    const fieldErrors: string = (data?.validationError ?? [])
+        .flatMap((v: any) => v?.errors ?? [])
+        .join('\n');
+    return fieldErrors || data?.detail || data?.message || error?.message || 'Something went wrong. Please try again.';
 };
 
 const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
@@ -65,22 +77,50 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
     onSuccess,
 }) => {
     const isEdit = !!record;
+    const formId = useId();
+    const queryClient = useQueryClient();
+    const currency = useCurrencyCode();
+    const defaultBasis = useDefaultPayBasis(open && !isEdit);
 
-    const [newSalary, setNewSalary] = useState('');
-    const [selectedDate, setSelectedDate] = useState<Dayjs | null>(dayjs().startOf('month'));
-    const [touched, setTouched] = useState(false);
+    const initialAmount = record ? rateOf(record) : null;
+    const initialDate = toMonthStart(record ? record.effectiveDate : dayjs().format('YYYY-MM-DD'));
+
+    // `null` = the admin has not picked a unit, so it follows the revision (edit) or the org default (new).
+    const [basisChoice, setBasisChoice] = useState<PayBasis | null>(null);
+    const rateFieldTouched = useRef(false);
+    const prevDefaultBasis = useRef(defaultBasis);
+    const [amount, setAmount] = useState<number | null>(initialAmount);
+    const [effectiveDate, setEffectiveDate] = useState<string>(initialDate);
+    const [attempted, setAttempted] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const [serverError, setServerError] = useState<string | null>(null);
     const [fetchedHistory, setFetchedHistory] = useState<IncrementRecord[]>([]);
 
-    // Reset form each time the dialog opens
+    // Reset the form each time the dialog opens
     useEffect(() => {
         if (open) {
-            setNewSalary(record ? String(record.newSalary) : '');
-            setSelectedDate(record ? dayjs(record.effectiveDate) : dayjs().startOf('month'));
-            setTouched(false);
+            setBasisChoice(null);
+            rateFieldTouched.current = false;
+            prevDefaultBasis.current = defaultBasis;
+            setAmount(record ? rateOf(record) : null);
+            setEffectiveDate(toMonthStart(record ? record.effectiveDate : dayjs().format('YYYY-MM-DD')));
+            setAttempted(false);
             setSubmitting(false);
+            setServerError(null);
         }
     }, [open, record]);
+
+    // Pin the visible basis if the org default resolves after the admin has started entering a figure.
+    // React Aria NumberField commits on blur, so amount state alone is not enough — the focus ref catches
+    // the mid-typing case where the state hasn't changed yet.
+    useEffect(() => {
+        if (prevDefaultBasis.current !== defaultBasis) {
+            if (basisChoice === null && rateFieldTouched.current) {
+                setBasisChoice(prevDefaultBasis.current);
+            }
+            prevDefaultBasis.current = defaultBasis;
+        }
+    }, [defaultBasis, basisChoice]);
 
     // Only fetch history when the caller didn't preload it (SalaryReport path)
     useEffect(() => {
@@ -93,51 +133,61 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
     }, [open, history, employeeId]);
 
     const effectiveHistory = history ?? fetchedHistory;
+    const recordBasis = record ? basisOf(record) : null;
+    const basis: PayBasis = basisChoice ?? recordBasis ?? defaultBasis;
 
-    /** Active salary as of the selected month, excluding the record being edited. */
-    const previousSalary = useMemo(() => {
-        if (!selectedDate) return 0;
-        const target = selectedDate.endOf('month').valueOf();
-        const active = effectiveHistory
-            .filter(r => r.id !== record?.id)
-            .filter(r => dayjs(r.effectiveDate).startOf('day').valueOf() <= target)
-            .sort((a, b) => dayjs(b.effectiveDate).valueOf() - dayjs(a.effectiveDate).valueOf())[0];
-        return active?.newSalary ?? 0;
-    }, [effectiveHistory, selectedDate, record]);
+    /** The revision active in the selected month, excluding the record being edited. */
+    const previous = useMemo(() => {
+        if (!effectiveDate) return null;
+        const target = dayjs(effectiveDate).endOf('month').valueOf();
+        return (
+            effectiveHistory
+                .filter(r => r.id !== record?.id)
+                .filter(r => dayjs(r.effectiveDate).startOf('day').valueOf() <= target)
+                .sort((a, b) => dayjs(b.effectiveDate).valueOf() - dayjs(a.effectiveDate).valueOf())[0] ?? null
+        );
+    }, [effectiveHistory, effectiveDate, record]);
+
+    const basisSwitch = !!previous && basisOf(previous) !== basis;
 
     // Increments start at the joining month; fall back to 5 years back when it's unknown.
-    const joined = joiningDate ? dayjs(joiningDate) : null;
-    const minDate = (joined?.isValid() ? joined : dayjs().subtract(5, 'year')).startOf('month');
-    const isBackdated = !!selectedDate && selectedDate.isBefore(dayjs().startOf('month'), 'month');
-    const isFuture = !!selectedDate && selectedDate.isAfter(dayjs().endOf('month'), 'month');
+    const joined = joiningDate ? dayjs(String(joiningDate).slice(0, 10)) : null;
+    const minDate = (joined?.isValid() ? joined : dayjs().subtract(5, 'year')).startOf('month').format('YYYY-MM-DD');
+    const selectedMonth = effectiveDate ? dayjs(effectiveDate) : null;
+    const isBackdated = !!selectedMonth && selectedMonth.isBefore(dayjs().startOf('month'), 'month');
+    const isFuture = !!selectedMonth && selectedMonth.isAfter(dayjs().endOf('month'), 'month');
 
-    const salaryNum = Number(newSalary);
-    const salaryProblem =
-        !newSalary || isNaN(salaryNum) || salaryNum <= 0
-            ? 'Enter a valid positive salary'
-            : salaryNum * 12 < MIN_ANNUAL_CTC
-                ? `Monthly salary must be at least ${currencyPrefix()}${MIN_MONTHLY_SALARY}`
-                : null;
-    const salaryError = touched && !!salaryProblem;
-    const dateError = touched && (!selectedDate || !selectedDate.isValid());
-    const isValid = !salaryProblem && !!selectedDate && selectedDate.isValid();
+    const amountProblem =
+        amount == null || !Number.isFinite(amount) || amount <= 0
+            ? 'Enter an amount greater than zero.'
+            : basis === 'ANNUAL' && amount < MIN_VALID_ANNUAL_CTC
+                ? `Annual CTC must be at least ${formatCurrencyRounded(MIN_VALID_ANNUAL_CTC, currency)}.`
+                : basis === 'MONTHLY' && amount * 12 < MIN_VALID_ANNUAL_CTC
+                    ? `Monthly salary must be at least ${formatCurrencyRounded(Math.ceil(MIN_VALID_ANNUAL_CTC / 12), currency)}.`
+                    : null;
+    const dateProblem = !effectiveDate ? 'Select the effective month.' : null;
 
-    const incrementAmt = salaryNum - previousSalary;
-    const incrementPct = previousSalary > 0 ? Number(((incrementAmt / previousSalary) * 100).toFixed(2)) : 0;
-    const showPreview = isValid && previousSalary > 0;
-    const previewTone = incrementAmt >= 0
-        ? { fg: T.color.success, soft: T.color.successSoft }
-        : { fg: T.color.danger, soft: T.color.dangerSoft };
+    // Working hours / days per month are not available to this screen, so hourly and daily get no
+    // projection (never an assumed 8 h x 26 days); annual still shows its monthly equivalent.
+    const hint = payRateHint(basis, amount, null, null, currency);
 
-    const handleSubmit = async () => {
-        setTouched(true);
-        if (!isValid || !selectedDate) return;
+    const previousInBasis = previous ? rateIn(previous, basis) : null;
+    const delta = !amountProblem && amount != null && previousInBasis != null ? amount - previousInBasis : null;
+    const deltaPct = delta != null && previousInBasis ? Number(((delta / previousInBasis) * 100).toFixed(2)) : null;
+
+    const dirty =
+        basisChoice != null && basisChoice !== (recordBasis ?? defaultBasis)
+        || amount !== initialAmount
+        || effectiveDate !== initialDate;
+
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        setAttempted(true);
+        if (amountProblem || dateProblem || amount == null) return;
 
         setSubmitting(true);
-        const payload: Partial<IncrementRecord> = {
-            effectiveDate: selectedDate.startOf('month').format('YYYY-MM-DD'),
-            newSalary: salaryNum,
-        };
+        setServerError(null);
+        const payload: Partial<IncrementRecord> = { effectiveDate, payBasis: basis, rateAmount: amount };
 
         try {
             if (isEdit && record) {
@@ -145,152 +195,108 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
             } else {
                 await incrementService.createIncrement(employeeId, payload);
             }
+            void queryClient.invalidateQueries({ queryKey: queryKeys.salary.incrementHistory(employeeId) });
             toast({ icon: 'success', title: isEdit ? 'Increment updated' : 'Increment added' });
             onSuccess?.();
             onClose();
         } catch (error: any) {
-            // `message` is only the HTTP status text ("Unprocessable Entity") — the
-            // reason lives in validationError / detail. Read those first.
-            const data = error?.response?.data;
-            const fieldErrors: string = (data?.validationError ?? [])
-                .flatMap((v: any) => v?.errors ?? [])
-                .join('\n');
-            alertDialog({
-                icon: 'error',
-                title: isEdit ? 'Failed to update increment' : 'Failed to add increment',
-                text: fieldErrors || data?.detail || data?.message || error?.message || 'Something went wrong. Please try again.',
-            });
+            // The server owns the rules (basis switch on the 1st, hourly needs Hour Based, locked months):
+            // its reason is shown in the form, where the admin can act on it.
+            setServerError(serverReason(error));
         } finally {
             setSubmitting(false);
         }
     };
 
+    const previousRows = previous && selectedMonth
+        ? [
+            { label: `Pay as of ${selectedMonth.format('MMM YYYY')}`, value: formatPayRate(basisOf(previous), rateOf(previous), currency) },
+            {
+                label: delta == null ? 'Change' : delta >= 0 ? 'Increment' : 'Reduction',
+                value: delta == null ? null : (
+                    <Badge variant={delta >= 0 ? 'success' : 'danger'}>
+                        {delta >= 0 ? <TrendingUp aria-hidden /> : <TrendingDown aria-hidden />}
+                        {delta >= 0 ? '+' : '-'}{formatCurrencyRounded(Math.abs(delta), currency)}
+                        {deltaPct != null && ` (${delta >= 0 ? '+' : ''}${deltaPct}%)`}
+                    </Badge>
+                ),
+            },
+        ]
+        : [];
+
     return (
-        <Dialog
+        <FormDialog
             open={open}
-            onClose={submitting ? undefined : onClose}
-            maxWidth="sm"
-            fullWidth
-            PaperProps={{ sx: { borderRadius: `${T.radius.lg}px`, boxShadow: T.shadow.modal } }}
+            onOpenChange={(next) => { if (!next) onClose(); }}
+            title={isEdit ? 'Edit Increment' : 'Add Increment'}
+            description={employeeName}
+            icon={<TrendingUp />}
+            formId={formId}
+            submitLabel={isEdit ? 'Save Changes' : 'Create Increment'}
+            submitting={submitting}
+            dirty={dirty}
         >
-            <DialogTitle sx={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                borderBottom: `1px solid ${T.color.line}`, px: 3, py: 2.25,
-            }}>
-                <Typography component="span" sx={{ fontWeight: 700, fontSize: '1.1rem', color: T.color.ink }}>
-                    {isEdit ? 'Edit Increment' : 'Add Increment'}
-                </Typography>
-                <WtCloseButton variant="plain" onClick={onClose} disabled={submitting} />
-            </DialogTitle>
+            <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-5">
+                {serverError && (
+                    <Alert variant="danger">
+                        <TriangleAlert aria-hidden />
+                        <AlertTitle>{isEdit ? 'Could Not Update Increment' : 'Could Not Add Increment'}</AlertTitle>
+                        <AlertDescription className="whitespace-pre-line">{serverError}</AlertDescription>
+                    </Alert>
+                )}
 
-            <DialogContent sx={{ px: 3, pt: '20px !important', pb: 2 }}>
-                <Box sx={{ mb: 2.5 }}>
-                    <Typography sx={{
-                        color: T.color.inkFaint, fontSize: '0.75rem', fontWeight: 600,
-                        textTransform: 'uppercase', letterSpacing: '0.05em', mb: 0.3,
-                    }}>
-                        Employee
-                    </Typography>
-                    <Typography sx={{ color: T.color.ink, fontSize: '1rem', fontWeight: 700 }}>
-                        {employeeName}
-                    </Typography>
-                </Box>
+                <DatePickerField
+                    label="Effective From"
+                    value={effectiveDate}
+                    onChange={(next) => setEffectiveDate(next ? toMonthStart(next) : '')}
+                    minValue={minDate}
+                    isInvalid={attempted && !!dateProblem}
+                    errorMessage={dateProblem ?? undefined}
+                    description={basisSwitch ? BASIS_SWITCH_HINT : 'Revisions take effect from the 1st of the month'}
+                />
 
-                <Typography sx={{ color: T.color.inkSoft, fontWeight: 600, fontSize: '0.85rem', mb: 1 }}>
-                    Effective Month
-                </Typography>
-                <LocalizationProvider dateAdapter={AdapterDayjs}>
-                    <DatePicker
-                        value={selectedDate}
-                        onChange={(v) => setSelectedDate(v)}
-                        views={['year', 'month']}
-                        format="MMMM, YYYY"
-                        minDate={minDate}
-                        slotProps={{
-                            textField: {
-                                fullWidth: true,
-                                error: dateError,
-                                helperText: dateError ? 'Select a valid effective month' : undefined,
-                                sx: fieldSx,
-                            },
+                {isBackdated ? (
+                    <Alert variant="warning">
+                        <TriangleAlert aria-hidden />
+                        <AlertTitle>Backdated Increment</AlertTitle>
+                        <AlertDescription>
+                            Salary for previous months from the selected date will be updated automatically, and
+                            affected salary records will reflect the revised amount.
+                        </AlertDescription>
+                    </Alert>
+                ) : isFuture ? (
+                    <Alert variant="info">
+                        <CalendarClock aria-hidden />
+                        <AlertDescription>
+                            Future increment — the new salary will apply automatically when this month arrives.
+                        </AlertDescription>
+                    </Alert>
+                ) : (
+                    <Alert>
+                        <Info aria-hidden />
+                        <AlertDescription>Current month increment — takes effect immediately.</AlertDescription>
+                    </Alert>
+                )}
+
+                <div onFocusCapture={() => { rateFieldTouched.current = true; }}>
+                    <RateField
+                        unitLabel="Paid Per"
+                        units={PAY_BASIS_UNIT_OPTIONS}
+                        unit={basis}
+                        amount={amount}
+                        currency={currency}
+                        hint={hint}
+                        error={attempted && amountProblem ? amountProblem : undefined}
+                        onChange={(next) => {
+                            setBasisChoice(next.unit as PayBasis);
+                            setAmount(next.amount);
                         }}
                     />
-                </LocalizationProvider>
+                </div>
 
-                <Box sx={{ mt: 2 }}>
-                    {isBackdated ? (
-                        <Alert severity="warning" sx={{ borderRadius: `${T.radius.sm}px`, fontSize: '0.8rem' }}>
-                            <strong>Backdated increment:</strong> salary for previous months from the selected
-                            date will be updated automatically, and affected salary records will reflect the
-                            revised amount.
-                        </Alert>
-                    ) : isFuture ? (
-                        <Alert severity="info" sx={{ borderRadius: `${T.radius.sm}px`, fontSize: '0.8rem' }}>
-                            Future increment — the new salary will apply automatically when this month arrives.
-                        </Alert>
-                    ) : (
-                        <Alert severity="info" icon={false} sx={{ borderRadius: `${T.radius.sm}px`, fontSize: '0.8rem', bgcolor: T.color.panel, color: T.color.inkSoft }}>
-                            Current month increment — takes effect immediately.
-                        </Alert>
-                    )}
-                </Box>
-
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, mt: 2.5, mb: 2.5 }}>
-                    <TextField
-                        label={selectedDate ? `Salary as of ${selectedDate.format('MMM YYYY')}` : 'Current Salary'}
-                        value={previousSalary ? formatCurrencyRounded(previousSalary) : '—'}
-                        disabled
-                        fullWidth
-                        sx={fieldSx}
-                    />
-                    <TextField
-                        label="New Monthly Salary"
-                        type="number"
-                        value={newSalary}
-                        onChange={(e) => setNewSalary(e.target.value)}
-                        onBlur={() => setTouched(true)}
-                        error={salaryError}
-                        helperText={salaryError ? salaryProblem : undefined}
-                        placeholder="e.g. 20000"
-                        fullWidth
-                        sx={fieldSx}
-                    />
-                </Box>
-
-                {showPreview && (
-                    <Box sx={{
-                        bgcolor: previewTone.soft,
-                        border: `1px solid ${previewTone.fg}33`,
-                        borderRadius: `${T.radius.sm}px`,
-                        px: 1.75, py: 1.25,
-                        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                    }}>
-                        <Typography sx={{ color: previewTone.fg, fontSize: '0.85rem', fontWeight: 600 }}>
-                            {incrementAmt >= 0 ? 'Increment' : 'Reduction'}
-                        </Typography>
-                        <Typography sx={{ color: previewTone.fg, fontSize: '0.95rem', fontWeight: 800 }}>
-                            {incrementAmt >= 0 ? '+' : '-'}{formatCurrencyRounded(Math.abs(incrementAmt))}
-                            {' '}
-                            <Typography component="span" sx={{ fontSize: '0.78rem', fontWeight: 600 }}>
-                                ({incrementAmt >= 0 ? '+' : ''}{incrementPct}%)
-                            </Typography>
-                        </Typography>
-                    </Box>
-                )}
-            </DialogContent>
-
-            <DialogActions sx={{ borderTop: `1px solid ${T.color.lineSoft}`, px: 3, py: 1.75 }}>
-                <Button variant="outline" onClick={onClose} disabled={submitting}>
-                    Cancel
-                </Button>
-                <Button
-                    onClick={handleSubmit}
-                    disabled={submitting || (touched && !isValid)}
-                >
-                    {submitting ? 'Processing…' : isEdit ? 'Save Changes' : 'Create Increment'}
-                </Button>
-            </DialogActions>
-        </Dialog>
+                {previousRows.length > 0 && <DescriptionList rows={previousRows} />}
+            </form>
+        </FormDialog>
     );
 };
 

@@ -10,7 +10,7 @@ import {
   markAllAsRead,
 } from '../../../services/employee';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { toast } from 'react-toastify';
+import { toast } from '@/ds/ui/sonner';
 import { formatNotificationDate } from '../../../utils/date';
 import {
   getNotificationIcon,
@@ -109,30 +109,12 @@ const NotificationsBell: React.FC<NotificationsProps> = ({ employeeId }) => {
       if (!show) setUnreadCount((prev) => prev + 1);
 
       // Show a browser-level toast so the employee is alerted even when panel is closed
-      toast(
-        <div className="d-flex align-items-start gap-2">
-          <span style={{ fontSize: '1.4rem', lineHeight: 1 }}>
-            {getNotificationIcon(notification.status)}
-          </span>
-          <div>
-            <p className="mb-0 fw-semibold small">{notification.title}</p>
-            <p className="mb-0 text-muted" style={{ fontSize: '0.78rem' }}>
-              {notification.message.slice(0, 90)}{notification.message.length > 90 ? '…' : ''}
-            </p>
-          </div>
-        </div>,
-        {
-          position: 'top-right',
-          autoClose: 6000,
-          hideProgressBar: false,
-          closeOnClick: true,
-          pauseOnHover: true,
-          style: {
-            borderLeft: `4px solid ${getNotificationBorderColor(notification.status)}`,
-            borderRadius: '8px',
-          },
-        },
-      );
+      toast(notification.title, {
+        description:
+          notification.message.slice(0, 90) +
+          (notification.message.length > 90 ? '…' : ''),
+        duration: 6000,
+      });
     };
 
     socket.on('newNotification', onNotification);

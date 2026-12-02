@@ -1,4 +1,5 @@
 import { store } from '@redux/store';
+import type { PayBasis } from '@modules/payroll/payBasis';
 
 /**
  * The locale to format a currency's numbers in.
@@ -313,3 +314,15 @@ export const currencyInputFormat = (currencyCode?: string): Intl.NumberFormatOpt
  */
 export const usesIndianGrouping = (code?: string): boolean =>
   INDIAN_GROUPED.has(code || getActiveCurrency());
+
+const PAY_RATE_UNIT: Record<PayBasis, string> = { HOURLY: 'hour', DAILY: 'day', MONTHLY: 'month', ANNUAL: 'year' };
+
+/**
+ * A pay rate with its unit: "<amount> / hour | day | month | year". A missing basis is ANNUAL
+ * (what a revision without one has always meant). Whole units, like every other pay figure.
+ */
+export const formatPayRate = (
+  basis: PayBasis | null | undefined,
+  amount: number,
+  currency?: string,
+): string => `${formatCurrencyRounded(amount, currency)} / ${PAY_RATE_UNIT[basis ?? 'ANNUAL']}`;

@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Button } from '@/ds/ui/button'
-import { Field, FieldGroup, FieldLabel } from '@/ds/ui/field'
+import { Button, buttonVariants } from '@/ds/ui/button'
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/ds/ui/field'
 import { Input } from '@/ds/ui/input'
 import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert'
 import { PasswordField } from '@/ds/patterns/password-field'
@@ -13,6 +13,7 @@ import {
   platformMfaVerify,
   type PlatformLoginStep,
 } from '@services/platformAuth'
+import { MfaCodeField, MfaEnrollScreen, MfaRecoveryCodes } from '@/ds/patterns/mfa-enroll'
 import { PlatformAuthScreen } from './PlatformAuthScreen'
 import { usePlatformSession } from './PlatformSessionContext'
 
@@ -37,8 +38,10 @@ export default function PlatformLoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
+  const [useRecoveryCode, setUseRecoveryCode] = useState(false)
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
   const [manualSecret, setManualSecret] = useState<string | null>(null)
+  const [acceptedCode, setAcceptedCode] = useState<string | null>(null)
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -89,13 +92,12 @@ export default function PlatformLoginPage() {
     }
   }
 
-  async function onEnrollConfirm(e: FormEvent) {
-    e.preventDefault()
+  async function onEnrollConfirm(entered: string) {
     setError(null)
     setBusy(true)
     try {
       if (phase === 'awaiting_next') {
-        const result = await platformMfaEnrollConfirm('', code.trim())
+        const result = await platformMfaEnrollConfirm('', entered)
         if ('stage' in result && result.stage === 'awaiting_next') {
           setError('Enter the next code from your authenticator.')
           return
@@ -109,7 +111,6 @@ export default function PlatformLoginPage() {
             platformRole: result.platformRole,
           })
           setPhase('recovery')
-          setCode('')
           return
         }
         setUser(result as { id: string; email: string; displayName: string; platformRole: string })
@@ -117,10 +118,10 @@ export default function PlatformLoginPage() {
         return
       }
 
-      const result = await platformMfaEnrollConfirm(code.trim())
+      const result = await platformMfaEnrollConfirm(entered)
       if ('stage' in result && result.stage === 'awaiting_next') {
+        setAcceptedCode(entered)
         setPhase('awaiting_next')
-        setCode('')
         return
       }
       if ('recoveryCodes' in result && result.recoveryCodes?.length) {
@@ -132,7 +133,6 @@ export default function PlatformLoginPage() {
           platformRole: result.platformRole,
         })
         setPhase('recovery')
-        setCode('')
         return
       }
       setUser(result as { id: string; email: string; displayName: string; platformRole: string })
@@ -180,12 +180,12 @@ export default function PlatformLoginPage() {
     phase === 'password'
       ? 'KAIZNOVA operators only. Use your platform email.'
       : phase === 'enroll'
-        ? 'Scan the QR code, then enter the current 6-digit code.'
+        ? 'Scan the QR code, then verify two consecutive authenticator codes.'
         : phase === 'awaiting_next'
           ? 'Wait for your authenticator to refresh, then enter the next code.'
           : phase === 'recovery'
-            ? 'Store these codes somewhere safe. They are shown only once.'
-            : 'Enter the 6-digit code from your authenticator app, or a recovery code (recovery clears MFA and requires a new authenticator).'
+            ? 'Store these codes somewhere safe. They are shown only once — we cannot show them again.'
+            : 'Enter the 6-digit code from your authenticator app.'
 
   return (
     <PlatformAuthScreen title={title} description={description}>
@@ -225,7 +225,11 @@ export default function PlatformLoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
               />
               <p className="mt-2 text-sm">
-                <Link to="/platform/forgot-password" className="text-primary underline-offset-4 hover:underline">
+                <Link
+                  data-slot="button"
+                  to="/platform/forgot-password"
+                  className={buttonVariants({ variant: 'link', size: 'sm', className: 'h-auto px-0' })}
+                >
                   Forgot password?
                 </Link>
               </p>
@@ -239,86 +243,68 @@ export default function PlatformLoginPage() {
       )}
 
       {(phase === 'enroll' || phase === 'awaiting_next') && (
-        <form className="grid gap-6" onSubmit={onEnrollConfirm} noValidate>
-          {phase === 'enroll' && qrDataUrl && (
-            <div className="flex flex-col items-center gap-3">
-              <img src={qrDataUrl} alt="Authenticator QR code" className="size-[220px] rounded-md border border-border" />
-              {manualSecret && (
-                <p className="text-center text-sm text-muted-foreground">
-                  Or enter this key manually:{' '}
-                  <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground">{manualSecret}</code>
-                </p>
-              )}
-            </div>
-          )}
-          <Field>
-            <FieldLabel htmlFor="platform-enroll-code">
-              {phase === 'awaiting_next' ? 'Next Authenticator Code' : 'Authenticator Code'}
-            </FieldLabel>
-            <Input
-              id="platform-enroll-code"
-              size="lg"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              required
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            />
-          </Field>
-          <Button type="submit" size="lg" className="w-full" disabled={busy}>
-            {busy ? <Spinner data-icon="inline-start" aria-hidden /> : null}
-            {phase === 'awaiting_next' ? 'Confirm And Finish' : 'Continue'}
-          </Button>
-        </form>
+        <MfaEnrollScreen
+          stage={phase === 'awaiting_next' ? 'next' : 'setup'}
+          qrDataUrl={qrDataUrl}
+          manualSecret={manualSecret}
+          busy={busy}
+          acceptedCode={acceptedCode ?? undefined}
+          onVerify={onEnrollConfirm}
+          onBack={
+            phase === 'awaiting_next'
+              ? () => {
+                  setError(null)
+                  setAcceptedCode(null)
+                  setPhase('enroll')
+                }
+              : undefined
+          }
+        />
       )}
 
       {phase === 'recovery' && (
-        <div className="grid gap-6">
-          <Alert>
-            <AlertTitle>Shown Once</AlertTitle>
-            <AlertDescription>
-              Copy or download these codes before continuing. Each code signs you in once if you lose your authenticator.
-            </AlertDescription>
-          </Alert>
-          <ul className="grid gap-2 rounded-md border border-border bg-muted/40 p-4 font-mono text-sm">
-            {recoveryCodes.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void navigator.clipboard.writeText(recoveryCodes.join('\n'))}
-            >
-              Copy Codes
-            </Button>
-            <Button
-              type="button"
-              size="lg"
-              className="flex-1"
-              onClick={() => navigate('/platform/tenants', { replace: true })}
-            >
-              Continue To Platform
-            </Button>
-          </div>
-        </div>
+        <MfaRecoveryCodes
+          codes={recoveryCodes}
+          documentTitle="KAIZNOVA — Platform MFA recovery codes"
+          fileNamePrefix="wisetech-platform-mfa-recovery-codes"
+          continueLabel="Continue to platform"
+          onContinue={() => navigate('/platform/tenants', { replace: true })}
+        />
       )}
 
       {phase === 'mfa' && (
         <form className="grid gap-6" onSubmit={onMfa} noValidate>
-          <Field>
-            <FieldLabel htmlFor="platform-mfa-code">Authenticator Code</FieldLabel>
-            <Input
+          {useRecoveryCode ? (
+            <Field>
+              <FieldLabel htmlFor="platform-mfa-recovery">Recovery Code</FieldLabel>
+              <Input
+                id="platform-mfa-recovery"
+                size="lg"
+                autoComplete="one-time-code"
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+              <FieldDescription>
+                Recovery codes were shown once when you enrolled. Using one clears MFA and requires a new
+                authenticator. Lost both phone and codes? Ask a platform ADMIN to use Reset Authenticator on Operators.
+              </FieldDescription>
+            </Field>
+          ) : (
+            <MfaCodeField
               id="platform-mfa-code"
-              size="lg"
-              autoComplete="one-time-code"
-              required
+              label="Authenticator code"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={setCode}
+              disabled={busy}
             />
-          </Field>
-          <Button type="submit" size="lg" className="w-full" disabled={busy}>
+          )}
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={busy || (useRecoveryCode ? code.trim().length < 8 : code.length !== 6)}
+          >
             {busy ? <Spinner data-icon="inline-start" aria-hidden /> : null}
             Sign In
           </Button>
@@ -329,7 +315,22 @@ export default function PlatformLoginPage() {
             className="w-full"
             disabled={busy}
             onClick={() => {
+              setUseRecoveryCode((current) => !current)
+              setCode('')
+              setError(null)
+            }}
+          >
+            {useRecoveryCode ? 'Use authenticator code' : 'Use a recovery code'}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="w-full"
+            disabled={busy}
+            onClick={() => {
               setPhase('password')
+              setUseRecoveryCode(false)
               setCode('')
               setError(null)
             }}

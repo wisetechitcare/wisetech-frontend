@@ -1,5 +1,9 @@
-import { WtButton, WtTooltip, toast, confirmDialog } from '@app/modules/common/components/ui';
+import { useState } from 'react';
 import { securityPinApi, lockError } from '@services/securityPin';
+import { Button } from '@/ds/ui/button';
+import { ConfirmDialog } from '@/ds/patterns/confirm-dialog';
+import { toast } from '@/ds/ui/sonner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/ds/ui/tooltip';
 import { useSecurityPinPolicy, announcePolicyChange } from './useSecurityPinPolicy';
 
 /**
@@ -10,29 +14,41 @@ import { useSecurityPinPolicy, announcePolicyChange } from './useSecurityPinPoli
  */
 export function SecurityPinResetButton({ employeeId }: { employeeId: string }) {
     const { data } = useSecurityPinPolicy({ kind: 'employee', employeeId });
+    const [open, setOpen] = useState(false);
     const emp = data?.kind === 'employee' ? data.employee : null;
     if (!emp || !emp.hasPin || emp.editable === false) return null;
 
-    const resetPin = async () => {
-        const yes = await confirmDialog({
-            title: 'Reset their security PIN?',
-            text: 'Their current PIN stops working. Next time they open a protected tab they set a new one with a code sent to their email.',
-            confirmText: 'Reset PIN', danger: true,
-        });
-        if (!yes) return;
-        try {
-            await securityPinApi.resetEmployeePin(employeeId);
-            toast({ icon: 'success', title: 'PIN reset. They will set a new one with an email code.' });
-            announcePolicyChange();
-        } catch (e) { toast({ icon: 'error', title: lockError(e).message }); }
-    };
-
     return (
-        <WtTooltip title="They have set a PIN. Clear it so they choose a new one with an email code.">
-            <span>
-                <WtButton size="small" ghost onClick={resetPin}>Reset PIN</WtButton>
-            </span>
-        </WtTooltip>
+        <>
+            <Tooltip>
+                <TooltipTrigger
+                    render={
+                        <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)} />
+                    }
+                >
+                    Reset PIN
+                </TooltipTrigger>
+                <TooltipContent>They have set a PIN. Clear it so they choose a new one with an email code.</TooltipContent>
+            </Tooltip>
+            <ConfirmDialog
+                open={open}
+                onOpenChange={setOpen}
+                variant="delete"
+                title="Reset their security PIN?"
+                description="Their current PIN stops working. Next time they open a protected tab they set a new one with a code sent to their email."
+                confirmLabel="Reset PIN"
+                onConfirm={async () => {
+                    try {
+                        await securityPinApi.resetEmployeePin(employeeId);
+                        toast.success('PIN reset. They will set a new one with an email code.');
+                        announcePolicyChange();
+                    } catch (e) {
+                        toast.error(lockError(e).message);
+                        throw e;
+                    }
+                }}
+            />
+        </>
     );
 }
 

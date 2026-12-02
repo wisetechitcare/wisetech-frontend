@@ -1,8 +1,16 @@
 import React from "react";
-import { Card } from "react-bootstrap";
+import { Maximize2 } from "lucide-react";
 import { ResponsiveContainer } from "recharts";
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { Button } from '@/ds/ui/button';
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/ds/ui/card";
+import { Button } from "@/ds/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
+import { cn } from "@/ds/lib/utils";
 
 interface ChartCardProps {
   title: string;
@@ -26,62 +34,56 @@ const ChartCard: React.FC<ChartCardProps> = ({
   onExpandClick,
 }) => {
   return (
-    <Card
-      className={`border-0 shadow-sm transition-all hover-elevate ${className}`}
-      style={{
-        borderRadius: "16px",
-        overflow: "hidden",
-        height: "100%",
-        backgroundColor: "#ffffff",
-      }}
-    >
-      <Card.Header
-        className="bg-transparent border-0 pt-7 px-7 d-flex align-items-center justify-content-between"
-        style={{ minHeight: "70px" }}
-      >
-        <div className="d-flex flex-column">
-          <h3
-            className="card-label fw-bold text-dark fs-4 m-0"
-            style={{ fontFamily: "'Inter', sans-serif", letterSpacing: '-0.02em' }}
-          >
-            {title}
-          </h3>
-        </div>
-        <div className="card-toolbar d-flex align-items-center gap-3">
-          {onHeaderActionClick && headerActionLabel && (
-            <Button variant="tinted" size="sm" type="submit"
-              onClick={onHeaderActionClick}
-              style={{
-                fontSize: "11px",
-                padding: "8px 12px",
-                borderRadius: "8px",
-              }}
-            >
+    <Card variant="panel" className={cn("h-full gap-0 py-0", className)}>
+      <CardHeader className="flex-row items-center justify-between gap-3 px-7 pt-7 pb-2">
+        <CardTitle className="text-base">{title}</CardTitle>
+        <CardAction className="static col-auto row-auto flex items-center gap-3 self-auto justify-self-auto">
+          {onHeaderActionClick && headerActionLabel ? (
+            <Button variant="tinted" size="sm" type="button" onClick={onHeaderActionClick}>
               {headerActionLabel}
             </Button>
-          )}
+          ) : null}
           {filter}
-          {onExpandClick && (
-            <Button variant="outline" size="icon-sm" type="submit" aria-label="Expand Chart" 
-              onClick={onExpandClick}
-              title="Expand Chart"
-            >
-              <AppIcon name="bi-arrows-fullscreen" className="fs-9" />
-            </Button>
-          )}
-        </div>
-      </Card.Header>
-      <Card.Body className="p-7 pt-2">
-        <div data-wt-control="container" 
-          className="chart-body-container"
-          style={{ width: "100%", height: height, cursor: onExpandClick ? 'pointer' : 'default' }}
-          onClick={() => onExpandClick && onExpandClick()}
+          {onExpandClick ? (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    type="button"
+                    aria-label="Expand chart"
+                    onClick={onExpandClick}
+                  />
+                }
+              >
+                <Maximize2 className="size-3.5" aria-hidden />
+              </TooltipTrigger>
+              <TooltipContent>Expand chart</TooltipContent>
+            </Tooltip>
+          ) : null}
+        </CardAction>
+      </CardHeader>
+      <CardContent className="px-7 pt-2 pb-7">
+        <div
+          data-wt-control="container"
+          className={cn("chart-body-container w-full", onExpandClick && "cursor-pointer")}
+          style={{ height }}
+          onClick={() => onExpandClick?.()}
+          onKeyDown={(e) => {
+            if (onExpandClick && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              onExpandClick();
+            }
+          }}
+          role={onExpandClick ? "button" : undefined}
+          tabIndex={onExpandClick ? 0 : undefined}
         >
           <ResponsiveContainer width="100%" height="100%">
             {children as React.ReactElement}
           </ResponsiveContainer>
         </div>
-      </Card.Body>
+      </CardContent>
     </Card>
   );
 };

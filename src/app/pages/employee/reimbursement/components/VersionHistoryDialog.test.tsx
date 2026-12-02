@@ -57,7 +57,7 @@ describe("VersionHistoryDialog", () => {
     expect(screen.getByText("What changed from version 1")).toBeTruthy();
     expect(screen.getByRole("cell", { name: "Amount" })).toBeTruthy();
     expect(screen.getByText(/Approval restarted from Level 1/)).toBeTruthy();
-    expect(screen.getByText("L1 approved")).toBeTruthy();
+    expect(screen.getByText(/L1 approved/i)).toBeTruthy();
     expect(screen.getByText("“Looks fine”")).toBeTruthy();
     expect(screen.getByText("Attach the bill")).toBeTruthy();
     expect(screen.getByText("The claim as originally submitted.")).toBeTruthy();

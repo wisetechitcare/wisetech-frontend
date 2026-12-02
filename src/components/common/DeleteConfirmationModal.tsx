@@ -2,14 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Box, Stack } from '@mui/material';
 import {
     GlassDialog,
-    InlineHint,
-    InlineNotice,
     PlainDialogHeader,
-    TRIO,
     WtButton,
     WtField,
     WtSwitchField,
 } from '@app/modules/common/components/ui';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { Info, TriangleAlert } from 'lucide-react';
 import { DropdownOption } from '../../types/deleteConfirmation';
 
 export interface DeleteConfirmationModalProps {
@@ -99,9 +98,12 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
         >
             <Box sx={{ px: { xs: 2, sm: 3 }, py: 2 }}>
                 <Stack spacing={2.5}>
-                    <InlineNotice trio={TRIO.amber} icon="information-5" role="alert">
-                        Are you sure you want to delete &ldquo;{entityDisplayName}&rdquo;? This action cannot be undone.
-                    </InlineNotice>
+                    <Alert variant="warning" role="alert">
+                        <TriangleAlert aria-hidden />
+                        <AlertDescription>
+                            Are you sure you want to delete &ldquo;{entityDisplayName}&rdquo;? This action cannot be undone.
+                        </AlertDescription>
+                    </Alert>
 
                     {showTransferOption && dropdownOptions.length > 0 && (
                         <Stack spacing={2}>
@@ -116,7 +118,10 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
                             {showTransfer && (
                                 <Stack spacing={1.25}>
                                     {transferDescription ? (
-                                        <InlineHint>{transferDescription}</InlineHint>
+                                        <Alert variant="info" role="status" className="text-xs">
+                                            <Info aria-hidden />
+                                            <AlertDescription className="text-xs">{transferDescription}</AlertDescription>
+                                        </Alert>
                                     ) : null}
                                     <WtField
                                         label={`Target ${entityLabel}`}
@@ -131,9 +136,12 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
                                         searchable={transferOptions.length > 8}
                                     />
                                     {!selectedTargetId ? (
-                                        <InlineHint>
-                                            Select a target before deleting.
-                                        </InlineHint>
+                                        <Alert variant="info" role="status" className="text-xs">
+                                            <Info aria-hidden />
+                                            <AlertDescription className="text-xs">
+                                                Select a target before deleting.
+                                            </AlertDescription>
+                                        </Alert>
                                     ) : null}
                                 </Stack>
                             )}
@@ -141,15 +149,21 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
                     )}
 
                     {showTransferOption && dropdownOptions.length === 0 && (
-                        <InlineNotice trio={TRIO.blue} icon="information-2">
-                            No other {entityLabel}s are available to transfer data to. This {entityLabel} will be deleted directly.
-                        </InlineNotice>
+                        <Alert variant="info">
+                            <Info aria-hidden />
+                            <AlertDescription>
+                                No other {entityLabel}s are available to transfer data to. This {entityLabel} will be deleted directly.
+                            </AlertDescription>
+                        </Alert>
                     )}
 
                     {!showTransferOption && (
-                        <InlineNotice trio={TRIO.blue} icon="information-2">
-                            This {entityLabel} will be deleted directly without transferring data.
-                        </InlineNotice>
+                        <Alert variant="info">
+                            <Info aria-hidden />
+                            <AlertDescription>
+                                This {entityLabel} will be deleted directly without transferring data.
+                            </AlertDescription>
+                        </Alert>
                     )}
 
                     <Stack direction="row" justifyContent="flex-end" spacing={1.25}>
