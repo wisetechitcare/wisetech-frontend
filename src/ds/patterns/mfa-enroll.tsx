@@ -6,6 +6,7 @@ import { cn } from "@/ds/lib/utils"
 import { Stepper } from "@/ds/patterns/stepper"
 import { Alert, AlertDescription, AlertTitle } from "@/ds/ui/alert"
 import { Button } from "@/ds/ui/button"
+import { Card, CardContent } from "@/ds/ui/card"
 import { Spinner } from "@/ds/ui/spinner"
 
 const ENROLL_STEPS = [
@@ -17,7 +18,8 @@ export type MfaEnrollStage = "setup" | "next"
 
 /**
  * The one authenticator enrolment screen (System PIN MFA and platform operator MFA).
- * Kit only: Stepper, six-box code (Input OTP, split 3–3), Alert, Button. Callers own the API.
+ * Kit only: Stepper, six-box code (Input OTP, split 3–3), Alert, Card (the QR frame), Button.
+ * Callers own the API.
  */
 export function MfaEnrollScreen({
   stage,
@@ -71,11 +73,17 @@ export function MfaEnrollScreen({
             isNext && "opacity-70",
           )}
         >
-          <img
-            src={qrDataUrl}
-            alt="Authenticator QR code"
-            className="mx-auto size-[140px] rounded-xl border border-border bg-card p-2 sm:mx-0"
-          />
+          {/* The kit Card, not a hand-drawn frame. `panel` is the kit's documented recipe for a
+              surface whose job is to hold content rather than be a tile — "a lifting, glowing frame
+              competes with the data inside it" (ui/card.tsx) — and a QR code is there to be scanned,
+              not hovered. The image sits in CardContent rather than directly in Card so Card's
+              media rule (`has-[>img:first-child]:pt-0`) does not strip the padding that widens the
+              code's quiet zone; the server renders it at margin 1, which is thin. */}
+          <Card variant="panel" size="sm" className="mx-auto size-[140px] py-0 sm:mx-0">
+            <CardContent className="grid size-full place-items-center p-2">
+              <img src={qrDataUrl} alt="Authenticator QR code" className="size-full" />
+            </CardContent>
+          </Card>
           <div className="min-w-0 space-y-2 text-sm leading-relaxed text-muted-foreground">
             <p>
               {isNext

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect } from "storybook/test"
 import { Lock, Mail, XIcon } from "lucide-react"
 import { Button, onBrandCloseButtonClass } from "@/ds/ui/button"
+import { Card } from "@/ds/ui/card"
 import { BrandHeader } from "./brand-header"
 
 /**
@@ -18,9 +19,12 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="w-full max-w-md overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+      // The kit Card (`panel`: a frame, with none of a tile's glow or hover lift), not a
+      // hand-drawn surface — this file is scanned by src/ds/consistency.test.ts too. `py-0 gap-0`
+      // so the band sits flush at the top, exactly as it does in a Form Dialog.
+      <Card variant="panel" className="w-full max-w-md gap-0 py-0 shadow-lg">
         <Story />
-      </div>
+      </Card>
     ),
   ],
 } satisfies Meta<typeof BrandHeader>

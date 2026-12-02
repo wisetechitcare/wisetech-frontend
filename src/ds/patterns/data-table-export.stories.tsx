@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 // StoryObj used without required args — render owns the tree.
 import { expect, fn, userEvent } from 'storybook/test'
+import { Button } from '@/ds/ui/button'
 import { DataTable, type ColumnDef } from './data-table'
 import { DataTableExport, registerDataTableExportButton } from './data-table-export'
 
@@ -23,14 +24,18 @@ const COLUMNS: ColumnDef<Row, any>[] = [
 
 const onExport = fn()
 
+// The stand-in the story registers. `outline` because that is what the app's real ExportButton
+// renders in its text form (modules/common/components/ExportButton), so the story shows the shape
+// a screen actually gets — and a kit Button, not a bare one, since this file is scanned by
+// src/ds/consistency.test.ts like any other.
 registerDataTableExportButton((props) => (
-  <button
-    type="button"
+  <Button
+    variant="outline"
     disabled={props.disabled}
     onClick={() => onExport({ rows: props.data.length, cols: props.columns.length, filename: props.filename })}
   >
     {props.label ?? 'Export'}
-  </button>
+  </Button>
 ))
 
 const meta = {

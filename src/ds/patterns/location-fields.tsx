@@ -271,14 +271,20 @@ export function LocationFields({
             >
               {suggestions.map((s) => (
                 <li key={s.id} role="option">
-                  <button
-                    type="button"
-                    className="flex w-full px-3 py-2 text-left text-sm hover:bg-muted"
+                  {/* The kit Button, not a bare one: a suggestion row is still a control, and this
+                      way its focus ring, hover and disabled states are the kit's. `ghost` is the
+                      quiet in-surface variant (Button stories: one-off list and toolbar actions).
+                      Kept as a button rather than making the <li> itself clickable so the list
+                      stays reachable by Tab — see FUTURE_ENHANCEMENTS for turning this into a
+                      real combobox with aria-activedescendant. */}
+                  <Button
+                    variant="ghost"
+                    className="h-auto w-full justify-start px-3 py-2 text-left text-sm font-normal"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => applySuggestion(s)}
                   >
                     {s.label}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
