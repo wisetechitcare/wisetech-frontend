@@ -49,6 +49,10 @@ export const parsePayBasis = (value: unknown): PayBasis | null => {
  * the working time it needs (hours AND days for hourly, days for daily). Annual needs no working time,
  * so a caller that does not know the branch's hours still gets its hint.
  */
+// Re-export the unified PayType for gradual migration.
+// New code should import directly from './payTypeMap'.
+export { type PayType, fieldsToPayType, payTypeToFields } from './payTypeMap';
+
 export const payRateHint = (
   basis: PayBasis,
   amount: number | null,
