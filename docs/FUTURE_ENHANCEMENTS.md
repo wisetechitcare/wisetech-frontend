@@ -415,6 +415,15 @@ Format: **what** — evidence (file / screen) — suggested fix.
   effect immediately. — Add `effectiveFrom` / `effectiveTo` on the override row so a mid-month mode switch
   splits the month into two proration segments.
 
+## Frontend: dependencies (2026-12-02)
+
+- **React Router is on v7 while v8 is current.** GHSA-x8j4-g9rr-8j87 (ReDoS in `matchPath` trailing-slash
+  handling, published 2026-12-01) has no patched 6.x release, so the router went 6.30.4 -> 7.18.7. The bump
+  needed no source change at all: every one of the 213 call sites imports `react-router-dom`, which in v7 is a
+  pure re-export of `react-router`, and the app passes no `future` flags and uses none of what v7 removed
+  (`json`, `defer`, `fallbackElement`, `unstable_*`, `UNSAFE_*`). v8.3.1+ is also patched. — Plan the v8 bump
+  deliberately rather than under advisory pressure; `pnpm install` already prints "8.5.3 is available".
+
 ## Frontend: test-suite truth & kit reuse (found 2026-12-02, fixing 17 red unit tests)
 
 Seventeen unit tests across eight files were red on `feat/multi-tenancy`. They had **four** independent
