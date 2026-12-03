@@ -204,7 +204,7 @@ Format: **what** — evidence (file / screen) — suggested fix.
   marked 199 controls with `data-wt-control` (docs/BUTTONS.md): tabs, segmented controls, toggles, option cards,
   swatches, calendar cells, accordions, menu items, rows. They keep their old look. — Move each family onto a kit
   primitive when it exists: `tab`/`segmented` → kit Tabs / a ToggleGroup, `accordion` → an Accordion, `menuitem` →
-  DropdownMenu, `row`/`option` → kit `Item` rendered as a button. Run `pnpm audit:buttons` for the list by kind.
+  DropdownMenu, `row`/`option` → kit `Item` rendered as a button.
 - **Dead CSS left by the button migration** — class rules for buttons that now render the kit: `.wt-btn*`
   (`crmWizardTheme.css`, `forms/shared/Workspace.css`), `.report-ghost-btn` / `.primary-go-btn` / `.mf-btn-*`
   (company overview Map), `.ob-photo-action-btn`, `.ob-file-upload-view/-clear`, `.wt-card__actbtn`, `.wt-iconbtn`

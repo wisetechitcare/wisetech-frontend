@@ -1,9 +1,4 @@
-/**
- * FAQ module — the single source of truth for FAQ data, contract and UI.
- * Every FAQ screen in the app renders `FaqsBoard`; nothing else fetches FAQs.
- */
 export { FaqsBoard, default as default } from './FaqsBoard';
-export { FaqAccordionItem } from './FaqAccordionItem';
 export { FaqEditorDialog } from './FaqEditorDialog';
 export { useFaqs, FAQS_QUERY_KEY } from './useFaqs';
 export { FaqSectionManagerDialog } from './FaqSectionManagerDialog';

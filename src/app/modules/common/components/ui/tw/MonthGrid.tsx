@@ -28,16 +28,16 @@
  * neighbours, and needs week/day views and drag-and-drop. That is a different
  * data model; `CustomCalendar` (FullCalendar) stays the right tool for it.
  */
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import dayjs from 'dayjs';
-import { KTIcon } from '@metronic/helpers';
-import { cn } from './cn';
-import { Button } from '@/ds/ui/button';
+import React, { useCallback, useMemo, useRef, useState } from "react";
+import dayjs from "dayjs";
+import { KTIcon } from "@metronic/helpers";
+import { cn } from "./cn";
+import { Button } from "@/ds/ui/button";
 
 /** 0 = Sunday, 1 = Monday. */
 export type WeekStart = 0 | 1;
 
-export type SelectionMode = 'single' | 'range' | 'multi';
+export type SelectionMode = "single" | "range" | "multi";
 
 export type SelectionValue =
   | string
@@ -101,8 +101,8 @@ export interface MonthGridProps {
 /** Six weeks — a fixed height, so the card never jumps between months. */
 const CELLS = 42;
 
-const WEEKDAYS_MON = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const WEEKDAYS_SUN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAYS_MON = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAYS_SUN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function MonthGrid({
   month,
@@ -128,25 +128,28 @@ export function MonthGrid({
   const [activeDate, setActiveDate] = useState<string | null>(null);
   const cellRefs = useRef(new Map<string, HTMLButtonElement>());
 
-  const registerRef = useCallback((date: string, el: HTMLButtonElement | null) => {
-    if (el) cellRefs.current.set(date, el);
-    else cellRefs.current.delete(date);
-  }, []);
+  const registerRef = useCallback(
+    (date: string, el: HTMLButtonElement | null) => {
+      if (el) cellRefs.current.set(date, el);
+      else cellRefs.current.delete(date);
+    },
+    [],
+  );
 
   /** Always 42 cells, padded from the neighbouring months. */
   const dates = useMemo(() => {
-    const start = cursor.startOf('month');
+    const start = cursor.startOf("month");
     // Offset back to the week start. `+7` keeps the modulo non-negative.
     const offset = (start.day() - weekStartsOn + 7) % 7;
-    const gridStart = start.subtract(offset, 'day');
-    return Array.from({ length: CELLS }, (_, i) => gridStart.add(i, 'day'));
+    const gridStart = start.subtract(offset, "day");
+    return Array.from({ length: CELLS }, (_, i) => gridStart.add(i, "day"));
   }, [cursor, weekStartsOn]);
 
-  const today = dayjs().format('YYYY-MM-DD');
+  const today = dayjs().format("YYYY-MM-DD");
 
   /** The single tab stop: the focused day, else today, else the first in-month day. */
   const tabStop = useMemo(() => {
-    const iso = dates.map((d) => d.format('YYYY-MM-DD'));
+    const iso = dates.map((d) => d.format("YYYY-MM-DD"));
     if (focusedDate && iso.includes(focusedDate)) return focusedDate;
     if (iso.includes(today)) return today;
     return iso.find((_, i) => dates[i].month() === cursor.month()) ?? iso[0];
@@ -154,9 +157,9 @@ export function MonthGrid({
 
   const move = useCallback(
     (from: string, days: number) => {
-      const next = dayjs(from).add(days, 'day');
-      const iso = next.format('YYYY-MM-DD');
-      const nextMonth = next.format('YYYY-MM');
+      const next = dayjs(from).add(days, "day");
+      const iso = next.format("YYYY-MM-DD");
+      const nextMonth = next.format("YYYY-MM");
       if (nextMonth !== month) onMonthChange?.(nextMonth);
       setFocusedDate(iso);
       // The cell may not exist yet when the month just changed — focus after paint.
@@ -166,34 +169,43 @@ export function MonthGrid({
   );
 
   const shiftMonth = useCallback(
-    (n: number, unit: 'month' | 'year') => onMonthChange?.(cursor.add(n, unit).format('YYYY-MM')),
+    (n: number, unit: "month" | "year") =>
+      onMonthChange?.(cursor.add(n, unit).format("YYYY-MM")),
     [cursor, onMonthChange],
   );
 
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       const from = focusedDate ?? tabStop;
-      const step: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+      const step: Record<string, number> = {
+        ArrowLeft: -1,
+        ArrowRight: 1,
+        ArrowUp: -7,
+        ArrowDown: 7,
+      };
 
       if (e.key in step) {
         e.preventDefault();
         move(from, step[e.key]);
         return;
       }
-      if (e.key === 'Home' || e.key === 'End') {
+      if (e.key === "Home" || e.key === "End") {
         e.preventDefault();
         const d = dayjs(from);
         // Distance to this row's first/last cell, honouring weekStartsOn.
         const col = (d.day() - weekStartsOn + 7) % 7;
-        move(from, e.key === 'Home' ? -col : 6 - col);
+        move(from, e.key === "Home" ? -col : 6 - col);
         return;
       }
-      if (e.key === 'PageUp' || e.key === 'PageDown') {
+      if (e.key === "PageUp" || e.key === "PageDown") {
         e.preventDefault();
-        const unit = e.shiftKey ? 'year' : 'month';
-        const next = dayjs(from)[e.key === 'PageUp' ? 'subtract' : 'add'](1, unit);
-        onMonthChange?.(next.format('YYYY-MM'));
-        setFocusedDate(next.format('YYYY-MM-DD'));
+        const unit = e.shiftKey ? "year" : "month";
+        const next = dayjs(from)[e.key === "PageUp" ? "subtract" : "add"](
+          1,
+          unit,
+        );
+        onMonthChange?.(next.format("YYYY-MM"));
+        setFocusedDate(next.format("YYYY-MM-DD"));
       }
     },
     [focusedDate, tabStop, move, weekStartsOn, onMonthChange],
@@ -203,16 +215,34 @@ export function MonthGrid({
     (iso: string) => {
       const v = selection?.value;
       if (!selection || v == null) {
-        return { isSelected: false, isRangeStart: false, isRangeEnd: false, isInRange: false };
+        return {
+          isSelected: false,
+          isRangeStart: false,
+          isRangeEnd: false,
+          isInRange: false,
+        };
       }
-      if (selection.mode === 'single') {
-        return { isSelected: v === iso, isRangeStart: false, isRangeEnd: false, isInRange: false };
+      if (selection.mode === "single") {
+        return {
+          isSelected: v === iso,
+          isRangeStart: false,
+          isRangeEnd: false,
+          isInRange: false,
+        };
       }
-      if (selection.mode === 'multi') {
+      if (selection.mode === "multi") {
         const arr = Array.isArray(v) ? v : [];
-        return { isSelected: arr.includes(iso), isRangeStart: false, isRangeEnd: false, isInRange: false };
+        return {
+          isSelected: arr.includes(iso),
+          isRangeStart: false,
+          isRangeEnd: false,
+          isInRange: false,
+        };
       }
-      const { from, to } = (v as { from: string | null; to: string | null }) ?? { from: null, to: null };
+      const { from, to } = (v as {
+        from: string | null;
+        to: string | null;
+      }) ?? { from: null, to: null };
       // A half-made range (`from` set, `to` not) still highlights its one end.
       const lo = from && to ? (from <= to ? from : to) : from;
       const hi = from && to ? (from <= to ? to : from) : from;
@@ -222,7 +252,8 @@ export function MonthGrid({
         isSelected: isRangeStart || isRangeEnd,
         isRangeStart,
         isRangeEnd,
-        isInRange: Boolean(lo && hi) && iso > (lo as string) && iso < (hi as string),
+        isInRange:
+          Boolean(lo && hi) && iso > (lo as string) && iso < (hi as string),
       };
     },
     [selection],
@@ -231,26 +262,37 @@ export function MonthGrid({
   const weekdays = weekStartsOn === 1 ? WEEKDAYS_MON : WEEKDAYS_SUN;
 
   return (
-    <div className={cn('flex flex-col gap-3', className)}>
+    <div className={cn("flex flex-col gap-3", className)}>
       {showNav && (
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1">
             {showYearNav && (
               <span className="hidden sm:block">
-                <NavBtn label="Previous year" icon="double-left" onClick={() => shiftMonth(-1, 'year')} />
+                <NavBtn
+                  label="Previous year"
+                  icon="double-left"
+                  onClick={() => shiftMonth(-1, "year")}
+                />
               </span>
             )}
-            <NavBtn label="Previous month" icon="left" onClick={() => shiftMonth(-1, 'month')} />
+            <NavBtn
+              label="Previous month"
+              icon="left"
+              onClick={() => shiftMonth(-1, "month")}
+            />
           </div>
 
           <div className="flex min-w-0 items-baseline gap-2">
             <h3 className="m-0 truncate text-[15px] font-bold tracking-[-0.01em] text-slate-900 dark:text-slate-100">
-              {cursor.format('MMMM YYYY')}
+              {cursor.format("MMMM YYYY")}
             </h3>
-            {month !== dayjs().format('YYYY-MM') && (
-              <Button variant="ghost" size="xs" className="shrink-0"
+            {month !== dayjs().format("YYYY-MM") && (
+              <Button
+                variant="ghost"
+                size="xs"
+                className="shrink-0"
                 type="button"
-                onClick={() => onMonthChange?.(dayjs().format('YYYY-MM'))}
+                onClick={() => onMonthChange?.(dayjs().format("YYYY-MM"))}
               >
                 Today
               </Button>
@@ -259,10 +301,18 @@ export function MonthGrid({
           </div>
 
           <div className="flex items-center gap-1">
-            <NavBtn label="Next month" icon="right" onClick={() => shiftMonth(1, 'month')} />
+            <NavBtn
+              label="Next month"
+              icon="right"
+              onClick={() => shiftMonth(1, "month")}
+            />
             {showYearNav && (
               <span className="hidden sm:block">
-                <NavBtn label="Next year" icon="double-right" onClick={() => shiftMonth(1, 'year')} />
+                <NavBtn
+                  label="Next year"
+                  icon="double-right"
+                  onClick={() => shiftMonth(1, "year")}
+                />
               </span>
             )}
           </div>
@@ -282,13 +332,16 @@ export function MonthGrid({
 
       <div
         role="grid"
-        aria-label={ariaLabel ?? `Calendar for ${cursor.format('MMMM YYYY')}`}
+        aria-label={ariaLabel ?? `Calendar for ${cursor.format("MMMM YYYY")}`}
         aria-busy={loading || undefined}
         onKeyDown={onKeyDown}
-        className={cn('grid grid-cols-7 gap-1 transition-opacity', loading && 'pointer-events-none opacity-50')}
+        className={cn(
+          "grid grid-cols-7 gap-1 transition-opacity",
+          loading && "pointer-events-none opacity-50",
+        )}
       >
         {dates.map((d) => {
-          const iso = d.format('YYYY-MM-DD');
+          const iso = d.format("YYYY-MM-DD");
           const disabled = isDisabled?.(iso) ?? false;
           const ctx: MonthDayContext = {
             date: iso,
@@ -310,9 +363,12 @@ export function MonthGrid({
               // costs one Tab press rather than forty-two.
               tabIndex={ctx.isTabStop ? 0 : -1}
               disabled={disabled}
-              aria-current={ctx.isToday ? 'date' : undefined}
+              aria-current={ctx.isToday ? "date" : undefined}
               aria-selected={selection ? ctx.isSelected : undefined}
-              onFocus={() => { setFocusedDate(iso); setActiveDate(iso); }}
+              onFocus={() => {
+                setFocusedDate(iso);
+                setActiveDate(iso);
+              }}
               onBlur={() => setActiveDate((cur) => (cur === iso ? null : cur))}
               onClick={() => !disabled && onDayActivate?.(iso)}
               // Inline radius: Bootstrap Reboot's unlayered `button { border-radius: 0 }`
@@ -320,13 +376,13 @@ export function MonthGrid({
               // both without touching any button this component does not own.
               style={{ borderRadius: 12 }}
               className={cn(
-                'relative grid place-items-center outline-none',
-                'aspect-square w-full sm:aspect-auto sm:h-[46px]',
-                'transition-[background-color,opacity] duration-150',
-                !disabled && 'hover:bg-slate-100/70 dark:hover:bg-white/[0.06]',
-                'focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#8AA3EC] focus-visible:ring-offset-1 focus-visible:ring-offset-transparent',
-                disabled && 'cursor-not-allowed opacity-40',
-                !ctx.inMonth && 'opacity-35',
+                "relative grid place-items-center outline-none",
+                "aspect-square w-full sm:aspect-auto sm:h-11.5",
+                "transition-[background-color,opacity] duration-150",
+                !disabled && "hover:bg-slate-100/70 dark:hover:bg-white/6",
+                "focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#8AA3EC] focus-visible:ring-offset-1 focus-visible:ring-offset-transparent",
+                disabled && "cursor-not-allowed opacity-40",
+                !ctx.inMonth && "opacity-35",
               )}
             >
               {renderDay(ctx)}
@@ -338,17 +394,32 @@ export function MonthGrid({
   );
 }
 
-function NavBtn({ label, icon, onClick }: { label: string; icon: string; onClick: () => void }) {
+function NavBtn({
+  label,
+  icon,
+  onClick,
+}: {
+  label: string;
+  icon: string;
+  onClick: () => void;
+}) {
   return (
-    <button data-wt-control="cell"
+    <button
+      data-wt-control="cell"
       type="button"
       aria-label={label}
       onClick={onClick}
-      style={{ width: 40, height: 40, minWidth: 40, minHeight: 40, borderRadius: 8 }}
+      style={{
+        width: 40,
+        height: 40,
+        minWidth: 40,
+        minHeight: 40,
+        borderRadius: 8,
+      }}
       className={cn(
-      'grid place-items-center text-slate-500 dark:text-slate-400',
-        'transition-colors hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/[0.06] dark:hover:text-slate-100',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#8AA3EC]',
+        "grid place-items-center text-slate-500 dark:text-slate-400",
+        "transition-colors hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/6 dark:hover:text-slate-100",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#8AA3EC]",
       )}
     >
       <KTIcon iconName={icon} className="fs-4" />

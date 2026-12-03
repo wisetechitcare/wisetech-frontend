@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Pencil } from 'lucide-react'
 import { expect, userEvent, waitFor } from 'storybook/test'
-import { ChevronsUpDown } from 'lucide-react'
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './accordion'
-import { Button } from './button'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './collapsible'
 
+import IconButton from '@/components/common/button/IconButton'
+import { Accordion, AccordionContent, AccordionHeader, AccordionItem, AccordionTrigger } from './accordion'
+
+import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants'
 import { animationsSettled } from '@/ds/lib/motion'
 
 const POLICIES = [
@@ -13,10 +14,8 @@ const POLICIES = [
   { id: 'sandwich', q: 'Do weekends between leave days count?', a: 'Only when your branch has the sandwich rule switched on.' },
 ]
 
-/**
- * Stacked sections that expand in place — FAQs, policy explanations, settings groups.
- * For ONE secondary block ("advanced options", "show history") use `Collapsible` — see Single Section below.
- */
+const LOCKED_POLICY_ID = 'half'
+
 const meta = {
   title: 'Components/Accordion',
   component: Accordion,
@@ -35,7 +34,6 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** One open at a time; the trigger reports its state. */
 export const Default: Story = {
   play: async ({ canvas }) => {
     const trigger = canvas.getByRole('button', { name: 'Can I take half a day?' })
@@ -47,17 +45,14 @@ export const Default: Story = {
   },
 }
 
-/** Opened on a section. */
 export const DefaultOpen: Story = {
   args: { defaultValue: ['carry'] },
-  // The panel fades in on mount; judge the settled frame.
   play: async ({ canvas }) => {
     await waitFor(() => expect(canvas.getByText(/carry-forward limit/)).toBeVisible())
     await animationsSettled()
   },
 }
 
-/** Several sections open together. */
 export const Multiple: Story = {
   args: { multiple: true, defaultValue: ['carry', 'half'] },
   play: async ({ canvas }) => {
@@ -66,40 +61,61 @@ export const Multiple: Story = {
   },
 }
 
-function AdvancedOptions({ defaultOpen }: { defaultOpen?: boolean }) {
-  return (
-    <Collapsible className="max-w-sm space-y-2" defaultOpen={defaultOpen}>
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-sm font-medium">Advanced options</p>
-        <CollapsibleTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Toggle advanced options" />}>
-          <ChevronsUpDown aria-hidden />
-        </CollapsibleTrigger>
-      </div>
-      <CollapsibleContent className="space-y-2 text-sm text-muted-foreground">
-        <p>Round worked hours to the nearest 15 minutes.</p>
-        <p>Count early check-in as overtime.</p>
-      </CollapsibleContent>
-    </Collapsible>
-  )
-}
-
-/** `Collapsible`: one block with its own trigger, closed by default. */
-export const SingleSection: Story = {
-  render: () => <AdvancedOptions />,
+export const Disabled: Story = {
+  render: (args) => (
+    <Accordion className="max-w-lg" {...args}>
+      {POLICIES.map((p) => (
+        <AccordionItem key={p.id} value={p.id} disabled={p.id === LOCKED_POLICY_ID}>
+          <AccordionTrigger>{p.q}</AccordionTrigger>
+          <AccordionContent>{p.a}</AccordionContent>
+        </AccordionItem>
+      ))}
+    </Accordion>
+  ),
   play: async ({ canvas }) => {
-    const trigger = canvas.getByRole('button', { name: 'Toggle advanced options' })
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
-    await userEvent.click(trigger)
-    await waitFor(() => expect(canvas.getByText(/nearest 15 minutes/)).toBeVisible())
+    const [carry, locked, sandwich] = POLICIES.map((p) => canvas.getByRole('button', { name: p.q }))
+    await expect(locked).toBeDisabled()
+    await expect(getComputedStyle(locked).opacity).toBe('0.5')
+    carry.focus()
+    await userEvent.tab()
+    await expect(sandwich).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(sandwich).toHaveAttribute('aria-expanded', 'true'))
+    await userEvent.keyboard(' ')
+    await waitFor(() => expect(sandwich).toHaveAttribute('aria-expanded', 'false'))
+    await expect(locked).toHaveAttribute('aria-expanded', 'false')
     await animationsSettled()
   },
 }
 
-/** `Collapsible` starting open. */
-export const SingleSectionOpen: Story = {
-  render: () => <AdvancedOptions defaultOpen />,
+export const HeaderActions: Story = {
+  render: (args) => (
+    <Accordion className="max-w-lg" {...args}>
+      {POLICIES.map((p) => (
+        <AccordionItem key={p.id} value={p.id}>
+          <AccordionHeader className="pr-2">
+            <AccordionTrigger>{p.q}</AccordionTrigger>
+            <IconButton
+              variant={ButtonVariant.TINTED}
+              size={ButtonSize.SM}
+              icon={<Pencil aria-hidden />}
+              label={`Edit ${p.q}`}
+            />
+          </AccordionHeader>
+          <AccordionContent>{p.a}</AccordionContent>
+        </AccordionItem>
+      ))}
+    </Accordion>
+  ),
   play: async ({ canvas }) => {
-    await waitFor(() => expect(canvas.getByText(/nearest 15 minutes/)).toBeVisible())
+    const [first] = POLICIES
+    const trigger = canvas.getByRole('button', { name: first.q })
+    const edit = canvas.getByRole('button', { name: `Edit ${first.q}` })
+    await expect(trigger).not.toContainElement(edit)
+    await userEvent.click(edit)
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(trigger)
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'))
     await animationsSettled()
   },
 }

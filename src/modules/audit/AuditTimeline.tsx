@@ -1,21 +1,36 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { C, FONT, RADIUS, BTN, ICON_COLORS } from '@/app/modules/configuration/ConfigDesignSystem';
-import { AuditEntityType, AuditChangeSet } from './audit.service';
-import { useAuditTimeline } from './hooks';
-import { ChangeSetCard } from './ChangeSetCard';
-import { categoryMeta, isBaselineEntry } from './tokens';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+
+import { AppIcon } from '@/app/modules/common/components/ui/AppIcon';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/ds/ui/accordion';
 import { Button } from '@/ds/ui/button';
+import { ChangeSetCard } from './ChangeSetCard';
+
+import { C, FONT, RADIUS, ICON_COLORS } from '@/app/modules/configuration/ConfigDesignSystem';
+import { cn } from '@/ds/lib/utils';
+import type { AuditChangeSet, AuditEntityType } from './audit.service';
+import { useAuditTimeline } from './hooks';
+import { categoryMeta, isBaselineEntry } from './tokens';
 
 interface Props {
   type: AuditEntityType;
   id: string;
   onCompare: (revisionNumber: number) => void;
-  /** Admin-only: reset the record to a version. Omitted → no reset action shown. */
   onReset?: (revisionNumber: number) => void;
 }
 
+enum RowKind {
+  SINGLE = 'single',
+  BASELINE = 'baseline',
+}
+
+type Row =
+  | { kind: RowKind.SINGLE; cs: AuditChangeSet }
+  | { kind: RowKind.BASELINE; entries: AuditChangeSet[]; key: string };
+
 const RAIL_W = 30;
+const BASELINE_GROUP = 'baseline';
+const PAGE_SIZE = 15;
+const CATCH_UP_REFETCH_MS = 2500;
 
 const Skeleton: React.FC = () => (
   <>
@@ -31,12 +46,14 @@ const Skeleton: React.FC = () => (
   </>
 );
 
-const Centered: React.FC<{ icon: string; title: string; subtitle?: string; children?: React.ReactNode }> = ({
-  icon,
-  title,
-  subtitle,
-  children,
-}) => (
+interface CenteredProps {
+  icon: string;
+  title: string;
+  subtitle?: string;
+  children?: React.ReactNode;
+}
+
+const Centered: React.FC<CenteredProps> = ({ icon, title, subtitle, children }) => (
   <div style={{ textAlign: 'center', padding: '48px 16px', color: C.textMuted }}>
     <div
       style={{
@@ -60,14 +77,15 @@ const Centered: React.FC<{ icon: string; title: string; subtitle?: string; child
   </div>
 );
 
-/** Left-rail node + connecting line wrapper for one timeline entry. */
-const RailRow: React.FC<{
+interface RailRowProps {
   color: string;
   bg: string;
   icon: string;
   isLast: boolean;
   children: React.ReactNode;
-}> = ({ color, bg, icon, isLast, children }) => (
+}
+
+const RailRow: React.FC<RailRowProps> = ({ color, bg, icon, isLast, children }) => (
   <div style={{ display: 'flex', gap: 12, position: 'relative' }}>
     <div style={{ position: 'relative', width: RAIL_W, flexShrink: 0, display: 'flex', justifyContent: 'center' }}>
       {!isLast && (
@@ -108,15 +126,16 @@ const RailRow: React.FC<{
   </div>
 );
 
-/** Collapsed group of consecutive automated baseline/backfill entries. */
-const BaselineGroup: React.FC<{
+interface BaselineGroupProps {
   entries: AuditChangeSet[];
   isLast: boolean;
   onCompare: (rev: number) => void;
   onReset?: (rev: number) => void;
   resettableRev: (rev: number) => boolean;
-}> = ({ entries, isLast, onCompare, onReset, resettableRev }) => {
-  const [open, setOpen] = useState(false);
+}
+
+const BaselineGroup: React.FC<BaselineGroupProps> = ({ entries, isLast, onCompare, onReset, resettableRev }) => {
+  const [open, setOpen] = useState<boolean>(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const revs = entries.map((e) => e.revisionNumber).sort((a, b) => a - b);
   const rangeLabel =
@@ -124,122 +143,90 @@ const BaselineGroup: React.FC<{
 
   return (
     <RailRow color={C.textMuted} bg={C.bgSection} icon="bi bi-stack" isLast={isLast}>
-      <div
-        style={{
-          border: `1px dashed ${C.borderDark}`,
-          borderRadius: RADIUS.lg,
-          backgroundColor: C.bgSection,
-          overflow: 'hidden',
-        }}
+      <Accordion
+        value={open ? [BASELINE_GROUP] : []}
+        onValueChange={(value) => setOpen(value.length > 0)}
+        className="overflow-visible rounded-none border-0"
       >
-        <button data-wt-control="accordion"
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
+        <AccordionItem
+          value={BASELINE_GROUP}
           style={{
-            width: '100%',
-            textAlign: 'left',
-            border: 'none',
-            background: 'transparent',
-            cursor: 'pointer',
-            padding: '12px 15px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
+            border: `1px dashed ${C.borderDark}`,
+            borderRadius: RADIUS.lg,
+            backgroundColor: C.bgSection,
+            overflow: 'hidden',
           }}
         >
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span style={{ fontFamily: FONT.body, fontSize: 13, fontWeight: 700, color: C.textSecondary }}>
-                System baseline
-              </span>
-              <span
-                style={{
-                  fontFamily: FONT.body,
-                  fontSize: 10.5,
-                  fontWeight: 700,
-                  color: C.textMuted,
-                  backgroundColor: C.bgCard,
-                  border: `1px solid ${C.border}`,
-                  borderRadius: RADIUS.full,
-                  padding: '1px 8px',
-                }}
-              >
-                {rangeLabel}
-              </span>
+          <AccordionTrigger
+            hideIcon
+            className="items-center justify-start border-0 font-normal leading-normal hover:no-underline"
+            style={{ padding: '12px 15px', gap: 10 }}
+          >
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ fontFamily: FONT.body, fontSize: 13, fontWeight: 700, color: C.textSecondary }}>
+                  System baseline
+                </span>
+                <span
+                  style={{
+                    fontFamily: FONT.body,
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    color: C.textMuted,
+                    backgroundColor: C.bgCard,
+                    border: `1px solid ${C.border}`,
+                    borderRadius: RADIUS.full,
+                    padding: '1px 8px',
+                  }}
+                >
+                  {rangeLabel}
+                </span>
+              </div>
+              <div style={{ fontFamily: FONT.body, fontSize: 12, color: C.textMuted, marginTop: 3 }}>
+                {entries.length} automated pre-audit {entries.length === 1 ? 'entry' : 'entries'} · {open ? 'hide' : 'show'} detail
+              </div>
             </div>
-            <div style={{ fontFamily: FONT.body, fontSize: 12, color: C.textMuted, marginTop: 3 }}>
-              {entries.length} automated pre-audit {entries.length === 1 ? 'entry' : 'entries'} · {open ? 'hide' : 'show'} detail
-            </div>
-          </div>
-          <AppIcon name="bi-chevron-down" className="fs-7" color={C.textMuted} style={{ flexShrink: 0, transition: 'transform .28s cubic-bezier(.4,0,.2,1)', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }} aria-hidden />
-        </button>
+            <AppIcon name="bi-chevron-down" className="fs-7" color={C.textMuted} style={{ flexShrink: 0, transition: 'transform .28s cubic-bezier(.4,0,.2,1)', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }} aria-hidden />
+          </AccordionTrigger>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateRows: open ? '1fr' : '0fr',
-            transition: 'grid-template-rows .28s cubic-bezier(.4,0,.2,1)',
-          }}
-        >
-          <div style={{ overflow: 'hidden', minHeight: 0 }}>
-            <div
-              style={{
-                padding: '0 12px 12px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 10,
-                opacity: open ? 1 : 0,
-                transition: 'opacity .22s ease .04s',
-              }}
+          <AccordionContent className="p-0 leading-normal">
+            <Accordion
+              value={expandedId ? [expandedId] : []}
+              onValueChange={(value) => setExpandedId(value[0] ?? null)}
+              className="overflow-visible rounded-none border-0"
+              style={{ padding: '0 12px 12px', gap: 10, opacity: open ? 1 : 0, transition: 'opacity .22s ease .04s' }}
             >
               {entries.map((cs) => (
                 <ChangeSetCard
                   key={cs.id}
                   cs={cs}
                   expanded={expandedId === cs.id}
-                  onToggle={() => setExpandedId((prev) => (prev === cs.id ? null : cs.id))}
                   onCompare={onCompare}
                   onReset={onReset && resettableRev(cs.revisionNumber) ? onReset : undefined}
                 />
               ))}
-            </div>
-          </div>
-        </div>
-      </div>
+            </Accordion>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </RailRow>
   );
 };
 
-type Row =
-  | { kind: 'single'; cs: AuditChangeSet }
-  | { kind: 'baseline'; entries: AuditChangeSet[]; key: string };
-
 export const AuditTimeline: React.FC<Props> = ({ type, id, onCompare, onReset }) => {
-  // freshRef makes an explicit Refresh click bypass the server's cached page.
-  const freshRef = useRef(false);
-  const query = useAuditTimeline(type, id, 15, freshRef);
+  const bypassCacheRef = useRef(false);
+  const query = useAuditTimeline(type, id, PAGE_SIZE, bypassCacheRef);
   const { refetch } = query;
   const handleRefresh = () => {
-    freshRef.current = true;
+    bypassCacheRef.current = true;
     void Promise.resolve(refetch()).finally(() => {
-      freshRef.current = false;
+      bypassCacheRef.current = false;
     });
   };
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
-  const toggle = (csId: string) =>
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(csId)) next.delete(csId);
-      else next.add(csId);
-      return next;
-    });
-
-  // Capture is asynchronous (~1–2s after a save). Do one delayed catch-up refetch
-  // when the tab opens so a just-saved edit appears without a manual refresh.
   useEffect(() => {
-    const t = setTimeout(() => refetch(), 2500);
+    const t = setTimeout(() => refetch(), CATCH_UP_REFETCH_MS);
     return () => clearTimeout(t);
   }, [id, refetch]);
 
@@ -248,28 +235,26 @@ export const AuditTimeline: React.FC<Props> = ({ type, id, onCompare, onReset })
     [query.data],
   );
 
-  // Latest revision is "current" — resetting to it is a no-op, so never offered.
-  const maxRev = useMemo(
+  const latestRevision = useMemo(
     () => changeSets.reduce((m, cs) => Math.max(m, cs.revisionNumber), 0),
     [changeSets],
   );
-  const resettableRev = (rev: number) => rev !== maxRev;
+  const resettableRev = (rev: number) => rev !== latestRevision;
 
-  // Collapse runs of consecutive automated baseline/backfill entries into one group.
   const rows: Row[] = useMemo(() => {
     const out: Row[] = [];
     let bucket: AuditChangeSet[] = [];
     const flush = () => {
       if (bucket.length === 0) return;
-      if (bucket.length === 1) out.push({ kind: 'single', cs: bucket[0] });
-      else out.push({ kind: 'baseline', entries: bucket, key: `bl-${bucket[0].id}` });
+      if (bucket.length === 1) out.push({ kind: RowKind.SINGLE, cs: bucket[0] });
+      else out.push({ kind: RowKind.BASELINE, entries: bucket, key: `bl-${bucket[0].id}` });
       bucket = [];
     };
     for (const cs of changeSets) {
       if (isBaselineEntry(cs)) bucket.push(cs);
       else {
         flush();
-        out.push({ kind: 'single', cs });
+        out.push({ kind: RowKind.SINGLE, cs });
       }
     }
     flush();
@@ -308,7 +293,7 @@ export const AuditTimeline: React.FC<Props> = ({ type, id, onCompare, onReset })
         disabled={query.isFetching}
         title="Refresh"
       >
-        <i className={`bi bi-arrow-clockwise ${query.isFetching ? 'ci-spin' : ''}`} aria-hidden /> Refresh
+        <i className={cn('bi bi-arrow-clockwise', query.isFetching && 'ci-spin')} aria-hidden /> Refresh
       </Button>
     </div>
   );
@@ -329,10 +314,17 @@ export const AuditTimeline: React.FC<Props> = ({ type, id, onCompare, onReset })
   return (
     <div>
       {toolbar}
-      <div role="feed" aria-label="Change history">
+      <Accordion
+        multiple
+        role="feed"
+        aria-label="Change history"
+        value={Array.from(expanded)}
+        onValueChange={(value) => setExpanded(new Set<string>(value))}
+        className="overflow-visible rounded-none border-0"
+      >
         {rows.map((row, i) => {
           const isLast = i === rows.length - 1 && !query.hasNextPage;
-          if (row.kind === 'baseline') {
+          if (row.kind === RowKind.BASELINE) {
             return (
               <BaselineGroup
                 key={row.key}
@@ -351,14 +343,13 @@ export const AuditTimeline: React.FC<Props> = ({ type, id, onCompare, onReset })
               <ChangeSetCard
                 cs={row.cs}
                 expanded={expanded.has(row.cs.id)}
-                onToggle={() => toggle(row.cs.id)}
                 onCompare={onCompare}
                 onReset={onReset && resettableRev(row.cs.revisionNumber) ? onReset : undefined}
               />
             </RailRow>
           );
         })}
-      </div>
+      </Accordion>
 
       {query.hasNextPage && (
         <div style={{ textAlign: 'center', paddingTop: 6 }}>

@@ -19,8 +19,8 @@ overrides:
   vite: '>=8.3.8 <9'
   dompurify: '>=3.4.17'
   undici: '>=8.12.2'
+  cross-spawn: '>=7.1.0 <8'
   '@tanstack/react-virtual': 3.14.22
-  cross-spawn: ^7.1.0
   ws: '>=8.23.0 <9'
 
 patchedDependencies:
