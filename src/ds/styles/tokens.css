@@ -149,6 +149,19 @@
   /* alert: the imperative dialog service (showDialog / successConfirmation…) — callable from inside ANY
      open modal, legacy 1500-level ones included, so it must sit above every one of them. */
   --z-alert: 2000;
+
+  /* ── App layout contract: the bottom chrome. ONE source for every screen size ─────────────────────────────
+     Never hard-code an offset (72px, 104px, 6.5rem, bottom-20…) to clear the bottom bar. Use the utilities:
+       pb-app-inset      the shell's reservation (applied ONCE, on the layout wrapper — pages add nothing)
+       pb-app-end        breathing room after a page's last element
+       bottom-app-float  fixed / floating UI (FABs, scroll-to-top, toasts) — just above the bar
+       bottom-app-sticky sticky action bars (save bars) — just above the bar
+       max-shell: / shell:  below / from 992px, where the bottom bar appears / the sidebar takes over
+     The bar is .bottom-nav (BottomNavigation/BottomNav.css): 68px + 10px under it = 78px. Keep them in step. */
+  --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-bottom-bar: 0px;
+  --app-page-end-gap: 88px; /* desktop also clears the floating scroll-to-top button */
+  --app-bottom-inset: calc(var(--app-bottom-bar) + var(--app-safe-bottom));
   /* top: a menu that may open from inside the legacy chart drill-down dialog (DRILLDOWN_Z_INDEX 2100) or an
      alert — above everything. Opt in per menu (DropdownMenuContent layer="top"); default menus stay at popover. */
   --z-top: 2200;
@@ -165,6 +178,14 @@
   --typewriter-caret-glow: 0 0 8px rgb(155 114 203 / 0.55);
   /* Gradient Text's shimmer (src/ds/effects/gradient-text.tsx): a soft light band swept across the gradient. */
   --text-shimmer-band: linear-gradient(110deg, transparent 40%, color-mix(in oklch, white 55%, transparent) 50%, transparent 60%);
+}
+
+/* Phones + tablets (< 992px, the `max-shell:` range): the floating bottom bar is the foot of every screen. */
+@media (max-width: 991.98px) {
+  :root {
+    --app-bottom-bar: 78px;
+    --app-page-end-gap: 16px;
+  }
 }
 
 .dark {
@@ -262,6 +283,13 @@
 }
 
 @theme inline {
+  /* App layout contract → utilities (pb-app-inset, pb-app-end, bottom-app-float, bottom-app-sticky; shell:/max-shell:). */
+  --spacing-app-inset: var(--app-bottom-inset);
+  --spacing-app-end: var(--app-page-end-gap);
+  --spacing-app-float: calc(var(--app-bottom-inset) + 20px);
+  --spacing-app-sticky: calc(var(--app-bottom-inset) + 8px);
+  --breakpoint-shell: 992px;
+
   /* Brand tints used by shared upload/drop zones (bg-brand-25, border-brand-500). */
   --color-brand-25: color-mix(in oklch, var(--brand) 4%, white);
   --color-brand-500: var(--brand);

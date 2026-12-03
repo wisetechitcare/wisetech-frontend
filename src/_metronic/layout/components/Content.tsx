@@ -15,7 +15,8 @@ const Content: FC<WithChildren> = ({children}) => {
 
   return (
     <div id='kt_content_container'
-    className={clsx(classes.contentContainer.join(' '))}
+    // pb-app-end: room after a page's last element (layout contract); 0 on full-height screens (body.page-flush).
+    className={clsx(classes.contentContainer.join(' '), 'pb-app-end! [.page-flush_&]:pb-0!')}
     >
       {/* Contain page crashes so one screen can't white-out the whole app. A path change
           clears a previous error — via resetKey, NOT `key`: tabs live in the path

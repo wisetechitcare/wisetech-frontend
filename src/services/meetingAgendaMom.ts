@@ -99,6 +99,24 @@ export const getProjectMomRegister = async (projectId: string): Promise<MomRegis
   return data?.rows ?? [];
 };
 
+/** One site visit of a project, with its report — the project Meetings tab's Site Visits table. */
+export interface ProjectSiteVisitRow {
+  meetingId: string;
+  title: string;
+  visitNo: number | null;
+  date: string;
+  purpose: string | null;
+  /** The report typed in the app; `revision`/`publishedVersionId` are null until it is first saved. */
+  report: { documentId: string; revision: number | null; publishedVersionId: string | null } | null;
+  /** Uploaded photos/scans of the paper copy. */
+  scanCount: number;
+}
+
+export const getProjectSiteVisits = async (projectId: string): Promise<ProjectSiteVisitRow[]> => {
+  const { data } = await axios.get(`${meetingsRoot}/project-site-visits`, { params: { projectId } });
+  return data?.rows ?? [];
+};
+
 export const getMeetingDetail = async (meetingId: string) => {
   const { data } = await axios.get(`${base(meetingId)}/detail`);
   return data;
@@ -217,4 +235,45 @@ export const downloadMeetingMinutesPdf = async (meetingId: string) => {
     }
     throw err;
   }
+};
+
+// ── Site Visit Report ──────────────────────────────────────────────────────────
+// The report itself is a document-engine document (kind SITE_VISIT_REPORT, @services/documents);
+// these carry the visit's lookup and the handwritten scans kept beside it.
+
+/** A photo/scan of the handwritten paper report. documentId/versionId pair it with the typed report (OCR training). */
+export interface SiteReportScan {
+  url: string;
+  fileName: string;
+  mime?: string | null;
+  documentId?: string | null;
+  versionId?: string | null;
+  templateVersion?: number | null;
+}
+
+export interface SiteReportInfo {
+  document: {
+    id: string; status: string; documentNumber: string; currentVersionId: string | null;
+    /** The newest PUBLISHED version — downloadable even while an edit is open. */
+    publishedVersionId: string | null; publishedRevision: number | null;
+  } | null;
+  /** This project's Nth site visit — what people call the report by. */
+  visitNo: number | null;
+  scans: SiteReportScan[];
+  canEdit: boolean;
+}
+
+export const getSiteReport = async (meetingId: string): Promise<SiteReportInfo> => {
+  const { data } = await axios.get(`${base(meetingId)}/site-report`);
+  return data?.data;
+};
+
+/** Deletes the visit's typed report for good — every revision and its PDFs. Uploaded scans stay. */
+export const deleteSiteReport = async (meetingId: string): Promise<void> => {
+  await axios.delete(`${base(meetingId)}/site-report`);
+};
+
+export const saveSiteReportScans = async (meetingId: string, scans: SiteReportScan[]): Promise<SiteReportScan[]> => {
+  const { data } = await axios.put(`${base(meetingId)}/site-report/scans`, { scans });
+  return data?.data ?? [];
 };

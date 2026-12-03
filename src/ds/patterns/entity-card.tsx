@@ -78,7 +78,10 @@ export function EntityCard({
                   variant="link"
                   aria-label={openLabel}
                   onClick={onOpen}
-                  className="h-auto p-0 text-base leading-snug font-semibold text-foreground outline-none after:absolute after:inset-0 hover:no-underline"
+                  // scale-none!/translate-none!: Button's press effect sets `scale`/`translate`, and either makes the button
+                  // the containing block of its own ::after — the tile-wide click area shrank to the title on press, so
+                  // a click anywhere else on the tile never landed.
+                  className="h-auto p-0 text-base leading-snug font-semibold text-foreground outline-none scale-none! translate-none! after:absolute after:inset-0 hover:no-underline"
                 >
                   {titleCase(title)}
                 </Button>
