@@ -44,7 +44,6 @@ const emptyValues = (): TaskFormValues => ({
   billingType: "BILLABLE",
 });
 
-
 export interface BillingTrackerTaskDialogProps {
   open: boolean;
   onClose: () => void;

@@ -71,7 +71,7 @@ A12 bundle and render performance within the §5 rule · A13 v7 builds under Vit
   - former-employee anniversaries never load;
   - date/data bugs (Audit §7.1, holidays = PD4);
   - mobile sheet without a focus trap;
-  - unreachable modals (still unreachable after the `dev` merge).
+  - the unreachable Create New Event modal (removed 2026-12-03; see W1).
 - **No tests** on `MonthGrid` or `LeaveCalendar`. `MeetingsList` has no dark mode (163 hex literals, 0 dark references).
 
 ---
@@ -343,7 +343,8 @@ exercised in jsdom.
 
 **W1 — Workspace dead code (v6), kept clear of F1.**
 - **Files:** `CustomCalendar.tsx`, `PrivateRoutes.tsx:26`; optional `my-leaves/PersonalLeaves.tsx` + `my-leaves/Holidays.tsx`.
-- **Scope:** remove the unreachable Create New Event / Add New Holiday modals (incl. Formik schema and the Flatpickr *usage*; the Flatpickr wrapper is untouched), unused handlers, state and imports, the unused `timeGrid` / `bootstrap` imports, `fetchAllColors()` (`:470`), the dead work in `handleDayCellClassNames`, and the unused lazy import.
+- **Done (2026-12-03):** the unreachable Create New Event modal with its Formik form, Yup schema, handlers, state and imports. Flatpickr and its wrapper are gone with the date-picker migration. Add New Holiday is **reachable** (the "Select Event Type" options modal → Create a Holiday) and stays.
+- **Scope (remaining):** the unused `timeGrid` / `bootstrap` imports, `fetchAllColors()`, the dead work in `handleDayCellClassNames`, and the unused lazy import.
 - **Non-interference with F1:**
   - no change to `package.json`, lockfile, `vite.config.ts`, any CSS or SCSS, or any FullCalendar **option in use**;
   - the rendered calendar must be pixel-identical to W0, so W0 stays F1's reference;

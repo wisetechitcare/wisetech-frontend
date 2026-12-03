@@ -440,12 +440,12 @@ function EducationalInfo({
             <DatePickerField
               label="Date Started"
               value={education.fromDate || null}
-              onChange={(v) => formikProps.setFieldValue(`${element}.fromDate`, v ?? "")}
+              onChange={(v) => formikProps.setFieldValue(`${element}.fromDate`, v)}
             />
             <DatePickerField
               label="Date Completed"
               value={education.toDate || null}
-              onChange={(v) => formikProps.setFieldValue(`${element}.toDate`, v ?? "")}
+              onChange={(v) => formikProps.setFieldValue(`${element}.toDate`, v)}
             />
           </>
         )}

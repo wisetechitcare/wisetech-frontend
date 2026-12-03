@@ -9,7 +9,7 @@ import {
     CardsListViewSwitch, type CardsListView,
 } from "@app/modules/common/components/ui";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
-import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { DataTable } from '@/ds/patterns/data-table';
 import { Info } from "lucide-react";
 
 import { queryKeys } from "@/lib/queryKeys";

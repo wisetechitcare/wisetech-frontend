@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
-import { CircleAlert, TriangleAlert } from 'lucide-react';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { CircleAlert } from 'lucide-react';
 import { useSelector } from "react-redux";
 import dayjs, { Dayjs } from "dayjs";
 import { DateRangePickerField } from "@/ds/ui/date-picker-field";

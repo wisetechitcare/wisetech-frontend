@@ -20,7 +20,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { fieldVariants } from "@/ds/ui/field"
 import { Input } from "@/ds/ui/input"
 import { Label } from "@/ds/ui/label"
-import { ClockView, TimeClock } from "@/ds/ui/TimeClock"
+import { ClockView, TimeClock } from "@/ds/ui/time-clock"
 import { toggleVariants } from "@/ds/ui/toggle"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip"
 

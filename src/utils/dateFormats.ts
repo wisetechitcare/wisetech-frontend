@@ -54,14 +54,10 @@ export const DATE_FORMATS = {
   DISPLAY_TIME: "HH:mm",
   /** ISO — network/DB only, never shown to a user. */
   WIRE: "YYYY-MM-DD",
-  /** ISO date-time (local, no zone) — matches `<input type=datetime-local>`. */
-  WIRE_DATETIME: "YYYY-MM-DDTHH:mm",
 
   MONTH_YEAR: "YYYY.MM",
   YEAR_ONLY: "YYYY",
   FISCAL_YEAR: "[FY] YYYY",
-  /** Date-picker input mask — mirrors DISPLAY so typing matches what's shown. */
-  DATE_PICKER: "YYYY.MM.DD",
 } as const;
 
 /** Accepts anything dayjs can parse (ISO string, Date, Dayjs). */

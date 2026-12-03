@@ -24,7 +24,7 @@ The work is complete only when:
 - Do not create `design-system/`, generic duplicate fields, feature-local choice primitives, or a parallel form library.
 - Search `src/app/modules/common/components/ui` and `src/app/modules/common/inputs` before adding a primitive.
 - Import public frontend components from `@app/modules/common/components/ui`.
-- Use existing `WtField`, `WtFieldFormik`, `WtDateField`, `WtDateTimeField`, `WtChoice`, `WtChoiceField`, `WtSwitch`, `WtCheckbox`, `WtButton`, `GlassDialog`, `GlassDialogActions`, `FormSection`, and `SettingsSection`.
+- Use existing `WtField`, `WtFieldFormik`, `DatePickerField`, `TimePickerField`, `WtChoice`, `WtChoiceField`, `WtSwitch`, `WtCheckbox`, `WtButton`, `GlassDialog`, `GlassDialogActions`, `FormSection`, and `SettingsSection`.
 - Existing `RadioInput`, `TextInput`, `DropdownInput`, and similar inputs remain compatibility adapters only. No new feature code may import them.
 - Existing Bootstrap/CSS debt is not expanded. Removing it from a touched file is a separate cleanup task unless that file is listed in the migration manifest below.
 

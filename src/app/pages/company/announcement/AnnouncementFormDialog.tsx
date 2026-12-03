@@ -73,7 +73,7 @@ const EMPTY: FormValues = {
     imageUrl: '',
 };
 
-/** Both the API and `WtDateField` speak `YYYY-MM-DD`; stored values come back as full ISO. */
+/** Both the API and `DatePickerField` speak `YYYY-MM-DD`; stored values come back as full ISO. */
 const toWire = (v?: string | null) => (v ? dayjs(v).format('YYYY-MM-DD') : '');
 
 const userName = (u: UserOption) =>

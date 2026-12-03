@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Settings, Wallet, UserX, Clock, CalendarDays, Banknote, CalendarCheck, CalendarOff, HardHat, Save, ArrowRight } from 'lucide-react';
+import { Wallet, UserX, Clock, Banknote, Save, ArrowRight } from 'lucide-react';
 import { safeJsonParse } from '@utils/safeJson';
 import { fetchAllEmployeesSelectedData } from '@services/employee';
 import { EmployeeSelectionDialog } from '@app/modules/common/components/EmployeeSelectionDialog';
-import { TimePickerField } from '@app/modules/common/components/TimePickerField';
-import { TRIO } from '@app/modules/common/components/ui/tw';
+import { TimePickerField } from '@/ds/ui/time-picker-field';
 import { fetchConfiguration, updateConfigurationById, createNewConfiguration } from '@services/company';
 import { EXCLUDE_FROM_LATE_ATTENDANCE, PAYMENT_MODE } from '@constants/configurations-key';
 import { PAY_BASIS } from '@constants/configurations-key';
@@ -15,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/ds/ui/switch';
 import { Badge } from '@/ds/ui/badge';
 import { SettingsSection, SettingsRow } from '@/ds/patterns/settings-section';
-import { PAYMENT_MODES, PAY_BASES, type PayBasis, type PaymentMode, PAY_BASIS_LABEL, allowedPaymentModes } from '@modules/payroll/payBasis';
+import { PAYMENT_MODES, PAY_BASES, type PayBasis, type PaymentMode, PAY_BASIS_LABEL } from '@modules/payroll/payBasis';
 
 const HHMM_24H = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const to24hDefault = (t?: string | null): string => {
@@ -453,11 +452,10 @@ function GeneralSettings() {
           const val = tempDeadlines[emp.id] || '';
           return (
             <TimePickerField
+              aria-label={`Check-in deadline for ${emp.name}`}
               value={val}
               onChange={(v) => setTempDeadlines((prev) => ({ ...prev, [emp.id]: v }))}
-              tone={TRIO.purple}
-              invalid={!HHMM_24H.test(val)}
-              fullWidth={false}
+              isInvalid={!HHMM_24H.test(val)}
             />
           );
         }}

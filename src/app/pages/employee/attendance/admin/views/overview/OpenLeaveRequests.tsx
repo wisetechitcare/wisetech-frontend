@@ -1,5 +1,5 @@
 import { safeJsonParse } from '@utils/safeJson';
-import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { DataTable } from '@/ds/patterns/data-table';
 
 import { parseWorkingDays } from "@utils/workingDays";
 import { LeaveStatus, LeaveTypes } from "@constants/attendance";

@@ -179,6 +179,24 @@ const useScopedSubcategoryOptions = (subcategories: any[]) => {
 };
 
 // 1. Lead Details Section
+interface LeadDateFieldProps {
+  formikProps: LeadSectionsProps["formikProps"];
+  name: "leadInquiryDate" | "poDate";
+  label: string;
+}
+
+/** A lead date bound to Formik: ISO in and out, its error once the field is touched. */
+const LeadDateField = ({ formikProps, name, label }: LeadDateFieldProps) => (
+  <DatePickerField
+    label={label}
+    value={toWireDate(formikProps.values[name])}
+    onChange={(iso) => formikProps.setFieldValue(name, iso, true)}
+    onBlur={() => formikProps.setFieldTouched(name, true, false)}
+    isInvalid={Boolean(formikProps.touched[name] && formikProps.errors[name])}
+    errorMessage={formikProps.errors[name]}
+  />
+);
+
 export const LeadDetailsSection: React.FC<LeadSectionsProps> = (props) => {
   const { values, setFieldValue } = useFormikContext<any>();
   const transformToOptions = (arr: any[]) => {
@@ -193,14 +211,7 @@ export const LeadDetailsSection: React.FC<LeadSectionsProps> = (props) => {
           <PrefixInlineEdit label="Inquiry No." required value={props.prefix} onChange={props.setPrefix} />
         </Grid>
         <Grid item xs={12} md={6}>
-          <DatePickerField
-            label="Lead Inquiry Date"
-            value={toWireDate(props.formikProps.values.leadInquiryDate)}
-            onChange={(iso) => props.formikProps.setFieldValue("leadInquiryDate", iso, true)}
-            onBlur={() => props.formikProps.setFieldTouched("leadInquiryDate", true, false)}
-            isInvalid={Boolean(props.formikProps.touched.leadInquiryDate && props.formikProps.errors.leadInquiryDate)}
-            errorMessage={props.formikProps.errors.leadInquiryDate}
-          />
+          <LeadDateField formikProps={props.formikProps} name="leadInquiryDate" label="Lead Inquiry Date" />
         </Grid>
         <Grid item xs={12}>
           <TextInput formikField="projectName" label="Lead Name" isRequired={true} />
@@ -1402,14 +1413,7 @@ export const StatusSection: React.FC<LeadSectionsProps> = (props) => {
               <TextInput formikField="poNumber" label="PO Number" isRequired={false} />
             </Grid>
             <Grid item xs={12} md={4}>
-              <DatePickerField
-                label="PO Date"
-                value={toWireDate(props.formikProps.values.poDate)}
-                onChange={(iso) => props.formikProps.setFieldValue("poDate", iso, true)}
-                onBlur={() => props.formikProps.setFieldTouched("poDate", true, false)}
-                isInvalid={Boolean(props.formikProps.touched.poDate && props.formikProps.errors.poDate)}
-                errorMessage={props.formikProps.errors.poDate}
-              />
+              <LeadDateField formikProps={props.formikProps} name="poDate" label="PO Date" />
             </Grid>
           </>
         )}
@@ -1462,14 +1466,7 @@ export const PODetailsSection: React.FC<LeadSectionsProps> = (props) => {
           <TextInput formikField="poNumber" label="PO Number" isRequired={false} />
         </Grid>
         <Grid item xs={12} md={4}>
-          <DatePickerField
-            label="PO Date"
-            value={toWireDate(props.formikProps.values.poDate)}
-            onChange={(iso) => props.formikProps.setFieldValue("poDate", iso, true)}
-            onBlur={() => props.formikProps.setFieldTouched("poDate", true, false)}
-            isInvalid={Boolean(props.formikProps.touched.poDate && props.formikProps.errors.poDate)}
-            errorMessage={props.formikProps.errors.poDate}
-          />
+          <LeadDateField formikProps={props.formikProps} name="poDate" label="PO Date" />
         </Grid>
       </Grid>
     </CrmSection>
@@ -1578,14 +1575,7 @@ export const LeadBasicInfoSection: React.FC<LeadSectionsProps> = (props) => {
         </Grid>
         {/* Revision No. is shown as a chip in the step header (LeadWorkspace). */}
         <Grid item xs={12} md={4}>
-          <DatePickerField
-            label="Lead Inquiry Date"
-            value={toWireDate(props.formikProps.values.leadInquiryDate)}
-            onChange={(iso) => props.formikProps.setFieldValue("leadInquiryDate", iso, true)}
-            onBlur={() => props.formikProps.setFieldTouched("leadInquiryDate", true, false)}
-            isInvalid={Boolean(props.formikProps.touched.leadInquiryDate && props.formikProps.errors.leadInquiryDate)}
-            errorMessage={props.formikProps.errors.leadInquiryDate}
-          />
+          <LeadDateField formikProps={props.formikProps} name="leadInquiryDate" label="Lead Inquiry Date" />
         </Grid>
 
         {/* Lead Name */}

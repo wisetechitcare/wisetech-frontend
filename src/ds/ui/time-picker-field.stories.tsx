@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import { DatePickerField } from './date-picker-field'
-import { TimePickerField, type TimePickerFieldProps } from './TimePickerField'
+import { TimePickerField, type TimePickerFieldProps } from './time-picker-field'
 
 import { animationsSettled } from '@/ds/lib/motion'
 import type { IsoDate } from '@/ds/lib/iso-date'

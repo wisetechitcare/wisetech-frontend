@@ -26,11 +26,12 @@ import {
     MEETING_MODES, MEETING_MODE_META, isOnlineFor, modeHasLink, modeHasPlace, modeOfExisting,
     type MeetingMode,
 } from './meetingModes';
-import { SegmentedControl, WtDateField, WtSwitch, toast } from '@app/modules/common/components/ui';
+import { SegmentedControl, WtSwitch, toast } from '@app/modules/common/components/ui';
 import { AgendaRowsEditor, agendaRowsPayload, isAgendaTask, type AgendaRow } from './meetings/AgendaRowsEditor';
 import { ContactPicker, projectContactOptions } from '@app/modules/common/components/ui/ContactPicker';
 import { useDropdownBoundary } from '@app/modules/common/components/ui/dropdownBoundary';
-import { TimePickerField } from '@app/modules/common/components/TimePickerField';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
+import { TimePickerField } from '@/ds/ui/time-picker-field';
 import { KTIcon } from '@metronic/helpers';
 import { TRIO, menuOptionSx, type Trio } from '@app/modules/common/components/ui/patterns';
 import { ReminderChips } from './MeetingRemindersDialog';
@@ -1374,18 +1375,16 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                 <Grid container spacing={1.5} sx={{ mb: 2 }}>
                     <Grid item xs={12} sm={4}>
                         <L text="Date" icon="calendar" trio={TRIO.blue} />
-                        <WtDateField
+                        <DatePickerField
+                            aria-label="Date"
                             value={datePart(startDate)}
                             onChange={(d) => setStart(combineDateTime(d, timePart(startDate) || '09:00'))}
-                            // Stated rather than assumed, so the date box and the two wheels
-                            // beside it are the same 40px whatever the theme does to inputs.
-                            sx={{ '& .MuiOutlinedInput-root': { height: 40 } }}
                         />
                     </Grid>
                     <Grid item xs={6} sm={4}>
                         <L text="From" icon="time" trio={TRIO.blue} />
                         <TimePickerField
-                            tone={TRIO.blue}
+                            aria-label="From"
                             value={timePart(startDate)}
                             onChange={(t) => setStart(combineDateTime(datePart(startDate), t))}
                         />
@@ -1393,9 +1392,9 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                     <Grid item xs={6} sm={4}>
                         <L text="To" icon="time" trio={TRIO.amber} />
                         <TimePickerField
-                            tone={TRIO.amber}
+                            aria-label="To"
                             value={timePart(endDate)}
-                            invalid={endsBeforeStart}
+                            isInvalid={endsBeforeStart}
                             onChange={(t) => setEndDate(combineDateTime(datePart(endDate) || datePart(startDate), t))}
                         />
                     </Grid>

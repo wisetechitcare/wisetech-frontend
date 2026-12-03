@@ -9,13 +9,15 @@ import {
   fetchAllEmployeesSelectedData,
 } from '@services/employee';
 import { successConfirmation, errorConfirmation } from '@utils/modal';
+import { apiErrorMessage } from '@utils/apiError';
+import type { IsoDateRange } from '@/ds/lib/iso-date';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
 import { ToneChip } from '@app/modules/common/components/ui';
 import { FormDialog } from '@/ds/patterns/form-dialog';
 import { Button } from '@/ds/ui/button';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/ds/ui/field';
-import { DatePickerField } from '@/ds/ui/date-picker-field';
+import { DateRangePickerField } from '@/ds/ui/date-picker-field';
 import {
   Select,
   SelectContent,
@@ -68,8 +70,7 @@ function CreateDelegationModal({ show, employees, onClose, onCreated }: CreateMo
   const formId = useId();
   const [originalId, setOriginalId] = useState('');
   const [delegateId, setDelegateId] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [dates, setDates] = useState<IsoDateRange | null>(null);
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [attempted, setAttempted] = useState(false);
@@ -78,8 +79,7 @@ function CreateDelegationModal({ show, employees, onClose, onCreated }: CreateMo
     if (!show) {
       setOriginalId('');
       setDelegateId('');
-      setStartDate('');
-      setEndDate('');
+      setDates(null);
       setReason('');
       setAttempted(false);
     }
@@ -98,37 +98,28 @@ function CreateDelegationModal({ show, employees, onClose, onCreated }: CreateMo
   );
 
   const samePerson = Boolean(originalId && delegateId && originalId === delegateId);
-  const endBeforeStart = Boolean(
-    startDate && endDate && new Date(endDate) < new Date(startDate),
-  );
-  const isValid =
-    Boolean(originalId && delegateId && startDate && endDate) &&
-    !samePerson &&
-    !endBeforeStart;
+  const isValid = Boolean(originalId && delegateId && dates) && !samePerson;
 
-  const dirty = Boolean(originalId || delegateId || startDate || endDate || reason.trim());
+  const dirty = Boolean(originalId || delegateId || dates || reason.trim());
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAttempted(true);
-    if (!isValid) return;
+    if (!isValid || !dates) return;
     setSubmitting(true);
     try {
       await createApprovalDelegation({
         originalApproverId: originalId,
         delegateToId: delegateId,
-        startDate,
-        endDate,
+        startDate: dates.start,
+        endDate: dates.end,
         reason: reason || undefined,
       });
       successConfirmation('Delegation has been created.', 'Created!');
       onCreated();
       onClose();
-    } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Failed to create delegation.';
-      errorConfirmation(message);
+    } catch (err) {
+      errorConfirmation(apiErrorMessage(err, 'Failed to create delegation.'));
     } finally {
       setSubmitting(false);
     }
@@ -208,24 +199,14 @@ function CreateDelegationModal({ show, employees, onClose, onCreated }: CreateMo
             {attempted && !delegateId ? <FieldError>Select who receives the approvals.</FieldError> : null}
           </Field>
 
-          <DatePickerField
-            label="Start Date"
+          <DateRangePickerField
+            label="Delegation Period"
+            className="sm:col-span-2"
             isRequired
-            value={startDate}
+            value={dates}
             isDisabled={submitting}
-            isInvalid={attempted && !startDate}
-            onChange={setStartDate}
-          />
-
-          <DatePickerField
-            label="End Date"
-            isRequired
-            value={endDate}
-            minValue={startDate || undefined}
-            isDisabled={submitting}
-            isInvalid={(attempted && !endDate) || endBeforeStart}
-            errorMessage={endBeforeStart ? 'End date must be on or after start date.' : undefined}
-            onChange={setEndDate}
+            isInvalid={attempted && !dates}
+            onChange={setDates}
           />
 
           <Field className="sm:col-span-2">

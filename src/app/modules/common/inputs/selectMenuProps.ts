@@ -19,15 +19,9 @@
  * zIndex 1500 clears MUI's Dialog/Modal layer (1300) and Metronic's modal (~1055), so the
  * menu is never painted behind the surface that owns it.
  *
- * Usage: `<Select {...FLOATING_MENU_PROPS} … />`. If the call site passes its own `styles`,
- * spread these first and merge `menuPortal` yourself so the z-index survives.
+ * Usage: `<Select {...FLOATING_MENU_BEHAVIOUR} styles={{ ...yourStyles, ...MENU_PORTAL_STYLE }} … />`.
  */
-/**
- * Behaviour only — no `styles`. Use this at a call site that passes its OWN `styles` prop,
- * together with MENU_PORTAL_STYLE merged into that object. Spreading the full
- * FLOATING_MENU_PROPS there would either drop the site's styles or lose the portal
- * z-index, depending on prop order — a silent, order-dependent bug.
- */
+/** Behaviour only — no `styles`, so the call site's own `styles` prop is never dropped. */
 export const FLOATING_MENU_BEHAVIOUR = {
     menuPortalTarget: typeof document !== 'undefined' ? document.body : undefined,
     menuPosition: 'fixed' as const,
@@ -38,10 +32,4 @@ export const FLOATING_MENU_BEHAVIOUR = {
 /** Merge into an existing `styles` object: `{ ...yourStyles, ...MENU_PORTAL_STYLE }`. */
 export const MENU_PORTAL_STYLE = {
     menuPortal: (base: Record<string, unknown>) => ({ ...base, zIndex: 1500 }),
-};
-
-/** Behaviour + portal z-index. For call sites that pass no `styles` of their own. */
-export const FLOATING_MENU_PROPS = {
-    ...FLOATING_MENU_BEHAVIOUR,
-    styles: MENU_PORTAL_STYLE,
 };

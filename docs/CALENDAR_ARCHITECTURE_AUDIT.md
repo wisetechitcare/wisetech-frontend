@@ -2,6 +2,8 @@
 
 **Date:** 2026-12-01 · **Scope:** `wisetech-frontend` (backend read only to confirm endpoints) · **Status:** audit only, nothing changed.
 
+> **Update 2026-12-03:** the date/time picker standardization is complete. MUI X pickers (`WtDateField`, `WtDateTimeField`, `PlainDatePicker`, `DateInput`, the app `TimePickerField`, `TimeInput`), `MonthYearInput`, Flatpickr and native date/time/month inputs are removed, with `@mui/x-date-pickers`, `flatpickr` and `react-flatpickr`. Every date, range, time and month input uses the kit fields in `docs/Cleaning-docs/COMPONENT_USAGE.md`. Findings below about those implementations are historical.
+
 Paths are relative to `src/` unless they start with `docs/` or `wisetech-backend/`. Everything below was checked by reading the
 code (and, for two date rules, by running a small simulation). Anything else is marked *(assumption)* or *(external)*.
 Related docs this audit builds on and does not repeat: `docs/DATE_LIBRARY_ARCHITECTURE_AUDIT.md` (dayjs → date-fns),

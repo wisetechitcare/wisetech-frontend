@@ -5,7 +5,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 
 import { KitProvider } from '@/ds/provider';
-import { TimePickerField, type TimePickerFieldProps } from './TimePickerField';
+import { TimePickerField, type TimePickerFieldProps } from './time-picker-field';
 
 import { HourCycle, type IsoTime } from '@/ds/lib/iso-time';
 

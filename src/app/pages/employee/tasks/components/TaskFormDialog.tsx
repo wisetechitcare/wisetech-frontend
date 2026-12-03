@@ -34,11 +34,11 @@ import {
     useTaskStatuses, useTaskPriorities, usePresetTasks, useCreateTask, useUpdateTask,
 } from '../useTaskQueries';
 import { FormSectionHead, choiceCardSx, type SectionTone } from './primitives';
-import { IconBox, TRIO, menuOptionSx, type Trio } from '@app/modules/common/components/ui/patterns';
+import { IconBox, TRIO, menuOptionSx } from '@app/modules/common/components/ui/patterns';
 import { popperInside } from '@app/modules/common/components/ui/dropdownBoundary';
 import { GlassDialog, PlainDialogHeader, WtButton, toast } from '@app/modules/common/components/ui';
 import { DatePickerField } from '@/ds/ui/date-picker-field';
-import { TimePickerField } from '@/ds/ui/TimePickerField';
+import { TimePickerField } from '@/ds/ui/time-picker-field';
 import MeetingFormBody, { type MeetingFormBodyHandle } from '@pages/employee/MeetingFormBody';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
@@ -139,7 +139,7 @@ export const taskRowToDialogTask = (row: any): TaskFormDialogProps['task'] => {
 
 const toDateInput = (v?: string | null) => (v ? String(v).slice(0, 10) : '');
 
-/** A stored datetime → the `HH:mm` the wheel speaks. Local, so it reads back as it was set. */
+/** A stored datetime → the `HH:mm` the time field speaks. Local, so it reads back as it was set. */
 const toTimeInput = (v?: string | null) => {
     if (!v) return '';
     const d = new Date(v);

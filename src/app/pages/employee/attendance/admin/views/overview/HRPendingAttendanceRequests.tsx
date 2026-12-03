@@ -3,7 +3,7 @@
  * Shown only to HR/admin users (gated in OverviewView.tsx).
  * Displays all attendance requests at status=4 (PendingHR) — manager approved, awaiting HR final sign-off.
  */
-import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { DataTable } from '@/ds/patterns/data-table';
 
 import { LeaveStatus } from "@constants/attendance";
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from "@constants/statistics";

@@ -60,13 +60,13 @@ function WorkExperience({
         <DatePickerField
           label="From Date"
           value={fromDate}
-          onChange={(v) => formikProps.setFieldValue(`${element}.fromDate`, v ?? "")}
+          onChange={(v) => formikProps.setFieldValue(`${element}.fromDate`, v)}
         />
         {!isCurrentEmployer ? (
           <DatePickerField
             label="To Date"
             value={toDate}
-            onChange={(v) => formikProps.setFieldValue(`${element}.toDate`, v ?? "")}
+            onChange={(v) => formikProps.setFieldValue(`${element}.toDate`, v)}
           />
         ) : (
           <Box />

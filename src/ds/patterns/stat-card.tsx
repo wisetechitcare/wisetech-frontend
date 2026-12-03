@@ -108,7 +108,7 @@ export function StatCard({
    * Defaults on when `href` is set.
    */
   interactive?: boolean
-  /** `false` keeps the tile's look but drops the hover lift, glow, accent bar and icon wiggle. */
+  /** `false` keeps the tile's resting look but drops the hover lift, glow growth, accent bar and icon wiggle. */
   hoverable?: boolean
 }) {
   const TrendIcon = trend?.direction === "down" ? TrendingDown : TrendingUp

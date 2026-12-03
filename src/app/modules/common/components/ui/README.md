@@ -130,7 +130,7 @@ Changed markers are opt-in through `editMode` and disappear after Formik
 | Icon choice | `IconPicker` | an inline grid of buttons |
 | Colour choice | `WtColorPicker` | `<input type="color">`, an inline swatch grid |
 | Single-select modal | `OptionPickerDialog` | a bespoke option list |
-| Date / time | `WtDateField` / `WtDateTimeField` / `TimeWheelField` | `<input type="date">` |
+| Date / time | Kit `DatePickerField` / `DateRangePickerField` / `TimePickerField` / `MonthPickerField` (`@/ds/ui`) | `<input type="date">`, `type="time"`, `type="month"` |
 | Wizard | `WtStepper` | hand-rolled circles |
 | Full-window wizard host | `WtWizardDialog` with an explicit `title` and `EnterpriseFormWizard` content | feature-local fullscreen shells or missing dialog labels |
 
@@ -318,12 +318,16 @@ it from new files, and do not confuse its `DetailCard` with the barrel's.
 
 ## Date / datetime / time
 
+All from the kit (`@/ds/ui`); usage and value formats in `docs/Cleaning-docs/COMPONENT_USAGE.md`.
+
 | Need | Use |
 |------|-----|
-| Date | **`WtDateField`** (same density SSOT as `WtField`) |
-| Date + time | **`WtDateTimeField`** |
+| Date | **`DatePickerField`** |
+| Date range | **`DateRangePickerField`** |
+| Date + time | `DatePickerField` + `TimePickerField` side by side |
+| Time | **`TimePickerField`** |
+| Month | **`MonthPickerField`** |
 | Fiscal year range | `FiscalYearRangeField` |
-| Time wheel | Neighbor / kit `TimeWheelField` |
 
 **Never:** `<input type="date">` / unthemeable OS pickers in product forms.
 
@@ -380,7 +384,7 @@ Audit: `summary/audits/SELECT_KIT_360_2026-10-15.md`.
 app's reference for a labelled input. There is no second look to choose between.
 
 **Density (SSOT):** `WT_CONTROL_HEIGHT` = **40** (default / shared rows),
-`WT_CONTROL_HEIGHT_MD` = **44** (spacious). `WtField` / `WtDateField` default
+`WT_CONTROL_HEIGHT_MD` = **44** (spacious). `WtField` defaults to
 `size="sm"` (40px via `controlHeightSx`). Pass `size="md"` only for spacious
 dialog forms. `WtButton` defaults to `size="small"` (40px), flat accent styling.
 Use `size="medium"` for a spacious 44px CTA; opt into the colored glow with
@@ -408,7 +412,7 @@ notch. It switches on its own, so passing it by hand is rarely right.
 
 A long single-select takes `searchable`: it renders MUI Autocomplete with the same floating
 label, height and outline as a plain select, so the two can share a row. Multi-select and
-creatable stay `WtSelect`. Dates stay `WtDateField`. `WtField` owns the frame, not every
+creatable stay `WtSelect`. Dates use the kit's `DatePickerField`. `WtField` owns the frame, not every
 engine that can sit in it.
 
 **`sx` is layout for the whole field** (`flex`, `minWidth`, margins) and lands on its outer

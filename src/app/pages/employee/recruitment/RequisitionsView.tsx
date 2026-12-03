@@ -8,7 +8,7 @@ import {
     WtEmptyState, CardsListViewSwitch, type CardsListView,
     type EntityCardTag,
 } from "@app/modules/common/components/ui";
-import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { DataTable } from '@/ds/patterns/data-table';
 
 import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";

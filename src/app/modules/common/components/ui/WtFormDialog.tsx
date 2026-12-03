@@ -22,7 +22,7 @@ import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
  * - It is a real <form>: Enter in a text field submits, and `onSubmit` gets the event —
  *   hand it Formik's `handleSubmit`, or your own handler.
  *
- * Fields go inside `WtFormSection`s as `WtField`, `WtDateField`, `WtImageField`, etc.
+ * Fields go inside `WtFormSection`s as `WtField`, `DatePickerField`, `WtImageField`, etc.
  */
 
 export interface WtFormNavItem {

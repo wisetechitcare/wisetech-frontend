@@ -328,7 +328,7 @@ export function DriveCreateModal({
                 </MenuItem>
               ))}
             </TextField>
-            <DatePickerField label="Date" value={driveDate} onChange={(v) => setDriveDate(v || "")} />
+            <DatePickerField label="Date" value={driveDate} onChange={setDriveDate} />
             <GiftSizeFields
               units={units}
               value={size}
@@ -621,7 +621,7 @@ export function DriveEditModal({ open, drive, onClose }: DriveEditModalProps) {
                 </MenuItem>
               ))}
             </TextField>
-            <DatePickerField label="Date" value={driveDate} onChange={(v) => setDriveDate(v || "")} />
+            <DatePickerField label="Date" value={driveDate} onChange={setDriveDate} />
             <GiftSizeFields
               units={units}
               value={size}

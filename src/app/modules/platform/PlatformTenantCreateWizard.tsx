@@ -112,7 +112,6 @@ export function PlatformTenantCreateWizard({ open, onOpenChange, onCreated }: Pl
   /** Live uniqueness from GET /availability — idle until blur / Next. */
   const [workEmailAvail, setWorkEmailAvail] = useState<ProvisionAvailabilitySlot | null>(null)
   const [workEmailChecking, setWorkEmailChecking] = useState(false)
-  const [orgNameAvail, setOrgNameAvail] = useState<ProvisionAvailabilitySlot | null>(null)
 
   const dirty =
     orgName.trim() !== '' ||
@@ -292,7 +291,6 @@ export function PlatformTenantCreateWizard({ open, onOpenChange, onCreated }: Pl
     setOwnerErrors({})
     setWorkEmailAvail(null)
     setWorkEmailChecking(false)
-    setOrgNameAvail(null)
   }
 
   function handleOpenChange(next: boolean) {
@@ -492,11 +490,9 @@ export function PlatformTenantCreateWizard({ open, onOpenChange, onCreated }: Pl
     try {
       const avail = await checkPlatformTenantAvailability({ organizationName: trimmed })
       const slot = avail.organizationName ?? null
-      setOrgNameAvail(slot)
       if (slot && !slot.available) return slot.message || 'Organization name is already taken.'
       return null
     } catch {
-      setOrgNameAvail(null)
       return null
     }
   }

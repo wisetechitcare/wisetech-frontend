@@ -93,7 +93,6 @@ export default defineConfig({
       '@mui/material/Tooltip',
       '@mui/material/Popper',
       '@mui/icons-material',
-      '@mui/x-date-pickers',
       // Lazily `await import()`ed packages MUST be pre-bundled: if Vite only
       // discovers them mid-session it re-optimizes the dep cache, the version
       // hash changes, and the browser's in-flight URL 404s with
@@ -121,7 +120,7 @@ export default defineConfig({
           if (!id.includes('node_modules')) return;
           const chunks: Record<string, string[]> = {
             'vendor-react': ['react', 'react-dom', 'react-router-dom', 'react-redux'],
-            'vendor-mui': ['@mui/material', '@mui/icons-material', '@mui/x-date-pickers'],
+            'vendor-mui': ['@mui/material', '@mui/icons-material'],
             'vendor-charts': ['apexcharts', 'react-apexcharts', 'recharts', 'chart.js'],
             // echarts + its renderer zrender were 2.9MB — 39% of the ENTRY chunk —
             // because manualChunks returns undefined for anything unlisted and unmatched

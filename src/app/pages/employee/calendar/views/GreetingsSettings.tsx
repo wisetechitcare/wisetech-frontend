@@ -11,7 +11,7 @@ import {
   GlassCard, SettingsSection, StatusBadge, TRIO, WtButton, WtField, WtSwitchField, type Trio,
 } from '@app/modules/common/components/ui'
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon'
-import { TimePickerField } from '@app/modules/common/components/TimePickerField'
+import { TimePickerField } from '@/ds/ui/time-picker-field'
 import { getTimeTokens } from '@utils/timeFormat'
 import dayjs from 'dayjs'
 // The app's own relative-time helper — it registers the dayjs plugin once, centrally.
@@ -273,10 +273,10 @@ function GreetingsSettings() {
                 precision it has to round away. Every other caller keeps all sixty
                 minutes; the prop defaults to 1. */}
             <TimePickerField
+              aria-label="Send time"
               value={draft.sendTime}
               onChange={(v) => set('sendTime', v)}
-              disabled={!draft.enabled}
-              tone={TRIO.amber}
+              isDisabled={!draft.enabled}
               minuteStep={15}
             />
             <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.75 }}>
