@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState, useCallback } from "react";
 import { Dayjs } from "dayjs";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@redux/store";
@@ -10,12 +10,21 @@ import { useSalaryFilters, SalaryFilterToolbar, StatusFilter } from "./SalaryTab
 import { useSalaryMaster } from "@modules/payroll/hooks/useSalaryComponentNames";
 import QuickPayModal from "@modules/payroll/components/modals/QuickPayModal";
 import { saveSelectedEmployee } from "@redux/slices/employee";
+import { saveToggleChange } from "@redux/slices/attendanceStats";
 import { Dialog, DialogTitle, DialogContent, Box, CircularProgress } from "@mui/material";
 import { Button } from "@/ds/ui/button";
+import { Badge } from "@/ds/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 import { WtCloseButton } from "@app/modules/common/components/ui/tw/WtCloseButton";
 import SalaryView from "../personal/SalaryView";
 import { fetchCurrentEmployeeByEmpId } from "@services/employee";
 import { getCurrencyLocale, currencyPrefix } from '@utils/currency';
+import { formatDate } from '@utils/dateFormats';
+import { payrollService } from "@modules/payroll/services/payrollService";
+import { usePayrollStatus, type PayrollPhase } from "@modules/payroll/hooks/usePayrollStatus";
+import { toast, confirmDialog } from "@app/modules/common/components/ui/feedback";
+import { showDialog } from "@app/modules/common/components/ui/dialogStore";
+import { Calculator, Lock, Unlock, Info } from "lucide-react";
 
 interface MonthlySalaryProps {
   month: Dayjs;
@@ -58,16 +67,117 @@ const payActionRank = (row: any): number => {
  *  search box matches what the reader sees rather than a rank number. */
 const PAY_ACTION_LABEL = ['Pay', 'Pay Govt', 'Paid ✓', '-'];
 
+const PHASE_BADGE: Record<PayrollPhase, { label: string; variant: 'neutral' | 'warning' | 'success' }> = {
+  NOT_GENERATED: { label: 'Not Generated', variant: 'neutral' },
+  DRAFT: { label: 'Draft', variant: 'warning' },
+  LOCKED: { label: 'Locked', variant: 'success' },
+};
+
 const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isLoading = false, onStatusFilterChange }) => {
 
   const dispatch = useDispatch();
   const employeeIdCurrent = useSelector((state: RootState) => state.employee.currentEmployee.id);
+  const toggleChange = useSelector((state: RootState) => state.attendanceStats.toggleChange);
 
   // Employee selected via the Pay button — opens the payout dialog on this page
   const [payTarget, setPayTarget] = useState<{ employeeId: string; name: string; category?: 'SALARY' | 'GOVERNMENT' } | null>(null);
   // Employee details modal state
   const [selectedEmpForDetail, setSelectedEmpForDetail] = useState<any | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  const { payroll, phase, refetch: refetchPayrollStatus } = usePayrollStatus(month.month() + 1, month.year());
+
+  const triggerSalaryRefetch = useCallback(() => {
+    dispatch(saveToggleChange(!toggleChange));
+  }, [dispatch, toggleChange]);
+
+  const handleGenerate = useCallback(async () => {
+    const confirmed = await confirmDialog({
+      icon: 'info',
+      title: phase === 'NOT_GENERATED' ? 'Generate Payroll' : 'Regenerate Payroll',
+      text: phase === 'NOT_GENERATED'
+        ? `Generate salary records for ${month.format('MMMM YYYY')}? This snapshots the current calculations into draft records.`
+        : `Regenerate salary for ${month.format('MMMM YYYY')}? This recalculates all unlocked salary records.`,
+      confirmText: phase === 'NOT_GENERATED' ? 'Generate' : 'Regenerate',
+    });
+    if (!confirmed) return;
+
+    setActionLoading(true);
+    try {
+      const result = await payrollService.generatePayroll(month.month() + 1, month.year());
+      const meta = result?.data?.meta;
+      await refetchPayrollStatus();
+      triggerSalaryRefetch();
+      toast({
+        icon: 'success',
+        title: 'Payroll Generated',
+        text: meta
+          ? `${meta.regeneratedCount} records calculated${meta.lockedCount ? `, ${meta.lockedCount} locked (unchanged)` : ''}${meta.configFailures?.length ? `, ${meta.configFailures.length} skipped (config issues)` : ''}`
+          : 'Salary records saved as draft.',
+      });
+    } catch (err: any) {
+      toast({ icon: 'error', title: 'Generation Failed', text: err?.response?.data?.message || err?.message || 'An error occurred.' });
+    } finally {
+      setActionLoading(false);
+    }
+  }, [phase, month, refetchPayrollStatus, triggerSalaryRefetch]);
+
+  const handleLock = useCallback(async () => {
+    if (!payroll) return;
+    const confirmed = await confirmDialog({
+      icon: 'warning',
+      title: 'Lock Payroll',
+      text: `Lock ${month.format('MMMM YYYY')} payroll? Salary records become immutable — config changes will not affect this month. You can unlock later with a reason.`,
+      confirmText: 'Lock',
+    });
+    if (!confirmed) return;
+
+    setActionLoading(true);
+    try {
+      const result = await payrollService.lockPayroll(payroll.id);
+      await refetchPayrollStatus();
+      triggerSalaryRefetch();
+      toast({
+        icon: 'success',
+        title: 'Payroll Locked',
+        text: `${result?.data?.lockedCount ?? ''} salary records locked for ${month.format('MMMM YYYY')}.`,
+      });
+    } catch (err: any) {
+      toast({ icon: 'error', title: 'Lock Failed', text: err?.response?.data?.message || err?.message || 'An error occurred.' });
+    } finally {
+      setActionLoading(false);
+    }
+  }, [payroll, month, refetchPayrollStatus, triggerSalaryRefetch]);
+
+  const handleUnlock = useCallback(async () => {
+    if (!payroll) return;
+    const result = await showDialog({
+      variant: 'warning',
+      title: 'Unlock Payroll',
+      message: `Why are you unlocking ${month.format('MMMM YYYY')} payroll? Unlocked records can be regenerated and will reflect current config.`,
+      confirmLabel: 'Unlock',
+      cancelLabel: 'Cancel',
+      input: { placeholder: 'Reason for unlocking…', label: 'Reason', required: true },
+    });
+    if (!result.isConfirmed || !result.value) return;
+
+    setActionLoading(true);
+    try {
+      const res = await payrollService.unlockPayroll(payroll.id, result.value);
+      await refetchPayrollStatus();
+      triggerSalaryRefetch();
+      toast({
+        icon: 'success',
+        title: 'Payroll Unlocked',
+        text: `${res?.data?.unlockedCount ?? ''} salary records unlocked. You can now regenerate.`,
+      });
+    } catch (err: any) {
+      toast({ icon: 'error', title: 'Unlock Failed', text: err?.response?.data?.message || err?.message || 'An error occurred.' });
+    } finally {
+      setActionLoading(false);
+    }
+  }, [payroll, month, refetchPayrollStatus, triggerSalaryRefetch]);
 
   const filters = useSalaryFilters(employeesData);
   const { filteredEmployeeSummaries, statusFilter } = filters;
@@ -304,6 +414,81 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
         totalPayableAmountTillDate={totalPayableAmountTillDate}
         isLoadingTillDate={isLoading}
       />
+
+      {/* Payroll Action Bar */}
+      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
+        <div className="flex items-center gap-2">
+          <Badge variant={PHASE_BADGE[phase].variant} dot>{PHASE_BADGE[phase].label}</Badge>
+          {phase === 'LOCKED' && payroll?.lockedAt && (
+            <span className="text-xs text-muted-foreground">
+              Locked on {formatDate(payroll.lockedAt)}
+            </span>
+          )}
+        </div>
+
+        <div className="ml-auto flex items-center gap-2">
+          {phase !== 'LOCKED' && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleGenerate}
+                disabled={actionLoading || isLoading}
+              >
+                <Calculator className="size-4" />
+                {phase === 'NOT_GENERATED' ? 'Generate Payroll' : 'Regenerate'}
+              </Button>
+              {phase === 'DRAFT' && (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="default"
+                        size="sm"
+                        onClick={handleLock}
+                        disabled={actionLoading || isLoading}
+                      />
+                    }
+                  >
+                    <Lock className="size-4" />
+                    Lock Payroll
+                  </TooltipTrigger>
+                  <TooltipContent>Freeze salary records — config changes won't affect this month</TooltipContent>
+                </Tooltip>
+              )}
+            </>
+          )}
+          {phase === 'LOCKED' && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleUnlock}
+                    disabled={actionLoading || isLoading}
+                  />
+                }
+              >
+                <Unlock className="size-4" />
+                Unlock
+              </TooltipTrigger>
+              <TooltipContent>Reopen so records can be regenerated</TooltipContent>
+            </Tooltip>
+          )}
+
+          <Tooltip>
+            <TooltipTrigger render={<span className="inline-flex cursor-help" />}>
+              <Info className="size-4 text-muted-foreground" />
+            </TooltipTrigger>
+            <TooltipContent className="max-w-xs">
+              <strong>Generate</strong> snapshots salary calculations into draft records.{' '}
+              <strong>Lock</strong> freezes them so config changes cannot affect this month.{' '}
+              <strong>Unlock</strong> reopens for recalculation.
+            </TooltipContent>
+          </Tooltip>
+        </div>
+      </div>
 
       {/* Employee Salary Table */}
       {/* No heading: the period tabs right above already say Monthly. */}

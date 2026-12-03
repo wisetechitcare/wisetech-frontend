@@ -59,7 +59,7 @@ import {
     CirclePause, Pause, CirclePlay, Play,
     Plane, PlaneTakeoff, Car, CarFront, CarTaxiFront, Bus, HouseWifi, HouseHeart, WalletCards,
     ShoppingBag, ShoppingCart, Laptop, MonitorSmartphone, CircuitBoard, PlugZap, Store, Pill,
-    BookOpen, Library, Presentation,
+    BookOpen, Library, Presentation, Hourglass, ListChecks,
 } from 'lucide-react';
 
 /**
@@ -249,6 +249,10 @@ const BI_DIRECT: Record<string, AppIconComponent> = {
      */
     'bi-123': ListOrdered, 'bi-bullseye': Target, 'bi-house-door': House,
     'bi-table': Table, 'bi-truck': Truck,
+    // Unregistered `bi-*` names the call-site scan missed while it skipped Bootstrap names.
+    'bi-dash-square': SquareMinus, 'bi-buildings-fill': Building2, 'bi-calendar-plus': CalendarPlus,
+    'bi-file-earmark-pdf-fill': FileText, 'bi-file-earmark-word-fill': FileText,
+    'bi-hourglass-bottom-fill': Hourglass, 'bi-ui-checks': ListChecks,
 };
 
 /**
