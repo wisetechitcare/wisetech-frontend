@@ -15,7 +15,9 @@ import {
 } from '@services/employee';
 import { fetchInboxTasks, acknowledgeInboxTask, type InboxTask } from '@services/inbox';
 import { securityPinApi } from '@services/securityPin';
-import { ToneChip, WtButton, tonePair, InlineNotice } from '@app/modules/common/components/ui';
+import { ToneChip, WtButton, tonePair } from '@app/modules/common/components/ui';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { Info } from 'lucide-react';
 import MaterialHeaderTab, { TabItem } from '@app/modules/common/components/MaterialHeaderTab';
 import type { SemanticTone } from '@app/theme/tokens';
 import { RejectReasonModal } from '@pages/employee/reimbursement/shared/ReimbursementBatchShared';
@@ -529,11 +531,14 @@ export default function Approvals() {
                 naming them rather than the cards below, so the wording stays approximate. */}
             {!loading && queueBound && (
                 <Box sx={{ mb: 1.5 }}>
-                    <InlineNotice icon="information-5">
-                        Showing the {queueBound.limit} longest-waiting items
-                        {queueBound.pendingSteps ? ` of about ${queueBound.pendingSteps}` : ''}. Work through
-                        these and the rest will follow.
-                    </InlineNotice>
+                    <Alert variant="info">
+                        <Info aria-hidden />
+                        <AlertDescription>
+                            Showing the {queueBound.limit} longest-waiting items
+                            {queueBound.pendingSteps ? ` of about ${queueBound.pendingSteps}` : ''}. Work through
+                            these and the rest will follow.
+                        </AlertDescription>
+                    </Alert>
                 </Box>
             )}
 

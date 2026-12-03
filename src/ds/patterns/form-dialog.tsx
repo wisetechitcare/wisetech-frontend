@@ -3,19 +3,20 @@ import { titleCase } from "@/ds/lib/text"
 import { cva, type VariantProps } from "class-variance-authority"
 import type { Tone } from "@/ds/lib/tone"
 import { cn } from "@/ds/lib/utils"
-import { Button } from "@/ds/ui/button"
+import { Button, onBrandCloseButtonClass } from "@/ds/ui/button"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/ds/ui/dialog"
+import { XIcon } from "lucide-react"
+import { BrandHeader } from "./brand-header"
 import { ConfirmDialog } from "./confirm-dialog"
-import { IconBox } from "./icon-box"
 
-const formDialogVariants = cva("flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0", {
+const formDialogVariants = cva("flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0", {
   variants: {
     size: {
       sm: "sm:max-w-md",
@@ -31,7 +32,48 @@ const formDialogVariants = cva("flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-
 })
 
 /**
- * The dialog shell for creating or editing a record: icon + title header, a scrolling body, and a sticky
+ * Wizard / custom FormDialog footer layout (Fitts + Hick):
+ * quiet Cancel on the left (content-sized), primary actions clustered on the right.
+ * Never put Cancel and Next as bare DialogFooter children — `DialogFooter`'s `*:flex-1`
+ * stretches Cancel into a huge hit target and makes the primary look secondary.
+ */
+export function FormDialogActions({
+  onCancel,
+  cancelLabel = "Cancel",
+  disabled,
+  children,
+  className,
+}: {
+  onCancel: () => void
+  cancelLabel?: string
+  disabled?: boolean
+  /** Right cluster — Back / Next / Finish (primary last). */
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <div
+      className={cn(
+        "flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between",
+        className,
+      )}
+    >
+      <Button
+        type="button"
+        variant="outline"
+        disabled={disabled}
+        onClick={onCancel}
+        className="w-full sm:w-auto"
+      >
+        {cancelLabel}
+      </Button>
+      <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:justify-end">{children}</div>
+    </div>
+  )
+}
+
+/**
+ * The dialog shell for creating or editing a record: `BrandHeader` (the GlassHeader band), a scrolling body, and a sticky
  * Cancel / Save footer. Replaces the live kit's `GlassDialog` + `GlassHeader` + `GlassDialogActions`, and
  * `UnsavedChangesModal`: while `dirty`, every way of closing (Esc, ✕, Cancel, backdrop) asks to discard first.
  *
@@ -40,7 +82,7 @@ const formDialogVariants = cva("flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-
  *
  * Without `formId` it is a read-only dialog with one Close button — the live `DrillDownDialog` (use `xl`).
  * With `subheader` + `footer` it is a wizard (Stepper above, Back / Next / Finish below) — the live
- * `WtWizardDialog`.
+ * `WtWizardDialog`. Use `FormDialogActions` inside `footer` so Cancel stays secondary.
  */
 export function FormDialog({
   open,
@@ -48,7 +90,6 @@ export function FormDialog({
   title,
   description,
   icon,
-  tone = "brand",
   size,
   children,
   formId,
@@ -68,6 +109,10 @@ export function FormDialog({
   title: React.ReactNode
   description?: React.ReactNode
   icon?: React.ReactNode
+  /**
+   * Kept so existing callers still compile. The band icon is always the frosted white tile;
+   * colour lives in the navy gradient and the crimson rule (`BrandHeader`).
+   */
   tone?: Tone | (string & {})
   children: React.ReactNode
   /** id of the <form> inside the body; the Save button submits it. Omit for a read-only dialog (no Save). */
@@ -112,14 +157,34 @@ export function FormDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : requestClose())}>
-        <DialogContent className={cn(formDialogVariants({ size }))}>
-          <DialogHeader className="flex-row items-center gap-3 border-b border-border px-6 py-4 pr-14 text-left">
-            {icon && <IconBox icon={icon} tone={tone} />}
-            <div className="min-w-0 space-y-0.5">
-              <DialogTitle>{title}</DialogTitle>
-              {description && <DialogDescription>{description}</DialogDescription>}
-            </div>
-          </DialogHeader>
+        <DialogContent showCloseButton={false} className={cn(formDialogVariants({ size }))}>
+          <BrandHeader
+            titleAs={DialogTitle}
+            title={title}
+            icon={icon}
+            subtitle={
+              description ? (
+                <DialogDescription className="line-clamp-2 text-[12.5px]! leading-snug text-white/70!">
+                  {description}
+                </DialogDescription>
+              ) : undefined
+            }
+            action={
+              <DialogClose
+                render={
+                  <Button
+                    variant="tinted"
+                    size="icon-sm"
+                    aria-label="Close"
+                    className={onBrandCloseButtonClass}
+                  />
+                }
+              >
+                <XIcon />
+                <span className="sr-only">Close</span>
+              </DialogClose>
+            }
+          />
           {subheader && <div className="border-b border-border px-6 py-3">{subheader}</div>}
           <div className="flex min-h-0 flex-1">
             {sections && sections.length > 0 && (
@@ -149,24 +214,39 @@ export function FormDialog({
             )}
             <div className="min-h-0 flex-1 scroll-smooth overflow-y-auto px-6 py-5">{children}</div>
           </div>
-          <DialogFooter className="items-center border-t border-border px-6 py-4 sm:justify-between">
+          {/*
+            Override DialogFooter `*:flex-1` — equal stretch makes Cancel dominate wizards (Fitts inverted).
+            One full-width child owns the row; buttons stay content-sized (full-width only on phone).
+          */}
+          <DialogFooter className="items-center border-t border-border px-6 py-4 *:flex-none">
             {footer ? (
               footer(requestClose)
             ) : (
-              <>
+              <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="hidden sm:block">{footerStart}</div>
-                {/* DialogFooter stretches its children; the group pins the buttons to the right edge. */}
-                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                  <Button variant="outline" disabled={submitting} onClick={requestClose}>
+                <div className="flex w-full flex-col-reverse gap-2 sm:ml-auto sm:w-auto sm:flex-row sm:justify-end">
+                  <Button
+                    variant="outline"
+                    disabled={submitting}
+                    onClick={requestClose}
+                    className="w-full sm:w-auto"
+                  >
                     {formId ? cancelLabel : "Close"}
                   </Button>
                   {formId && (
-                    <Button type="submit" form={formId} variant={submitVariant} loading={submitting} disabled={submitDisabled}>
+                    <Button
+                      type="submit"
+                      form={formId}
+                      variant={submitVariant}
+                      loading={submitting}
+                      disabled={submitDisabled}
+                      className="w-full sm:min-w-28 sm:w-auto"
+                    >
                       {submitLabel}
                     </Button>
                   )}
                 </div>
-              </>
+              </div>
             )}
           </DialogFooter>
         </DialogContent>

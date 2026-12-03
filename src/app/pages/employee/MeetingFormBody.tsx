@@ -917,7 +917,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                 if (problem) {
                     setError(problem);
                     void toast({
-                        icon: 'warning', title: 'Please fix this before saving', text: `${problem} — tap to go there.`, timer: 5000,
+                        icon: 'warning', title: 'Please fix this before saving', text: problem, timer: 5000,
                         onClick: () => goToField(fieldOfProblem.current),
                     });
                     return false;

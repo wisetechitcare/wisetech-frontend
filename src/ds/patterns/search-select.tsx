@@ -21,6 +21,38 @@ export type SearchSelectOption = {
 
 const byValue = (a: SearchSelectOption, b: SearchSelectOption) => a.value === b.value
 
+/**
+ * Geo packs sometimes hand `{ name, utcOffsetStr }` where a string label/value was expected.
+ * Rendering that object as a React child crashes the route — coerce here so one bad caller
+ * cannot take down Create Tenant / Branches.
+ */
+function coerceOptionText(raw: unknown): string {
+  if (typeof raw === "string") return raw
+  if (raw && typeof raw === "object") {
+    const o = raw as { name?: unknown; utcOffsetStr?: unknown; label?: unknown; value?: unknown }
+    if (typeof o.name === "string" && o.name.trim()) {
+      const offset =
+        typeof o.utcOffsetStr === "string" && o.utcOffsetStr ? `(UTC${o.utcOffsetStr}) ` : ""
+      return `${offset}${o.name.trim()}`
+    }
+    if (typeof o.label === "string") return o.label
+    if (typeof o.value === "string") return o.value
+  }
+  if (raw == null) return ""
+  return String(raw)
+}
+
+function coerceOptionValue(raw: unknown): string {
+  if (typeof raw === "string") return raw
+  if (raw && typeof raw === "object") {
+    const o = raw as { name?: unknown; value?: unknown }
+    if (typeof o.name === "string" && o.name.trim()) return o.name.trim()
+    if (typeof o.value === "string") return o.value
+  }
+  if (raw == null) return ""
+  return String(raw)
+}
+
 function OptionIcon({ icon }: { icon: React.ReactNode }) {
   if (typeof icon === "string") return <img src={icon} alt="" aria-hidden className="size-5 shrink-0 object-contain" />
   return <span aria-hidden className="inline-flex shrink-0 [&_svg]:size-4">{icon}</span>
@@ -85,12 +117,35 @@ export function SearchSelect({
 }) {
   const hintId = hint ? `${id}-hint` : undefined
   const errorId = error ? `${id}-error` : undefined
-  const selected = React.useMemo(() => options.find((o) => o.value === value) ?? null, [options, value])
+  const safeOptions = React.useMemo(
+    () =>
+      (options as unknown[]).map((raw) => {
+        const o = (raw && typeof raw === "object" ? raw : {}) as SearchSelectOption & {
+          name?: string
+          utcOffsetStr?: string
+        }
+        // Callers sometimes pass geo timezone rows `{ name, utcOffsetStr }` as options.
+        const value = coerceOptionValue(o.value ?? o)
+        const label = coerceOptionText(o.label ?? o)
+        return {
+          value,
+          label,
+          icon: o.icon,
+          disabled: o.disabled,
+        } satisfies SearchSelectOption
+      }),
+    [options],
+  )
+  const selected = React.useMemo(
+    () => safeOptions.find((o) => o.value === value) ?? null,
+    [safeOptions, value],
+  )
   // The same match Base UI applies (case-insensitive "contains" on the label), so the note's count is true.
   const [query, setQuery] = React.useState("")
   const [creating, setCreating] = React.useState(false)
   const typed = query.trim()
-  const canCreate = !!onCreate && !!typed && !options.some((o) => o.label.toLowerCase() === typed.toLowerCase())
+  const canCreate =
+    !!onCreate && !!typed && !safeOptions.some((o) => o.label.toLowerCase() === typed.toLowerCase())
   async function create() {
     if (!onCreate || !canCreate || creating) return
     setCreating(true)
@@ -102,19 +157,19 @@ export function SearchSelect({
   }
   const matches = React.useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q || q === selected?.label.toLowerCase()) return options.length
-    return options.reduce((n, o) => (o.label.toLowerCase().includes(q) ? n + 1 : n), 0)
-  }, [options, query, selected])
+    if (!q || q === selected?.label.toLowerCase()) return safeOptions.length
+    return safeOptions.reduce((n, o) => (o.label.toLowerCase().includes(q) ? n + 1 : n), 0)
+  }, [safeOptions, query, selected])
 
   return (
     <Field data-invalid={error ? true : undefined} data-disabled={disabled || undefined} className={className}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Combobox
-        items={options}
+        items={safeOptions}
         value={selected}
         onValueChange={(next: SearchSelectOption | null) => onValueChange(next?.value ?? null, next ?? null)}
-        itemToStringLabel={(o: SearchSelectOption) => o.label}
-        itemToStringValue={(o: SearchSelectOption) => o.value}
+        itemToStringLabel={(o: SearchSelectOption) => coerceOptionText(o.label)}
+        itemToStringValue={(o: SearchSelectOption) => coerceOptionValue(o.value)}
         isItemEqualToValue={byValue}
         disabled={disabled}
         required={required}
@@ -131,12 +186,12 @@ export function SearchSelect({
           aria-describedby={[errorId, hintId].filter(Boolean).join(" ") || undefined}
           onBlur={onBlur}
           title={selected?.label}
-          // An input is one line, so a long chosen value ("WT/PROJECT/26-27/742 - 5th Floor Criti Care Hospital
-          // at Kurla") would be cut. At rest the box shows the value as wrapped text and grows to fit; on focus
-          // that copy hides and the real input is back, one line, for searching. The input stays in place
-          // (transparent) underneath, so a click anywhere in the box still lands on it.
+          // A closed select is one line, the same height as every other field. Wrapping the value grew the
+          // control and ran the text through the floating label. The full string is on the title and in the
+          // list (which does wrap). At rest the box shows an ellipsis; on focus that copy hides and the real
+          // input is back for searching. The input stays in place (transparent) underneath, so a click
+          // anywhere in the box still lands on it.
           className={selected ? cn(
-            "h-auto min-h-10",
             "[&:not(:focus-within)_[data-slot=input-group-control]]:absolute [&:not(:focus-within)_[data-slot=input-group-control]]:inset-0 [&:not(:focus-within)_[data-slot=input-group-control]]:text-transparent",
           ) : undefined}
         >
@@ -144,7 +199,8 @@ export function SearchSelect({
             <span
               aria-hidden
               data-slot="search-select-value"
-              className="pointer-events-none order-first flex-1 py-2 pr-2 pl-3 text-base break-words whitespace-normal md:text-sm [:focus-within>&]:hidden"
+              title={selected.label}
+              className="pointer-events-none order-first flex h-10 min-w-0 flex-1 items-center truncate pr-2 pl-3 text-base md:text-sm [:focus-within>&]:hidden"
             >
               {selected.label}
             </span>
@@ -165,7 +221,7 @@ export function SearchSelect({
               <ComboboxItem key={o.value} value={o} disabled={o.disabled}>
                 {o.icon != null && <OptionIcon icon={o.icon} />}
                 {/* Wraps: a long project or company name is read in full, never cut to "WT/PROJECT/26…". */}
-                <span className="min-w-0 flex-1 break-words whitespace-normal">{o.label}</span>
+                <span className="min-w-0 flex-1 break-words whitespace-normal">{coerceOptionText(o.label)}</span>
               </ComboboxItem>
             )}
           </ComboboxList>

@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CircleAlert, Download, ExternalLink, Eye, MapPin } from 'lucide-react';
-import type { RootState } from '@redux/store';
 import { DetailCard } from '@app/modules/detail-page/DetailPageComponents';
-import MaterialTable from '@app/modules/common/components/MaterialTable';
+import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { DataTableExport } from '@/ds/patterns/data-table-export';
 import { toast } from '@app/modules/common/components/ui';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
@@ -33,7 +32,6 @@ const reportState = (r: ProjectSiteVisitRow) => {
 const ProjectSiteVisits: React.FC<{ projectId: string; reloadToken?: number; canEdit?: boolean }> = ({
     projectId, reloadToken, canEdit = false,
 }) => {
-    const currentUserId = useSelector((s: RootState) => s.auth?.currentUser?.id);
     const navigate = useNavigate();
     const visits = useQuery({
         queryKey: ['project-site-visits', projectId, reloadToken],
@@ -59,22 +57,22 @@ const ProjectSiteVisits: React.FC<{ projectId: string; reloadToken?: number; can
             id: 'visitNo',
             header: 'Visit',
             accessorFn: (r: ProjectSiteVisitRow) => r.visitNo ?? 0,
-            Cell: ({ row }: any) => (row.original.visitNo ? `No. ${row.original.visitNo}` : DASH),
+            cell: ({ row }: any) => (row.original.visitNo ? `No. ${row.original.visitNo}` : DASH),
             size: 90,
         },
         {
             id: 'date',
             header: 'Date',
             accessorFn: (r: ProjectSiteVisitRow) => r.date,
-            Cell: ({ row }: any) => formatDate(row.original.date),
+            cell: ({ row }: any) => formatDate(row.original.date),
             size: 110,
         },
-        { accessorKey: 'purpose', header: 'Purpose', Cell: ({ cell }: any) => cell.getValue() || DASH },
+        { accessorKey: 'purpose', header: 'Purpose', cell: ({ cell }: any) => cell.getValue() || DASH },
         {
             id: 'report',
             header: 'Report',
             accessorFn: (r: ProjectSiteVisitRow) => reportState(r).label,
-            Cell: ({ row }: any) => {
+            cell: ({ row }: any) => {
                 const s = reportState(row.original);
                 return <Badge variant={s.variant}>{s.label}</Badge>;
             },
@@ -84,8 +82,7 @@ const ProjectSiteVisits: React.FC<{ projectId: string; reloadToken?: number; can
             id: 'actions',
             header: 'Actions',
             enableSorting: false,
-            enableColumnFilter: false,
-            Cell: ({ row }: any) => {
+            cell: ({ row }: any) => {
                 const r: ProjectSiteVisitRow = row.original;
                 const saved = !!r.report?.revision;
                 return (
@@ -108,7 +105,7 @@ const ProjectSiteVisits: React.FC<{ projectId: string; reloadToken?: number; can
             },
             size: 340,
         },
-    ], [downloading, navigate]);
+    ] as ColumnDef<ProjectSiteVisitRow, any>[], [downloading, navigate]);
 
     const rows = visits.data ?? [];
     // Not every project has site visits; an empty card would only add noise to the tab.
@@ -128,16 +125,15 @@ const ProjectSiteVisits: React.FC<{ projectId: string; reloadToken?: number; can
                     description={apiErrorMessage(visits.error)}
                 />
             ) : (
-                <MaterialTable
-                    tableName="ProjectSiteVisits"
-                    employeeId={currentUserId}
+                <DataTable
+                    caption="Site Visits"
+                    stateKey="ProjectSiteVisits"
                     data={rows}
                     columns={columns}
-                    isLoading={visits.isLoading}
-                    defaultSorting={[{ id: 'date', desc: true }]}
-                    exportName="site-visits"
-                    enableColumnResizing
-                    layoutMode="semantic"
+                    getRowId={(r) => r.meetingId}
+                    loading={visits.isLoading}
+                    initialSorting={[{ id: 'date', desc: true }]}
+                    toolbar={(ctx) => <DataTableExport columns={columns} ctx={ctx} filename="site-visits" />}
                 />
             )}
 

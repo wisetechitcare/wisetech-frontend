@@ -5,10 +5,11 @@ import { createWorkingMethod, updateWorkingMethodById } from "@services/options"
 import { apiErrorMessage } from "@utils/apiError";
 import {
   ConfigureFormDialog,
-  InlineHint,
   WtFieldFormik,
   toast,
 } from "@app/modules/common/components/ui";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { Info } from "lucide-react";
 
 export interface WorkingTypeItem {
   id: string;
@@ -107,10 +108,13 @@ const WorkingTypeConfigureForm: React.FC<WorkingTypeFormProps> = ({
             placeholder="e.g. Office, Hybrid, On-site, Remote"
             disabled={isSubmitting}
           />
-          <InlineHint>
-            Attendance records store the type an employee checked in and out under, so
-            one that is already in use can be renamed but not deleted.
-          </InlineHint>
+          <Alert variant="info" role="status" className="text-xs">
+            <Info aria-hidden />
+            <AlertDescription className="text-xs">
+              Attendance records store the type an employee checked in and out under, so
+              one that is already in use can be renamed but not deleted.
+            </AlertDescription>
+          </Alert>
         </ConfigureFormDialog>
       )}
     </Formik>

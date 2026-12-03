@@ -94,7 +94,7 @@ describe("QueryConversation", () => {
   it("shows the header, the thread state, and the messages in order with mine marked", async () => {
     await setup("EMPLOYEE", thread());
     expect(screen.getByText("Cab to client")).toBeTruthy();
-    expect(screen.getByText("Awaiting employee")).toBeTruthy();
+    expect(screen.getByText(/awaiting employee/i)).toBeTruthy();
     expect(screen.getByText("· raised at level 2")).toBeTruthy();
     expect(screen.getByText("2 messages")).toBeTruthy();
     const first = screen.getByText("Please attach the bill");
@@ -178,7 +178,7 @@ describe("QueryConversation", () => {
 
   it("gives the approver Reply and Resolve, with no Attach, and resolves with the typed note", async () => {
     await setup("APPROVER", thread({ status: "ANSWERED" }));
-    expect(screen.getByText("Awaiting approver")).toBeTruthy();
+    expect(screen.getByText(/awaiting approver/i)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Attach" })).toBeNull();
     expect(screen.queryByText(/Replying does not restart approval/)).toBeNull();
     vi.mocked(resolveQuery).mockResolvedValue({} as never);
@@ -230,7 +230,7 @@ describe("QueryConversation", () => {
     render(<Provider store={store}><QueryConversationDialog batchId="b1" onClose={() => {}} /></Provider>);
     expect(await screen.findByText("About batch")).toBeTruthy();
     expect(screen.queryByText("About row")).toBeNull();
-    expect(screen.getByText("Batch query")).toBeTruthy();
+    expect(screen.getByText(/batch query/i)).toBeTruthy();
   });
 
   it("falls back to the empty state when loading fails, and closes from the dialog", async () => {

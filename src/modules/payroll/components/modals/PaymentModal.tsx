@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Row, Col, Badge, Card } from 'react-bootstrap';
+import { Row, Col, Card } from 'react-bootstrap';
 import { Formik, Form as FormikForm, FormikValues } from 'formik';
 import * as Yup from 'yup';
+import { Banknote, CheckCircle2, Mail } from 'lucide-react';
 import TextInput from '@app/modules/common/inputs/TextInput';
 import DateInput from '@app/modules/common/inputs/DateInput';
 import DropDownInput from "@app/modules/common/inputs/DropdownInput";
 import { KTIcon } from '@metronic/helpers';
 import { formatMoney2 } from '../../utils/payrollFormatters';
 import { getCurrencyLocale, currencyPrefix } from '@utils/currency';
+import { FormDialog } from '@/ds/patterns/form-dialog';
+import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 
 interface PaymentModalProps {
@@ -173,31 +176,25 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
     const firstUnpaidGovt = govtDeductions.find(d => !isDeductionFullyPaid(d.value, d.amount)) || govtDeductions[0];
 
     return (
-        <Modal show={show} onHide={onHide} size="xl" centered className="wt-payment-modal shadow-lg overflow-hidden">
-            <Modal.Header closeButton className="bg-light border-0 py-5">
-                <Modal.Title className="d-flex align-items-center gap-3">
-                    <div className="symbol symbol-50px">
-                        <div className="symbol-label bg-white shadow-sm">
-                            <KTIcon iconName="wallet" className="fs-1 text-primary" />
-                        </div>
-                    </div>
-                    <div>
-                        <span className="fw-bolder fs-2 text-gray-900">{editMode ? 'Edit Transaction' : 'Record Payroll Payout'}</span>
-                        <div className="text-muted fs-7 fw-bold">{employeeName} • {month} {year}</div>
-                    </div>
-                </Modal.Title>
-            </Modal.Header>
-            
-            <Modal.Body className="p-0 bg-light">
+        <FormDialog
+            open={show}
+            onOpenChange={(open) => {
+                if (!open) onHide();
+            }}
+            title={editMode ? 'Edit Transaction' : 'Record Payroll Payout'}
+            description={`${employeeName ?? ''} · ${month ?? ''} ${year ?? ''}`.trim()}
+            icon={<Banknote aria-hidden />}
+            size="xl"
+        >
                 {/* Enterprise Summary Header */}
-                <div className="px-8 py-6 bg-white border-bottom">
+                <div className="px-2 pb-6 border-b border-border">
                     <Row className="g-5">
                         <Col md={3}>
                             <Card className="bg-light-primary border-0 shadow-none h-100">
                                 <Card.Body className="p-4">
                                     <span className="text-gray-600 fs-8 fw-bold d-block mb-1 text-uppercase">Salary In Hand</span>
                                     <span className="text-gray-900 fs-3 fw-bolder d-block">{formatMoney2(salaryInHand)}</span>
-                                    <Badge bg="primary" className="bg-opacity-10 text-primary mt-1">Pending: {formatMoney2(salaryPending)}</Badge>
+                                    <Badge variant="info" className="mt-1">Pending: {formatMoney2(salaryPending)}</Badge>
                                 </Card.Body>
                             </Card>
                         </Col>
@@ -228,13 +225,13 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                                                         <span className="fs-8 fw-semibold text-gray-500">Total</span>
                                                         <span className="fs-5 fw-bolder text-gray-900">{formatMoney2(correctedFixedDeductions)}</span>
                                                     </div>
-                                                    <Badge bg="danger" className="bg-opacity-10 text-danger mt-2 px-3 rounded-pill">Pending: {formatMoney2(govtPending)}</Badge>
+                                                    <Badge variant="danger" className="mt-2">Pending: {formatMoney2(govtPending)}</Badge>
                                                 </div>
                                             </>
                                         ) : (
                                             <>
                                                 <span className="text-gray-900 fs-3 fw-bolder d-block">{formatMoney2(correctedFixedDeductions)}</span>
-                                                <Badge bg="danger" className="bg-opacity-10 text-danger mt-1">Pending: {formatMoney2(govtPending)}</Badge>
+                                                <Badge variant="danger" className="mt-1">Pending: {formatMoney2(govtPending)}</Badge>
                                             </>
                                         )}
                                     </Card.Body>
@@ -246,7 +243,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                                 <Card.Body className="p-4">
                                     <span className="text-gray-600 fs-8 fw-bold d-block mb-1 text-uppercase">Salary Paid</span>
                                     <span className="text-success fs-3 fw-bolder d-block">{formatMoney2(salaryPaid)}</span>
-                                    <Badge bg="success" className="bg-opacity-10 text-success mt-1">Paid to Employee</Badge>
+                                    <Badge variant="success" className="mt-1">Paid to Employee</Badge>
                                 </Card.Body>
                             </Card>
                         </Col>
@@ -276,8 +273,8 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                                                                         {formatMoney2(paidAmt)}
                                                                     </span>
                                                                     {fullyPaid
-                                                                        ? <span className="badge badge-light-success rounded-pill px-2 py-1" style={{ fontSize: '9px' }}>✓</span>
-                                                                        : <span className="badge badge-light rounded-pill px-2 py-1" style={{ fontSize: '9px', color: '#b5b5c3' }}>—</span>
+                                                                        ? <Badge variant="success">Paid</Badge>
+                                                                        : <Badge variant="neutral">Open</Badge>
                                                                     }
                                                                 </div>
                                                             </div>
@@ -289,13 +286,13 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                                                         <span className="fs-8 fw-semibold text-gray-500">Total Paid</span>
                                                         <span className="fs-5 fw-bolder text-info">{formatMoney2(govPaidNonRetention)}</span>
                                                     </div>
-                                                    <Badge bg="info" className="bg-opacity-10 text-info mt-2 px-3 rounded-pill">Paid</Badge>
+                                                    <Badge variant="info" className="mt-2">Paid</Badge>
                                                 </div>
                                             </>
                                         ) : (
                                             <>
                                                 <span className="text-info fs-3 fw-bolder d-block">{formatMoney2(govPaidNonRetention)}</span>
-                                                <Badge bg="info" className="bg-opacity-10 text-info mt-1">Paid</Badge>
+                                                <Badge variant="info" className="mt-1">Paid</Badge>
                                             </>
                                         )}
                                     </Card.Body>
@@ -312,9 +309,9 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                                         </div>
                                         <span className="text-gray-900 fs-3 fw-bolder d-block">{formatMoney2(companyTotal)}</span>
                                         {companyPending > 0 ? (
-                                            <Badge bg="warning" className="bg-opacity-10 text-warning mt-1">Pending: {formatMoney2(companyPending)}</Badge>
+                                            <Badge variant="warning" className="mt-1">Pending: {formatMoney2(companyPending)}</Badge>
                                         ) : (
-                                            <Badge bg="success" className="bg-opacity-10 text-success mt-1">Settled: {formatMoney2(retentionPaid)}</Badge>
+                                            <Badge variant="success" className="mt-1">Settled: {formatMoney2(retentionPaid)}</Badge>
                                         )}
                                     </Card.Body>
                                 </Card>
@@ -603,7 +600,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                                             style={{ width: '2.5rem', height: '1.25rem', cursor: isCurrentMonth ? 'pointer' : 'not-allowed' }}
                                         />
                                         <label className="form-check-label fw-semibold text-gray-700 fs-7" htmlFor="sendEmailToggle">
-                                            <KTIcon iconName="sms" className="fs-5 me-1 text-primary" />
+                                            <Mail className="size-4 me-1 inline text-primary" aria-hidden />
                                             Send Email Notification
                                             {!isCurrentMonth && (
                                                 <span className="text-muted fs-8 ms-1">(current month only)</span>
@@ -611,20 +608,17 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                                         </label>
                                     </div>
                                     <div className="d-flex gap-3">
-                                    <Button variant="outline" onClick={onHide}>
-                                        Cancel
-                                    </Button>
                                     <Button 
                                         type="submit" 
                                         disabled={loading || !formikProps.isValid}
                                     >
                                         {loading ? (
                                             <span className="indicator-label">
-                                                Processing... <span className="spinner-border spinner-border-sm align-middle ms-2"></span>
+                                                Processing… <span className="spinner-border spinner-border-sm align-middle ms-2"></span>
                                             </span>
                                         ) : (
                                             <>
-                                                <KTIcon iconName="check-circle" className="fs-2 me-1" />
+                                                <CheckCircle2 className="size-4" aria-hidden />
                                                 Authorize Disbursement
                                             </>
                                         )}
@@ -635,8 +629,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                         );
                     }}
                 </Formik>
-            </Modal.Body>
-        </Modal>
+        </FormDialog>
     );
 };
 

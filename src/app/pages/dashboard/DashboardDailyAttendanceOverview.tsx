@@ -7,8 +7,14 @@ import { RootState } from "@redux/store";
 import { parseWorkingDays } from "@utils/workingDays";
 import {
   fetchAllEmployees,
+  fetchAttendanceRangeCalendar,
   fetchEmployeesOnLeaveToday,
 } from "@services/employee";
+import {
+  hydrateNonWorking,
+  isNonWorkingForEmployee,
+  type RangeNonWorking,
+} from "@pages/employee/attendance/admin/views/overview/rangeCalendar";
 import { fetchEmpsAttendance } from "@pages/employee/attendance/admin/views/overview/DailyAttendance";
 import {
   saveTotalEmployeeCount,
@@ -42,7 +48,8 @@ import { canSection } from "@utils/can";
 import { useRootOrgNames } from "@hooks/useRootOrgNames";
 import locationIcon from "@metronic/assets/sidepanelicons/location_11383462.png";
 import PeriodFilter from "@app/modules/common/components/PeriodFilter";
-import MaterialTable from "@app/modules/common/components/MaterialTable";
+import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+
 // Alias the shared vocabulary rather than re-declaring it — a local copy silently
 // drifts from StatDetailModal's menu the moment an option is added there.
 type SortOption = StatSortOption;
@@ -61,9 +68,9 @@ import {
   ToneChip,
   AppIcon,
   WtTooltip,
-  InlineNotice,
-  TRIO,
 } from "@app/modules/common/components/ui";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { CircleAlert } from "lucide-react";
 import AttendanceDayTimes from "@app/modules/common/components/AttendanceDayTimes";
 import { getTimeTokens } from "@utils/timeFormat";
 import { useStoredState } from "@app/hooks/useStoredState";
@@ -118,7 +125,7 @@ const LEAVE_COLUMNS = [
   {
     accessorKey: "employeeName",
     header: "Employee",
-    Cell: ({ row }: any) => (
+    cell: ({ row }: any) => (
       <div className="d-flex align-items-center">
         <SmartAvatar
           src={row.original.avatarSrc}
@@ -141,14 +148,14 @@ const LEAVE_COLUMNS = [
   {
     accessorKey: "leaveType",
     header: "Leave Type",
-    Cell: ({ cell }: any) => (
+    cell: ({ cell }: any) => (
       <ToneChip dense tone="warning" label={String(cell.getValue() ?? "")} />
     ),
   },
   {
     accessorKey: "duration",
     header: "Duration",
-    Cell: ({ cell }: any) => (
+    cell: ({ cell }: any) => (
       <div className="d-flex align-items-center">
         <AppIcon name="bi-calendar3" className="me-2" />
         {cell.getValue()}
@@ -158,7 +165,7 @@ const LEAVE_COLUMNS = [
   {
     accessorKey: "reason",
     header: "Reason",
-    Cell: ({ cell }: any) =>
+    cell: ({ cell }: any) =>
       cell.getValue() ? (
         <div
           className="text-truncate"
@@ -178,6 +185,7 @@ const DashboardDailyAttendanceOverview = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [employeesOnLeave, setEmployeesOnLeave] = useState<any[]>([]);
+  const [rangeNonWorking, setRangeNonWorking] = useState<RangeNonWorking | null>(null);
   const [employesLeaveDatas, setEmployesLeaveDatas] = useState<any[]>([]);
   const [attendance, setAttendance] = useState<Attendance[]>([]);
   const [allEmployees, setAllEmployees] = useState<EmployeeWithAttendance[]>(
@@ -438,18 +446,6 @@ const DashboardDailyAttendanceOverview = () => {
     return actualCheckOut.isBefore(expectedCheckOut);
   };
 
-  // Nobody is absent on a day the company does not work. Without this the whole roster
-  // minus whoever came in was reported as absent on weekends and holidays — the "32
-  // absent" on an exempted Saturday. Prefer the server's per-employee `dayKind`; fall
-  // back to the local calendar check when no row carries one. Applied to the absent
-  // LIST below, and the count is that list's length.
-  const dashboardDayKinds = visibleAttendance
-    .map((a: any) => a.dayKind as string | undefined)
-    .filter(Boolean) as string[];
-  const isNonWorkingDay = dashboardDayKinds.length
-    ? dashboardDayKinds.every((k) => k !== "working")
-    : checkIfWeekendOrHoliday(date.toDate());
-
   // Modal handlers
   const handleCardClick = (type: ModalType) => {
     setShowModal(type);
@@ -614,10 +610,6 @@ const DashboardDailyAttendanceOverview = () => {
     });
 
   const getAllAbsentEmployees = () => {
-    // Nobody is absent on a non-working day — the same gate the count used to apply
-    // on its own, so the list showed the roster under a "0".
-    if (isNonWorkingDay) return [];
-
     const presentEmployeeIds = new Set(
       (visibleAttendance || []).map((a) => a.employeeId),
     );
@@ -641,12 +633,18 @@ const DashboardDailyAttendanceOverview = () => {
       }
     });
 
-    return (visibleEmployees || []).filter(
-      (emp) =>
-        emp?._id &&
-        !presentEmployeeIds.has(emp._id) &&
-        !onLeaveIds.has(emp._id),
-    );
+    const dateISO = date.format("YYYY-MM-DD");
+    return (visibleEmployees || []).filter((emp) => {
+      if (!emp?._id) return false;
+      if (presentEmployeeIds.has(emp._id) || onLeaveIds.has(emp._id)) return false;
+      // Each person's own branch calendar. A punch in another branch must not
+      // decide this day for them. No server scope yet: the viewing calendar.
+      const known = rangeNonWorking?.employeeScopes?.[emp._id];
+      const off = known
+        ? isNonWorkingForEmployee(rangeNonWorking, emp._id, dateISO)
+        : checkIfWeekendOrHoliday(date.toDate());
+      return !off;
+    });
   };
 
   // Extra day = a complete punch (in AND out) on a non-working day for THIS employee —
@@ -724,14 +722,16 @@ const DashboardDailyAttendanceOverview = () => {
           });
 
           return (
-            <MaterialTable
-              tableName="DashboardEmployeesOnLeave"
-              employeeId={currentUserId}
+            <DataTable
+              caption="Employees on Leave"
               data={leaveRows}
               columns={LEAVE_COLUMNS}
-              hidePagination
-              hideExportCenter
-              enableColumnActions={false}
+              getRowId={(r: any) => String(r.id ?? r.employeeId)}
+              stateKey="dashboard.employeesOnLeave"
+              groupableColumns={false}
+              tools={false}
+              initialPageSize={100}
+              searchPlaceholder="Search…"
             />
           );
 
@@ -1034,6 +1034,8 @@ const DashboardDailyAttendanceOverview = () => {
           data: { employees },
         } = await fetchAllEmployees(true, dateString, dateString);
         const response = await fetchEmployeesOnLeaveToday(dateString);
+        const calResp = await fetchAttendanceRangeCalendar(dateString, dateString).catch(() => null);
+        setRangeNonWorking(hydrateNonWorking(calResp));
         const employeesOnLeave = response?.data?.employeesOnLeave || [];
         const employesLeaveData = response?.data?.employeeLeaveDetails || [];
         const allAttendance = await fetchEmpsAttendance(dayjs(dateString));
@@ -1133,9 +1135,10 @@ const DashboardDailyAttendanceOverview = () => {
       >
         <div className="card-body p-3 p-md-4">
           <Box sx={{ mt: 1.5 }}>
-            <InlineNotice trio={TRIO.rose} icon="information-5" role="alert">
-              {error}
-            </InlineNotice>
+            <Alert variant="danger" role="alert">
+              <CircleAlert aria-hidden />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           </Box>
         </div>
       </div>
@@ -1149,7 +1152,7 @@ const DashboardDailyAttendanceOverview = () => {
     >
       <div className="card-body p-3 p-md-4">
         {/* Header */}
-        <div className="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-3">
+        <div className="mb-3 flex w-full min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <h5
             className="fw-semibold mb-0"
             style={{
@@ -1161,7 +1164,7 @@ const DashboardDailyAttendanceOverview = () => {
             Daily Attendance Overview
           </h5>
 
-          <div className="d-flex align-items-center gap-3 flex-wrap">
+          <div className="flex w-full min-w-0 flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
             {canSection("attendance.employees") && (
               <Link
                 to="/employees/attendance-and-leaves"

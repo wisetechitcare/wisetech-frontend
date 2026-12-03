@@ -9,15 +9,17 @@ import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { Skeleton } from "@/ds/ui/skeleton";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/ds/ui/chart";
 import { Progress } from "@/ds/ui/progress";
-import { GlassCard, IconBox, TRIO } from "@app/modules/common/components/ui";
+import { Card } from "@/ds/ui/card";
+import { SectionHeader } from "@/ds/patterns/section-header";
+import type { Tone } from "@/ds/lib/tone";
 import { formatCurrencyDecimal, getCurrencySymbol } from "@utils/currency";
 import { formatDate } from "@utils/dateFormats";
 import {
   getBillingDashboard, type BillingDashboardData, type DashboardItem, type DashboardList, type ProformaState,
 } from "@services/billingTrackers";
-import { useBillingOrgId } from "../BillingLayout";
+import { useBillingOrgId } from "../useBillingOrgId";
 import { BillingPageHeader, BillingStatsCard } from "../components";
-import type { Trio } from "../components/trackerKit";
+import { TRIO, type ToneName } from "../components/trackerKit";
 import { PAYMENT_COMPONENT_LABEL } from "../project/projectBillingRules";
 
 /**
@@ -50,12 +52,12 @@ const monthLabel = (key: string) => {
   return new Date(year, month - 1, 1).toLocaleString("en-IN", { month: "short" });
 };
 
-const PIPELINE: Record<ProformaState, { label: string; hint: string; trio: Trio; icon: string }> = {
-  DRAFT: { label: "Draft", hint: "to issue", trio: TRIO.purple, icon: "pencil" },
-  AWAITING: { label: "Awaiting payment", hint: "outstanding", trio: TRIO.cyan, icon: "time" },
-  PARTIAL: { label: "Partially paid", hint: "outstanding", trio: TRIO.amber, icon: "chart-pie-simple" },
-  PAID: { label: "Paid · invoice due", hint: "billed", trio: TRIO.green, icon: "check-circle" },
-  INVOICED: { label: "Invoiced", hint: "billed", trio: TRIO.green, icon: "receipt-square" },
+const PIPELINE: Record<ProformaState, { label: string; hint: string; tone: ToneName; icon: string }> = {
+  DRAFT: { label: "Draft", hint: "to issue", tone: "purple", icon: "pencil" },
+  AWAITING: { label: "Awaiting payment", hint: "outstanding", tone: "cyan", icon: "time" },
+  PARTIAL: { label: "Partially paid", hint: "outstanding", tone: "amber", icon: "chart-pie-simple" },
+  PAID: { label: "Paid · invoice due", hint: "billed", tone: "green", icon: "check-circle" },
+  INVOICED: { label: "Invoiced", hint: "billed", tone: "green", icon: "receipt-square" },
 };
 
 // Keys must match the <Bar dataKey> values below; the colours are the chart theme's CSS variables, so dark mode follows.
@@ -68,24 +70,25 @@ const trendConfig = {
 const Section: React.FC<{
   title: string;
   icon: string;
-  trio: Trio;
+  tone: Tone;
   action?: { label: string; onClick: () => void };
   children: React.ReactNode;
-}> = ({ title, icon, trio, action, children }) => (
-  <GlassCard preset="section" sx={{ p: { xs: 1.5, sm: 2 }, height: "100%", minWidth: 0 }}>
-    <div className="mb-3 flex flex-row items-center gap-2.5">
-      <IconBox icon={icon} trio={trio} size={32} fs="fs-5" />
-      <p className="min-w-0 flex-1 text-[14.5px] font-bold">{title}</p>
-      {action && (
+}> = ({ title, icon, tone, action, children }) => (
+  <Card variant="panel" className="h-full min-w-0 gap-3 p-4 sm:p-5">
+    <SectionHeader
+      title={title}
+      tone={tone}
+      icon={<DynamicIcon name={icon} className="size-5" />}
+      action={action ? (
         // A real button: it acts on this page rather than navigating, so `link` is the right
         // Button variant and the browser gets the correct element either way.
         <Button variant="link" size="sm" onClick={action.onClick}>
           {action.label} →
         </Button>
-      )}
-    </div>
+      ) : undefined}
+    />
     {children}
-  </GlassCard>
+  </Card>
 );
 
 /** One clickable line of a list: what, for whom, how much, and why it is here. */
@@ -162,7 +165,7 @@ const BillingDashboard: React.FC = () => {
     key: keyof BillingDashboardData["attention"],
     title: string,
     icon: string,
-    trio: Trio,
+    tone: Tone,
     query: string,
     clear: string,
     render: (item: DashboardItem) => React.ReactNode,
@@ -172,7 +175,7 @@ const BillingDashboard: React.FC = () => {
       <Section
         title={list ? `${title} · ${list.count}` : title}
         icon={icon}
-        trio={trio}
+        tone={tone}
         action={list?.count ? { label: formatCurrencyDecimal(list.amount), onClick: go(tracker(query)) } : undefined}
       >
         {isLoading ? <ListSkeleton /> : !list?.items.length ? <AllClear text={clear} /> : (
@@ -192,43 +195,43 @@ const BillingDashboard: React.FC = () => {
         icon="chart-simple"
         title="Billing Dashboard"
         description={`Where the money is — raised, billed, collected and owed${data ? ` · as of ${formatDate(data.asOf)}` : ""}.`}
-        trio={TRIO.purple}
+        tone="purple"
       />
 
       {/* 1 · The money, in one line, in the order it moves. */}
       <div className="mb-4 grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
         <BillingStatsCard
-          label="Contract value" icon="briefcase" trio={TRIO.blue} loading={isLoading}
+          label="Contract value" icon="briefcase" tone="blue" loading={isLoading}
           value={k ? formatCurrencyDecimal(k.contractValue) : "—"}
           hint={k ? `${k.contractProjects} projects in billing` : undefined}
           onClick={go(PROFORMA_TRACKER_PATH)}
         />
         <BillingStatsCard
-          label="Still to raise" icon="add-files" trio={TRIO.slate} loading={isLoading}
+          label="Still to raise" icon="add-files" tone="slate" loading={isLoading}
           value={k ? formatCurrencyDecimal(k.notRaised) : "—"}
           hint={k ? `${k.notRaisedProjects} projects not fully on proformas` : undefined}
           onClick={go(tracker("focus=NOT_RAISED"))}
         />
         <BillingStatsCard
-          label="Billed" icon="document" trio={TRIO.purple} loading={isLoading}
+          label="Billed" icon="document" tone="purple" loading={isLoading}
           value={k ? formatCurrencyDecimal(k.billed) : "—"}
           hint={k ? `${k.billedCount} proformas issued` : undefined}
           onClick={go(tracker("view=proformas"))}
         />
         <BillingStatsCard
-          label="Received" icon="wallet" trio={TRIO.green} loading={isLoading}
+          label="Received" icon="wallet" tone="green" loading={isLoading}
           value={k ? formatCurrencyDecimal(k.received) : "—"}
           hint={k ? `${formatCurrencyDecimal(k.receivedThisMonth)} this month${k.collectionRate != null ? ` · ${k.collectionRate}% collected` : ""}` : undefined}
           onClick={go(tracker("view=proformas"))}
         />
         <BillingStatsCard
-          label="Outstanding" icon="time" trio={TRIO.amber} loading={isLoading}
+          label="Outstanding" icon="time" tone="amber" loading={isLoading}
           value={k ? formatCurrencyDecimal(k.outstanding) : "—"}
           hint={k ? `on ${k.outstandingCount} proformas` : undefined}
           onClick={go(tracker("view=proformas"))}
         />
         <BillingStatsCard
-          label="Overdue" icon="information-5" trio={TRIO.rose} loading={isLoading}
+          label="Overdue" icon="information-5" tone="rose" loading={isLoading}
           value={k ? formatCurrencyDecimal(k.overdue) : "—"}
           hint={k ? (k.overdueCount ? `${k.overdueCount} proformas past due` : "Nothing past due") : undefined}
           onClick={go(tracker("view=proformas&focus=OVERDUE"))}
@@ -240,7 +243,7 @@ const BillingDashboard: React.FC = () => {
         <Section
           title="Proforma pipeline"
           icon="abstract-26"
-          trio={TRIO.cyan}
+          tone="cyan"
           action={{ label: "Proformas", onClick: go(tracker("view=proformas")) }}
         >
           {isLoading ? <ListSkeleton /> : (
@@ -253,7 +256,7 @@ const BillingDashboard: React.FC = () => {
                     key={p.state}
                     title={`${PIPELINE[p.state].label}: ${p.count}`}
                     className="w-(--seg-w) bg-(--seg-bg)"
-                    style={{ "--seg-w": `${(p.count / pipelineTotal) * 100}%`, "--seg-bg": PIPELINE[p.state].trio.c } as React.CSSProperties}
+                    style={{ "--seg-w": `${(p.count / pipelineTotal) * 100}%`, "--seg-bg": TRIO[PIPELINE[p.state].tone].c } as React.CSSProperties}
                   />
                 ))}
               </div>
@@ -268,7 +271,7 @@ const BillingDashboard: React.FC = () => {
                       data-wt-control="tile"
                       onClick={go(tracker(`view=proformas&focus=${p.state}`))}
                       className="min-w-0 cursor-pointer rounded-xl border border-(--stage-bd) bg-(--stage-bg) p-2.5 text-left transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      style={{ "--stage-bg": meta.trio.bg, "--stage-bd": meta.trio.bd, "--stage-fg": meta.trio.c } as React.CSSProperties}
+                      style={{ "--stage-bg": TRIO[meta.tone].bg, "--stage-bd": TRIO[meta.tone].bd, "--stage-fg": TRIO[meta.tone].c } as React.CSSProperties}
                     >
                       <span className="mb-1 flex flex-row items-center gap-1.5">
                         {/* The stage's icon name is data from PIPELINE, so DynamicIcon resolves it. */}
@@ -289,7 +292,7 @@ const BillingDashboard: React.FC = () => {
           )}
         </Section>
 
-        <Section title="Billed vs received · last 6 months" icon="chart-simple" trio={TRIO.blue}>
+        <Section title="Billed vs received · last 6 months" icon="chart-simple" tone="blue">
           {isLoading ? <Skeleton className="h-[210px] rounded-xl" /> : (
             <ChartContainer config={trendConfig} className="h-[210px] w-full" role="img" aria-label="Billed and received by month, last six months">
               <BarChart data={(data?.trend ?? []).map((t) => ({ ...t, label: monthLabel(t.month) }))} margin={{ left: 4, right: 4 }}>
@@ -316,23 +319,23 @@ const BillingDashboard: React.FC = () => {
         Needs attention
       </p>
       <div className="mb-4 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-        {attentionCard("overdue", "Overdue", "information-5", TRIO.rose, "view=proformas&focus=OVERDUE", "Nothing is past due.", (item) => (
+        {attentionCard("overdue", "Overdue", "information-5", "rose", "view=proformas&focus=OVERDUE", "Nothing is past due.", (item) => (
           <Line title={item.proformaNumber ?? "—"} sub={subOf(item)} amount={item.outstandingAmount}
             note={`${item.overdueDays} day${item.overdueDays === 1 ? "" : "s"} overdue`} noteTone="danger" onClick={openItem(item)} />
         ))}
-        {attentionCard("dueSoon", "Due in the next 14 days", "calendar", TRIO.amber, "view=proformas&focus=AWAITING", "Nothing falls due in the next two weeks.", (item) => (
+        {attentionCard("dueSoon", "Due in the next 14 days", "calendar", "amber", "view=proformas&focus=AWAITING", "Nothing falls due in the next two weeks.", (item) => (
           <Line title={item.proformaNumber ?? "—"} sub={subOf(item)} amount={item.outstandingAmount}
             note={item.dueDate ? `due ${formatDate(item.dueDate)}` : undefined} noteTone={TRIO.amber.c} onClick={openItem(item)} />
         ))}
-        {attentionCard("invoiceDue", "Paid — tax invoice due", "receipt-square", TRIO.green, "view=proformas&focus=PAID", "Every paid proforma has its tax invoice.", (item) => (
+        {attentionCard("invoiceDue", "Paid — tax invoice due", "receipt-square", "green", "view=proformas&focus=PAID", "Every paid proforma has its tax invoice.", (item) => (
           <Line title={item.proformaNumber ?? "—"} sub={subOf(item)} amount={item.totalAmount}
             note="raise invoice" noteTone={TRIO.green.c} onClick={openItem(item, true)} />
         ))}
-        {attentionCard("drafts", "Drafts waiting to be issued", "pencil", TRIO.purple, "view=proformas&focus=DRAFT", "No proformas sitting in draft.", (item) => (
+        {attentionCard("drafts", "Drafts waiting to be issued", "pencil", "purple", "view=proformas&focus=DRAFT", "No proformas sitting in draft.", (item) => (
           <Line title={item.proformaNumber ?? "—"} sub={subOf(item)} amount={item.totalAmount}
             note={item.proformaDate ? `drafted ${formatDate(item.proformaDate)}` : undefined} onClick={openItem(item)} />
         ))}
-        {attentionCard("tdsPending", "TDS not deposited", "bank", TRIO.slate, "view=proformas", "Every TDS deduction is deposited.", (item) => (
+        {attentionCard("tdsPending", "TDS not deposited", "bank", "slate", "view=proformas", "Every TDS deduction is deposited.", (item) => (
           <Line title={item.proformaNumber ?? "—"} sub={subOf(item)} amount={item.tdsAmount}
             note="certificate awaited" onClick={openItem(item, true)} />
         ))}
@@ -340,7 +343,7 @@ const BillingDashboard: React.FC = () => {
 
       {/* 5 · The latest money in   ·   who owes the most */}
       <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
-        <Section title="Recent payments" icon="wallet" trio={TRIO.green}>
+        <Section title="Recent payments" icon="wallet" tone="green">
           {isLoading ? <ListSkeleton /> : !data?.recentPayments.length ? <AllClear text="No payments recorded yet." /> : (
             <div className="flex flex-col gap-1.5">
               {data.recentPayments.map((p) => (
@@ -358,7 +361,7 @@ const BillingDashboard: React.FC = () => {
           )}
         </Section>
 
-        <Section title="Top outstanding projects" icon="chart-line-down" trio={TRIO.rose}
+        <Section title="Top outstanding projects" icon="chart-line-down" tone="rose"
           action={{ label: "All projects", onClick: go(PROFORMA_TRACKER_PATH) }}>
           {isLoading ? <ListSkeleton /> : !data?.topOutstanding.length ? <AllClear text="No project owes anything right now." /> : (
             <div className="flex flex-col gap-1.5">

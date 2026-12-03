@@ -1,27 +1,28 @@
-import type { Dayjs } from 'dayjs';
+import type { CalendarDate } from '@internationalized/date';
 
 export type FiscalRangeBound = 'start' | 'end';
 
-/** Draft state after one calendar day click. */
-export type FiscalRangeDraft = {
-  from: Dayjs | null;
-  to: Dayjs | null;
+/** Draft state for the kit CalendarDate picker. */
+export type FiscalCalendarRangeDraft = {
+  from: CalendarDate | null;
+  to: CalendarDate | null;
   /** Which bound is active for the next click. */
   bound: FiscalRangeBound;
 };
+
+export const EMPTY_FISCAL_DRAFT: FiscalCalendarRangeDraft = { from: null, to: null, bound: 'start' };
 
 /**
  * Apply one day click to a fiscal range draft.
  * Restart when there is no start, or both ends are set and the user is not editing End.
  */
-export const applyFiscalRangeDayPick = (
-  draft: FiscalRangeDraft,
-  day: Dayjs,
-): FiscalRangeDraft => {
-  const d = day.startOf('day');
-  const restart = !draft.from || (Boolean(draft.from && draft.to) && draft.bound !== 'end');
+export const applyFiscalCalendarDayPick = (
+  draft: FiscalCalendarRangeDraft,
+  day: CalendarDate,
+): FiscalCalendarRangeDraft => {
+  const restart = !draft.from || (draft.to !== null && draft.bound !== 'end');
   if (restart) {
-    return { from: d, to: null, bound: 'end' };
+    return { from: day, to: null, bound: 'end' };
   }
-  return { from: draft.from, to: d, bound: 'start' };
+  return { from: draft.from, to: day, bound: 'start' };
 };

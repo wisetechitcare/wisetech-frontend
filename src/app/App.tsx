@@ -14,7 +14,7 @@ import { PlatformSupportBanner } from '@app/modules/platform/PlatformSupportBann
 import { useRealtimeSync } from '../hooks/useRealtimeSync';
 import { ensureCurrentCompanyLoaded, fetchColorAndStoreInSlice } from '@utils/file';
 import { usePushSubscription } from '../hooks/usePushSubscription';
-import { Toaster } from 'sonner';
+import { Toaster } from '@/ds/ui/sonner';
 import { ColorModeProvider } from '@app/theme/ColorMode';
 import { GlassToastProvider } from '@app/modules/common/components/ui';
 import { DialogServiceHost } from '@app/modules/common/components/ui/dialogService';
@@ -246,7 +246,7 @@ const App = () => {
                   <MasterInit />
                   {/* KAIZNOVA support view-as banner (cookie-driven; works without tenant JWT). */}
                   <PlatformSupportBanner />
-                  <Toaster richColors position="top-right" />
+                  <Toaster />
                   <PwaHost />
                   {/* The one imperative dialog (showDialog / confirmDialog / utils/modal helpers).
                       Mounted for signed-out screens too — login errors use it. */}

@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from "react";
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
+import { CircleAlert, TriangleAlert } from 'lucide-react';
 import dayjs from "dayjs";
 import { useSelector } from "react-redux";
 import {
@@ -247,12 +249,16 @@ const Yearly: React.FC<Props> = ({ year, endDate }) => {
   if (error) {
     return (
       <div className="container-fluid">
-        <div className="alert alert-danger">
-          <strong>Error:</strong> {error}
-          <Button variant="outline" size="sm" className="ms-2" onClick={fetchData}>
-            Retry
-          </Button>
-        </div>
+        <Alert variant="danger">
+          <CircleAlert aria-hidden />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center gap-2">
+            <span>{error}</span>
+            <Button variant="outline" size="sm" onClick={fetchData}>
+              Retry
+            </Button>
+          </AlertDescription>
+        </Alert>
       </div>
     );
   }

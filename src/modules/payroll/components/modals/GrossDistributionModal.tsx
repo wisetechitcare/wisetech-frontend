@@ -1,11 +1,11 @@
 import React from 'react';
-import { Modal } from 'react-bootstrap';
 import { Formik, Form } from 'formik';
-import { KTIcon } from '@metronic/helpers';
-import { Close } from '@mui/icons-material';
+import { Pencil, Plus, X } from 'lucide-react';
 import { GrossDistributionData, DynamicField } from '../../types/payroll.types';
 import { formatMoneyDecimal } from '../../utils/payrollFormatters';
 import { getCurrencySymbol } from '@utils/currency';
+import { FormDialog } from '@/ds/patterns/form-dialog';
+import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 
 interface GrossDistributionModalProps {
@@ -35,17 +35,16 @@ const GrossDistributionModal: React.FC<GrossDistributionModalProps> = ({
         .filter(([key]) => !deletedFields.includes(key) && key.toLowerCase() !== 'basic salary');
 
     return (
-        <Modal show={show} onHide={onHide} size="lg" scrollable>
-            <Modal.Header closeButton className="border-bottom-0 pb-2 px-6 pt-5">
-                <div>
-                    <Modal.Title className="fw-bolder fs-4 text-gray-800">Modify Gross Distribution</Modal.Title>
-                    <p className="text-muted fs-8 mb-0 mt-1">
-                        Fixed allowances are editable · Work earnings are auto-calculated from attendance
-                    </p>
-                </div>
-            </Modal.Header>
-
-            <Modal.Body className="px-6 pt-4 pb-0" style={{ maxHeight: '72vh', overflowY: 'auto' }}>
+        <FormDialog
+            open={show}
+            onOpenChange={(open) => {
+                if (!open) onHide();
+            }}
+            title="Modify Gross Distribution"
+            description="Fixed allowances are editable · Work earnings are auto-calculated from attendance"
+            icon={<Pencil aria-hidden />}
+            size="lg"
+        >
                 {/* ── Work Earnings (read-only, same table style as Allowances) ── */}
                 {workEntries.length > 0 && (
                     <div className="mb-6">
@@ -55,7 +54,7 @@ const GrossDistributionModal: React.FC<GrossDistributionModalProps> = ({
                                 <span className="fw-bolder fs-8 text-uppercase text-gray-600" style={{ letterSpacing: '0.06em' }}>
                                     Work Earnings
                                 </span>
-                                <span className="badge badge-light-success fs-9 py-1 px-2">Auto-Calculated</span>
+                                <Badge variant="success">Auto-Calculated</Badge>
                             </div>
                             <span className="fw-bolder fs-6 text-success">+{formatMoneyDecimal(workTotal)}</span>
                         </div>
@@ -109,8 +108,8 @@ const GrossDistributionModal: React.FC<GrossDistributionModalProps> = ({
                                         Allowances & Benefits
                                     </span>
                                 </div>
-                                <Button variant="inverted" size="sm" onClick={onAddComment}>
-                                    <KTIcon iconName="plus" className="fs-8 me-1" />
+                                <Button variant="inverted" size="sm" type="button" onClick={onAddComment}>
+                                    <Plus className="size-3.5" aria-hidden />
                                     Add Component
                                 </Button>
                             </div>
@@ -145,7 +144,7 @@ const GrossDistributionModal: React.FC<GrossDistributionModalProps> = ({
                                                 type="button"
                                                 onClick={() => onRemoveField(key, false)}
                                             >
-                                                <Close sx={{ fontSize: 16 }} />
+                                                <X className="size-4" aria-hidden />
                                             </Button>
                                         </div>
                                     ))}
@@ -178,33 +177,26 @@ const GrossDistributionModal: React.FC<GrossDistributionModalProps> = ({
                                                 type="button"
                                                 onClick={() => onRemoveField(field.id, true)}
                                             >
-                                                <Close sx={{ fontSize: 16 }} />
+                                                <X className="size-4" aria-hidden />
                                             </Button>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
                                 <div className="text-center py-10 bg-light rounded-3 border border-dashed border-gray-300 mb-2">
-                                    <KTIcon iconName="abstract-26" className="fs-2x text-gray-400 mb-3" />
-                                    <p className="text-muted fs-7 mb-0">No allowances configured. Click "Add Component" to add one.</p>
+                                    <p className="text-muted fs-7 mb-0">No allowances configured. Click &ldquo;Add Component&rdquo; to add one.</p>
                                 </div>
                             )}
 
-                            <div className="d-flex justify-content-end gap-3 py-4 border-top mt-2">
-                                <Button variant="outline" onClick={onHide} disabled={loading}>Cancel</Button>
-                                <Button
-                                    type="submit"
-                                    disabled={loading || !formikProps.isValid}
-                                    style={{ backgroundColor: '#1E3A8A', borderColor: '#1E3A8A', color: '#fff' }}
-                                >
-                                    {loading ? 'Saving...' : 'Save Changes'}
+                            <div className="flex justify-end gap-3 border-t border-border py-4 mt-2">
+                                <Button type="submit" disabled={loading || !formikProps.isValid}>
+                                    {loading ? 'Saving…' : 'Save Changes'}
                                 </Button>
                             </div>
                         </Form>
                     )}
                 </Formik>
-            </Modal.Body>
-        </Modal>
+        </FormDialog>
     );
 };
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Dayjs } from 'dayjs';
 import { useSelector } from 'react-redux';
-import { toast } from 'react-toastify';
+import { toast } from '@/ds/ui/sonner';
 import { RootState } from '@redux/store';
 import { Employee } from '@redux/slices/employee';
 import { fetchSalaryDataForDateRangeMonthly } from '@services/company';

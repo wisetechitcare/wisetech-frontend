@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Card, Spinner, Form } from "react-bootstrap";
+import { Card, CardContent } from "@/ds/ui/card";
+import { Spinner } from "@/ds/ui/spinner";
 import {
   XAxis,
   YAxis,
@@ -342,14 +343,11 @@ const YearlyPerformanceAnalytics: React.FC<YearlyPerformanceAnalyticsProps> = ({
 
   if (loading)
     return (
-      <Card
-        className="border-0 shadow-sm rounded-4 p-5 text-center"
-        style={{ height: "400px" }}
-      >
-        <div className="m-auto">
-          <Spinner animation="border" variant="primary" />
+      <Card variant="panel" className="gap-0 py-0" style={{ height: "400px" }}>
+        <CardContent className="flex h-full flex-col items-center justify-center text-center">
+          <Spinner className="size-6 text-primary" />
           <p className="text-muted mt-2 small">Compiling Yearly Data...</p>
-        </div>
+        </CardContent>
       </Card>
     );
 
@@ -368,10 +366,9 @@ const YearlyPerformanceAnalytics: React.FC<YearlyPerformanceAnalyticsProps> = ({
       style={{ zIndex: 1070 }}
     >
       <Card
-        className={`border-0 rounded-4 overflow-hidden shadow-sm ${isExpanded ? "h-100" : "mb-4"}`}
+        variant="panel"
+        className={`gap-0 overflow-hidden py-0 ${isExpanded ? "h-100" : "mb-4"}`}
         style={{
-          background: "#FFFFFF",
-          border: "1px solid #F1F5F9",
           height: isExpanded ? "100%" : "550px",
         }}
       >
@@ -497,7 +494,7 @@ const YearlyPerformanceAnalytics: React.FC<YearlyPerformanceAnalyticsProps> = ({
           </div>
         </div>
 
-        <Card.Body className="p-4">
+        <CardContent className="p-4">
           <div
             style={{
               width: "100%",
@@ -609,7 +606,7 @@ const YearlyPerformanceAnalytics: React.FC<YearlyPerformanceAnalyticsProps> = ({
               </ComposedChart>
             </ResponsiveContainer>
           </div>
-        </Card.Body>
+        </CardContent>
         <div className="px-4 pb-4">
           <div className="mt-3 pt-3 border-top">
             <p

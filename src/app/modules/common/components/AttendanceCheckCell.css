@@ -89,3 +89,10 @@
     max-width: 110px;
   }
 }
+
+/* A phone card has the row width, so the address wraps instead of ending in an ellipsis. */
+.attendance-check-cell--card .attendance-check-cell__chip,
+.attendance-check-cell--card .attendance-check-cell__chip--location {
+  max-width: 100%;
+  white-space: normal;
+}

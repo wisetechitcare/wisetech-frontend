@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import Box from '@mui/material/Box';
-import { alpha, useTheme } from '@mui/material/styles';
-import { KTIcon } from '@metronic/helpers';
-import { GlassDialog, GlassHeader, WtTooltip } from '@app/modules/common/components/ui';
+import { Lock } from 'lucide-react';
 import { formatLockTime, shortLockTime, SECURITY_AREAS, type PinPolicy, type SecurityArea } from '@services/securityPin';
+import { Button } from '@/ds/ui/button';
+import { FormDialog } from '@/ds/patterns/form-dialog';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/ds/ui/tooltip';
+import { cn } from '@/ds/lib/utils';
 import { SecurityPinAreaControl } from './SecurityPinAreaControl';
 import { useSecurityPinPolicy, type SecurityPinSubject } from './useSecurityPinPolicy';
 
@@ -26,7 +27,6 @@ const describe = (p: PinPolicy) => (p.mode === 'off' ? 'No PIN' : formatLockTime
  * row's tabs differ the chip says "PIN · mixed" and the dialog shows each.
  */
 export function SecurityPinRowChip({ subject, label: rowLabel, areas, compact }: { subject: SecurityPinSubject; label: string; areas: SecurityArea[]; compact?: boolean }) {
-    const theme = useTheme();
     const [open, setOpen] = useState(false);
     const { data } = useSecurityPinPolicy(subject);
 
@@ -42,7 +42,6 @@ export function SecurityPinRowChip({ subject, label: rowLabel, areas, compact }:
 
     // Amber when anything is unprotected, so a No PIN tab is never hidden behind a "mixed" chip.
     const anyOff = loaded && (policies as PinPolicy[]).some((p) => p.mode === 'off');
-    const tone = anyOff ? theme.palette.warning.main : theme.palette.secondary.main;
     const label = !loaded ? 'PIN'
         : allOff ? 'No PIN'
         : uniform ? `PIN · ${shortLockTime(first!.lockMinutes)}`
@@ -52,47 +51,43 @@ export function SecurityPinRowChip({ subject, label: rowLabel, areas, compact }:
 
     return (
         <>
-            <WtTooltip title={tip}>
-                <Box
-                    component="button"
-                    type="button"
-                    onClick={(e: React.MouseEvent) => { e.stopPropagation(); setOpen(true); }}
-                    aria-label={`Security PIN: ${rowLabel} — ${label}`}
-                    sx={{
-                        display: 'inline-flex', alignItems: 'center', gap: 0.5, height: compact ? 28 : 26,
-                        px: compact ? 0.75 : 1, borderRadius: '8px', border: '1px solid',
-                        borderColor: alpha(tone, 0.35), bgcolor: alpha(tone, 0.08), color: tone,
-                        fontSize: 11.5, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer',
-                        transition: 'background-color .15s ease, border-color .15s ease',
-                        '&:hover': { bgcolor: alpha(tone, 0.14), borderColor: alpha(tone, 0.55) },
-                        '&:focus-visible': { outline: '2px solid', outlineColor: tone, outlineOffset: 2 },
-                    }}
+            <Tooltip>
+                <TooltipTrigger
+                    render={
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) => { e.stopPropagation(); setOpen(true); }}
+                            aria-label={`Security PIN: ${rowLabel} — ${label}`}
+                            className={cn(
+                                'h-7 gap-1 px-2 text-xs font-semibold',
+                                anyOff
+                                    ? 'border-warning/40 bg-warning-soft text-warning-foreground hover:bg-warning-soft'
+                                    : 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/15',
+                            )}
+                        />
+                    }
                 >
-                    <KTIcon iconName="lock-2" className="fs-6" />
+                    <Lock />
                     {!compact && label}
-                </Box>
-            </WtTooltip>
-            <GlassDialog
+                </TooltipTrigger>
+                <TooltipContent>{tip}</TooltipContent>
+            </Tooltip>
+            <FormDialog
                 open={open}
-                onClose={() => setOpen(false)}
-                maxWidth="xs"
-                fullWidth
-                plain
-                header={
-                    <GlassHeader
-                        title={`${rowLabel} PIN`}
-                        subtitle="Whether a PIN is asked, and how long it stays unlocked."
-                        icon={<KTIcon iconName="lock-2" className="fs-1 text-white" />}
-                        onClose={() => setOpen(false)}
-                    />
-                }
+                onOpenChange={setOpen}
+                title={`${rowLabel} PIN`}
+                description="Whether a PIN is asked, and how long it stays unlocked."
+                icon={<Lock />}
+                size="sm"
             >
-                <Box sx={{ p: { xs: 2, sm: 2.5 }, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <div className="flex flex-col gap-4">
                     {areas.map((area) => (
                         <SecurityPinAreaControl key={area} subject={subject} area={area} label={SECURITY_AREAS[area]} />
                     ))}
-                </Box>
-            </GlassDialog>
+                </div>
+            </FormDialog>
         </>
     );
 }

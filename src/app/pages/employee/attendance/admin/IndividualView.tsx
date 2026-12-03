@@ -9,7 +9,8 @@ import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
 import dayjs, { Dayjs } from 'dayjs';
 import { fetchEmpAttendanceStatistics } from '@services/employee';
-import { Card } from '@mui/material';
+import { Badge } from '@/ds/ui/badge';
+import { Card } from '@/ds/ui/card';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import Leaves from '../personal/views/my-leaves/Leaves';
 import { resourceNameMapWithCamelCase } from '@constants/statistics';
@@ -162,7 +163,7 @@ const IndividualView = () => {
                 were one rule at two offsets, which is exactly a responsive Tailwind prefix.
                 `background-color: white` also became theme-aware — a hardcoded white bar was
                 a bright band on the dark canvas. */}
-            <div className="sticky top-[50px] lg:top-[125px] z-10 overflow-visible p-2.5 bg-white dark:bg-[#161b22]">
+            <div className="sticky top-[50px] z-10 overflow-visible bg-card p-2.5 lg:top-[125px]">
                 <ProfileCard employee={selectedEmployee} />
             </div>
             <CurrentYearOverview yearlyStats={yearlyStats} showLevesColumn={false} fromAdmin={true} startDate={yearStart?.format("YYYY-MM-DD")} endDate={yearEnd?.format("YYYY-MM-DD")} />
@@ -171,8 +172,8 @@ const IndividualView = () => {
             <MyAttendanceView fromAdmin={fromAdmin} resourseAndView={resourseAndView} checkOwnWithOthers={true} />
             {/* <div className='mt-8'></div> */}
 
-            <div className='d-flex flex-row justify-content-between align-items-center mt-5'>
-                <h3 className='fw-bold font-barlow mb-0'>Leaves </h3>
+            <div className="mt-5 flex flex-row items-center justify-between">
+                <h3 className="mb-0 text-lg font-bold">Leaves</h3>
                 <DateNavigation fiscalYear={fiscalYear} setYear={setYear} />
             </div>
 
@@ -196,12 +197,8 @@ const ProfileCard = ({ employee }: { employee: any }) => {
     };
 
     return (
-        <Card
-            elevation={0}
-            className="d-flex flex-row align-items-center justify-content-between p-3 w-100"
-            sx={{ border: 'none', boxShadow: '0px 1px 5px rgba(0, 0, 0, 0.1)', minHeight: '80px', flexWrap: 'wrap', gap: 2 }}
-        >
-            <div className="d-flex flex-row align-items-center">
+        <Card variant="panel" className="flex min-h-20 w-full flex-row flex-wrap items-center justify-between gap-4 p-3">
+            <div className="flex flex-row items-center gap-3">
                 <SmartAvatar
                     src={user.imageUrl}
                     name={user.name}
@@ -209,39 +206,13 @@ const ProfileCard = ({ employee }: { employee: any }) => {
                     size={60}
                     preview
                     decorative
-                    className="me-3"
                 />
                 <div>
-                    <h5 className="mb-0">{user.name}</h5>
-                    {user?.role ? (<small className="text-muted">{user.id} | {user.role}</small>) : (<small className="text-muted">{user.id}</small>)}
+                    <h5 className="mb-0 text-base font-semibold">{user.name}</h5>
+                    <p className="text-xs text-muted-foreground">{user?.role ? `${user.id} | ${user.role}` : user.id}</p>
                 </div>
             </div>
-            <div>
-                <span
-                    style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        padding: '6px 12px',
-                        borderRadius: '20px',
-                        fontSize: '14px',
-                        fontWeight: '600',
-                        backgroundColor: 'white',
-                        color: user.isActive ? '#3ECD45' : '#8A8A8A',
-                        border: user.isActive ? '2px solid #3ECD45' : '2px solid #8A8A8A',
-                    }}
-                >
-                    <span
-                        style={{
-                            width: '8px',
-                            height: '8px',
-                            borderRadius: '50%',
-                            backgroundColor: user.isActive ? '#3ECD45' : '#8A8A8A',
-                            marginRight: '8px',
-                        }}
-                    />
-                    {user.isActive ? 'Active' : 'Inactive'}
-                </span>
-            </div>
+            <Badge variant={user.isActive ? 'success' : 'neutral'}>{user.isActive ? 'Active' : 'Inactive'}</Badge>
         </Card>
     );
 }

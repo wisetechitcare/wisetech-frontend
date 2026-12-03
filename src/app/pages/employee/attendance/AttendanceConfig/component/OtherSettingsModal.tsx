@@ -1,13 +1,9 @@
 /**
- * OtherSettingsModal
- * Glass-dialog wrapper around the existing OtherSettings form component.
- * Replaces the plain Bootstrap <Modal> in AttendanceConfig.
+ * Attendance settings dialog. The form inside is still the existing Other Settings screen.
  */
-import { KTIcon } from '@metronic/helpers';
-import { Box } from '@mui/material';
-// Same MUI glass kit as the Sandwich Leave benchmark.
-import { GlassDialog, GlassHeader } from '@app/modules/common/components/ui';
-import OtherSettings from './OtherSettings';
+import { Settings } from "lucide-react";
+import { FormDialog } from "@/ds/patterns/form-dialog";
+import OtherSettings from "./OtherSettings";
 
 interface OtherSettingsModalProps {
   open: boolean;
@@ -19,23 +15,16 @@ interface OtherSettingsModalProps {
 
 export function OtherSettingsModal({ open, onClose, mountKey, scope }: OtherSettingsModalProps) {
   return (
-    <GlassDialog
+    <FormDialog
       open={open}
-      onClose={onClose}
-      maxWidth="lg"
-      fullWidth
+      onOpenChange={(next) => { if (!next) onClose(); }}
+      title="Attendance Settings"
+      description="Control policies, distance limits, on-site rules, and attendance request windows"
+      icon={<Settings aria-hidden />}
+      size="lg"
     >
-      <GlassHeader
-        title="Attendance Settings"
-        subtitle="Control policies, distance limits, on-site rules, and attendance request windows"
-        icon={<KTIcon iconName="setting-2" className="fs-1 text-white" />}
-        onClose={onClose}
-      />
-
-      <Box sx={{ overflowY: 'auto', flex: 1 }}>
-        <OtherSettings key={mountKey} scope={scope} />
-      </Box>
-    </GlassDialog>
+      <OtherSettings key={mountKey} scope={scope} />
+    </FormDialog>
   );
 }
 

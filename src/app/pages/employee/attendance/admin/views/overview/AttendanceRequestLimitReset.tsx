@@ -6,18 +6,17 @@ import {
   approveAttendanceRequestLimitReset,
   rejectAttendanceRequestLimitReset,
 } from "@services/employee";
-import MaterialTable from "@app/modules/common/components/MaterialTable";
-import { toast } from "react-toastify";
+import { Check, CircleHelp, X } from "lucide-react";
+import { DataTable } from '@/ds/patterns/data-table';
+import { toast } from '@/ds/ui/sonner';
+import { Badge } from '@/ds/ui/badge';
+import { Button } from '@/ds/ui/button';
+import { Spinner } from '@/ds/ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/ds/ui/tooltip';
 import dayjs from "dayjs";
-import { KTIcon } from "@metronic/helpers";
-// Tailwind UI kit (tw/) — the re-platformed glass design system, zero MUI.
-import { WtIconButton, Spinner, TRIO } from "@app/modules/common/components/ui/tw";
 import { successConfirmation } from "@utils/modal";
-import Tooltip from "@mui/material/Tooltip";
 import { resourceNameMapWithCamelCase, permissionConstToUseWithHasPermission } from "@constants/statistics";
 import { hasPermission } from "@utils/authAbac";
-import { AppIcon, ToneChip } from '@app/modules/common/components/ui';
-import type { SemanticTone } from '@app/theme/tokens';
 import { getTimeTokens } from '@utils/timeFormat';
 
 interface AttendanceRequestLimitResetRequest {
@@ -135,7 +134,7 @@ function AttendanceRequestLimitReset() {
     }
   };
 
-  const getStatusTone = (status: number): SemanticTone => {
+  const getStatusTone = (status: number): "warning" | "success" | "danger" | "neutral" => {
     switch (status) {
       case 0:
         return 'warning';
@@ -164,7 +163,7 @@ function AttendanceRequestLimitReset() {
     {
       accessorKey: "currentLimit",
       header: "Current Limit",
-      Cell: ({ row }: any) => (
+      cell: ({ row }: any) => (
         <div >
           {row.original.currentLimit}
         </div>
@@ -173,20 +172,17 @@ function AttendanceRequestLimitReset() {
     {
       accessorKey: "createdAt",
       header: "Requested At",
-      Cell: ({ row }: any) => (
+      cell: ({ row }: any) => (
         <span>{dayjs(row.original.createdAt).format(`DD MMM YYYY ${getTimeTokens().TIME}`)}</span>
       ),
     },
     {
       accessorKey: "status",
       header: "Status",
-      Cell: ({ row }: any) => (
-        <ToneChip
-          dense
-          tone={getStatusTone(row.original.status)}
-          label={getStatusText(row.original.status)}
-          sx={{ minWidth: 60, '& .MuiChip-label': { width: '100%', textAlign: 'center' } }}
-        />
+      cell: ({ row }: any) => (
+        <Badge variant={getStatusTone(row.original.status)}>
+          {getStatusText(row.original.status)}
+        </Badge>
       ),
     },
     {
@@ -194,43 +190,61 @@ function AttendanceRequestLimitReset() {
       header: "Actions",
       enableSorting: false,
       enableColumnFilter: false,
-      Cell: ({ row }: any) => {
+      cell: ({ row }: any) => {
         const permission = hasPermission(resourceNameMapWithCamelCase.attendanceRequestLimit, permissionConstToUseWithHasPermission.editOthers, row.original);
 
         return (
           <div className="flex items-center gap-1.5">
             {permission && row.original.status === 0 && (
               <>
-                <WtIconButton
-                  color={TRIO.green.c}
-                  onClick={() => handleApprove(row.original)}
-                  title="Approve"
-                  disabled={loading || processingRowId === row.original.id}
-                  size={34}
-                >
-                  {processingRowId === row.original.id && processingAction === 'approve' ? (
-                    <Spinner size={14} color={TRIO.green.c} />
-                  ) : (
-                    <KTIcon iconName="check" className="fs-4" />
-                  )}
-                </WtIconButton>
-                <WtIconButton
-                  color={TRIO.rose.c}
-                  onClick={() => handleReject(row.original.id)}
-                  title="Reject"
-                  disabled={loading || processingRowId === row.original.id}
-                  size={34}
-                >
-                  {processingRowId === row.original.id && processingAction === 'reject' ? (
-                    <Spinner size={14} color={TRIO.rose.c} />
-                  ) : (
-                    <KTIcon iconName="cross" className="fs-4" />
-                  )}
-                </WtIconButton>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="tinted"
+                        size="icon-sm"
+                        aria-label="Approve"
+                        className="[--tint:var(--cta-success)]"
+                        disabled={loading || processingRowId === row.original.id}
+                        onClick={() => handleApprove(row.original)}
+                      />
+                    }
+                  >
+                    {processingRowId === row.original.id && processingAction === 'approve' ? (
+                      <Spinner className="size-3.5" aria-hidden />
+                    ) : (
+                      <Check aria-hidden />
+                    )}
+                  </TooltipTrigger>
+                  <TooltipContent>Approve</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="tinted"
+                        size="icon-sm"
+                        aria-label="Reject"
+                        className="[--tint:var(--cta-danger)]"
+                        disabled={loading || processingRowId === row.original.id}
+                        onClick={() => handleReject(row.original.id)}
+                      />
+                    }
+                  >
+                    {processingRowId === row.original.id && processingAction === 'reject' ? (
+                      <Spinner className="size-3.5" aria-hidden />
+                    ) : (
+                      <X aria-hidden />
+                    )}
+                  </TooltipTrigger>
+                  <TooltipContent>Reject</TooltipContent>
+                </Tooltip>
               </>
             )}
             {!permission && (
-              <span className="text-[12px] text-slate-500">Not Allowed</span>
+              <span className="text-xs text-muted-foreground">Not Allowed</span>
             )}
           </div>
         );
@@ -243,24 +257,36 @@ function AttendanceRequestLimitReset() {
   }
 
   return (
-    <div className=" mt-10">
-        <h3 className=" fw-bold">
+    <div className="mt-10">
+        <h3 className="flex items-center gap-2 text-lg font-bold">
           Pending Limit Reset Requests
-          <Tooltip
-            placement="top"
-            title="Approving this request will double the employee's current attendance request limit"
-          >
-            <AppIcon name="bi-question-circle" className="ms-2" style={{ fontSize: '1rem', cursor: 'pointer' }} />
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Approving this request will double the employee's current attendance request limit"
+                />
+              }
+            >
+              <CircleHelp aria-hidden />
+            </TooltipTrigger>
+            <TooltipContent>
+              Approving this request will double the employee&apos;s current attendance request limit
+            </TooltipContent>
           </Tooltip>
         </h3>
-        <MaterialTable
-          resource={resourceNameMapWithCamelCase.attendanceRequestLimit}
+        <DataTable
+          caption="Pending Limit Reset Requests"
           columns={columns}
           data={requests}
-          tableName="Pending Limit Reset Requests"
-          isLoading={loading}
-          viewOthers={true}
-          viewOwn={true}
+          getRowId={(r: any) => String(r.id)}
+          loading={loading}
+          stateKey="attendance.limitReset"
+          groupableColumns={false}
+          searchPlaceholder="Search requests…"
         />
     </div>
   );

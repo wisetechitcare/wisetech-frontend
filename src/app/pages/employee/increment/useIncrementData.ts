@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/queryKeys';
 import {
     incrementService,
     deriveYearlyAnalytics,
@@ -37,7 +38,7 @@ export function useIncrementData(employeeId: string | undefined, year: string): 
     const queryClient = useQueryClient();
 
     const { data: history = EMPTY_HISTORY, isLoading, isError } = useQuery({
-        queryKey: ['incrementHistory', employeeId],
+        queryKey: queryKeys.salary.incrementHistory(employeeId),
         queryFn: () => incrementService.fetchIncrementHistory(employeeId as string),
         enabled: !!employeeId,
     });
@@ -63,6 +64,6 @@ export function useIncrementData(employeeId: string | undefined, year: string): 
         yearly,
         allTime,
         currentSalary: allTime?.currentSalary ?? 0,
-        refetch: () => queryClient.invalidateQueries({ queryKey: ['incrementHistory', employeeId] }),
+        refetch: () => queryClient.invalidateQueries({ queryKey: queryKeys.salary.incrementHistory(employeeId) }),
     };
 }

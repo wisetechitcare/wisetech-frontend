@@ -9,6 +9,7 @@ import { useAttendanceRealtime } from "@hooks/useAttendanceRealtime";
 import { useDispatch, useSelector } from "react-redux";
 import GoogleMaps from '@pages/employee/attendance/personal/views/overview/GoogleMaps';
 import { saveCoordinates, saveCurrentAddress, saveWorkingMethodOptions, toggleLocationPermission, toggleOpenModal } from "@redux/slices/attendance";
+import { positionFromCoords } from "@utils/deviceLocation";
 import { fetchAddressDetails } from "@services/location";
 import Timer from "@pages/employee/attendance/personal/views/overview/Timer";
 import { fetchWorkingMethods } from "@services/options";
@@ -103,7 +104,7 @@ function DashboardAttendance() {
 
             setLongitudeNew(position?.coords?.longitude);
             if(position?.coords?.latitude && position?.coords?.longitude){
-                dispatch(saveCoordinates({ latitude: position?.coords?.latitude, longitude: position?.coords?.longitude }));
+                dispatch(saveCoordinates(positionFromCoords(position.coords)));
             }
         }, (error) => {
             // console.log("error:: ", error);
@@ -378,9 +379,8 @@ useEffect(() => {
 
     useEffect(() => {
         if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition((position: any) => {
-                const { coords: { latitude, longitude } } = position;
-                dispatch(saveCoordinates({ latitude, longitude }));
+            navigator.geolocation.getCurrentPosition((position: GeolocationPosition) => {
+                dispatch(saveCoordinates(positionFromCoords(position.coords)));
                 dispatch(toggleLocationPermission(true));
             },()=>{
                 console.warn('Error in fetching location from OverviewView.tsx: Unable to retrieve your location')

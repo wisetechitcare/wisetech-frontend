@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useFormikContext } from "formik";
-import { Box, Typography } from "@mui/material";
 import { WtChoiceField } from "@app/modules/common/components/ui";
+import { PAYMENT_MODE_OVERRIDE_OPTIONS, PAYMENT_MODE_OVERRIDE_HELPER } from "@modules/payroll/payTypeMap";
 import AppRoleField from "./AppRoleField";
 import { fetchRoles } from "@services/roles";
 import { useParams } from "react-router-dom";
@@ -46,6 +46,16 @@ function AppSettings() {
                 <SettingChoice field="exemptFromSiteHybridApproval" label="Skip site/hybrid attendance approval" helperText="Site and hybrid check-ins will not need a manager's approval." />
             </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <WtChoiceField
+                    name="paymentMode"
+                    label="Pay Type Override"
+                    variant="segmented"
+                    options={PAYMENT_MODE_OVERRIDE_OPTIONS}
+                    helperText={PAYMENT_MODE_OVERRIDE_HELPER}
+                />
+            </div>
+
             {/* Row 2: App Role */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div>
@@ -63,10 +73,10 @@ function AppSettings() {
                 chains at all and nobody was told. The chains now ride along in the
                 form in BOTH modes and are written by the wizard's single save. */}
             <div className="mt-6">
-                <Typography variant="h6" sx={{ mb: 0.5 }}>Approval Settings</Typography>
-                <Typography color="text.secondary" variant="body2" sx={{ mb: 2 }}>
+                <h2 className="text-base font-semibold text-foreground mb-1">Approval Settings</h2>
+                <p className="text-sm text-muted-foreground mb-4">
                     Each request type needs a Level 1 approver. These are saved with the employee.
-                </Typography>
+                </p>
                 {/* One mode for create and edit alike: the chains are ordinary form fields
                     that the wizard's single save persists. `employeeId` only tells the
                     component whose saved chains to load and who to exclude from the

@@ -5,8 +5,9 @@ import { ProjectListTable } from "@app/pages/employee/projects/table/ProjectList
 
 /**
  * EmployeeProject — the "Projects" tab on the employee detail page: the Received leads
- * (projects) the employee is involved in, as assignee, project manager, execution-team
- * member or internal roster member (resolved backend side in getProjectsByEmployeeId).
+ * (projects) where this person appears on the Internal Team, or is the assignee or a
+ * project manager. Being on the execution team alone does not list every project that
+ * team is assigned to, once that project's roster has been saved.
  *
  * Rendered with the SAME table as the Projects page and the Company / Contact tabs, so
  * columns, status pills and row colours match everywhere.

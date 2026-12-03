@@ -1,4 +1,6 @@
 import { canSection, canViewCommercial } from "@utils/can";
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
+import { CircleAlert, TriangleAlert } from 'lucide-react';
 import {
   getLeadsByStatusAnalytics,
   getLeadsByServiceAnalytics,
@@ -239,9 +241,10 @@ const DashboardGraph: React.FC = () => {
           boxShadow: "8px 8px 16px 0px rgba(0,0,0,0.04)",
         }}
       >
-        <div className="alert alert-danger" role="alert">
-          Error loading chart data: {error}
-        </div>
+        <Alert variant="danger">
+          <CircleAlert aria-hidden />
+          <AlertDescription>Error loading chart data: {error}</AlertDescription>
+        </Alert>
       </div>
     );
   }

@@ -5,10 +5,11 @@ import { createSingleSourceOfHire, updateSourceOfHire } from "@services/options"
 import { apiErrorMessage } from "@utils/apiError";
 import {
   ConfigureFormDialog,
-  InlineHint,
   WtFieldFormik,
   toast,
 } from "@app/modules/common/components/ui";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { Info } from "lucide-react";
 
 export interface SourceOfHireItem {
   id: string;
@@ -107,10 +108,13 @@ const SourceOfHireConfigureForm: React.FC<SourceOfHireFormProps> = ({
             placeholder="e.g. LinkedIn, Referral, Job Portal, Walk-in"
             disabled={isSubmitting}
           />
-          <InlineHint>
-            Employee records keep the source they were hired from, so a value that is
-            already in use can be renamed but not deleted.
-          </InlineHint>
+          <Alert variant="info" role="status" className="text-xs">
+            <Info aria-hidden />
+            <AlertDescription className="text-xs">
+              Employee records keep the source they were hired from, so a value that is
+              already in use can be renamed but not deleted.
+            </AlertDescription>
+          </Alert>
         </ConfigureFormDialog>
       )}
     </Formik>

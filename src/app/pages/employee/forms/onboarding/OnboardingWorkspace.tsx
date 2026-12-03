@@ -23,7 +23,7 @@ import type { OnboardingSectionsProps } from "./OnboardingSections";
 import { formatBloodGroup } from "@utils/employeeFormat";
 import { employeeGenderLabel } from "@utils/employeeGender";
 import { AppIcon, EntityIdentityHeader, ToneChip, TRIO } from '@app/modules/common/components/ui';
-import { getCurrencySymbol, getCurrencyLocale } from '@utils/currency';
+import { formatPayRate } from '@utils/currency';
 
 /**
  * Employee Onboarding wizard configuration.
@@ -709,7 +709,7 @@ export const OnboardingWorkspace: React.FC<OnboardingWorkspaceProps> = (props) =
     // ── Address ── (present address; `state` was the wrong key and never rendered)
     push("City", v.addressInfo?.presentCity);
     push("State", v.addressInfo?.presentState);
-    push("Pin Code", v.addressInfo?.presentPostalCode);
+    push("Postal Code", v.addressInfo?.presentPostalCode);
 
     // ── Employee Information ──
     push("Branch", named(lookups.branch, v.branchId));
@@ -735,12 +735,11 @@ export const OnboardingWorkspace: React.FC<OnboardingWorkspaceProps> = (props) =
 
     // ── Reporting, pay and access ──
     push("Reports To", named(lookups.employee, v.reportsToId));
-    if (v.ctcInLpa) {
-      push(
-        "CTC",
-        `${getCurrencySymbol()} ${Number(String(v.ctcInLpa).replace(/,/g, "")).toLocaleString(getCurrencyLocale())}`,
-        true
-      );
+    if (v.ctcInLpa || v.rateAmount) {
+      const amount = Number(String(v.rateAmount ?? v.ctcInLpa).replace(/,/g, ""));
+      if (Number.isFinite(amount) && amount > 0) {
+        push("Pay Rate", formatPayRate(v.payBasis ?? null, amount), true);
+      }
     }
     push("App Role", named(lookups.role, v.appRole));
 

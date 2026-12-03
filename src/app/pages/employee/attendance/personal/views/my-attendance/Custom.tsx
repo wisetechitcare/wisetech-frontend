@@ -19,6 +19,8 @@ import BranchSetupGuide from "./components/BranchSetupGuide";
 import { LeaveStatus } from "@constants/attendance";
 import { calculateTotalDuration } from "@utils/calculateTotalDuration";
 import Loader from "@app/modules/common/utils/Loader";
+import { Alert, AlertDescription, AlertTitle } from "@/ds/ui/alert";
+import { TriangleAlert } from "lucide-react";
 import { useCalendarChartStats } from "./useCalendarChartStats";
 
 export const Custom = ({startDate, endDate, fromAdmin, resourseAndView, dateSettingsEnabled = false, checkOwnWithOthers = false}: {startDate?: Dayjs; endDate?: Dayjs; fromAdmin?: boolean; resourseAndView: resourseAndView[]; dateSettingsEnabled?: boolean; checkOwnWithOthers?: boolean}) => {
@@ -276,10 +278,13 @@ export const Custom = ({startDate, endDate, fromAdmin, resourseAndView, dateSett
         console.warn("Missing dates - showing warning");
         return (
             <div className="my-4 w-100 px-0 d-flex justify-content-center align-items-center" style={{ minHeight: '300px' }}>
-                <div className="alert alert-warning text-center" role="alert">
-                    <h4 className="alert-heading">Missing Date Range</h4>
-                    <p className="mb-0">Please provide both start date and end date to view the statistics.</p>
-                </div>
+                <Alert variant="warning" className="max-w-lg text-center">
+                    <TriangleAlert aria-hidden />
+                    <AlertTitle>Missing Date Range</AlertTitle>
+                    <AlertDescription>
+                        Please provide both start date and end date to view the statistics.
+                    </AlertDescription>
+                </Alert>
             </div>
         );
     }

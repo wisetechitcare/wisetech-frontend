@@ -11,10 +11,14 @@
 :root {
   /* ── Brand (overridable per tenant) ─────────────────────────────────── */
   /* The app's own brand: DEFAULT_BRAND.primary in src/app/theme/appearance.ts, the single source.
-     A tenant's Appearance colour replaces --brand at runtime and derives --brand-bright
-     (src/ds/lib/appearance.ts). The pair below is the live WtButton gradient, kept exact. */
+     A tenant's Appearance colour replaces --brand at runtime and derives --brand-bright and
+     --brand-deep (src/ds/lib/appearance.ts). The pair below is the live WtButton gradient, kept exact.
+     --brand-deep is the dark stop of the header band (white text sits on it). --brand-rule is the
+     crimson line under that band. Both must be real colours: an unset stop paints the band transparent. */
   --brand: #1E3A8A;
   --brand-bright: #2563EB;
+  --brand-deep: #15265C;
+  --brand-rule: #C0392B;
   /* The rest of the live WtButton tones (ui/buttons.tsx CTA table): the danger and success gradients. */
   --cta-danger: #E11D48;
   --cta-danger-deep: #9F1239;
@@ -534,6 +538,25 @@
   [data-slot="spinner"] > span:nth-child(4) { transform: rotate(-60deg); }
   [data-slot="spinner"] > span:nth-child(5) { transform: rotate(-80deg); }
   [data-slot="spinner"] > span:nth-child(6) { transform: rotate(-100deg); }
+}
+
+/* Toast (src/ds/ui/sonner.tsx): time left as a thin line in the toast's tone, paused while the stack is hovered
+   (when Sonner pauses its timer). --toast-duration comes from the Toaster. */
+.toaster [data-sonner-toast]:not([data-type="loading"])::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.6;
+  animation: toast-progress var(--toast-duration) linear forwards;
+}
+.toaster [data-sonner-toast][data-expanded="true"]::after {
+  animation-play-state: paused;
+}
+@keyframes toast-progress {
+  from { clip-path: inset(0 0 0 0); }
+  to { clip-path: inset(0 100% 0 0); }
 }
 
 /* ── Settled surfaces render crisp (here, not globals.css: the app loads only this file) ────────────────────────────────────────────────────────────────────────

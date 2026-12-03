@@ -94,4 +94,16 @@ export const queryKeys = {
     scorecardTemplateFor: (interviewId: string) => [...queryKeys.recruitment.all, 'scorecard-template', interviewId] as const,
     overview: (range: Record<string, unknown> = {}) => [...queryKeys.recruitment.all, 'overview', range] as const,
   },
+  /**
+   * Salary revisions. Invalidation contract: a salary-history WRITE (create / update / delete) invalidates
+   * `incrementHistory(employeeId)` — the increment page derives its table, timeline and analytics from it.
+   * The key keeps its original literal shape so existing readers keep their cache.
+   */
+  salary: {
+    incrementHistory: (employeeId: string | undefined) => ['incrementHistory', employeeId] as const,
+    /** Org pay-basis policy (`PAY_BASIS` config): the default unit for a new revision. */
+    payBasisPolicy: () => ['configuration', 'payBasis'] as const,
+    /** Org payment-mode config (`PAYMENT_MODE`): the default proration method. */
+    paymentModeConfig: () => ['configuration', 'paymentMode'] as const,
+  },
 } as const;

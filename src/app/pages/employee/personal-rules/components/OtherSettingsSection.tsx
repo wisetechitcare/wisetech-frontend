@@ -1,5 +1,4 @@
 import React from 'react';
-import { Row, Col } from 'react-bootstrap';
 
 interface DayWiseShiftData {
   id: string;
@@ -133,137 +132,37 @@ const OtherSettingsSection: React.FC<OtherSettingsSectionProps> = ({
     }
   };
 
-  const { totalWorkingTime, totalShiftTime, isHoliday } = calculateTimesForCurrentDay();
-  const DataRowWithSubtitle: React.FC<{ label: string; subtitle?: string; value: string }> = ({ label, subtitle, value }) => (
-    <Row className="g-2 align-items-center mb-2">
-      <Col xs={6} sm={8} md={8}>
-        <div>
-          <p style={{
-            fontFamily: 'Inter, sans-serif',
-            fontWeight: 500,
-            fontSize: '14px',
-            color: '#000',
-            margin: 0
-          }}>
-            {label}
-          </p>
-          <p style={{
-            fontFamily: 'Inter, sans-serif',
-            fontWeight: 500,
-            fontSize: '14px',
-            color: '#8998ab',
-            margin: 0
-          }}>
-            {subtitle}
-          </p>
-        </div>
-      </Col>
-      <Col xs={6} sm={4} md={4}>
-        <p style={{
-          fontFamily: 'Inter, sans-serif',
-          fontWeight: 400,
-          fontSize: '14px',
-          color: '#000',
-          margin: 0,
-          textAlign: 'right',
-          wordBreak: 'break-word'
-        }}>
-          {value}
-        </p>
-      </Col>
-    </Row>
-  );
+  const { totalWorkingTime, isHoliday } = calculateTimesForCurrentDay();
 
   const DataRow: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-    <Row className="g-2 align-items-center mb-2">
-      <Col xs={6} sm={8} md={8}>
-        <p style={{
-          fontFamily: 'Inter, sans-serif',
-          fontWeight: 500,
-          fontSize: '14px',
-          color: '#000',
-          margin: 0
-        }}>
-          {label}
-        </p>
-      </Col>
-      <Col xs={6} sm={4} md={4}>
-        <p style={{
-          fontFamily: 'Inter, sans-serif',
-          fontWeight: 400,
-          fontSize: '14px',
-          color: '#000',
-          margin: 0,
-          textAlign: 'right',
-          wordBreak: 'break-word'
-        }}>
-          {value}
-        </p>
-      </Col>
-    </Row>
+    <div className="mb-2 grid grid-cols-2 items-center gap-2 sm:grid-cols-12">
+      <p className="m-0 text-sm font-medium sm:col-span-8">{label}</p>
+      <p className="m-0 break-words text-right text-sm font-normal sm:col-span-4">
+        {value}
+      </p>
+    </div>
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
-      {/* Section Header */}
-      <div style={{ display: 'flex', gap: '8px', flexDirection: 'column' }}>
-        <p style={{
-          fontFamily: 'Barlow, sans-serif',
-          fontWeight: 600,
-          fontSize: '16px',
-          letterSpacing: '0.16px',
-          textTransform: 'uppercase',
-          color: '#000',
-          margin: 0
-        }}>
+    <div className="flex w-full flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <p className="m-0 text-base font-semibold tracking-[0.16px] uppercase">
           Other Settings
         </p>
-        <p style={{
-          fontFamily: 'Inter, sans-serif',
-          fontWeight: 500,
-          fontSize: '14px',
-          color: '#8998ab',
-          margin: 0
-        }}>
+        <p className="m-0 text-sm font-medium text-muted-foreground">
           Attendance and time configurations
         </p>
       </div>
 
-      {/* Settings List */}
-      <div style={{ maxWidth: '820px' }}>
-        {/* Total Working Time and Total Shift Time for Current Day */}
+      <div className="max-w-[820px]">
         <DataRow
           label="Total Working Time (Today)"
           value={isHoliday ? 'Holiday' : totalWorkingTime}
         />
-        {/* <DataRow
-          label="Total Shift Time (Today)"
-          value={isHoliday ? 'Holiday' : totalShiftTime}
-        /> */}
-
-        {/* Time-related settings with subtitles */}
-        <DataRowWithSubtitle
-          label="Lunch time"
-          // subtitle="Daily lunch break duration"
-          value={lunchTime}
-        />
-        <DataRowWithSubtitle
-          label="Deduction Time"
-          // subtitle="Time deducted for lunch break"
-          value={deductionTime}
-        />
-        <DataRowWithSubtitle
-          label="Grace Time - Office"
-          // subtitle="Check-in tolerance period for office"
-          value={`${graceTime} Hrs`}
-        />
-        <DataRowWithSubtitle
-          label="Grace Time - On Site"
-          // subtitle="Check-in tolerance period for on-site"
-          value={`${graceTimeOnSite} Hrs`}
-        />
-
-        {/* Other settings without subtitles */}
+        <DataRow label="Lunch time" value={lunchTime} />
+        <DataRow label="Deduction Time" value={deductionTime} />
+        <DataRow label="Grace Time - Office" value={`${graceTime} Hrs`} />
+        <DataRow label="Grace Time - On Site" value={`${graceTimeOnSite} Hrs`} />
         <DataRow
           label="Allowed distance in meters from office for checkin"
           value={allowedDistance ? `${allowedDistance} meters` : 'No limit'}

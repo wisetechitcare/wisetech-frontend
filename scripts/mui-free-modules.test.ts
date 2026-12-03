@@ -25,6 +25,9 @@ const MUI_FREE_ROOTS: string[] = [
   // Organization module, complete (2026-11-17): every page of it, and the field manager it opens.
   'src/app/pages/company/organization',
   'src/app/modules/common/components/FormSchemaManager',
+  // Billing module (2026-11-27): trackers, configure, documents, dashboard — kit DataTable / FormDialog;
+  // shared PerOrgPrefixSettings rewritten onto the kit so numbering no longer pulls MUI.
+  'src/app/pages/billing',
 ];
 
 describe('MUI-free modules', () => {

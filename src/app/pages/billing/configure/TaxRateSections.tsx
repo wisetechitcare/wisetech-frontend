@@ -1,13 +1,15 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Percent, Plus, RefreshCw, Scissors, Trash2 } from "lucide-react";
 import { ConfigSectionCard } from "@app/modules/configuration";
 import type { IconSource } from "@/ds/ui/dynamic-icon";
-import { AutoGrid } from "@/ds/patterns/auto-grid";
+import { FormDialog } from "@/ds/patterns/form-dialog";
+import { MasterList, type MasterItem } from "@/ds/patterns/master-list";
+import { Checkbox } from "@/ds/ui/checkbox";
+import { Field, FieldDescription, FieldLabel } from "@/ds/ui/field";
+import { Input } from "@/ds/ui/input";
+import { Label } from "@/ds/ui/label";
 import { LEGACY_UIKIT } from "@app/theme/tokens";
-import {
-  GlassDialog, GlassHeader, WtButton, WtCheckboxField, WtField, ConfigColorChip,
-} from "@app/modules/common/components/ui";
 import { alertDialog, confirmDialog, toast } from "@app/modules/common/components/ui/feedback";
 import { canDelete } from "@utils/can";
 import {
@@ -19,19 +21,8 @@ import {
  * Billing → Configure: the GST and TDS rate lists.
  *
  * Sits beside the status-label sections because it is the same question — how
- * does this module behave — asked of numbers instead of wording. It behaves
- * differently in one way that matters, and the copy says so on screen: these ARE
- * rows, so they can be added and deleted, unlike the status codes above.
- *
- * TWO LISTS, because they are two taxes moving in opposite directions:
- *   GST — we add it to the bill and collect it from the client.
- *   TDS — the client subtracts it from what it pays us and deposits it for us.
- *
- * Nothing here is retroactive. Every bill snapshots the rate it was raised with,
- * so editing a slab changes the next bill and never restates an issued one. That
- * is also why a rate with bills against it refuses to delete: the number is safe
- * either way, but "which slab was this raised under" is a question an audit asks,
- * and retiring keeps the answer.
+ * does this module behave — asked of numbers instead of wording. These ARE rows,
+ * so they can be added and deleted, unlike the status codes above.
  */
 
 export const TAX_RATES_KEY = ["billing-tax-rates"];
@@ -67,11 +58,6 @@ const toDraft = (kind: Kind, row: TaxRateRow): Draft => ({
 
 /**
  * "Sec. 393", or nothing when the row carries no real section.
- *
- * "No TDS deducted" has no section to cite — it is the absence of a deduction —
- * and the seed stores a dash there rather than an empty string, because the
- * field is required. Printing "— · 0%" would read as a missing value rather than
- * as the deliberate "no deduction" it is.
  */
 export const sectionLabel = (section?: string | null): string | null => {
   const clean = (section ?? "").trim();
@@ -87,34 +73,11 @@ const rateCaption = (kind: Kind, row: TaxRateRow): string => {
   return section ? `${section} · ${rate}` : rate;
 };
 
-/**
- * Wider columns than the shared `ChipGrid`, which is fixed at 200px.
- *
- * A tax rate's name is a sentence — "Contract work — individual / HUF payee" —
- * not a one-word status, and at 200px every one of them wrapped to three lines.
- * Growing the column instead of the row keeps the list scannable: same number of
- * rows, each a single glance tall.
- */
-const RateGrid: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <AutoGrid min={280} stretch className="mt-4 gap-2.5">{children}</AutoGrid>
-);
-
-/**
- * A retired rate reads as muted; a live one carries its section's colour.
- *
- * Token references, not literals: these three were `#2563eb` / `#d97706` / `#cbd5e1`
- * written out by hand, and the first two are character-for-character the SSOT's
- * `vivid.blue` and `vivid.amber` — copied out of the token module rather than imported.
- *
- * They stay HEX STRINGS rather than becoming `var(--token)` because `ConfigColorChip`
- * feeds its colour through `toneAlpha()`, which parses the six hex digits to build the
- * chip's soft hover tint and returns its input untouched on failure. A CSS variable
- * would therefore paint a fully-opaque fill instead of a 16% one. The indirection dies
- * with that adapter, not before.
- */
 const GST_COLOUR = LEGACY_UIKIT.color.vivid.blue;
 const TDS_COLOUR = LEGACY_UIKIT.color.vivid.amber;
 const RETIRED_COLOUR = LEGACY_UIKIT.color.inkFaint;
+
+const RATE_FORM_ID = "billing-tax-rate-edit";
 
 const TaxRateSections: React.FC = () => {
   const queryClient = useQueryClient();
@@ -125,36 +88,37 @@ const TaxRateSections: React.FC = () => {
   });
 
   const [draft, setDraft] = useState<Draft | null>(null);
+  const patch = (partial: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...partial } : d));
 
-  const patch = (next: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...next } : d));
-
-  /** Writes return the whole list, because a save can move the default off another row. */
   const applyList = (kind: Kind, rows: TaxRateRow[]) => {
     queryClient.setQueryData<BillingTaxConfig>(TAX_RATES_KEY, (prev) => ({
       gstSlabs: kind === "GST" ? rows : prev?.gstSlabs ?? [],
       tdsSections: kind === "TDS" ? rows : prev?.tdsSections ?? [],
     }));
+    setDraft(null);
   };
 
   const save = useMutation({
-    mutationFn: async (d: Draft) => {
+    mutationFn: async (next: Draft) => {
       const input = {
-        id: d.id,
-        name: d.name.trim(),
-        rate: Number(d.rate),
-        isDefault: d.isDefault,
-        isActive: d.isActive,
-        ...(d.kind === "TDS" ? { section: d.section.trim() } : {}),
+        id: next.id,
+        name: next.name.trim(),
+        rate: Number(next.rate),
+        section: next.kind === "TDS" ? next.section.trim() : undefined,
+        isDefault: next.isDefault,
+        isActive: next.isActive,
       };
-      return { kind: d.kind, rows: d.kind === "GST" ? await saveGstSlab(input) : await saveTdsSection(input) };
+      return {
+        kind: next.kind,
+        rows: next.kind === "GST" ? await saveGstSlab(input) : await saveTdsSection(input),
+      };
     },
     onSuccess: ({ kind, rows }) => {
       applyList(kind, rows);
-      setDraft(null);
-      toast({ icon: "success", title: kind === "GST" ? "GST slab saved" : "TDS section saved" });
+      toast({ icon: "success", title: draft?.id ? "Rate updated" : "Rate created" });
     },
-    onError: (err: any) =>
-      toast({ icon: "error", title: err?.response?.data?.message ?? "Could not save that rate" }),
+    onError: (error: { response?: { data?: { message?: string } } }) =>
+      toast({ icon: "error", title: error?.response?.data?.message ?? "Could not save the rate" }),
   });
 
   const remove = useMutation({
@@ -164,33 +128,26 @@ const TaxRateSections: React.FC = () => {
     }),
     onSuccess: ({ kind, rows }) => {
       applyList(kind, rows);
-      toast({ icon: "success", title: "Deleted" });
+      toast({ icon: "success", title: "Rate removed" });
     },
-    onError: (err: any) =>
-      toast({ icon: "error", title: err?.response?.data?.message ?? "Could not delete that rate" }),
+    onError: (error: { response?: { data?: { message?: string } } }) =>
+      toast({ icon: "error", title: error?.response?.data?.message ?? "Could not remove the rate" }),
   });
 
-  /**
-   * A rate with bills against it is never offered deletion — the confirm explains
-   * why and offers the thing that does work, rather than letting the user click
-   * through to a server error.
-   */
   const confirmDelete = async (kind: Kind, row: TaxRateRow) => {
-    // The default only moves by choosing another one — the server refuses this too.
     if (row.isDefault) {
-      const noun = kind === "GST" ? "slab" : "section";
       await alertDialog({
         icon: "info",
-        title: `"${row.name}" is the default`,
-        text: `New bills start on it, so it can't be deleted or retired. Open another ${noun}, tick "Set as Default", then come back to this one.`,
+        title: "Make another rate the default first",
+        text: `"${row.name}" is the default. Open another rate and set that as the default, then you can delete this one.`,
       });
       return;
     }
     if (row.billCount > 0) {
       const retire = await confirmDialog({
         icon: "warning",
-        title: "Retire this rate instead?",
-        text: `${row.billCount} bill${row.billCount === 1 ? " was" : "s were"} raised on "${row.name}", so it cannot be deleted without losing what they were raised under. Retiring takes it off the bill form and keeps the history.`,
+        title: `Retire "${row.name}"?`,
+        text: `${row.billCount} bill(s) already use this rate. Retiring hides it from the bill form; issued bills keep their figures.`,
         confirmText: "Retire",
       });
       if (retire) save.mutate({ ...toDraft(kind, row), isActive: false, isDefault: false });
@@ -208,6 +165,13 @@ const TaxRateSections: React.FC = () => {
 
   const busy = save.isPending || remove.isPending;
 
+  const rowsById = useMemo(() => {
+    const map = new Map<string, { kind: Kind; row: TaxRateRow }>();
+    for (const row of data?.gstSlabs ?? []) map.set(row.id, { kind: "GST", row });
+    for (const row of data?.tdsSections ?? []) map.set(row.id, { kind: "TDS", row });
+    return map;
+  }, [data?.gstSlabs, data?.tdsSections]);
+
   const section = (
     kind: Kind,
     title: string,
@@ -216,63 +180,64 @@ const TaxRateSections: React.FC = () => {
     colour: string,
     icon: IconSource,
     iconColor: "blue" | "amber",
-  ) => (
-    <ConfigSectionCard
-      title={title}
-      description={description}
-      icon={icon}
-      iconColor={iconColor}
-      loading={isLoading}
-      badge={{ label: `${rows.length}` }}
-      primaryAction={{
-        label: kind === "GST" ? "New Slab" : "New Section",
-        icon: Plus,
-        onClick: () => setDraft(emptyDraft(kind)),
-        disabled: busy,
-      }}
-    >
-      <RateGrid>
-        {rows.map((row) => (
-          <ConfigColorChip
-            key={row.id}
-            name={row.name}
-            color={row.isActive ? colour : RETIRED_COLOUR}
-            // The section and the rate are the whole point of the row, so they go
-            // under the name rather than hiding in a tooltip.
-            caption={rateCaption(kind, row)}
-            // The rate and its section ARE the row — a 10px monospace whisper
-            // makes the list unreadable at a glance.
-            captionStrong
-            title={
-              (kind === "TDS" && sectionLabel(row.section)
-                ? `${sectionLabel(row.section)} — ${row.rate}%`
-                : `${row.rate}%`)
-              + (row.isActive ? "" : " (retired)")
+  ) => {
+    const items: MasterItem[] = rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      tone: row.isActive ? colour : RETIRED_COLOUR,
+      caption: rateCaption(kind, row),
+      badge: row.isDefault ? "Default" : row.isActive ? undefined : "Retired",
+    }));
+
+    return (
+      <ConfigSectionCard
+        title={title}
+        description={description}
+        icon={icon}
+        iconColor={iconColor}
+        loading={isLoading}
+        badge={{ label: `${rows.length}` }}
+        primaryAction={{
+          label: kind === "GST" ? "New Slab" : "New Section",
+          icon: Plus,
+          onClick: () => setDraft(emptyDraft(kind)),
+          disabled: busy,
+        }}
+      >
+        <MasterList
+          label={title}
+          layout="grid"
+          busy={busy}
+          items={items}
+          onEdit={(item) => {
+            const hit = rowsById.get(item.id);
+            if (hit) setDraft(toDraft(hit.kind, hit.row));
+          }}
+          onDelete={!canDelete("billing.configure") ? undefined : (item) => {
+            const hit = rowsById.get(item.id);
+            if (!hit) return;
+            if (!hit.row.isActive) {
+              save.mutate({ ...toDraft(hit.kind, hit.row), isActive: true });
+              return;
             }
-            badge={row.isDefault ? "Default" : row.isActive ? undefined : "Retired"}
-            disabled={busy}
-            onEdit={() => setDraft(toDraft(kind, row))}
-            action={!canDelete("billing.configure") ? undefined : !row.isActive ? {
-              // Retired: the way back, not a bin.
-              icon: RefreshCw,
-              title: `Restore ${row.name} to the bill form`,
-              tone: "revert",
-              onClick: () => save.mutate({ ...toDraft(kind, row), isActive: true }),
-            } : {
-              icon: Trash2,
-              title: row.isDefault
-                ? "The default — make another one the default first"
-                : row.billCount > 0
-                  ? `${row.billCount} bill(s) use this — retire it instead`
-                  : `Delete ${row.name}`,
-              danger: true,
-              onClick: () => confirmDelete(kind, row),
-            }}
-          />
-        ))}
-      </RateGrid>
-    </ConfigSectionCard>
-  );
+            void confirmDelete(hit.kind, hit.row);
+          }}
+          deleteIcon={(item) => {
+            const hit = rowsById.get(item.id);
+            return hit && !hit.row.isActive ? <RefreshCw aria-hidden /> : <Trash2 aria-hidden />;
+          }}
+          deleteLabel={(item) => {
+            const hit = rowsById.get(item.id);
+            if (!hit) return `Delete ${item.name}`;
+            if (!hit.row.isActive) return `Restore ${hit.row.name} to the bill form`;
+            if (hit.row.isDefault) return "The default — make another one the default first";
+            if (hit.row.billCount > 0) return `${hit.row.billCount} bill(s) use this — retire it instead`;
+            return `Delete ${hit.row.name}`;
+          }}
+        />
+      </ConfigSectionCard>
+    );
+  };
 
   const rate = Number(draft?.rate);
   const rateValid = draft ? Number.isFinite(rate) && rate >= 0 && rate <= 100 : false;
@@ -282,6 +247,10 @@ const TaxRateSections: React.FC = () => {
     && rateValid
     && (draft.kind === "GST" || draft.section.trim().length > 0)
     && !busy;
+
+  const dialogTitle = draft?.id
+    ? draft.kind === "GST" ? "Edit GST Slab" : "Edit TDS Section"
+    : draft?.kind === "GST" ? "New GST Slab" : "New TDS Section";
 
   return (
     <>
@@ -297,111 +266,120 @@ const TaxRateSections: React.FC = () => {
         data?.tdsSections ?? [], TDS_COLOUR, Scissors, "amber",
       )}
 
-      <GlassDialog
+      <FormDialog
         open={draft !== null}
-        onClose={() => setDraft(null)}
-        maxWidth="sm"
-        preset="form"
-        disableBlur
-        PaperProps={{
-          sx: {
-            maxWidth: 500,
-            bgcolor: "background.paper",
-            backgroundImage: "none",
-            backdropFilter: "none",
-          },
-        }}
-        header={
-          <GlassHeader
-            variant="plain"
-            title={
-              draft?.id
-                ? draft.kind === "GST" ? "Edit GST Slab" : "Edit TDS Section"
-                : draft?.kind === "GST" ? "New GST Slab" : "New TDS Section"
-            }
-            onClose={() => setDraft(null)}
-          />
-        }
+        onOpenChange={(open) => { if (!open && !busy) setDraft(null); }}
+        title={dialogTitle}
+        size="sm"
+        formId={RATE_FORM_ID}
+        submitLabel={save.isPending ? "Saving…" : draft?.id ? "Update" : "Create"}
+        submitting={save.isPending}
+        submitDisabled={!canSave}
+        dirty={!!draft}
       >
         {draft && (
-          <div className="flex flex-col gap-6 px-6 pt-2 pb-6">
-            <WtField
-              label="Name"
-              required
-              fullWidth
-              value={draft.name}
-              placeholder={
-                draft.kind === "GST"
-                  ? "GST 18% — Professional services"
-                  : "194J — Professional / technical fees"
-              }
-              onChange={(v) => patch({ name: String(v) })}
-            />
+          <form
+            id={RATE_FORM_ID}
+            noValidate
+            className="space-y-6 p-6"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (canSave) save.mutate(draft);
+            }}
+          >
+            <Field>
+              <FieldLabel htmlFor="tax-rate-name">Name</FieldLabel>
+              <Input
+                id="tax-rate-name"
+                required
+                value={draft.name}
+                disabled={busy}
+                placeholder={
+                  draft.kind === "GST"
+                    ? "GST 18% — Professional services"
+                    : "194J — Professional / technical fees"
+                }
+                onChange={(event) => patch({ name: event.target.value })}
+              />
+            </Field>
 
             {draft.kind === "TDS" && (
-              <WtField
-                label="Section"
-                required
-                fullWidth
-                value={draft.section}
-                placeholder="194J"
-                onChange={(v) => patch({ section: String(v) })}
-                hint="Printed on the TDS certificate you chase from the client."
-              />
+              <Field>
+                <FieldLabel htmlFor="tax-rate-section">Section</FieldLabel>
+                <Input
+                  id="tax-rate-section"
+                  required
+                  value={draft.section}
+                  disabled={busy}
+                  placeholder="194J"
+                  onChange={(event) => patch({ section: event.target.value })}
+                />
+                <FieldDescription>Printed on the TDS certificate you chase from the client.</FieldDescription>
+              </Field>
             )}
 
-            <WtField
-              label="Rate (%)"
-              required
-              fullWidth
-              type="number"
-              value={draft.rate}
-              placeholder={draft.kind === "GST" ? "18" : "10"}
-              onChange={(v) => patch({ rate: String(v) })}
-              error={draft.rate !== "" && !rateValid ? "Enter a percentage between 0 and 100." : undefined}
-              hint={
-                draft.kind === "GST"
-                  ? "Added to the deliverable value. The CGST/SGST or IGST split is decided per bill from the two GST numbers."
-                  : "Calculated on the taxable value, not on the GST — that is what the law requires."
-              }
-            />
-
-            <div className="flex flex-col gap-3">
-              <WtCheckboxField
-                size="sm"
-                checked={draft.isDefault}
-                disabled={busy || !draft.isActive || draft.locked}
-                onChange={(e) => patch({ isDefault: e.target.checked })}
-                label={draft.kind === "GST" ? "Set as Default Slab" : "Set as Default Section"}
-                description={draft.locked
-                  ? "This is the default. To change it, open another one and set that as the default instead."
-                  : "What a new bill starts on. Only one can hold it — turning it on takes it off whichever has it now. A retired rate cannot be the default."}
+            <Field>
+              <FieldLabel htmlFor="tax-rate-pct">Rate (%)</FieldLabel>
+              <Input
+                id="tax-rate-pct"
+                required
+                type="number"
+                value={draft.rate}
+                disabled={busy}
+                placeholder={draft.kind === "GST" ? "18" : "10"}
+                aria-invalid={draft.rate !== "" && !rateValid ? true : undefined}
+                onChange={(event) => patch({ rate: event.target.value })}
               />
+              <FieldDescription>
+                {draft.rate !== "" && !rateValid
+                  ? "Enter a percentage between 0 and 100."
+                  : draft.kind === "GST"
+                    ? "Added to the deliverable value. The CGST/SGST or IGST split is decided per bill from the two GST numbers."
+                    : "Calculated on the taxable value, not on the GST — that is what the law requires."}
+              </FieldDescription>
+            </Field>
 
-              <WtCheckboxField
-                size="sm"
-                checked={draft.isActive}
-                disabled={busy || draft.locked}
-                onChange={(e) =>
-                  patch({ isActive: e.target.checked, isDefault: e.target.checked && draft.isDefault })
-                }
-                label="Available on the bill form"
-                description="Turn this off to retire a rate. Bills already raised on it keep their figures — nothing here is retroactive."
-              />
-            </div>
+            <div className="flex flex-col gap-4">
+              <div className="flex items-start gap-3">
+                <Checkbox
+                  id="tax-rate-default"
+                  checked={draft.isDefault}
+                  disabled={busy || !draft.isActive || draft.locked}
+                  onCheckedChange={(checked) => patch({ isDefault: checked === true })}
+                />
+                <div className="grid gap-1.5">
+                  <Label htmlFor="tax-rate-default">
+                    {draft.kind === "GST" ? "Set as Default Slab" : "Set as Default Section"}
+                  </Label>
+                  <p className="text-sm text-muted-foreground">
+                    {draft.locked
+                      ? "This is the default. To change it, open another one and set that as the default instead."
+                      : "What a new bill starts on. Only one can hold it — turning it on takes it off whichever has it now. A retired rate cannot be the default."}
+                  </p>
+                </div>
+              </div>
 
-            <div className="flex flex-row justify-end">
-              <WtButton
-                disabled={!canSave}
-                onClick={() => save.mutate(draft)}
-                sx={{ minHeight: 40, fontSize: 14, px: 3 }}
-              >
-                {save.isPending ? "Saving…" : draft.id ? "Update" : "Create"}
-              </WtButton>
+              <div className="flex items-start gap-3">
+                <Checkbox
+                  id="tax-rate-active"
+                  checked={draft.isActive}
+                  disabled={busy || draft.locked}
+                  onCheckedChange={(checked) => {
+                    const isActive = checked === true;
+                    patch({ isActive, isDefault: isActive && draft.isDefault });
+                  }}
+                />
+                <div className="grid gap-1.5">
+                  <Label htmlFor="tax-rate-active">Available on the bill form</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Turn this off to retire a rate. Bills already raised on it keep their figures — nothing here is retroactive.
+                  </p>
+                </div>
+              </div>
             </div>
-          </div>
+          </form>
         )}
-      </GlassDialog>
+      </FormDialog>
     </>
   );
 };

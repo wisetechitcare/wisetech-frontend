@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import Box from '@mui/material/Box';
+import { useEffect, useState, type ReactNode } from 'react';
 import { securityPinBus, supportCoversArea } from '@utils/securityPinBus';
 import type { SecurityArea } from '@services/securityPin';
 import { useSecurityPin } from './useSecurityPin';
@@ -18,7 +17,7 @@ import { SecurityPinPanel } from './SecurityPinPanel';
  * Active System PIN Support Access also opens employee-scoped tabs (not My Salary / My Increment)
  * for the grant duration — without a PIN unlock cookie.
  */
-export function SecurityPinGate({ area, children }: { area: SecurityArea; children: React.ReactNode }) {
+export function SecurityPinGate({ area, children }: { area: SecurityArea; children: ReactNode }) {
     const snap = useSecurityPin();
     const [, setTick] = useState(0);
 
@@ -55,25 +54,11 @@ export function SecurityPinGate({ area, children }: { area: SecurityArea; childr
     if (open) return <>{children}</>;
 
     return (
-        <Box
-            sx={{
-                display: 'grid',
-                placeItems: 'center',
-                alignContent: 'center',
-                width: '100%',
-                maxWidth: '100%',
-                minWidth: 0,
-                minHeight: { xs: '52vh', md: '64vh' },
-                px: { xs: 1.25, sm: 2 },
-                py: { xs: 2, md: 4.5 },
-                boxSizing: 'border-box',
-                overflowX: 'hidden',
-            }}
-        >
-            <Box sx={{ width: '100%', maxWidth: 420, minWidth: 0 }}>
+        <div className="box-border grid w-full min-w-0 max-w-full place-items-center overflow-x-hidden px-3 py-4 content-center min-h-[52vh] sm:px-4 md:min-h-[64vh] md:py-10">
+            <div className="w-full min-w-0 max-w-md">
                 <SecurityPinPanel area={area} />
-            </Box>
-        </Box>
+            </div>
+        </div>
     );
 }
 

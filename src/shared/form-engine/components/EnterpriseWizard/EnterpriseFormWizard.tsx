@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useCallback, useRef } from "react";
 import { useFormikContext } from "formik";
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
 import { ChevronLeft, ChevronRight, FileText } from "lucide-react";
 import { EnterpriseWizardStep, WizardActionConfig, WizardReviewConfig, WizardSummaryConfig } from "../../types/formEngine.types";
 import { GroupedWizard, type GroupedWizardProps } from "./GroupedWizard";

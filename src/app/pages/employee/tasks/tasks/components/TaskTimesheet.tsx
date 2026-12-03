@@ -1,19 +1,22 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Card, Row, Col, Table } from 'react-bootstrap';
-import { KTIcon } from '@metronic/helpers';
-import { Chip } from '@mui/material';
+import { Table } from 'react-bootstrap';
+import { Card, CardContent, CardHeader, CardTitle } from '@/ds/ui/card';
+import { Spinner } from '@/ds/ui/spinner';
+import { ChevronLeft, ChevronRight, Clock, Plus, TriangleAlert } from 'lucide-react';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
 import { getTimesheetByTaskId, deleteTimeSheetById, getAllTimeSheetWithCostByProjectId } from '@services/tasks';
 import { fetchAllEmployees } from '@services/employee';
 import NewTimeLogForm from '@app/pages/employee/timesheet/employeetimesheet/component/NewTimeLogForm';
 import { deleteConfirmation } from '@utils/modal';
-import { toast } from 'react-toastify';
+import { toast } from '@/ds/ui/sonner';
 import { useEventBus } from '@hooks/useEventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
 import { getTimeTokens } from '@utils/timeFormat';
 import { getCurrencyLocale, currencyPrefix } from '@utils/currency';
 import { ToneChip } from '@app/modules/common/components/ui';
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
+import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 
 // Extend dayjs with duration plugin
@@ -306,11 +309,9 @@ const TaskTimesheet: React.FC<TaskTimesheetProps> = ({
     if (isLoading) {
         return (
             <div className="p-6">
-                <div className="text-center py-8">
-                    <div className="spinner-border text-primary" role="status">
-                        <span className="visually-hidden">Loading...</span>
-                    </div>
-                    <div className="text-muted mt-3">Loading timesheet data...</div>
+                <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
+                    <Spinner className="size-6 text-primary" />
+                    <div className="text-muted-foreground">Loading timesheet data...</div>
                 </div>
             </div>
         );
@@ -318,62 +319,35 @@ const TaskTimesheet: React.FC<TaskTimesheetProps> = ({
 
     return (
         <div className="p-6">
-            {/* Summary Cards */}
-            <Row className="g-6 mb-4">
+            <div className="mb-4 grid grid-cols-1 gap-6 md:grid-cols-3">
                 {summaryCards.map((card, index) => (
-                    <Col md={4} key={index}>
-                        <Card className="h-100">
-                            <Card.Body className="d-flex align-items-center p-2">
-                                <div className={`symbol symbol-50px me-4 ${card.bgColor} rounded-circle`}>
-                                    <div className="symbol-label rounded-circle">
-                                        <img 
-                                            src={card.img} 
-                                            alt={card.title}
-                                            style={{ width: '24px', height: '24px' }}
-                                        />
-                                    </div>
-                                </div>
-                                <Card.Body className="p-6">
-                                    <div className="d-flex justify-content-between align-items-center w-100">
-                                        <div
-                                            className="mb-0"
-                                            style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: '14px' }}
-                                        >
-                                            {card.title}
-                                        </div>
-                                        <div
-                                            style={{
-                                                fontFamily: 'Inter',
-                                                fontWeight: 500,
-                                                fontSize: '14px',
-                                                color: '#1D5DE1',
-                                            }}
-                                        >
-                                            {card.value}
-                                        </div>
-                                    </div>
-                                </Card.Body>
-
-                            </Card.Body>
-                        </Card>
-                    </Col>
+                    <Card key={index} variant="panel" className="h-full gap-0 py-0">
+                        <CardContent className="flex items-center gap-4 p-4">
+                            <div className={`flex size-12 shrink-0 items-center justify-center rounded-full ${card.bgColor}`}>
+                                <img
+                                    src={card.img}
+                                    alt=""
+                                    className="size-6"
+                                />
+                            </div>
+                            <div className="flex w-full items-center justify-between gap-2">
+                                <div className="text-sm font-semibold">{card.title}</div>
+                                <div className="text-sm font-medium text-primary">{card.value}</div>
+                            </div>
+                        </CardContent>
+                    </Card>
                 ))}
-            </Row>
+            </div>
 
-            {/* Logs Section */}
-            <Card>
-                <Card.Header className="border-0 pt-6">
-                    <div className="d-flex justify-content-between align-items-center w-100">
-                        <h3 className="card-title fw-bold">Time Logs</h3>
-                        <Button
-                            onClick={handleAddLogClick}
-                        >
-                            <KTIcon iconName="plus" className="fs-6 me-2" />
-                            Add Log
-                        </Button>
-                    </div>
-                </Card.Header>
-                <Card.Body className="pt-0">
+            <Card variant="panel" className="gap-0 py-0">
+                <CardHeader className="flex-row items-center justify-between gap-3 px-6 pt-6 pb-2">
+                    <CardTitle>Time Logs</CardTitle>
+                    <Button onClick={handleAddLogClick}>
+                        <Plus aria-hidden className="size-4" />
+                        Add Log
+                    </Button>
+                </CardHeader>
+                <CardContent className="px-6 pt-2 pb-6">
                     {/* Filter Buttons */}
                     <div className="d-flex gap-2 mb-6 flex-wrap">
                         {filterButtons.map((filter) => (
@@ -383,31 +357,27 @@ const TaskTimesheet: React.FC<TaskTimesheetProps> = ({
                             >
                                 {filter}
                                 {filter !== 'All' && (
-                                    <span className="badge badge-circle badge-light-primary ms-2">
-                                        {filter === 'Billable' 
-                                            ? calculatedSummary.billableLogs 
-                                            : calculatedSummary.nonBillableLogs
-                                        }
-                                    </span>
+                                    <Badge variant="info-solid" className="ms-2">
+                                        {filter === 'Billable'
+                                            ? calculatedSummary.billableLogs
+                                            : calculatedSummary.nonBillableLogs}
+                                    </Badge>
                                 )}
                             </Button>
                         ))}
                     </div>
 
-                    {/* Error State */}
                     {error && (
-                        <div className="alert alert-danger d-flex align-items-center mb-6">
-                            <KTIcon iconName="warning-2" className="fs-2 me-3" />
-                            <div>
-                                <strong>Error:</strong> {error}
-                                <Button variant="outline" size="sm" type="submit" 
-                                    className="ms-3" 
-                                    onClick={fetchTimesheetData}
-                                >
+                        <Alert variant="danger" className="mb-6">
+                            <TriangleAlert aria-hidden />
+                            <AlertTitle>Error</AlertTitle>
+                            <AlertDescription className="flex flex-wrap items-center gap-2">
+                                <span>{error}</span>
+                                <Button variant="outline" size="sm" type="button" onClick={fetchTimesheetData}>
                                     Retry
                                 </Button>
-                            </div>
-                        </div>
+                            </AlertDescription>
+                        </Alert>
                     )}
 
                     {/* Logs Table */}
@@ -485,42 +455,40 @@ const TaskTimesheet: React.FC<TaskTimesheetProps> = ({
                                 </tbody>
                             </Table>
                         ) : (
-                            <div className="text-center py-12">
-                                <div className="mb-4">
-                                    <KTIcon iconName="time" className="fs-3x text-muted" />
+                            <div className="py-12 text-center">
+                                <div className="mb-4 flex justify-center">
+                                    <Clock aria-hidden className="size-10 text-muted-foreground" />
                                 </div>
-                                <h5 className="text-muted mb-3">No Time Logs Found</h5>
-                                <p className="text-muted mb-4">
+                                <h5 className="mb-3 text-muted-foreground">No Time Logs Found</h5>
+                                <p className="mb-4 text-muted-foreground">
                                     {activeFilter === 'All' 
                                         ? "No time logs have been added yet." 
                                         : `No ${activeFilter.toLowerCase()} time logs found.`
                                     }
                                 </p>
                                 <Button onClick={handleAddLogClick}>
-                                    <KTIcon iconName="plus" className="fs-6 me-2" />
+                                    <Plus aria-hidden className="size-4" />
                                     Add First Log
                                 </Button>
                             </div>
                         )}
                     </div>
 
-                    {/* Table Navigation Arrows */}
                     {filteredLogs.length > 0 && (
-                        <div className="d-flex justify-content-center gap-3 mt-4">
+                        <div className="mt-4 flex justify-center gap-3">
                             <Button variant="outline" size="sm" aria-label="Scroll left"
-                                
                                 onClick={scrollTableLeft}
                             >
-                                <KTIcon iconName="black-left" className="fs-2 me-1" />
+                                <ChevronLeft aria-hidden className="size-5" />
                             </Button>
                             <Button variant="outline" size="sm" aria-label="Scroll right"
                                 onClick={scrollTableRight}
                             >
-                                <KTIcon iconName="black-right" className="fs-2 ms-1" />
+                                <ChevronRight aria-hidden className="size-5" />
                             </Button>
                         </div>
                     )}
-                </Card.Body>
+                </CardContent>
             </Card>
 
             {/* Modal */}

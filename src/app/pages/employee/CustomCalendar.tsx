@@ -1,11 +1,14 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
 import { safeJsonParse } from '@utils/safeJson';
 import { T as UiTokens } from '@app/modules/common/components/ui/tokens';
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useEffect, useId, useRef, useState, type JSX } from 'react';
 import { parseWorkingDays } from '@utils/workingDays';
 import { anniversaryDateOrNull } from '@utils/anniversary';
 import { useFormik } from 'formik';
 import Flatpickr from "@app/modules/common/inputs/Flatpickr";
+import { FormDialog } from '@/ds/patterns/form-dialog';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/ds/ui/field';
+import { Input } from '@/ds/ui/input';
+import { CalendarDays, CalendarPlus, PartyPopper } from 'lucide-react';
 
 import dayjs from 'dayjs';
 import FullCalendar from '@fullcalendar/react';
@@ -31,6 +34,7 @@ import './CustomCalendar.premium.css';
 import MeetingDialog from './MeetingDialog';
 import SmartAvatar from '@app/modules/common/components/SmartAvatar';
 import PremiumButton from '@app/modules/common/components/PremiumButton';
+import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 import { Item } from '@/ds/ui/item';
 import { hasPermission } from '@utils/authAbac';
@@ -264,6 +268,7 @@ function CustomCalendar() {
     // console.log("ShowNewHodlidayForm => =>",showNewHolidayForm)
     const [showLeaveRequestForm, setShowLeaveRequestForm] = useState(false);
     const [loading, setLoading] = useState(false);
+    const eventFormId = useId();
     const [holidayRefresh, setHolidayRefresh] = useState(false);
     const [selectedDateTimeInfo, setSelectedDateTimeInfo] = useState<{ startStr: string } | undefined>(undefined);
     const calendarRef = useRef<FullCalendar | null>(null);
@@ -1214,7 +1219,11 @@ function CustomCalendar() {
                 {icons.length > 0 && (
                     <span className="mrd-daybadges">
                         {icons.slice(0, 4).map((ic, i) => renderDayIcon(ic, i))}
-                        {icons.length > 4 && <span className="mrd-daybadge mrd-daybadge__more">+{icons.length - 4}</span>}
+                        {icons.length > 4 && (
+                            <Badge variant="secondary" className="mrd-daybadge mrd-daybadge__more">
+                                +{icons.length - 4}
+                            </Badge>
+                        )}
                     </span>
                 )}
             </>
@@ -1762,20 +1771,24 @@ function CustomCalendar() {
                         (see .mrd-chooser above) instead of a centered modal. */}
 
             {/* Holiday Form Modal */}
-            <Modal show={showHolidayForm} onHide={handleCloseHolidayForm} centered fullscreen="md-down">
-                <Modal.Header closeButton>
-                    <Modal.Title>Create New Holiday</Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                <PublicHoliday 
-                    onClose={()=>{setShowHolidayForm(false)}} 
-                    setShowNewHolidayForm={undefined} 
+            <FormDialog
+                open={showHolidayForm}
+                onOpenChange={(open) => {
+                    if (!open) handleCloseHolidayForm();
+                }}
+                title="Create New Holiday"
+                description="Add a public holiday on the selected day"
+                icon={<PartyPopper aria-hidden />}
+                size="lg"
+            >
+                <PublicHoliday
+                    onClose={() => { setShowHolidayForm(false); }}
+                    setShowNewHolidayForm={undefined}
                     selectedDateTimeInfo={selectedDateTimeInfo}
                     setRefetch={setHolidayRefresh}
                     sendNotification={() => successConfirmation('Holiday added.')}
                 />
-                </Modal.Body>
-            </Modal>
+            </FormDialog>
 
             {/* Create Leave Request — the shared canonical ApplyLeave modal (apply mode), pre-selected
                 to the clicked calendar day. It owns its own card chrome, so we provide the backdrop. */}
@@ -1793,17 +1806,21 @@ function CustomCalendar() {
             )}
 
             {/* Add New Holiday Form Modal */}
-            <Modal show={showNewHolidayForm} onHide={handleCloseNewHolidayForm} centered fullscreen="md-down">
-                <Modal.Header closeButton>
-                    <Modal.Title>Add New Holiday</Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <Holiday 
-                        onCloseHolidayForm={handleCloseNewHolidayForm} 
-                        refreshHolidayList={() => setHolidayRefresh(prev => !prev)}
-                    />
-                </Modal.Body>
-            </Modal>
+            <FormDialog
+                open={showNewHolidayForm}
+                onOpenChange={(open) => {
+                    if (!open) handleCloseNewHolidayForm();
+                }}
+                title="Add New Holiday"
+                description="Create a holiday for the company calendar"
+                icon={<CalendarPlus aria-hidden />}
+                size="lg"
+            >
+                <Holiday
+                    onCloseHolidayForm={handleCloseNewHolidayForm}
+                    refreshHolidayList={() => setHolidayRefresh(prev => !prev)}
+                />
+            </FormDialog>
 
                     {/* The SAME form the task dialog's "Meeting" choice opens — one body, one
                         look, one set of rules. It was a react-bootstrap modal wrapping a
@@ -1816,97 +1833,89 @@ function CustomCalendar() {
                     />
 
                     {/* Event Form Modal */}
-                    <Modal show={showEventForm} onHide={handleCloseEventForm} centered fullscreen="md-down">
-                        <Modal.Header closeButton>
-                            <Modal.Title className='px-9'>Create New Event</Modal.Title>
-                        </Modal.Header>
-                        <Modal.Body>
-                            <form onSubmit={formik.handleSubmit} noValidate className='form'>
-                                <div className='card-body px-9'>
-                                    <div className='row mb-9'>
-                                        <div className='col-lg-12'>
-                                            <label className='required fs-6 fw-bold form-label mb-3'>Event name</label>
-                                            <input
-                                                type='text'
-                                                className='form-control form-control-lg form-control-solid'
-                                                placeholder='Event name'
-                                                {...formik.getFieldProps('eventName')}
-                                            />
-                                            {formik.touched.eventName && formik.errors.eventName && (
-                                                <div className='fv-plugins-message-container'>
-                                                    <div className='fv-help-block'>{formik.errors.eventName}</div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
+                    <FormDialog
+                        open={showEventForm}
+                        onOpenChange={(open) => {
+                            if (!open) handleCloseEventForm();
+                        }}
+                        title="Create New Event"
+                        description="Schedule a calendar event"
+                        icon={<CalendarDays aria-hidden />}
+                        size="default"
+                        formId={eventFormId}
+                        submitLabel={loading ? 'Saving…' : 'Save Event'}
+                        submitting={loading}
+                        dirty={formik.dirty}
+                    >
+                        <form id={eventFormId} onSubmit={formik.handleSubmit} noValidate className="space-y-4">
+                            <FieldGroup>
+                                <Field data-invalid={formik.touched.eventName && formik.errors.eventName ? true : undefined}>
+                                    <FieldLabel htmlFor={`${eventFormId}-name`}>
+                                        Event name <span className="text-destructive">*</span>
+                                    </FieldLabel>
+                                    <Input
+                                        id={`${eventFormId}-name`}
+                                        placeholder="Event name"
+                                        disabled={loading}
+                                        {...formik.getFieldProps('eventName')}
+                                    />
+                                    {formik.touched.eventName && formik.errors.eventName ? (
+                                        <FieldError>{String(formik.errors.eventName)}</FieldError>
+                                    ) : null}
+                                </Field>
 
-                                    <div className='row mb-9'>
-                                        <div className='col-lg-6'>
-                                            <label className='required fs-6 fw-bold form-label mb-3'>Start date</label>
-                                            <Flatpickr
-                                                value={formik.values.startDate}
-                                                className='form-control form-control-lg form-control-solid'
-                                                placeholder='Start date'
-                                                onChange={(selectedDates: Date[]) => {
-                                                    // console.log("start => ", selectedDates[0]);
-                                                    formik.setFieldValue('startDate', selectedDates[0], true);
-                                                }}
-                                                options={{
-                                                    dateFormat: "Y-m-d H:i",
-                                                    time_24hr: false,
-                                                    altInput: true,
-                                                    altFormat: "F j, Y H:i",
-                                                    enableTime: true,
-                                                }}
-                                            />
-                                            {formik.touched.startDate && formik.errors.startDate && (
-                                                <div className='fv-plugins-message-container'>
-                                                    <div className='fv-help-block'>{formik.errors.startDate}</div>
-                                                </div>
-                                            )}
-                                        </div>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Field data-invalid={formik.touched.startDate && formik.errors.startDate ? true : undefined}>
+                                        <FieldLabel>
+                                            Start date <span className="text-destructive">*</span>
+                                        </FieldLabel>
+                                        <Flatpickr
+                                            value={formik.values.startDate}
+                                            className="flex h-10 w-full rounded-xl border border-input bg-input/30 px-3 text-sm outline-none"
+                                            placeholder="Start date"
+                                            onChange={(selectedDates: Date[]) => {
+                                                formik.setFieldValue('startDate', selectedDates[0], true);
+                                            }}
+                                            options={{
+                                                dateFormat: "Y-m-d H:i",
+                                                time_24hr: false,
+                                                altInput: true,
+                                                altFormat: "F j, Y H:i",
+                                                enableTime: true,
+                                            }}
+                                        />
+                                        {formik.touched.startDate && formik.errors.startDate ? (
+                                            <FieldError>{String(formik.errors.startDate)}</FieldError>
+                                        ) : null}
+                                    </Field>
 
-                                        <div className='col-lg-6 fv-row'>
-                                            <label className='required fs-6 fw-bold form-label mb-3'>End date</label>
-                                            <Flatpickr
-                                                value={formik.values.endDate}
-                                                className='form-control form-control-lg form-control-solid'
-                                                placeholder='End date'
-                                                onChange={(selectedDates: Date[]) => {
-                                                    // console.log("end => ", selectedDates[0]);
-                                                    formik.setFieldValue('endDate', selectedDates[0], true);
-
-                                                }}
-                                                options={{
-                                                    dateFormat: "Y-m-d H:i",
-                                                    time_24hr: false,
-                                                    altInput: true,
-                                                    altFormat: "F j, Y H:i",
-                                                    enableTime: true,
-                                                }}
-                                            />
-                                            {formik.touched.startDate && formik.errors.startDate && (
-                                                <div className='fv-plugins-message-container'>
-                                                    <div className='fv-help-block'>{formik.errors.startDate}</div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <div className='card-footer d-flex justify-content-end px-9'>
-                                        <div className='col-lg-12'>
-                                            <Button
-                                                type='submit'
-                                                disabled={loading}
-                                            >
-                                                {loading ? 'Saving...' : 'Save Event'}
-                                            </Button>
-                                        </div>
-                                    </div>
+                                    <Field data-invalid={formik.touched.endDate && formik.errors.endDate ? true : undefined}>
+                                        <FieldLabel>
+                                            End date <span className="text-destructive">*</span>
+                                        </FieldLabel>
+                                        <Flatpickr
+                                            value={formik.values.endDate}
+                                            className="flex h-10 w-full rounded-xl border border-input bg-input/30 px-3 text-sm outline-none"
+                                            placeholder="End date"
+                                            onChange={(selectedDates: Date[]) => {
+                                                formik.setFieldValue('endDate', selectedDates[0], true);
+                                            }}
+                                            options={{
+                                                dateFormat: "Y-m-d H:i",
+                                                time_24hr: false,
+                                                altInput: true,
+                                                altFormat: "F j, Y H:i",
+                                                enableTime: true,
+                                            }}
+                                        />
+                                        {formik.touched.endDate && formik.errors.endDate ? (
+                                            <FieldError>{String(formik.errors.endDate)}</FieldError>
+                                        ) : null}
+                                    </Field>
                                 </div>
-                            </form>
-                        </Modal.Body>
-                    </Modal>
+                            </FieldGroup>
+                        </form>
+                    </FormDialog>
                 <div className="mrd-cards">
                     {/* Today's schedule */}
                     <section className="mrd-card mrd-card--hover mrd-col-6">

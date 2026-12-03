@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import { fetchAllEmployeeSalaryAllTimeDateRage } from '@services/employee';
+import type { PayBasis } from '@modules/payroll/payBasis';
 import { createSalaryHistory, updateSalaryHistory, deleteSalaryHistory } from '@services/company';
 
 export interface IncrementRecord {
@@ -10,6 +11,10 @@ export interface IncrementRecord {
   incrementAmount: number;
   incrementPercentage: number;
   createdAt: string;
+  /** Absent on legacy rows = ANNUAL. `newSalary` stays the MONTHLY equivalent (annualProjection / 12). */
+  payBasis?: PayBasis;
+  rateAmount?: number;
+  annualProjection?: number;
 }
 
 /** Analytics scoped to a single selected fiscal year (Apr–Mar). */
@@ -187,6 +192,22 @@ export function deriveAllTimeAnalytics(history: IncrementRecord[]): AllTimeAnaly
   };
 }
 
+/**
+ * The salary-history write body. With a `payBasis`, `rateAmount` is the rate in that basis and
+ * `ctcInLpa` is sent only where derivable here (ANNUAL = amount, MONTHLY = amount x 12);
+ * HOURLY/DAILY omit it and the server computes it. Without a `payBasis` (legacy callers) the
+ * payload's `newSalary` is a monthly amount and the body is exactly what it always was.
+ */
+export function buildSalaryHistoryBody(employeeId: string, payload: Partial<IncrementRecord>) {
+  const base = { employeeId, effectiveFrom: dayjs(payload.effectiveDate).format('YYYY-MM-DD') };
+  const { payBasis } = payload;
+  if (!payBasis) return { ...base, ctcInLpa: (payload.newSalary || 0) * 12 };
+  const rateAmount = payload.rateAmount ?? 0;
+  if (payBasis === 'ANNUAL') return { ...base, payBasis, rateAmount, ctcInLpa: rateAmount };
+  if (payBasis === 'MONTHLY') return { ...base, payBasis, rateAmount, ctcInLpa: rateAmount * 12 };
+  return { ...base, payBasis, rateAmount };
+}
+
 export const incrementService = {
   /** Full salary-revision history for an employee, newest first. Throws on API failure. */
   fetchIncrementHistory: async (employeeId: string): Promise<IncrementRecord[]> => {
@@ -222,6 +243,9 @@ export const incrementService = {
         incrementAmount,
         incrementPercentage,
         createdAt: item.createdAt || item.effectiveFrom,
+        payBasis: (item.payBasis as PayBasis | undefined) ?? 'ANNUAL',
+        rateAmount: item.rateAmount != null ? Number(item.rateAmount) : Number(item.ctcInLpa) || 0,
+        annualProjection: item.annualProjection != null ? Number(item.annualProjection) : Number(item.ctcInLpa) || 0,
       });
 
       currentSalary = newSalary;
@@ -231,19 +255,11 @@ export const incrementService = {
   },
 
   createIncrement: async (employeeId: string, payload: Partial<IncrementRecord>): Promise<void> => {
-    await createSalaryHistory({
-      employeeId,
-      effectiveFrom: dayjs(payload.effectiveDate).format('YYYY-MM-DD'),
-      ctcInLpa: (payload.newSalary || 0) * 12,
-    });
+    await createSalaryHistory(buildSalaryHistoryBody(employeeId, payload));
   },
 
   updateIncrement: async (employeeId: string, id: string, payload: Partial<IncrementRecord>): Promise<void> => {
-    await updateSalaryHistory(id, {
-      employeeId,
-      effectiveFrom: dayjs(payload.effectiveDate).format('YYYY-MM-DD'),
-      ctcInLpa: (payload.newSalary || 0) * 12,
-    });
+    await updateSalaryHistory(id, buildSalaryHistoryBody(employeeId, payload));
   },
 
   deleteIncrement: async (id: string): Promise<void> => {

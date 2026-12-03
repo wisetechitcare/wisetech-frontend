@@ -1,18 +1,24 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { UserX, Clock, Banknote, Save, ArrowRight } from 'lucide-react';
 import { safeJsonParse } from '@utils/safeJson';
-import { fetchAllEmployeesSelectedData, updateEmployee } from '@services/employee';
-import React, { useState, useEffect } from 'react';
+import { fetchAllEmployeesSelectedData } from '@services/employee';
 import { EmployeeSelectionDialog } from '@app/modules/common/components/EmployeeSelectionDialog';
 import { TimePickerField } from '@app/modules/common/components/TimePickerField';
 import { TRIO } from '@app/modules/common/components/ui/tw';
 import { fetchConfiguration, updateConfigurationById, createNewConfiguration } from '@services/company';
 import { EXCLUDE_FROM_LATE_ATTENDANCE, PAYMENT_MODE } from '@constants/configurations-key';
+import { PAY_BASIS } from '@constants/configurations-key';
 import { successConfirmation } from '@utils/modal';
 import { fetchCheckinDeadlineOverrides, saveCheckinDeadlineOverrides, ICheckinDeadlineSaveItem } from '@services/employee';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Button } from '@/ds/ui/button';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/ds/ui/select';
+import { Switch } from '@/ds/ui/switch';
+import { Badge } from '@/ds/ui/badge';
+import { SettingsSection, SettingsRow } from '@/ds/patterns/settings-section';
+import { PAYMENT_MODES, PAY_BASES, type PayBasis, type PaymentMode } from '@modules/payroll/payBasis';
+import { type PayType, PAY_TYPE_OPTIONS, PAY_TYPE_META, payTypeToFields, fieldsToPayType, payTypeLabel } from '@modules/payroll/payTypeMap';
 
 const HHMM_24H = /^([01]\d|2[0-3]):([0-5]\d)$/;
-/** Convert a company "Check-in time" (e.g. "10:00 AM" or "10:00") to 24h "HH:MM", else "". */
 const to24hDefault = (t?: string | null): string => {
   if (!t) return '';
   const s = String(t).trim();
@@ -26,7 +32,6 @@ const to24hDefault = (t?: string | null): string => {
   return `${String(h).padStart(2, '0')}:${m[2]}`;
 };
 
-// Employee Interface
 interface IEmployee {
   id: string;
   name: string;
@@ -35,39 +40,100 @@ interface IEmployee {
   gender: string | number | null;
 }
 
-// Transform API response to IEmployee format
 const transformEmployeeData = (apiData: any): IEmployee[] => {
-  if (!apiData?.data?.employees) {
-    console.warn('No employee data received');
-    return [];
-  }
-
+  if (!apiData?.data?.employees) return [];
   return apiData.data.employees
     .filter((emp: any) => emp.isActive !== false)
     .map((emp: any) => ({
       id: emp.id || '',
-      name: emp.users
-        ? `${emp.users.firstName || ''} ${emp.users.lastName || ''}`.trim()
-        : 'Unknown',
+      name: emp.users ? `${emp.users.firstName || ''} ${emp.users.lastName || ''}`.trim() : 'Unknown',
       designation: emp.designations?.role || 'N/A',
       avatar: emp.avatar || '',
       gender: emp.gender ?? null,
     }));
 };
 
+/** Parse the legacy paymentMode config (may be a bare string, an array, or an object). */
+function parsePaymentModeConfig(raw: unknown): { mode: PaymentMode; fixedPayableDays: number | null } {
+  if (!raw) return { mode: 'Hour Based', fixedPayableDays: null };
+  if (typeof raw === 'string') {
+    const m = (PAYMENT_MODES as readonly string[]).includes(raw) ? (raw as PaymentMode) : 'Hour Based';
+    return { mode: m, fixedPayableDays: null };
+  }
+  if (Array.isArray(raw)) {
+    const first = raw[0];
+    if (typeof first === 'string' && (PAYMENT_MODES as readonly string[]).includes(first)) {
+      return { mode: first as PaymentMode, fixedPayableDays: null };
+    }
+    return { mode: 'Hour Based', fixedPayableDays: null };
+  }
+  if (typeof raw === 'object' && raw !== null) {
+    const obj = raw as Record<string, unknown>;
+    const mode = typeof obj.mode === 'string' && (PAYMENT_MODES as readonly string[]).includes(obj.mode)
+      ? (obj.mode as PaymentMode)
+      : 'Hour Based';
+    const fpd = typeof obj.fixedPayableDays === 'number' && obj.fixedPayableDays >= 20 && obj.fixedPayableDays <= 31
+      ? obj.fixedPayableDays
+      : null;
+    return { mode, fixedPayableDays: fpd };
+  }
+  return { mode: 'Hour Based', fixedPayableDays: null };
+}
+
+interface PayBasisPolicy {
+  defaultBasis: PayBasis;
+  payHolidaysForRateBased: boolean;
+  payWeeklyOffsForRateBased: boolean;
+  fullDayForShortDailyShift: boolean;
+}
+
+function parsePayBasisPolicy(raw: unknown): PayBasisPolicy {
+  const defaults: PayBasisPolicy = {
+    defaultBasis: 'ANNUAL',
+    payHolidaysForRateBased: false,
+    payWeeklyOffsForRateBased: false,
+    fullDayForShortDailyShift: false,
+  };
+  if (!raw || typeof raw !== 'object') return defaults;
+  const obj = raw as Record<string, unknown>;
+  const basis = String(obj.defaultBasis ?? '').toUpperCase();
+  return {
+    defaultBasis: (PAY_BASES as readonly string[]).includes(basis) ? (basis as PayBasis) : defaults.defaultBasis,
+    payHolidaysForRateBased: obj.payHolidaysForRateBased === true,
+    payWeeklyOffsForRateBased: obj.payWeeklyOffsForRateBased === true,
+    fullDayForShortDailyShift: obj.fullDayForShortDailyShift === true,
+  };
+}
+
+const PAYABLE_DAYS_OPTIONS = [
+  { value: 'calendar', label: 'Calendar days' },
+  ...Array.from({ length: 12 }, (_, i) => ({ value: String(20 + i), label: `${20 + i} days` })),
+];
+
 function GeneralSettings() {
-  const [paymentMode, setPaymentMode] = useState<'Hour Based' | 'Day Based'>('Hour Based');
+  // Unified pay type (replaces separate paymentMode + payBasisPolicy state)
+  const [payType, setPayType] = useState<PayType>('SALARIED_HOUR_PRORATED');
+  const [fixedPayableDays, setFixedPayableDays] = useState<number | null>(null);
+  const [payHolidaysForRateBased, setPayHolidaysForRateBased] = useState(false);
+  const [payWeeklyOffsForRateBased, setPayWeeklyOffsForRateBased] = useState(false);
+  const [fullDayForShortDailyShift, setFullDayForShortDailyShift] = useState(false);
+  const [paymentModeConfigId, setPaymentModeConfigId] = useState<string>('');
+  const [payBasisConfigId, setPayBasisConfigId] = useState<string>('');
+  const [payTypeDirty, setPayTypeDirty] = useState(false);
+
+  // Excluded employees
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [employees, setEmployees] = useState<IEmployee[]>([]);
   const [loadingEmployees, setLoadingEmployees] = useState(true);
-  const [configurationId, setConfigurationId] = useState<string>('');
-  const [paymentModeConfigurationId, setPaymentModeConfigurationId] = useState<string>('');
-  // Custom check-in deadlines (bulk): { employeeId: "HH:MM" }.
+  const [excludeConfigId, setExcludeConfigId] = useState<string>('');
+
+  // Custom check-in deadlines
   const [showDeadlineModal, setShowDeadlineModal] = useState(false);
   const [deadlines, setDeadlines] = useState<Record<string, string>>({});
   const [companyCheckinTime, setCompanyCheckinTime] = useState<string | null>(null);
-  // Draft selections while a dialog is open (committed on Save, discarded on close).
+
+  // Draft selections while a dialog is open
   const [tempExcludeIds, setTempExcludeIds] = useState<string[]>([]);
   const [tempDeadlines, setTempDeadlines] = useState<Record<string, string>>({});
 
@@ -75,87 +141,110 @@ function GeneralSettings() {
     async function fetchAllData() {
       try {
         setLoadingEmployees(true);
-
-        // Fetch both in parallel for better performance
-        const [employeesResponse, configResponse, paymentModeResponse, deadlineResponse] = await Promise.all([
-          fetchAllEmployeesSelectedData().catch(err => ({ statusCode: 500, data: { employees: [] } })),
-          fetchConfiguration(EXCLUDE_FROM_LATE_ATTENDANCE).catch(err => null),
-          fetchConfiguration(PAYMENT_MODE).catch(err => null),
+        const [employeesResponse, configResponse, paymentModeResponse, payBasisResponse, deadlineResponse] = await Promise.all([
+          fetchAllEmployeesSelectedData().catch(() => ({ statusCode: 500, data: { employees: [] } })),
+          fetchConfiguration(EXCLUDE_FROM_LATE_ATTENDANCE).catch(() => null),
+          fetchConfiguration(PAYMENT_MODE).catch(() => null),
+          fetchConfiguration(PAY_BASIS).catch(() => null),
           fetchCheckinDeadlineOverrides().catch(() => null),
         ]);
 
-        // Custom check-in deadlines → { employeeId: "HH:MM" }
         if (deadlineResponse) {
           setCompanyCheckinTime(deadlineResponse.companyCheckinTime ?? null);
           const map: Record<string, string> = {};
-          (deadlineResponse.overrides || []).forEach((o) => { map[o.employeeId] = o.deadline; });
+          (deadlineResponse.overrides || []).forEach((o: any) => { map[o.employeeId] = o.deadline; });
           setDeadlines(map);
         }
 
-        // Process employees
         if (employeesResponse.statusCode === 200) {
-          const transformedEmployees = transformEmployeeData(employeesResponse);
-          console.log("transformedEmployees:: ", transformedEmployees);
-          setEmployees(transformedEmployees);
+          setEmployees(transformEmployeeData(employeesResponse));
         }
 
-        // Process excluded employee IDs
         if (configResponse?.data?.configuration) {
-          const configurationComplete = safeJsonParse(
-            configResponse.data.configuration.configuration || '{}'
-          );
-          console.log("configurationComplete:: ", configurationComplete);
-          
-          console.log("configResponse:: ", configResponse);
-          const configurationId = configResponse?.data?.configuration?.id;
-          setConfigurationId(configurationId);
-          const employeeIdsList = configurationComplete || [];
-          
-          console.log("employeeIdsList:: ", employeeIdsList);
-
-          if (Array.isArray(employeeIdsList)) {
-            setSelectedEmployeeIds(employeeIdsList);
-          }
+          const parsed = safeJsonParse(configResponse.data.configuration.configuration || '{}');
+          setExcludeConfigId(configResponse.data.configuration.id);
+          if (Array.isArray(parsed)) setSelectedEmployeeIds(parsed);
         }
 
-        console.log("paymentModeResponse:: ",paymentModeResponse);
-        const selectedPaymentMode = typeof paymentModeResponse?.data?.configuration?.configuration === 'string' ? safeJsonParse(paymentModeResponse?.data?.configuration?.configuration) : paymentModeResponse?.data?.configuration?.configuration;
-        console.log("selectedPaymentMode:: ",selectedPaymentMode);
-        setPaymentMode(selectedPaymentMode);
-        setPaymentModeConfigurationId(paymentModeResponse?.data?.configuration?.id);
-        
-      } catch (error) {
-        console.error("Error fetching data:", error);
-        // Set defaults on error
+        // Payment mode config
+        const pmRaw = typeof paymentModeResponse?.data?.configuration?.configuration === 'string'
+          ? safeJsonParse(paymentModeResponse.data.configuration.configuration)
+          : paymentModeResponse?.data?.configuration?.configuration;
+        const pm = parsePaymentModeConfig(pmRaw);
+        setFixedPayableDays(pm.fixedPayableDays);
+        setPaymentModeConfigId(paymentModeResponse?.data?.configuration?.id ?? '');
+
+        // Pay basis policy config
+        const pbRaw = typeof payBasisResponse?.data?.configuration?.configuration === 'string'
+          ? safeJsonParse(payBasisResponse.data.configuration.configuration)
+          : payBasisResponse?.data?.configuration?.configuration;
+        const pbPolicy = parsePayBasisPolicy(pbRaw);
+        setPayHolidaysForRateBased(pbPolicy.payHolidaysForRateBased);
+        setPayWeeklyOffsForRateBased(pbPolicy.payWeeklyOffsForRateBased);
+        setFullDayForShortDailyShift(pbPolicy.fullDayForShortDailyShift);
+        setPayBasisConfigId(payBasisResponse?.data?.configuration?.id ?? '');
+
+        // Derive unified pay type from both configs
+        setPayType(fieldsToPayType(pbPolicy.defaultBasis, pm.mode));
+      } catch {
         setEmployees([]);
         setSelectedEmployeeIds([]);
       } finally {
         setLoadingEmployees(false);
       }
     }
-
     fetchAllData();
   }, []);
 
+  const handleSavePayType = useCallback(async () => {
+    const { payBasis, paymentMode } = payTypeToFields(payType);
+
+    // Save payment mode config (same backend shape)
+    const pmConfig = {
+      mode: paymentMode,
+      fixedPayableDays: PAY_TYPE_META[payType].fixedPayableDaysAllowed ? fixedPayableDays : null,
+    };
+    const pmPayload = { module: PAYMENT_MODE, configuration: pmConfig };
+    if (paymentModeConfigId) {
+      await updateConfigurationById(paymentModeConfigId, pmPayload);
+    } else {
+      const res = await createNewConfiguration(pmPayload);
+      setPaymentModeConfigId(res?.data?.configuration?.id ?? '');
+    }
+
+    // Save pay basis config (same backend shape)
+    const pbConfig = {
+      defaultBasis: payBasis,
+      payHolidaysForRateBased,
+      payWeeklyOffsForRateBased,
+      fullDayForShortDailyShift,
+    };
+    const pbPayload = { module: PAY_BASIS, configuration: pbConfig };
+    if (payBasisConfigId) {
+      await updateConfigurationById(payBasisConfigId, pbPayload);
+    } else {
+      const res = await createNewConfiguration(pbPayload);
+      setPayBasisConfigId(res?.data?.configuration?.id ?? '');
+    }
+
+    setPayTypeDirty(false);
+    successConfirmation('Pay type settings updated.');
+  }, [payType, fixedPayableDays, payHolidaysForRateBased, payWeeklyOffsForRateBased, fullDayForShortDailyShift, paymentModeConfigId, payBasisConfigId]);
+
   const handleSaveEmployees = async (selectedIds: string[]) => {
     setSelectedEmployeeIds(selectedIds);
-    const payload = {
-      module: EXCLUDE_FROM_LATE_ATTENDANCE,
-      configuration: selectedIds
-    };
-    if (configurationId) {
-      await updateConfigurationById(configurationId, payload);
+    const payload = { module: EXCLUDE_FROM_LATE_ATTENDANCE, configuration: selectedIds };
+    if (excludeConfigId) {
+      await updateConfigurationById(excludeConfigId, payload);
     } else {
       const res = await createNewConfiguration(payload);
-      setConfigurationId(res?.data?.configuration?.id);
+      setExcludeConfigId(res?.data?.configuration?.id);
     }
-    successConfirmation("Excluded from late attendance deduction updated.");
-    fetchConfiguration(EXCLUDE_FROM_LATE_ATTENDANCE)
+    successConfirmation('Excluded from late attendance deduction updated.');
     setShowModal(false);
   };
 
   const handleSaveDeadlines = async (next: Record<string, string>) => {
-    // Diff against the loaded state: present → upsert (enabled), removed → clear (disabled).
     const items: ICheckinDeadlineSaveItem[] = [];
     Object.entries(next).forEach(([employeeId, deadline]) =>
       items.push({ employeeId, enabled: true, deadline }));
@@ -164,304 +253,162 @@ function GeneralSettings() {
     });
     if (items.length > 0) await saveCheckinDeadlineOverrides(items);
     setDeadlines(next);
-    successConfirmation("Custom check-in deadlines updated.");
+    successConfirmation('Custom check-in deadlines updated.');
     setShowDeadlineModal(false);
   };
 
+  const markDirty = () => setPayTypeDirty(true);
 
-
-  const handleSubmitPaymentMode = async () => {
-    const payload = {
-      module: PAYMENT_MODE,
-      configuration: [paymentMode]
-    };
-    if (paymentModeConfigurationId) {
-      await updateConfigurationById(paymentModeConfigurationId, payload);
-    } else {
-      const res = await createNewConfiguration(payload);
-      setPaymentModeConfigurationId(res?.data?.configuration?.id);
-    }
-    successConfirmation("Payment mode updated.");
-    fetchConfiguration(PAYMENT_MODE)
-  };
-  
-
-  const rowBase: React.CSSProperties = {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: '12px',
-    padding: '18px 20px 18px 24px',
-    backgroundColor: '#fff',
-    border: '1px solid #E8EAF0',
-    borderRadius: '14px',
-    boxShadow: '0 2px 8px rgba(24,28,50,0.05)',
-    transition: 'box-shadow 0.2s ease, border-color 0.2s ease',
-    position: 'relative' as const,
-    overflow: 'hidden' as const,
-  };
+  const salariedOptions = PAY_TYPE_OPTIONS.filter(o => o.group === 'Salaried');
+  const rateBasedOptions = PAY_TYPE_OPTIONS.filter(o => o.group === 'Rate Based');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '14px' }}>
-
-      {/* Section header */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '10px',
-        padding: '14px 16px',
-        background: 'linear-gradient(135deg, #EEF3FC 0%, #fff8f8 100%)',
-        borderRadius: '12px',
-        border: '1px solid rgba(30, 58, 138,0.1)',
-        marginBottom: '2px',
-      }}>
-        <div style={{
-          width: '34px', height: '34px', borderRadius: '9px',
-          background: 'linear-gradient(135deg, #1E3A8A 0%, #3B5BA9 100%)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow: '0 3px 10px rgba(30, 58, 138,0.25)', flexShrink: 0,
-        }}>
-          <AppIcon name="bi-gear-fill" className="fs-5" color="#fff" />
-        </div>
-        <div>
-          <h2 style={{ fontFamily: 'Barlow, sans-serif', fontWeight: 700, fontSize: '16px', color: '#181C32', margin: 0, letterSpacing: '-0.2px' }}>
-            General Settings
-          </h2>
-          <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '12px', color: '#A1A5B7', margin: 0, fontWeight: 400 }}>
-            Payroll settings applied across all employees.
-          </p>
-        </div>
-      </div>
-
-      {/* Payment Mode row */}
-      <div
-        className="sc-settings-row"
-        style={rowBase}
-        onMouseEnter={(e) => {
-          (e.currentTarget as HTMLDivElement).style.boxShadow = '0 6px 24px rgba(24,28,50,0.09)';
-          (e.currentTarget as HTMLDivElement).style.borderColor = '#d1d5e0';
-        }}
-        onMouseLeave={(e) => {
-          (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 8px rgba(24,28,50,0.05)';
-          (e.currentTarget as HTMLDivElement).style.borderColor = '#E8EAF0';
-        }}
+    <div className="flex flex-col gap-5">
+      {/* Unified Pay Type */}
+      <SettingsSection
+        title="PAY TYPE"
+        description="How employees are paid by default"
+        icon={<Banknote />}
+        tone="blue"
       >
-        {/* Left accent */}
-        <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '3px', background: 'linear-gradient(to bottom, #1E3A8A, #172554)', borderRadius: '14px 0 0 14px' }} />
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', paddingLeft: '6px', minWidth: 0, flex: 1 }}>
-          <div style={{
-            width: '44px', height: '44px', borderRadius: '12px',
-            background: 'linear-gradient(135deg, #EEF3FC 0%, #fce8e8 100%)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: '#1E3A8A', fontSize: '19px',
-            boxShadow: '0 2px 10px rgba(30, 58, 138,0.12)', flexShrink: 0,
-            border: '1px solid rgba(30, 58, 138,0.08)',
-          }}>
-            <AppIcon name="bi-wallet2" />
+        <SettingsRow
+          label="Default Pay Type"
+          description="How payroll calculates earnings for employees without a personal override."
+          htmlFor="pay-type"
+          control={
+            <Select
+              value={payType}
+              onValueChange={(v) => { setPayType(v as PayType); markDirty(); }}
+            >
+              <SelectTrigger id="pay-type" className="w-56">
+                <SelectValue>{payTypeLabel(payType)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectLabel>Salaried</SelectLabel>
+                  {salariedOptions.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
+                </SelectGroup>
+                <SelectSeparator />
+                <SelectGroup>
+                  <SelectLabel>Rate Based</SelectLabel>
+                  {rateBasedOptions.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          }
+        />
+        {PAY_TYPE_META[payType].fixedPayableDaysAllowed && (
+          <SettingsRow
+            label="Payable Days"
+            description="The divisor for the daily deduction rate. Calendar days uses the actual days in the month."
+            htmlFor="payable-days"
+            control={
+              <Select
+                value={fixedPayableDays != null ? String(fixedPayableDays) : 'calendar'}
+                onValueChange={(v) => { setFixedPayableDays(v === 'calendar' ? null : Number(v)); markDirty(); }}
+              >
+                <SelectTrigger id="payable-days" className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAYABLE_DAYS_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            }
+          />
+        )}
+        <SettingsRow
+          label="Pay Public Holidays to Rate-Based Staff"
+          description="When enabled, hourly and daily staff are paid for public holidays they don't work."
+          htmlFor="pay-holidays"
+          control={
+            <Switch
+              id="pay-holidays"
+              checked={payHolidaysForRateBased}
+              onCheckedChange={(v) => { setPayHolidaysForRateBased(v); markDirty(); }}
+            />
+          }
+        />
+        <SettingsRow
+          label="Pay Weekly Offs to Rate-Based Staff"
+          description="When enabled, hourly and daily staff are paid for their weekly off days."
+          htmlFor="pay-weekly-offs"
+          control={
+            <Switch
+              id="pay-weekly-offs"
+              checked={payWeeklyOffsForRateBased}
+              onCheckedChange={(v) => { setPayWeeklyOffsForRateBased(v); markDirty(); }}
+            />
+          }
+        />
+        <SettingsRow
+          label="A Short Day Pays a Full Day (Daily-Rated Staff)"
+          description="Required in some states for daily-rated staff — check your labour rules."
+          htmlFor="full-day-short"
+          control={
+            <Switch
+              id="full-day-short"
+              checked={fullDayForShortDailyShift}
+              onCheckedChange={(v) => { setFullDayForShortDailyShift(v); markDirty(); }}
+            />
+          }
+        />
+        {payTypeDirty && (
+          <div className="flex justify-end pt-1">
+            <Button size="sm" onClick={handleSavePayType}>
+              <Save aria-hidden /> Save Pay Type
+            </Button>
           </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <h3 style={{ fontFamily: 'Inter, sans-serif', fontWeight: 600, fontSize: '14.5px', color: '#181C32', margin: 0 }}>
-                Payment Mode
-              </h3>
-              <span style={{
-                fontFamily: 'Inter, sans-serif', fontSize: '10px', fontWeight: 700,
-                backgroundColor: '#EEF3FC', color: '#1E3A8A',
-                border: '1px solid rgba(30, 58, 138,0.15)',
-                borderRadius: '99px', padding: '2px 8px', letterSpacing: '0.3px',
-              }}>
-                PAYROLL
-              </span>
-            </div>
-            <p style={{ fontFamily: 'Inter, sans-serif', fontWeight: 400, fontSize: '12px', color: '#A1A5B7', margin: '3px 0 0 0', lineHeight: 1.5 }}>
-              Select the base payment structure for all employees
-            </p>
+        )}
+      </SettingsSection>
+
+      {/* Excluded from late attendance deduction */}
+      <SettingsSection
+        title="Excluded from Late Attendance Deduction"
+        description="Manage employees exempt from late attendance penalties"
+        icon={<UserX />}
+        tone="cyan"
+        loading={loadingEmployees}
+        action={
+          <div className="flex items-center gap-2">
+            {selectedEmployeeIds.length > 0 && (
+              <Badge variant="neutral">{selectedEmployeeIds.length} selected</Badge>
+            )}
+            <Button variant="outline" size="sm" onClick={() => { setTempExcludeIds(selectedEmployeeIds); setShowModal(true); }}>
+              Configure <ArrowRight aria-hidden />
+            </Button>
           </div>
-        </div>
+        }
+      />
 
-        <div className="sc-row-right" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-          <select
-            value={paymentMode}
-            onChange={(e) => setPaymentMode(e.target.value as 'Hour Based' | 'Day Based')}
-            style={{
-              padding: '9px 14px',
-              borderRadius: '9px',
-              border: '1px solid #E1E3EA',
-              fontFamily: 'Inter, sans-serif',
-              fontSize: '13px',
-              fontWeight: 500,
-              color: '#374151',
-              minWidth: '160px',
-              outline: 'none',
-              backgroundColor: '#fafbfc',
-              cursor: 'pointer',
-              appearance: 'auto' as any,
-              boxShadow: '0 1px 3px rgba(24,28,50,0.04)',
-            }}
-            onFocus={(e) => { e.currentTarget.style.borderColor = '#1E3A8A'; e.currentTarget.style.boxShadow = '0 0 0 3px rgba(30, 58, 138,0.08)'; }}
-            onBlur={(e) => { e.currentTarget.style.borderColor = '#E1E3EA'; e.currentTarget.style.boxShadow = '0 1px 3px rgba(24,28,50,0.04)'; }}
-          >
-            <option value="Hour Based">Hour Based</option>
-            <option value="Day Based">Day Based</option>
-          </select>
-          <Button size="sm"
-            onClick={handleSubmitPaymentMode}
-          >
-            <AppIcon name="bi-check-lg" className="fs-6" data-icon="inline-start" /> Save
-          </Button>
-        </div>
-      </div>
-
-      {/* Excluded employees row */}
-      <div
-        className="sc-settings-row"
-        style={rowBase}
-        onMouseEnter={(e) => {
-          (e.currentTarget as HTMLDivElement).style.boxShadow = '0 6px 24px rgba(24,28,50,0.09)';
-          (e.currentTarget as HTMLDivElement).style.borderColor = '#d1d5e0';
-        }}
-        onMouseLeave={(e) => {
-          (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 8px rgba(24,28,50,0.05)';
-          (e.currentTarget as HTMLDivElement).style.borderColor = '#E8EAF0';
-        }}
-      >
-        {/* Left accent */}
-        <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '3px', background: 'linear-gradient(to bottom, #0085db, #3aa3e8)', borderRadius: '14px 0 0 14px' }} />
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', paddingLeft: '6px', minWidth: 0, flex: 1 }}>
-          <div style={{
-            width: '44px', height: '44px', borderRadius: '12px',
-            background: 'linear-gradient(135deg, #e1f0fa 0%, #cce4f6 100%)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: '#0085db', fontSize: '19px',
-            boxShadow: '0 2px 10px rgba(0,133,219,0.12)', flexShrink: 0,
-            border: '1px solid rgba(0,133,219,0.08)',
-          }}>
-            <AppIcon name="bi-person-x" />
+      {/* Custom check-in deadlines */}
+      <SettingsSection
+        title="Custom Check-in Deadlines"
+        description="Give selected employees a personal on-time cutoff (applies to attendance, salary & KPI)"
+        icon={<Clock />}
+        tone="purple"
+        action={
+          <div className="flex items-center gap-2">
+            {Object.keys(deadlines).length > 0 && (
+              <Badge variant="neutral">{Object.keys(deadlines).length} custom</Badge>
+            )}
+            <Button variant="outline" size="sm" onClick={() => { setTempDeadlines(deadlines); setShowDeadlineModal(true); }}>
+              Configure <ArrowRight aria-hidden />
+            </Button>
           </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <h3 style={{ fontFamily: 'Inter, sans-serif', fontWeight: 600, fontSize: '14.5px', color: '#181C32', margin: 0 }}>
-                Excluded from Late Attendance Deduction
-              </h3>
-              <span style={{
-                fontFamily: 'Inter, sans-serif', fontSize: '10px', fontWeight: 700,
-                backgroundColor: '#e1f0fa', color: '#0085db',
-                border: '1px solid rgba(0,133,219,0.15)',
-                borderRadius: '99px', padding: '2px 8px', letterSpacing: '0.3px',
-              }}>
-                ATTENDANCE
-              </span>
-            </div>
-            <p style={{ fontFamily: 'Inter, sans-serif', fontWeight: 400, fontSize: '12px', color: '#A1A5B7', margin: '3px 0 0 0', lineHeight: 1.5 }}>
-              Manage employees exempt from late attendance penalties
-            </p>
-          </div>
-        </div>
+        }
+      />
 
-        <div className="sc-row-right" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-          {selectedEmployeeIds.length > 0 && (
-            <div style={{
-              display: 'inline-flex', alignItems: 'center', gap: '5px',
-              backgroundColor: '#EEF3FC',
-              border: '1px solid rgba(30, 58, 138,0.18)',
-              color: '#1E3A8A',
-              borderRadius: '9px',
-              padding: '7px 13px',
-              fontFamily: 'Inter, sans-serif',
-              fontSize: '13px',
-              fontWeight: 700,
-              flexShrink: 0,
-              boxShadow: '0 1px 4px rgba(30, 58, 138,0.08)',
-            }}>
-              <span style={{ fontSize: '15px', lineHeight: 1 }}>{selectedEmployeeIds.length}</span>
-              <span style={{ fontSize: '11.5px', fontWeight: 500, color: '#3B5BA9' }}>Selected</span>
-            </div>
-          )}
-          <Button variant="outline" size="sm"
-            onClick={() => { setTempExcludeIds(selectedEmployeeIds); setShowModal(true); }}
-          >
-            Configure <AppIcon name="bi-arrow-right" className="fs-7" data-icon="inline-end" />
-          </Button>
-        </div>
-      </div>
-
-      {/* Custom check-in deadlines row */}
-      <div
-        className="sc-settings-row"
-        style={rowBase}
-        onMouseEnter={(e) => {
-          (e.currentTarget as HTMLDivElement).style.boxShadow = '0 6px 24px rgba(24,28,50,0.09)';
-          (e.currentTarget as HTMLDivElement).style.borderColor = '#d1d5e0';
-        }}
-        onMouseLeave={(e) => {
-          (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 8px rgba(24,28,50,0.05)';
-          (e.currentTarget as HTMLDivElement).style.borderColor = '#E8EAF0';
-        }}
-      >
-        <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '3px', background: 'linear-gradient(to bottom, #7239EA, #9B6FF0)', borderRadius: '14px 0 0 14px' }} />
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', paddingLeft: '6px', minWidth: 0, flex: 1 }}>
-          <div style={{
-            width: '44px', height: '44px', borderRadius: '12px',
-            background: 'linear-gradient(135deg, #f0e9fc 0%, #e3d5f8 100%)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: '#7239EA', fontSize: '19px',
-            boxShadow: '0 2px 10px rgba(114,57,234,0.12)', flexShrink: 0,
-            border: '1px solid rgba(114,57,234,0.08)',
-          }}>
-            <AppIcon name="bi-clock-history" />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <h3 style={{ fontFamily: 'Inter, sans-serif', fontWeight: 600, fontSize: '14.5px', color: '#181C32', margin: 0 }}>
-                Custom Check-in Deadlines
-              </h3>
-              <span style={{
-                fontFamily: 'Inter, sans-serif', fontSize: '10px', fontWeight: 700,
-                backgroundColor: '#f0e9fc', color: '#7239EA',
-                border: '1px solid rgba(114,57,234,0.15)',
-                borderRadius: '99px', padding: '2px 8px', letterSpacing: '0.3px',
-              }}>
-                ATTENDANCE
-              </span>
-            </div>
-            <p style={{ fontFamily: 'Inter, sans-serif', fontWeight: 400, fontSize: '12px', color: '#A1A5B7', margin: '3px 0 0 0', lineHeight: 1.5 }}>
-              Give selected employees a personal on-time cutoff (applies to attendance, salary &amp; KPI)
-            </p>
-          </div>
-        </div>
-
-        <div className="sc-row-right" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-          {Object.keys(deadlines).length > 0 && (
-            <div style={{
-              display: 'inline-flex', alignItems: 'center', gap: '5px',
-              backgroundColor: '#f0e9fc',
-              border: '1px solid rgba(114,57,234,0.18)',
-              color: '#7239EA',
-              borderRadius: '9px', padding: '7px 13px',
-              fontFamily: 'Inter, sans-serif', fontSize: '13px', fontWeight: 700,
-              flexShrink: 0,
-            }}>
-              <span style={{ fontSize: '15px', lineHeight: 1 }}>{Object.keys(deadlines).length}</span>
-              <span style={{ fontSize: '11.5px', fontWeight: 500, color: '#9B6FF0' }}>Custom</span>
-            </div>
-          )}
-          <Button variant="outline" size="sm"
-            onClick={() => { setTempDeadlines(deadlines); setShowDeadlineModal(true); }}
-          >
-            Configure <AppIcon name="bi-arrow-right" className="fs-7" data-icon="inline-end" />
-          </Button>
-        </div>
-      </div>
-
-      {/* Exclude-from-late — plain multi-select */}
       <EmployeeSelectionDialog
         open={showModal}
         onClose={() => setShowModal(false)}
-        title="Exclude from late attendance deduction"
+        title="Exclude from Late Attendance Deduction"
         subtitle="Selected employees are exempt from the late-attendance salary deduction"
         icon="profile-circle"
         tone="cyan"
@@ -474,11 +421,10 @@ function GeneralSettings() {
         footerNote="Excluded employees are never marked late in payroll."
       />
 
-      {/* Custom check-in deadlines — per-employee time value */}
       <EmployeeSelectionDialog
         open={showDeadlineModal}
         onClose={() => setShowDeadlineModal(false)}
-        title="Custom check-in deadlines"
+        title="Custom Check-in Deadlines"
         subtitle="Give selected employees a personal on-time cutoff"
         icon="time"
         tone="purple"

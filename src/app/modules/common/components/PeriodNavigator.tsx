@@ -61,7 +61,7 @@ const PeriodNavigator = ({
         sx={[
             {
                 display: { xs: 'flex', sm: 'inline-flex' },
-                width: { xs: '100%', sm: minWidth ?? 'fit-content' },
+                width: { xs: '100%', sm: 'max-content' },
                 minWidth: { sm: minWidth },
                 maxWidth: '100%',
                 ...(labelColor ? { '& [data-slot=period-navigator-label]': { color: labelColor } } : {}),
@@ -84,8 +84,8 @@ const PeriodNavigator = ({
             pickGranularity={pickGranularity}
             pickMin={pickMinDate}
             pickMax={pickMaxDate}
-            className="sm:w-full"
-            labelClassName="sm:flex-1"
+            className="w-full sm:w-max"
+            labelClassName="whitespace-normal"
         />
     </Box>
 );

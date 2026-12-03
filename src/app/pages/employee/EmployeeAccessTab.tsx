@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { SecurityPinResetButton } from "@app/modules/common/components/SecurityPin";
 
-import { toast } from "react-toastify";
+import { toast } from '@/ds/ui/sonner';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { Info, Lock, Save, TriangleAlert } from 'lucide-react';
 import {
   getEmployeeAccessSummary,
   setSectionAccessLevel,
@@ -17,7 +19,9 @@ import { ACCESS_AREAS, AccessArea } from "@utils/accessAreas";
 import Loader from "@app/modules/common/utils/Loader";
 import AccessControlTree, { EffLevel, RecordCells } from "./components/AccessControlTree";
 import AccessActivity from "./components/AccessActivity";
-import { AppIcon, InlineNotice, TRIO, WtButton, UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
+import { AppIcon, WtButton } from '@app/modules/common/components/ui';
+import { FormDialog, FormDialogActions } from '@/ds/patterns/form-dialog';
+import { Button } from '@/ds/ui/button';
 import { useSelector } from "react-redux";
 import type { RootState } from "@redux/store";
 import { enrollAttendancePasskey, getAttendanceIdentityStatus, type AttendanceIdentityStatus } from '@services/attendanceIdentity';
@@ -316,11 +320,14 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
                 <>
                 {summary.editable === false && (
                   <div className="mb-4">
-                    <InlineNotice trio={TRIO.slate} icon="lock">
-                      {employeeId === currentEmployeeId
-                        ? "You can't change your own access. A Super Admin sets it."
-                        : "Only a Super Admin can change an Admin's access."}
-                    </InlineNotice>
+                    <Alert variant="info">
+                      <Lock aria-hidden />
+                      <AlertDescription>
+                        {employeeId === currentEmployeeId
+                          ? "You can't change your own access. A Super Admin sets it."
+                          : "Only a Super Admin can change an Admin's access."}
+                      </AlertDescription>
+                    </Alert>
                   </div>
                 )}
                 {summary.editable !== false && customModules.size > 0 && (
@@ -374,50 +381,74 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
       </div>
 
       {/* Save confirmation */}
-      <Modal show={showConfirm} onHide={() => setShowConfirm(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title className="fs-5">Save access changes?</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
+      <FormDialog
+        open={showConfirm}
+        onOpenChange={(open) => {
+          if (!open) setShowConfirm(false);
+        }}
+        title="Save access changes?"
+        description="Review what will change for this employee"
+        icon={<Save aria-hidden />}
+        size="default"
+        footer={(requestClose) => (
+          <FormDialogActions onCancel={requestClose}>
+            <Button type="button" onClick={saveAll}>Yes, Save</Button>
+          </FormDialogActions>
+        )}
+      >
+        <div className="space-y-3">
           {changedTabs.map((key) => (
-            <div key={key} className="alert alert-light-primary py-2 px-3 fs-7 mb-3">
-              {key.replace("/", " → ")} tab: {tabStates[key].custom ? (tabStates[key].denied ? "off" : "on") : "follow role"}.
-            </div>
+            <Alert key={key} variant="info">
+              <Info aria-hidden />
+              <AlertDescription>
+                {key.replace("/", " → ")} tab:{" "}
+                {tabStates[key].custom ? (tabStates[key].denied ? "off" : "on") : "follow role"}.
+              </AlertDescription>
+            </Alert>
           ))}
           {changedRecords.map((section) => (
-            <div key={section} className="alert alert-light-primary py-2 px-3 fs-7 mb-3">
-              {RECORD_LABEL[section]}: read all {records[section]?.readAll ? "on" : "off"}, commercials {records[section]?.commercial ? "on" : "off"}.
-            </div>
+            <Alert key={section} variant="info">
+              <Info aria-hidden />
+              <AlertDescription>
+                {RECORD_LABEL[section]}: read all {records[section]?.readAll ? "on" : "off"}, commercials{" "}
+                {records[section]?.commercial ? "on" : "off"}.
+              </AlertDescription>
+            </Alert>
           ))}
           {changedModules.length > 0 ? (
             <>
-              <p className="mb-2">You're changing access for <strong>{changedModules.length}</strong> section{changedModules.length > 1 ? "s" : ""}:</p>
-              <ul className="mb-3">
+              <p className="mb-0 text-sm">
+                You're changing access for <strong>{changedModules.length}</strong> section{changedModules.length > 1 ? "s" : ""}:
+              </p>
+              <ul className="mb-0 list-disc space-y-1 pl-5 text-sm">
                 {changedModules.map((m) => {
                   const label = allLeaves.find((l) => l.module === m)?.label || m;
                   const eff = levels[m] || "none";
                   const exp = expiries[m] ?? null;
                   return (
-                    <li key={m} className="fs-7">
+                    <li key={m}>
                       <strong>{label}</strong> → {levelText(eff)}
-                      {exp && eff !== "none" ? <span className="text-muted"> (until {new Date(exp).toLocaleString()})</span> : null}
+                      {exp && eff !== "none" ? (
+                        <span className="text-muted-foreground"> (until {new Date(exp).toLocaleString()})</span>
+                      ) : null}
                     </li>
                   );
                 })}
               </ul>
             </>
           ) : (
-            !changedRecords.length && !changedTabs.length && <p className="mb-0">No changes to save.</p>
+            !changedRecords.length && !changedTabs.length && (
+              <p className="mb-0 text-sm text-muted-foreground">No changes to save.</p>
+            )
           )}
-          <div className="alert alert-warning py-2 px-3 fs-7 mb-0">
-            These apply only to this employee. Sections you didn't change keep inheriting from their role.
-          </div>
-        </Modal.Body>
-        <Modal.Footer>
-          <WtButton ghost onClick={() => setShowConfirm(false)}>Cancel</WtButton>
-          <WtButton onClick={saveAll}>Yes, Save</WtButton>
-        </Modal.Footer>
-      </Modal>
+          <Alert variant="warning">
+            <TriangleAlert aria-hidden />
+            <AlertDescription>
+              These apply only to this employee. Sections you didn't change keep inheriting from their role.
+            </AlertDescription>
+          </Alert>
+        </div>
+      </FormDialog>
     </div>
   );
 };

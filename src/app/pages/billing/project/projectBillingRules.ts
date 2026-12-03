@@ -230,8 +230,8 @@ export const READY_FOR_PROFORMA: Status = stage("READY_FOR_PROFORMA");
 export const billingStatusOf = (row: ProjectBillingRow): Status => {
     const bill = liveBill(row);
     if (!bill) {
-        if (row.blockReason === "ZERO_AMOUNT") return { label: "No value", tone: "neutral" };
-        return attentionOf(row) ? stage("READY_FOR_PROFORMA") : { label: "Not billed", tone: "neutral" };
+        if (row.blockReason === "ZERO_AMOUNT") return { label: "No Value", tone: "neutral" };
+        return attentionOf(row) ? stage("READY_FOR_PROFORMA") : { label: "Not Billed", tone: "neutral" };
     }
     // Documents only: how much has been paid is the Collection column's job.
     if (stepsOf(bill).proforma && !bill.proformaDocumentId) return READY_FOR_PROFORMA;

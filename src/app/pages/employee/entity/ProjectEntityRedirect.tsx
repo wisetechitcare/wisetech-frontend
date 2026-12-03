@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
+import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { getAllProjectDataForOverviewById } from '@services/projects';
 
@@ -59,20 +61,28 @@ const ProjectEntityRedirect = () => {
 
   return (
     <div className="p-6">
-      <div className="alert alert-warning">
-        {state === 'missing' ? (
-          <>Project not found or failed to load.</>
-        ) : (
-          <>
-            This project is not linked to any lead, so it has no unified detail page.
-            Every project should originate from a lead — link it by editing the lead
-            that owns it, or recreate it through the lead pipeline.
-          </>
-        )}
-        <div className="mt-3">
-          <Link to="/leads" className="btn btn-sm btn-primary">Go to Leads &amp; Projects</Link>
-        </div>
-      </div>
+      <Alert variant="warning">
+        <TriangleAlert aria-hidden />
+        <AlertTitle>
+          {state === 'missing' ? 'Project Not Found' : 'Project Not Linked'}
+        </AlertTitle>
+        <AlertDescription className="space-y-3">
+          {state === 'missing' ? (
+            <p>Project not found or failed to load.</p>
+          ) : (
+            <p>
+              This project is not linked to any lead, so it has no unified detail page.
+              Every project should originate from a lead — link it by editing the lead
+              that owns it, or recreate it through the lead pipeline.
+            </p>
+          )}
+          <p>
+            <Link to="/leads" className="font-medium text-foreground underline underline-offset-2">
+              Go to Leads &amp; Projects
+            </Link>
+          </p>
+        </AlertDescription>
+      </Alert>
     </div>
   );
 };

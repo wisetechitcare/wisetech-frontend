@@ -1,21 +1,14 @@
-import { UnsavedChangesModal as Modal } from '@app/modules/common/components/ui';
-import React, { useState, useEffect } from "react";
-import { Form, Spinner } from "react-bootstrap";
-import { getMonthlyTargets, saveMonthlyTargets } from "@services/lead";
+import React, { useEffect, useId, useState } from "react";
+import { ChevronLeft, ChevronRight, Target } from "lucide-react";
 import dayjs from "dayjs";
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { Button } from '@/ds/ui/button';
 
-const modalStyles = `
-  .no-spinner::-webkit-inner-spin-button,
-  .no-spinner::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-  .no-spinner {
-    -moz-appearance: textfield;
-  }
-`;
+import { FormDialog } from "@/ds/patterns/form-dialog";
+import { Button } from "@/ds/ui/button";
+import { Field, FieldGroup, FieldLabel } from "@/ds/ui/field";
+import { Input } from "@/ds/ui/input";
+import { Spinner } from "@/ds/ui/spinner";
+
+import { getMonthlyTargets, saveMonthlyTargets } from "@services/lead";
 
 interface ManageTargetModalProps {
   show: boolean;
@@ -26,128 +19,174 @@ interface ManageTargetModalProps {
 }
 
 const months = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December"
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
-const ManageTargetModal: React.FC<ManageTargetModalProps> = ({ show, onHide, onSave, initialYear, targetType = "inquiry" }) => {
+const emptyYear = () => new Array(12).fill(0) as number[];
+
+const ManageTargetModal: React.FC<ManageTargetModalProps> = ({
+  show,
+  onHide,
+  onSave,
+  initialYear,
+  targetType = "inquiry",
+}) => {
+  const formId = useId();
   const [currentYear, setCurrentYear] = useState(initialYear || dayjs().year());
-  const [targetData, setTargetData] = useState<number[]>(new Array(12).fill(0));
+  const [targetData, setTargetData] = useState<number[]>(emptyYear());
+  const [baseline, setBaseline] = useState<number[]>(emptyYear());
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const loadTargets = async (year: number) => {
-    try {
-      setLoading(true);
-      const data = await getMonthlyTargets(year, targetType);
-      const newTargets = new Array(12).fill(0);
-      data.forEach((t: any) => {
-          if (t.month >= 0 && t.month < 12) {
-              newTargets[t.month] = Number(t.targetAmount);
-          }
-      });
-      setTargetData(newTargets);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    if (show && initialYear) setCurrentYear(initialYear);
+  }, [show, initialYear]);
 
   useEffect(() => {
-    if (show) loadTargets(currentYear);
+    if (!show) return;
+    let cancelled = false;
+    const loadTargets = async () => {
+      try {
+        setLoading(true);
+        const data = await getMonthlyTargets(currentYear, targetType);
+        if (cancelled) return;
+        const next = emptyYear();
+        data.forEach((t: { month: number; targetAmount: number | string }) => {
+          if (t.month >= 0 && t.month < 12) {
+            next[t.month] = Number(t.targetAmount);
+          }
+        });
+        setTargetData(next);
+        setBaseline(next);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    void loadTargets();
+    return () => {
+      cancelled = true;
+    };
   }, [show, currentYear, targetType]);
 
   const handleInputChange = (index: number, value: string) => {
-    // If empty or null, treat as 0
+    const next = [...targetData];
     if (value === "") {
-      const newData = [...targetData];
-      newData[index] = 0;
-      setTargetData(newData);
+      next[index] = 0;
+      setTargetData(next);
       return;
     }
-
     const val = parseInt(value, 10);
-    if (!isNaN(val)) {
-      const newData = [...targetData];
-      newData[index] = val;
-      setTargetData(newData);
+    if (!Number.isNaN(val)) {
+      next[index] = val;
+      setTargetData(next);
     }
   };
 
-  const handleSave = async () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     try {
       setSaving(true);
       const formattedTargets = targetData.map((val, idx) => ({
-          month: idx,
-          targetAmount: val
+        month: idx,
+        targetAmount: val,
       }));
       await saveMonthlyTargets(currentYear, formattedTargets, targetType);
       onSave();
       onHide();
     } catch (err) {
       console.error(err);
-      alert("Failed to save targets");
+      window.alert("Failed to save targets");
     } finally {
       setSaving(false);
     }
   };
 
   const targetLabel = targetType.charAt(0).toUpperCase() + targetType.slice(1);
+  const dirty = targetData.some((v, i) => v !== baseline[i]);
 
   return (
-    <Modal show={show} onHide={onHide} centered scrollable className="modal-sober">
-      <Modal.Header closeButton className="border-0 pb-0">
-        <Modal.Title>
-          <h5 className="fw-bold m-0" style={{ color: '#1E293B' }}>{targetLabel} Goals Configuration</h5>
-          <p className="text-muted small m-0">Set the target number of {targetType} leads per month for {currentYear}.</p>
-        </Modal.Title>
-      </Modal.Header>
-
-      <Modal.Body>
-        <div className="d-flex justify-content-between align-items-center mb-4 bg-light p-2 rounded-3 border">
-          <Button variant="link" className="p-0" onClick={() => setCurrentYear(currentYear - 1)}>
-            <AppIcon name="bi-chevron-left" />
+    <FormDialog
+      open={show}
+      onOpenChange={(open) => {
+        if (!open) onHide();
+      }}
+      title={`${targetLabel} Goals Configuration`}
+      description={`Set the target number of ${targetType} leads per month for ${currentYear}.`}
+      icon={<Target aria-hidden />}
+      size="default"
+      formId={formId}
+      submitLabel={saving ? "Saving…" : `Sync ${targetLabel} Targets`}
+      submitting={saving}
+      submitDisabled={loading}
+      dirty={dirty}
+      subheader={
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Previous year"
+            disabled={saving || loading}
+            onClick={() => setCurrentYear((y) => y - 1)}
+          >
+            <ChevronLeft aria-hidden />
           </Button>
-          <h5 className="fw-bold m-0 text-primary">{currentYear}</h5>
-          <Button variant="link" className="p-0" onClick={() => setCurrentYear(currentYear + 1)}>
-            <AppIcon name="bi-chevron-right" />
+          <p className="m-0 text-sm font-semibold tabular-nums text-foreground">{currentYear}</p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Next year"
+            disabled={saving || loading}
+            onClick={() => setCurrentYear((y) => y + 1)}
+          >
+            <ChevronRight aria-hidden />
           </Button>
         </div>
-
+      }
+    >
+      <form id={formId} noValidate className="space-y-4" onSubmit={handleSubmit}>
         {loading ? (
-           <div className="text-center py-5">
-              <Spinner animation="border" variant="primary" />
-           </div>
-        ) : (
-          <div className="row g-3">
-            {months.map((month, index) => (
-              <div className="col-6" key={month}>
-                <Form.Group>
-                  <style>{modalStyles}</style>
-                  <Form.Label className="x-small fw-bold text-muted uppercase mb-1" style={{ fontSize: '10px' }}>{month}</Form.Label>
-                  <Form.Control
-                    type="number"
-                    size="sm"
-                    className="bg-light border-0 shadow-none fw-semibold no-spinner"
-                    value={targetData[index] === 0 ? "" : targetData[index]}
-                    placeholder="0"
-                    onChange={(e) => handleInputChange(index, e.target.value)}
-                  />
-                </Form.Group>
-              </div>
-            ))}
+          <div className="flex justify-center py-10">
+            <Spinner className="size-6" />
           </div>
+        ) : (
+          <FieldGroup className="grid grid-cols-2 gap-3">
+            {months.map((month, index) => (
+              <Field key={month}>
+                <FieldLabel htmlFor={`target-${index}`} className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  {month}
+                </FieldLabel>
+                <Input
+                  id={`target-${index}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  value={targetData[index] === 0 ? "" : targetData[index]}
+                  placeholder="0"
+                  disabled={saving}
+                  onChange={(e) => handleInputChange(index, e.target.value)}
+                />
+              </Field>
+            ))}
+          </FieldGroup>
         )}
-      </Modal.Body>
-
-      <Modal.Footer className="border-0 pt-3">
-        <Button variant="outline" size="sm" data-unsaved-changes-close onClick={onHide} disabled={saving}>Cancel</Button>
-        <Button size="sm" onClick={handleSave} disabled={saving || loading}>
-          {saving ? 'Saving...' : `Sync ${targetLabel} Targets`}
-        </Button>
-      </Modal.Footer>
-    </Modal>
+      </form>
+    </FormDialog>
   );
 };
 

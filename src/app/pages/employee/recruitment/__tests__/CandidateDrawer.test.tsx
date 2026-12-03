@@ -4,7 +4,7 @@ import { render, screen, within, waitFor, cleanup } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Provider } from 'react-redux';
-import { configureStore } from '@reduxjs/toolkit';
+import { makeTestStore } from '@/test-store';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
@@ -95,7 +95,7 @@ const detail = {
 
 const renderDrawer = (props: Partial<React.ComponentProps<typeof CandidateDrawer>> = {}) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const store = configureStore({ reducer: { employee: () => ({ currentEmployee: { id: 'emp-me' } }) } });
+    const store = makeTestStore({ employee: { currentEmployee: { id: 'emp-me' } } });
     const wrap = ({ children }: { children: ReactNode }) => (
         <Provider store={store}>
             <QueryClientProvider client={client}>
