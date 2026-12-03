@@ -1,3 +1,4 @@
+import { useSeriesScope } from '@app/pages/employee/meetingSeriesScope';
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { deleteMeeting, setMeetingCancelled, updateMeeting } from '@services/employee';
@@ -56,6 +57,8 @@ const Meetings = () => {
   const canCreate = hasPermission(resourceNameMapWithCamelCase.meeting, permissionConstToUseWithHasPermission.create);
   const canDelete = hasPermission(resourceNameMapWithCamelCase.meeting, permissionConstToUseWithHasPermission.deleteOwn);
 
+  const seriesScope = useSeriesScope();
+
   const reload = () => setReloadToken((n) => n + 1);
 
   /**
@@ -65,9 +68,14 @@ const Meetings = () => {
    * reason is optional because making it mandatory just produces a field full of ".". Only the
    * organizer may do either, and the API refuses anyone else.
    */
-  const handleCancel = async ({ id, cancelled }: { id: string; cancelled: boolean }) => {
+  const handleCancel = async ({ id, cancelled, seriesId }: { id: string; cancelled: boolean; seriesId?: string | null }) => {
+    // A repeating meeting: which occurrences (Google-style).
+    const scope = seriesId
+        ? await seriesScope.ask({ title: cancelled ? 'Cancel recurring event' : 'Restore recurring event' })
+        : undefined;
+    if (scope === null) return;
     if (!cancelled) {
-      await setMeetingCancelled(id, currentEmployeeId, false)
+      await setMeetingCancelled(id, currentEmployeeId, false, undefined, scope)
         .then(() => { successConfirmation('Meeting restored'); reload(); })
         .catch((error) => errorConfirmation(apiErrorMessage(error, 'Could not restore the meeting.')));
       return;
@@ -82,7 +90,7 @@ const Meetings = () => {
     });
     if (!result.isConfirmed) return;
     try {
-      await setMeetingCancelled(id, currentEmployeeId, true, result.value || undefined);
+      await setMeetingCancelled(id, currentEmployeeId, true, result.value || undefined, scope);
       successConfirmation('Meeting cancelled');
       reload();
     } catch (error) {
@@ -128,7 +136,9 @@ const Meetings = () => {
     }
   };
 
-  const handleDelete = async (meetingId: string) => {
+  const handleDelete = async (meetingId: string, seriesId?: string | null) => {
+    const scope = seriesId ? await seriesScope.ask({ title: 'Delete recurring event' }) : undefined;
+    if (scope === null) return;
     const confirmed = await confirmDialog({
       title: 'Are you sure?',
       text: 'You will not be able to recover this meeting!',
@@ -138,7 +148,7 @@ const Meetings = () => {
 
     if (confirmed) {
       try {
-        await deleteMeeting(meetingId, currentEmployeeId);
+        await deleteMeeting(meetingId, currentEmployeeId, scope);
         successConfirmation('Meeting deleted.');
         reload();
       } catch (error) {
@@ -169,6 +179,8 @@ const Meetings = () => {
 
       {/* The same dialog the calendar and the task form open — the third and last copy of
           this modal. */}
+
+      {seriesScope.dialog}
       <NewTimeLogForm
         key={logging?.id ?? 'none'}
         show={!!logging}

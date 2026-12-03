@@ -1453,7 +1453,7 @@ body[data-aside-collapsed='true'] .wt-aside-toggle svg {
 
   /* Position Scroll-to-Top button above the mobile bottom nav bar */
   .scrolltop {
-    bottom: 90px !important;
+    /* bottom: bottom-app-float on the element (layout contract, ds/styles/tokens.css) */
     right: 20px !important;
   }
 }

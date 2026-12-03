@@ -2,7 +2,7 @@ import * as React from "react"
 import { X } from "lucide-react"
 import { cn } from "@/ds/lib/utils"
 import { Button } from "@/ds/ui/button"
-import type { Column, DataTableColumnMeta, RowData } from "./data-table-features"
+import { colDefMeta, columnLabel, type Column, type DataTableColumnMeta, type RowData } from "./data-table-features"
 
 export type FacetOption = { value: string; label?: string }
 
@@ -34,11 +34,6 @@ export type FacetTable<T extends RowData> = {
   }
 }
 
-const columnLabel = (c: { id: string; columnDef: { meta?: unknown } }) => {
-  const meta = c.columnDef.meta as DataTableColumnMeta | undefined
-  return meta?.label ?? c.id
-}
-
 function readFacet(meta: DataTableColumnMeta | undefined): FacetMeta | undefined {
   return meta?.facet
 }
@@ -50,7 +45,7 @@ export function facetColumns<T extends RowData>(
 ): FacetDef[] {
   const out: FacetDef[] = []
   for (const col of table.getAllLeafColumns()) {
-    const meta = col.columnDef.meta as DataTableColumnMeta | undefined
+    const meta = colDefMeta(col.columnDef)
     const facet = readFacet(meta)
     if (!facet || !col.getCanFilter()) continue
     const cfg = typeof facet === "object" ? facet : {}
@@ -179,7 +174,7 @@ export function DataTableActiveFilters<T extends RowData>({
     const values = normalizeFilter(f.value)
     if (!values.length) continue
     const name = columnLabel(col)
-    const facet = readFacet(col.columnDef.meta as DataTableColumnMeta | undefined)
+    const facet = readFacet(colDefMeta(col.columnDef))
     const optionLabels =
       typeof facet === "object" && facet.options?.length
         ? new Map(facet.options.map((o) => [o.value, o.label ?? o.value]))

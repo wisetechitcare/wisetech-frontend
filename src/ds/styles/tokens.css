@@ -87,6 +87,25 @@
   --tone-slate-soft: oklch(0.96 0.006 255);
   --tone-slate-foreground: oklch(0.43 0.022 255);
 
+  /* ── Strong fills (solid Badge, white text) ─────────────────────────────
+   * Each family's light-theme text colour (success: Tailwind green-700), kept in dark mode too: white
+   * text needs a deep fill in both themes (4.9:1 or better; the brand fill follows the tenant's colour).
+   * Not re-declared in .dark, except the brand alias. */
+  --success-strong: oklch(0.527 0.154 150.069);
+  --warning-strong: oklch(0.47 0.11 60);
+  --destructive-strong: oklch(0.47 0.17 25);
+  --info-strong: oklch(0.43 0.1 240);
+  --accent-strong: color-mix(in oklch, var(--brand) 80%, black);
+  --muted-strong: oklch(0.51 0.02 250);
+  --tone-blue-strong: oklch(0.43 0.112 255);
+  --tone-green-strong: oklch(0.43 0.105 150);
+  --tone-amber-strong: oklch(0.43 0.112 70);
+  --tone-rose-strong: oklch(0.43 0.128 15);
+  --tone-purple-strong: oklch(0.43 0.12 295);
+  --tone-indigo-strong: oklch(0.43 0.12 275);
+  --tone-cyan-strong: oklch(0.43 0.09 205);
+  --tone-slate-strong: oklch(0.43 0.022 255);
+
   /* ── Lines & focus ──────────────────────────────────────────────────── */
   --border: oklch(0.915 0.008 250);
   --input: oklch(0.885 0.01 250);
@@ -130,6 +149,19 @@
   /* alert: the imperative dialog service (showDialog / successConfirmation…) — callable from inside ANY
      open modal, legacy 1500-level ones included, so it must sit above every one of them. */
   --z-alert: 2000;
+
+  /* ── App layout contract: the bottom chrome. ONE source for every screen size ─────────────────────────────
+     Never hard-code an offset (72px, 104px, 6.5rem, bottom-20…) to clear the bottom bar. Use the utilities:
+       pb-app-inset      the shell's reservation (applied ONCE, on the layout wrapper — pages add nothing)
+       pb-app-end        breathing room after a page's last element
+       bottom-app-float  fixed / floating UI (FABs, scroll-to-top, toasts) — just above the bar
+       bottom-app-sticky sticky action bars (save bars) — just above the bar
+       max-shell: / shell:  below / from 992px, where the bottom bar appears / the sidebar takes over
+     The bar is .bottom-nav (BottomNavigation/BottomNav.css): 68px + 10px under it = 78px. Keep them in step. */
+  --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-bottom-bar: 0px;
+  --app-page-end-gap: 88px; /* desktop also clears the floating scroll-to-top button */
+  --app-bottom-inset: calc(var(--app-bottom-bar) + var(--app-safe-bottom));
   /* top: a menu that may open from inside the legacy chart drill-down dialog (DRILLDOWN_Z_INDEX 2100) or an
      alert — above everything. Opt in per menu (DropdownMenuContent layer="top"); default menus stay at popover. */
   --z-top: 2200;
@@ -148,6 +180,14 @@
   --text-shimmer-band: linear-gradient(110deg, transparent 40%, color-mix(in oklch, white 55%, transparent) 50%, transparent 60%);
 }
 
+/* Phones + tablets (< 992px, the `max-shell:` range): the floating bottom bar is the foot of every screen. */
+@media (max-width: 991.98px) {
+  :root {
+    --app-bottom-bar: 78px;
+    --app-page-end-gap: 16px;
+  }
+}
+
 .dark {
   /* Aliases re-declared with the SAME expressions as :root. A custom property resolves its var() where it
      is declared, so a :root-only alias freezes the light theme for any .dark scope below <html> (a dark
@@ -161,6 +201,7 @@
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
   --chrome: color-mix(in oklch, var(--card) 100%, transparent);
+  --accent-strong: color-mix(in oklch, var(--brand) 80%, black);
 
   /* The brand itself stays the tenant's colour on buttons; text, links and rings that sit ON dark
      surfaces use a light shade derived from it. Surfaces are a deep brand-tinted navy, never black. */
@@ -242,6 +283,13 @@
 }
 
 @theme inline {
+  /* App layout contract → utilities (pb-app-inset, pb-app-end, bottom-app-float, bottom-app-sticky; shell:/max-shell:). */
+  --spacing-app-inset: var(--app-bottom-inset);
+  --spacing-app-end: var(--app-page-end-gap);
+  --spacing-app-float: calc(var(--app-bottom-inset) + 20px);
+  --spacing-app-sticky: calc(var(--app-bottom-inset) + 8px);
+  --breakpoint-shell: 992px;
+
   /* Brand tints used by shared upload/drop zones (bg-brand-25, border-brand-500). */
   --color-brand-25: color-mix(in oklch, var(--brand) 4%, white);
   --color-brand-500: var(--brand);
@@ -313,6 +361,17 @@
      Keyframes live at the bottom of this file so plain CSS (main.css) can use them too. */
   --animate-checkbox-bounce-in: checkbox-bounce-in 440ms ease;
   --animate-checkbox-bounce-out: checkbox-bounce-out 440ms ease;
+  /* Accordion (src/ds/ui/accordion.tsx) */
+  --animate-accordion-down: accordion-panel-open var(--duration-panel) var(--ease-enter);
+  --animate-accordion-up: accordion-panel-close calc(var(--duration-panel) * 0.75) var(--ease-exit);
+  @keyframes accordion-panel-open {
+    from { height: 0; }
+    to { height: var(--accordion-panel-height); }
+  }
+  @keyframes accordion-panel-close {
+    from { height: var(--accordion-panel-height); }
+    to { height: 0; }
+  }
 
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
 
@@ -366,6 +425,22 @@
   --color-tone-slate: var(--tone-slate);
   --color-tone-slate-soft: var(--tone-slate-soft);
   --color-tone-slate-foreground: var(--tone-slate-foreground);
+  --color-success-strong: var(--success-strong);
+  --color-warning-strong: var(--warning-strong);
+  --color-destructive-strong: var(--destructive-strong);
+  --color-info-strong: var(--info-strong);
+  --color-accent-strong: var(--accent-strong);
+  --color-muted-strong: var(--muted-strong);
+  --color-tone-blue-strong: var(--tone-blue-strong);
+  --color-tone-green-strong: var(--tone-green-strong);
+  --color-tone-amber-strong: var(--tone-amber-strong);
+  --color-tone-rose-strong: var(--tone-rose-strong);
+  --color-tone-purple-strong: var(--tone-purple-strong);
+  --color-tone-indigo-strong: var(--tone-indigo-strong);
+  --color-tone-cyan-strong: var(--tone-cyan-strong);
+  --color-tone-slate-strong: var(--tone-slate-strong);
+  /* Badge `custom`: the element's own --tone (an admin colour), mixed toward black so white text reads for any hue. */
+  --color-tone-strong: color-mix(in oklch, var(--tone) 55%, black);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

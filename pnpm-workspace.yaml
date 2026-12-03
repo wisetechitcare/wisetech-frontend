@@ -22,8 +22,8 @@ overrides:
   vite: '>=8.3.8 <9' # security floor; capped at the major — an open range once silently jumped a major (7 -> 8)
   dompurify: '>=3.4.17' # SAFE_FOR_TEMPLATES bypass (critical, GHSA-cg2g-xh64-v4q7) + IN_PLACE hook (GHSA-mrv2-3pqr-j5jr); covers jspdf's copy
   undici: '>=8.12.2' # DoS via excessive content-encodings (GHSA-xjj6-f33q-929c), via jsdom
+  cross-spawn: '>=7.1.0 <8' # command injection on Windows when spawning batch files (critical, GHSA-ghv9-86vm-4v8m), via shadcn CLI / execa
   '@tanstack/react-virtual': '3.14.22' # React 19 support; material-react-table pins 3.10.6 (same major)
-  cross-spawn: '^7.1.0'       # command injection on Windows when spawning a batch file (critical, GHSA-ghv9-86vm-4v8m), via shadcn>execa and shadcn>@modelcontextprotocol/sdk. Caret, NOT '>=': 8.0.0 is ESM-only and needs Node >=22.13, so an open range breaks execa's require()
   ws: '>=8.23.0 <9'           # memory-exhaustion DoS from unbounded automatic pong responses (GHSA-37g9-w4hg-h9qr), via puppeteer-core and storybook. Capped at the major, like vite above
 
 # Advisories with NO patched release on npm yet, so no override can fix them. Each is skipped by

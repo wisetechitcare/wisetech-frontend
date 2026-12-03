@@ -204,7 +204,7 @@ Format: **what** — evidence (file / screen) — suggested fix.
   marked 199 controls with `data-wt-control` (docs/BUTTONS.md): tabs, segmented controls, toggles, option cards,
   swatches, calendar cells, accordions, menu items, rows. They keep their old look. — Move each family onto a kit
   primitive when it exists: `tab`/`segmented` → kit Tabs / a ToggleGroup, `accordion` → an Accordion, `menuitem` →
-  DropdownMenu, `row`/`option` → kit `Item` rendered as a button. Run `pnpm audit:buttons` for the list by kind.
+  DropdownMenu, `row`/`option` → kit `Item` rendered as a button.
 - **Dead CSS left by the button migration** — class rules for buttons that now render the kit: `.wt-btn*`
   (`crmWizardTheme.css`, `forms/shared/Workspace.css`), `.report-ghost-btn` / `.primary-go-btn` / `.mf-btn-*`
   (company overview Map), `.ob-photo-action-btn`, `.ob-file-upload-view/-clear`, `.wt-card__actbtn`, `.wt-iconbtn`
@@ -539,3 +539,63 @@ Surfaced while syncing the branch with `dev`. Both items come from `7577a941`
   exactly that purpose, so `638497d9`'s rename to "pay-type" left the copy stale and the suite red. Fixed by
   asserting on the export. — The same duplication pattern is worth a sweep: a user-visible string a component
   exports should never be re-typed in its test.
+
+## DataTable — Elite SaaS Audit (2026-12-03)
+
+Findings from an S-tier benchmark audit (Linear, Notion, Airtable, Stripe, Jira). Phase 1 (DRY) and
+Phase 2 (debounce + filter badge) shipped same session. These remain:
+
+- **P1 — Abort controller for server-paged fetches** — when the user types a new filter while a
+  request is in flight, stale data can overwrite fresh data (race condition). Needs consumer-side
+  React Query `AbortController` integration. — `src/ds/patterns/data-table.tsx`
+- **P1 — `meta.sensitive: true` → auto-wrap cells in SensitiveValue** — the kit has
+  `SensitiveProvider`/`SensitiveValue` (`src/ds/patterns/sensitive.tsx`) but DataTable doesn't know
+  about it; each consumer wraps cells manually. A column-level flag would auto-wrap. Blocked by
+  privacy design decision.
+- **P2 — Tenant-namespaced `stateKey` for localStorage** — `readTableState(stateKey)` saves
+  preferences keyed only by the string, not by tenant. Switching orgs in the same browser shows the
+  previous org's column layout. Blocked by RLS migration (tenant context).
+- **P2 — Export respects sensitive state** — even with eye-toggle OFF, export still writes raw
+  values. Masked columns should be excluded or values redacted. Depends on `meta.sensitive`.
+- **P2 — Error boundary per cell/row** — a throwing cell renderer crashes the entire table. A
+  per-row error boundary would contain the blast radius (Airtable shows a per-cell error icon).
+- **P2 — i18n string extraction** — "No rows", "Rows per page", "Filter", "All", "Clear selection",
+  "Reset layout" etc. are hardcoded English. Extract to a `labels` prop or string map. Blocked by
+  i18n infrastructure decision (react-intl / next-intl).
+- **P2 — `@media print` stylesheet** — printing cuts off columns beyond the viewport. No print
+  styles exist. Stripe/Notion show all columns on print with no sticky headers.
+- **P2 — Cell-level keyboard navigation** — no arrow-key grid navigation between cells, no Ctrl+C
+  to copy a cell value. Notion/Airtable support both.
+- **P2 — Server loading skeleton** — when `rowCount` is set (server mode), no built-in `isFetching`
+  indicator between page changes. Stripe shows inline skeletons.
+- **P3 — File split** — `data-table.tsx` is ~1,610 lines. Split into focused modules:
+  `data-table-filters.tsx`, `data-table-pagination.tsx`, `data-table-state.tsx`.
+- **P3 — Multi-column sort (Shift+Click)** — `toggleSorting(dir === "asc")` replaces rather than
+  appends. Every spreadsheet supports Shift+Click for secondary sort.
+- **P3 — `prefers-reduced-motion` guards** — 3 `transition-*` declarations play regardless of
+  system settings. Add `motion-safe:` or `motion-reduce:` Tailwind variants.
+- **P3 — Observability instrumentation** — no `React.Profiler`, no `performance.mark()`. When a
+  consumer reports slowness there's no built-in way to diagnose filter vs sort vs render.
+
+## Frontend: two documents competing for AGENTS.md (found 2026-12-03, syncing `feat/multi-tenancy` with `dev`)
+
+The `dev` merge conflicted on `AGENTS.md`, and the cause was not two edits to one doc. `a5261310` merged
+`origin/codebase-revamp` onto the branch, which had renamed the detailed engineering handbook to
+`OldAGENTS.md` (2026-11-17) and installed a shorter generic doc in its place. Meanwhile `dev` kept editing the
+real `AGENTS.md`. Resolved by taking dev's version: it is the live SSOT that `CLAUDE.md` imports via
+`@AGENTS.md`, it is strictly newer, and it carries the new bottom-space layout rule.
+
+- **`OldAGENTS.md` is now a stale duplicate and should go.** It is a 2026-11-17 snapshot of the same handbook,
+  already behind on the Rule-zero narrative and missing the layout-contract rule. Two files describing the same
+  rules is the multiple-sources-of-truth failure the handbook itself prohibits, and the stale one is the one an
+  agent or a new joiner may read first. — Delete it once someone confirms nothing links to it. Left in place
+  here because deleting a tracked doc is not a sync's call.
+- **The index gap that invited the parallel doc is fixed, partly.** The generic doc's content (Directory
+  Structure, Naming Conventions, Import Patterns, Code Reusability) is a condensation of
+  `docs/Cleaning-docs/WISETECH_RECOMMENDED_FOLDER_STRUCTURE.md`, which was in the tree the whole time but was
+  not linked from `AGENTS.md` — so it read as missing and got rewritten. A pointer is now in the header line.
+  — Worth a sweep for the same shape: any doc under `docs/` that nothing links to will eventually be written
+  again by someone who could not find it.
+- **`CLAUDE.md` is one line (`@AGENTS.md`), so whoever owns that path owns what every agent loads.** A rename
+  of `AGENTS.md` silently changes the instruction set for Claude Code and Cursor in the same commit. — Worth
+  treating that path as protected: a rename or replacement wants the same review a lint-rule change gets.

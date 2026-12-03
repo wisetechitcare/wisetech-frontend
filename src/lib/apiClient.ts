@@ -7,7 +7,9 @@ import { holdSplashDuringRequests } from '@utils/splashGate';
 const BASE_URL = import.meta.env.VITE_APP_WISE_TECH_BACKEND || '';
 
 export const apiClient = axios.create({
-    baseURL: BASE_URL,
+    // Empty (dev via Vite proxy) must still mean the site root: '' made 'api/x' relative to the
+    // current page, e.g. /project/123/api/x, which returns the app's HTML instead of data.
+    baseURL: BASE_URL || '/',
     headers: { 'Content-Type': 'application/json' },
     timeout: 30_000,
     // Auth travels in the httpOnly cookie set at login (XSS-safe).

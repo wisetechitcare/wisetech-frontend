@@ -40,7 +40,8 @@ const MasterLayout = () => {
       <PinnedMenuProvider>
       <div className='page d-flex flex-row flex-column-fluid'>
         <AsideDefault />
-        <div className='wrapper d-flex flex-column flex-row-fluid' id='kt_wrapper'>
+        {/* pb-app-inset: the ONE bottom-chrome reservation (layout contract, ds/styles/tokens.css). */}
+        <div className='wrapper d-flex flex-column flex-row-fluid pb-app-inset!' id='kt_wrapper'>
           <HeaderWrapper />
 
           <div id='kt_content' className='content d-flex flex-column flex-column-fluid p-0 m-0'>

@@ -23,7 +23,10 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={className}
+      className={cn(
+        "border-b-2 border-foreground/8 dark:border-foreground/14 [&>tr:last-child>td]:border-b-0! [&>tr:last-child>th]:border-b-0!",
+        className
+      )}
       {...props}
     />
   )
@@ -83,7 +86,7 @@ function TableHead({ className, children, ...props }: React.ComponentProps<"th">
       data-slot="table-head"
       className={cn(
         ROW_RULE,
-        "heading-case h-12 px-3 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
+        "heading-case h-12 bg-muted/50 px-3 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props}

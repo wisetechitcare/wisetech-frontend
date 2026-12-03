@@ -27,6 +27,9 @@ describe('releaseStrandedScrollLock', () => {
       '<div class="modal show"></div>',
       '<div class="MuiModal-root"></div>',
       '<div role="dialog" aria-modal="true"></div>',
+      // The kit's Base UI dialogs: no aria-modal, open state is data-open.
+      '<div role="dialog" data-open=""></div>',
+      '<div role="alertdialog" data-open=""></div>',
     ]) {
       document.body.innerHTML = html;
       document.body.style.overflow = 'hidden';
@@ -38,6 +41,12 @@ describe('releaseStrandedScrollLock', () => {
   it('ignores a closed MUI modal that is only kept mounted', () => {
     document.body.innerHTML = '<div class="MuiModal-root MuiModal-hidden"></div>';
     document.body.style.overflow = 'hidden';
+    expect(releaseStrandedScrollLock()).toBe(true);
+  });
+
+  it('releases the lock once a kit dialog has closed', () => {
+    document.body.innerHTML = '<div role="dialog" data-closed=""></div>';
+    document.documentElement.style.overflow = 'hidden';
     expect(releaseStrandedScrollLock()).toBe(true);
   });
 

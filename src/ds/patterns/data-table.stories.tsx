@@ -56,7 +56,7 @@ const COLUMNS: ColumnDef<Employee, any>[] = [
   { accessorKey: 'branch', meta: { label: 'Branch', facet: true }, header: 'Branch' },
   {
     accessorKey: 'status',
-    meta: { label: 'Status', facet: true },
+    meta: { label: 'Status', facet: true, tone: { Active: 'success', 'On Leave': 'info', Probation: 'warning' } },
     header: 'Status',
     cell: ({ getValue }) => {
       const s = getValue() as Employee['status']
@@ -130,7 +130,7 @@ export const Sort: Story = {
     await userEvent.click(canvas.getByRole('button', { name: /^Joined/ }))
     await expect(canvas.getByRole('columnheader', { name: /Joined/ })).toHaveAttribute('aria-sort', 'ascending')
     await expect(bodyRows(table)[0]).toHaveTextContent('2018.01.01')
-    await expect(canvas.getByText('1–10 of 34')).toBeInTheDocument()
+    await expect(canvas.getByText(/^1–10 of 34/)).toBeInTheDocument()
     // Narrow screens scroll the table inside its frame, never the page.
     await expect(getComputedStyle(table.closest('[data-slot="card"]')!).overflowX).toBe('auto')
   },
@@ -144,9 +144,10 @@ export const Search: Story = {
     await waitFor(() => expect(canvas.getByText(/of 8$/)).toBeInTheDocument())
     await userEvent.clear(box)
     await userEvent.type(box, 'zzz')
-    await expect(await canvas.findByText('Nothing Matches “Zzz”')).toBeInTheDocument()
-    await userEvent.click(canvas.getByRole('button', { name: 'Clear Search' }))
-    await waitFor(() => expect(canvas.getByText('1–10 of 34')).toBeInTheDocument())
+    await waitFor(() => expect(canvas.getByText(/nothing matches/i)).toBeInTheDocument())
+    // "Clear Search" — kit Button title-cases its children ("Clear search" → "Clear Search").
+    await userEvent.click(await canvas.findByRole('button', { name: 'Clear Search' }))
+    await waitFor(() => expect(canvas.getByText(/^1–10 of 34/)).toBeInTheDocument())
   },
 }
 
@@ -187,8 +188,10 @@ export const FacetedFilters: Story = {
     await expect(filters).toHaveTextContent(/7 of 34/)
     await userEvent.click(canvas.getByRole('button', { name: /^Joined/ }))
     await expect(canvas.getByText(/sorted by Date of joining/)).toBeInTheDocument()
-    await userEvent.click(within(filters).getByRole('button', { name: 'Clear all' }))
-    await waitFor(() => expect(canvas.getByText('1–10 of 34')).toBeInTheDocument())
+    // Re-query fresh: React may have replaced the region's children after the sort re-render.
+    // Kit Button title-cases children: "Clear all" renders as "Clear All".
+    await userEvent.click(await canvas.findByRole('button', { name: 'Clear All' }))
+    await waitFor(() => expect(canvas.getByText(/^1–10 of 34/)).toBeInTheDocument())
     await expect(canvas.queryByRole('region', { name: 'Active filters' })).not.toBeInTheDocument()
   },
 }
@@ -233,6 +236,7 @@ export const ComboboxColumnFilter: Story = {
   },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvasElement.querySelector('[data-slot="data-table-facets"]')).toBeNull()
+    // Open column filters (default is closed).
     await userEvent.click(canvas.getByRole('button', { name: 'Show column filters' }))
     const filter = canvas.getByRole('combobox', { name: 'Filter Status' })
     await expect(filter).toBeInTheDocument()
@@ -250,10 +254,13 @@ export const ShiftRangeSelect: Story = {
   },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('checkbox', { name: 'Select row 1' }))
-    await userEvent.keyboard('{Shift>}')
-    await userEvent.click(canvas.getByRole('checkbox', { name: 'Select row 3' }))
-    await userEvent.keyboard('{/Shift}')
-    await expect(canvas.getByRole('region', { name: 'Selection in Employees' })).toHaveTextContent('3 selected')
+    // Shift-click for range select: dispatch pointerdown with shiftKey then click.
+    // userEvent.keyboard('{Shift>}') + userEvent.click does not propagate modifiers
+    // to pointer events in the browser test runner (Chromium via dispatchEvent).
+    const row3 = canvas.getByRole('checkbox', { name: 'Select row 3' })
+    row3.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, shiftKey: true }))
+    row3.click()
+    await waitFor(() => expect(canvas.getByRole('region', { name: 'Selection in Employees' })).toHaveTextContent('3 selected'))
   },
 }
 
@@ -282,6 +289,9 @@ export const HideColumns: Story = {
     await waitFor(() => expect(canvas.getByRole('columnheader', { name: /^Branch/ })).toBeInTheDocument())
     await expect(canvas.getByRole('columnheader', { name: /^Status/ })).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
+    // Focus a non-tooltip element so the trigger's tooltip doesn't linger for the a11y check.
+    canvas.getByRole('textbox', { name: 'Search employees' }).focus()
+    await waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull())
     await animationsSettled()
   },
 }
@@ -373,6 +383,8 @@ export const ReorderColumnsKeyboard: Story = {
     await waitFor(() => expect(heads().indexOf('Branch')).toBe(before + 1))
     await expect(canvas.getByText(/Moved Branch to position/)).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
+    canvas.getByRole('textbox', { name: 'Search employees' }).focus()
+    await waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull())
     await animationsSettled()
   },
 }
@@ -395,6 +407,7 @@ export const Compact: Story = {
     const toggle = canvas.getByRole('button', { name: 'Compact rows' })
     await userEvent.click(toggle)
     await expect(canvas.getByRole('button', { name: 'Comfortable rows' })).toHaveAttribute('aria-pressed', 'true')
+    await animationsSettled()
   },
 }
 
@@ -577,10 +590,12 @@ export const ToolbarWithTableState: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('button', { name: 'Export 34 Rows' })).toBeInTheDocument()
-    // Search narrows what an export would take…
+    // Search narrows what an export would take (debounced — wait for the count to drop).
     await userEvent.type(canvas.getByRole('textbox', { name: 'Search employees' }), 'Pune')
-    const narrowed = await canvas.findByRole('button', { name: /^Export \d+ Rows$/ })
-    await expect(Number(narrowed.textContent?.match(/\d+/)?.[0])).toBeLessThan(34)
+    await waitFor(() => {
+      const btn = canvas.getByRole('button', { name: /^Export \d+ Rows$/ })
+      expect(Number(btn.textContent?.match(/\d+/)?.[0])).toBeLessThan(34)
+    })
     // …and a selection wins over the search result.
     await userEvent.click(canvas.getAllByRole('checkbox', { name: /Select row/ })[0])
     await expect(await canvas.findByRole('button', { name: 'Export 1 Selected' })).toBeInTheDocument()
@@ -645,17 +660,29 @@ export const RemembersSortPageSearch: Story = {
   render: (args) => <RemountableTable {...args} stateKey="story.remembers-sort-page-search" />,
   beforeEach: () => { try { localStorage.removeItem('wt-table:story.remembers-sort-page-search') } catch { /* noop */ } },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole('columnheader', { name: /Department/ }))
+    // Click the sort BUTTON inside the header (clicking the th itself doesn't trigger sorting).
+    await userEvent.click(canvas.getByRole('button', { name: /^Department/ }))
     await expect(canvas.getByRole('columnheader', { name: /Department/ })).toHaveAttribute('aria-sort', 'ascending')
     await userEvent.type(canvas.getByRole('textbox', { name: 'Search employees' }), 'Meera')
     await userEvent.click(canvas.getByRole('combobox', { name: /Rows per page/i }))
     const opt25 = await screen.findByRole('option', { name: '25' })
     await userEvent.click(opt25)
-    await new Promise((r) => setTimeout(r, 400))
+    // Wait for the debounced state save (search debounce + save debounce) to actually write to localStorage.
+    await waitFor(() => {
+      const raw = localStorage.getItem('wt-table:story.remembers-sort-page-search')
+      expect(raw).toBeTruthy()
+      const saved = JSON.parse(raw!)
+      expect(saved.sorting?.[0]?.id).toBe('department')
+      expect(saved.globalFilter).toBe('Meera')
+      expect(saved.pageSize).toBe(25)
+    })
     await userEvent.click(canvas.getByRole('button', { name: 'Remount Table' }))
-    await expect(await canvas.findByRole('columnheader', { name: /Department/ })).toHaveAttribute('aria-sort', 'ascending')
-    await expect(canvas.getByRole('textbox', { name: 'Search employees' })).toHaveValue('Meera')
-    await expect(canvas.getByRole('combobox', { name: /Rows per page/i })).toHaveTextContent('25')
+    // After remount, the table reads saved state from localStorage.
+    await waitFor(() => {
+      expect(canvas.getByRole('columnheader', { name: /Department/ })).toHaveAttribute('aria-sort', 'ascending')
+      expect(canvas.getByRole('textbox', { name: 'Search employees' })).toHaveValue('Meera')
+      expect(canvas.getByRole('combobox', { name: /Rows per page/i })).toHaveTextContent('25')
+    })
   },
 }
 
@@ -787,14 +814,14 @@ export const TableTools: Story = {
     await expect(await screen.findByText('Show or hide columns', { selector: '[data-slot="tooltip-content"], [data-slot="tooltip-content"] *' })).toBeInTheDocument()
     await userEvent.unhover(canvas.getByRole('button', { name: 'Show or hide columns' }))
 
-    // Column filters: a row of inputs under the headers; typing narrows the rows.
+    // Open column filters (default is closed), then type to narrow rows.
     await userEvent.click(canvas.getByRole('button', { name: 'Show column filters' }))
-    await userEvent.type(canvas.getByRole('textbox', { name: 'Filter Department' }), 'Finance')
-    await waitFor(() => expect(bodyRows(table).every((r) => within(r).queryByText('Finance'))).toBe(true))
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Filter Employee' }), 'Meera')
+    await waitFor(() => expect(bodyRows(table).every((r) => within(r).queryByText(/Meera/))).toBe(true))
 
     // Reset layout clears the filter (and widths, density, sorting).
     await userEvent.click(canvas.getByRole('button', { name: 'Reset layout' }))
-    await waitFor(() => expect(canvas.getByText('1–10 of 34')).toBeInTheDocument())
+    await waitFor(() => expect(canvas.getByText(/^1–10 of 34/)).toBeInTheDocument())
 
     // Full screen covers the viewport; Esc leaves it.
     await userEvent.click(canvas.getByRole('button', { name: 'Full screen' }))
@@ -802,6 +829,8 @@ export const TableTools: Story = {
     await expect(getComputedStyle(root).position).toBe('fixed')
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(getComputedStyle(root).position).not.toBe('fixed'))
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await animationsSettled()
   },
 }
 

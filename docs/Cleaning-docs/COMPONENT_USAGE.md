@@ -2,11 +2,13 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Cards** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item** and **Forms / Date & Time**.
 
 ---
 
 ## Cards
+
+Every card takes `hoverable` to switch its hover effect on or off as the screen needs it. `false` keeps the card's look and only drops the hover reaction.
 
 ### EntityCard — show a record or info
 
@@ -39,6 +41,10 @@ import { EntityCard } from "@/ds/patterns/entity-card"
 
 // Disabled — can see it, cannot click it
 <EntityCard title="Approvals" href="/approvals" disabled />
+
+// Hover — on for a clickable card, off for a static one. Override either way
+<EntityCard title="Pune office" subtitle="FC Road, Pune" hoverable />
+<EntityCard title="Leave policy" href="/settings/leave" hoverable={false} />
 ```
 
 ### StatCard — show a number / KPI
@@ -60,6 +66,9 @@ import { StatCard } from "@/ds/patterns/stat-card"
 
 // Big card with a small chart
 <StatCard size="comfortable" label="Paid" value="3.2L" sparkline={[42, 38, 45, 36, 33]} />
+
+// No hover — a number to read, not to click (hover is on by default)
+<StatCard label="Employees" value="248" icon={<Users />} hoverable={false} />
 ```
 
 ### SettingsSection — group of settings
@@ -67,16 +76,243 @@ import { StatCard } from "@/ds/patterns/stat-card"
 File: `src/ds/patterns/settings-section.tsx`
 
 ```tsx
-import { SettingsRow, SettingsSection } from "@/ds/patterns/settings-section"
+import { SettingsRow, SettingsSection } from "@/ds/patterns/settings-section";
 
-<SettingsSection title="Attendance" description="Check-in rules" icon={<Clock />} status="active">
+<SettingsSection
+  title="Attendance"
+  description="Check-in rules"
+  icon={<Clock />}
+  status="active"
+>
   <SettingsRow
     label="Allow remote check-in"
     htmlFor="remote"
-    control={<Switch id="remote" checked={remote} onCheckedChange={setRemote} />}
+    control={
+      <Switch id="remote" checked={remote} onCheckedChange={setRemote} />
+    }
   />
-</SettingsSection>
+</SettingsSection>;
+
+// No hover — a form to fill, not a tile to hover (hover is on by default)
+<SettingsSection title="Payroll" icon={<Wallet />} hoverable={false}>…</SettingsSection>
 ```
+
+---
+
+## Accordion
+
+### Accordion — sections that open in place (FAQs, policies)
+
+File: `src/ds/ui/accordion.tsx`
+
+```tsx
+import { Accordion, AccordionContent, AccordionHeader, AccordionItem, AccordionTrigger } from "@/ds/ui/accordion"
+
+// One open at a time
+<Accordion>
+  <AccordionItem value="carry">
+    <AccordionTrigger>How much leave carries forward?</AccordionTrigger>
+    <AccordionContent>Up to the carry-forward limit.</AccordionContent>
+  </AccordionItem>
+</Accordion>
+
+// Several open together, one open on load
+<Accordion multiple defaultValue={["carry"]}>…</Accordion>
+
+// A section that cannot open
+<AccordionItem value="half" disabled>…</AccordionItem>
+```
+
+### With buttons — next to the trigger, never inside it
+
+```tsx
+import IconButton from "@/components/common/button/IconButton"
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
+
+<AccordionItem value="carry">
+  <AccordionHeader>
+    <AccordionTrigger>How much leave carries forward?</AccordionTrigger>
+    <IconButton variant={ButtonVariant.TINTED} size={ButtonSize.SM} icon={<Pencil />} label="Edit question" />
+  </AccordionHeader>
+  <AccordionContent>Up to the carry-forward limit.</AccordionContent>
+</AccordionItem>
+```
+
+Only one block to show or hide (like "Advanced options")? Use `Collapsible` from `src/ds/ui/collapsible.tsx` (Storybook → **Components / Collapsible**).
+
+---
+
+## Badge
+
+### Badge — status, category or count label
+
+File: `src/ds/ui/badge.tsx`
+
+Status, category and custom variants are a solid fill in the variant's colour with white text, in light and dark mode. Always put a word in it: never colour alone.
+
+```tsx
+import type { CSSProperties } from "react"
+import { TriangleAlert } from "lucide-react"
+
+import { Badge } from "@/ds/ui/badge"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip"
+
+// Status: one meaning per colour — success, warning, danger, info, brand, neutral (dot is optional)
+<Badge variant="success" dot>Present</Badge>
+<Badge variant="warning" dot>Pending</Badge>
+<Badge variant="danger" dot>Rejected</Badge>
+<Badge variant="neutral">Draft</Badge>
+
+// Category: identity, never a status — blue, green, amber, rose, purple, indigo, cyan, slate
+<Badge variant="blue">Annual leave</Badge>
+
+// A colour an admin picked (e.g. a leave type's hex)
+<Badge variant="custom" style={{ "--tone": leaveType.color } as CSSProperties}>{leaveType.name}</Badge>
+
+// With an icon
+<Badge variant="danger"><TriangleAlert aria-hidden /> Over limit</Badge>
+
+// With hover text: the Badge becomes the tooltip trigger, so it must be focusable
+<Tooltip>
+  <TooltipTrigger render={<Badge variant="warning" tabIndex={0} />}>Over limit</TooltipTrigger>
+  <TooltipContent>Over the monthly limit</TooltipContent>
+</Tooltip>
+```
+
+Pick a variant for the colour. Do not change the Badge's background or text colour with `className`: white text on your own background can become unreadable.
+
+---
+
+## Item
+
+### ItemCard — the common rows, ready-made
+
+File: `src/ds/patterns/item-card.tsx`
+
+```tsx
+import { CalendarDays, ChevronRight } from "lucide-react"
+
+import Button from "@/components/common/button/Button"
+import { ItemCard } from "@/ds/patterns/item-card"
+import { Avatar, AvatarFallback } from "@/ds/ui/avatar"
+import { ItemGroup } from "@/ds/ui/item"
+
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
+
+// Avatar + actions
+<ItemCard
+  avatar={<Avatar aria-hidden><AvatarFallback name="Tara Menon" /></Avatar>}
+  title="Tara Menon · Annual leave"
+  description="3–5 November · 3 days"
+  actions={
+    <>
+      <Button size={ButtonSize.SM} variant={ButtonVariant.OUTLINE} onClick={decline}>Decline</Button>
+      <Button size={ButtonSize.SM} onClick={approve}>Approve</Button>
+    </>
+  }
+/>
+
+// Icon + date on the right
+<ItemCard icon={<CalendarDays />} title="Diwali — office closed" description="Company holiday" trailing={<time dateTime="2026-11-01">1 Nov</time>} />
+
+// Whole row is a link (href) or a button (onClick) — actions, if any, stay separate buttons
+<ItemCard title="Leave policy" description="Types and accrual" href="/settings/leave" trailing={<ChevronRight className="size-4" />} />
+<ItemCard title="Offer letter" description="PDF · signed 12 Oct" onClick={openPreview} />
+
+// Hover tint — on for a clickable row, off for a static one. Override either way
+<ItemCard title="Diwali — office closed" description="Company holiday" hoverable />
+<ItemCard title="Leave policy" href="/settings/leave" hoverable={false} />
+
+// In a list, wrap each card
+<ItemGroup>
+  <div role="listitem"><ItemCard title="Leave policy" href="/settings/leave" /></div>
+</ItemGroup>
+```
+
+Need a layout ItemCard does not cover? Build it from the `Item` parts below.
+
+### Item — one row in a short list (approvals, people, documents, settings links)
+
+File: `src/ds/ui/item.tsx`
+
+Data with columns, sorting or paging goes in a table, not `Item`.
+
+```tsx
+import { CalendarDays, ChevronRight, FileText } from "lucide-react"
+import { Link } from "react-router-dom"
+
+import Button from "@/components/common/button/Button"
+import { Avatar, AvatarFallback } from "@/ds/ui/avatar"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/ds/ui/item"
+
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
+
+// A list of rows — ItemGroup is the list, each static row is a listitem
+<ItemGroup>
+  <Item role="listitem" variant="outline">
+    <ItemMedia>
+      <Avatar aria-hidden>
+        <AvatarFallback name="Tara Menon" />
+      </Avatar>
+    </ItemMedia>
+    <ItemContent>
+      <ItemTitle>Tara Menon · Annual leave</ItemTitle>
+      <ItemDescription>3–5 November · 3 days</ItemDescription>
+    </ItemContent>
+    <ItemActions>
+      <Button size={ButtonSize.SM} variant={ButtonVariant.OUTLINE} onClick={decline}>Decline</Button>
+      <Button size={ButtonSize.SM} onClick={approve}>Approve</Button>
+    </ItemActions>
+  </Item>
+</ItemGroup>
+
+// A date or count on the right — a second ItemContent, not ItemActions
+<Item role="listitem" size="sm">
+  <ItemMedia variant="icon"><CalendarDays /></ItemMedia>
+  <ItemContent>
+    <ItemTitle>Diwali — office closed</ItemTitle>
+  </ItemContent>
+  <ItemContent>
+    <time dateTime="2026-11-01" className="text-xs text-muted-foreground">1 Nov</time>
+  </ItemContent>
+</Item>
+```
+
+### Whole row clicks — a button or a link
+
+```tsx
+// Opens something in place (a preview, a sheet). In a list, the wrapper is the listitem, so the row stays a button
+<ItemGroup>
+  <div role="listitem">
+    <Item
+      variant="outline"
+      render={<button type="button" />}
+      onClick={() => openDocument(doc)}
+      className="text-left hover:bg-muted"
+    >
+      <ItemMedia variant="icon"><FileText /></ItemMedia>
+      <ItemContent>
+        <ItemTitle>Offer letter</ItemTitle>
+        <ItemDescription>PDF · signed 12 Oct</ItemDescription>
+      </ItemContent>
+      <ItemActions><ChevronRight className="size-4" /></ItemActions>
+    </Item>
+  </div>
+</ItemGroup>
+
+// Goes to a page — render a router Link (inside an ItemGroup, wrap it in <div role="listitem"> the same way)
+<Item variant="muted" render={<Link to="/settings/leave" />}>
+  <ItemContent>
+    <ItemTitle>Leave policy</ItemTitle>
+    <ItemDescription>Types, accrual, carry-forward</ItemDescription>
+  </ItemContent>
+  <ItemActions><ChevronRight className="size-4" /></ItemActions>
+</Item>
+```
+
+- Long title on one line: `<ItemTitle className="truncate">`. Do not add `min-w-0` to `ItemContent`: it stops the actions wrapping under the text on phones.
+- No buttons inside a row that is itself a button or a link — use a static row with `ItemActions` instead.
+- Card, tile, drop zone or expand / collapse header? Not `Item`: see `docs/BUTTONS.md` ("Not a button?") and **Accordion** above.
 
 ---
 

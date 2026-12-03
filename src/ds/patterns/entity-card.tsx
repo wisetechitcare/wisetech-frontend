@@ -27,6 +27,8 @@ export interface EntityCardProps {
   /** Accessible name for `onOpen`. Defaults to the title. */
   openLabel?: string
   disabled?: boolean
+  /** Hover lift, glow and accent bar. Defaults to on for a clickable card, off for a static one. */
+  hoverable?: boolean
   children?: React.ReactNode
   className?: string
 }
@@ -46,19 +48,22 @@ export function EntityCard({
   onOpen,
   openLabel,
   disabled = false,
+  hoverable,
   children,
   className,
 }: EntityCardProps) {
   const isLink = !!href && !disabled
   const isButton = !isLink && !!onOpen && !disabled
   const isClickable = isLink || isButton
+  const isHoverable = hoverable ?? isClickable
 
   return (
     <Card
       data-slot="entity-card"
-      variant={isClickable ? "tile" : "panel"}
+      variant={isClickable || isHoverable ? "tile" : "panel"}
       tone={tone}
       interactive={isClickable || disabled}
+      hoverable={isHoverable}
       aria-disabled={disabled || undefined}
       className={cn("h-full gap-3", className)}
     >
@@ -73,7 +78,10 @@ export function EntityCard({
                   variant="link"
                   aria-label={openLabel}
                   onClick={onOpen}
-                  className="h-auto p-0 text-base leading-snug font-semibold text-foreground outline-none after:absolute after:inset-0 hover:no-underline"
+                  // scale-none!/translate-none!: Button's press effect sets `scale`/`translate`, and either makes the button
+                  // the containing block of its own ::after — the tile-wide click area shrank to the title on press, so
+                  // a click anywhere else on the tile never landed.
+                  className="h-auto p-0 text-base leading-snug font-semibold text-foreground outline-none scale-none! translate-none! after:absolute after:inset-0 hover:no-underline"
                 >
                   {titleCase(title)}
                 </Button>

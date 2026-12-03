@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { ChevronDown, Lock } from "lucide-react";
+import { ChevronDown, Lock, Plus, X } from "lucide-react";
 import { Badge } from "@/ds/ui/badge";
+import { Button } from "@/ds/ui/button";
 import { Card, CardContent } from "@/ds/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/ds/ui/collapsible";
 import { Field, FieldDescription, FieldLabel } from "@/ds/ui/field";
@@ -239,6 +240,70 @@ const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
                 const missing = isMissing(field);
                 const hint = missing ? "Needed before publishing" : meta.hint;
                 const mark = required.has(field) && <span aria-hidden className="ml-0.5 text-destructive">*</span>;
+
+                // An add/remove list: drawn once, where its first item sits.
+                if (meta.addAs) {
+                  const items = fields.filter((f) => fieldMeta(f).addAs === meta.addAs);
+                  if (field !== items[0]) return null;
+                  const isOn = (f: string) => (String(values[f] ?? "") || fieldMeta(f).toggleDefault) === "Yes";
+                  const nameOf = (f: string) => {
+                    const m = fieldMeta(f);
+                    return (m.labelFrom && String(values[m.labelFrom] ?? "").trim()) || m.label;
+                  };
+                  const on = items.filter(isOn);
+                  const next = items.find((f) => !isOn(f));
+                  return (
+                    <div key={`add-${meta.addAs}`} className="flex flex-col gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {on.map((f) => (
+                          <Button
+                            key={f} size="xs" variant="outline" disabled={disabled}
+                            aria-label={`Remove ${meta.addAs} ${nameOf(f)}`} title={`Remove this ${meta.addAs}`}
+                            onClick={() => onChange(f, "No")}
+                          >
+                            <span className="max-w-[12rem] truncate">{nameOf(f)}</span>
+                            <X data-icon="inline-end" />
+                          </Button>
+                        ))}
+                        {next && (
+                          <Button size="xs" variant="tinted" disabled={disabled} onClick={() => onChange(next, "Yes")}>
+                            <Plus data-icon="inline-start" /> Add {meta.addAs}
+                          </Button>
+                        )}
+                      </div>
+                      <p className="m-0 text-[11px] text-muted-foreground">
+                        {on.length} of {items.length} {meta.addAs}s{meta.hint ? ` · ${meta.hint}` : ""}
+                      </p>
+                    </div>
+                  );
+                }
+
+                if (meta.optionsFrom) {
+                  const list = Array.isArray(mergeData[meta.optionsFrom])
+                    ? (mergeData[meta.optionsFrom] as Array<{ id: string; name: string; hasSignature?: string }>)
+                    : [];
+                  const pickedWithoutSignature = !!value && list.some((o) => o.id === value && !o.hasSignature);
+                  return (
+                    <Field key={field}>
+                      <FieldLabel>{meta.label}{mark}</FieldLabel>
+                      <MiniSelect
+                        ariaLabel={meta.label}
+                        className="w-full"
+                        disabled={disabled || list.length === 0}
+                        value={value}
+                        options={list.map((o) => ({ value: o.id, label: o.hasSignature ? o.name : `${o.name} — no signature on file` }))}
+                        onChange={(v) => onChange(field, v)}
+                      />
+                      <FieldDescription className={cn(pickedWithoutSignature && "text-warning-foreground")}>
+                        {list.length === 0
+                          ? "No one on this project's internal team yet."
+                          : pickedWithoutSignature
+                            ? "No signature on file — they can add one in Profile → Settings; the line stays blank to sign by hand."
+                            : meta.hint}
+                      </FieldDescription>
+                    </Field>
+                  );
+                }
 
                 if (meta.toggleDefault) {
                   const checked = (value === "Yes" || value === "No" ? value : meta.toggleDefault) === "Yes";

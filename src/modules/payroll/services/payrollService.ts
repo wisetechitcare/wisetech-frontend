@@ -148,11 +148,25 @@ export const deductionMasterService = {
   },
 };
 
+export interface PayrollLedger {
+  id: string;
+  month: number;
+  year: number;
+  status: string;
+  totalGross: number;
+  totalDeductions: number;
+  totalNet: number;
+  employeeCount: number;
+  generatedAt: string | null;
+  lockedAt: string | null;
+  lockedBy: string | null;
+}
+
 export const payrollService = {
   /**
    * Fetch all monthly payroll summaries
    */
-  getAllPayrolls: async () => {
+  getAllPayrolls: async (): Promise<PayrollLedger[]> => {
     const response = await axios.get(`${API_URL}/payroll`);
     return response.data?.data?.payrolls || [];
   },
@@ -170,6 +184,22 @@ export const payrollService = {
    */
   generatePayroll: async (month: number, year: number) => {
     const response = await axios.post(`${API_URL}/payroll`, { month, year });
+    return response.data;
+  },
+
+  /**
+   * Lock all DRAFT salary records for a payroll month (immutable after this).
+   */
+  lockPayroll: async (payrollId: string) => {
+    const response = await axios.post(`${API_URL}/payroll/${payrollId}/lock`);
+    return response.data;
+  },
+
+  /**
+   * Unlock a locked payroll so records can be regenerated. Requires a reason.
+   */
+  unlockPayroll: async (payrollId: string, reason: string) => {
+    const response = await axios.post(`${API_URL}/payroll/${payrollId}/unlock`, { reason });
     return response.data;
   },
 

@@ -19,7 +19,8 @@ export const detailHeaderFade = (accentColor: AccentColor = 'primary') =>
 interface DetailCardProps {
   title: string;
   subtitle?: string;
-  icon: string;
+  /** A lucide icon element (new code), or a legacy icon-font class name. */
+  icon: string | React.ReactNode;
   accentColor?: AccentColor;
   actions?: React.ReactNode;
   children: React.ReactNode;
@@ -90,7 +91,9 @@ export const DetailCard: React.FC<DetailCardProps> = ({
               boxShadow: `0 2px 8px ${color}30`,
             }}
           >
-            <i className={icon} style={{ fontSize: '17px', color }} />
+            {typeof icon === 'string'
+              ? <i className={icon} style={{ fontSize: '17px', color }} />
+              : <span className="inline-flex [&_svg]:size-[17px]" style={{ color }}>{icon}</span>}
           </div>
           <div>
             <span

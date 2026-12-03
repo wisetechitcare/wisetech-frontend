@@ -289,11 +289,11 @@ export const getMeetingLeadIds = async () => {
 
 /** Cancel a meeting, or restore one. A status write — the row stays in the project record. */
 export const setMeetingCancelled = async (
-    meetingId: string, employeeId: string, cancelled: boolean, reason?: string,
+    meetingId: string, employeeId: string, cancelled: boolean, reason?: string, scope?: string,
 ) => {
     try {
         const endpoint = `${API_BASE_URL}/api/employee/meetings/cancel`;
-        const response = await axios.patch(endpoint, { meetingId, employeeId, cancelled, reason });
+        const response = await axios.patch(endpoint, { meetingId, employeeId, cancelled, reason, scope });
         return response.data;
     } catch (error) {
         throw error;
@@ -345,9 +345,10 @@ export const getMeetingsByContact = async (contactId: string) => {
     }
 };
 
-export const updateMeeting = async (meetingId: string, employeeId: string, updateData: any) => {
+export const updateMeeting = async (meetingId: string, employeeId: string, updateData: any, scope?: string) => {
     try {
-        const endpoint = `${API_BASE_URL}/api/employee/meetings?meetingId=${meetingId}&employeeId=${employeeId}`;
+        // `scope` (THIS | FOLLOWING | ALL) applies to a repeating meeting.
+        const endpoint = `${API_BASE_URL}/api/employee/meetings?meetingId=${meetingId}&employeeId=${employeeId}${scope ? `&scope=${scope}` : ''}`;
         const response = await axios.put(endpoint, updateData);
         return response.data;
     } catch (error) {
@@ -355,9 +356,9 @@ export const updateMeeting = async (meetingId: string, employeeId: string, updat
     }
 };
 
-export const deleteMeeting = async (meetingId: string, employeeId: string) => {
+export const deleteMeeting = async (meetingId: string, employeeId: string, scope?: string) => {
     try {
-        const endpoint = `${API_BASE_URL}/api/employee/meetings?meetingId=${meetingId}&employeeId=${employeeId}`;
+        const endpoint = `${API_BASE_URL}/api/employee/meetings?meetingId=${meetingId}&employeeId=${employeeId}${scope ? `&scope=${scope}` : ''}`;
         const response = await axios.delete(endpoint);
         return response.data;
     } catch (error) {
