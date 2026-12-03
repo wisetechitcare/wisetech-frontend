@@ -7,6 +7,20 @@ it ships (link the PR). Security findings do not go here.
 
 Format: **what** — evidence (file / screen) — suggested fix.
 
+## Payroll — Unified Pay Type (Phase 2 / 3)
+
+- **Phase 2: Backend PayType column** — Phase 1 (2026-12-02, `payTypeMap.ts`) unified the FE UX into
+  a single Pay Type dropdown but still writes two backend configs (`payBasis` + `paymentMode`). Phase 2
+  adds a `pay_type` column in the NestJS+PostgreSQL migration, a single API field, and migrates all
+  display sites (`EmployeeDetailsCard`, `salarySlipExport`, `formatPayRate`) to read `payType` directly
+  from the API instead of deriving it client-side. The MONTHLY pay basis gap (no PayType equivalent)
+  must be resolved at this stage — either drop MONTHLY as user-selectable or add `SALARIED_MONTHLY`.
+  Spec: `summary/architecture/PAY_TYPE_360_ARCHITECTURE.md` sections 1–2.
+
+- **Phase 3: Turborepo shared PayType package** — Extract `payTypeMap.ts` and its types into a shared
+  Turborepo package consumed by both frontend and NestJS backend, eliminating the dual-definition.
+  Spec: `summary/architecture/PAY_TYPE_360_ARCHITECTURE.md` section 6.
+
 ## Backend
 
 - **Prod `APP_URL` for email one-click unsubscribe** — digests/greetings already emit RFC 8058
@@ -373,6 +387,31 @@ Format: **what** — evidence (file / screen) — suggested fix.
   `acme.app.kaiznova.com`) and a public endpoint that answers by that hint only (Wave 1 #407). — Build after the
   domain move; never pick "a" tenant's brand without one.
 
+## Frontend: salary breakdown kit migration (found 2026-12-02)
+
+The salary breakdown view (`BreakdownTable.tsx`, `DeductionPanel.tsx`, `SalaryReport.tsx`) is entirely legacy
+UI and not SaaS-ready:
+
+- **react-bootstrap tooltips** — both components import `OverlayTrigger` + `Tooltip` from `react-bootstrap`;
+  replace with kit `Tooltip` from `@/ds/ui/tooltip`.
+- **Bootstrap/Metronic layout classes** — `d-flex`, `fw-bolder`, `text-gray-800`, `fs-5`, `mb-6`, `me-3`,
+  `table-responsive`, `table-row-dashed`, `table-row-gray-200`, `gs-6`, `gy-4`, `bg-light`, `rounded-3`,
+  `shadow-sm`, `bullet bullet-vertical`, `h-25px`, `bg-success` throughout. Replace with Tailwind equivalents.
+- **Hardcoded colors** — `#f0fdf4` (subtotal bg), `#e5e7eb` (row borders), inline `backgroundColor` styles.
+  Replace with token roles (`bg-success-soft`, `border-border`).
+- **8+ inline `style={{}}` blocks** — cursor, border-radius, border-bottom, font-variant. Move to Tailwind
+  utilities or kit patterns.
+- **`AppIcon`** — replace with Lucide icons.
+- **Dark mode incompatible** — all hardcoded light-theme colors break in dark mode.
+- **Hand-built `<table>`** — the component hand-renders a 4-column table with `<thead>/<tbody>`. Consider
+  using kit DataTable for consistency, or at minimum style with Tailwind classes.
+- **`DeductionPanel.tsx`** has the same issues (react-bootstrap tooltips, Bootstrap layout, hardcoded colors,
+  inline styles, `AppIcon`).
+- **`EmployeeDetailsCard.tsx`** uses MUI icons (`WorkOutlineOutlinedIcon`, `SavingsOutlinedIcon`, etc.) and
+  `CurrencyRupeeOutlinedIcon` — replace with Lucide equivalents (`Briefcase`, `PiggyBank`, `Wallet`).
+
+Scope: 3 component files + 1 card. No data/calculation changes — pure presentation migration.
+
 ## Frontend: salary increments & pay basis (found 2026-12-01, increment dialog moved to the kit)
 
 - **No month picker in the kit's Date Picker Field** — a salary revision is month-granular (the API stores the 1st),
@@ -469,3 +508,28 @@ causes, not one; everything below is what the fixes surfaced but did not themsel
   offers an export but the test never registers a button (the app does it once in `main.tsx:18`), so that modal's
   Export button is effectively untested. — Import the registration module in that test, as
   `PaymentHistoryTable.test.tsx` now does, and assert the export columns.
+
+## Frontend: kit DataTable defaults & label SSOT (found 2026-12-02, syncing `feat/multi-tenancy` with `dev`)
+
+Surfaced while syncing the branch with `dev`. Both items come from `7577a941`
+("perf(added sorting feature in DataTable)"); neither is changed here beyond the one-line test fix.
+
+- **The per-column filter row's default flipped to open, app-wide and undeclared.**
+  `ds/patterns/data-table.tsx` moved from `React.useState(false)` to
+  `React.useState(() => saved.filtersOpen ?? initialFiltersOpen)` with `initialFiltersOpen = true`. Because no
+  existing viewer has a saved `filtersOpen` key, `?? true` applies to **every** table and **every** user, not
+  just new ones: each list now paints an extra row of inputs under its headers. There is no story showing the
+  new default and no note anywhere (`grep initialFiltersOpen docs/` is empty). The kit rule is that finalised
+  behaviour does not change silently. — Decide the default deliberately: if open is wanted, add the story and
+  say so here; if not, `initialFiltersOpen = false` restores the old look and the prop still lets a screen opt
+  in. Either way it needs a visual pass at 360px, where a filter row costs a lot of vertical space.
+- **That flip also changes what `role="row"` means in every table test.** The filter row is rendered as
+  `TableCell`s inside `<thead>`, so it answers to `role="row"`; `getAllByRole("row")[1]` no longer means "first
+  data row". It broke the committed `PaymentHistoryTable` sorting assertion. — The durable form is to scope to
+  the body first (`getAllByRole("rowgroup")[1]`, i.e. `<tbody>`), never to index rows across the whole table.
+  Worth applying to any table test written from here on.
+- **A test re-typed a label the component exports.** `AddEditIncrementDialog.test.tsx` asserted the literal
+  `'A pay-basis change starts on the 1st of a month'` while the component exports `BASIS_SWITCH_HINT` for
+  exactly that purpose, so `638497d9`'s rename to "pay-type" left the copy stale and the suite red. Fixed by
+  asserting on the export. — The same duplication pattern is worth a sweep: a user-visible string a component
+  exports should never be re-typed in its test.

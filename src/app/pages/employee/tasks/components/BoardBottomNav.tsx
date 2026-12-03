@@ -44,10 +44,10 @@ export const BoardBottomNav = ({ active, onToggle }: BoardBottomNavProps) => {
     const openCount = PANELS.filter((p) => active[p.key]).length;
 
     return (
-        // `bottom-20` on phones clears the app's own mobile bottom navigation; on desktop that
+        // Phones/tablets: above the app bottom bar via the layout contract (bottom-app-sticky, ds/styles/tokens.css); on desktop that
         // nav renders nothing, so the pill sits close to the board's own bottom edge.
         <Box
-            className="pointer-events-none fixed inset-x-0 bottom-20 z-[1200] flex justify-center px-3 lg:absolute lg:bottom-4"
+            className="pointer-events-none fixed inset-x-0 bottom-app-sticky z-[1200] flex justify-center px-3 lg:absolute lg:bottom-4"
         >
             <Stack
                 direction="row"

@@ -14,6 +14,22 @@ export interface FieldMeta {
   toggleDefault?: "Yes" | "No";
   /** The on/off switch of the section this group IS: shown in the group's header, not as a row. */
   headerSwitch?: boolean;
+  /**
+   * A Yes/No field (`toggleDefault`) that is one item of an add/remove list — e.g. "column". The group's such fields
+   * show as one row: a removable chip per item that is on, then "Add <addAs>" turning on the next until none are left.
+   * Their hint is the first one's.
+   */
+  addAs?: string;
+  /** For an `addAs` item: the field whose value names it (a column's typed heading); falls back to `label`. */
+  labelFrom?: string;
+  /** Hint shown in the field on the page while it is empty, instead of "Click to add". Gone once clicked; never printed. */
+  placeholder?: string;
+  /**
+   * A pick from a list the server supplies: the `mergeData` key holding `{ id, name, hasSignature? }[]` (reference
+   * data, never printed). The field stores the picked `id`; list it in `sectionSwitches` so the page re-renders with
+   * whatever the pick resolves to on the server (e.g. a signatory's name and signature).
+   */
+  optionsFrom?: string;
 }
 
 /** A part of the printed page that follows a Yes/No field in the live preview, before the server re-renders. */
@@ -68,10 +84,22 @@ export interface DocumentProfile {
   renderStatus?: (status: string) => React.ReactNode;
   /** One extra fact in the header's title block (e.g. the total). */
   headerFigure?: (document: GeneratedDocument) => { label: string; value: string } | null;
+  /** The header's title when the document number means nothing to its readers (a site visit is "Visit No. 2"). */
+  headerTitle?: (document: GeneratedDocument) => string;
   /** Caches to refresh after a save/publish/revise, besides the document's own. */
   invalidateKeys?: readonly QueryKey[];
   /** Explains, under the locked fields, where they come from. */
   lockedNote?: string;
   /** What "Refresh from record" re-pulls, for its confirmation. */
   refreshNote?: string;
+  /**
+   * Simple "edit and save" mode: one Save button (stores and publishes in one go, no draft step), and leaving with
+   * unsaved changes asks first. For documents people just keep up to date (site visit reports), not billing.
+   */
+  saveOnly?: boolean;
+  /**
+   * Asked when Save is pressed, before anything is written — e.g. the app's Save Revision / Update Only choice.
+   * Resolve null to cancel; any other value is handed to `onPublished` as `saveMode`.
+   */
+  confirmSave?: () => Promise<string | null>;
 }

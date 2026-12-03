@@ -20,8 +20,11 @@ import { getLeadById } from '@services/leadService';
 import { getCompanyMeetingPurposes, createCompanyMeetingPurpose, createAgendaItemsBulk } from '@services/meetingAgendaMom';
 import { openingRange, type SelectedDateTimeInfo } from './meetingOpening';
 import {
-    MEETING_KINDS, MEETING_KIND_META, kindOfExisting, validateMeetingKind, type MeetingKind,
+    MEETING_SWITCH_KINDS, MEETING_KIND_META, kindOfExisting, validateMeetingKind, type MeetingKind,
 } from './meetingTypes';
+import { MeetingRepeatField } from './MeetingRepeatField';
+import { expandOccurrences, parseRule, validateRule, type RecurrenceRule } from './meetingRecurrence';
+import type { SeriesScope } from './meetingSeriesScope';
 import {
     MEETING_MODES, MEETING_MODE_META, isOnlineFor, modeHasLink, modeHasPlace, modeOfExisting,
     type MeetingMode,
@@ -71,8 +74,10 @@ import type { PresetTask } from './tasks/taskDomain';
  */
 
 export interface MeetingFormBodyHandle {
-    /** Validates and posts. Resolves true when the meeting was created. */
-    submit: () => Promise<boolean>;
+    /** Validates and posts. Resolves true when the meeting was created. `scope` applies to a series edit. */
+    submit: (scope?: SeriesScope) => Promise<boolean>;
+    /** Whether saving needs the "this / following / all" question, and if "this" is allowed. */
+    series: () => { isSeries: boolean; ruleChanged: boolean };
     /** Has the person changed anything? Drives the shell's "discard changes?" prompt. */
     isDirty: () => boolean;
 }
@@ -94,10 +99,14 @@ export interface MeetingFormBodyProps {
          meetingLink?: string | null; location?: string | null;
          startDate: string; endDate: string; projectId?: string | null;
          participantIds?: string[]; externalParticipantIds?: string[];
+         meetingType?: string | null; visitNo?: number | null;
+         seriesId?: string | null; recurrence?: string | null;
      } | null;
      defaultProjectId?: string;
     /** Hides the project cascade entirely — the caller has already decided the project. */
     lockProject?: boolean;
+    /** Chosen before the form opened (Meeting / Site Visit). An edit keeps the meeting's own. */
+    initialKind?: MeetingKind;
     /**
      * The linked row is a LEAD, not a project — and this is its name.
      *
@@ -166,7 +175,7 @@ const combineDateTime = (date: string, time: string) =>
     (date && time ? dayjs(`${date}T${time}`).toISOString() : '');
 
 export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBodyProps>(
-    ({ editing, defaultProjectId, lockProject = false, leadName, defaultExternalParticipant, selectedDateTimeInfo, onSaved, onScheduleChange }, ref) => {
+    ({ editing, defaultProjectId, lockProject = false, initialKind, leadName, defaultExternalParticipant, selectedDateTimeInfo, onSaved, onScheduleChange }, ref) => {
         const theme = useTheme();
         const employeeId = useSelector((s: RootState) => s.employee?.currentEmployee?.id);
         // Already in the store from sign-in, so the office costs no fetch.
@@ -194,7 +203,8 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
          * Replaces an `isOnline` boolean, which could not say "some of us in the room and the
          * rest on the link" — the shape most client reviews actually take.
          */
-        const [mode, setMode] = useState<MeetingMode>('ONLINE');
+        // A site visit happens on site.
+        const [mode, setMode] = useState<MeetingMode>(initialKind === 'SITE_VISIT' ? 'OFFLINE' : 'ONLINE');
         const [title, setTitle] = useState('');
         const [meetingLink, setMeetingLink] = useState('');
         const [location, setLocation] = useState('');
@@ -209,14 +219,23 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
          * switch is hidden in that case rather than disabled, because a control that cannot be
          * used is still something to read past.
          */
-        const [kind, setKind] = useState<MeetingKind>(() =>
+        const [kind, setKind] = useState<MeetingKind>(() => {
+            // A site visit stays one for life (its Visit No belongs to the project).
+            if (editing && kindOfExisting(editing as any) === 'SITE_VISIT') return 'SITE_VISIT';
+            if (!editing && initialKind) return initialKind;
             // A NEW meeting starts on Project, the common case; an edit keeps its own type.
-            (!editing || defaultProjectId || lockProject) ? 'PROJECT' : kindOfExisting(editing as any));
+            return (!editing || defaultProjectId || lockProject) ? 'PROJECT' : kindOfExisting(editing as any);
+        });
+        const siteVisit = kind === 'SITE_VISIT';
         const [internal, setInternal] = useState<string[]>([]);
         // An edit overwrites this from the meeting itself (below).
         const [external, setExternal] = useState<string[]>(defaultExternalParticipant ? [defaultExternalParticipant.id] : []);
         const [startDate, setStartDate] = useState(opening.start);
         const [endDate, setEndDate] = useState(opening.end);
+        // Repeat (Google-style). An edit starts from the series' own rule.
+        const initialRule = useMemo(() => parseRule((editing as any)?.recurrence), [editing]);
+        const [rule, setRule] = useState<RecurrenceRule | null>(initialRule);
+        const ruleChanged = JSON.stringify(rule) !== JSON.stringify(initialRule);
         const [description, setDescription] = useState('');
         /** Agenda picks from Task Configure presets — free text is only the joined labels. */
         // `remarks` is the MoM line's "Description" — saved onto the agenda item on create.
@@ -565,12 +584,16 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
          * Best-effort: a failed read leaves the section out, never blocks the form.
          */
         const [usedLocations, setUsedLocations] = useState<Array<{ address: string; on: string }>>([]);
+        // Site visits: the next Visit No this project would get. A preview — the server assigns it.
+        const [nextVisitNo, setNextVisitNo] = useState<number | null>(null);
         useEffect(() => {
-            if (!projectId) { setUsedLocations([]); return; }
+            if (!projectId) { setUsedLocations([]); setNextVisitNo(null); return; }
             let cancelled = false;
             getMeetingsByProject(projectId)
                 .then((res: any) => {
                     if (cancelled) return;
+                    const visitNos = ((res?.data || []) as any[]).map((m) => Number(m.visitNo) || 0);
+                    setNextVisitNo(Math.max(0, ...visitNos) + 1);
                     const seen = new Set<string>();
                     setUsedLocations(
                         [...((res?.data || []) as any[])]
@@ -821,28 +844,45 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
          */
         const changeKind = setKind;
 
+        /** The field a mistake belongs to — the toast scrolls there when clicked. */
+        type FieldKey = 'title' | 'project' | 'location' | 'repeat' | 'agenda' | 'when';
+        const fieldOfProblem = useRef<FieldKey | null>(null);
+        /** Scrolls the field into view and puts the cursor in it. */
+        const goToField = (field: FieldKey | null) => {
+            if (!field) return;
+            const el = document.querySelector<HTMLElement>(`[data-meeting-field="${field}"]`);
+            if (!el) return;
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.querySelector<HTMLElement>('input:not([type=hidden]), textarea, button, [tabindex="0"]')?.focus({ preventScroll: true });
+        };
         const validate = (): string | null => {
-            if (!title.trim()) return 'Title is required';
+            const bad = (field: FieldKey, msg: string) => { fieldOfProblem.current = field; return msg; };
+            fieldOfProblem.current = null;
+            if (!title.trim()) return bad('title', 'Title is required');
             // Every meeting belongs to a project. This reverses an earlier decision that let
             // a meeting stand alone — see the note above `projectOptions` for the cases that
             // choice was protecting, which are now expected to be filed against a project
             // like everything else.
             // Each kind asks for its own one field. Shared with the server through
             // meetingTypes.ts, which mirrors utils/meetingType.ts on the API side.
-            const linkProblem = validateMeetingKind(kind, { projectId, contactIds: external });
-            if (linkProblem) return linkProblem;
+            if (rule && (!editing || ruleChanged)) {
+                const repeatProblem = validateRule(rule, dayjs(startDate));
+                if (repeatProblem) return bad('repeat', repeatProblem);
+            }
+            const linkProblem = validateMeetingKind(kind, { projectId, contactIds: external, location });
+            if (linkProblem) return bad(projectId ? 'location' : 'project', linkProblem);
             if (title.trim().length > TITLE_MAX_CHARS) {
-                return `Title cannot exceed ${TITLE_MAX_CHARS} characters`;
+                return bad('title', `Title cannot exceed ${TITLE_MAX_CHARS} characters`);
             }
             // A ten-character MINIMUM asked people to pad a name that was already clear —
             // "Standup" and "1:1" are both perfectly good titles and neither could be saved.
             if (countWords(description) > AGENDA_MAX_WORDS) {
-                return `Agenda cannot exceed ${AGENDA_MAX_WORDS} words`;
+                return bad('agenda', `Agenda cannot exceed ${AGENDA_MAX_WORDS} words`);
             }
-            if (!startDate) return 'Start date is required';
-            if (!endDate) return 'End date is required';
-            if (!dayjs(startDate).isAfter(dayjs().subtract(1, 'minute'))) return 'Meeting cannot be scheduled in the past';
-            if (!dayjs(endDate).isAfter(dayjs(startDate))) return 'End date must be after start date';
+            if (!startDate) return bad('when', 'Start date is required');
+            if (!endDate) return bad('when', 'End date is required');
+            if (!dayjs(startDate).isAfter(dayjs().subtract(1, 'minute'))) return bad('when', 'Meeting cannot be scheduled in the past');
+            if (!dayjs(endDate).isAfter(dayjs(startDate))) return bad('when', 'End date must be after start date');
             // Link, location, participants and the agenda are all optional — see the note on
             // TITLE_MAX_CHARS. Each was a wall between somebody and a booked slot for a
             // detail they routinely do not have yet, and none of them is a thing the record
@@ -870,10 +910,19 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
 
         useImperativeHandle(ref, () => ({
             isDirty: () => baselineRef.current !== null && baselineRef.current !== snapshotRef.current,
-            submit: async () => {
+            series: () => ({ isSeries: !!(editing as any)?.seriesId, ruleChanged: !!editing && ruleChanged }),
+            submit: async (scope?: SeriesScope) => {
                 setTouched(true);
                 const problem = validate();
-                if (problem) { setError(problem); return false; }
+                // A snackbar too, not just the banner: the banner sits at the top, often scrolled out of view.
+                if (problem) {
+                    setError(problem);
+                    void toast({
+                        icon: 'warning', title: 'Please fix this before saving', text: problem, timer: 5000,
+                        onClick: () => goToField(fieldOfProblem.current),
+                    });
+                    return false;
+                }
                 setError(null);
                 const payload = {
                     employeeId,
@@ -895,9 +944,16 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                     meetingType: kind,
                     // Only the link this kind owns. The server clears the rest regardless, so
                     // this is about not sending a contradiction rather than about trusting it.
-                    projectId: kind === 'PROJECT' ? (projectId || undefined) : undefined,
+                    projectId: kind !== 'GENERAL' ? (projectId || undefined) : undefined,
                     // `undefined` = everyone (the server's own default), `[]` = nobody.
                     notifyIds: notify ? (notifyIds ?? undefined) : [],
+                    // A new repeat (or a changed one) is sent as concrete dates plus the rule.
+                    ...(rule && (!editing || ruleChanged)
+                        ? {
+                            recurrence: rule,
+                            occurrences: expandOccurrences(rule, dayjs(startDate).toISOString(), dayjs(endDate).toISOString()),
+                        }
+                        : {}),
                 };
                 /**
                  * Reminders are saved AFTER the meeting, and a failure here does not fail the
@@ -916,7 +972,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
 
                 try {
                     if (editing) {
-                        await updateMeeting(editing.id, employeeId, payload);
+                        await updateMeeting(editing.id, employeeId, payload, scope);
                         await saveReminders(editing.id);
                         onSaved?.();
                         return true;
@@ -946,7 +1002,9 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                     // The server says why; guessing here turned every failed save into a
                     // permission complaint, including the ones that were not.
                     const detail = (e as any)?.response?.data?.message;
-                    setError(detail || (editing ? 'Could not save the meeting' : 'Failed to create meeting'));
+                    const reason = detail || (editing ? 'Could not save the meeting' : 'Failed to create meeting');
+                    setError(reason);
+                    void toast({ icon: 'error', title: editing ? 'Meeting not saved' : 'Meeting not created', text: reason, timer: 6000 });
                     return false;
                 }
             },
@@ -1014,7 +1072,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
          * the error state, the helper), so it is named once rather than spelled
          * `kind === 'PROJECT'` three times where one could later be missed.
          */
-        const projectRequired = kind === 'PROJECT';
+        const projectRequired = kind !== 'GENERAL';
 
         /**
          * The outside guests. ONE picker, on every tab, over one list.
@@ -1060,6 +1118,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
 
                 {/* TITLE FIRST, and big. It is the meeting's identifier — the string every list,
                     invite and calendar cell shows — so it leads rather than sharing a row. */}
+                <div data-meeting-field="title">
                 <Autocomplete<TitleOption, false, false, true>
                     freeSolo fullWidth
                     slotProps={dropdown.slotProps}
@@ -1105,7 +1164,9 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                     renderInput={(params) => (
                         <TextField
                             {...params}
-                            placeholder="Meeting title — pick a purpose or type your own"
+                            placeholder={siteVisit
+                                ? 'Purpose of site visit — pick a purpose or type your own'
+                                : 'Meeting title — pick a purpose or type your own'}
                             error={touched && !title.trim()}
                             // The count only appears once it is worth knowing about. A counter sitting
                             // under an empty field is a limit announced before anyone has approached
@@ -1119,6 +1180,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                         />
                     )}
                 />
+                </div>
 
                 {/* The project — or the LEAD — stated rather than asked, when the screen already
                     decided it. The chip is not decoration: this same line otherwise reads as
@@ -1132,10 +1194,23 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                     rest of the form is an answer to — and still hidden entirely when the
                     caller already named a project, because "is this a project meeting?" has
                     one answer when you opened the form from a project. */}
-                {!lockProject && (
+                {siteVisit && (
+                    <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1.5} sx={{ mb: 2, p: 1.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+                        <Box sx={{ minWidth: 0 }}>
+                            <Typography sx={{ fontSize: 12, fontWeight: 700, color: 'text.secondary' }}>Visit No</Typography>
+                            <Typography sx={{ fontSize: 18, fontWeight: 800, color: 'text.primary' }}>
+                                {(editing as any)?.visitNo ?? (projectId && nextVisitNo ? nextVisitNo : '—')}
+                            </Typography>
+                        </Box>
+                        <Typography sx={{ fontSize: 12, color: 'text.secondary', textAlign: 'right' }}>
+                            {editing ? 'Fixed for this project' : projectId ? 'Assigned on save' : 'Pick the project to number it'}
+                        </Typography>
+                    </Stack>
+                )}
+                {!lockProject && !siteVisit && (
                     <Box sx={{ mb: 2 }}>
                         <SegmentedControl
-                            options={MEETING_KINDS.map((k) => ({
+                            options={MEETING_SWITCH_KINDS.map((k) => ({
                                 value: k,
                                 label: MEETING_KIND_META[k].label,
                                 icon: <KTIcon iconName={MEETING_KIND_META[k].icon} className="fs-5" />,
@@ -1172,11 +1247,13 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                         {leadName && <Badge variant="warning">Lead</Badge>}
                     </Stack>
                 ) : (
-                    <Box sx={{ mb: 2 }}>
+                    <Box sx={{ mb: 2 }} data-meeting-field="project">
                         <L text={projectRequired ? 'Project *' : 'Project'} icon="briefcase" trio={TRIO.purple} />
                         <Autocomplete
                             size="small" fullWidth
                             slotProps={dropdown.slotProps}
+                            // The Visit No belongs to this project, so it can't move.
+                            disabled={siteVisit && !!editing}
                             options={projectOptions}
                             value={projectOptions.find((o) => o.value === projectId) || null}
                             onChange={(_, picked) => {
@@ -1216,7 +1293,8 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                     buttons whose only difference is a word are read one at a time; with a glyph
                     they are read by shape and confirmed by the word — and this choice decides
                     which field appears underneath them. Hybrid shows BOTH. */}
-                <Box role="radiogroup" aria-label="Meeting format" sx={{ display: 'flex', gap: 1.25, mb: 1 }}>
+                {/* A site visit is always on site, so there is no format to choose. */}
+                <Box role="radiogroup" aria-label="Meeting format" sx={{ display: siteVisit ? 'none' : 'flex', gap: 1.25, mb: 1 }}>
                     {MEETING_MODES.map((value) => {
                         const opt = MEETING_MODE_META[value];
                         const active = mode === value;
@@ -1251,9 +1329,11 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                 {/* What the chosen mode MEANS for the guests, in the same place and the same
                     voice as the meeting-kind hint above. "Hybrid" alone does not say who is
                     expected where, and this switch is the one place anybody decides it. */}
-                <Typography sx={{ fontSize: 12, color: 'text.secondary', mb: 1.5, lineHeight: 1.5 }}>
-                    {MEETING_MODE_META[mode].hint}
-                </Typography>
+                {!siteVisit && (
+                    <Typography sx={{ fontSize: 12, color: 'text.secondary', mb: 1.5, lineHeight: 1.5 }}>
+                        {MEETING_MODE_META[mode].hint}
+                    </Typography>
+                )}
 
                 {/* A field per thing the mode owns — NOT two branches of one ternary. A hybrid
                     owns both, and a ternary can only ever render one of them. Stacked in the
@@ -1276,6 +1356,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                         />
                     )}
                     {modeHasPlace(mode) && (
+                        <div data-meeting-field="location">
                         <Autocomplete
                             freeSolo
                             size="small" fullWidth
@@ -1366,13 +1447,14 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                                 />
                             )}
                         />
+                        </div>
                     )}
                 </Box>
 
                 {/* The day, then From and To. The mockup shows only the clock because its day is
                     the calendar cell you clicked; the date stays visible here so a meeting can be
                     put on another day without leaving the form. */}
-                <Grid container spacing={1.5} sx={{ mb: 2 }}>
+                <Grid container spacing={1.5} sx={{ mb: 2 }} data-meeting-field="when">
                     <Grid item xs={12} sm={4}>
                         <L text="Date" icon="calendar" trio={TRIO.blue} />
                         <DatePickerField
@@ -1406,6 +1488,11 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                         </Grid>
                     )}
                 </Grid>
+
+                <Box sx={{ mb: 2 }} data-meeting-field="repeat">
+                    <L text="Repeat" icon="arrows-loop" trio={TRIO.blue} />
+                    <MeetingRepeatField start={dayjs(startDate)} value={rule} onChange={setRule} />
+                </Box>
 
                 {/* The pickers ARE the chip row. There used to be a summary row of faces
                     above them, which rendered the same people the Internal Team field was
@@ -1448,7 +1535,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                 </Grid>
 
                 <L text="Agenda" icon="notepad-edit" trio={TRIO.cyan} />
-                <div className="mb-1">
+                <div className="mb-1" data-meeting-field="agenda">
                     <AgendaRowsEditor
                         rows={agendaItems}
                         onChange={setAgendaItems}

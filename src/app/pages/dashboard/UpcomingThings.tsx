@@ -13,7 +13,9 @@ import { fetchPublicHolidays } from "@services/company";
 import { fetchCalendarEvents } from "@services/calendar";
 import { KTIcon } from "@metronic/helpers";
 import dayjs from "dayjs";
-import { eventsTypeProfileIcons } from "@metronic/assets/sidepanelicons";
+import { Cake, CalendarDays, MapPin, TreePalm, Users } from "lucide-react";
+import { IconBox } from "@/ds/patterns/icon-box";
+import type { Tone } from "@/ds/lib/tone";
 import { fetchAllUsers } from "@services/users";
 import MeetingViewModal from "@pages/employee/MeetingViewModal";
 import { getTimeTokens } from '@utils/timeFormat';
@@ -51,7 +53,6 @@ interface CalendarEvent {
 interface FormattedItem {
   title: string;
   type: "Meetings" | "Holidays" | "Events";
-  icon: string;
   date: string;
   id?: string;
 }
@@ -64,6 +65,16 @@ const formatDateRange = (startDate: string, endDate: string) => {
 };
 
 const CARD_HEIGHT = 555;
+
+/** One glyph per kind of row: people for a meeting, a pin for a site visit (the Site Visit tag's amber). */
+const rowIcon = (item: { type: string; meetingType?: string | null }): { icon: React.ReactNode; tone: Tone } => {
+  if (item.type === "Meetings") {
+    return item.meetingType === "SITE_VISIT" ? { icon: <MapPin />, tone: "amber" } : { icon: <Users />, tone: "brand" };
+  }
+  if (item.type === "Holidays") return { icon: <TreePalm />, tone: "green" };
+  if (item.type === "Birthdays") return { icon: <Cake />, tone: "rose" };
+  return { icon: <CalendarDays />, tone: "purple" };
+};
 
 const EventItem = React.memo(({ item, onClick }: { item: any; onClick?: () => void }) => {
   const { mode } = useColorMode();
@@ -86,12 +97,7 @@ const EventItem = React.memo(({ item, onClick }: { item: any; onClick?: () => vo
         bgcolor: isHovered && onClick ? 'action.hover' : 'transparent',
       }}
     >
-      <Box
-        component="img"
-        src={item.icon}
-        alt=""
-        sx={{ width: 30, height: 30, mt: 0.25, flexShrink: 0 }}
-      />
+      <IconBox size="sm" className="mt-0.5" {...rowIcon(item)} />
       <Box sx={{ minWidth: 0 }}>
         <Typography
           sx={{
@@ -269,21 +275,18 @@ const UpcomingEventsCard: React.FC = () => {
     const formattedMeetings = meetings.map((meeting) => ({
       ...meeting,
       type: "Meetings" as const,
-      icon: eventsTypeProfileIcons.meetingsProfileIcon,
       date: formatDateRange(meeting.startDate, meeting.endDate),
     }));
 
     const formattedHolidays = holidays.map((holiday) => ({
       ...holiday,
       type: "Holidays" as const,
-      icon: eventsTypeProfileIcons.holidaysProfileIcon,
       date: holiday.date,
     }));
 
     const formattedEvents = calendarEvents.map((event) => ({
       ...event,
       type: "Events" as const,
-      icon: eventsTypeProfileIcons.otherProfileIcon,
       date: formatDateRange(event.start, event.end),
     }));
 
@@ -303,7 +306,6 @@ const UpcomingEventsCard: React.FC = () => {
         return {
           ...birthday,
           type: "Birthdays" as const,
-          icon: eventsTypeProfileIcons.otherProfileIcon,
           date: nextBirthday.format("dddd, MMMM D, YYYY"),
           dateObject: nextBirthday.toDate(),
         };

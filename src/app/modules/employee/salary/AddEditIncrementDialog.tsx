@@ -33,7 +33,7 @@ export interface AddEditIncrementDialogProps {
 }
 
 /** Shown under the date while the chosen unit differs from the revision before it (the server enforces it). */
-export const BASIS_SWITCH_HINT = 'A pay-basis change starts on the 1st of a month';
+export const BASIS_SWITCH_HINT = 'A pay-type change starts on the 1st of a month';
 
 /**
  * A revision is month-granular: the API stores the 1st of the month (create normalises to it, and this
