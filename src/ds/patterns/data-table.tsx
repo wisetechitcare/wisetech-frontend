@@ -491,7 +491,7 @@ export function DataTable<T extends RowData>({
   groupableColumns = true,
   /** The icon strip (filters, density, columns, reset, full screen). Off for a quieter table that only needs search + `toolbar`. */
   tools = true,
-  initialFiltersOpen = true,
+  initialFiltersOpen = false,
   /** Vertical alignment of body cells. `top` keeps short cells with tall notes (MoM document view). */
   cellAlign = "middle",
   /**
@@ -660,7 +660,10 @@ export function DataTable<T extends RowData>({
     [columnFilters, onColumnFiltersChangeProp],
   )
   const debouncedSearch = useDebouncedValue(searchInput, 150)
+  const prevDebouncedRef = React.useRef(debouncedSearch)
   React.useEffect(() => {
+    if (debouncedSearch === prevDebouncedRef.current) return
+    prevDebouncedRef.current = debouncedSearch
     setGlobalFilter(debouncedSearch)
   }, [debouncedSearch, setGlobalFilter])
   React.useEffect(() => {
@@ -1100,7 +1103,7 @@ export function DataTable<T extends RowData>({
               size="sm"
               title={`Nothing matches “${globalFilter}”`}
               description="Check the spelling or search for something else."
-              action={<Button size="sm" variant="outline" onClick={() => setGlobalFilter("")}>Clear search</Button>}
+              action={<Button size="sm" variant="outline" onClick={() => { setSearchInput(""); setGlobalFilter("") }}>Clear search</Button>}
             />
           ) : (
             empty ?? <EmptyState size="sm" title="Nothing here yet" />
@@ -1131,7 +1134,7 @@ export function DataTable<T extends RowData>({
             style={tone || dragStyle ? { ...dragStyle, ...(tone ? toneStyle(tone) : {}) } : undefined}
             // A soft tint and a 3px edge in the row's tone: the state reads at a glance, the text stays readable.
             className={cn(
-              tone && "[--row-bg:color-mix(in_oklch,var(--tone)_7%,transparent)] bg-(--row-bg) shadow-[inset_3px_0_0_var(--tone)] hover:[--row-bg:color-mix(in_oklch,var(--tone)_12%,transparent)]",
+              tone && "[--row-bg:color-mix(in_oklch,var(--tone)_14%,transparent)] bg-(--row-bg) shadow-[inset_3px_0_0_var(--tone)] hover:[--row-bg:color-mix(in_oklch,var(--tone)_22%,transparent)] dark:[--row-bg:color-mix(in_oklch,var(--tone)_18%,transparent)] dark:hover:[--row-bg:color-mix(in_oklch,var(--tone)_26%,transparent)]",
               onRowClick && "cursor-pointer outline-none focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
             )}
             tabIndex={onRowClick ? 0 : undefined}
