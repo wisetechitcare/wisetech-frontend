@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Formik, Form, type FormikProps } from 'formik';
 import * as Yup from 'yup';
-import { parseDate, today, getLocalTimeZone } from '@internationalized/date';
+import { today, getLocalTimeZone } from '@internationalized/date';
 import {
   Activity, CalendarRange, CheckCircle2, Clock, Fingerprint, History, MoreHorizontal, Pencil, Plus, Power,
   RefreshCw, TriangleAlert, Trash2,
 } from 'lucide-react';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
-import { DateRangePicker } from '@/ds/ui/date-picker';
+import { DateRangePickerField } from '@/ds/ui/date-picker-field';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/ds/ui/dropdown-menu';
@@ -35,8 +35,9 @@ import {
 import { fetchAllBranches } from '@services/company';
 import { IBiometricDevice, ICreateBiometricDevice, IUpdateBiometricDevice, ConnectionMode, IBiometricSyncLog } from '@models/biometric';
 import { toast, alertDialog, confirmDialog } from '@app/modules/common/components/ui/feedback';
-import { formatDateTime } from '@utils/dateFormats';
+import { formatDateTime, toWireDateRange } from '@utils/dateFormats';
 import { canDelete } from '@utils/can';
+import { apiErrorMessage } from '@utils/apiError';
 
 interface Props {
   show: boolean;
@@ -193,7 +194,6 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
   const [branches, setBranches]       = useState<Array<{ id: string; name: string }>>([]);
   const [loading, setLoading]         = useState(false);
   const [showForm, setShowForm]       = useState(false);
-  const [editMode, setEditMode]       = useState(false);
   const [editingId, setEditingId]     = useState<string | null>(null);
   const [formInit, setFormInit]       = useState(EMPTY_FORM);
   const [actionLoading, setActionLoading] = useState<Record<string, string | null>>({});
@@ -234,16 +234,16 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
     if (show && branchId && (!branchIds || branchIds.includes(branchId))) reload();
   });
 
-  const openCreate = () => { setFormInit({ ...EMPTY_FORM, branchId }); setEditMode(false); setEditingId(null); setShowForm(true); };
+  const openCreate = () => { setFormInit({ ...EMPTY_FORM, branchId }); setEditingId(null); setShowForm(true); };
 
   const openEdit = (d: IBiometricDevice) => {
     setFormInit({ branchId: d.branchId, name: d.name, deviceIp: d.deviceIp, devicePort: d.devicePort, serialNumber: d.serialNumber, username: d.username, password: '', connectionMode: d.connectionMode ?? 'BOTH' });
-    setEditMode(true); setEditingId(d.id); setShowForm(true);
+    setEditingId(d.id); setShowForm(true);
   };
 
   const handleSubmit = async (values: DeviceForm, { setSubmitting }: { setSubmitting: (v: boolean) => void }) => {
     try {
-      if (editMode && editingId) {
+      if (editingId) {
         const payload: IUpdateBiometricDevice = { ...values };
         if (!payload.password) delete payload.password;
         const movedBranch = values.branchId && values.branchId !== branchId;
@@ -260,10 +260,18 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
       }
       setShowForm(false);
       await reload();
-      toast({ icon: 'success', title: editMode ? 'Device updated' : 'Device added', timer: 1500 });
-    } catch (err: any) {
-      alertDialog({ icon: 'error', title: 'Error', text: err?.response?.data?.message ?? err?.message ?? 'Something went wrong' });
+      toast({ icon: 'success', title: editingId ? 'Device updated' : 'Device added', timer: 1500 });
+    } catch (err) {
+      alertDialog({ icon: 'error', title: 'Error', text: apiErrorMessage(err) });
     } finally { setSubmitting(false); }
+  };
+
+  /** A row action: its spinner on the row, and any failure in an alert. */
+  const runAction = async (d: IBiometricDevice, action: string, failTitle: string, work: () => Promise<void>) => {
+    setAction(d.id, action);
+    try { await work(); }
+    catch (err) { alertDialog({ icon: 'error', title: failTitle, text: apiErrorMessage(err) }); }
+    finally { setAction(d.id, null); }
   };
 
   /**
@@ -273,9 +281,8 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
    * server pre-formatted in its own locale. Formatting is the client's job, so the
    * timestamp goes through `formatDateTime` like every other date on screen.
    */
-  const handleTest = async (d: IBiometricDevice) => {
-    setAction(d.id, 'test');
-    try {
+  const handleTest = (d: IBiometricDevice) =>
+    runAction(d, 'test', 'Test Failed', async () => {
       const res = await testDeviceById(d.id);
       const lines: string[] = [];
 
@@ -302,14 +309,10 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
         // not have to parse a sentence to find it.
         text: lines.join('\n\n') || res.message,
       });
-    } catch (err: any) {
-      alertDialog({ icon: 'error', title: 'Test Failed', text: err?.response?.data?.message ?? err?.message });
-    } finally { setAction(d.id, null); }
-  };
+    });
 
-  const handleSync = async (d: IBiometricDevice) => {
-    setAction(d.id, 'sync');
-    try {
+  const handleSync = (d: IBiometricDevice) =>
+    runAction(d, 'sync', 'Sync Failed', async () => {
       // No fromDate/toDate — the backend already resolves "today" in THIS device's
       // own branch timezone (syncDevice handler). Computing "today" here from the
       // browser's clock could pick the WRONG calendar day for a branch far from
@@ -317,10 +320,7 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
       const res = await syncDeviceById(d.id);
       await reload();
       toast({ icon: 'success', title: 'Sync Complete', text: `${res.count} record(s) synced`, timer: 2500 });
-    } catch (err: any) {
-      alertDialog({ icon: 'error', title: 'Sync Failed', text: err?.response?.data?.message ?? err?.message });
-    } finally { setAction(d.id, null); }
-  };
+    });
 
   // Backfill a past date range from the ESSL bio-server — the automated cron and
   // the quick "Sync" button both only ever pull TODAY (by design, for near-real-time
@@ -346,44 +346,33 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
       alertDialog({ icon: 'error', title: 'Pick both dates', text: 'A from and to date are both required.' });
       return;
     }
-    if (fromDate > toDate) {
-      alertDialog({ icon: 'error', title: 'Invalid range', text: 'From date must be on or before the to date.' });
-      return;
-    }
     setBackfillSubmitting(true);
     try {
       const res = await syncDeviceById(backfillTarget.id, { fromDate, toDate });
       await reload();
       toast({ icon: 'success', title: 'Backfill Complete', text: `${res.count} record(s) synced for ${fromDate} → ${toDate}`, timer: 3000 });
       closeBackfill();
-    } catch (err: any) {
-      alertDialog({ icon: 'error', title: 'Backfill Failed', text: err?.response?.data?.message ?? err?.message });
+    } catch (err) {
+      alertDialog({ icon: 'error', title: 'Backfill Failed', text: apiErrorMessage(err) });
     } finally { setBackfillSubmitting(false); }
   };
 
-  const handleToggle = async (d: IBiometricDevice) => {
-    setAction(d.id, 'toggle');
-    try {
+  const handleToggle = (d: IBiometricDevice) =>
+    runAction(d, 'toggle', 'Error', async () => {
       const updated = await toggleDeviceById(d.id);
       // Merge the full server response so derived fields (e.g. consecutiveFailures,
       // which toggleActive resets to 0) refresh too — not just isActive.
       setDevices(prev => prev.map(x => x.id === d.id ? { ...x, ...updated } : x));
-    } catch (err: any) {
-      alertDialog({ icon: 'error', title: 'Error', text: err?.response?.data?.message ?? err?.message });
-    } finally { setAction(d.id, null); }
-  };
+    });
 
   const handleDelete = async (d: IBiometricDevice) => {
     const ok = await confirmDialog({ icon: 'warning', title: `Delete device "${d.name}"?`, text: 'This action cannot be undone.', confirmText: 'Delete', danger: true });
     if (!ok) return;
-    setAction(d.id, 'delete');
-    try {
+    await runAction(d, 'delete', 'Error', async () => {
       await deleteDeviceById(d.id);
       setDevices(prev => prev.filter(x => x.id !== d.id));
       toast({ icon: 'success', title: 'Device deleted', timer: 1500 });
-    } catch (err: any) {
-      alertDialog({ icon: 'error', title: 'Error', text: err?.response?.data?.message ?? err?.message });
-    } finally { setAction(d.id, null); }
+    });
   };
 
   const busy = (id: string) => !!actionLoading[id];
@@ -562,7 +551,7 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
       <Item variant="outline" className="flex-col items-stretch gap-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="font-semibold break-words text-foreground">{d.name}</div>
+            <div className="font-semibold wrap-break-word text-foreground">{d.name}</div>
             <div className="mt-0.5 font-mono text-xs text-muted-foreground">{d.deviceIp}:{d.devicePort}</div>
           </div>
           <Badge variant={s.tone} dot>{s.label}</Badge>
@@ -574,7 +563,7 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
         <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/50 p-3 text-sm">
           <div className="min-w-0">
             <dt className="heading-case text-[11px] text-muted-foreground">Serial #</dt>
-            <dd className="font-mono text-xs break-words">{d.serialNumber}</dd>
+            <dd className="font-mono text-xs wrap-break-word">{d.serialNumber}</dd>
           </div>
           <div className="min-w-0">
             <dt className="heading-case text-[11px] text-muted-foreground">Last synced</dt>
@@ -656,18 +645,18 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
           <FormDialog
             open={showForm}
             onOpenChange={(open) => { if (!open) setShowForm(false); }}
-            title={editMode ? 'Edit device' : 'Add device'}
+            title={editingId ? 'Edit device' : 'Add device'}
             description={branchName}
             icon={<Fingerprint aria-hidden />}
             tone="indigo"
             formId={DEVICE_FORM_ID}
-            submitLabel={editMode ? 'Update device' : 'Add device'}
+            submitLabel={editingId ? 'Update device' : 'Add device'}
             submitting={form.isSubmitting}
             dirty={form.dirty}
           >
             <Form id={DEVICE_FORM_ID} noValidate>
               <FieldGroup>
-                {editMode && (
+                {editingId && (
                   <SearchSelect
                     id="device-branchId"
                     label="Branch"
@@ -718,7 +707,7 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
                   <DeviceTextField form={form} name="devicePort" label="Port" placeholder="88" required inputMode="numeric" mono />
                   <DeviceTextField form={form} name="username" label="Username" placeholder="essl" required />
                   <Field data-invalid={form.errors.password ? true : undefined}>
-                    <FieldLabel htmlFor="device-password">{editMode ? 'Password (blank = keep)' : 'Password'}</FieldLabel>
+                    <FieldLabel htmlFor="device-password">{editingId ? 'Password (blank = keep)' : 'Password'}</FieldLabel>
                     <PasswordField
                       id="device-password"
                       name="password"
@@ -758,7 +747,7 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
                   const tone: BadgeTone = log.status === 'SUCCESS' ? 'success' : log.status === 'FAILED' ? 'danger' : 'warning';
                   const n = log.recordCount ?? 0;
                   return (
-                    <Item key={log.id} variant="outline" size="sm">
+                    <Item key={log.id} role="listitem" variant="outline" size="sm">
                       <ItemContent className="gap-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex flex-wrap items-center gap-1.5">
@@ -773,7 +762,7 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
                           </Tooltip>
                         </div>
                         <p className="text-sm">{n} record{n !== 1 ? 's' : ''}{log.errorMessage ? '' : ' synced'}</p>
-                        {log.errorMessage && <p className="text-xs break-words text-destructive">{log.errorMessage}</p>}
+                        {log.errorMessage && <p className="text-xs wrap-break-word text-destructive">{log.errorMessage}</p>}
                       </ItemContent>
                     </Item>
                   );
@@ -802,18 +791,14 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
             Re-pulls attendance logs the device already has for the dates below — use this when a punch is correct on
             the biometric device but never made it into the app (the automated sync only ever checks today).
           </p>
-          <DateRangePicker
+          <DateRangePickerField
             label="Dates"
             isRequired
             isDisabled={backfillSubmitting}
             // A backfill can't reach into the future, and the picker's range can't run backwards.
-            maxValue={today(getLocalTimeZone())}
-            value={backfillDates.fromDate && backfillDates.toDate
-              ? { start: parseDate(backfillDates.fromDate), end: parseDate(backfillDates.toDate) }
-              : null}
-            onChange={(range) => setBackfillDates(range
-              ? { fromDate: range.start.toString(), toDate: range.end.toString() }
-              : { fromDate: '', toDate: '' })}
+            maxValue={today(getLocalTimeZone()).toString()}
+            value={toWireDateRange(backfillDates.fromDate, backfillDates.toDate)}
+            onChange={(range) => setBackfillDates({ fromDate: range?.start ?? '', toDate: range?.end ?? '' })}
           />
         </form>
       </FormDialog>

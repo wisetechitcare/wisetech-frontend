@@ -6,7 +6,7 @@
  * throws "Element type is invalid ... got: object". Production builds unwrap it themselves, so
  * this passes the value through unchanged there.
  *
- * Known offenders (found by loading every npm default import in the browser): react-flatpickr,
+ * Known offenders (found by loading every npm default import in the browser):
  * react-signature-canvas. A new CJS component package that crashes only in dev belongs here too.
  */
 export function cjsDefault<T>(mod: T): T {

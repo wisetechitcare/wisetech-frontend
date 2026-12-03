@@ -1,10 +1,9 @@
 import { resolveActiveOrg, resolveActiveOrgId } from '@utils/activeOrg';
 import { useState, useEffect } from 'react';
 import { Formik, FormikProps } from 'formik';
-import { parseDate } from '@internationalized/date';
 import { Clapperboard, Image as ImageIcon, Landmark, Settings } from 'lucide-react';
 import { Button } from '@/ds/ui/button';
-import { DatePicker } from '@/ds/ui/date-picker';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/ds/ui/field';
 import { Input } from '@/ds/ui/input';
 import { Textarea } from '@/ds/ui/textarea';
@@ -86,10 +85,6 @@ const uploadImage = async (file: File) => {
     fd.append('file', file);
     const { data: { path } } = await uploadCompanyAsset(fd);
     return path as string;
-};
-/** A stored ISO date as the kit picker's value; anything unreadable shows empty. */
-const toCalendarDate = (v: string) => {
-    try { return v ? parseDate(v.slice(0, 10)) : null; } catch { return null; }
 };
 
 interface OrganizationProfileFormProps {
@@ -242,11 +237,11 @@ const OrganizationProfileForm = ({ organizationId, onBack, onBranchesClick }: Or
         }
         if (field.type === 'date') {
             return (
-                <DatePicker
+                <DatePickerField
                     label={field.label}
                     isRequired={field.required}
-                    value={toCalendarDate(value)}
-                    onChange={(d) => set(d ? d.toString() : '')}
+                    value={value.slice(0, 10)}
+                    onChange={set}
                     isInvalid={Boolean(error)}
                     errorMessage={error}
                 />

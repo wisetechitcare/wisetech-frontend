@@ -22,7 +22,8 @@ import * as Yup from "yup";
 import PhoneNumberInput from "@app/components/PhoneNumberInput";
 import TextInput from "@app/modules/common/inputs/TextInput";
 import DropDownInput from "@app/modules/common/inputs/DropdownInput";
-import { WtDateField, AppIcon, useDiscardConfirm, WtButton, WtTooltip, WtSwitch, WtField, WtFieldFormik, FloatingLabels, FloatingLabelFrame } from "@app/modules/common/components/ui";
+import { AppIcon, useDiscardConfirm, WtButton, WtTooltip, WtSwitch, WtField, WtFieldFormik, FloatingLabels, FloatingLabelFrame } from "@app/modules/common/components/ui";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
 import { Box } from "@mui/material";
 import { Button } from "@/ds/ui/button";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -770,14 +771,13 @@ const NewCompanyForm: React.FC<Props> = ({
     // Kit fields, so custom fields float their labels like the built-ins around them.
     if (field.type === "date") {
       return (
-        <WtDateField
+        <DatePickerField
           label={field.label}
-          required={field.required}
+          isRequired={field.required}
           value={field.value ?? ""}
           onChange={(v) => updateCustomValue(sectionId, field.id, v)}
-          error={!!customErrors[field.id]}
-          helperText={customErrors[field.id]}
-          fullWidth
+          isInvalid={!!customErrors[field.id]}
+          errorMessage={customErrors[field.id]}
         />
       );
     }

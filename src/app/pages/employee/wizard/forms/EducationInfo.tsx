@@ -4,10 +4,10 @@ import { Box, Stack, Typography } from "@mui/material";
 import {
   ActionIconButton,
   WtButton,
-  WtDateField,
   WtField,
   WtFieldFormik,
 } from "@app/modules/common/components/ui";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
 import { createQualificationMaster } from "@services/employee";
 import { uploadUserAsset } from "@services/uploader";
 import ObFileUpload from "../components/ObFileUpload";
@@ -437,15 +437,15 @@ function EducationalInfo({
           <WtFieldFormik name={`${element}.passingYear`} label="Passing Year" inputMode="numeric" fullWidth />
         ) : (
           <>
-            <WtDateField
+            <DatePickerField
               label="Date Started"
               value={education.fromDate || null}
-              onChange={(v) => formikProps.setFieldValue(`${element}.fromDate`, v ?? "")}
+              onChange={(v) => formikProps.setFieldValue(`${element}.fromDate`, v)}
             />
-            <WtDateField
+            <DatePickerField
               label="Date Completed"
               value={education.toDate || null}
-              onChange={(v) => formikProps.setFieldValue(`${element}.toDate`, v ?? "")}
+              onChange={(v) => formikProps.setFieldValue(`${element}.toDate`, v)}
             />
           </>
         )}

@@ -3,10 +3,11 @@ import type { ChangeEvent, InputHTMLAttributes } from "react";
 import { Minus, Plus } from "lucide-react";
 import type { FieldError } from "react-hook-form";
 
-import { Button } from "@/ds/ui/button";
 import { Field, FieldDescription, FieldError as FieldErrorMessage, FieldLabel } from "@/ds/ui/field";
 
+import IconButton from "@/components/common/button/IconButton";
 import { FIELD_CONTROL_RADIUS, hasFieldError, resolveFieldHint } from "@/components/form/common";
+import { ButtonSize } from "@/components/common/button/button-variants";
 import { cn } from "@/lib/utils";
 
 export interface NumberFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
@@ -142,26 +143,22 @@ const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
 
           {showSteppers && (
             <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
-              <Button
+              <IconButton
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                size={ButtonSize.XS}
                 disabled={disabled}
-                aria-label="Decrease value"
+                label="Decrease value"
                 onClick={() => adjustValue(-1)}
-              >
-                <Minus />
-              </Button>
-              <Button
+                icon={<Minus />}
+              />
+              <IconButton
                 type="button"
-                variant="ghost"
-                size="icon-xs"
+                size={ButtonSize.XS}
                 disabled={disabled}
-                aria-label="Increase value"
+                label="Increase value"
                 onClick={() => adjustValue(1)}
-              >
-                <Plus />
-              </Button>
+                icon={<Plus />}
+              />
             </div>
           )}
         </div>

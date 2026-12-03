@@ -10,7 +10,7 @@ import {
   WtButton, WtIconButton, WtSwitch, GlassSurface, GlassDialog, GlassHeader,
   TRIO, IconBox, StatTile, T,
 } from '@app/modules/common/components/ui';
-import { TimePickerField } from '@app/modules/common/components/TimePickerField';
+import { TimePickerField } from '@/ds/ui/time-picker-field';
 import { CurrencySymbol } from '@app/modules/common/components/ui';
 import { getCurrencySymbol } from '@utils/currency';
 
@@ -445,9 +445,9 @@ export function LeavePolicyModal({ open, onClose, readOnly, scope }: LeavePolicy
                   <Grid item xs={12} sm={6} md={4}>
                     <FieldLabel icon="time" tone={TRIO.amber}>Cutoff Time (24h, IST)</FieldLabel>
                     <TimePickerField
+                      aria-label="Cutoff time"
                       value={state.penaltyCutoffTime}
-                      disabled={readOnly}
-                      tone={TRIO.amber}
+                      isDisabled={readOnly}
                       onChange={(v) => setState((s) => ({ ...s, penaltyCutoffTime: v }))}
                     />
                   </Grid>

@@ -54,7 +54,7 @@ flowchart TB
   Engine --> Footer["GlassDialogActions"]
   Engine --> Guard["useUnsavedChangesGuard(formik.dirty)"]
   Engine --> Summary["SummarySidebar (GlassCard)"]
-  Engine --> Steps["Step components → FormSection + WtFieldFormik / WtDateField / WtPhoneField / WtLocationField"]
+  Engine --> Steps["Step components → FormSection + WtFieldFormik / DatePickerField / WtPhoneField / WtLocationField"]
 ```
 
 ### 3.1 Engine contract (additions to `formEngine.types.ts`)
@@ -114,7 +114,7 @@ Keep the existing API; add only what B and C need:
 
 ### Phase 2: Shared field layer (weeks 2–3, parallel with Phase 1)
 From the onboarding plan, done once for every flow:
-- [ ] `TextInput` → `WtFieldFormik`; `RadioInput` → `SegmentedControl`/`WtField`; `MonthYearInput` → `WtDateField`; `DropdownInput` → `WtFieldFormik searchable addOption` (adapters first, then direct use).
+- [ ] `TextInput` → `WtFieldFormik`; `RadioInput` → `SegmentedControl`/`WtField`; `MonthYearInput` → `MonthPickerField` (done); `DropdownInput` → `WtFieldFormik searchable addOption` (adapters first, then direct use).
 - [ ] New kit primitives: **`WtPhoneField`** (ESM-safe), **`WtLocationField`** (from `SmartLocationPicker`).
 - [ ] `ApprovalSettings` off raw `react-select`.
 
@@ -235,6 +235,6 @@ rg -n "form-engine|employee/(wizard|forms|recruitment)|leads/lead|companies/(for
 
 ## 11. How to add a new wizard (after migration)
 1. Create `src/modules/<module>/configs/<module>WizardConfig.ts` with `EnterpriseWizardStep[]`, summary, actions.
-2. Build steps from `FormSection` + `WtFieldFormik`/`WtDateField`/`WtPhoneField`/`WtLocationField`.
+2. Build steps from `FormSection` + `WtFieldFormik`/`DatePickerField`/`WtPhoneField`/`WtLocationField`.
 3. Thin host: Formik + Yup schema + submit; render `<EnterpriseFormWizard {...config} />`.
 4. Never import a stepper, dialog shell, footer or dirty guard yourself; the engine owns them.

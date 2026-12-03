@@ -1,7 +1,7 @@
 import React, { useState, type CSSProperties } from 'react';
 import Select, { components } from 'react-select';
 import { ColourOption, SingleValue, DropdownIndicator } from '../common/inputs/ColorInDropdown';
-import PlainDatePicker from '../common/inputs/PlainDatePicker';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
 import { C, FONT, RADIUS } from '../configuration/ConfigDesignSystem';
 import { DetailCard, type AccentColor } from './DetailPageComponents';
 import './DetailPageResponsive.css';
@@ -303,7 +303,7 @@ export const SearchableSelectEditor: React.FC<{
 );
 
 export const DateEditor: React.FC<{ value: any; onChange: (v: string) => void }> = ({ value, onChange }) => (
-  <PlainDatePicker value={toDateInputValue(value)} onChange={onChange} />
+  <DatePickerField aria-label="Date" value={toDateInputValue(value)} onChange={onChange} />
 );
 
 export const ToggleEditor: React.FC<{ value: boolean; onChange: (v: boolean) => void; onLabel?: string; offLabel?: string }> = ({

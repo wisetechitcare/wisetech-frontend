@@ -99,7 +99,6 @@ const PendingRequestsTable = () => {
   const [batchRejectTarget, setBatchRejectTarget] = useState<BatchRow | null>(null);
   const [batchRejectSubmitting, setBatchRejectSubmitting] = useState(false);
   const [batchProcessingId, setBatchProcessingId] = useState<string | null>(null);
-  const [trackingBatchRow, setTrackingBatchRow] = useState<BatchRow | null>(null);
 
   const [employeeThresholds, setEmployeeThresholds] = useState<any>([]);
   const [earlyCheckOutThreshold, setEarlyCheckOutThreshold] = useState('');
@@ -134,11 +133,10 @@ const PendingRequestsTable = () => {
     }
   }, []);
 
-  const openTracker = useCallback(async (requestId: string, requestModel: 'AttendanceRequests' | 'LeaveTracker' | 'ReimbursementBatch', batchRow?: BatchRow) => {
+  const openTracker = useCallback(async (requestId: string, requestModel: 'AttendanceRequests' | 'LeaveTracker' | 'ReimbursementBatch') => {
     setTrackingId(requestId);
     setTrackInstanceId(null);
     setTrackInstanceLoading(true);
-    setTrackingBatchRow(batchRow ?? null);
     try {
       const res = await fetchApprovalInstanceByRequest(requestModel, requestId);
       const instance = res?.data ?? res;
@@ -711,7 +709,7 @@ const PendingRequestsTable = () => {
                 size='icon-sm'
                 title='View Approval Status'
                 aria-label='View Approval Status'
-                onClick={(e) => { e.stopPropagation(); openTracker(r.id, 'ReimbursementBatch', r); }}
+                onClick={(e) => { e.stopPropagation(); openTracker(r.id, 'ReimbursementBatch'); }}
               >
                 <KTIcon iconName='map' className='fs-3' />
               </Button>
@@ -948,13 +946,13 @@ const PendingRequestsTable = () => {
     {/* Approval tracker for attendance / leaves / reimbursements */}
     <GlassDialog
       open={!!trackingId}
-      onClose={() => { setTrackingId(null); setTrackInstanceId(null); setTrackingBatchRow(null); }}
+      onClose={() => { setTrackingId(null); setTrackInstanceId(null); }}
       maxWidth="md"
       plain
       header={
         <PlainDialogHeader
           title="Approval Status"
-          onClose={() => { setTrackingId(null); setTrackInstanceId(null); setTrackingBatchRow(null); }}
+          onClose={() => { setTrackingId(null); setTrackInstanceId(null); }}
         />
       }
     >

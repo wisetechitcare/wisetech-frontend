@@ -321,9 +321,9 @@ export function MonthGrid({
               style={{ borderRadius: 12 }}
               className={cn(
                 'relative grid place-items-center outline-none',
-                'aspect-square w-full sm:aspect-auto sm:h-[46px]',
+                'aspect-square w-full sm:aspect-auto sm:h-11.5',
                 'transition-[background-color,opacity] duration-150',
-                !disabled && 'hover:bg-slate-100/70 dark:hover:bg-white/[0.06]',
+                !disabled && 'hover:bg-slate-100/70 dark:hover:bg-white/6',
                 'focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#8AA3EC] focus-visible:ring-offset-1 focus-visible:ring-offset-transparent',
                 disabled && 'cursor-not-allowed opacity-40',
                 !ctx.inMonth && 'opacity-35',
@@ -347,7 +347,7 @@ function NavBtn({ label, icon, onClick }: { label: string; icon: string; onClick
       style={{ width: 40, height: 40, minWidth: 40, minHeight: 40, borderRadius: 8 }}
       className={cn(
       'grid place-items-center text-slate-500 dark:text-slate-400',
-        'transition-colors hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/[0.06] dark:hover:text-slate-100',
+        'transition-colors hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/6 dark:hover:text-slate-100',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#8AA3EC]',
       )}
     >

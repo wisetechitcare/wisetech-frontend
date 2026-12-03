@@ -177,16 +177,14 @@ Format: **what** — evidence (file / screen) — suggested fix.
 - ~~**Shared table in dark mode**~~ **Superseded (2026-11-26):** MaterialTable removed; kit DataTable owns
   light/dark via tokens. Re-check reimbursement payment tables visually if any residual contrast issues.
 
-- **One calendar for the whole app** — today: MUI X pickers (`WtDateField`, 20 files), `FiscalYearRangeField`,
-  Apply Leave's `LeaveCalendar`, FullCalendar, flatpickr, plus the v2 kit Calendar. Decided 2026-10-28:
+- **One calendar for the whole app** — date, time and month inputs are done (2026-12-03: every one is a kit field from `COMPONENT_USAGE.md`;
+  MUI X, Flatpickr and their wrappers are gone). Still separate: Apply Leave's `LeaveCalendar` and FullCalendar. Decided 2026-10-28:
   the **v2 kit Calendar (React Aria)** is the single engine; month + year jump by **clicking the title**
   (month grid → year grid); continuous range band and brand tokens (already in the kit); time entry by
   **typing + quick slots, with an optional clock dial**; the fiscal picker's Start/End header, keyboard
   toggle and Apr–Mar preset become a kit `FiscalYearRangePicker`; Apply Leave's day markers (holidays,
   off-days, sandwich preview, booked, tooltips, legend) become a generic day-decorations API while the
-  leave rules stay in Apply Leave. Rollout: after Phase 1b, swap the insides of `WtDateField`,
-  `WtDateTimeField`, `FiscalYearRangeField` and `LeaveCalendar` behind their existing props, one at a
-  time, each checked with `pnpm visual:check`; Apply Leave last.
+  leave rules stay in Apply Leave. Remaining rollout: `LeaveCalendar` behind its existing props, checked with `pnpm visual:check`.
 - **Retire `src/_metronic` (ADR-001 Phase 5)** — the Metronic template: theme SCSS (loaded in `main.tsx`), app shell
   (header, aside, toolbar, MasterLayout), helpers (`KTIcon`, `toAbsoluteUrl`), i18n and demo widgets/modals. 404 app files
   import it (342 from `helpers`); 168 of its 199 code files are reachable from `main.tsx`, ~31 are not (more demo partials
@@ -204,7 +202,7 @@ Format: **what** — evidence (file / screen) — suggested fix.
   marked 199 controls with `data-wt-control` (docs/BUTTONS.md): tabs, segmented controls, toggles, option cards,
   swatches, calendar cells, accordions, menu items, rows. They keep their old look. — Move each family onto a kit
   primitive when it exists: `tab`/`segmented` → kit Tabs / a ToggleGroup, `accordion` → an Accordion, `menuitem` →
-  DropdownMenu, `row`/`option` → kit `Item` rendered as a button. Run `pnpm audit:buttons` for the list by kind.
+  DropdownMenu, `row`/`option` → kit `Item` rendered as a button.
 - **Dead CSS left by the button migration** — class rules for buttons that now render the kit: `.wt-btn*`
   (`crmWizardTheme.css`, `forms/shared/Workspace.css`), `.report-ghost-btn` / `.primary-go-btn` / `.mf-btn-*`
   (company overview Map), `.ob-photo-action-btn`, `.ob-file-upload-view/-clear`, `.wt-card__actbtn`, `.wt-iconbtn`
@@ -308,13 +306,9 @@ Format: **what** — evidence (file / screen) — suggested fix.
   `WtButton`s render the kit Button since #316, so the full-width rule matches nothing. — Target
   `[data-slot="button"]:not(.billing-row-more)` and check the result on a phone.
 - **Every live calendar onto the one v2 calendar engine** (decided 2026-11-03: one engine, customised through
-  `getDayState` / `rangeStyle` / `size`; guarded in `src/ds/consistency.test.ts`). The live app has six calendar
-  systems: MUI X date pickers (20 files, mostly via `ui/dates.tsx`, `inputs/DateInput.tsx`,
-  `inputs/PlainDatePicker.tsx`, `TimePickerField.tsx`, `PeriodNavigator.tsx`), `FiscalYearRangeField` (9 users),
-  Apply Leave's own `LeaveCalendar`, `inputs/Flatpickr.tsx`, native `type="date"`/`"month"` inputs (4 files) and
-  FullCalendar (`CustomCalendar`, `MeetingFormBody`, `tw/MonthGrid`). — Swap the shared wrappers first (each one
-  converts its screens at once), then Apply Leave (Storybook Screens/Apply Leave is the target), then the native
-  inputs. FullCalendar is an event scheduler, not a date picker: keep it until a v2 scheduler is designed, but
+  `getDayState` / `rangeStyle` / `size`; guarded in `src/ds/consistency.test.ts`). Date / time inputs are done (2026-12-03): MUI X, Flatpickr, their wrappers and the native inputs are gone. Left:
+  Apply Leave's own `LeaveCalendar` (Storybook Screens/Apply Leave is the target) and FullCalendar (`CustomCalendar`,
+  `tw/MonthGrid`). FullCalendar is an event scheduler, not a date picker: keep it until a v2 scheduler is designed, but
   give it the engine's tones.
 - **A generic File Field for attachments** — the kit has `ImageField` (one image) only; Apply Leave's "Attach
   Document" is a plain button in Storybook. — Build a kit `FileField` (several files, any type, preview, remove,

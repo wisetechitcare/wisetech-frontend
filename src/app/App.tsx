@@ -23,6 +23,7 @@ import { useTimeFormat } from '@hooks/useTimeFormat';
 import { useCurrencyCode, useCountryDirectoryReady } from '@hooks/useCurrency';
 import { getCurrencyLocale } from '@utils/currency';
 import { KitProvider } from '@/ds/provider';
+import { HOUR_CYCLE_BY_TIME_FORMAT } from '@/lib/constants/common';
 import { PwaHost } from './pwa/PwaHost';
 import { useScrollLockGuard } from './hooks/useScrollLockGuard';
 // import { MaintenancePage } from './modules/errors/MaintenancePage';
@@ -238,7 +239,10 @@ const App = () => {
                     field formatted by the BROWSER's language. Locale follows the org currency's grouping
                     (en-IN: 1,00,000) and is otherwise en-GB: day-first dates, which en-US would get wrong
                     for every non-US branch. */}
-                <KitProvider locale={getCurrencyLocale(currency) === 'en-IN' ? 'en-IN' : 'en-GB'}>
+                <KitProvider
+                  locale={getCurrencyLocale(currency) === 'en-IN' ? 'en-IN' : 'en-GB'}
+                  hourCycle={HOUR_CYCLE_BY_TIME_FORMAT[timeFormat]}
+                >
                 <GlassToastProvider>
                   <UnsavedChangesProvider>
                     {treeMounted.current ? <Outlet key={`${timeFormat}:${currency}`} /> : <LayoutSplashScreen />}

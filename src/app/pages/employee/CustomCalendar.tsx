@@ -1,14 +1,10 @@
 import { safeJsonParse } from '@utils/safeJson';
 import { T as UiTokens } from '@app/modules/common/components/ui/tokens';
-import { useEffect, useId, useRef, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import { parseWorkingDays } from '@utils/workingDays';
 import { anniversaryDateOrNull } from '@utils/anniversary';
-import { useFormik } from 'formik';
-import Flatpickr from "@app/modules/common/inputs/Flatpickr";
 import { FormDialog } from '@/ds/patterns/form-dialog';
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/ds/ui/field';
-import { Input } from '@/ds/ui/input';
-import { CalendarDays, CalendarPlus, PartyPopper } from 'lucide-react';
+import { CalendarPlus, PartyPopper } from 'lucide-react';
 
 import dayjs from 'dayjs';
 import FullCalendar from '@fullcalendar/react';
@@ -18,12 +14,10 @@ import interactionPlugin from '@fullcalendar/interaction';
 import bootstrapPlugin from '@fullcalendar/bootstrap';
 import multiMonthPlugin from '@fullcalendar/multimonth';
 import enGbLocale from '@fullcalendar/core/locales/en-gb';
-import * as Yup from 'yup';
 import { PageTitle } from '@metronic/layout/core';
 import { fetchBranchById, fetchConfiguration, fetchPublicHolidays } from '@services/company';
-import { archiveEvent, createCalendarEvent, fetchCalendarEvents } from '@services/calendar';
-import { ICalendarEvent } from '@models/calendar';
-import { deleteConfirmation, errorConfirmation, successConfirmation } from '@utils/modal';
+import { archiveEvent, fetchCalendarEvents } from '@services/calendar';
+import { deleteConfirmation, successConfirmation } from '@utils/modal';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
 import PublicHoliday from '@app/pages/company/PublicHoliday';
@@ -184,14 +178,6 @@ const CALENDAR_VIEW_OPTIONS = [
     { label: 'Year', value: 'multiMonthYear' },
 ];
 
-const initialValues: ICalendarEvent = {
-    employeeId: "",
-    startDate: "",
-    endDate: "",
-    eventName: "",
-    isActive: false
-}
-
 const calendarBreadcrumbs = [
     {
         title: 'Employees',
@@ -206,12 +192,6 @@ const calendarBreadcrumbs = [
         isActive: false,
     },
 ]
-
-const calendarEventSchema = Yup.object().shape({
-    startDate: Yup.date().required('Start date is required'),
-    endDate: Yup.date().required('End date is required'),
-    eventName: Yup.string().required('Event name is required'),
-}).strict(true);
 
 function CustomCalendar() {
     const employeeId = useSelector((state: RootState) => state.employee.currentEmployee.id);
@@ -261,14 +241,11 @@ function CustomCalendar() {
         } catch { return new Set(); }
     });
     const [showOptionsModal, setShowOptionsModal] = useState(false);
-    const [showEventForm, setShowEventForm] = useState(false);
     const [showHolidayForm, setShowHolidayForm] = useState(false);
     const [showMeetingsForm, setShowMeetingsForm] = useState(false);
     const [showNewHolidayForm, setShowNewHolidayForm] = useState(false);
     // console.log("ShowNewHodlidayForm => =>",showNewHolidayForm)
     const [showLeaveRequestForm, setShowLeaveRequestForm] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const eventFormId = useId();
     const [holidayRefresh, setHolidayRefresh] = useState(false);
     const [selectedDateTimeInfo, setSelectedDateTimeInfo] = useState<{ startStr: string } | undefined>(undefined);
     const calendarRef = useRef<FullCalendar | null>(null);
@@ -316,58 +293,6 @@ function CustomCalendar() {
     };
     const handlePrevPeriod = () => calendarRef?.current?.getApi()?.prev();
     const handleNextPeriod = () => calendarRef?.current?.getApi()?.next();
-    const formik = useFormik<ICalendarEvent>({
-        initialValues,
-        validationSchema: calendarEventSchema,
-        onSubmit: async (values) => {
-            setLoading(true);
-            try {
-                const res = await createCalendarEvent({
-                    ...values,
-                    employeeId,
-                    isActive: true,
-                });
-                if (res && !res.hasError) {
-                    setShowEventForm(false);
-                    successConfirmation('Created calendar event.');
-                    if (selectedDateTimeInfo) {
-                        const calendarApi = (selectedDateTimeInfo as any).view.calendar;
-                        calendarApi.unselect();
-                        const { eventName, startDate, endDate } = values;
-                        calendarApi.addEvent({
-                            title: eventName,
-                            start: startDate,
-                            end: endDate,
-                            color: UiTokens.color.accent
-                        });
-                    }
-                    setLoading(false);
-                    formik.resetForm();
-                }
-            }
-            catch {
-                setLoading(false);
-                errorConfirmation('Error occured while saving the event');
-                formik.resetForm();
-                setShowEventForm(false);
-            }
-        },
-        enableReinitialize: true,
-        validateOnMount: true,
-    });
-
-    const handleCloseEventForm = () => {
-        setShowEventForm(false);
-        formik.resetForm();
-    };
-
-    const handleShowEventForm = () => {
-        if (selectedDateTimeInfo && selectedDateTimeInfo.startStr) {
-            formik.setFieldValue('startDate', selectedDateTimeInfo.startStr);
-        }
-        setShowEventForm(true);
-    };
-
     const handleCloseHolidayForm = () => {
         setShowHolidayForm(false);
     };
@@ -1352,7 +1277,6 @@ function CustomCalendar() {
     const canHoliday = hasPermission(resourceNameMapWithCamelCase.holiday, permissionConstToUseWithHasPermission.editOthers);
     const canLeave = hasPermission(resourceNameMapWithCamelCase.leave, permissionConstToUseWithHasPermission.create);
     const canMeeting = hasPermission(resourceNameMapWithCamelCase.meeting, permissionConstToUseWithHasPermission.create);
-    const qaNewEvent = () => { formik.setFieldValue('startDate', dayjs(panelDate).format('YYYY-MM-DD')); setShowEventForm(true); };
     const qaNewMeeting = () => setShowMeetingsForm(true);
     const qaNewHoliday = () => setShowHolidayForm(true);
     const qaLeave = () => setShowLeaveRequestForm(true);
@@ -1831,91 +1755,6 @@ function CustomCalendar() {
                         onClose={handleCloseMeetingForm}
                         selectedDateTimeInfo={selectedDateTimeInfo}
                     />
-
-                    {/* Event Form Modal */}
-                    <FormDialog
-                        open={showEventForm}
-                        onOpenChange={(open) => {
-                            if (!open) handleCloseEventForm();
-                        }}
-                        title="Create New Event"
-                        description="Schedule a calendar event"
-                        icon={<CalendarDays aria-hidden />}
-                        size="default"
-                        formId={eventFormId}
-                        submitLabel={loading ? 'Saving…' : 'Save Event'}
-                        submitting={loading}
-                        dirty={formik.dirty}
-                    >
-                        <form id={eventFormId} onSubmit={formik.handleSubmit} noValidate className="space-y-4">
-                            <FieldGroup>
-                                <Field data-invalid={formik.touched.eventName && formik.errors.eventName ? true : undefined}>
-                                    <FieldLabel htmlFor={`${eventFormId}-name`}>
-                                        Event name <span className="text-destructive">*</span>
-                                    </FieldLabel>
-                                    <Input
-                                        id={`${eventFormId}-name`}
-                                        placeholder="Event name"
-                                        disabled={loading}
-                                        {...formik.getFieldProps('eventName')}
-                                    />
-                                    {formik.touched.eventName && formik.errors.eventName ? (
-                                        <FieldError>{String(formik.errors.eventName)}</FieldError>
-                                    ) : null}
-                                </Field>
-
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <Field data-invalid={formik.touched.startDate && formik.errors.startDate ? true : undefined}>
-                                        <FieldLabel>
-                                            Start date <span className="text-destructive">*</span>
-                                        </FieldLabel>
-                                        <Flatpickr
-                                            value={formik.values.startDate}
-                                            className="flex h-10 w-full rounded-xl border border-input bg-input/30 px-3 text-sm outline-none"
-                                            placeholder="Start date"
-                                            onChange={(selectedDates: Date[]) => {
-                                                formik.setFieldValue('startDate', selectedDates[0], true);
-                                            }}
-                                            options={{
-                                                dateFormat: "Y-m-d H:i",
-                                                time_24hr: false,
-                                                altInput: true,
-                                                altFormat: "F j, Y H:i",
-                                                enableTime: true,
-                                            }}
-                                        />
-                                        {formik.touched.startDate && formik.errors.startDate ? (
-                                            <FieldError>{String(formik.errors.startDate)}</FieldError>
-                                        ) : null}
-                                    </Field>
-
-                                    <Field data-invalid={formik.touched.endDate && formik.errors.endDate ? true : undefined}>
-                                        <FieldLabel>
-                                            End date <span className="text-destructive">*</span>
-                                        </FieldLabel>
-                                        <Flatpickr
-                                            value={formik.values.endDate}
-                                            className="flex h-10 w-full rounded-xl border border-input bg-input/30 px-3 text-sm outline-none"
-                                            placeholder="End date"
-                                            onChange={(selectedDates: Date[]) => {
-                                                formik.setFieldValue('endDate', selectedDates[0], true);
-                                            }}
-                                            options={{
-                                                dateFormat: "Y-m-d H:i",
-                                                time_24hr: false,
-                                                altInput: true,
-                                                altFormat: "F j, Y H:i",
-                                                enableTime: true,
-                                            }}
-                                        />
-                                        {formik.touched.endDate && formik.errors.endDate ? (
-                                            <FieldError>{String(formik.errors.endDate)}</FieldError>
-                                        ) : null}
-                                    </Field>
-                                </div>
-                            </FieldGroup>
-                        </form>
-                    </FormDialog>
                 <div className="mrd-cards">
                     {/* Today's schedule */}
                     <section className="mrd-card mrd-card--hover mrd-col-6">

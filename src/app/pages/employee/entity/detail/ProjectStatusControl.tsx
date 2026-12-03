@@ -1,18 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { parseDate, type CalendarDate } from '@internationalized/date';
 import { Flag } from 'lucide-react';
 import { getAllProjectStatuses } from '@services/projects';
 import { updateLeadSection } from '@services/leadService';
 import { toDateInputValue } from '@app/modules/detail-page/EditableDetailCard';
 import { Checkbox } from '@/ds/ui/checkbox';
-import { DateField } from '@/ds/ui/date-field';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
 import { OptionPickerDialog, OptionPickerTrigger } from '@/ds/patterns/option-picker-dialog';
 import { canSection } from '@utils/can';
-
-/** 'YYYY-MM-DD' (what the API and `toDateInputValue` use) → the kit date field's value; anything else is empty. */
-const asCalendarDate = (value: string): CalendarDate | null => {
-  try { return value ? parseDate(value) : null; } catch { return null; }
-};
 
 // The built-in COMPLETED status — by code, so renaming it in Project Configure is safe.
 const isCompletedStatus = (s?: { code?: string | null } | null) => s?.code === 'COMPLETED';
@@ -134,11 +128,11 @@ const ProjectStatusControl: React.FC<{
       >
         {showEndDate && (
           <div className="grid gap-3 rounded-xl border border-border bg-muted/40 p-3.5">
-            <DateField
+            <DatePickerField
               label="End date"
               description="Filled with today — change it if needed."
-              value={asCalendarDate(endDateDraft)}
-              onChange={(d: CalendarDate | null) => setEndDateDraft(d ? d.toString() : '')}
+              value={endDateDraft}
+              onChange={setEndDateDraft}
             />
             {/* The whole row is the label, so the click target is the row, not the 22px box. */}
             <label className="flex cursor-pointer items-start gap-3">

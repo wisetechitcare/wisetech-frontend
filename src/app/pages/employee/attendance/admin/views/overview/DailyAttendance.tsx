@@ -30,7 +30,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAttendanceRealtime } from "@hooks/useAttendanceRealtime";
 import { useDispatch, useSelector } from "react-redux";
 import { WorkingMethod as ModelWorkingMethod } from '@models/employee';
-import { onSiteAndHolidayWeekendSettingsOnOffName } from "@constants/statistics";
 import { fetchAddressDetails } from "@services/location";
 import { fetchAllPublicHolidays, fetchCompanyOverview, fetchConfiguration } from "@services/company";
 import { DISABLE_LAUNCH_DEDUCTION_TIME_KEY, LEAVE_MANAGEMENT } from "@constants/configurations-key";

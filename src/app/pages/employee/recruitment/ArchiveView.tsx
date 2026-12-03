@@ -2,10 +2,10 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Box, Stack, Typography } from "@mui/material";
 import {
-  ActionIconButton, FILTER_TONES, ListHeader,
+  ActionIconButton, ListHeader,
   WtButton, WtEmptyState, confirmDialog, toast,
 } from "@app/modules/common/components/ui";
-import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { DataTable } from '@/ds/patterns/data-table';
 
 import { actionsColumn, dateColumn } from "@app/modules/common/components/table/columns";
 import { queryKeys } from "@/lib/queryKeys";

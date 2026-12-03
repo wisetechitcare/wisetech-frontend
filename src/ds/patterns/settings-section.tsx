@@ -1,21 +1,24 @@
-import * as React from "react"
-import type { Tone } from "@/ds/lib/tone"
-import { cn } from "@/ds/lib/utils"
-import { Badge } from "@/ds/ui/badge"
-import { Card, CardContent, CardHeader } from "@/ds/ui/card"
-import { Label } from "@/ds/ui/label"
-import { Skeleton } from "@/ds/ui/skeleton"
-import { SectionHeader } from "./section-header"
+import * as React from "react";
+import type { Tone } from "@/ds/lib/tone";
+import { cn } from "@/ds/lib/utils";
+import { Badge } from "@/ds/ui/badge";
+import { Card, CardContent, CardHeader } from "@/ds/ui/card";
+import { Label } from "@/ds/ui/label";
+import { Skeleton } from "@/ds/ui/skeleton";
+import { SectionHeader } from "./section-header";
 
 /** Whether the thing this section configures is switched on, and whether it is healthy. */
-export type SettingsSectionStatus = "active" | "inactive" | "warning" | "error"
+export type SettingsSectionStatus = "active" | "inactive" | "warning" | "error";
 
-const STATUS: Record<SettingsSectionStatus, { variant: "success" | "neutral" | "warning" | "danger"; label: string }> = {
+const STATUS: Record<
+  SettingsSectionStatus,
+  { variant: "success" | "neutral" | "warning" | "danger"; label: string }
+> = {
   active: { variant: "success", label: "Active" },
   inactive: { variant: "neutral", label: "Inactive" },
   warning: { variant: "warning", label: "Warning" },
   error: { variant: "danger", label: "Error" },
-}
+};
 
 /**
  * One group of settings on a configuration screen (Leave policy, Attendance, Payroll…). Replaces the live
@@ -33,25 +36,28 @@ export function SettingsSection({
   loading = false,
   size = "default",
   divided = true,
+  hoverable = true,
   children,
   className,
 }: {
-  title: string
-  description?: string
-  icon?: React.ReactNode
-  tone?: Tone | (string & {})
+  title: string;
+  description?: string;
+  icon?: React.ReactNode;
+  tone?: Tone | (string & {});
   /** How many items the section holds (rules, types…). */
-  count?: number | string
+  count?: number | string;
   /** A state pill beside the title. Never colour alone — each one carries its word. Hidden while loading. */
-  status?: SettingsSectionStatus
-  action?: React.ReactNode
+  status?: SettingsSectionStatus;
+  action?: React.ReactNode;
   /** First paint only — see the note on `showSkeleton` below. */
-  loading?: boolean
+  loading?: boolean;
   /** `sm` tightens the padding for a dense configuration page. */
-  size?: "default" | "sm"
-  divided?: boolean
-  children?: React.ReactNode
-  className?: string
+  size?: "default" | "sm";
+  divided?: boolean;
+  /** `false` keeps the frame's resting look but drops the hover lift, glow growth, accent bar and icon wiggle. */
+  hoverable?: boolean;
+  children?: React.ReactNode;
+  className?: string;
 }) {
   /**
    * Skeletons are for the FIRST paint only — never for a refetch.
@@ -65,12 +71,12 @@ export function SettingsSection({
    * Once the body has rendered real content a later load keeps showing it. The header still
    * reflects `loading`, so the refresh stays visible without destroying what is on screen.
    */
-  const hasRenderedBody = React.useRef(false)
-  if (!loading) hasRenderedBody.current = true
-  const showSkeleton = loading && !hasRenderedBody.current
+  const hasRenderedBody = React.useRef(false);
+  if (!loading) hasRenderedBody.current = true;
+  const showSkeleton = loading && !hasRenderedBody.current;
 
   return (
-    <Card tone={tone} size={size} className={className}>
+    <Card tone={tone} size={size} hoverable={hoverable} className={className}>
       <CardHeader>
         <SectionHeader
           icon={icon}
@@ -87,7 +93,9 @@ export function SettingsSection({
               ) : (
                 title
               )}
-              {!loading && count !== undefined && <Badge variant="neutral">{count}</Badge>}
+              {!loading && count !== undefined && (
+                <Badge variant="neutral">{count}</Badge>
+              )}
               {!loading && status && (
                 <Badge variant={STATUS[status].variant} dot>
                   {STATUS[status].label}
@@ -95,7 +103,13 @@ export function SettingsSection({
               )}
             </span>
           }
-          description={loading && description ? <Skeleton className="h-3 w-56 rounded-md" /> : description}
+          description={
+            loading && description ? (
+              <Skeleton className="h-3 w-56 rounded-md" />
+            ) : (
+              description
+            )
+          }
           /*
            * Rendered through every state, loading included. Whether a control may be used before
            * the data arrives is the CALLER's policy, not this frame's: a view control (a period
@@ -106,9 +120,20 @@ export function SettingsSection({
         />
       </CardHeader>
       {children && (
-        <CardContent className={cn(divided && !showSkeleton && "divide-y [&>*]:py-4 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0")}>
+        <CardContent
+          className={cn(
+            divided &&
+              !showSkeleton &&
+              "divide-y *:py-4 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0",
+          )}
+        >
           {showSkeleton ? (
-            <div className="flex flex-col gap-2" role="status" aria-busy aria-label="Loading section">
+            <div
+              className="flex flex-col gap-2"
+              role="status"
+              aria-busy
+              aria-label="Loading section"
+            >
               <Skeleton className="h-3.5 w-full rounded-md" />
               <Skeleton className="h-3.5 w-4/5 rounded-md" />
               <Skeleton className="h-3.5 w-3/5 rounded-md" />
@@ -119,7 +144,7 @@ export function SettingsSection({
         </CardContent>
       )}
     </Card>
-  )
+  );
 }
 
 /**
@@ -133,19 +158,26 @@ export function SettingsRow({
   control,
   className,
 }: {
-  label: React.ReactNode
-  description?: React.ReactNode
-  htmlFor?: string
-  control: React.ReactNode
-  className?: string
+  label: React.ReactNode;
+  description?: React.ReactNode;
+  htmlFor?: string;
+  control: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8", className)}>
+    <div
+      className={cn(
+        "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8",
+        className,
+      )}
+    >
       <div className="min-w-0 space-y-0.5">
         <Label htmlFor={htmlFor}>{label}</Label>
-        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+        {description && (
+          <p className="text-sm text-muted-foreground">{description}</p>
+        )}
       </div>
       <div className="shrink-0">{control}</div>
     </div>
-  )
+  );
 }

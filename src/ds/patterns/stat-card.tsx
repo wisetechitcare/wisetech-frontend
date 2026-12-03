@@ -85,6 +85,7 @@ export function StatCard({
   size = "compact",
   href,
   interactive,
+  hoverable = true,
   className,
   children,
   ...props
@@ -107,6 +108,8 @@ export function StatCard({
    * Defaults on when `href` is set.
    */
   interactive?: boolean
+  /** `false` keeps the tile's resting look but drops the hover lift, glow growth, accent bar and icon wiggle. */
+  hoverable?: boolean
 }) {
   const TrendIcon = trend?.direction === "down" ? TrendingDown : TrendingUp
   const compact = size === "compact"
@@ -128,6 +131,7 @@ export function StatCard({
         size="sm"
         tone={tone}
         interactive={isInteractive}
+        hoverable={hoverable}
         data-stat-size={size}
         className={cn("flex-row items-center gap-3 px-(--card-spacing)", className)}
       >
@@ -152,6 +156,7 @@ export function StatCard({
       variant="tile"
       tone={tone}
       interactive={isInteractive}
+      hoverable={hoverable}
       size={compact ? "sm" : "default"}
       data-stat-size={size}
       className={cn("@container/stat", compact ? "gap-2" : "gap-4", className)}

@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
-import { CircleAlert, TriangleAlert } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import { EmployeeTeamLevelMainProps, Level, Employee } from './types';
 import { LevelSection, FormModal } from './components';
 import { FormMode, FormSubmitData } from './components/FormModal';

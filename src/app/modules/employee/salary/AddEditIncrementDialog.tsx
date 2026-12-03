@@ -5,7 +5,7 @@ import { CalendarClock, Info, TrendingDown, TrendingUp, TriangleAlert } from 'lu
 import { FormDialog } from '@/ds/patterns/form-dialog';
 import { RateField } from '@/ds/patterns/rate-field';
 import { DescriptionList } from '@/ds/patterns/description-list';
-import { DatePickerField } from '@/ds/ui/date-picker-field';
+import { MonthPickerField } from '@/ds/ui/month-picker-field';
 import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
 import { Badge } from '@/ds/ui/badge';
 import { queryKeys } from '@/lib/queryKeys';
@@ -245,10 +245,10 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
                     </Alert>
                 )}
 
-                <DatePickerField
+                <MonthPickerField
                     label="Effective From"
                     value={effectiveDate}
-                    onChange={(next) => setEffectiveDate(next ? toMonthStart(next) : '')}
+                    onChange={setEffectiveDate}
                     minValue={minDate}
                     isInvalid={attempted && !!dateProblem}
                     errorMessage={dateProblem ?? undefined}
