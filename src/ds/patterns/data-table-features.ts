@@ -25,6 +25,7 @@ import {
   type Row as TanRow,
   type RowData,
 } from "@tanstack/react-table"
+import type { Tone } from "@/ds/lib/tone"
 
 /**
  * What every column may carry in `meta` — read by the kit DataTable (Columns menu, pinning) and by the app's
@@ -82,6 +83,12 @@ export interface DataTableColumnMeta<TData = any> {
     /** Cap chips before truncation when deriving from data. Default 8. Ignored when `options` is set. */
     limit?: number
   }
+  /**
+   * Row tinting by this column's value: maps raw cell values to tones. The first column with `tone`
+   * drives the row's background colour automatically — no `rowTone` prop needed. Use status tones
+   * (`success`, `warning`, `danger`, `info`, `neutral`) for semantic states.
+   */
+  tone?: Record<string, Tone | (string & {})>
 }
 
 /** Resolve horizontal align from column meta (SSOT for DataTable head / body / footer). */
@@ -142,3 +149,19 @@ export type Column<TData extends RowData, TValue = any> = TanColumn<DataTableFea
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Header<TData extends RowData, TValue = any> = TanHeader<DataTableFeatures, TData, TValue>
 export type Row<TData extends RowData> = TanRow<DataTableFeatures, TData>
+
+/** Typed meta from a ColumnDef (definition-level, `.meta` directly). */
+export const colDefMeta = <T = any,>(def: { meta?: unknown }): DataTableColumnMeta<T> | undefined =>
+  def.meta as DataTableColumnMeta<T> | undefined
+
+/** Stable column ID from a ColumnDef: `id` wins, then `accessorKey`. */
+export const colDefId = (def: { id?: string }): string =>
+  def.id ?? String((def as { accessorKey?: unknown }).accessorKey ?? '')
+
+/** Whether a column is export-only (hidden from table, visible in exports). */
+export const isExportOnly = (def: { meta?: unknown }): boolean =>
+  !!(colDefMeta(def)?.exportOnly)
+
+/** A column's human name: `meta.label`, else its id. */
+export const columnLabel = (c: { id: string; columnDef: { meta?: unknown } }): string =>
+  colDefMeta(c.columnDef)?.label ?? c.id

@@ -56,7 +56,7 @@ const COLUMNS: ColumnDef<Employee, any>[] = [
   { accessorKey: 'branch', meta: { label: 'Branch', facet: true }, header: 'Branch' },
   {
     accessorKey: 'status',
-    meta: { label: 'Status', facet: true },
+    meta: { label: 'Status', facet: true, tone: { Active: 'success', 'On Leave': 'info', Probation: 'warning' } },
     header: 'Status',
     cell: ({ getValue }) => {
       const s = getValue() as Employee['status']

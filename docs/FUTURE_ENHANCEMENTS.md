@@ -539,3 +539,40 @@ Surfaced while syncing the branch with `dev`. Both items come from `7577a941`
   exactly that purpose, so `638497d9`'s rename to "pay-type" left the copy stale and the suite red. Fixed by
   asserting on the export. — The same duplication pattern is worth a sweep: a user-visible string a component
   exports should never be re-typed in its test.
+
+## DataTable — Elite SaaS Audit (2026-12-03)
+
+Findings from an S-tier benchmark audit (Linear, Notion, Airtable, Stripe, Jira). Phase 1 (DRY) and
+Phase 2 (debounce + filter badge) shipped same session. These remain:
+
+- **P1 — Abort controller for server-paged fetches** — when the user types a new filter while a
+  request is in flight, stale data can overwrite fresh data (race condition). Needs consumer-side
+  React Query `AbortController` integration. — `src/ds/patterns/data-table.tsx`
+- **P1 — `meta.sensitive: true` → auto-wrap cells in SensitiveValue** — the kit has
+  `SensitiveProvider`/`SensitiveValue` (`src/ds/patterns/sensitive.tsx`) but DataTable doesn't know
+  about it; each consumer wraps cells manually. A column-level flag would auto-wrap. Blocked by
+  privacy design decision.
+- **P2 — Tenant-namespaced `stateKey` for localStorage** — `readTableState(stateKey)` saves
+  preferences keyed only by the string, not by tenant. Switching orgs in the same browser shows the
+  previous org's column layout. Blocked by RLS migration (tenant context).
+- **P2 — Export respects sensitive state** — even with eye-toggle OFF, export still writes raw
+  values. Masked columns should be excluded or values redacted. Depends on `meta.sensitive`.
+- **P2 — Error boundary per cell/row** — a throwing cell renderer crashes the entire table. A
+  per-row error boundary would contain the blast radius (Airtable shows a per-cell error icon).
+- **P2 — i18n string extraction** — "No rows", "Rows per page", "Filter", "All", "Clear selection",
+  "Reset layout" etc. are hardcoded English. Extract to a `labels` prop or string map. Blocked by
+  i18n infrastructure decision (react-intl / next-intl).
+- **P2 — `@media print` stylesheet** — printing cuts off columns beyond the viewport. No print
+  styles exist. Stripe/Notion show all columns on print with no sticky headers.
+- **P2 — Cell-level keyboard navigation** — no arrow-key grid navigation between cells, no Ctrl+C
+  to copy a cell value. Notion/Airtable support both.
+- **P2 — Server loading skeleton** — when `rowCount` is set (server mode), no built-in `isFetching`
+  indicator between page changes. Stripe shows inline skeletons.
+- **P3 — File split** — `data-table.tsx` is ~1,610 lines. Split into focused modules:
+  `data-table-filters.tsx`, `data-table-pagination.tsx`, `data-table-state.tsx`.
+- **P3 — Multi-column sort (Shift+Click)** — `toggleSorting(dir === "asc")` replaces rather than
+  appends. Every spreadsheet supports Shift+Click for secondary sort.
+- **P3 — `prefers-reduced-motion` guards** — 3 `transition-*` declarations play regardless of
+  system settings. Add `motion-safe:` or `motion-reduce:` Tailwind variants.
+- **P3 — Observability instrumentation** — no `React.Profiler`, no `performance.mark()`. When a
+  consumer reports slowness there's no built-in way to diagnose filter vs sort vs render.

@@ -1,6 +1,7 @@
 'use client'
 
 import type { ComponentType, ReactNode } from 'react'
+import { colDefMeta } from '@/ds/patterns/data-table-features'
 import type { ColumnDef, DataTableColumnMeta, DataTableToolbarContext, RowData } from '@/ds/patterns/data-table'
 
 /** Kit-internal columns (selection, expand) and row actions never belong in a file. */
@@ -98,7 +99,7 @@ export function DataTableExport<T extends RowData>({
 
   const visible = new Set(ctx.visibleColumnIds)
   const exportColumns = columns.flatMap((col) => {
-    const meta = (col.meta ?? {}) as DataTableColumnMeta<T>
+    const meta = colDefMeta<T>(col) ?? ({} as DataTableColumnMeta<T>)
     const key = ('accessorKey' in col && col.accessorKey ? String(col.accessorKey) : col.id) ?? ''
     const columnId = col.id ?? key.replace(/\./g, '_')
     if (!key || !meta.label || meta.export === false || NOT_DATA.has(key)) return []
