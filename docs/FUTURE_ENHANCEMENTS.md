@@ -576,3 +576,26 @@ Phase 2 (debounce + filter badge) shipped same session. These remain:
   system settings. Add `motion-safe:` or `motion-reduce:` Tailwind variants.
 - **P3 — Observability instrumentation** — no `React.Profiler`, no `performance.mark()`. When a
   consumer reports slowness there's no built-in way to diagnose filter vs sort vs render.
+
+## Frontend: two documents competing for AGENTS.md (found 2026-12-03, syncing `feat/multi-tenancy` with `dev`)
+
+The `dev` merge conflicted on `AGENTS.md`, and the cause was not two edits to one doc. `a5261310` merged
+`origin/codebase-revamp` onto the branch, which had renamed the detailed engineering handbook to
+`OldAGENTS.md` (2026-11-17) and installed a shorter generic doc in its place. Meanwhile `dev` kept editing the
+real `AGENTS.md`. Resolved by taking dev's version: it is the live SSOT that `CLAUDE.md` imports via
+`@AGENTS.md`, it is strictly newer, and it carries the new bottom-space layout rule.
+
+- **`OldAGENTS.md` is now a stale duplicate and should go.** It is a 2026-11-17 snapshot of the same handbook,
+  already behind on the Rule-zero narrative and missing the layout-contract rule. Two files describing the same
+  rules is the multiple-sources-of-truth failure the handbook itself prohibits, and the stale one is the one an
+  agent or a new joiner may read first. — Delete it once someone confirms nothing links to it. Left in place
+  here because deleting a tracked doc is not a sync's call.
+- **The index gap that invited the parallel doc is fixed, partly.** The generic doc's content (Directory
+  Structure, Naming Conventions, Import Patterns, Code Reusability) is a condensation of
+  `docs/Cleaning-docs/WISETECH_RECOMMENDED_FOLDER_STRUCTURE.md`, which was in the tree the whole time but was
+  not linked from `AGENTS.md` — so it read as missing and got rewritten. A pointer is now in the header line.
+  — Worth a sweep for the same shape: any doc under `docs/` that nothing links to will eventually be written
+  again by someone who could not find it.
+- **`CLAUDE.md` is one line (`@AGENTS.md`), so whoever owns that path owns what every agent loads.** A rename
+  of `AGENTS.md` silently changes the instruction set for Claude Code and Cursor in the same commit. — Worth
+  treating that path as protected: a rename or replacement wants the same review a lint-rule change gets.
