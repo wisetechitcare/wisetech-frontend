@@ -31,7 +31,7 @@ export const PAY_TYPE_META: Record<PayType, PayTypeMeta> = {
     rateUnit: 'year',
     prorationMethod: 'fixed',
     rateLabel: 'Annual CTC',
-    typeLabel: 'Salaried — Fixed',
+    typeLabel: 'Salaried — Monthly',
     formatSuffix: '/ year',
     isRateBased: false,
     structureApplies: true,

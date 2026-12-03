@@ -137,7 +137,7 @@ describe('PAY_TYPE_OPTIONS', () => {
 
 describe('helper functions', () => {
   test('payTypeLabel returns typeLabel from META', () => {
-    expect(payTypeLabel('SALARIED_FIXED')).toBe('Salaried — Fixed');
+    expect(payTypeLabel('SALARIED_FIXED')).toBe('Salaried — Monthly');
     expect(payTypeLabel('HOURLY_RATE')).toBe('Hourly Rate');
   });
 
