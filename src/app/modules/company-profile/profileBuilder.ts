@@ -1,3 +1,4 @@
+import { uid } from '@utils/uid';
 import {
   LOGO_COLS,
   LOGO_ROWS,
@@ -147,7 +148,7 @@ const nonEmpty = (slides: ProjectSlide[]) => slides.filter((s) => s.ids.length)
  * Puts a project on slide `to` (index), or on a new last slide, taking it off whichever slide held it, so it is
  * never on two. A full slide spills it onto a new slide right after; a slide left empty is dropped.
  */
-export function moveProject(slides: ProjectSlide[], id: string, to: number | "new", key: string = crypto.randomUUID()): ProjectSlide[] {
+export function moveProject(slides: ProjectSlide[], id: string, to: number | "new", key: string = uid()): ProjectSlide[] {
   const next = without(slides, id)
   const at = to === "new" ? next.length : to
   if (next[at] && next[at].ids.length < MAX_PER_SLIDE) next[at] = { ...next[at], ids: [...next[at].ids, id] }

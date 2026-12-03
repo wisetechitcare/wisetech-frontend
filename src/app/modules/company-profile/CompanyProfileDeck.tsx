@@ -1,3 +1,4 @@
+import { uid } from '@utils/uid';
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { Building2, Download, Images, PaintBucket, Presentation, RotateCcw } from "lucide-react"
@@ -36,7 +37,7 @@ function newCompanies(data: ProfileData): CompaniesSection {
     .sort((a, b) => projectsOf(data.projects, b.name) - projectsOf(data.projects, a.name))
     .slice(0, 12)
     .map((c) => c.id)
-  return { id: crypto.randomUUID(), kind: "companies", title: "Clients", enabled: true, ids, display: "logos" }
+  return { id: uid(), kind: "companies", title: "Clients", enabled: true, ids, display: "logos" }
 }
 
 /**
@@ -63,7 +64,7 @@ export function CompanyProfileDeck({
     const taken = takenElsewhere(b.sections, "")
     const free = data.projects.filter((p) => !taken.has(p.id))
     const value = facetValues(free, "tag")[0]?.name ?? ""
-    setEditing(projectSection(crypto.randomUUID(), "tag", value, autoPick(free, "tag", value, MAX_PER_SLIDE)))
+    setEditing(projectSection(uid(), "tag", value, autoPick(free, "tag", value, MAX_PER_SLIDE)))
   }
 
   return (

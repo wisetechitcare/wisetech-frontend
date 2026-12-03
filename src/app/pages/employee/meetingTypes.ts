@@ -14,7 +14,9 @@
  * If you change one, change both; the tests on each side describe the same behaviour.
  */
 
-export const MEETING_KINDS = ['PROJECT', 'GENERAL'] as const;
+export const MEETING_KINDS = ['PROJECT', 'GENERAL', 'SITE_VISIT'] as const;
+/** The Project/General switch. A site visit is chosen up front, never switched to. */
+export const MEETING_SWITCH_KINDS = ['PROJECT', 'GENERAL'] as const;
 export type MeetingKind = (typeof MEETING_KINDS)[number];
 
 export const isMeetingKind = (v: unknown): v is MeetingKind =>
@@ -44,11 +46,17 @@ export const MEETING_KIND_META: Record<MeetingKind, { label: string; icon: strin
         icon: 'people',
         hint: 'Anything else — a call with a contact, an internal sync. Needs nothing, but may still name a project and outside guests.',
     },
+    SITE_VISIT: {
+        label: 'Site Visit',
+        icon: 'geolocation',
+        hint: 'An on-site inspection of a project, numbered per project. Needs the project and the site location.',
+    },
 };
 
 export interface MeetingKindLinks {
     projectId?: string;
     contactIds?: string[];
+    location?: string;
 }
 
 /**
@@ -68,6 +76,9 @@ export const validateMeetingKind = (kind: MeetingKind, links: MeetingKindLinks):
             return links.projectId ? null : 'Pick the project or lead this meeting is for.';
         case 'GENERAL':
             return null;
+        case 'SITE_VISIT':
+            if (!links.projectId) return 'Pick the project this site visit is for.';
+            return links.location?.trim() ? null : 'Add the site location.';
     }
 };
 

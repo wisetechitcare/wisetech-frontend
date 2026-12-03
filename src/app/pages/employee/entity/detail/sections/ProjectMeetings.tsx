@@ -1,3 +1,4 @@
+import { useSeriesScope } from '@app/pages/employee/meetingSeriesScope';
 import React, { useMemo, useState } from 'react';
 import dayjs from 'dayjs';
 import { useSelector } from 'react-redux';
@@ -10,9 +11,10 @@ import MeetingDialog from '@app/pages/employee/MeetingDialog';
 import NewTimeLogForm from '@app/pages/employee/timesheet/employeetimesheet/component/NewTimeLogForm';
 import MeetingRemindersDialog from '@app/pages/employee/MeetingRemindersDialog';
 import ProjectMomRegister from './ProjectMomRegister';
-import { setMeetingCancelled, updateMeeting } from '@services/employee';
+import ProjectSiteVisits from './ProjectSiteVisits';
+import { deleteMeeting, setMeetingCancelled, updateMeeting } from '@services/employee';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
-import { showDialog } from '@app/modules/common/components/ui';
+import { confirmDialog, showDialog } from '@app/modules/common/components/ui';
 import { apiErrorMessage } from '@app/pages/employee/tasks/taskDomain';
 import { hasPermission } from '@utils/authAbac';
 import { canSection } from '@utils/can';
@@ -50,6 +52,7 @@ const ProjectMeetings: React.FC<Props> = ({ leadId, leadName, contact }) => {
     // Project tab only; the contact tab keeps its actions.
     const canWrite = !leadId || canSection('projects', 'write');
     const canCreate = hasPermission(resourceNameMapWithCamelCase.meeting, permissionConstToUseWithHasPermission.create);
+    const canDelete = hasPermission(resourceNameMapWithCamelCase.meeting, permissionConstToUseWithHasPermission.deleteOwn);
     // Keyed on the fields, not the object: the contact page builds a fresh one every render.
     const { id: contactId, fullName, profilePhoto } = contact ?? {};
     const invitee = useMemo(
@@ -59,11 +62,18 @@ const ProjectMeetings: React.FC<Props> = ({ leadId, leadName, contact }) => {
     const [logging, setLogging] = useState<any>(null);
     const [reminding, setReminding] = useState<any>(null);
 
+    const seriesScope = useSeriesScope();
+
     const reload = () => setReloadToken((n) => n + 1);
 
-    const handleCancel = async ({ id, cancelled }: { id: string; cancelled: boolean }) => {
+    const handleCancel = async ({ id, cancelled, seriesId }: { id: string; cancelled: boolean; seriesId?: string | null }) => {
+        // A repeating meeting: which occurrences (Google-style).
+        const scope = seriesId
+            ? await seriesScope.ask({ title: cancelled ? 'Cancel recurring event' : 'Restore recurring event' })
+            : undefined;
+        if (scope === null) return;
         if (!cancelled) {
-            await setMeetingCancelled(id, currentEmployeeId, false)
+            await setMeetingCancelled(id, currentEmployeeId, false, undefined, scope)
                 .then(() => { successConfirmation('Meeting restored'); reload(); })
                 .catch((error) => errorConfirmation(apiErrorMessage(error, 'Could not restore the meeting.')));
             return;
@@ -78,7 +88,7 @@ const ProjectMeetings: React.FC<Props> = ({ leadId, leadName, contact }) => {
         });
         if (!result.isConfirmed) return;
         try {
-            await setMeetingCancelled(id, currentEmployeeId, true, result.value || undefined);
+            await setMeetingCancelled(id, currentEmployeeId, true, result.value || undefined, scope);
             successConfirmation('Meeting cancelled');
             reload();
         } catch (error) {
@@ -117,6 +127,26 @@ const ProjectMeetings: React.FC<Props> = ({ leadId, leadName, contact }) => {
         }
     };
 
+    // Delete sits beside Cancel/Restore, so a cancelled meeting can be removed for good.
+    const handleDelete = async (meetingId: string, seriesId?: string | null) => {
+        const scope = seriesId ? await seriesScope.ask({ title: 'Delete recurring event' }) : undefined;
+        if (scope === null) return;
+        const confirmed = await confirmDialog({
+            title: 'Delete this meeting?',
+            text: 'It is removed for good. A deleted site visit no longer counts towards the visit numbers.',
+            confirmText: 'Delete',
+            danger: true,
+        });
+        if (!confirmed) return;
+        try {
+            await deleteMeeting(meetingId, currentEmployeeId, scope);
+            successConfirmation('Meeting deleted.');
+            reload();
+        } catch (error) {
+            errorConfirmation(apiErrorMessage(error, 'Could not delete the meeting.'));
+        }
+    };
+
     return (
         <>
             <MeetingsList
@@ -127,14 +157,19 @@ const ProjectMeetings: React.FC<Props> = ({ leadId, leadName, contact }) => {
                 onCreate={canCreate ? (startIso) => { setEditing(null); setCreateOn(startIso ?? null); setOpen(true); } : undefined}
                 onEdit={canWrite ? (m) => { setEditing(toEditableMeeting(m)); setCreateOn(null); setOpen(true); } : undefined}
                 onCancel={canWrite ? handleCancel : undefined}
+                onDelete={canDelete ? handleDelete : undefined}
                 onReschedule={canWrite ? handleReschedule : undefined}
                 onLogTime={(m) => setLogging(m)}
                 onRemind={(m) => setReminding(m)}
             />
 
             {/* Project tab only — a contact's meetings span projects, so a per-project MoM count means nothing there. */}
+            {/* Project tab only, like the MoM register below. Hides itself when the project has no site visits. */}
+            {leadId && <ProjectSiteVisits projectId={leadId} reloadToken={reloadToken} canEdit={canWrite} />}
             {leadId && <ProjectMomRegister projectId={leadId} reloadToken={reloadToken} canEdit={canWrite} />}
 
+
+            {seriesScope.dialog}
             <NewTimeLogForm
                 key={logging?.id ?? 'none'}
                 show={!!logging}

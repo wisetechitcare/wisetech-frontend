@@ -8,7 +8,7 @@ import {KTIcon} from "@metronic/helpers";
 const Footer: FC = () => {
   const {classes} = useLayout()
   return (
-    <div className={'footer py-1 d-flex flex-lg-column'} id='kt_footer'>
+    <div className='footer py-1 d-flex flex-lg-column max-shell:hidden!' id='kt_footer'>
       {/*begin::Container*/}
       <div className={clsx(classes.footerContainer, 'd-flex flex-column flex-md-row flex-stack')}>
         {/*begin::Copyright*/}

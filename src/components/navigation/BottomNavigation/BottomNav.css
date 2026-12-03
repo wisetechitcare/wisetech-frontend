@@ -354,14 +354,8 @@
   max-width: 100%;
 }
 
-/* ---- Reserve space so page content / footer never hide behind the bar ---- */
-@media (max-width: 991.98px) {
-  .wrapper {
-    padding-bottom: calc(
-      var(--bn-content-offset, 82px) + env(safe-area-inset-bottom, 0px)
-    ) !important;
-  }
-}
+/* ---- Bottom space: owned by the app layout contract in src/ds/styles/tokens.css (--app-bottom-inset). Keep --bn-height
+   + the 10px below the bar in step with --app-bottom-bar there. ---- */
 
 /* Respect reduced-motion: framer-motion handles JS animations; this removes any
    residual CSS transitions for users who ask for less motion. */

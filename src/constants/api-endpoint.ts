@@ -817,6 +817,7 @@ export const DOCUMENT = {
     PREVIEW: "api/documents/:id/preview",
     PUBLISH: "api/documents/:id/publish",
     REVISE: "api/documents/:id/revise",
+    FOLD: "api/documents/:id/fold",
     PDF: "api/documents/:id/pdf",
     VERSIONS: "api/documents/:id/versions",
     EMAILS: "api/documents/:id/emails",

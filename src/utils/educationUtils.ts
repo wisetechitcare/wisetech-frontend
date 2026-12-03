@@ -1,3 +1,4 @@
+import { uid } from '@utils/uid';
 type EducationRow = {
   rowId: string;
   id?: string;
@@ -18,13 +19,7 @@ type EducationRow = {
   [key: string]: any;
 };
 
-const createRowId = () => {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-};
+const createRowId = uid;
 
 const normalizeQualificationName = (value: string) =>
   String(value || "")
