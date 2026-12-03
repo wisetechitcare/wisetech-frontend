@@ -3,6 +3,7 @@ import { Box } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
 import { AutoGrid, GlassDialog, GlassDialogActions, IconBox, OptionCard, PlainDialogHeader, TRIO } from '@app/modules/common/components/ui';
 import { useDiscardConfirm } from '@app/modules/common/components/ui/useDiscardConfirm';
+import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/ds/ui/button';
 import MeetingFormBody, { type MeetingFormBodyHandle, type MeetingFormBodyProps } from './MeetingFormBody';
 import { MEETING_KIND_META, type MeetingKind } from './meetingTypes';
@@ -54,6 +55,13 @@ export default function MeetingDialog({ open, onClose, onSaved, ...bodyProps }: 
             : 'The details you entered will be lost.',
     });
     const requestClose = saving ? undefined : discard.requestClose;
+    // A new booking came from the Meeting / Site Visit choice: the footer button goes back to it (the X still
+    // closes everything). Going back drops the form, so typed details are confirmed away first.
+    const canGoBack = asksKind && !!chosenKind;
+    const back = useDiscardConfirm(() => !!bodyRef.current?.isDirty(), () => setChosenKind(null), {
+        title: 'Go back and discard this meeting?',
+        message: 'The details you entered will be lost.',
+    });
 
     const seriesScope = useSeriesScope();
     const submit = async () => {
@@ -142,8 +150,12 @@ export default function MeetingDialog({ open, onClose, onSaved, ...bodyProps }: 
                     py: 1.5,
                 }}
             >
-                <Button type="button" variant="outline" size="lg" onClick={discard.requestClose} disabled={saving} className="h-11 shrink-0 flex-1 sm:flex-none">
-                    Cancel
+                <Button
+                    type="button" variant="outline" size="lg"
+                    onClick={canGoBack ? back.requestClose : discard.requestClose}
+                    disabled={saving} className="h-11 shrink-0 flex-1 sm:flex-none"
+                >
+                    {canGoBack ? <><ArrowLeft data-icon="inline-start" /> Back</> : 'Cancel'}
                 </Button>
                 <Button
                     type="button"
@@ -156,6 +168,7 @@ export default function MeetingDialog({ open, onClose, onSaved, ...bodyProps }: 
                 </Button>
             </GlassDialogActions>}
             {discard.dialog}
+            {back.dialog}
             {seriesScope.dialog}
         </GlassDialog>
     );
