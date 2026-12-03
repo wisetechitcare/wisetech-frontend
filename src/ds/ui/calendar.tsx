@@ -415,7 +415,7 @@ function CalendarInner({
               >
                 <AriaCalendarGridHeader>
                   {(day) => (
-                    <CalendarHeaderCell className="rounded-(--cell-radius) text-[0.8rem] font-normal text-muted-foreground select-none">
+                    <CalendarHeaderCell data-slot="calendar-weekday" className="rounded-(--cell-radius) text-[0.8rem] font-normal text-muted-foreground select-none">
                       {day}
                     </CalendarHeaderCell>
                   )}

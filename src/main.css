@@ -65,6 +65,12 @@
   all: revert-layer;
 }
 
+/* Kit table headers (TableHead, the calendar's weekday row): Reboot's `th { text-align: inherit }` beat the kit's
+   `text-right` and the browser's centred `th`, so weekday labels sat left of their date columns. */
+th[data-slot] {
+  all: revert-layer;
+}
+
 /* App layout contract: tokens + utilities live in ds/styles/tokens.css (pb-app-inset, pb-app-end, bottom-app-float,
    bottom-app-sticky, shell:/max-shell:), applied as Tailwind classes on the shell (MasterLayout, Content, Footer,
    ScrollTop). Only <body> stays here — it is not JSX, and Metronic's LayoutSetup wipes classes put on it.

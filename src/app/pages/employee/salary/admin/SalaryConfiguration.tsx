@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { LayoutGrid, Settings, SlidersHorizontal, SquareMinus, Wallet } from 'lucide-react';
 import GrossPayDistribution from './views/salary-configuration/GrossPayDistribution';
 import DeductionRules from './views/salary-configuration/DeductionRules';
 import CustomRules from './views/salary-configuration/CustomRules';
@@ -8,11 +9,11 @@ import { ConfigPageLayout, C, KEYFRAMES } from '@app/modules/configuration';
 import type { ConfigTab } from '@app/modules/configuration';
 
 const TABS: ConfigTab[] = [
-  { id: 'general',   label: 'General Settings',      icon: 'bi-gear'        },
-  { id: 'gross',     label: 'Gross Pay Distribution', icon: 'bi-cash-stack'  },
-  { id: 'deduction', label: 'Deduction Rules',        icon: 'bi-dash-square' },
-  { id: 'custom',    label: 'Custom Rules',           icon: 'bi-sliders'     },
-  { id: 'master',    label: 'Salary Master',          icon: 'bi-grid-3x3-gap' },
+  { id: 'general',   label: 'General Settings',       icon: Settings },
+  { id: 'gross',     label: 'Gross Pay Distribution', icon: Wallet },
+  { id: 'deduction', label: 'Deduction Rules',        icon: SquareMinus },
+  { id: 'custom',    label: 'Custom Rules',           icon: SlidersHorizontal },
+  { id: 'master',    label: 'Salary Master',          icon: LayoutGrid },
 ];
 
 const SALARY_CONFIG_CSS = `

@@ -1,0 +1,61 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+
+import * as IconButtonStories from "./IconButton.stories";
+
+<Meta of={IconButtonStories} />
+
+# Icon Button
+
+The shared button for icon-only actions. `label` is required: it is the accessible name, and `tooltip` also shows it
+on hover and keyboard focus. Same `ButtonVariant` and `ButtonSize` as [Button](?path=/docs/components-buttons-button--docs);
+`GHOST` is the default.
+
+```tsx
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
+```
+
+<Canvas of={IconButtonStories.Default} />
+<Controls of={IconButtonStories.Default} />
+
+## Variants
+
+`GHOST` for toolbars and rows, `TINTED` for row and card actions, solid variants for a single prominent action.
+
+```tsx
+<IconButton icon={<Settings />} label="Settings" tooltip />
+<IconButton variant={ButtonVariant.TINTED} icon={<Pencil />} label="Edit" />
+<IconButton variant={ButtonVariant.DESTRUCTIVE} icon={<Trash2 />} label="Delete" tooltip />
+```
+
+<Canvas of={IconButtonStories.Variants} />
+
+## Sizes
+
+Squares: `XS` 24px, `SM` 32px, `MD` 40px (default), `LG` 44px. The icon scales with the size.
+
+```tsx
+<IconButton size={ButtonSize.SM} variant={ButtonVariant.OUTLINE} icon={<Pencil />} label="Edit" />
+```
+
+<Canvas of={IconButtonStories.Sizes} />
+
+## Tooltip
+
+<Canvas of={IconButtonStories.WithTooltip} />
+
+## Loading and disabled
+
+`loading` swaps the icon for a spinner and disables the button; the label stays as the accessible name.
+
+```tsx
+<IconButton icon={<RefreshCw />} label="Refresh" loading={isRefreshing} />
+```
+
+<Canvas of={IconButtonStories.Loading} />
+<Canvas of={IconButtonStories.Disabled} />
+
+## States
+
+<Canvas of={IconButtonStories.States} />
+<Canvas of={IconButtonStories.StatesDark} />

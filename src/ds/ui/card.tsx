@@ -7,7 +7,8 @@ import { toneStyle, type Tone } from "@/ds/lib/tone"
 // radius, ring, hover, focus, selected and disabled look the same everywhere. `interactive` turns on the
 // states a clickable card needs; a radio or checkbox inside it drives the selected look (has-data-checked).
 const interactiveClass =
-  "cursor-pointer transition-[box-shadow,background-color] duration-150 hover:shadow-md has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:bg-accent/40 has-data-checked:ring-2 has-data-checked:ring-primary aria-disabled:cursor-not-allowed aria-disabled:opacity-70 aria-disabled:hover:shadow-none"
+  "cursor-pointer transition-[box-shadow,background-color] duration-150 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:bg-accent/40 has-data-checked:ring-2 has-data-checked:ring-primary aria-disabled:cursor-not-allowed aria-disabled:opacity-70 aria-disabled:hover:shadow-none"
+const interactiveHoverClass = "hover:shadow-md"
 
 // WiseTech: the benchmark tile (Stat Card's design) — a tone glow in the top-right corner, an accent bar
 // that grows along the bottom, a spring lift on hover, and the icon tile popping in, scaling with a tone
@@ -15,8 +16,9 @@ const interactiveClass =
 // no glow or motion) is for a frame around a table or a chart — a lifting, glowing frame competes with
 // the data inside it (and with the chart's own hover), so data surfaces stay still — and for the sign-in
 // form (Auth Layout): a form is a place to type, not a tile to hover (decided 2026-11-14).
-const tileClass =
-  "isolate transition-[box-shadow,translate] duration-300 ease-spring hover:shadow-md motion-safe:hover:-translate-y-0.5 [&_[data-slot=icon-box]]:transition-[scale,box-shadow] [&_[data-slot=icon-box]]:duration-300 hover:[&_[data-slot=icon-box]]:scale-110 hover:[&_[data-slot=icon-box]]:shadow-[0_8px_18px_-8px_var(--tone)] motion-safe:[&_[data-slot=icon-box]]:animate-stat-pop motion-safe:hover:[&_[data-slot=icon-box]>*]:animate-stat-wiggle"
+const tileClass = "isolate motion-safe:[&_[data-slot=icon-box]]:animate-stat-pop"
+const tileHoverClass =
+  "transition-[box-shadow,translate] duration-300 ease-spring hover:shadow-md motion-safe:hover:-translate-y-0.5 [&_[data-slot=icon-box]]:transition-[scale,box-shadow] [&_[data-slot=icon-box]]:duration-300 hover:[&_[data-slot=icon-box]]:scale-110 hover:[&_[data-slot=icon-box]]:shadow-[0_8px_18px_-8px_var(--tone)] motion-safe:hover:[&_[data-slot=icon-box]>*]:animate-stat-wiggle"
 
 function Card({
   className,
@@ -24,6 +26,7 @@ function Card({
   variant = "tile",
   tone,
   interactive = false,
+  hoverable = true,
   style,
   children,
   ...props
@@ -34,6 +37,8 @@ function Card({
   /** A tile's accent (glow, bar, icon): a status, a category hue or a hex. Defaults to brand. */
   tone?: Tone | (string & {})
   interactive?: boolean
+  /** `false` keeps the resting look (glow, icon) but drops every hover reaction: lift, shadow, glow growth, accent bar, icon wiggle. */
+  hoverable?: boolean
 }) {
   const tile = variant === "tile"
   return (
@@ -42,10 +47,13 @@ function Card({
       data-size={size}
       data-variant={variant}
       data-interactive={interactive || undefined}
+      data-hoverable={hoverable || undefined}
       className={cn(
         "group/card relative flex flex-col gap-(--card-spacing) overflow-hidden rounded-2xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-foreground/10 [--card-spacing:--spacing(6)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
         tile && tileClass,
+        tile && hoverable && tileHoverClass,
         interactive && interactiveClass,
+        interactive && hoverable && interactiveHoverClass,
         className
       )}
       style={tile || tone ? { ...toneStyle(tone ?? "brand"), ...style } : style}
@@ -56,13 +64,19 @@ function Card({
           <div
             aria-hidden
             data-slot="card-glow"
-            className="pointer-events-none absolute -top-20 -right-20 -z-10 size-52 group-data-[size=sm]/card:-top-14 group-data-[size=sm]/card:-right-14 group-data-[size=sm]/card:size-36 rounded-full bg-(--tone) opacity-[0.13] blur-3xl transition-[opacity,scale] duration-500 group-hover/card:scale-125 group-hover/card:opacity-[0.22] dark:opacity-[0.2] dark:group-hover/card:opacity-[0.3]"
+            className={cn(
+              "pointer-events-none absolute -top-20 -right-20 -z-10 size-52 group-data-[size=sm]/card:-top-14 group-data-[size=sm]/card:-right-14 group-data-[size=sm]/card:size-36 rounded-full bg-(--tone) opacity-[0.13] blur-3xl dark:opacity-[0.2]",
+              hoverable &&
+                "transition-[opacity,scale] duration-500 group-hover/card:scale-125 group-hover/card:opacity-[0.22] dark:group-hover/card:opacity-[0.3]"
+            )}
           />
-          <div
-            aria-hidden
-            data-slot="card-accent"
-            className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-0.5 origin-left scale-x-0 bg-(--tone) transition-transform duration-500 ease-spring group-hover/card:scale-x-100"
-          />
+          {hoverable && (
+            <div
+              aria-hidden
+              data-slot="card-accent"
+              className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-0.5 origin-left scale-x-0 bg-(--tone) transition-transform duration-500 ease-spring group-hover/card:scale-x-100"
+            />
+          )}
         </>
       )}
       {children}

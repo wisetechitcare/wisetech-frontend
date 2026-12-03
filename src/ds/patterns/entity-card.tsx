@@ -27,6 +27,8 @@ export interface EntityCardProps {
   /** Accessible name for `onOpen`. Defaults to the title. */
   openLabel?: string
   disabled?: boolean
+  /** Hover lift, glow and accent bar. Defaults to on for a clickable card, off for a static one. */
+  hoverable?: boolean
   children?: React.ReactNode
   className?: string
 }
@@ -46,19 +48,22 @@ export function EntityCard({
   onOpen,
   openLabel,
   disabled = false,
+  hoverable,
   children,
   className,
 }: EntityCardProps) {
   const isLink = !!href && !disabled
   const isButton = !isLink && !!onOpen && !disabled
   const isClickable = isLink || isButton
+  const isHoverable = hoverable ?? isClickable
 
   return (
     <Card
       data-slot="entity-card"
-      variant={isClickable ? "tile" : "panel"}
+      variant={isClickable || isHoverable ? "tile" : "panel"}
       tone={tone}
       interactive={isClickable || disabled}
+      hoverable={isHoverable}
       aria-disabled={disabled || undefined}
       className={cn("h-full gap-3", className)}
     >

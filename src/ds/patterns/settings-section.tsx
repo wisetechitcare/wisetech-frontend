@@ -33,6 +33,7 @@ export function SettingsSection({
   loading = false,
   size = "default",
   divided = true,
+  hoverable = true,
   children,
   className,
 }: {
@@ -50,6 +51,8 @@ export function SettingsSection({
   /** `sm` tightens the padding for a dense configuration page. */
   size?: "default" | "sm"
   divided?: boolean
+  /** `false` keeps the frame's look but drops the hover lift, glow, accent bar and icon wiggle. */
+  hoverable?: boolean
   children?: React.ReactNode
   className?: string
 }) {
@@ -70,7 +73,7 @@ export function SettingsSection({
   const showSkeleton = loading && !hasRenderedBody.current
 
   return (
-    <Card tone={tone} size={size} className={className}>
+    <Card tone={tone} size={size} hoverable={hoverable} className={className}>
       <CardHeader>
         <SectionHeader
           icon={icon}

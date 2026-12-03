@@ -85,25 +85,26 @@ export default function BranchEmployeesModal({ show, branchId, branchName, onClo
             const role = [emp.designations?.role, emp.departments?.name].filter(Boolean).join(' · ');
             const email = emp.companyEmailId || emp.users?.personalEmailId;
             return (
-              <Item
-                key={emp.id}
-                variant="outline"
-                size="sm"
-                render={<Link to={`/employees/${emp.id}`} onClick={onClose} aria-label={`Open ${name}`} />}
-              >
-                <PersonCell
-                  name={name}
-                  code={emp.employeeCode}
-                  subtitle={role || undefined}
-                  avatarUrl={emp.avatar}
-                  inactive={emp.isActive === false}
-                  className="flex-1"
-                />
-                <ItemActions className="text-xs text-muted-foreground">
-                  {email && <span className="max-w-56 truncate max-md:hidden">{email}</span>}
-                  <ChevronRight className="size-4" aria-hidden />
-                </ItemActions>
-              </Item>
+              <div key={emp.id} role="listitem">
+                <Item
+                  variant="outline"
+                  size="sm"
+                  render={<Link to={`/employees/${emp.id}`} onClick={onClose} aria-label={`Open ${name}`} />}
+                >
+                  <PersonCell
+                    name={name}
+                    code={emp.employeeCode}
+                    subtitle={role || undefined}
+                    avatarUrl={emp.avatar}
+                    inactive={emp.isActive === false}
+                    className="flex-1"
+                  />
+                  <ItemActions className="text-xs text-muted-foreground">
+                    {email && <span className="max-w-56 truncate max-md:hidden">{email}</span>}
+                    <ChevronRight className="size-4" aria-hidden />
+                  </ItemActions>
+                </Item>
+              </div>
             );
           })}
         </ItemGroup>

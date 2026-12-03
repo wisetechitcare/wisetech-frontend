@@ -1,0 +1,61 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as AccordionStories from './accordion.stories';
+
+<Meta of={AccordionStories} />
+
+# Accordion
+
+Stacked sections that expand in place: FAQs, policy explanations, settings groups. Source: `src/ds/ui/accordion.tsx`,
+shadcn `base-maia` on Base UI. Compose `Accordion` → `AccordionItem` (with a stable `value`) → `AccordionTrigger` +
+`AccordionContent`.
+
+<Canvas of={AccordionStories.Default} />
+<Controls of={AccordionStories.Default} />
+
+## Which component
+
+| You need | Use |
+|---|---|
+| Several stacked sections, one or more open at a time | **Accordion** |
+| One block that shows or hides behind its own trigger ("Advanced options", "Show history") | **Collapsible** (`src/ds/ui/collapsible.tsx`, story Components / Collapsible) |
+| Rows with parents and children, figures per row and row actions | **TreeTable** (`src/ds/patterns/tree-table.tsx`) |
+| Peer views where exactly one is shown and the rest are hidden | **Tabs** (`src/ds/ui/tabs.tsx`) |
+
+## Open state
+
+One section at a time by default; `multiple` lets several stay open. `defaultValue` (an array of item values) opens
+sections on first render. To drive it from outside, for example "Expand all", pass `value` and `onValueChange`.
+
+<Canvas of={AccordionStories.DefaultOpen} />
+<Canvas of={AccordionStories.Multiple} />
+
+## Disabled
+
+`disabled` on an `AccordionItem` (or on the whole `Accordion`) dims the trigger, stops it opening and takes it out of
+the Tab order.
+
+<Canvas of={AccordionStories.Disabled} />
+
+## Buttons beside a trigger
+
+Edit, Delete and other row buttons never go inside the trigger: a button inside a button is invalid. Wrap the
+trigger and the buttons in `AccordionHeader`, one row with the trigger taking the free space. A feature that draws
+its own chevron passes `hideIcon` to `AccordionTrigger`.
+
+<Canvas of={AccordionStories.HeaderActions} />
+
+## Keyboard and accessibility
+
+- Each trigger is a button inside an `h3`, with `aria-expanded` and `aria-controls`. An open panel is a `region`
+  named by its trigger.
+- Tab moves between triggers and skips disabled ones; Enter or Space opens and closes. There is no arrow-key
+  movement: Base UI's accordion has none, and the WAI-ARIA pattern makes it optional.
+- Keep trigger text short: it is the section's accessible name.
+- Keyboard focus shows an inset ring on the trigger.
+
+## Motion
+
+The panel's height animates between 0 and Base UI's measured `--accordion-panel-height`: `--duration-panel` with
+`--ease-enter` to open, about three quarters of that with `--ease-exit` to close. The keyframes live in
+`src/ds/styles/tokens.css`, so Storybook and the app share them. With reduced motion, sections open and close
+instantly.

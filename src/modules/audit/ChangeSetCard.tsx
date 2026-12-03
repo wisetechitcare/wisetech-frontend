@@ -1,37 +1,24 @@
 import React from 'react';
-import { C, FONT, RADIUS } from '@/app/modules/configuration/ConfigDesignSystem';
-import { AuditChangeSet } from './audit.service';
-import { CategoryBadge, ChangeTypeChip, ValueDelta } from './parts';
-import { initials, displayActor, actorKind, humanizeSummary } from './tokens';
-import { fromNow, fullDateTime } from './time';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+
+import { AppIcon } from '@/app/modules/common/components/ui/AppIcon';
+import { AccordionContent, AccordionItem, AccordionTrigger } from '@/ds/ui/accordion';
 import { Button } from '@/ds/ui/button';
+import { CategoryBadge, ChangeTypeChip, ValueDelta } from './parts';
+
+import { C, FONT, RADIUS } from '@/app/modules/configuration/ConfigDesignSystem';
+import { DANGER_TINT } from '@/lib/constants/common';
+import type { AuditChangeSet } from './audit.service';
+import { fromNow, fullDateTime } from './time';
+import { initials, displayActor, actorKind, humanizeSummary } from './tokens';
 
 interface Props {
   cs: AuditChangeSet;
   expanded: boolean;
-  onToggle: () => void;
   onCompare: (revisionNumber: number) => void;
-  /** Admin-only: reset the record to this version. Omitted → no reset action. */
   onReset?: (revisionNumber: number) => void;
 }
 
-const actionBtn = (extra?: React.CSSProperties): React.CSSProperties => ({
-  background: 'transparent',
-  borderRadius: RADIUS.md,
-  padding: '6px 13px',
-  fontFamily: FONT.body,
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: 'pointer',
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 6,
-  transition: 'all 0.15s ease',
-  ...extra,
-});
-
-export const ChangeSetCard: React.FC<Props> = ({ cs, expanded, onToggle, onCompare, onReset }) => {
+export const ChangeSetCard: React.FC<Props> = ({ cs, expanded, onCompare, onReset }) => {
   const changes = cs.changes ?? [];
   const kind = actorKind({
     first: cs.changedByFirstName,
@@ -44,7 +31,8 @@ export const ChangeSetCard: React.FC<Props> = ({ cs, expanded, onToggle, onCompa
   const summary = humanizeSummary(cs);
 
   return (
-    <div
+    <AccordionItem
+      value={cs.id}
       className="ci-card ci-fade-in"
       style={{
         border: `1px solid ${expanded ? `${C.primary}55` : C.border}`,
@@ -55,24 +43,11 @@ export const ChangeSetCard: React.FC<Props> = ({ cs, expanded, onToggle, onCompa
         transition: 'box-shadow .2s ease, border-color .2s ease',
       }}
     >
-      {/* Header — clickable to expand */}
-      <button data-wt-control="accordion"
-        type="button"
-        onClick={onToggle}
-        aria-expanded={expanded}
-        style={{
-          width: '100%',
-          textAlign: 'left',
-          border: 'none',
-          background: 'transparent',
-          cursor: 'pointer',
-          padding: '13px 15px',
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: 12,
-        }}
+      <AccordionTrigger
+        hideIcon
+        className="items-start justify-start border-0 font-normal leading-normal hover:no-underline"
+        style={{ padding: '13px 15px', gap: 12 }}
       >
-        {/* Avatar — initials for people, gear for the system */}
         <div
           style={{
             width: 38,
@@ -135,7 +110,7 @@ export const ChangeSetCard: React.FC<Props> = ({ cs, expanded, onToggle, onCompa
               R{cs.revisionNumber}
             </span>
             <CategoryBadge category={cs.category} />
-            
+
             <span
               title={fullDateTime(cs.changedAt)}
               style={{
@@ -148,32 +123,6 @@ export const ChangeSetCard: React.FC<Props> = ({ cs, expanded, onToggle, onCompa
             >
               {fromNow(cs.changedAt)}
             </span>
-            
-            <button data-wt-control="chip"
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                // Dummy click handler
-              }}
-              style={{
-                fontFamily: FONT.body,
-                fontSize: 11,
-                fontWeight: 600,
-                color: C.primary,
-                backgroundColor: C.primaryLight,
-                padding: '4px 8px',
-                borderRadius: RADIUS.md,
-                border: `1px solid ${C.primary}33`,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                cursor: 'pointer',
-                marginLeft: 4,
-              }}
-            >
-              <AppIcon name="bi-download" aria-hidden />
-              Download Offer
-            </button>
           </div>
 
           <div
@@ -225,26 +174,18 @@ export const ChangeSetCard: React.FC<Props> = ({ cs, expanded, onToggle, onCompa
         >
           <AppIcon name="bi-chevron-down" className="fs-7" style={{ transition: 'transform .28s cubic-bezier(.4,0,.2,1)', transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)' }} />
         </span>
-      </button>
+      </AccordionTrigger>
 
-      {/* Expanded body — field changes + provenance + actions (height-animated) */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateRows: expanded ? '1fr' : '0fr',
-          transition: 'grid-template-rows .28s cubic-bezier(.4,0,.2,1)',
-        }}
-      >
-        <div style={{ overflow: 'hidden', minHeight: 0 }}>
+      <AccordionContent className="p-0 leading-normal">
+        <div
+          style={{
+            padding: '2px 15px 14px 65px',
+            opacity: expanded ? 1 : 0,
+            transform: expanded ? 'translateY(0)' : 'translateY(-4px)',
+            transition: 'opacity .22s ease .04s, transform .22s ease .04s',
+          }}
+        >
           <div
-            style={{
-              padding: '2px 15px 14px 65px',
-              opacity: expanded ? 1 : 0,
-              transform: expanded ? 'translateY(0)' : 'translateY(-4px)',
-              transition: 'opacity .22s ease .04s, transform .22s ease .04s',
-            }}
-          >
-            <div
             style={{
               border: `1px solid ${C.border}`,
               borderRadius: RADIUS.md,
@@ -298,9 +239,6 @@ export const ChangeSetCard: React.FC<Props> = ({ cs, expanded, onToggle, onCompa
             )}
           </div>
 
-          {/* Provenance chips (Source / Device / Browser / IP) and the Verified
-              badge were removed from the UI per request. The hash chain
-              (prevHash/rowHash) is still computed and stored server-side. */}
           <div
             style={{
               display: 'flex',
@@ -312,7 +250,7 @@ export const ChangeSetCard: React.FC<Props> = ({ cs, expanded, onToggle, onCompa
           >
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
               {onReset && (
-                <Button variant="tinted" size="sm" style={{ '--tint': 'var(--cta-danger)' } as import('react').CSSProperties}
+                <Button variant="tinted" size="sm" style={DANGER_TINT}
                   type="button"
                   onClick={() => onReset(cs.revisionNumber)}
                   title="Reset the record to this version (deletes newer versions)"
@@ -330,10 +268,9 @@ export const ChangeSetCard: React.FC<Props> = ({ cs, expanded, onToggle, onCompa
               </Button>
             </div>
           </div>
-          </div>
         </div>
-      </div>
-    </div>
+      </AccordionContent>
+    </AccordionItem>
   );
 };
 
