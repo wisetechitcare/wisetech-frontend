@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useFormikContext } from "formik";
 import { WtChoiceField } from "@app/modules/common/components/ui";
+import { PAYMENT_MODE_OVERRIDE_OPTIONS, PAYMENT_MODE_OVERRIDE_HELPER } from "@modules/payroll/payTypeMap";
 import AppRoleField from "./AppRoleField";
 import { fetchRoles } from "@services/roles";
 import { useParams } from "react-router-dom";
@@ -48,15 +49,10 @@ function AppSettings() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <WtChoiceField
                     name="paymentMode"
-                    label="Payment Mode"
+                    label="Pay Type Override"
                     variant="segmented"
-                    options={[
-                        { value: "inherit", label: "Organization Default" },
-                        { value: "Hour Based", label: "Hour Based" },
-                        { value: "Day Based", label: "Day Based" },
-                        { value: "Fixed Monthly", label: "Fixed Monthly" },
-                    ]}
-                    helperText="Hour based pays the minutes worked. Day based pays each day attended. Fixed monthly pays the full salary and deducts absent days. Organization default comes from Salary configuration."
+                    options={PAYMENT_MODE_OVERRIDE_OPTIONS}
+                    helperText={PAYMENT_MODE_OVERRIDE_HELPER}
                 />
             </div>
 

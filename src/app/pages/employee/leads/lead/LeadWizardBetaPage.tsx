@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
-import { CircleAlert, TriangleAlert } from 'lucide-react';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { CircleAlert } from 'lucide-react';
 import { useNavigate, useParams } from "react-router-dom";
 import LeadWizardModal from "./LeadWizardModal";
 import { getLeadById } from "@services/leads";

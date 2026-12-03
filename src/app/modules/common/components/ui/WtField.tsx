@@ -53,7 +53,7 @@ export type { WtAddOption, WtAddOptionPlacement } from './WtAddOption';
  *
  * DELEGATION, NOT REIMPLEMENTATION. Searchable and multi-select use MUI Autocomplete (floating label),
  * including avatar/description options for person pickers. Grouped / creatable / colour lists stay
- * on `WtSelect` via adapters. Dates stay `WtDateField` / `WtDateTimeField`.
+ * on `WtSelect` via adapters. Dates and times use the kit's `DatePickerField` / `TimePickerField` (`@/ds/ui`).
  */
 
 export type WtFieldSize = 'sm' | 'md';

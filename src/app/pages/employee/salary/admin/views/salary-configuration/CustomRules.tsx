@@ -1,6 +1,6 @@
 import {
   safeJsonParse } from '@utils/safeJson';
-import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { DataTable } from '@/ds/patterns/data-table';
 
 import TextInput from "@app/modules/common/inputs/TextInput";
 import { KTIcon,
@@ -14,7 +14,7 @@ import { RootState } from "@redux/store";
 import { Form, Formik, FormikValues } from "formik";
 import { Scale } from "lucide-react";
 
-import React, { useEffect, useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { useSelector } from "react-redux";
 import * as Yup from "yup";
 import { fetchConfiguration, updateConfigurationById } from "@services/company";

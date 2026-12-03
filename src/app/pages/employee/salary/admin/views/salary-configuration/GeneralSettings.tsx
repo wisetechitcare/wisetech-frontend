@@ -1,34 +1,66 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Settings, Wallet, UserX, Clock, CalendarDays, Banknote, CalendarCheck, CalendarOff, HardHat, Save, ArrowRight } from 'lucide-react';
-import { safeJsonParse } from '@utils/safeJson';
-import { fetchAllEmployeesSelectedData } from '@services/employee';
-import { EmployeeSelectionDialog } from '@app/modules/common/components/EmployeeSelectionDialog';
-import { TimePickerField } from '@app/modules/common/components/TimePickerField';
-import { TRIO } from '@app/modules/common/components/ui/tw';
-import { fetchConfiguration, updateConfigurationById, createNewConfiguration } from '@services/company';
-import { EXCLUDE_FROM_LATE_ATTENDANCE, PAYMENT_MODE } from '@constants/configurations-key';
-import { PAY_BASIS } from '@constants/configurations-key';
-import { successConfirmation } from '@utils/modal';
-import { fetchCheckinDeadlineOverrides, saveCheckinDeadlineOverrides, ICheckinDeadlineSaveItem } from '@services/employee';
-import { Button } from '@/ds/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ds/ui/select';
-import { Switch } from '@/ds/ui/switch';
-import { Badge } from '@/ds/ui/badge';
-import { SettingsSection, SettingsRow } from '@/ds/patterns/settings-section';
-import { PAYMENT_MODES, PAY_BASES, type PayBasis, type PaymentMode, PAY_BASIS_LABEL, allowedPaymentModes } from '@modules/payroll/payBasis';
+import React, { useState, useEffect, useCallback } from "react";
+import { Wallet, UserX, Clock, Banknote, Save, ArrowRight } from "lucide-react";
+import { safeJsonParse } from "@utils/safeJson";
+import { fetchAllEmployeesSelectedData } from "@services/employee";
+import { EmployeeSelectionDialog } from "@app/modules/common/components/EmployeeSelectionDialog";
+import { TimePickerField } from "@/ds/ui/time-picker-field";
+import {
+  fetchConfiguration,
+  updateConfigurationById,
+  createNewConfiguration,
+} from "@services/company";
+import {
+  EXCLUDE_FROM_LATE_ATTENDANCE,
+  PAYMENT_MODE,
+} from "@constants/configurations-key";
+import { PAY_BASIS } from "@constants/configurations-key";
+import { successConfirmation } from "@utils/modal";
+import {
+  fetchCheckinDeadlineOverrides,
+  saveCheckinDeadlineOverrides,
+  ICheckinDeadlineSaveItem,
+} from "@services/employee";
+import { Button } from "@/ds/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/ds/ui/select";
+import { Switch } from "@/ds/ui/switch";
+import { Badge } from "@/ds/ui/badge";
+import { SettingsSection, SettingsRow } from "@/ds/patterns/settings-section";
+import {
+  PAYMENT_MODES,
+  PAY_BASES,
+  type PayBasis,
+  type PaymentMode,
+} from "@modules/payroll/payBasis";
+import {
+  type PayType,
+  PAY_TYPE_OPTIONS,
+  PAY_TYPE_META,
+  payTypeToFields,
+  fieldsToPayType,
+  payTypeLabel,
+} from "@modules/payroll/payTypeMap";
 
 const HHMM_24H = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const to24hDefault = (t?: string | null): string => {
-  if (!t) return '';
+  if (!t) return "";
   const s = String(t).trim();
   if (HHMM_24H.test(s)) return s;
   const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(s);
-  if (!m) return '';
+  if (!m) return "";
   let h = Number(m[1]);
   const ap = m[3].toUpperCase();
-  if (ap === 'PM' && h < 12) h += 12;
-  if (ap === 'AM' && h === 12) h = 0;
-  return `${String(h).padStart(2, '0')}:${m[2]}`;
+  if (ap === "PM" && h < 12) h += 12;
+  if (ap === "AM" && h === 12) h = 0;
+  return `${String(h).padStart(2, "0")}:${m[2]}`;
 };
 
 interface IEmployee {
@@ -44,39 +76,54 @@ const transformEmployeeData = (apiData: any): IEmployee[] => {
   return apiData.data.employees
     .filter((emp: any) => emp.isActive !== false)
     .map((emp: any) => ({
-      id: emp.id || '',
-      name: emp.users ? `${emp.users.firstName || ''} ${emp.users.lastName || ''}`.trim() : 'Unknown',
-      designation: emp.designations?.role || 'N/A',
-      avatar: emp.avatar || '',
+      id: emp.id || "",
+      name: emp.users
+        ? `${emp.users.firstName || ""} ${emp.users.lastName || ""}`.trim()
+        : "Unknown",
+      designation: emp.designations?.role || "N/A",
+      avatar: emp.avatar || "",
       gender: emp.gender ?? null,
     }));
 };
 
 /** Parse the legacy paymentMode config (may be a bare string, an array, or an object). */
-function parsePaymentModeConfig(raw: unknown): { mode: PaymentMode; fixedPayableDays: number | null } {
-  if (!raw) return { mode: 'Hour Based', fixedPayableDays: null };
-  if (typeof raw === 'string') {
-    const m = (PAYMENT_MODES as readonly string[]).includes(raw) ? (raw as PaymentMode) : 'Hour Based';
+function parsePaymentModeConfig(raw: unknown): {
+  mode: PaymentMode;
+  fixedPayableDays: number | null;
+} {
+  if (!raw) return { mode: "Hour Based", fixedPayableDays: null };
+  if (typeof raw === "string") {
+    const m = (PAYMENT_MODES as readonly string[]).includes(raw)
+      ? (raw as PaymentMode)
+      : "Hour Based";
     return { mode: m, fixedPayableDays: null };
   }
   if (Array.isArray(raw)) {
     const first = raw[0];
-    if (typeof first === 'string' && (PAYMENT_MODES as readonly string[]).includes(first)) {
+    if (
+      typeof first === "string" &&
+      (PAYMENT_MODES as readonly string[]).includes(first)
+    ) {
       return { mode: first as PaymentMode, fixedPayableDays: null };
     }
-    return { mode: 'Hour Based', fixedPayableDays: null };
+    return { mode: "Hour Based", fixedPayableDays: null };
   }
-  if (typeof raw === 'object' && raw !== null) {
+  if (typeof raw === "object" && raw !== null) {
     const obj = raw as Record<string, unknown>;
-    const mode = typeof obj.mode === 'string' && (PAYMENT_MODES as readonly string[]).includes(obj.mode)
-      ? (obj.mode as PaymentMode)
-      : 'Hour Based';
-    const fpd = typeof obj.fixedPayableDays === 'number' && obj.fixedPayableDays >= 20 && obj.fixedPayableDays <= 31
-      ? obj.fixedPayableDays
-      : null;
+    const mode =
+      typeof obj.mode === "string" &&
+      (PAYMENT_MODES as readonly string[]).includes(obj.mode)
+        ? (obj.mode as PaymentMode)
+        : "Hour Based";
+    const fpd =
+      typeof obj.fixedPayableDays === "number" &&
+      obj.fixedPayableDays >= 20 &&
+      obj.fixedPayableDays <= 31
+        ? obj.fixedPayableDays
+        : null;
     return { mode, fixedPayableDays: fpd };
   }
-  return { mode: 'Hour Based', fixedPayableDays: null };
+  return { mode: "Hour Based", fixedPayableDays: null };
 }
 
 interface PayBasisPolicy {
@@ -88,16 +135,18 @@ interface PayBasisPolicy {
 
 function parsePayBasisPolicy(raw: unknown): PayBasisPolicy {
   const defaults: PayBasisPolicy = {
-    defaultBasis: 'ANNUAL',
+    defaultBasis: "ANNUAL",
     payHolidaysForRateBased: false,
     payWeeklyOffsForRateBased: false,
     fullDayForShortDailyShift: false,
   };
-  if (!raw || typeof raw !== 'object') return defaults;
+  if (!raw || typeof raw !== "object") return defaults;
   const obj = raw as Record<string, unknown>;
-  const basis = String(obj.defaultBasis ?? '').toUpperCase();
+  const basis = String(obj.defaultBasis ?? "").toUpperCase();
   return {
-    defaultBasis: (PAY_BASES as readonly string[]).includes(basis) ? (basis as PayBasis) : defaults.defaultBasis,
+    defaultBasis: (PAY_BASES as readonly string[]).includes(basis)
+      ? (basis as PayBasis)
+      : defaults.defaultBasis,
     payHolidaysForRateBased: obj.payHolidaysForRateBased === true,
     payWeeklyOffsForRateBased: obj.payWeeklyOffsForRateBased === true,
     fullDayForShortDailyShift: obj.fullDayForShortDailyShift === true,
@@ -105,44 +154,61 @@ function parsePayBasisPolicy(raw: unknown): PayBasisPolicy {
 }
 
 const PAYABLE_DAYS_OPTIONS = [
-  { value: 'calendar', label: 'Calendar days' },
-  ...Array.from({ length: 12 }, (_, i) => ({ value: String(20 + i), label: `${20 + i} days` })),
+  { value: "calendar", label: "Calendar days" },
+  ...Array.from({ length: 12 }, (_, i) => ({
+    value: String(20 + i),
+    label: `${20 + i} days`,
+  })),
 ];
 
 function GeneralSettings() {
-  // Payment mode
-  const [paymentMode, setPaymentMode] = useState<PaymentMode>('Hour Based');
+  // Unified pay type (replaces separate paymentMode + payBasisPolicy state)
+  const [payType, setPayType] = useState<PayType>("SALARIED_HOUR_PRORATED");
   const [fixedPayableDays, setFixedPayableDays] = useState<number | null>(null);
-  const [paymentModeConfigId, setPaymentModeConfigId] = useState<string>('');
-  const [paymentModeDirty, setPaymentModeDirty] = useState(false);
-
-  // Pay basis policy
-  const [payBasisPolicy, setPayBasisPolicy] = useState<PayBasisPolicy>(parsePayBasisPolicy(null));
-  const [payBasisConfigId, setPayBasisConfigId] = useState<string>('');
-  const [payBasisDirty, setPayBasisDirty] = useState(false);
+  const [payHolidaysForRateBased, setPayHolidaysForRateBased] = useState(false);
+  const [payWeeklyOffsForRateBased, setPayWeeklyOffsForRateBased] =
+    useState(false);
+  const [fullDayForShortDailyShift, setFullDayForShortDailyShift] =
+    useState(false);
+  const [paymentModeConfigId, setPaymentModeConfigId] = useState<string>("");
+  const [payBasisConfigId, setPayBasisConfigId] = useState<string>("");
+  const [payTypeDirty, setPayTypeDirty] = useState(false);
 
   // Excluded employees
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [employees, setEmployees] = useState<IEmployee[]>([]);
   const [loadingEmployees, setLoadingEmployees] = useState(true);
-  const [excludeConfigId, setExcludeConfigId] = useState<string>('');
+  const [excludeConfigId, setExcludeConfigId] = useState<string>("");
 
   // Custom check-in deadlines
   const [showDeadlineModal, setShowDeadlineModal] = useState(false);
   const [deadlines, setDeadlines] = useState<Record<string, string>>({});
-  const [companyCheckinTime, setCompanyCheckinTime] = useState<string | null>(null);
+  const [companyCheckinTime, setCompanyCheckinTime] = useState<string | null>(
+    null,
+  );
 
   // Draft selections while a dialog is open
   const [tempExcludeIds, setTempExcludeIds] = useState<string[]>([]);
-  const [tempDeadlines, setTempDeadlines] = useState<Record<string, string>>({});
+  const [tempDeadlines, setTempDeadlines] = useState<Record<string, string>>(
+    {},
+  );
 
   useEffect(() => {
     async function fetchAllData() {
       try {
         setLoadingEmployees(true);
-        const [employeesResponse, configResponse, paymentModeResponse, payBasisResponse, deadlineResponse] = await Promise.all([
-          fetchAllEmployeesSelectedData().catch(() => ({ statusCode: 500, data: { employees: [] } })),
+        const [
+          employeesResponse,
+          configResponse,
+          paymentModeResponse,
+          payBasisResponse,
+          deadlineResponse,
+        ] = await Promise.all([
+          fetchAllEmployeesSelectedData().catch(() => ({
+            statusCode: 500,
+            data: { employees: [] },
+          })),
           fetchConfiguration(EXCLUDE_FROM_LATE_ATTENDANCE).catch(() => null),
           fetchConfiguration(PAYMENT_MODE).catch(() => null),
           fetchConfiguration(PAY_BASIS).catch(() => null),
@@ -152,7 +218,9 @@ function GeneralSettings() {
         if (deadlineResponse) {
           setCompanyCheckinTime(deadlineResponse.companyCheckinTime ?? null);
           const map: Record<string, string> = {};
-          (deadlineResponse.overrides || []).forEach((o: any) => { map[o.employeeId] = o.deadline; });
+          (deadlineResponse.overrides || []).forEach((o: any) => {
+            map[o.employeeId] = o.deadline;
+          });
           setDeadlines(map);
         }
 
@@ -161,26 +229,41 @@ function GeneralSettings() {
         }
 
         if (configResponse?.data?.configuration) {
-          const parsed = safeJsonParse(configResponse.data.configuration.configuration || '{}');
+          const parsed = safeJsonParse(
+            configResponse.data.configuration.configuration || "{}",
+          );
           setExcludeConfigId(configResponse.data.configuration.id);
           if (Array.isArray(parsed)) setSelectedEmployeeIds(parsed);
         }
 
-        // Payment mode
-        const pmRaw = typeof paymentModeResponse?.data?.configuration?.configuration === 'string'
-          ? safeJsonParse(paymentModeResponse.data.configuration.configuration)
-          : paymentModeResponse?.data?.configuration?.configuration;
+        // Payment mode config
+        const pmRaw =
+          typeof paymentModeResponse?.data?.configuration?.configuration ===
+          "string"
+            ? safeJsonParse(
+                paymentModeResponse.data.configuration.configuration,
+              )
+            : paymentModeResponse?.data?.configuration?.configuration;
         const pm = parsePaymentModeConfig(pmRaw);
-        setPaymentMode(pm.mode);
         setFixedPayableDays(pm.fixedPayableDays);
-        setPaymentModeConfigId(paymentModeResponse?.data?.configuration?.id ?? '');
+        setPaymentModeConfigId(
+          paymentModeResponse?.data?.configuration?.id ?? "",
+        );
 
-        // Pay basis policy
-        const pbRaw = typeof payBasisResponse?.data?.configuration?.configuration === 'string'
-          ? safeJsonParse(payBasisResponse.data.configuration.configuration)
-          : payBasisResponse?.data?.configuration?.configuration;
-        setPayBasisPolicy(parsePayBasisPolicy(pbRaw));
-        setPayBasisConfigId(payBasisResponse?.data?.configuration?.id ?? '');
+        // Pay basis policy config
+        const pbRaw =
+          typeof payBasisResponse?.data?.configuration?.configuration ===
+          "string"
+            ? safeJsonParse(payBasisResponse.data.configuration.configuration)
+            : payBasisResponse?.data?.configuration?.configuration;
+        const pbPolicy = parsePayBasisPolicy(pbRaw);
+        setPayHolidaysForRateBased(pbPolicy.payHolidaysForRateBased);
+        setPayWeeklyOffsForRateBased(pbPolicy.payWeeklyOffsForRateBased);
+        setFullDayForShortDailyShift(pbPolicy.fullDayForShortDailyShift);
+        setPayBasisConfigId(payBasisResponse?.data?.configuration?.id ?? "");
+
+        // Derive unified pay type from both configs
+        setPayType(fieldsToPayType(pbPolicy.defaultBasis, pm.mode));
       } catch {
         setEmployees([]);
         setSelectedEmployeeIds([]);
@@ -191,172 +274,195 @@ function GeneralSettings() {
     fetchAllData();
   }, []);
 
-  const handleSavePaymentMode = useCallback(async () => {
-    const configuration = { mode: paymentMode, fixedPayableDays: paymentMode === 'Fixed Monthly' ? fixedPayableDays : null };
-    const payload = { module: PAYMENT_MODE, configuration };
-    if (paymentModeConfigId) {
-      await updateConfigurationById(paymentModeConfigId, payload);
-    } else {
-      const res = await createNewConfiguration(payload);
-      setPaymentModeConfigId(res?.data?.configuration?.id ?? '');
-    }
-    setPaymentModeDirty(false);
-    successConfirmation('Payment mode updated.');
-  }, [paymentMode, fixedPayableDays, paymentModeConfigId]);
+  const handleSavePayType = useCallback(async () => {
+    const { payBasis, paymentMode } = payTypeToFields(payType);
 
-  const handleSavePayBasis = useCallback(async () => {
-    const payload = { module: PAY_BASIS, configuration: payBasisPolicy };
-    if (payBasisConfigId) {
-      await updateConfigurationById(payBasisConfigId, payload);
+    // Save payment mode config (same backend shape)
+    const pmConfig = {
+      mode: paymentMode,
+      fixedPayableDays: PAY_TYPE_META[payType].fixedPayableDaysAllowed
+        ? fixedPayableDays
+        : null,
+    };
+    const pmPayload = { module: PAYMENT_MODE, configuration: pmConfig };
+    if (paymentModeConfigId) {
+      await updateConfigurationById(paymentModeConfigId, pmPayload);
     } else {
-      const res = await createNewConfiguration(payload);
-      setPayBasisConfigId(res?.data?.configuration?.id ?? '');
+      const res = await createNewConfiguration(pmPayload);
+      setPaymentModeConfigId(res?.data?.configuration?.id ?? "");
     }
-    setPayBasisDirty(false);
-    successConfirmation('Pay basis settings updated.');
-  }, [payBasisPolicy, payBasisConfigId]);
+
+    // Save pay basis config (same backend shape)
+    const pbConfig = {
+      defaultBasis: payBasis,
+      payHolidaysForRateBased,
+      payWeeklyOffsForRateBased,
+      fullDayForShortDailyShift,
+    };
+    const pbPayload = { module: PAY_BASIS, configuration: pbConfig };
+    if (payBasisConfigId) {
+      await updateConfigurationById(payBasisConfigId, pbPayload);
+    } else {
+      const res = await createNewConfiguration(pbPayload);
+      setPayBasisConfigId(res?.data?.configuration?.id ?? "");
+    }
+
+    setPayTypeDirty(false);
+    successConfirmation("Pay type settings updated.");
+  }, [
+    payType,
+    fixedPayableDays,
+    payHolidaysForRateBased,
+    payWeeklyOffsForRateBased,
+    fullDayForShortDailyShift,
+    paymentModeConfigId,
+    payBasisConfigId,
+  ]);
 
   const handleSaveEmployees = async (selectedIds: string[]) => {
     setSelectedEmployeeIds(selectedIds);
-    const payload = { module: EXCLUDE_FROM_LATE_ATTENDANCE, configuration: selectedIds };
+    const payload = {
+      module: EXCLUDE_FROM_LATE_ATTENDANCE,
+      configuration: selectedIds,
+    };
     if (excludeConfigId) {
       await updateConfigurationById(excludeConfigId, payload);
     } else {
       const res = await createNewConfiguration(payload);
       setExcludeConfigId(res?.data?.configuration?.id);
     }
-    successConfirmation('Excluded from late attendance deduction updated.');
+    successConfirmation("Excluded from late attendance deduction updated.");
     setShowModal(false);
   };
 
   const handleSaveDeadlines = async (next: Record<string, string>) => {
     const items: ICheckinDeadlineSaveItem[] = [];
     Object.entries(next).forEach(([employeeId, deadline]) =>
-      items.push({ employeeId, enabled: true, deadline }));
+      items.push({ employeeId, enabled: true, deadline }),
+    );
     Object.keys(deadlines).forEach((employeeId) => {
-      if (!(employeeId in next)) items.push({ employeeId, enabled: false, deadline: null });
+      if (!(employeeId in next))
+        items.push({ employeeId, enabled: false, deadline: null });
     });
     if (items.length > 0) await saveCheckinDeadlineOverrides(items);
     setDeadlines(next);
-    successConfirmation('Custom check-in deadlines updated.');
+    successConfirmation("Custom check-in deadlines updated.");
     setShowDeadlineModal(false);
   };
 
-  const updatePayBasis = (patch: Partial<PayBasisPolicy>) => {
-    setPayBasisPolicy(prev => ({ ...prev, ...patch }));
-    setPayBasisDirty(true);
-  };
+  const markDirty = () => setPayTypeDirty(true);
+
+  const salariedOptions = PAY_TYPE_OPTIONS.filter(
+    (o) => o.group === "Salaried",
+  );
+  const rateBasedOptions = PAY_TYPE_OPTIONS.filter(
+    (o) => o.group === "Rate Based",
+  );
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Payment mode */}
+      {/* Unified Pay Type */}
       <SettingsSection
-        title="Payment Mode"
-        description="Select the base payment structure for all employees"
-        icon={<Wallet />}
+        title="PAY TYPE"
+        description="How employees are paid by default"
+        icon={<Banknote />}
         tone="blue"
       >
         <SettingsRow
-          label="Default Payment Mode"
+          label="Default Pay Type"
           description="How payroll calculates earnings for employees without a personal override."
-          htmlFor="payment-mode"
+          htmlFor="pay-type"
           control={
-            <div className="flex items-center gap-2">
-              <Select
-                value={paymentMode}
-                onValueChange={(v) => { setPaymentMode(v as PaymentMode); setPaymentModeDirty(true); }}
-              >
-                <SelectTrigger id="payment-mode" className="w-44">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PAYMENT_MODES.map((m) => (
-                    <SelectItem key={m} value={m}>{m}</SelectItem>
+            <Select
+              value={payType}
+              onValueChange={(v) => {
+                setPayType(v as PayType);
+                markDirty();
+              }}
+            >
+              <SelectTrigger id="pay-type" className="w-56">
+                <SelectValue>{payTypeLabel(payType)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectLabel>Salaried</SelectLabel>
+                  {salariedOptions.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
                   ))}
-                </SelectContent>
-              </Select>
-            </div>
+                </SelectGroup>
+                <SelectSeparator />
+                <SelectGroup>
+                  <SelectLabel>Rate Based</SelectLabel>
+                  {rateBasedOptions.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           }
         />
-        {paymentMode === 'Fixed Monthly' && (
+        {PAY_TYPE_META[payType].fixedPayableDaysAllowed && (
           <SettingsRow
             label="Payable Days"
-            description="The divisor for the daily rate when prorating. Calendar days uses the actual days in the month."
+            description="The divisor for the daily deduction rate. Calendar days uses the actual days in the month."
             htmlFor="payable-days"
             control={
               <Select
-                value={fixedPayableDays != null ? String(fixedPayableDays) : 'calendar'}
-                onValueChange={(v) => { setFixedPayableDays(v === 'calendar' ? null : Number(v)); setPaymentModeDirty(true); }}
+                value={
+                  fixedPayableDays != null
+                    ? String(fixedPayableDays)
+                    : "calendar"
+                }
+                onValueChange={(v) => {
+                  setFixedPayableDays(v === "calendar" ? null : Number(v));
+                  markDirty();
+                }}
               >
                 <SelectTrigger id="payable-days" className="w-40">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {PAYABLE_DAYS_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             }
           />
         )}
-        {paymentModeDirty && (
-          <div className="flex justify-end pt-1">
-            <Button size="sm" onClick={handleSavePaymentMode}>
-              <Save aria-hidden /> Save Payment Mode
-            </Button>
-          </div>
-        )}
-      </SettingsSection>
-
-      {/* Pay basis policy */}
-      <SettingsSection
-        title="Pay Basis"
-        description="Default rate unit and policy switches for rate-based staff"
-        icon={<Banknote />}
-        tone="green"
-      >
         <SettingsRow
-          label="Default Pay Basis"
-          description="The rate unit a new salary revision starts on. Employees can be overridden individually."
-          htmlFor="default-basis"
-          control={
-            <Select
-              value={payBasisPolicy.defaultBasis}
-              onValueChange={(v) => updatePayBasis({ defaultBasis: v as PayBasis })}
-            >
-              <SelectTrigger id="default-basis" className="w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {PAY_BASES.map((b) => (
-                  <SelectItem key={b} value={b}>{PAY_BASIS_LABEL[b]}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          }
-        />
-        <SettingsRow
-          label="Pay Public Holidays to Hourly/Daily Staff"
+          label="Pay Public Holidays to Rate-Based Staff"
           description="When enabled, hourly and daily staff are paid for public holidays they don't work."
           htmlFor="pay-holidays"
           control={
             <Switch
               id="pay-holidays"
-              checked={payBasisPolicy.payHolidaysForRateBased}
-              onCheckedChange={(v) => updatePayBasis({ payHolidaysForRateBased: v })}
+              checked={payHolidaysForRateBased}
+              onCheckedChange={(v) => {
+                setPayHolidaysForRateBased(v);
+                markDirty();
+              }}
             />
           }
         />
         <SettingsRow
-          label="Pay Weekly Offs to Hourly/Daily Staff"
+          label="Pay Weekly Offs to Rate-Based Staff"
           description="When enabled, hourly and daily staff are paid for their weekly off days."
           htmlFor="pay-weekly-offs"
           control={
             <Switch
               id="pay-weekly-offs"
-              checked={payBasisPolicy.payWeeklyOffsForRateBased}
-              onCheckedChange={(v) => updatePayBasis({ payWeeklyOffsForRateBased: v })}
+              checked={payWeeklyOffsForRateBased}
+              onCheckedChange={(v) => {
+                setPayWeeklyOffsForRateBased(v);
+                markDirty();
+              }}
             />
           }
         />
@@ -367,15 +473,18 @@ function GeneralSettings() {
           control={
             <Switch
               id="full-day-short"
-              checked={payBasisPolicy.fullDayForShortDailyShift}
-              onCheckedChange={(v) => updatePayBasis({ fullDayForShortDailyShift: v })}
+              checked={fullDayForShortDailyShift}
+              onCheckedChange={(v) => {
+                setFullDayForShortDailyShift(v);
+                markDirty();
+              }}
             />
           }
         />
-        {payBasisDirty && (
+        {payTypeDirty && (
           <div className="flex justify-end pt-1">
-            <Button size="sm" onClick={handleSavePayBasis}>
-              <Save aria-hidden /> Save Pay Basis
+            <Button size="sm" onClick={handleSavePayType}>
+              <Save aria-hidden /> Save Pay Type
             </Button>
           </div>
         )}
@@ -391,9 +500,18 @@ function GeneralSettings() {
         action={
           <div className="flex items-center gap-2">
             {selectedEmployeeIds.length > 0 && (
-              <Badge variant="neutral">{selectedEmployeeIds.length} selected</Badge>
+              <Badge variant="neutral">
+                {selectedEmployeeIds.length} selected
+              </Badge>
             )}
-            <Button variant="outline" size="sm" onClick={() => { setTempExcludeIds(selectedEmployeeIds); setShowModal(true); }}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setTempExcludeIds(selectedEmployeeIds);
+                setShowModal(true);
+              }}
+            >
               Configure <ArrowRight aria-hidden />
             </Button>
           </div>
@@ -409,9 +527,18 @@ function GeneralSettings() {
         action={
           <div className="flex items-center gap-2">
             {Object.keys(deadlines).length > 0 && (
-              <Badge variant="neutral">{Object.keys(deadlines).length} custom</Badge>
+              <Badge variant="neutral">
+                {Object.keys(deadlines).length} custom
+              </Badge>
             )}
-            <Button variant="outline" size="sm" onClick={() => { setTempDeadlines(deadlines); setShowDeadlineModal(true); }}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setTempDeadlines(deadlines);
+                setShowDeadlineModal(true);
+              }}
+            >
               Configure <ArrowRight aria-hidden />
             </Button>
           </div>
@@ -428,7 +555,9 @@ function GeneralSettings() {
         employees={employees}
         selectedIds={tempExcludeIds}
         onToggle={(id) =>
-          setTempExcludeIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+          setTempExcludeIds((prev) =>
+            prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+          )
         }
         onSave={() => handleSaveEmployees(tempExcludeIds)}
         footerNote="Excluded employees are never marked late in payroll."
@@ -445,23 +574,29 @@ function GeneralSettings() {
         selectedIds={Object.keys(tempDeadlines)}
         onToggle={(id) =>
           setTempDeadlines((prev) => {
-            if (id in prev) { const { [id]: _omit, ...rest } = prev; return rest; }
+            if (id in prev) {
+              const { [id]: _omit, ...rest } = prev;
+              return rest;
+            }
             return { ...prev, [id]: to24hDefault(companyCheckinTime) };
           })
         }
         renderTrailing={(emp) => {
-          const val = tempDeadlines[emp.id] || '';
+          const val = tempDeadlines[emp.id] || "";
           return (
             <TimePickerField
+              aria-label={`Check-in deadline for ${emp.name}`}
               value={val}
-              onChange={(v) => setTempDeadlines((prev) => ({ ...prev, [emp.id]: v }))}
-              tone={TRIO.purple}
-              invalid={!HHMM_24H.test(val)}
-              fullWidth={false}
+              onChange={(v) =>
+                setTempDeadlines((prev) => ({ ...prev, [emp.id]: v }))
+              }
+              isInvalid={!HHMM_24H.test(val)}
             />
           );
         }}
-        saveDisabled={Object.keys(tempDeadlines).some((id) => !HHMM_24H.test(tempDeadlines[id] || ''))}
+        saveDisabled={Object.keys(tempDeadlines).some(
+          (id) => !HHMM_24H.test(tempDeadlines[id] || ""),
+        )}
         onSave={() => handleSaveDeadlines(tempDeadlines)}
         footerNote="Check-in at/before the time = on-time; after = late."
       />

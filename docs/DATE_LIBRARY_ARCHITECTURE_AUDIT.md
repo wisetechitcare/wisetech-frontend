@@ -2,6 +2,8 @@
 
 *Audit: 2026-11-26. Checked again and updated: 2026-11-27.*
 
+> **Update 2026-12-03:** the date/time picker standardization is complete. MUI X pickers (`WtDateField`, `WtDateTimeField`, `PlainDatePicker`, `DateInput`, the app `TimePickerField`, `TimeInput`), `MonthYearInput`, Flatpickr and native date/time/month inputs are removed, with `@mui/x-date-pickers`, `flatpickr` and `react-flatpickr`. Every date, range, time and month input uses the kit fields in `docs/Cleaning-docs/COMPONENT_USAGE.md`. Findings below about those implementations are historical.
+
 ## In one line
 
 We already use one date library (dayjs) almost everywhere, which is good. But it is set up in a fragile way, and a few screens show wrong dates because of it. I recommend moving to **date-fns**.

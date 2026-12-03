@@ -3,9 +3,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Stack, Typography, CircularProgress } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
 import {
-    WtButton, WtField, ToneChip, WtDateField, WtMoneyField, SettingsSection, TRIO,
+    WtButton, WtField, ToneChip, WtMoneyField, SettingsSection, TRIO,
     toast, confirmDialog, type SemanticTone,
 } from "@app/modules/common/components/ui";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
 import { VersionHistory } from "@modules/audit/VersionHistory";
 import { annualAmountError } from "@utils/ctc";
 import { apiErrorMessage } from "@utils/apiError";
@@ -199,8 +200,8 @@ const OfferPanel = ({ applicationId, applicantName, companyId }: Props) => {
                             onChange={(v) => setForm({ ...form, offeredCtc: v })}
                             validate={(v) => annualAmountError("Offered CTC", v)}
                         />
-                        <WtDateField
-                            label="Proposed Joining Date" required disabled={locked} sx={{ flex: 1 }}
+                        <DatePickerField
+                            label="Proposed Joining Date" isRequired isDisabled={locked} className="flex-1"
                             value={toDateInput(form.proposedJoiningDate)}
                             onChange={(v) => setForm({ ...form, proposedJoiningDate: v || null })}
                         />

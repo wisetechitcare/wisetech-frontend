@@ -1,6 +1,6 @@
 import React, { useId, useState, useEffect } from "react";
-import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
-import { CircleAlert, Settings, TriangleAlert } from 'lucide-react';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { CircleAlert, Settings } from 'lucide-react';
 
 import { WtChoiceField } from "@app/modules/common/components/ui";
 import { FormDialog } from "@/ds/patterns/form-dialog";
@@ -12,13 +12,14 @@ import { successConfirmation, errorConfirmation } from "@utils/modal";
 import DropDownInput from "@app/modules/common/inputs/DropdownInput";
 import TextInput from "@app/modules/common/inputs/TextInput";
 import AppRoleField from "@pages/employee/wizard/forms/AppRoleField";
-import MonthYearInput from "@app/modules/common/inputs/MonthYearInput";
+import { MonthPickerField } from "@/ds/ui/month-picker-field";
 import Loader from "@app/modules/common/utils/Loader";
 import ApprovalSettings, { emptyApprovalChains, persistApprovalChains } from "@app/components/ApprovalSettings";
 import { useSalaryMaster } from "@/modules/payroll/hooks/useSalaryComponentNames";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { RateField } from "@/ds/patterns/rate-field";
 import { PAY_BASIS_UNIT_OPTIONS, payRateHint, type PayBasis } from "@modules/payroll/payBasis";
+import { PAYMENT_MODE_OVERRIDE_OPTIONS, PAYMENT_MODE_OVERRIDE_HELPER } from "@modules/payroll/payTypeMap";
 import { useCurrencyCode } from "@hooks/useCurrency";
 import { useDefaultPayBasis } from "@modules/payroll/hooks/useDefaultPayBasis";
 import { formatCurrencyRounded } from "@utils/currency";
@@ -104,15 +105,10 @@ function GeneralSettings() {
             <div className="col-12">
                 <WtChoiceField
                     name="paymentMode"
-                    label="Payment Mode"
+                    label="Pay Type Override"
                     variant="segmented"
-                    options={[
-                        { value: "inherit", label: "Organization Default" },
-                        { value: "Hour Based", label: "Hour Based" },
-                        { value: "Day Based", label: "Day Based" },
-                        { value: "Fixed Monthly", label: "Fixed Monthly" },
-                    ]}
-                    helperText="Hour based pays the minutes worked. Day based pays each day attended. Fixed monthly pays the full salary and deducts absent days. Organization default comes from Salary configuration."
+                    options={PAYMENT_MODE_OVERRIDE_OPTIONS}
+                    helperText={PAYMENT_MODE_OVERRIDE_HELPER}
                 />
             </div>
         </div>
@@ -294,22 +290,21 @@ function FinancialSection() {
                 {retentionEnabled && (
                     <>
                         <div className="col-sm-6 col-md-4">
-                            <MonthYearInput
-                                formikField="retentionStartDate"
-                                inputLabel="Retention Start Month"
-                                placeHolder="Auto-filled from joining month"
-                                isRequired={false}
-                                formikProps={formik}
+                            <MonthPickerField
+                                label="Retention Start Month"
+                                placeholder="Auto-filled from joining month"
+                                value={values.retentionStartDate}
+                                onChange={(iso) => setFieldValue("retentionStartDate", iso, true)}
                             />
                         </div>
                         <div className="col-sm-6 col-md-4">
-                            <MonthYearInput
-                                formikField="retentionEndDate"
-                                inputLabel="Retention End Month"
-                                placeHolder="Retention End Month"
-                                isRequired={false}
-                                formikProps={formik}
-                                minDateField="retentionStartDate"
+                            <MonthPickerField
+                                label="Retention End Month"
+                                placeholder="Retention End Month"
+                                value={values.retentionEndDate}
+                                minValue={values.retentionStartDate || undefined}
+                                onChange={(iso) => setFieldValue("retentionEndDate", iso, true)}
+                                errorMessage="Retention end month cannot be before the start month"
                             />
                         </div>
                         <div className="col-sm-6 col-md-4">

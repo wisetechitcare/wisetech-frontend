@@ -139,7 +139,7 @@ For creation, final CTA should say **Create Contact**, **Create Company**, **Cre
 | Data type | Primary control | Notes |
 |---|---|---|
 | Required single-line text | `WtFieldFormik` | Visible label, required convention, inline error |
-| Date / month-year | `WtDateField` | Clear expected format, localized when needed |
+| Date / month-year | `DatePickerField` / `MonthPickerField` | Clear expected format, localized when needed |
 | Phone number | `WtPhoneField` | ESM-safe implementation; explicit country-code handling |
 | Address / location | `WtLocationField` | Cascading values preserve existing dependencies |
 | One of 2–4 short choices | `SegmentedControl` or accessible radio group | Use same sizing/selected state; support keyboard navigation |

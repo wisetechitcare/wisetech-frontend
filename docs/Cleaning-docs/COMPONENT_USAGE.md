@@ -8,7 +8,9 @@ More examples: Storybook → **Components / Cards**, **Components / Accordion**,
 
 ## Cards
 
-Every card takes `hoverable` to switch its hover effect on or off as the screen needs it. `false` keeps the card's look and only drops the hover reaction.
+`Card`, `StatCard`, `EntityCard`, `ItemCard` and `SettingsSection` take `hoverable` to switch the hover effect on or off as the screen needs it. `false` keeps the card's look and only drops the hover reaction.
+
+A card's `href` renders a plain `<a>`, so the browser loads that page in full. Use it for files and external pages. For a route inside the app, open it with `navigate` from React Router (`onClick` on `ItemCard`, `onOpen` on `EntityCard`).
 
 ### EntityCard — show a record or info
 
@@ -33,18 +35,18 @@ import { EntityCard } from "@/ds/patterns/entity-card"
   actions={<Button size="sm" onClick={applyLeave}>Apply leave</Button>}
 />
 
-// Whole card is a link
-<EntityCard title="Leave policy" href="/settings/leave" />
+// Whole card opens a route in the app
+<EntityCard title="Leave policy" onOpen={() => navigate("/settings/leave")} />
 
 // Whole card opens something (like a dialog)
 <EntityCard title="Pune office" onOpen={openDialog} />
 
 // Disabled — can see it, cannot click it
-<EntityCard title="Approvals" href="/approvals" disabled />
+<EntityCard title="Approvals" onOpen={() => navigate("/approvals")} disabled />
 
 // Hover — on for a clickable card, off for a static one. Override either way
 <EntityCard title="Pune office" subtitle="FC Road, Pune" hoverable />
-<EntityCard title="Leave policy" href="/settings/leave" hoverable={false} />
+<EntityCard title="Leave policy" onOpen={() => navigate("/settings/leave")} hoverable={false} />
 ```
 
 ### StatCard — show a number / KPI
@@ -215,17 +217,17 @@ import { ButtonSize, ButtonVariant } from "@/components/common/button/button-var
 // Icon + date on the right
 <ItemCard icon={<CalendarDays />} title="Diwali — office closed" description="Company holiday" trailing={<time dateTime="2026-11-01">1 Nov</time>} />
 
-// Whole row is a link (href) or a button (onClick) — actions, if any, stay separate buttons
-<ItemCard title="Leave policy" description="Types and accrual" href="/settings/leave" trailing={<ChevronRight className="size-4" />} />
-<ItemCard title="Offer letter" description="PDF · signed 12 Oct" onClick={openPreview} />
+// Whole row opens something (onClick), or links to a file or external page (href) — actions, if any, stay separate buttons
+<ItemCard title="Leave policy" description="Types and accrual" onClick={() => navigate("/settings/leave")} trailing={<ChevronRight className="size-4" />} />
+<ItemCard title="Offer letter" description="PDF · signed 12 Oct" href={offerLetterUrl} />
 
 // Hover tint — on for a clickable row, off for a static one. Override either way
 <ItemCard title="Diwali — office closed" description="Company holiday" hoverable />
-<ItemCard title="Leave policy" href="/settings/leave" hoverable={false} />
+<ItemCard title="Leave policy" onClick={() => navigate("/settings/leave")} hoverable={false} />
 
 // In a list, wrap each card
 <ItemGroup>
-  <div role="listitem"><ItemCard title="Leave policy" href="/settings/leave" /></div>
+  <div role="listitem"><ItemCard title="Leave policy" onClick={() => navigate("/settings/leave")} /></div>
 </ItemGroup>
 ```
 
@@ -361,3 +363,104 @@ const [fiscalYear, setFiscalYear] = useState<FiscalYearRangeValue>("")
 
 <FiscalYearRangeField value={fiscalYear} onChange={setFiscalYear} clearable />
 ```
+
+---
+
+## Time Picker
+
+Times are `"HH:mm"` strings, 24-hour, whatever the user sees. The field shows 12-hour (with AM/PM) or 24-hour from the user's setting. Old `"HH:mm:ss"` values are read; the field always writes `"HH:mm"`.
+
+Type into the field, or open the clock button: a dial you drag or tap (hours, then minutes), AM / PM, a keyboard mode, and Cancel / OK. The dialog edits a draft — only OK changes the value.
+
+### TimePickerField — one time
+
+File: `src/ds/ui/time-picker-field.tsx`
+
+```tsx
+import { TimePickerField } from "@/ds/ui/time-picker-field"
+import type { IsoTime } from "@/ds/lib/iso-time"
+
+const [time, setTime] = useState<IsoTime>("")
+
+<TimePickerField label="Check-in" value={time} onChange={setTime} />
+
+// The dial stops on :00 :15 :30 :45 only (typing still takes any minute)
+<TimePickerField label="Send at" value={time} onChange={setTime} minuteStep={15} />
+
+// Error, disabled, read-only, helper text
+<TimePickerField label="Check-out" value={time} onChange={setTime} isInvalid={endsBeforeStart} errorMessage="Check-out must be after check-in." />
+<TimePickerField label="Check-in" value={time} onChange={setTime} isDisabled />
+<TimePickerField label="Check-in" value={time} onChange={setTime} isReadOnly />
+<TimePickerField label="Cutoff time" value={time} onChange={setTime} description="Leave applied after this time counts as same-day." />
+
+// No visible label
+<TimePickerField aria-label="Check-in" value={time} onChange={setTime} />
+```
+
+- `value` / `onChange`: `"HH:mm"`, `""` when empty. OK in the dialog and each complete typed time call `onChange`.
+- `minuteStep`: minutes the dial stops on. Default `1`.
+- `hourCycle`: `HourCycle.TWELVE` or `HourCycle.TWENTY_FOUR` (from `@/ds/lib/iso-time`). Leave it out — the user's setting comes from `KitProvider`.
+- `label`, `description`, `errorMessage`, `isInvalid`, `isDisabled`, `isReadOnly`, `isRequired`, `aria-label`: same as `DatePickerField`.
+
+### Formik
+
+Bind the field to Formik with `useField`:
+
+```tsx
+import { useField } from "formik"
+
+const [field, meta, helpers] = useField<string>("startTime")
+
+<TimePickerField
+  label="Start time"
+  value={field.value}
+  onChange={helpers.setValue}
+  onBlur={() => helpers.setTouched(true)}
+  isInvalid={Boolean(meta.touched && meta.error)}
+  errorMessage={meta.error}
+/>
+```
+
+### Date + time — two fields
+
+Use `DatePickerField` for the day and `TimePickerField` for the time. Join them when saving.
+
+```tsx
+const [date, setDate] = useState<IsoDate>("")
+const [time, setTime] = useState<IsoTime>("")
+
+<DatePickerField label="Interview date" value={date} onChange={setDate} />
+<TimePickerField label="Start time" value={time} onChange={setTime} />
+
+const scheduledStart = date && time ? `${date}T${time}` : ""   // "2026-10-28T14:30", local time
+```
+
+## Month Picker
+
+Months are `"YYYY-MM-01"` strings: the 1st of the month. Any day of a month is read, so a stored date shows its month.
+
+### MonthPickerField — one month
+
+File: `src/ds/ui/month-picker-field.tsx`
+
+```tsx
+import { MonthPickerField } from "@/ds/ui/month-picker-field"
+import type { IsoDate } from "@/ds/lib/iso-date"
+
+const [month, setMonth] = useState<IsoDate>("")
+
+<MonthPickerField label="Payroll month" value={month} onChange={setMonth} />
+
+// End month never before the start month
+<MonthPickerField label="End month" value={end} onChange={setEnd} minValue={start || undefined} />
+
+// Error, disabled, placeholder
+<MonthPickerField label="Start month" value={month} onChange={setMonth} isRequired isInvalid={!month} errorMessage="Pick the start month" />
+<MonthPickerField label="Start month" value={month} onChange={setMonth} isDisabled />
+<MonthPickerField label="Start month" value={month} onChange={setMonth} placeholder="Auto-filled from joining month" />
+```
+
+- `value` / `onChange`: `"YYYY-MM-01"`, `""` when empty.
+- `minValue` / `maxValue`: any day inside the first / last allowed month.
+- A form that keeps `"YYYY-MM"`: pass `` `${month}-01` `` in and `iso.slice(0, 7)` out.
+- `label`, `description`, `errorMessage`, `isInvalid`, `isDisabled`, `isRequired`, `aria-label`: same as `DatePickerField`.

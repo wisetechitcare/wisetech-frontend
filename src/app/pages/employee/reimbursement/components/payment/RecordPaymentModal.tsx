@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import dayjs from 'dayjs';
-import { parseDate, type CalendarDate } from '@internationalized/date';
 import { Info, Wallet } from 'lucide-react';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { Button } from '@/ds/ui/button';
-import { DatePicker } from '@/ds/ui/date-picker';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/ds/ui/field';
 import { Input } from '@/ds/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ds/ui/select';
@@ -65,15 +64,6 @@ function SummaryRow({ label, value, valueClassName }: { label: string; value: st
         </div>
     );
 }
-
-/** A wire date (`YYYY-MM-DD`) as the picker's value; null when empty or unreadable. */
-const toCalendarDate = (value: string): CalendarDate | null => {
-    try {
-        return value ? parseDate(value) : null;
-    } catch {
-        return null;
-    }
-};
 
 export default function RecordPaymentModal({
     batches,
@@ -218,12 +208,12 @@ export default function RecordPaymentModal({
                 </div>
 
                 <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
-                    <DatePicker
+                    <DatePickerField
                         label="Payment date"
-                        value={toCalendarDate(date)}
-                        onChange={(d) => setDate(d ? d.toString() : '')}
-                        minValue={toCalendarDate(minDate)}
-                        maxValue={toCalendarDate(maxDate)}
+                        value={date}
+                        onChange={setDate}
+                        minValue={minDate || undefined}
+                        maxValue={maxDate || undefined}
                         onBlur={() => setDateTouched(true)}
                         isInvalid={dateTouched && !!dateError}
                         errorMessage={dateError}

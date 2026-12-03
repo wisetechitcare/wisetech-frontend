@@ -11,9 +11,9 @@ import { DATE_FORMATS, formatDate } from './dateFormats';
  * Fiscal-year RANGE as a stored string: `"YYYY-MM-DD to YYYY-MM-DD"`.
  *
  * Canonical helpers for every screen that edits or displays an org / prefix
- * fiscal year. Prefer these over Flatpickr-local parsing or en-IN `dateFormatter`
+ * fiscal year. Prefer these over ad-hoc local parsing or en-IN `dateFormatter`
  * composition — ISO is what prefix settings already persist, and it round-trips
- * cleanly through `new Date` / dayjs / WtDateField.
+ * cleanly through `new Date` / dayjs / DatePickerField.
  *
  * Legacy rows may still hold `"DD/MM/YYYY to DD/MM/YYYY"` (en-IN). Parsers below
  * accept both; writers always emit ISO.
@@ -125,7 +125,7 @@ export const getDefaultFiscalYear = (
   return composeFiscalWindow(startYear, startYear + 1, startMonth);
 };
 
-/** Split a stored range into WtDateField wire values (`YYYY-MM-DD`). */
+/** Split a stored range into DatePickerField wire values (`YYYY-MM-DD`). */
 export const splitFiscalYearRange = (fiscalYear: string | null | undefined): { from: string; to: string } => {
   const raw = String(fiscalYear ?? '').trim();
   if (!raw.includes(' to ')) return { from: '', to: '' };

@@ -12,41 +12,10 @@
 import { Box, Chip, LinearProgress, Stack, Tooltip, Typography, alpha, useTheme, type Theme } from '@mui/material';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { KTIcon } from '@metronic/helpers';
-import { TimePickerField } from '@app/modules/common/components/TimePickerField';
-import { EASE_200, IconBox, SHADOW_HOVER, SHADOW_REST, TRIO, toneSurface, type Trio } from '@app/modules/common/components/ui/patterns';
+import { EASE_200, IconBox, SHADOW_HOVER, SHADOW_REST, TRIO, toneSurface } from '@app/modules/common/components/ui/patterns';
 import {
     TaskScope, TaskStatusRef, employeeName, clampProgress, dueLabel, isTaskOverdue, isTaskFinal, finalColorOf,
 } from '../taskDomain';
-
-/**
- * A labelled TimePickerField. The wheel is a bare control by design — every other field in this
- * column carries a floating label, so one is put above it here rather than teaching the kit
- * component about labels it does not need anywhere else.
- *
- * Each of the three times gets its OWN tone, carried by the label and by the wheel's selection.
- * Three identical controls in a row, all reading `12:00`, are three chances to set the wrong
- * one; the colour is what tells them apart before the label is read. `tone` is a prop the kit
- * component already had — every caller was just taking its blue default.
- *
- * The clock ahead of the label is the same shape the meeting form and the leave policy modal
- * already put in front of theirs — this was the one time field in the app whose label was bare
- * text, so a row of them read as three unmarked boxes rather than three clocks.
- */
-export const LabelledTimeField = ({ label, value, onChange, disabled, trio }: {
-    label: string; value: string; onChange: (v: string) => void; disabled?: boolean; trio: Trio;
-}) => (
-    <>
-        <Stack direction="row" spacing={0.6} alignItems="center" sx={{ mb: 0.5 }}>
-            <Box sx={{ color: trio.c, lineHeight: 0 }}>
-                <KTIcon iconName="time" className="fs-7" />
-            </Box>
-            <Typography variant="caption" sx={{ color: trio.c, fontWeight: 700 }}>
-                {label}
-            </Typography>
-        </Stack>
-        <TimePickerField value={value} onChange={onChange} disabled={disabled} tone={trio} />
-    </>
-);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Form section heading

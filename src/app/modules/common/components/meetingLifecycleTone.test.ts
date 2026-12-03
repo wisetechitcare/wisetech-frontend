@@ -83,3 +83,24 @@ describe('timesheetStateOf', () => {
         expect(timesheetStateOf({ lifecycle: 'COMPLETED', pendingTimesheetNames: ['Mohd Haseen'] })).toBe('pending');
     });
 });
+
+describe('timesheetStateOf — the viewer\'s own cell', () => {
+    const m = {
+        lifecycle: 'COMPLETED',
+        pendingTimesheetNames: ['Zakaullah Ansari'],
+        attendees: [
+            { id: 'me', name: 'Irfan Shaikh', pendingTimesheet: false },
+            { id: 'z', name: 'Zakaullah Ansari', pendingTimesheet: true },
+        ],
+    };
+    it('is green once I have logged, even if a colleague has not', () => {
+        expect(timesheetStateOf(m, 'me')).toBe('filled');
+    });
+    it('stays red for the colleague who still owes time', () => {
+        expect(timesheetStateOf(m, 'z')).toBe('pending');
+    });
+    it('shows the whole team to someone not on the meeting', () => {
+        expect(timesheetStateOf(m, 'manager')).toBe('pending');
+        expect(timesheetStateOf(m)).toBe('pending');
+    });
+});

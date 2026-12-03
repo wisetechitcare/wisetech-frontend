@@ -103,5 +103,7 @@ export const queryKeys = {
     incrementHistory: (employeeId: string | undefined) => ['incrementHistory', employeeId] as const,
     /** Org pay-basis policy (`PAY_BASIS` config): the default unit for a new revision. */
     payBasisPolicy: () => ['configuration', 'payBasis'] as const,
+    /** Org payment-mode config (`PAYMENT_MODE`): the default proration method. */
+    paymentModeConfig: () => ['configuration', 'paymentMode'] as const,
   },
 } as const;

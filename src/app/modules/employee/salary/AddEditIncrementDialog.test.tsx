@@ -26,7 +26,7 @@ vi.mock('@hooks/useCurrency', () => ({ useCurrencyCode: () => 'INR' }));
 const toast = vi.fn();
 vi.mock('@app/modules/common/components/ui/feedback', () => ({ toast: (...a: unknown[]) => toast(...a) }));
 
-const { default: AddEditIncrementDialog } = await import('./AddEditIncrementDialog');
+const { default: AddEditIncrementDialog, BASIS_SWITCH_HINT } = await import('./AddEditIncrementDialog');
 
 /** A legacy row: no stored basis, so it reads as ANNUAL at its annual CTC. */
 const legacyAnnual: IncrementRecord = {
@@ -108,7 +108,10 @@ describe('AddEditIncrementDialog', () => {
         await screen.findByRole('textbox', { name: /^Annual CTC$/i });
         await chooseUnit(user, 'Hourly');
         expect(await screen.findByRole('textbox', { name: /^Hourly rate$/i })).toBeTruthy();
-        expect(screen.getByText('A pay-basis change starts on the 1st of a month')).toBeTruthy();
+        // Assert on the component's own exported constant, not a re-typed copy of it. 638497d9
+        // renamed the label to "pay-type" and this literal silently went stale; the export exists
+        // precisely so the wording lives in one place.
+        expect(screen.getByText(BASIS_SWITCH_HINT)).toBeTruthy();
     });
 
     test('submitting HOURLY 150 sends the rate and its basis, no ctcInLpa', async () => {

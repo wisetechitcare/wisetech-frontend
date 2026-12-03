@@ -1,8 +1,9 @@
 import { Box, Stack } from "@mui/material";
 import { useFormikContext } from "formik";
 import {
-  FormSection, FORM_SPACE, TRIO, WtDateField, WtSwitchField,
+  FormSection, FORM_SPACE, TRIO, WtSwitchField,
 } from "@app/modules/common/components/ui";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
 import { EmployeePickerField } from "@app/modules/common/components/EmployeePickerField";
 import type { CandidateFormValues } from "./candidateProfile";
 
@@ -30,12 +31,12 @@ export function CandidateHiringSection({
       desc="Proposed joining and who referred them — optional until offer."
     >
       <Stack spacing={FORM_SPACE.fieldGap} sx={{ pt: FORM_SPACE.fieldGap / 2, maxWidth: { md: 520 } }}>
-        <WtDateField
+        <DatePickerField
           label="Proposed joining date"
           value={values.proposedJoiningDate || null}
           onChange={(v) => setFieldValue("proposedJoiningDate", v)}
-          disabled={disabled}
-          helperText="Optional until an offer is made."
+          isDisabled={disabled}
+          description="Optional until an offer is made."
         />
         <EmployeePickerField
           label="Referred by"

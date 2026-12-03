@@ -22,7 +22,7 @@ Follow these guidelines when generating or modifying code for this project.
 
 1. Use `PascalCase` for component, interface, type, and enum names.
 2. Use `camelCase` for variables, functions, hooks, and props.
-3. Use `PascalCase` for `.tsx` files.
+3. Use `PascalCase` for `.tsx` files. Exception: everything in `ds/` follows shadcn's `kebab-case`, including stories and tests (`date-picker-field.tsx`, `date-picker-field.stories.tsx`).
 4. Use `kebab-case` for `.ts` file.
 5. Use `CONSTANT_CASE` for constants and enum keys.
 6. Use `kebab-case` for all folders.
@@ -120,9 +120,7 @@ const [mobileNumber, setMobileNumber] = useState<string>("");
 
 1. Always reuse existing common components before creating new ones.
 2. Do not use native HTML elements if an equivalent reusable component already exists.
-3. Prefer the following shared components whenever applicable:
-   - `src/ds/ui/button.tsx`
-   - `src/ds/ui/input.tsx`
+3. Prefer the shared components documented in `docs/Cleaning-docs/COMPONENT_USAGE.md`: application-level ones in `components/common`, design-system ones in `ds/ui` and `ds/patterns`.
 4. Create a new reusable component only if the existing components cannot satisfy the requirement without unnecessary modifications.
 
 ## Storybook

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
-import { CircleAlert, TriangleAlert } from 'lucide-react';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { TriangleAlert } from 'lucide-react';
 import { useParams, useNavigate } from "react-router-dom";
 import { useTabKeyRoute } from "@app/hooks/useTabRoute";
 import { getClientContactById } from "@services/companies";

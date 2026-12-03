@@ -44,7 +44,7 @@
     transform: translateX(-50%);
     width: calc(100% - 24px);
     max-width: 520px;
-    bottom: calc(var(--bn-content-offset, 82px) + env(safe-area-inset-bottom, 0px) + 2px);
+    bottom: calc(var(--app-bottom-inset) + 6px); /* layout contract, ds/styles/tokens.css */
   }
 }
 

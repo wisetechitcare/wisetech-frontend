@@ -159,7 +159,7 @@ const ClientContactsForm: React.FC<ClientContactsFormProps> = ({
   //   return dayjs(dateString).format("DD/MM/YYYY");
   // };
 
-  // Format date for DateInput component (yyyy-mm-dd)
+  // Format date for the date field (yyyy-mm-dd)
   const formatDateForInput = (dateString: string) => {
     if (!dateString) return "";
     return dayjs(dateString).format("YYYY-MM-DD");

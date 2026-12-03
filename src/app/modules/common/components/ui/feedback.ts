@@ -49,10 +49,12 @@ function toastDescription(opts: FeedbackOptions): ReactNode | undefined {
  * Resolves immediately (it no longer waits for the toast to close), so `await toast(...)`
  * still compiles and runs; nothing after it is held up by the notice.
  */
-export function toast(opts: FeedbackOptions & { timer?: number }): Promise<void> {
+export function toast(opts: FeedbackOptions & { timer?: number; onClick?: () => void; actionLabel?: string }): Promise<void> {
   const duration = opts.timer ?? 3200;
   const description = toastDescription(opts);
-  const options = description !== undefined ? { description, duration } : { duration };
+  // Optional action, e.g. "take me to the field this is about" — a real button, so keyboards and screen readers reach it.
+  const action = opts.onClick ? { action: { label: opts.actionLabel ?? 'Go there', onClick: opts.onClick } } : {};
+  const options = { ...(description !== undefined ? { description } : {}), duration, ...action };
 
   switch (opts.icon) {
     case 'success':

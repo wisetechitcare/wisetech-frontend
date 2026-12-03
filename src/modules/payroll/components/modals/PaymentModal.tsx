@@ -4,7 +4,8 @@ import { Formik, Form as FormikForm, FormikValues } from 'formik';
 import * as Yup from 'yup';
 import { Banknote, CheckCircle2, Mail } from 'lucide-react';
 import TextInput from '@app/modules/common/inputs/TextInput';
-import DateInput from '@app/modules/common/inputs/DateInput';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
+import { toWireDate } from '@utils/dateFormats';
 import DropDownInput from "@app/modules/common/inputs/DropdownInput";
 import { KTIcon } from '@metronic/helpers';
 import { formatMoney2 } from '../../utils/payrollFormatters';
@@ -372,12 +373,14 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                                             </div>
 
                                             <div className="mb-6">
-                                                <DateInput
-                                                    inputLabel="Value Date"
-                                                    isRequired={true}
-                                                    formikProps={formikProps}
-                                                    formikField="paidAt"
-                                                    placeHolder="DD/MM/YYYY"
+                                                <DatePickerField
+                                                    label="Value Date"
+                                                    isRequired
+                                                    value={toWireDate(formikProps.values.paidAt)}
+                                                    onChange={(iso) => formikProps.setFieldValue("paidAt", iso, true)}
+                                                    onBlur={() => formikProps.setFieldTouched("paidAt", true, false)}
+                                                    isInvalid={Boolean(formikProps.touched.paidAt && formikProps.errors.paidAt)}
+                                                    errorMessage={formikProps.errors.paidAt as string | undefined}
                                                 />
                                             </div>
 

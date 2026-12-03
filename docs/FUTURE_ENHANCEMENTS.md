@@ -7,6 +7,20 @@ it ships (link the PR). Security findings do not go here.
 
 Format: **what** — evidence (file / screen) — suggested fix.
 
+## Payroll — Unified Pay Type (Phase 2 / 3)
+
+- **Phase 2: Backend PayType column** — Phase 1 (2026-12-02, `payTypeMap.ts`) unified the FE UX into
+  a single Pay Type dropdown but still writes two backend configs (`payBasis` + `paymentMode`). Phase 2
+  adds a `pay_type` column in the NestJS+PostgreSQL migration, a single API field, and migrates all
+  display sites (`EmployeeDetailsCard`, `salarySlipExport`, `formatPayRate`) to read `payType` directly
+  from the API instead of deriving it client-side. The MONTHLY pay basis gap (no PayType equivalent)
+  must be resolved at this stage — either drop MONTHLY as user-selectable or add `SALARIED_MONTHLY`.
+  Spec: `summary/architecture/PAY_TYPE_360_ARCHITECTURE.md` sections 1–2.
+
+- **Phase 3: Turborepo shared PayType package** — Extract `payTypeMap.ts` and its types into a shared
+  Turborepo package consumed by both frontend and NestJS backend, eliminating the dual-definition.
+  Spec: `summary/architecture/PAY_TYPE_360_ARCHITECTURE.md` section 6.
+
 ## Backend
 
 - **Prod `APP_URL` for email one-click unsubscribe** — digests/greetings already emit RFC 8058
@@ -163,16 +177,14 @@ Format: **what** — evidence (file / screen) — suggested fix.
 - ~~**Shared table in dark mode**~~ **Superseded (2026-11-26):** MaterialTable removed; kit DataTable owns
   light/dark via tokens. Re-check reimbursement payment tables visually if any residual contrast issues.
 
-- **One calendar for the whole app** — today: MUI X pickers (`WtDateField`, 20 files), `FiscalYearRangeField`,
-  Apply Leave's `LeaveCalendar`, FullCalendar, flatpickr, plus the v2 kit Calendar. Decided 2026-10-28:
+- **One calendar for the whole app** — date, time and month inputs are done (2026-12-03: every one is a kit field from `COMPONENT_USAGE.md`;
+  MUI X, Flatpickr and their wrappers are gone). Still separate: Apply Leave's `LeaveCalendar` and FullCalendar. Decided 2026-10-28:
   the **v2 kit Calendar (React Aria)** is the single engine; month + year jump by **clicking the title**
   (month grid → year grid); continuous range band and brand tokens (already in the kit); time entry by
   **typing + quick slots, with an optional clock dial**; the fiscal picker's Start/End header, keyboard
   toggle and Apr–Mar preset become a kit `FiscalYearRangePicker`; Apply Leave's day markers (holidays,
   off-days, sandwich preview, booked, tooltips, legend) become a generic day-decorations API while the
-  leave rules stay in Apply Leave. Rollout: after Phase 1b, swap the insides of `WtDateField`,
-  `WtDateTimeField`, `FiscalYearRangeField` and `LeaveCalendar` behind their existing props, one at a
-  time, each checked with `pnpm visual:check`; Apply Leave last.
+  leave rules stay in Apply Leave. Remaining rollout: `LeaveCalendar` behind its existing props, checked with `pnpm visual:check`.
 - **Retire `src/_metronic` (ADR-001 Phase 5)** — the Metronic template: theme SCSS (loaded in `main.tsx`), app shell
   (header, aside, toolbar, MasterLayout), helpers (`KTIcon`, `toAbsoluteUrl`), i18n and demo widgets/modals. 404 app files
   import it (342 from `helpers`); 168 of its 199 code files are reachable from `main.tsx`, ~31 are not (more demo partials
@@ -294,13 +306,9 @@ Format: **what** — evidence (file / screen) — suggested fix.
   `WtButton`s render the kit Button since #316, so the full-width rule matches nothing. — Target
   `[data-slot="button"]:not(.billing-row-more)` and check the result on a phone.
 - **Every live calendar onto the one v2 calendar engine** (decided 2026-11-03: one engine, customised through
-  `getDayState` / `rangeStyle` / `size`; guarded in `src/ds/consistency.test.ts`). The live app has six calendar
-  systems: MUI X date pickers (20 files, mostly via `ui/dates.tsx`, `inputs/DateInput.tsx`,
-  `inputs/PlainDatePicker.tsx`, `TimePickerField.tsx`, `PeriodNavigator.tsx`), `FiscalYearRangeField` (9 users),
-  Apply Leave's own `LeaveCalendar`, `inputs/Flatpickr.tsx`, native `type="date"`/`"month"` inputs (4 files) and
-  FullCalendar (`CustomCalendar`, `MeetingFormBody`, `tw/MonthGrid`). — Swap the shared wrappers first (each one
-  converts its screens at once), then Apply Leave (Storybook Screens/Apply Leave is the target), then the native
-  inputs. FullCalendar is an event scheduler, not a date picker: keep it until a v2 scheduler is designed, but
+  `getDayState` / `rangeStyle` / `size`; guarded in `src/ds/consistency.test.ts`). Date / time inputs are done (2026-12-03): MUI X, Flatpickr, their wrappers and the native inputs are gone. Left:
+  Apply Leave's own `LeaveCalendar` (Storybook Screens/Apply Leave is the target) and FullCalendar (`CustomCalendar`,
+  `tw/MonthGrid`). FullCalendar is an event scheduler, not a date picker: keep it until a v2 scheduler is designed, but
   give it the engine's tones.
 - **A generic File Field for attachments** — the kit has `ImageField` (one image) only; Apply Leave's "Attach
   Document" is a plain button in Storybook. — Build a kit `FileField` (several files, any type, preview, remove,
@@ -378,6 +386,31 @@ Format: **what** — evidence (file / screen) — suggested fix.
 - **Tenant-branded sign-in** — a tenant's own logo on its sign-in page needs a tenant hint first (subdomain, e.g.
   `acme.app.kaiznova.com`) and a public endpoint that answers by that hint only (Wave 1 #407). — Build after the
   domain move; never pick "a" tenant's brand without one.
+
+## Frontend: salary breakdown kit migration (found 2026-12-02)
+
+The salary breakdown view (`BreakdownTable.tsx`, `DeductionPanel.tsx`, `SalaryReport.tsx`) is entirely legacy
+UI and not SaaS-ready:
+
+- **react-bootstrap tooltips** — both components import `OverlayTrigger` + `Tooltip` from `react-bootstrap`;
+  replace with kit `Tooltip` from `@/ds/ui/tooltip`.
+- **Bootstrap/Metronic layout classes** — `d-flex`, `fw-bolder`, `text-gray-800`, `fs-5`, `mb-6`, `me-3`,
+  `table-responsive`, `table-row-dashed`, `table-row-gray-200`, `gs-6`, `gy-4`, `bg-light`, `rounded-3`,
+  `shadow-sm`, `bullet bullet-vertical`, `h-25px`, `bg-success` throughout. Replace with Tailwind equivalents.
+- **Hardcoded colors** — `#f0fdf4` (subtotal bg), `#e5e7eb` (row borders), inline `backgroundColor` styles.
+  Replace with token roles (`bg-success-soft`, `border-border`).
+- **8+ inline `style={{}}` blocks** — cursor, border-radius, border-bottom, font-variant. Move to Tailwind
+  utilities or kit patterns.
+- **`AppIcon`** — replace with Lucide icons.
+- **Dark mode incompatible** — all hardcoded light-theme colors break in dark mode.
+- **Hand-built `<table>`** — the component hand-renders a 4-column table with `<thead>/<tbody>`. Consider
+  using kit DataTable for consistency, or at minimum style with Tailwind classes.
+- **`DeductionPanel.tsx`** has the same issues (react-bootstrap tooltips, Bootstrap layout, hardcoded colors,
+  inline styles, `AppIcon`).
+- **`EmployeeDetailsCard.tsx`** uses MUI icons (`WorkOutlineOutlinedIcon`, `SavingsOutlinedIcon`, etc.) and
+  `CurrencyRupeeOutlinedIcon` — replace with Lucide equivalents (`Briefcase`, `PiggyBank`, `Wallet`).
+
+Scope: 3 component files + 1 card. No data/calculation changes — pure presentation migration.
 
 ## Frontend: salary increments & pay basis (found 2026-12-01, increment dialog moved to the kit)
 
@@ -475,3 +508,28 @@ causes, not one; everything below is what the fixes surfaced but did not themsel
   offers an export but the test never registers a button (the app does it once in `main.tsx:18`), so that modal's
   Export button is effectively untested. — Import the registration module in that test, as
   `PaymentHistoryTable.test.tsx` now does, and assert the export columns.
+
+## Frontend: kit DataTable defaults & label SSOT (found 2026-12-02, syncing `feat/multi-tenancy` with `dev`)
+
+Surfaced while syncing the branch with `dev`. Both items come from `7577a941`
+("perf(added sorting feature in DataTable)"); neither is changed here beyond the one-line test fix.
+
+- **The per-column filter row's default flipped to open, app-wide and undeclared.**
+  `ds/patterns/data-table.tsx` moved from `React.useState(false)` to
+  `React.useState(() => saved.filtersOpen ?? initialFiltersOpen)` with `initialFiltersOpen = true`. Because no
+  existing viewer has a saved `filtersOpen` key, `?? true` applies to **every** table and **every** user, not
+  just new ones: each list now paints an extra row of inputs under its headers. There is no story showing the
+  new default and no note anywhere (`grep initialFiltersOpen docs/` is empty). The kit rule is that finalised
+  behaviour does not change silently. — Decide the default deliberately: if open is wanted, add the story and
+  say so here; if not, `initialFiltersOpen = false` restores the old look and the prop still lets a screen opt
+  in. Either way it needs a visual pass at 360px, where a filter row costs a lot of vertical space.
+- **That flip also changes what `role="row"` means in every table test.** The filter row is rendered as
+  `TableCell`s inside `<thead>`, so it answers to `role="row"`; `getAllByRole("row")[1]` no longer means "first
+  data row". It broke the committed `PaymentHistoryTable` sorting assertion. — The durable form is to scope to
+  the body first (`getAllByRole("rowgroup")[1]`, i.e. `<tbody>`), never to index rows across the whole table.
+  Worth applying to any table test written from here on.
+- **A test re-typed a label the component exports.** `AddEditIncrementDialog.test.tsx` asserted the literal
+  `'A pay-basis change starts on the 1st of a month'` while the component exports `BASIS_SWITCH_HINT` for
+  exactly that purpose, so `638497d9`'s rename to "pay-type" left the copy stale and the suite red. Fixed by
+  asserting on the export. — The same duplication pattern is worth a sweep: a user-visible string a component
+  exports should never be re-typed in its test.

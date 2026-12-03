@@ -58,7 +58,7 @@ export function ItemCard({
             <Button
               variant="link"
               onClick={onClick}
-              className="h-auto shrink border-0 p-0 text-left text-sm leading-snug font-semibold tracking-normal whitespace-normal text-foreground after:absolute after:inset-0 hover:no-underline focus-visible:outline-none"
+              className="h-auto shrink border-0 p-0 text-left text-sm leading-snug tracking-normal whitespace-normal text-foreground after:absolute after:inset-0 hover:no-underline focus-visible:outline-none"
             >
               {title}
             </Button>

@@ -3,7 +3,8 @@ import { Box } from "@mui/material";
 import dayjs from "dayjs";
 import { fetchAllEmployees } from "@services/employee";
 import { fetchSrcOfHire } from "@services/options";
-import { WtDateField, WtFieldFormik } from "@app/modules/common/components/ui";
+import { WtFieldFormik } from "@app/modules/common/components/ui";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
 import RejoinHistory from "./RejoinHistory";
 import AddAnotherBtn from "@app/modules/common/utils/AddAnotherBtn";
 import ReferrerInput from "./ReferrerInput";
@@ -63,12 +64,12 @@ function HiringInfo({ formikProps, rejoinRows = [], onAddRejoin, onRemoveRejoin 
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div>
-                    <WtDateField
+                    <DatePickerField
                         label="Date Of Joining"
-                        required
+                        isRequired
                         value={formikProps.values?.dateOfJoining || null}
                         onChange={(value) => formikProps.setFieldValue("dateOfJoining", value)}
-                        maxDate={dayjs().format("YYYY-MM-DD")}
+                        maxValue={dayjs().format("YYYY-MM-DD")}
                     />
                     {/* Same amber as the draft-restored notice — Metronic's `text-warning`
                         (#FFC700) is a signal yellow that belongs to none of this form's
@@ -105,7 +106,7 @@ function HiringInfo({ formikProps, rejoinRows = [], onAddRejoin, onRemoveRejoin 
                 </div>
 
                 <div>
-                    <WtDateField
+                    <DatePickerField
                         label="Date Of Exit"
                         value={formikProps.values?.dateOfExit || null}
                         onChange={(value) => formikProps.setFieldValue("dateOfExit", value)}

@@ -22,7 +22,6 @@ import {
 import { RootState,
   store } from '@redux/store';
 import ReactApexChart from 'react-apexcharts';
-import { Image, OverlayTrigger } from 'react-bootstrap';
 import { Card } from '@/ds/ui/card';
 import MuiGrid from '@mui/material/Grid';
 import Identifiers from '../utils/Identifiers';

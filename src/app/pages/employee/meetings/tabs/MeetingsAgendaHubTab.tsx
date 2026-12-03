@@ -1,3 +1,5 @@
+import { SiteReportPanel } from '../SiteReportPanel';
+import { uid } from '@utils/uid';
 import {
   useCallback,
   useEffect,
@@ -56,12 +58,12 @@ import {
 } from '@constants/statistics';
 import {
   WtCheckbox,
-  WtDateField,
   ActionIconButton,
   WtSelect,
   toast,
   type WtSelectOption,
 } from '@app/modules/common/components/ui';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
 import { useEmployeeDirectory } from '@app/modules/common/components/EmployeePickerField';
 import MeetingDialog from '../../MeetingDialog';
 import MomAttendees, { type MomAttendee } from '../MomAttendees';
@@ -133,7 +135,8 @@ type DetailCache = {
 };
 
 type MeetingStage = 'AGENDA_NEEDED' | 'SCHEDULED' | 'MOM_PENDING' | 'TASKS_PENDING' | 'COMPLETED';
-type WhenFilter = 'all' | 'upcoming' | 'past';
+type WhenFilter = 'all' | 'month' | 'upcoming' | 'past';
+type KindFilter = 'all' | 'meeting' | 'site';
 type AgendaFilter = 'any' | 'with' | 'none';
 
 /** Doc. No. on screen without `-revxx` — the download filename still uses the full value. */
@@ -260,24 +263,27 @@ export default function MeetingsAgendaHubTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [when, setWhen] = useState<WhenFilter>('all');
+  // Opens on THIS month (a link to a meeting in another month widens it — see the load below).
+  const [when, setWhen] = useState<WhenFilter>('month');
+  const [kindFilter, setKindFilter] = useState<KindFilter>('all');
   const [stages, setStages] = useState<MeetingStage[]>([]);
   const [agendaFilter, setAgendaFilter] = useState<AgendaFilter>('any');
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
   const activeFilterCount =
-    (when !== 'all' ? 1 : 0) + stages.length + (agendaFilter !== 'any' ? 1 : 0) + (overdueOnly ? 1 : 0);
+    (when !== 'all' ? 1 : 0) + (kindFilter !== 'all' ? 1 : 0) + stages.length + (agendaFilter !== 'any' ? 1 : 0) + (overdueOnly ? 1 : 0);
   const clearFilters = () => {
     setWhen('all');
+    setKindFilter('all');
     setStages([]);
     setAgendaFilter('any');
     setOverdueOnly(false);
   };
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const panelParam = searchParams.get('panel');
-  const [detailTab, setDetailTab] = useState<'overview' | 'agenda' | 'mom'>(
+  const [detailTab, setDetailTab] = useState<'overview' | 'agenda' | 'mom' | 'report'>(
     // A meeting opens on its Overview; an explicit ?panel=agenda|mom link still lands there.
-    panelParam === 'mom' ? 'mom' : panelParam === 'agenda' ? 'agenda' : 'overview',
+    panelParam === 'mom' ? 'mom' : panelParam === 'agenda' ? 'agenda' : panelParam === 'report' ? 'report' : 'overview',
   );
   const [detailLoading, setDetailLoading] = useState(false);
   const [cache, setCache] = useState<Record<string, DetailCache>>({});
@@ -304,17 +310,12 @@ export default function MeetingsAgendaHubTab() {
     const top = el.getBoundingClientRect().top + window.scrollY;
     setHubHeight(`${Math.max(420, Math.floor(window.innerHeight - top))}px`);
   }, []);
-  // The hub scrolls inside itself, so the page's 88px scroll-to-top band (main.css) and the
-  // footer are just empty space under it — dropped only while the hub is open.
+  // Full-height screen: the hub scrolls inside itself, so the page's end gap (pb-app-end) would only be empty space
+  // under it. `page-flush` drops that gap (Content.tsx); the footer stays — it is part of the app frame.
+  // A body class rather than inline styles on shell elements, which re-render and lose them.
   useEffect(() => {
-    const container = document.getElementById('kt_content_container');
-    const footer = document.getElementById('kt_footer');
-    container?.style.setProperty('padding-bottom', '0', 'important');
-    if (footer) footer.style.display = 'none';
-    return () => {
-      container?.style.removeProperty('padding-bottom');
-      if (footer) footer.style.removeProperty('display');
-    };
+    document.body.classList.add('page-flush');
+    return () => document.body.classList.remove('page-flush');
   }, []);
   const hubRef = useCallback((el: HTMLDivElement | null) => {
     hubEl.current = el;
@@ -351,16 +352,20 @@ export default function MeetingsAgendaHubTab() {
       const list = await loadHub();
       if (cancelled) return;
       const fromUrl = searchParams.get('meeting');
+      const linked = fromUrl ? list.find((m) => m.id === fromUrl) : undefined;
+      const inThisMonth = (m: HubMeeting) => dayjs(m.startDate).isSame(dayjs(), 'month');
+      // A linked meeting from another month must not be hidden by the This-month default.
+      if (linked && !inThisMonth(linked)) setWhen('all');
       const pick =
-        (fromUrl && list.some((m) => m.id === fromUrl) && fromUrl)
-        || (!isMobile ? list[0]?.id : null)
+        linked?.id
+        || (!isMobile ? (list.find(inThisMonth)?.id ?? list[0]?.id) : null)
         || null;
       if (pick) {
         setSelectedId(pick);
         if (isMobile && fromUrl) setMobileDetail(true);
       }
       const panel = searchParams.get('panel');
-      if (panel === 'mom' || panel === 'agenda' || panel === 'overview') {
+      if (panel === 'mom' || panel === 'agenda' || panel === 'overview' || panel === 'report') {
         setDetailTab(panel);
       }
     })();
@@ -374,6 +379,9 @@ export default function MeetingsAgendaHubTab() {
     return meetings.filter((m) => {
       if (when === 'upcoming' && !m.isUpcoming) return false;
       if (when === 'past' && !m.isPast) return false;
+      if (when === 'month' && !dayjs(m.startDate).isSame(dayjs(), 'month')) return false;
+      if (kindFilter === 'site' && (m as any).meetingType !== 'SITE_VISIT') return false;
+      if (kindFilter === 'meeting' && (m as any).meetingType === 'SITE_VISIT') return false;
       if (stages.length && !stages.includes(m.stage)) return false;
       if (agendaFilter === 'with' && !m.hasAgenda) return false;
       if (agendaFilter === 'none' && m.hasAgenda) return false;
@@ -390,12 +398,14 @@ export default function MeetingsAgendaHubTab() {
       ].filter(Boolean).join(' ');
       return matchesQuery(hay, query);
     });
-  }, [meetings, when, stages, agendaFilter, overdueOnly, query]);
+  }, [meetings, when, kindFilter, stages, agendaFilter, overdueOnly, query]);
 
   // How many meetings each filter option would show, from the whole list.
   const optionCounts = useMemo(() => {
     const n = (f: (m: HubMeeting) => boolean) => meetings.filter(f).length;
     return {
+      month: n((m) => dayjs(m.startDate).isSame(dayjs(), 'month')),
+      site: n((m) => (m as any).meetingType === 'SITE_VISIT'),
       upcoming: n((m) => m.isUpcoming),
       past: n((m) => m.isPast),
       withAgenda: n((m) => m.hasAgenda),
@@ -689,7 +699,10 @@ export default function MeetingsAgendaHubTab() {
         {activeFilterCount > 0 && (
           <Stack direction="row" flexWrap="wrap" useFlexGap gap={0.75} alignItems="center" sx={{ px: 2, pb: 1.25 }}>
             {when !== 'all' && (
-              <Chip size="small" label={when === 'upcoming' ? 'Upcoming' : 'Past'} onDelete={() => setWhen('all')} />
+              <Chip size="small" label={{ month: 'This month', upcoming: 'Upcoming', past: 'Past' }[when]} onDelete={() => setWhen('all')} />
+            )}
+            {kindFilter !== 'all' && (
+              <Chip size="small" label={kindFilter === 'site' ? 'Site visits' : 'Meetings'} onDelete={() => setKindFilter('all')} />
             )}
             {stages.map((st) => (
               <Chip
@@ -731,10 +744,20 @@ export default function MeetingsAgendaHubTab() {
             <FilterGroup title="When">
               {([
                 ['all', 'All', meetings.length],
+                ['month', 'This month', optionCounts.month],
                 ['upcoming', 'Upcoming', optionCounts.upcoming],
                 ['past', 'Past', optionCounts.past],
               ] as const).map(([key, label, count]) => (
                 <FilterOption key={key} active={when === key} onClick={() => setWhen(key)} label={label} count={count} />
+              ))}
+            </FilterGroup>
+            <FilterGroup title="Type">
+              {([
+                ['all', 'All', meetings.length],
+                ['meeting', 'Meetings', meetings.length - optionCounts.site],
+                ['site', 'Site visits', optionCounts.site],
+              ] as const).map(([key, label, count]) => (
+                <FilterOption key={key} active={kindFilter === key} onClick={() => setKindFilter(key)} label={label} count={count} />
               ))}
             </FilterGroup>
             <FilterGroup title="Status" hint="Pick any number">
@@ -787,7 +810,7 @@ export default function MeetingsAgendaHubTab() {
           </Stack>
         </Popover>
 
-        <Box ref={listRef} sx={{ flex: 1, overflowY: { lg: 'auto' }, px: 1.25, pb: { xs: 12, md: 2 } }}>
+        <Box ref={listRef} sx={{ flex: 1, overflowY: { lg: 'auto' }, px: 1.25, pb: 2 }}>
           {grouped.length === 0 ? (
             <EmptyState
               className="mx-1.5"
@@ -841,8 +864,8 @@ export default function MeetingsAgendaHubTab() {
           overflowX: 'clip',
           bgcolor: C.page,
           p: { xs: 1.5, md: 2 },
-          // Phones: clear the floating bottom bar + branding so the last MoM lines can scroll into view.
-          pb: { xs: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))', md: 2.5 },
+          // The app shell already reserves the bottom bar's height on phones; adding it here too left a big empty band.
+          pb: { xs: 2, md: 2.5 },
           display: showDetail ? 'block' : 'none',
           // Room for the reopen handle when the list is closed.
           pl: { lg: listCollapsed ? 4.5 : 2 },
@@ -923,8 +946,8 @@ export default function MeetingsAgendaHubTab() {
           sx={{
             position: 'fixed',
             right: 20,
-            // Sit above the app's floating bottom bar on phones and tablets.
-            bottom: { xs: 104, md: 24 },
+            // Above the bottom bar on every screen size — the layout contract token (ds/styles/tokens.css), never a guess.
+            bottom: 'var(--spacing-app-float)',
             bgcolor: C.blue,
             '&:hover': { bgcolor: C.blueEdge },
             zIndex: 8,
@@ -948,6 +971,22 @@ export default function MeetingsAgendaHubTab() {
   );
 }
 
+/** The Site Visit tag's amber — the same colour as on the New Meeting chooser. */
+const SITE_VISIT_TONE = { edge: '#D97706', soft: '#FEF3C7', ink: '#B45309' } as const;
+
+function SiteVisitChip({ visitNo }: { visitNo?: number | null }) {
+  return (
+    <Box component="span" sx={{
+      display: 'inline-flex', alignItems: 'center', gap: 0.5, px: 0.9, py: 0.2, borderRadius: 999,
+      fontSize: 11, fontWeight: 700, color: SITE_VISIT_TONE.ink, bgcolor: SITE_VISIT_TONE.soft,
+      border: `1px solid ${SITE_VISIT_TONE.edge}55`,
+    }}>
+      <PlaceOutlined sx={{ fontSize: 13 }} />
+      Site Visit{visitNo ? ` · No. ${visitNo}` : ''}
+    </Box>
+  );
+}
+
 function MeetingListCard({
   meeting: m,
   selected,
@@ -958,6 +997,8 @@ function MeetingListCard({
   onSelect: () => void;
 }) {
   const start = dayjs(m.startDate);
+  // Site visits are told apart by their tag alone (SiteVisitChip).
+  const visit = (m as any).meetingType === 'SITE_VISIT';
   return (
     <Box
       component="button"
@@ -1054,7 +1095,8 @@ function MeetingListCard({
             {placeLabel(m)}
           </Typography>
         </Stack>
-        <Stack direction="row" alignItems="center" gap={0.75} sx={{ mt: 0.75 }}>
+        <Stack direction="row" alignItems="center" flexWrap="wrap" useFlexGap gap={0.75} sx={{ mt: 0.75 }}>
+          {visit && <SiteVisitChip visitNo={(m as any).visitNo} />}
           <StageChip stage={m.stage} />
           <Typography sx={{ fontSize: 11, color: C.mute }}>
             {m.agendaCount ? `${m.agendaCount} agenda item${m.agendaCount === 1 ? '' : 's'}` : 'No agenda'}
@@ -1083,7 +1125,7 @@ function MeetingTracker({
   onOpen,
 }: {
   meeting: HubMeeting;
-  onOpen: (t: 'overview' | 'agenda' | 'mom') => void;
+  onOpen: (t: 'overview' | 'agenda' | 'mom' | 'report') => void;
 }) {
   const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'));
   if (!m.stage) return null;
@@ -1303,13 +1345,14 @@ function DetailPane({
   listMeeting: HubMeeting;
   cached?: DetailCache;
   loading: boolean;
-  detailTab: 'overview' | 'agenda' | 'mom';
-  setDetailTab: (t: 'overview' | 'agenda' | 'mom') => void;
+  detailTab: 'overview' | 'agenda' | 'mom' | 'report';
+  setDetailTab: (t: 'overview' | 'agenda' | 'mom' | 'report') => void;
   onBack?: () => void;
   onRefresh: () => Promise<void>;
   onPatchItem: (meetingId: string, itemId: string, patch: Record<string, unknown>) => void;
   onError: (m: string) => void;
 }) {
+  const [addAgendaSignal, setAddAgendaSignal] = useState(0);
   const meeting = cached?.meeting || listMeeting;
   const items = cached?.items || [];
   // Topics written straight into the MoM were never on the agenda.
@@ -1450,6 +1493,7 @@ function DetailPane({
                   sx={{ borderStyle: 'dashed', color: C.mute }}
                 />
               ) : null}
+              {meeting.meetingType === 'SITE_VISIT' && <SiteVisitChip visitNo={(meeting as any).visitNo} />}
               {meeting.projectName && (
                 <DsBadge variant="outline" className="h-auto max-w-full whitespace-normal break-words py-0.5 text-left">
                   {[meeting.projectNumber, meeting.projectName].filter(Boolean).join(' — ')}
@@ -1459,7 +1503,15 @@ function DetailPane({
                 {`${agendaCount} agenda item${agendaCount === 1 ? '' : 's'}`}
               </DsBadge>
             </Stack>
-            <MeetingTracker meeting={listMeeting} onOpen={setDetailTab} />
+            <MeetingTracker
+              meeting={listMeeting}
+              onOpen={(t) => {
+                setDetailTab(t);
+                // "Add agenda" from the tracker: open the add dialog too, so the tap visibly does
+                // something on a phone, where the tab's content is below the fold.
+                if (t === 'agenda') setAddAgendaSignal((n) => n + 1);
+              }}
+            />
           </Box>
           {accessBadge && (
             <Tooltip>
@@ -1476,12 +1528,13 @@ function DetailPane({
         <Box sx={{ mt: 2, ...(isPhone ? null : { borderBottom: `1px solid ${C.line}`, overflowX: 'auto' }) }}>
           <Tabs
             value={detailTab}
-            onValueChange={(v) => setDetailTab(v as 'overview' | 'agenda' | 'mom')}
+            onValueChange={(v) => setDetailTab(v as 'overview' | 'agenda' | 'mom' | 'report')}
           >
             <TabsList variant={isPhone ? 'default' : 'line'} className={isPhone ? 'w-full' : undefined}>
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="agenda">Agenda ({agendaCount})</TabsTrigger>
               <TabsTrigger value="mom">{isPhone ? 'MoM' : 'Minutes of Meeting'}</TabsTrigger>
+              {meeting.meetingType === 'SITE_VISIT' && <TabsTrigger value="report">{isPhone ? 'Report' : 'Site Report'}</TabsTrigger>}
             </TabsList>
           </Tabs>
         </Box>
@@ -1504,6 +1557,8 @@ function DetailPane({
           onRefresh={onRefresh}
           onError={onError}
         />
+      ) : detailTab === 'report' && meeting.meetingType === 'SITE_VISIT' ? (
+        <SiteReportPanel meetingId={listMeeting.id} />
       ) : detailTab === 'mom' ? (
         <MomPanel
           meetingId={listMeeting.id}
@@ -1527,6 +1582,7 @@ function DetailPane({
           onRefresh={onRefresh}
           onConverted={() => setDetailTab('mom')}
           onError={onError}
+          openAddSignal={addAgendaSignal}
         />
       )}
     </Stack>
@@ -1591,7 +1647,9 @@ function OverviewPanel({
   const agendaItemsText = `${items.length || listMeeting.agendaCount} item(s)`;
   // Was the location by mistake; it is the meeting's type and mode.
   const meetingTypeText = [
-    meeting.meetingType === 'PROJECT' ? 'Project meeting' : 'General meeting',
+    meeting.meetingType === 'SITE_VISIT'
+      ? `Site visit${(meeting as any).visitNo ? ` · Visit No ${(meeting as any).visitNo}` : ''}`
+      : meeting.meetingType === 'PROJECT' ? 'Project meeting' : 'General meeting',
     MODE_LABEL[meeting.meetingMode as string],
   ].filter(Boolean).join(' · ');
   const projectText = [meeting.projectNumber, meeting.projectName].filter(Boolean).join(' — ') || '—';
@@ -1890,10 +1948,10 @@ function MomPanel({
         <Box component="span" sx={{ fontSize: 13 }}>{item.responsibleName || '—'}</Box>
       ),
       due: lineEditable ? (
-        <WtDateField
-          label=""
+        <DatePickerField
+          aria-label="Target completion date"
           value={dueVal}
-          disabled={rowBusy}
+          isDisabled={rowBusy}
           onChange={(v) => {
             stageItem(item.id, { targetCompletionDate: v || null });
           }}
@@ -2182,7 +2240,7 @@ function MomPanel({
     setPendingTopics((rows) => [
       ...rows,
       {
-        id: `pending-${crypto.randomUUID()}`,
+        id: `pending-${uid()}`,
         description,
         itemMode: 'DISCUSSION',
         addedInMom: true,
@@ -2551,7 +2609,7 @@ function MomPanel({
           role="region"
           aria-label="Minutes editing"
           className={cn(
-            'sticky bottom-[72px] z-20 mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border bg-background px-4 py-2.5 sm:bottom-4',
+            'sticky bottom-app-sticky z-20 mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border bg-background px-4 py-2.5',
             dirty ? 'border-primary/30 shadow-lg' : 'border-border shadow-sm',
           )}
         >
@@ -2607,6 +2665,7 @@ function AgendaPanel({
   onRefresh,
   onConverted,
   onError,
+  openAddSignal = 0,
 }: {
   meetingId: string;
   meeting: any;
@@ -2616,6 +2675,8 @@ function AgendaPanel({
   onRefresh: () => Promise<void>;
   onConverted: () => void;
   onError: (m: string) => void;
+  /** Bumped by the tracker's "Add agenda": opens the add dialog. */
+  openAddSignal?: number;
 }) {
   const [agendaSearch, setAgendaSearch] = useState('');
   const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'));
@@ -2623,6 +2684,11 @@ function AgendaPanel({
   const [saving, setSaving] = useState(false);
   const [converting, setConverting] = useState(false);
   const [selectedAgenda, setSelectedAgenda] = useState<AgendaRow[]>([]);
+  useEffect(() => {
+    if (!openAddSignal || !canEdit) return;
+    setSelectedAgenda([blankAgendaRow()]);
+    setOpen(true);
+  }, [openAddSignal, canEdit]);
 
   // Ticks start from what is already in the MoM, so converting again never drops items silently.
   const savedKey = items.filter((it: any) => it.inMom).map((it: any) => it.id).join('|');
@@ -2869,7 +2935,7 @@ function AgendaPanel({
         )}
       </Box>
 
-      <Dialog open={open} onClose={() => !saving && setOpen(false)} fullWidth maxWidth="md">
+      <Dialog open={open} onClose={() => !saving && setOpen(false)} fullWidth maxWidth="md" fullScreen={isPhone}>
         <DialogTitle>Add agenda items</DialogTitle>
         <DialogContent>
           <div className="mt-2">
@@ -2882,10 +2948,12 @@ function AgendaPanel({
             />
           </div>
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={{ gap: 1.5, px: 2, py: 1.5 }}>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
+            size="lg"
+            className="h-11 flex-1 sm:flex-none"
             disabled={saving}
             onClick={() => {
               if (saving) return;
@@ -2897,7 +2965,8 @@ function AgendaPanel({
           </Button>
           <Button
             type="button"
-            size="sm"
+            size="lg"
+            className="h-11 flex-[2] sm:flex-none"
             disabled={payloads.length === 0}
             loading={saving}
             onClick={submit}

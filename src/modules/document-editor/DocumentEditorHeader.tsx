@@ -30,9 +30,10 @@ const Cell: React.FC<{ label: string; value: React.ReactNode; grow?: boolean; cl
  */
 const DocumentEditorHeader: React.FC<{
   documentNumber: string;
-  status: React.ReactNode;
+  status?: React.ReactNode;
   templateName: string;
-  versionCount: number;
+  /** Left out = no revision shown (save-only mode: the open copy is not a revision until it is saved as one). */
+  versionCount?: number;
   figure?: { label: string; value: string } | null;
   onBack: () => void;
   /** "Back" by default; a page that remembers where you came from can name it ("Back to Proforma Tracker"). */
@@ -72,12 +73,12 @@ const DocumentEditorHeader: React.FC<{
         <div className="min-w-0 flex-1 md:flex-none">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="truncate text-lg leading-none font-semibold tracking-tight text-foreground sm:text-xl">{documentNumber}</span>
-            <span className="flex shrink-0 items-center">{status}</span>
+            {status && <span className="flex shrink-0 items-center">{status}</span>}
           </div>
           {/* Below md the ruled cells are hidden; the two facts that matter ride under the number instead. */}
           <p className="m-0 mt-0.5 truncate text-[13px] text-muted-foreground tabular-nums md:hidden">
-            R{versionCount}
-            {figure && <> · <span className="font-semibold text-foreground">{figure.value}</span></>}
+            {versionCount != null && <>R{versionCount}</>}
+            {figure && <>{versionCount != null && " · "}<span className="font-semibold text-foreground">{figure.value}</span></>}
           </p>
         </div>
 
@@ -99,7 +100,7 @@ const DocumentEditorHeader: React.FC<{
       {/* The first cell has no rule on its left when it starts a row of its own (md–xl). */}
       <div className="order-[3] hidden w-full min-w-0 border-t border-border pt-2 md:flex xl:order-[2] xl:w-auto xl:flex-1 xl:border-t-0 xl:pt-0">
         <Cell label="Template" value={templateName} grow className="max-xl:border-l-0 max-xl:pl-0" />
-        <Cell label="Revision" value={`R${versionCount}`} />
+        {versionCount != null && <Cell label="Revision" value={`R${versionCount}`} />}
         {figure && <Cell label={figure.label} value={figure.value} />}
       </div>
     </div>

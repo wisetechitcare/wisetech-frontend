@@ -351,6 +351,10 @@ export const TasksWorkspace = () => {
                 projectId: m.leadId,
                 participantIds: ids(m.participants),
                 externalParticipantIds: ids(m.externalParticipants),
+                meetingType: m.meetingType ?? null,
+                visitNo: m.visitNo ?? null,
+                seriesId: m.seriesId ?? null,
+                recurrence: m.recurrence ?? null,
             });
             return;
         }
