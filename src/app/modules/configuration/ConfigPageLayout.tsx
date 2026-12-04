@@ -76,10 +76,10 @@ const ConfigPageLayout: React.FC<ConfigPageLayoutProps> = ({
       {hasTabs && (
         <TabsList
           variant="line"
-          className="h-auto w-full justify-start gap-1 rounded-none border-b-2 border-border px-8 pt-4 pb-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="h-auto group-data-horizontal/tabs:h-auto w-full justify-start gap-2 rounded-none border-b border-border px-5 pt-3 pb-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {shown.map((tab) => (
-            <TabsTrigger key={tab.id} value={tab.id} className="shrink-0 gap-[7px] text-[13.5px] whitespace-nowrap">
+            <TabsTrigger key={tab.id} value={tab.id} className="h-auto gap-2 px-3 py-3 text-sm whitespace-nowrap">
               {tab.icon && <IconSlot icon={tab.icon} className="size-4" />}
               {tab.label}
               {tab.badge !== undefined && <Badge variant="neutral">{tab.badge}</Badge>}
@@ -109,7 +109,8 @@ const ConfigPageLayout: React.FC<ConfigPageLayoutProps> = ({
     <div className={cn('cfg-layout min-h-screen bg-background', className)}>
       <style>{KEYFRAMES}</style>
       {hasTabs ? (
-        <Tabs value={selected} onValueChange={(value) => onTabChange?.(String(value))}>
+        // gap-0: the kit's default gap opened a strip of page background between the tab bar and its panel.
+        <Tabs value={selected} onValueChange={(value) => onTabChange?.(String(value))} className="gap-0">
           {header}
           <TabsContent value={selected}>{body}</TabsContent>
         </Tabs>

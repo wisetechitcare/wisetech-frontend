@@ -527,7 +527,7 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                     // general
                     isAdmin: w?.isAdmin ? "1" : "0",
                     allowOverTime: w?.allowOverTime ?? "0",
-                    paymentMode: w?.paymentMode === "Hour Based" || w?.paymentMode === "Day Based" || w?.paymentMode === "Fixed Monthly" ? w.paymentMode : "inherit",
+                    paymentMode: w?.paymentMode === "Hour Based" || w?.paymentMode === "Day Based" || w?.paymentMode === "Monthly" ? w.paymentMode : "inherit",
                     // The column is a Boolean; the radio group speaks "1"/"0".
                     exemptFromSiteHybridApproval:
                         w?.exemptFromSiteHybridApproval === true || w?.exemptFromSiteHybridApproval === "1" ? "1" : "0",
