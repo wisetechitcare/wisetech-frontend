@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import { Clock, Crosshair, LocateFixed, MapPin, MapPinned, Navigation } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/ds/ui/sonner"
 
 import { FormDialog } from "@/ds/patterns/form-dialog"
 import { SearchSelect } from "@/ds/patterns/search-select"

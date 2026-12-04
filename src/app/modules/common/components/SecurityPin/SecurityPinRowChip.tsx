@@ -6,7 +6,7 @@ import { FormDialog } from '@/ds/patterns/form-dialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ds/ui/tooltip';
 import { cn } from '@/ds/lib/utils';
 import { SecurityPinAreaControl } from './SecurityPinAreaControl';
-import { useSecurityPinPolicy, type SecurityPinSubject } from './useSecurityPinPolicy';
+import { policyLock, useSecurityPinPolicy, type SecurityPinSubject } from './useSecurityPinPolicy';
 
 /**
  * Access-tree rows that carry a security PIN, and which protected tabs ("areas") each one covers.
@@ -32,7 +32,7 @@ export function SecurityPinRowChip({ subject, label: rowLabel, areas, compact }:
 
     const policyOf = (area: SecurityArea): PinPolicy | null => !data ? null
         : data.kind === 'role' ? (data.role.areas[area] ?? data.role.default)
-        : data.employee.areas[area].policy;
+        : data.employee.areas[area]?.policy ?? null;
     const policies = areas.map(policyOf);
     const loaded = policies.every((p): p is PinPolicy => !!p);
     const allOff = loaded && (policies as PinPolicy[]).every((p) => p.mode === 'off');
@@ -46,8 +46,11 @@ export function SecurityPinRowChip({ subject, label: rowLabel, areas, compact }:
         : allOff ? 'No PIN'
         : uniform ? `PIN · ${shortLockTime(first!.lockMinutes)}`
         : 'PIN · mixed';
-    const tip = !loaded ? `Security PIN for ${rowLabel} — loading. Click to change.`
-        : `Security PIN for ${rowLabel} — ${areas.map((a, i) => `${SECURITY_AREAS[a]}: ${describe(policies[i] as PinPolicy)}`).join('; ')}. Click to change.`;
+    // Why the caller cannot change it (said ONCE in the dialog header, not under every field).
+    const lock = !data ? null : policyLock(data.kind === 'role' ? data.role : data.employee);
+    const action = lock ? 'Click to view.' : 'Click to change.';
+    const tip = !loaded ? `Security PIN for ${rowLabel} — loading. ${action}`
+        : `Security PIN for ${rowLabel} — ${areas.map((a, i) => `${SECURITY_AREAS[a]}: ${describe(policies[i] as PinPolicy)}`).join('; ')}. ${action}`;
 
     return (
         <>
@@ -78,13 +81,13 @@ export function SecurityPinRowChip({ subject, label: rowLabel, areas, compact }:
                 open={open}
                 onOpenChange={setOpen}
                 title={`${rowLabel} PIN`}
-                description="Whether a PIN is asked, and how long it stays unlocked."
+                description={lock ?? 'Whether a PIN is asked, and how long it stays unlocked.'}
                 icon={<Lock />}
                 size="sm"
             >
                 <div className="flex flex-col gap-4">
                     {areas.map((area) => (
-                        <SecurityPinAreaControl key={area} subject={subject} area={area} label={SECURITY_AREAS[area]} />
+                        <SecurityPinAreaControl key={area} subject={subject} area={area} label={SECURITY_AREAS[area]} hideLockReason={!!lock} />
                     ))}
                 </div>
             </FormDialog>

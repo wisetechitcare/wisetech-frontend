@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/ds/ui/sonner'
 import { Building2, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, LoaderCircle, Mail } from 'lucide-react'
 import { Button } from '@/ds/ui/button'
 import {

@@ -228,7 +228,7 @@ export function DataTableActiveFilters<T extends RowData>({
           onClick={chip.onClear}
           aria-label={`Clear ${chip.label}`}
         >
-          <span className="max-w-[14rem] truncate">{chip.label}</span>
+          <span className="max-w-56 truncate">{chip.label}</span>
           <X className="size-3.5 opacity-70" aria-hidden />
         </Button>
       ))}

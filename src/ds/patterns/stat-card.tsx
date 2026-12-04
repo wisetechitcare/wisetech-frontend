@@ -173,8 +173,8 @@ export function StatCard({
         >
           {/* Clipped with an ellipsis like `truncate`, but `overflow: clip` rather than `hidden`: only
               clip honours `overflow-clip-margin`, which lets a blurred (hidden) amount's soft edge fade
-              out 0.75rem past the box instead of being cut into a hard rectangle at the text's edge. */}
-          <span className="min-w-0 overflow-clip text-ellipsis whitespace-nowrap [overflow-clip-margin:0.75rem]">{value}</span>
+              out 12px past the box instead of being cut into a hard rectangle at the text's edge. */}
+          <span className="min-w-0 overflow-clip text-ellipsis whitespace-nowrap [overflow-clip-margin:12px]">{value}</span>
           {inlineHint && <span className="min-w-0 text-xs font-normal text-muted-foreground">{hint}</span>}
         </CardTitle>
         {icon && (

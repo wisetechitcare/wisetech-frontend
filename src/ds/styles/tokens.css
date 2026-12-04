@@ -459,7 +459,22 @@
   --color-sidebar-ring: var(--sidebar-ring);
   --color-chrome: var(--chrome);
 
-  /* shadcn's radius scale (base-maia uses up to 4xl for pills). */
+  /* shadcn's radius scale (base-maia uses up to 4xl for pills): defined once below, on :root and every kit element. */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+  --radius-3xl: var(--radius-3xl);
+  --radius-4xl: var(--radius-4xl);
+}
+
+/* The radius scale, derived from --radius WHERE it is used. A custom property declared only on :root is computed
+   there, so `[--cell-radius:var(--radius-4xl)]` (Calendar) or `[--radius:var(--radius-xl)]` (Sidebar) took the
+   root's --radius and in the app (13px root; kit elements carry a px --radius in main.css) came out ~19% small.
+   Declared on every kit element too, each step follows the --radius in force there; in Storybook nothing changes. */
+:root,
+[data-slot] {
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -613,4 +628,50 @@
 [data-settled] {
   transform: none !important;
   filter: none !important;
+}
+
+/* ── Clickable = hand cursor (user, 2026-12-04) ─────────────────────────────────────────────────────────────────────
+ * Tailwind v4's preflight leaves buttons on the arrow; the kit shows the hand on everything you can click: buttons,
+ * links, tabs, menu items, options, switches, checkboxes, radios, summaries and labels of a control. Disabled ones keep
+ * the arrow (their own `disabled:cursor-not-allowed` still applies). In @layer base, so a component's own cursor
+ * utility (grab, resize, text, zoom-in) still wins. */
+@layer base {
+  :is(
+      button,
+      a[href],
+      summary,
+      select,
+      label[for],
+      [role="button"],
+      [role="link"],
+      [role="tab"],
+      [role="menuitem"],
+      [role="menuitemcheckbox"],
+      [role="menuitemradio"],
+      [role="option"],
+      [role="switch"],
+      [role="checkbox"],
+      [role="radio"],
+      input:is([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="file"])
+    ):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: pointer;
+  }
+}
+
+/* ── The kit's page baseline, on each kit root (here, not globals.css: the app loads only this file) ───────────────
+ * Storybook renders every story on its own page: html font-sans + antialiased, body text-foreground, a 16px root
+ * (globals.css). In the app a kit component instead inherited Metronic's page (13px navy Inter), so text without
+ * its own size or colour drifted from the story. Each kit root (a [data-slot] not inside another) starts from the
+ * same baseline instead; in Storybook it changes nothing. In @layer base, so every utility a kit component sets
+ * still wins; scoped to the kit, so unmigrated screens are untouched. */
+@layer base {
+  [data-slot]:not(:where([data-slot] *)) {
+    @apply font-sans antialiased;
+  }
+  /* Inline kit roots (Kbd, Spinner, Count Up) take size and colour from the text they sit in, as in their stories;
+     block roots (a card, a panel, a dialog, an Item link row) start from the story page's. One attribute of
+     specificity, so the baseline beats preflight's `button, input { font: inherit }` on a kit root (same layer). */
+  [data-slot]:not(:where([data-slot] *, span, kbd, code, svg, abbr, b, i, em, strong, small, label, sub, sup, time, mark)) {
+    @apply text-base text-foreground;
+  }
 }

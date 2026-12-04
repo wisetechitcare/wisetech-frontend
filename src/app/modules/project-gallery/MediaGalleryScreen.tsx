@@ -1,6 +1,6 @@
 import { ToggleList, TOGGLE_TAB } from "@/ds/ui/tabs";
 import { useMemo, useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { toast } from "@/ds/ui/sonner";
 import {
   ChevronRight,
   Download,

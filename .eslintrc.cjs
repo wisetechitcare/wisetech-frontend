@@ -93,6 +93,12 @@ module.exports = {
             name: 'sweetalert2',
             message: 'Use toast / alertDialog / confirmDialog from @app/modules/common/components/ui — they sanitise `html`; raw Swal does not. Build the string with safeHtml`…`. See ui/README.md → Toast / confirm.',
           },
+          /* One toast: the kit wraps Sonner once (src/ds/ui/sonner.tsx — styling, icons, duration). A second
+           * import path is how a second look creeps in. */
+          {
+            name: 'sonner',
+            message: 'Use toast / Toaster from @/ds/ui/sonner — the one kit toast. Never import sonner directly.',
+          },
           {
             name: 'react-select',
             message: 'Use WtField / WtFieldFormik / ToolbarFilterSelect / MultiSelectWithInlineCreate — not raw react-select. WtSelect is the engine inside kit adapters only. See docs/bootstrap-to-kit-migration.md §3.',
@@ -284,6 +290,11 @@ module.exports = {
        * import bans stay ON: neither may pull in antd / Mantine / raw react-select either. */
       files: ['src/ds/**', 'src/storybook/**'],
       rules: { 'no-restricted-syntax': 'off' },
+    },
+    {
+      /* The kit Toast is the one file that wraps Sonner. */
+      files: ['src/ds/ui/sonner.tsx'],
+      rules: { 'no-restricted-imports': 'off' },
     },
     {
       /* DROPDOWN MIGRATION BACKLOG — still import react-select outside the kit. Warn while

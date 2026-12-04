@@ -593,3 +593,62 @@ real `AGENTS.md`. Resolved by taking dev's version: it is the live SSOT that `CL
 - **`CLAUDE.md` is one line (`@AGENTS.md`), so whoever owns that path owns what every agent loads.** A rename
   of `AGENTS.md` silently changes the instruction set for Claude Code and Cursor in the same commit. — Worth
   treating that path as protected: a rename or replacement wants the same review a lint-rule change gets.
+
+## Role policies per tenant (found 2026-12-04, moving Security PIN / Support policies to `tenant_role_policies`)
+
+Built-in roles (Super Admin, Admin, Employee) are one row shared by every tenant. Their Security PIN and
+System PIN support policies were stored platform-wide and locked for everyone; they now live per tenant
+(backend `services/tenantRolePolicyStore.ts`, migrations `20261204110000` + `_backfill`).
+
+- **Drop the legacy platform-wide policy rows.** `feature_configurations` rows with module `securityPin` /
+  `systemPinSupport` and `company_id IS NULL` are no longer read (copied to every tenant by the backfill) and
+  were kept only so a code rollback still works. — Delete them in a later migration once this release has
+  been live for a cycle.
+- **Policy changes are not pushed to other open screens.** A save fires a window event in the saving tab only
+  (`announcePolicyChange` in `SecurityPin/useSecurityPinPolicy.ts`); another admin's open Roles screen keeps
+  the old value until reload. The enforcement side is fine (server cache clears on save). — Emit a socket
+  event on policy save (like `emitAccessChanged`) and refetch in `useSecurityPinPolicy` / `useSupportAccessPolicy`.
+- **PostgreSQL / RLS move:** `tenant_role_policies` carries `tenant_id` and is registered in
+  `db/tenancy/tenantRegistry.ts`, so it takes the standard `tenant_id = current_setting(...)` RLS policy with
+  no reshaping; `policy` maps to `jsonb`.
+
+## Kit Toast looked different in the app than in Storybook (found 2026-12-04)
+
+Sonner renders the toast `<li>` itself, so it had no `data-slot`. Bootstrap's `.text-primary` / `.border` beat the
+tone (navy icon, grey border) and rem sizes followed Metronic's 13px root. Fixed once in the kit: `sonner.tsx`
+stamps `data-slot="toast"`; the shield (`scripts/postcss-kit-exemption.ts`) now also covers Metronic's
+non-`!important` helper utilities (`shadow-lg`, `shadow-sm`, `cursor-*`, `bg-white`, `border-dashed`…).
+
+- **Any other kit component whose root a library renders has the same gap.** Look for kit wrappers whose root
+  element carries no `data-slot` (third-party portals, list items) and stamp it in the wrapper, never per screen.
+- **Unlayered Metronic component rules still share names with kit tokens** (`card`, `modal`, `table`, `badge`,
+  `menu`, `tooltip`… — mostly `data-slot` values, not kit classes). Harmless today; they go with `_metronic`.
+
+## Kit parity in the live app: what is left after the 2026-12-04 pass (found 2026-12-04)
+
+Audit: every `src/ds` story (310) measured in Storybook with and without the app's unlayered CSS injected.
+Fixed in this pass: the shield covers the inside of kit components, Bootstrap element rules (incl. `kbd kbd`, `ul ul`),
+Amplify UI's reset; a kit page baseline (font, size, colour) on kit roots; px versions of the text-3xl+ and container
+scales; the radius scale resolved per element; `rem` arbitrary values in Calendar, Input Group, Data Table facets,
+Description List and the OTP field.
+
+Still open:
+- ~~`rem` lengths in kit source (Dialog, Alert Dialog, Sheet, Filter Sheet, Drawer, Form Dialog, Sidebar, Stat Card,
+  Calendar)~~: moved to their exact 16px-root px values, 2026-12-04. Inline kit roots (Avatar, Spinner, Icon Box) read
+  13px on Metronic pages but set every visible size and colour on their own parts, so nothing renders differently;
+  Spinner's colour follows the surrounding text by design.
+- Bootstrap markup INSIDE a kit element loses the Bootstrap utilities the kit also defines (`text-white`, `bg-white`,
+  `px-4`…) while unlayered Bootstrap component rules (`.badge`) still apply, so the result can be neither: the header
+  bell's count turned navy on navy (fixed: now a kit Badge). Any other Bootstrap `badge`/`btn` nested in a kit Button or
+  Card has the same risk — convert it to the kit when found.
+- Hand-written legacy utilities still in `src/main.css` (`hover-bg-white` and friends) — delete as their callers move.
+- When Metronic is removed, the PostCSS shield (`scripts/postcss-kit-exemption.ts`) and the px-scale block in
+  `src/main.css` become unnecessary: delete both.
+
+## Clickable = hand cursor, kit-wide (decided 2026-12-04)
+
+The user chose the hand cursor on everything clickable (Tailwind v4 / shadcn default the arrow). One base rule in
+`src/ds/styles/tokens.css` covers buttons, links, tabs, menu items, options, switches, checkboxes, radios; the kit's
+own `cursor-default` on options, menu items and calendar days became `cursor-pointer` (disabled / unavailable days keep
+the arrow). Follow-up: legacy screens still set their own cursors (`.cursor-pointer` helpers, inline styles) — remove
+them as screens move to the kit; the base rule makes them redundant.
