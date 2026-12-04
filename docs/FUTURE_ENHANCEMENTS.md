@@ -623,3 +623,21 @@ non-`!important` helper utilities (`shadow-lg`, `shadow-sm`, `cursor-*`, `bg-whi
   element carries no `data-slot` (third-party portals, list items) and stamp it in the wrapper, never per screen.
 - **Unlayered Metronic component rules still share names with kit tokens** (`card`, `modal`, `table`, `badge`,
   `menu`, `tooltip`… — mostly `data-slot` values, not kit classes). Harmless today; they go with `_metronic`.
+
+## Kit parity in the live app: what is left after the 2026-12-04 pass (found 2026-12-04)
+
+Audit: every `src/ds` story (310) measured in Storybook with and without the app's unlayered CSS injected.
+Fixed in this pass: the shield covers the inside of kit components, Bootstrap element rules (incl. `kbd kbd`, `ul ul`),
+Amplify UI's reset; a kit page baseline (font, size, colour) on kit roots; px versions of the text-3xl+ and container
+scales; the radius scale resolved per element; `rem` arbitrary values in Calendar, Input Group, Data Table facets,
+Description List and the OTP field.
+
+Still open:
+- `rem` inside a few kit `calc()`s (Dialog / Alert Dialog `100%-2rem`, Sheet / Filter Sheet / Drawer `100dvh-6rem`,
+  Drawer `--bleed`/`--peek`, Form Dialog `100dvh-2rem`): viewport margins ~19% smaller in the app. Move them onto
+  `--spacing()` once Tailwind's handling of `--spacing()` inside a `calc()` arbitrary value is verified.
+- Inline kit roots (Avatar, Spinner, Icon Box, Count Up, Gradient Text) inherit size and colour from the text they sit
+  in, by design; on Metronic pages that is 13px navy. Goes away with the Metronic root (see the removal plan).
+- Hand-written legacy utilities still in `src/main.css` (`hover-bg-white` and friends) — delete as their callers move.
+- When Metronic is removed, the PostCSS shield (`scripts/postcss-kit-exemption.ts`) and the px-scale block in
+  `src/main.css` become unnecessary: delete both.

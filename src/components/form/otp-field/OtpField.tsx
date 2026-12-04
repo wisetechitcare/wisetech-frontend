@@ -45,7 +45,7 @@ export interface OtpFieldProps {
 
 function digitSlotClassName(isError: boolean): string {
   return cn(
-    "relative flex size-[clamp(2.25rem,12cqw,3rem)] items-center justify-center rounded-4xl border border-input bg-input/40 text-base font-semibold tabular-nums shadow-none transition-colors outline-none md:text-sm",
+    "relative flex size-[clamp(--spacing(9),12cqw,--spacing(12))] items-center justify-center rounded-4xl border border-input bg-input/40 text-base font-semibold tabular-nums shadow-none transition-colors outline-none md:text-sm",
     "first:rounded-4xl first:border-l last:rounded-4xl border-x border-y",
     "data-[active=true]:z-10 data-[active=true]:border-ring data-[active=true]:bg-background data-[active=true]:ring-[3px] data-[active=true]:ring-ring/50",
     isError &&
