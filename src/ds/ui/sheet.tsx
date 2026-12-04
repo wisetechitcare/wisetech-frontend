@@ -76,17 +76,17 @@ function SheetContent({
         className={cn(
           // The shadcn Drawer look (ui.shadcn.com/docs/components/base/drawer, the kit's drawer.tsx): a panel floating
           // 8px off the viewport edges (`--drawer-inset`), rounded-4xl all round, bordered — not a square slab glued to
-          // one edge. Side panels are 75% wide, 24rem from `sm` (the drawer's x-axis sizing).
+          // one edge. Side panels are 75% wide, 384px from `sm` (the drawer's x-axis sizing).
           "fixed z-(--z-modal) flex flex-col overflow-hidden rounded-4xl border border-border bg-popover bg-clip-padding text-sm text-popover-foreground shadow-2xl",
-          "data-[side=bottom]:inset-x-2 data-[side=bottom]:bottom-2 data-[side=bottom]:h-auto data-[side=bottom]:max-h-[calc(100dvh-6rem)]",
-          "data-[side=top]:inset-x-2 data-[side=top]:top-2 data-[side=top]:h-auto data-[side=top]:max-h-[calc(100dvh-6rem)]",
+          "data-[side=bottom]:inset-x-2 data-[side=bottom]:bottom-2 data-[side=bottom]:h-auto data-[side=bottom]:max-h-[calc(100dvh-96px)]",
+          "data-[side=top]:inset-x-2 data-[side=top]:top-2 data-[side=top]:h-auto data-[side=top]:max-h-[calc(100dvh-96px)]",
           "data-[side=left]:left-2 data-[side=right]:right-2",
           "data-[side=left]:w-[calc(75%-16px)] data-[side=right]:w-[calc(75%-16px)]",
           "data-[size=default]:data-[side=left]:sm:max-w-[384px] data-[size=default]:data-[side=right]:sm:max-w-[384px]",
           "data-[size=lg]:data-[side=left]:sm:max-w-[480px] data-[size=lg]:data-[side=right]:sm:max-w-[480px]",
           // Height (side panels): grow with the content, capped at the viewport; or always full.
-          "data-[fit=content]:data-[side=left]:top-2 data-[fit=content]:data-[side=left]:max-h-[calc(100dvh-1rem)]",
-          "data-[fit=content]:data-[side=right]:top-2 data-[fit=content]:data-[side=right]:max-h-[calc(100dvh-1rem)]",
+          "data-[fit=content]:data-[side=left]:top-2 data-[fit=content]:data-[side=left]:max-h-[calc(100dvh-16px)]",
+          "data-[fit=content]:data-[side=right]:top-2 data-[fit=content]:data-[side=right]:max-h-[calc(100dvh-16px)]",
           "data-[fit=full]:data-[side=left]:inset-y-2 data-[fit=full]:data-[side=right]:inset-y-2",
           className,
         )}

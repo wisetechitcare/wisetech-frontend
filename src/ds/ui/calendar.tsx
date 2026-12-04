@@ -405,7 +405,7 @@ function CalendarInner({
                 // Band style: cells touch so the range reads as one continuous band. Outline style: tiles get
                 // breathing room, each one a distinct day.
                 className={cn(
-                  "w-full border-collapse group-data-[range-style=outline]/calendar:border-separate group-data-[range-style=outline]/calendar:[border-spacing:0.375rem_0]",
+                  "w-full border-collapse group-data-[range-style=outline]/calendar:border-separate group-data-[range-style=outline]/calendar:[border-spacing:6px_0]",
                   // A week left with no visible day (only hidden weekend days) would show as a blank row.
                   hiddenColumns.length > 0 &&
                     "[&_tbody_tr:not(:has([data-day]))]:hidden",

@@ -633,11 +633,14 @@ scales; the radius scale resolved per element; `rem` arbitrary values in Calenda
 Description List and the OTP field.
 
 Still open:
-- `rem` inside a few kit `calc()`s (Dialog / Alert Dialog `100%-2rem`, Sheet / Filter Sheet / Drawer `100dvh-6rem`,
-  Drawer `--bleed`/`--peek`, Form Dialog `100dvh-2rem`): viewport margins ~19% smaller in the app. Move them onto
-  `--spacing()` once Tailwind's handling of `--spacing()` inside a `calc()` arbitrary value is verified.
-- Inline kit roots (Avatar, Spinner, Icon Box, Count Up, Gradient Text) inherit size and colour from the text they sit
-  in, by design; on Metronic pages that is 13px navy. Goes away with the Metronic root (see the removal plan).
+- ~~`rem` lengths in kit source (Dialog, Alert Dialog, Sheet, Filter Sheet, Drawer, Form Dialog, Sidebar, Stat Card,
+  Calendar)~~: moved to their exact 16px-root px values, 2026-12-04. Inline kit roots (Avatar, Spinner, Icon Box) read
+  13px on Metronic pages but set every visible size and colour on their own parts, so nothing renders differently;
+  Spinner's colour follows the surrounding text by design.
+- Bootstrap markup INSIDE a kit element loses the Bootstrap utilities the kit also defines (`text-white`, `bg-white`,
+  `px-4`…) while unlayered Bootstrap component rules (`.badge`) still apply, so the result can be neither: the header
+  bell's count turned navy on navy (fixed: now a kit Badge). Any other Bootstrap `badge`/`btn` nested in a kit Button or
+  Card has the same risk — convert it to the kit when found.
 - Hand-written legacy utilities still in `src/main.css` (`hover-bg-white` and friends) — delete as their callers move.
 - When Metronic is removed, the PostCSS shield (`scripts/postcss-kit-exemption.ts`) and the px-scale block in
   `src/main.css` become unnecessary: delete both.
