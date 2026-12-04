@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Wallet, UserX, Clock, Banknote, Save, ArrowRight } from "lucide-react";
+import { UserX, Clock, Banknote, Save, ArrowRight, Info } from "lucide-react";
 import { safeJsonParse } from "@utils/safeJson";
 import { fetchAllEmployeesSelectedData } from "@services/employee";
 import { EmployeeSelectionDialog } from "@app/modules/common/components/EmployeeSelectionDialog";
@@ -24,16 +24,16 @@ import { Button } from "@/ds/ui/button";
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
-  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "@/ds/ui/select";
 import { Switch } from "@/ds/ui/switch";
 import { Badge } from "@/ds/ui/badge";
+import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { NumberField } from "@/ds/ui/number-field";
 import { SettingsSection, SettingsRow } from "@/ds/patterns/settings-section";
+import { confirmDialog } from "@app/modules/common/components/ui";
 import {
   PAYMENT_MODES,
   PAY_BASES,
@@ -153,17 +153,15 @@ function parsePayBasisPolicy(raw: unknown): PayBasisPolicy {
   };
 }
 
-const PAYABLE_DAYS_OPTIONS = [
-  { value: "calendar", label: "Calendar days" },
-  ...Array.from({ length: 12 }, (_, i) => ({
-    value: String(20 + i),
-    label: `${20 + i} days`,
-  })),
-];
+const PAYABLE_DAYS_MIN = 20;
+const PAYABLE_DAYS_MAX = 31;
 
 function GeneralSettings() {
   // Unified pay type (replaces separate paymentMode + payBasisPolicy state)
   const [payType, setPayType] = useState<PayType>("SALARIED_HOUR_PRORATED");
+  const [savedPayType, setSavedPayType] = useState<PayType>(
+    "SALARIED_HOUR_PRORATED",
+  );
   const [fixedPayableDays, setFixedPayableDays] = useState<number | null>(null);
   const [payHolidaysForRateBased, setPayHolidaysForRateBased] = useState(false);
   const [payWeeklyOffsForRateBased, setPayWeeklyOffsForRateBased] =
@@ -263,7 +261,9 @@ function GeneralSettings() {
         setPayBasisConfigId(payBasisResponse?.data?.configuration?.id ?? "");
 
         // Derive unified pay type from both configs
-        setPayType(fieldsToPayType(pbPolicy.defaultBasis, pm.mode));
+        const derived = fieldsToPayType(pbPolicy.defaultBasis, pm.mode);
+        setPayType(derived);
+        setSavedPayType(derived);
       } catch {
         setEmployees([]);
         setSelectedEmployeeIds([]);
@@ -274,7 +274,7 @@ function GeneralSettings() {
     fetchAllData();
   }, []);
 
-  const handleSavePayType = useCallback(async () => {
+  const doSavePayType = useCallback(async () => {
     const { payBasis, paymentMode } = payTypeToFields(payType);
 
     // Save payment mode config (same backend shape)
@@ -307,6 +307,7 @@ function GeneralSettings() {
       setPayBasisConfigId(res?.data?.configuration?.id ?? "");
     }
 
+    setSavedPayType(payType);
     setPayTypeDirty(false);
     successConfirmation("Pay type settings updated.");
   }, [
@@ -318,6 +319,19 @@ function GeneralSettings() {
     paymentModeConfigId,
     payBasisConfigId,
   ]);
+
+  const handleSavePayType = useCallback(async () => {
+    if (payType !== savedPayType) {
+      const confirmed = await confirmDialog({
+        icon: "warning",
+        title: "Change Pay Type",
+        text: `Changing from ${payTypeLabel(savedPayType)} to ${payTypeLabel(payType)} will affect salary calculations for all unlocked months. Already locked/paid months are not affected.`,
+        confirmText: "Save",
+      });
+      if (!confirmed) return;
+    }
+    await doSavePayType();
+  }, [payType, savedPayType, doSavePayType]);
 
   const handleSaveEmployees = async (selectedIds: string[]) => {
     setSelectedEmployeeIds(selectedIds);
@@ -355,9 +369,6 @@ function GeneralSettings() {
   const salariedOptions = PAY_TYPE_OPTIONS.filter(
     (o) => o.group === "Salaried",
   );
-  const rateBasedOptions = PAY_TYPE_OPTIONS.filter(
-    (o) => o.group === "Rate Based",
-  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -370,7 +381,7 @@ function GeneralSettings() {
       >
         <SettingsRow
           label="Default Pay Type"
-          description="How payroll calculates earnings for employees without a personal override."
+          description="How payroll calculates earnings for salaried employees. Rate-based pay (daily/hourly) is configured per employee during onboarding."
           htmlFor="pay-type"
           control={
             <Select
@@ -384,23 +395,11 @@ function GeneralSettings() {
                 <SelectValue>{payTypeLabel(payType)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectGroup>
-                  <SelectLabel>Salaried</SelectLabel>
-                  {salariedOptions.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-                <SelectSeparator />
-                <SelectGroup>
-                  <SelectLabel>Rate Based</SelectLabel>
-                  {rateBasedOptions.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
+                {salariedOptions.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           }
@@ -408,31 +407,54 @@ function GeneralSettings() {
         {PAY_TYPE_META[payType].fixedPayableDaysAllowed && (
           <SettingsRow
             label="Payable Days"
-            description="The divisor for the daily deduction rate. Calendar days uses the actual days in the month."
-            htmlFor="payable-days"
+            description="The divisor for the daily deduction rate. Calendar uses the actual days in the month (28–31)."
+            htmlFor="payable-days-mode"
             control={
-              <Select
-                value={
-                  fixedPayableDays != null
-                    ? String(fixedPayableDays)
-                    : "calendar"
-                }
-                onValueChange={(v) => {
-                  setFixedPayableDays(v === "calendar" ? null : Number(v));
-                  markDirty();
-                }}
-              >
-                <SelectTrigger id="payable-days" className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PAYABLE_DAYS_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <Select
+                    value={fixedPayableDays != null ? "Fixed" : "Calendar"}
+                    onValueChange={(v) => {
+                      setFixedPayableDays(v === "Fixed" ? 26 : null);
+                      markDirty();
+                    }}
+                  >
+                    <SelectTrigger id="payable-days-mode" className="w-32">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Calendar">Calendar</SelectItem>
+                      <SelectItem value="Fixed">Fixed</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {fixedPayableDays != null && (
+                    <NumberField
+                      aria-label="Fixed payable days"
+                      minValue={PAYABLE_DAYS_MIN}
+                      maxValue={PAYABLE_DAYS_MAX}
+                      value={fixedPayableDays}
+                      onChange={(v) => {
+                        if (Number.isNaN(v)) return;
+                        setFixedPayableDays(
+                          Math.min(
+                            PAYABLE_DAYS_MAX,
+                            Math.max(PAYABLE_DAYS_MIN, v),
+                          ),
+                        );
+                        markDirty();
+                      }}
+                      className="w-32"
+                      placeholder="26"
+                    />
+                  )}
+                </div>
+                {fixedPayableDays != null && (
+                  <span className="max-w-66 text-xs text-muted-foreground tabular-nums">
+                    Every month is divided by this number of days. Enter{" "}
+                    {PAYABLE_DAYS_MIN}–{PAYABLE_DAYS_MAX}.
+                  </span>
+                )}
+              </div>
             }
           />
         )}
@@ -488,6 +510,12 @@ function GeneralSettings() {
             </Button>
           </div>
         )}
+        <Alert variant="info" className="mt-1">
+          <Info />
+          <AlertDescription>
+            This setting determines how salary is calculated for unlocked months. Already locked or paid months retain their original calculation and are never affected by this change.
+          </AlertDescription>
+        </Alert>
       </SettingsSection>
 
       {/* Excluded from late attendance deduction */}

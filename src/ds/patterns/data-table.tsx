@@ -15,15 +15,20 @@ import {
 } from "@tanstack/react-table"
 // TanStack Table v9: the features, row models and column types live in one place (shadcn's data-table guide).
 import {
+  colDefId,
+  colDefMeta,
   columnAlignClass,
   columnHAlign,
+  columnLabel,
   dataTableFeatures,
+  isExportOnly,
   type Column,
   type ColumnDef,
   type DataTableColumnMeta,
   type Header,
   type Row,
 } from "./data-table-features"
+import { useDebouncedValue } from "@/ds/hooks/use-debounced-value"
 import { useLocale } from "react-aria-components"
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, GripVertical, ListFilter, Maximize2, Minimize2, RotateCcw, Rows3, Search } from "lucide-react"
 import { ColumnsPanel, type ColumnPin } from "./data-table-columns"
@@ -63,7 +68,7 @@ import {
 } from "./data-table-facets"
 
 export type { ColumnDef, DataTableColumnMeta, RowData } from "./data-table-features"
-export { columnAlignClass, columnHAlign } from "./data-table-features"
+export { colDefId, colDefMeta, columnAlignClass, columnHAlign, columnLabel, isExportOnly } from "./data-table-features"
 export type { FacetMeta } from "./data-table-facets"
 
 /** What a toolbar control (Export, a bulk menu) needs to act on exactly what the table is showing. */
@@ -83,7 +88,7 @@ export type DataTableToolbarContext<T> = {
 export function SortableHeader<T extends RowData>({ column, title }: { column: Column<T, unknown>; title: string }) {
   const dir = column.getIsSorted()
   const Icon = dir === "asc" ? ArrowUp : dir === "desc" ? ArrowDown : ArrowUpDown
-  const align = columnHAlign(column.columnDef.meta as DataTableColumnMeta | undefined)
+  const align = columnHAlign(metaOf(column))
   return (
     <Button
       variant="ghost"
@@ -103,20 +108,15 @@ export function SortableHeader<T extends RowData>({ column, title }: { column: C
 }
 
 const metaOf = (column: { columnDef: { meta?: unknown } }) =>
-  column.columnDef.meta as DataTableColumnMeta | undefined
+  colDefMeta(column.columnDef)
 
-/** A column's human name: `meta.label`, else its id. */
-const columnLabel = (c: { id: string; columnDef: { meta?: unknown } }) =>
-  typeof c.columnDef.meta === "object" && c.columnDef.meta && "label" in c.columnDef.meta
-    ? String((c.columnDef.meta as { label: string }).label)
-    : c.id
 
 /**
  * Column filters match the text a person SEES (`meta.exportValue`, e.g. a formatted date or a status label), not
  * the raw value — typing "Nov" finds November rows, not ISO strings. Case-insensitive "contains".
  */
-function displayTextFilter<T extends RowData>(meta: unknown) {
-  const exportValue = (meta as { exportValue?: (row: T) => unknown } | undefined)?.exportValue
+function displayTextFilter<T extends RowData>(meta: DataTableColumnMeta<T> | undefined) {
+  const exportValue = meta?.exportValue
   return ((row: Row<T>, columnId: string, value: unknown) => {
     const needle = String(value ?? "").trim().toLowerCase()
     if (!needle) return true
@@ -190,6 +190,32 @@ function facetOptionsOf(meta: DataTableColumnMeta | undefined): FacetOption[] | 
   return facet.options
 }
 
+function DebouncedFilterInput({ value, onChange, onPageReset, ariaLabel }: {
+  value: string
+  onChange: (v: string | undefined) => void
+  onPageReset: () => void
+  ariaLabel: string
+}) {
+  const [input, setInput] = React.useState(value)
+  const debounced = useDebouncedValue(input, 150)
+  React.useEffect(() => { setInput(value) }, [value])
+  React.useEffect(() => {
+    onChange(debounced || undefined)
+    onPageReset()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- onPageReset/onChange are stable callbacks
+  }, [debounced])
+  return (
+    <Input
+      value={input}
+      onChange={(e) => setInput(e.target.value)}
+      aria-label={ariaLabel}
+      placeholder="Filter"
+      className="h-8 min-w-20 text-xs font-normal normal-case"
+    />
+  )
+}
+
+const PAGE_SIZES = [10, 25, 50, 100] as const
 const SELECT_COLUMN_ID = "__select"
 const DRAG_COLUMN_ID = "__drag"
 /** One stable empty sizing, so "no widths yet" does not re-run the save effect every render. */
@@ -465,7 +491,7 @@ export function DataTable<T extends RowData>({
   groupableColumns = true,
   /** The icon strip (filters, density, columns, reset, full screen). Off for a quieter table that only needs search + `toolbar`. */
   tools = true,
-  initialFiltersOpen = true,
+  initialFiltersOpen = false,
   /** Vertical alignment of body cells. `top` keeps short cells with tall notes (MoM document view). */
   cellAlign = "middle",
   /**
@@ -588,10 +614,23 @@ export function DataTable<T extends RowData>({
 }) {
   // The kit's locale (KitProvider) — the same grouping as every other number in v2.
   const { locale } = useLocale()
+  // Auto-derive row tinting from the first column with `meta.tone`, unless the caller passed `rowTone`.
+  const effectiveRowTone = React.useMemo(() => {
+    if (rowTone) return rowTone
+    const toneCol = columns.find((c) => colDefMeta(c)?.tone)
+    if (!toneCol) return undefined
+    const def = toneCol as { accessorKey?: string; accessorFn?: (row: T, index: number) => unknown }
+    const map = colDefMeta(toneCol)!.tone!
+    return (row: T) => {
+      const raw = def.accessorFn ? def.accessorFn(row, 0) : def.accessorKey ? (row as Record<string, unknown>)[def.accessorKey] : undefined
+      return map[String(raw ?? "")]
+    }
+  }, [rowTone, columns])
   // Read once per table: what this viewer chose last time (layout + sort / page size / search).
   const saved = React.useMemo(() => readTableState(stateKey), [stateKey])
   const [localSorting, setLocalSorting] = React.useState<SortingState>(() => saved.sorting ?? initialSorting ?? [])
   const [localGlobalFilter, setLocalGlobalFilter] = React.useState(() => saved.globalFilter ?? "")
+  const [searchInput, setSearchInput] = React.useState(() => saved.globalFilter ?? "")
   const [localColumnFilters, setLocalColumnFilters] = React.useState<ColumnFiltersState>([])
   const sorting = controlledSorting ?? localSorting
   const globalFilter = controlledGlobalFilter ?? localGlobalFilter
@@ -620,13 +659,22 @@ export function DataTable<T extends RowData>({
     },
     [columnFilters, onColumnFiltersChangeProp],
   )
+  const debouncedSearch = useDebouncedValue(searchInput, 150)
+  const prevDebouncedRef = React.useRef(debouncedSearch)
+  React.useEffect(() => {
+    if (debouncedSearch === prevDebouncedRef.current) return
+    prevDebouncedRef.current = debouncedSearch
+    setGlobalFilter(debouncedSearch)
+  }, [debouncedSearch, setGlobalFilter])
+  React.useEffect(() => {
+    setSearchInput((prev) => prev === globalFilter ? prev : globalFilter)
+  }, [globalFilter])
   // Export-only columns are never shown; that wins over anything remembered.
   const [columnVisibility, setColumnVisibility] = React.useState<ColumnVisibilityState>(() => {
     const fromMeta = Object.fromEntries(
       columns.flatMap((c) => {
-        const id = c.id ?? String((c as { accessorKey?: unknown }).accessorKey)
-        const meta = c.meta as { exportOnly?: boolean; defaultVisible?: boolean } | undefined
-        if (meta?.exportOnly || meta?.defaultVisible === false) return [[id, false] as const]
+        const meta = colDefMeta(c)
+        if (meta?.exportOnly || meta?.defaultVisible === false) return [[colDefId(c), false] as const]
         return []
       }),
     )
@@ -635,9 +683,8 @@ export function DataTable<T extends RowData>({
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({})
   // Pins the columns ask for (`meta.pin`): the default, and what Reset layout returns to.
   const defaultPinning = React.useMemo<PinState>(() => {
-    const idOf = (c: ColumnDef<T>) => c.id ?? String((c as { accessorKey?: unknown }).accessorKey)
-    const pinOf = (c: ColumnDef<T>) => (c.meta as { pin?: string } | undefined)?.pin
-    return { start: columns.filter((c) => pinOf(c) === "start").map(idOf), end: columns.filter((c) => pinOf(c) === "end").map(idOf) }
+    const pinOf = (c: ColumnDef<T>) => colDefMeta(c)?.pin
+    return { start: columns.filter((c) => pinOf(c) === "start").map(colDefId), end: columns.filter((c) => pinOf(c) === "end").map(colDefId) }
   }, [columns])
   const [columnOrder, setColumnOrder] = React.useState<ColumnOrderState>(saved.order ?? [])
   const [userPinning, setUserPinning] = React.useState<PinState | null>(saved.pinning ?? null)
@@ -649,7 +696,7 @@ export function DataTable<T extends RowData>({
   const canGroupColumns = groupableColumns && rowCount === undefined && !rowReorder
   // Remembered grouping, minus any column that no longer exists (a screen dropped or renamed it).
   const [grouping, setGrouping] = React.useState<GroupingState>(() => {
-    const ids = new Set(columns.map((c) => c.id ?? String((c as { accessorKey?: unknown }).accessorKey)))
+    const ids = new Set(columns.map(colDefId))
     return (saved.grouping ?? []).filter((id) => ids.has(id))
   })
   const headRefs = React.useRef(new Map<string, HTMLTableCellElement>())
@@ -676,7 +723,7 @@ export function DataTable<T extends RowData>({
       ...(renderDetail ? [expandColumn<T>()] : []),
       ...columns.map((c) => {
         if (c.filterFn) return c
-        const meta = c.meta as DataTableColumnMeta | undefined
+        const meta = colDefMeta<T>(c)
         if (meta?.facet) {
           return {
             ...c,
@@ -684,7 +731,7 @@ export function DataTable<T extends RowData>({
               facetFilterFn(row, columnId, value, meta.exportValue)) as NonNullable<ColumnDef<T>["filterFn"]>,
           }
         }
-        return { ...c, filterFn: displayTextFilter<T>(c.meta) }
+        return { ...c, filterFn: displayTextFilter<T>(meta) }
       }),
     ],
     [rowReorder, selectable, renderDetail, columns],
@@ -791,14 +838,15 @@ export function DataTable<T extends RowData>({
     setColumnVisibility(
       Object.fromEntries(
         columns
-          .filter((c) => (c.meta as { exportOnly?: boolean } | undefined)?.exportOnly)
-          .map((c) => [c.id ?? String((c as { accessorKey?: unknown }).accessorKey), false]),
+          .filter(isExportOnly)
+          .map((c) => [colDefId(c), false]),
       ),
     )
     setDensity("comfortable")
     setColumnOrder([])
     setUserPinning(null)
     setSorting(initialSorting ?? [])
+    setSearchInput("")
     setGlobalFilter("")
     setLocalPagination({ pageIndex: 0, pageSize: initialPageSize })
     setGrouping([])
@@ -830,7 +878,7 @@ export function DataTable<T extends RowData>({
   const to = Math.min(total, (pagination.pageIndex + 1) * pagination.pageSize)
   const visibleColumns = table.getVisibleLeafColumns().length
   // In the table's CURRENT order (the panel lists what you see, left to right); export-only columns never show.
-  const hideable = table.getAllLeafColumns().filter((c) => c.getCanHide() && !(c.columnDef.meta as { exportOnly?: boolean } | undefined)?.exportOnly)
+  const hideable = table.getAllLeafColumns().filter((c) => c.getCanHide() && !isExportOnly(c.columnDef))
   const pinColumn = (id: string, pin: ColumnPin) =>
     setUserPinning((prev) => {
       const p = prev ?? defaultPinning
@@ -981,7 +1029,7 @@ export function DataTable<T extends RowData>({
   // ── Grouping ───────────────────────────────────────────────────────────────
   const groupItems = canGroupColumns
     ? table.getAllLeafColumns()
-        .filter((c) => c.getCanGroup() && !utilityIds.includes(c.id) && !(c.columnDef.meta as { exportOnly?: boolean } | undefined)?.exportOnly)
+        .filter((c) => c.getCanGroup() && !utilityIds.includes(c.id) && !isExportOnly(c.columnDef))
         .map((c) => ({ id: c.id, label: columnLabel(c), level: grouping.includes(c.id) ? grouping.indexOf(c.id) + 1 : null }))
     : []
   const groupRows = grouped ? table.getGroupedRowModel().flatRows.filter((r) => r.getIsGrouped()) : []
@@ -1055,7 +1103,7 @@ export function DataTable<T extends RowData>({
               size="sm"
               title={`Nothing matches “${globalFilter}”`}
               description="Check the spelling or search for something else."
-              action={<Button size="sm" variant="outline" onClick={() => setGlobalFilter("")}>Clear search</Button>}
+              action={<Button size="sm" variant="outline" onClick={() => { setSearchInput(""); setGlobalFilter("") }}>Clear search</Button>}
             />
           ) : (
             empty ?? <EmptyState size="sm" title="Nothing here yet" />
@@ -1072,7 +1120,7 @@ export function DataTable<T extends RowData>({
           </TableRow>
         )
       }
-      const tone = rowTone?.(row.original)
+      const tone = effectiveRowTone?.(row.original)
       // The engine's wiring for this row: drag starts only on the grip, so text stays selectable and
       // controls keep their clicks. Its touch-action style merges with the tone style.
       const { style: dragStyle, ...drag } = (sp?.itemProps(row.id, ROWS_CONTAINER, { handle: "[data-row-grip]", disabled: !canDrag }) ?? {}) as { style?: React.CSSProperties }
@@ -1086,7 +1134,7 @@ export function DataTable<T extends RowData>({
             style={tone || dragStyle ? { ...dragStyle, ...(tone ? toneStyle(tone) : {}) } : undefined}
             // A soft tint and a 3px edge in the row's tone: the state reads at a glance, the text stays readable.
             className={cn(
-              tone && "[--row-bg:color-mix(in_oklch,var(--tone)_7%,transparent)] bg-(--row-bg) shadow-[inset_3px_0_0_var(--tone)] hover:[--row-bg:color-mix(in_oklch,var(--tone)_12%,transparent)]",
+              tone && "[--row-bg:color-mix(in_oklch,var(--tone)_14%,transparent)] bg-(--row-bg) shadow-[inset_3px_0_0_var(--tone)] hover:[--row-bg:color-mix(in_oklch,var(--tone)_22%,transparent)] dark:[--row-bg:color-mix(in_oklch,var(--tone)_18%,transparent)] dark:hover:[--row-bg:color-mix(in_oklch,var(--tone)_26%,transparent)]",
               onRowClick && "cursor-pointer outline-none focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
             )}
             tabIndex={onRowClick ? 0 : undefined}
@@ -1111,7 +1159,7 @@ export function DataTable<T extends RowData>({
                   narrowCol(cell.column.id),
                   pinClass(cell.column),
                   columnAlignClass(metaOf(cell.column)),
-                  fixedLayout && ((cell.column.columnDef.meta as { wrap?: boolean } | undefined)?.wrap === false
+                  fixedLayout && (metaOf(cell.column)?.wrap === false
                     ? "whitespace-nowrap"
                     : "whitespace-normal break-words"),
                 )}
@@ -1240,15 +1288,11 @@ export function DataTable<T extends RowData>({
                             ariaLabel={`Filter ${label}`}
                           />
                         ) : (
-                          <Input
+                          <DebouncedFilterInput
                             value={String(c.getFilterValue() ?? "")}
-                            onChange={(e) => {
-                              c.setFilterValue(e.target.value || undefined)
-                              table.setPageIndex(0)
-                            }}
-                            aria-label={`Filter ${label}`}
-                            placeholder="Filter"
-                            className="h-8 min-w-20 text-xs font-normal normal-case"
+                            onChange={(v) => c.setFilterValue(v)}
+                            onPageReset={() => table.setPageIndex(0)}
+                            ariaLabel={`Filter ${label}`}
                           />
                         )
                       ) : null}
@@ -1372,9 +1416,9 @@ export function DataTable<T extends RowData>({
                 <InputGroupInput
                   aria-label={searchPlaceholder}
                   placeholder={searchPlaceholder}
-                  value={globalFilter}
+                  value={searchInput}
                   onChange={(e) => {
-                    setGlobalFilter(e.target.value)
+                    setSearchInput(e.target.value)
                     table.setPageIndex(0)
                   }}
                 />
@@ -1399,6 +1443,7 @@ export function DataTable<T extends RowData>({
                     label={showFilters ? "Hide column filters" : "Show column filters"}
                     active={showFilters || activeColumnFilters > 0}
                     pressed={showFilters}
+                    count={activeColumnFilters}
                     onClick={() => setShowFilters((v) => !v)}
                   >
                     <ListFilter aria-hidden />
@@ -1532,7 +1577,7 @@ export function DataTable<T extends RowData>({
         <div className="flex items-center gap-2">
           <span id={rowsPerPageId}>Rows per page</span>
           <Select
-            items={[10, 25, 50, 100].map((n) => ({ value: String(n), label: String(n) }))}
+            items={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))}
             value={String(pagination.pageSize)}
             onValueChange={(v) => table.setPageSize(Number(v))}
           >
@@ -1540,7 +1585,7 @@ export function DataTable<T extends RowData>({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {[10, 25, 50, 100].map((n) => (
+              {PAGE_SIZES.map((n) => (
                 <SelectItem key={n} value={String(n)}>
                   {n}
                 </SelectItem>
