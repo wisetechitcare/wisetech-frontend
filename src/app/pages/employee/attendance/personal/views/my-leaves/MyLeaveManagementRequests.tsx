@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { RootState } from "@redux/store";
 import { getAllLeaveManagements } from "@services/employee";
-import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { DataTable } from '@/ds/patterns/data-table';
 
 // Tailwind UI kit (tw/) — the re-platformed glass design system, zero MUI.
 import { StatusBadge, IconBox, TRIO, type Trio, CurrencySymbol } from "@app/modules/common/components/ui/tw";

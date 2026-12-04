@@ -5,7 +5,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 import { RadioGroup, RadioGroupItem } from '@/ds/ui/radio-group';
 import { Input } from '@/ds/ui/input';
 import { Label } from '@/ds/ui/label';
-import { WtDateField } from '@app/modules/common/components/ui/dates';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
 import {
     REPEAT_PRESETS, presetLabel, ruleForPreset, describeRule, maxUntil, validateRule,
     MAX_OCCURRENCES, type RecurrenceRule, type RepeatPreset, type RepeatFreq,
@@ -131,10 +131,11 @@ export function MeetingRepeatField({ start, value, onChange }: {
                                 <Label htmlFor="repeat-ends-on" className="w-12 text-sm">On</Label>
                                 {value.end.type === 'UNTIL' && (
                                     <div className="min-w-40 flex-1">
-                                        <WtDateField
+                                        <DatePickerField
+                                            aria-label="Repeat until"
                                             value={value.end.until}
-                                            minDate={start.format('YYYY-MM-DD')}
-                                            maxDate={maxUntil(start)}
+                                            minValue={start.format('YYYY-MM-DD')}
+                                            maxValue={maxUntil(start)}
                                             onChange={(d) => d && set({ end: { type: 'UNTIL', until: d } })}
                                         />
                                     </div>

@@ -1,4 +1,3 @@
-import type {} from '@mui/x-date-pickers/themeAugmentation';
 import { createTheme, Theme } from '@mui/material/styles';
 import { T } from '@app/modules/common/components/ui/tokens';
 import {
@@ -7,7 +6,6 @@ import {
 } from '@app/modules/common/components/ui/checkbox';
 import { GH_DARK } from './githubDark';
 import { DEFAULT_BRAND, readableOn, shade, type BrandPalette } from './appearance';
-import { muiXPickerComponents } from './muiXPickers';
 import { sheetSx } from './surfaces';
 
 /**
@@ -16,9 +14,7 @@ import { sheetSx } from './surfaces';
  * can respond to the reusable ColorModeProvider (see ui/ColorMode.tsx). The dark variant powers
  * the frosted-glass dark material.
  *
- * Surfaces / pickers: {@link sheetSx} + {@link muiXPickerComponents} — same light/dark sheet
- * language as the M3 time dialog (`TimePickerField`), applied to every MUI X calendar popper.
- * Fiscal year uses the kit `DateRangePicker` popover, not this MUI sheet chrome.
+ * Surfaces: {@link sheetSx}. Date and time pickers are the kit's (`@/ds/ui`), not MUI X.
  *
  * NOTE: applied through <ThemeProvider> only (no <CssBaseline/>) so it does not disturb the
  * Metronic/Bootstrap global styles used by the rest of the app.
@@ -175,7 +171,7 @@ export function makeWisetechTheme(mode: 'light' | 'dark' = 'light', brand: Brand
         },
       },
       // Do NOT set OutlinedInput / InputLabel fontSize here. Field type size is owned by
-      // WtField / WtDateField `size` (default `'md'` → MUI medium). Hand-styled labels
+      // WtField `size` (default `'md'` → MUI medium). Hand-styled labels
       // desync the notched legend — see WtField header comment.
       MuiOutlinedInput: {
         styleOverrides: {
@@ -222,8 +218,6 @@ export function makeWisetechTheme(mode: 'light' | 'dark' = 'light', brand: Brand
           },
         },
       },
-      // Date / time calendars + desktop poppers — light & dark.
-      ...muiXPickerComponents(base),
     },
   });
 }

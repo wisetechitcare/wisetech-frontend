@@ -16,7 +16,10 @@
    an explicit colour drew in the text colour — near-black rules under a dialog header, white ones in dark mode.
    In @layer base: any colour a utility, Bootstrap or MUI states still wins; only the default changes. */
 @layer base {
-  *, ::before, ::after {
+
+  *,
+  ::before,
+  ::after {
     border-color: var(--border);
   }
 }
@@ -71,19 +74,19 @@ th[data-slot] {
   all: revert-layer;
 }
 
-/* App layout contract: tokens + utilities live in ds/styles/tokens.css (pb-app-inset, pb-app-end, bottom-app-float,
-   bottom-app-sticky, shell:/max-shell:), applied as Tailwind classes on the shell (MasterLayout, Content, Footer,
-   ScrollTop). Only <body> stays here — it is not JSX, and Metronic's LayoutSetup wipes classes put on it.
-   Pages are at least the VISIBLE screen tall (dvh, not 100%/vh, which on phones include the browser toolbar and let a
-   short page scroll into empty space), and below the content is the canvas, never white. */
-html,
-body {
-  height: auto !important;
+/* The floating "scroll to top" button (Metronic .scrolltop: 36px, 40px above the viewport bottom; 30 / 30 on
+   phones) sits over the bottom-right of the page. The page reserves that band below its content, so the last row
+   — a table's pagination — can always scroll clear of it instead of hiding under it. The container carries
+   Bootstrap's `p-0` (padding: 0 !important), so only this one side needs !important (id + !important > class). */
+#kt_content_container {
+  padding-bottom: 88px !important;
 }
+
 body {
   min-height: 100vh;
   min-height: 100dvh;
-  background-color: var(--background); /* the design system's canvas role, both themes */
+  background-color: var(--background);
+  /* the design system's canvas role, both themes */
 }
 
 /* The page canvas in dark mode. Metronic's `.content` is `$content-background: #F6F9FC` with no dark override,
@@ -142,11 +145,25 @@ body {
 
 /* StatusBadge live pulse dot. */
 @keyframes wt-dot-pulse {
-  0%   { box-shadow: 0 0 0 0 currentColor; opacity: 1; }
-  70%  { box-shadow: 0 0 0 5px transparent; opacity: 0.85; }
-  100% { box-shadow: 0 0 0 0 transparent; opacity: 1; }
+  0% {
+    box-shadow: 0 0 0 0 currentColor;
+    opacity: 1;
+  }
+
+  70% {
+    box-shadow: 0 0 0 5px transparent;
+    opacity: 0.85;
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    opacity: 1;
+  }
 }
-.wt-dot-pulse { animation: wt-dot-pulse 1.8s ease-in-out infinite; }
+
+.wt-dot-pulse {
+  animation: wt-dot-pulse 1.8s ease-in-out infinite;
+}
 
 /* NOTE: `wt-pulse-ring` is deliberately NOT defined here. main.tsx injects a
    keyframe of that name for the session-failure splash (`.wt-err-ring::before`),
@@ -172,61 +189,80 @@ body {
    motion; an expanding halo is legible at any diameter. Falls back to a static
    ring under reduced motion — see the media query. */
 @keyframes wt-now-ring {
-  0%   { box-shadow: 0 0 0 0 currentColor; opacity: 0.9; }
-  70%  { box-shadow: 0 0 0 6px transparent; opacity: 0.35; }
-  100% { box-shadow: 0 0 0 0 transparent; opacity: 0.9; }
+  0% {
+    box-shadow: 0 0 0 0 currentColor;
+    opacity: 0.9;
+  }
+
+  70% {
+    box-shadow: 0 0 0 6px transparent;
+    opacity: 0.35;
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    opacity: 0.9;
+  }
 }
-.wt-now-ring { animation: wt-now-ring 2.4s ease-in-out infinite; }
+
+.wt-now-ring {
+  animation: wt-now-ring 2.4s ease-in-out infinite;
+}
 
 
- .no-scrollbar::-webkit-scrollbar {
-     display: none;
- }
- .custom-scroll::-webkit-scrollbar-button {
-  display: none; 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
- /* styles.css */
+
+.custom-scroll::-webkit-scrollbar-button {
+  display: none;
+}
+
+/* styles.css */
 .responsive-gap {
-    gap: 40px;
-  }
-  
-  /* Remove transparent effect from sidebar */
-  .aside, #kt_aside {
-    background-color: #ffffff !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    opacity: 1 !important;
-  }
-  
-  [data-bs-theme="dark"] .aside,
-  [data-bs-theme="dark"] #kt_aside {
-    background-color: var(--gh-surface, #161b22) !important;
-  }
-  
-  @media (max-width: 1024px) {
-    .responsive-gap {
-      gap: 20px;
-    }
-  }
-  @media (max-width: 768px) {
-    .responsive-gap {
-      gap: 20px;
-    }
-  }
-  
-  @media (max-width: 576px) {
-    .responsive-gap {
-      gap: 12px;
-    }
-  }
-  .apexcharts-tooltip {
-    z-index: 200000000 !important;
-  }
+  gap: 40px;
+}
 
-  .no-header-border .modal-header {
-    border-bottom: none !important;
-    margin-bottom: -20px !important;
+/* Remove transparent effect from sidebar */
+.aside,
+#kt_aside {
+  background-color: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  opacity: 1 !important;
+}
+
+[data-bs-theme="dark"] .aside,
+[data-bs-theme="dark"] #kt_aside {
+  background-color: var(--gh-surface, #161b22) !important;
+}
+
+@media (max-width: 1024px) {
+  .responsive-gap {
+    gap: 20px;
   }
+}
+
+@media (max-width: 768px) {
+  .responsive-gap {
+    gap: 20px;
+  }
+}
+
+@media (max-width: 576px) {
+  .responsive-gap {
+    gap: 12px;
+  }
+}
+
+.apexcharts-tooltip {
+  z-index: 200000000 !important;
+}
+
+.no-header-border .modal-header {
+  border-bottom: none !important;
+  margin-bottom: -20px !important;
+}
 
 /* Enhanced FormModal and Employee Card styles */
 .modal-overlay {
@@ -321,6 +357,7 @@ body {
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -382,6 +419,7 @@ body {
   0% {
     background-position: -200% 0;
   }
+
   100% {
     background-position: 200% 0;
   }
@@ -394,12 +432,13 @@ body {
   outline: 2px solid #1E3A8A;
   outline-offset: 2px;
 }
+
 /* Enhanced main.css with FormModal, EmployeeCard, and team management styles */
 
 /* Global scrollbar for Webkit browsers */
 ::-webkit-scrollbar {
   width: 12px;
-   /*  transition: all 0.3s ease;
+  /*  transition: all 0.3s ease;
    smooth animation */
 }
 
@@ -412,11 +451,13 @@ body {
   background-color: #1E3A8A;
   border-radius: 6px;
   border: 3px solid #f1f1f1;
-  transition: all 0.3s ease; /* smooth thumb animation */
+  transition: all 0.3s ease;
+  /* smooth thumb animation */
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: #3B5BA9; /* optional hover effect */
+  background-color: #3B5BA9;
+  /* optional hover effect */
 }
 
 /* Global scrollbar for Firefox */
@@ -437,6 +478,7 @@ html {
 
 /* Only apply changes on Full HD+ screens (1920px+) */
 @media (min-width: 1920px) {
+
   /* Increase modal width on ultra-wide screens */
   .announcement-detail-modal .modal-dialog {
     max-width: 1200px !important;
@@ -456,12 +498,15 @@ html {
 /* styles/global.css or your relevant local CSS/SCSS file */
 .sticky-overview-header {
   position: sticky;
-  padding: 20px 10px ;
-  top: 120px;         /* Replace 56px with your navbar's actual height */
+  padding: 20px 10px;
+  top: 120px;
+  /* Replace 56px with your navbar's actual height */
   z-index: 10;
-  background: #fff;  /* Match your dashboard background */
+  background: #fff;
+  /* Match your dashboard background */
   border-radius: 10px;
 }
+
 /* Dashboard Premium Styles */
 .hover-elevate {
   transition: all 0.3s ease;
@@ -469,7 +514,7 @@ html {
 
 .hover-elevate:hover {
   transform: translateY(-5px);
-  box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08) !important;
 }
 
 .recharts-responsive-container {
@@ -490,6 +535,7 @@ html {
   from {
     stroke-dashoffset: 1000;
   }
+
   to {
     stroke-dashoffset: 0;
   }
@@ -502,7 +548,7 @@ html {
 
 .hover-bg-white:hover {
   background-color: white !important;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05) !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05) !important;
 }
 
 .cursor-pointer {
@@ -524,8 +570,15 @@ html {
 
 /* Skeleton shimmer pulse animation */
 @keyframes et-skeleton-pulse {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.45; }
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
 }
 
 .et-skeleton-pulse {
@@ -594,7 +647,7 @@ html {
 }
 
 /* MRT top toolbar — thin separator instead of heavy border */
-.MuiBox-root > .MuiToolbar-root {
+.MuiBox-root>.MuiToolbar-root {
   border-bottom: 1px solid #F1F5F9 !important;
   min-height: 56px !important;
   background-color: #ffffff !important;
@@ -880,7 +933,7 @@ thead.MuiTableHead-root th {
 }
 
 /* Enterprise table container padding */
-.pt-6.pb-3 > .MuiPaper-root {
+.pt-6.pb-3>.MuiPaper-root {
   margin: 0 !important;
 }
 
@@ -934,6 +987,7 @@ thead.MuiTableHead-root th {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .sensitive-data-hidden,
   .sensitive-data-visible {
     transition: none;
@@ -984,26 +1038,36 @@ input[type="checkbox"]:not([role="switch"]):not([aria-hidden="true"]):not(.Priva
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
     opacity: 0;
   }
-  &:checked, &:indeterminate {
+
+  &:checked,
+  &:indeterminate {
     background: var(--primary);
     border-color: var(--primary);
-    &::before { opacity: 1; }
+
+    &::before {
+      opacity: 1;
+    }
   }
+
   &:indeterminate::before {
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
   }
+
   &:focus-visible {
     border-color: var(--ring);
     box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
   }
+
   &[aria-invalid="true"] {
     border-color: var(--destructive);
     box-shadow: 0 0 0 3px color-mix(in oklch, var(--destructive) 20%, transparent);
   }
+
   &:disabled {
     cursor: not-allowed;
     opacity: 0.5;
   }
+
   .dark &:not(:checked, :indeterminate) {
     background: color-mix(in oklch, var(--input) 30%, transparent);
   }
@@ -1011,14 +1075,17 @@ input[type="checkbox"]:not([role="switch"]):not([aria-hidden="true"]):not(.Priva
 
 /* Toggle bounce for non-ds checkboxes; data-bounce comes from installCheckboxBounce (ui/checkbox.tsx). */
 @media (prefers-reduced-motion: no-preference) {
+
   input[type="checkbox"][data-bounce="in"],
   .MuiCheckbox-root[data-bounce="in"] [data-wt-cb] {
     animation: checkbox-bounce-in 440ms ease;
   }
+
   input[type="checkbox"][data-bounce="out"],
   .MuiCheckbox-root[data-bounce="out"] [data-wt-cb] {
     animation: checkbox-bounce-out 440ms ease;
   }
+
   input[type="checkbox"][data-bounce="in"]::before,
   .MuiCheckbox-root[data-bounce="in"] [data-wt-cb] svg {
     animation: checkbox-tick-pop 300ms ease-out;

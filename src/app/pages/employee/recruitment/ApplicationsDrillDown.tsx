@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Box, Stack, Typography } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
 import DrillDownDialog from "@app/modules/common/components/DrillDownDialog";
-import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { DataTable } from '@/ds/patterns/data-table';
 
 import { WtEmptyState } from "@app/modules/common/components/ui";
 import { Alert, AlertDescription } from "@/ds/ui/alert";

@@ -3,9 +3,8 @@ import { useState, useEffect } from "react";
 import { Container } from "@mui/material";
 import PeriodTabs from "@app/modules/common/components/PeriodTabs";
 import PeriodNavigator from "@app/modules/common/components/PeriodNavigator";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DateRangePickerField } from "@/ds/ui/date-picker-field";
+import { toWireDateRange } from "@utils/dateFormats";
 import dayjs, { Dayjs } from "dayjs";
 import { generateFiscalYearFromGivenYear } from "@utils/file";
 import Weekly from "@pages/employee/kpis/common/Weekly";
@@ -271,40 +270,15 @@ const DashboardLeaderboard = () => {
           )}
 
           {activeTab === "custom" && (
-            <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-              <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DatePicker
-                  label="Start Date"
-                  value={customStartDate}
-                  onChange={(newValue) => {
-                    setCustomStartDate(newValue ?? undefined);
-                  }}
-                  maxDate={customEndDate}
-                  format="DD MMM, YYYY"
-                  slotProps={{
-                    textField: {
-                      size: "small",
-                      sx: { width: "180px" },
-                    },
-                  }}
-                />
-                <DatePicker
-                  label="End Date"
-                  value={customEndDate}
-                  onChange={(newValue) => {
-                    setCustomEndDate(newValue ?? undefined);
-                  }}
-                  minDate={customStartDate}
-                  format="DD MMM, YYYY"
-                  slotProps={{
-                    textField: {
-                      size: "small",
-                      sx: { width: "180px" },
-                    },
-                  }}
-                />
-              </LocalizationProvider>
-            </div>
+            <DateRangePickerField
+              aria-label="Custom date range"
+              className="w-80"
+              value={toWireDateRange(customStartDate, customEndDate)}
+              onChange={(range) => {
+                setCustomStartDate(range ? dayjs(range.start) : undefined);
+                setCustomEndDate(range ? dayjs(range.end) : undefined);
+              }}
+            />
           )}
         </div>
       </div>

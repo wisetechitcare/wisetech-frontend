@@ -58,12 +58,12 @@ import {
 } from '@constants/statistics';
 import {
   WtCheckbox,
-  WtDateField,
   ActionIconButton,
   WtSelect,
   toast,
   type WtSelectOption,
 } from '@app/modules/common/components/ui';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
 import { useEmployeeDirectory } from '@app/modules/common/components/EmployeePickerField';
 import MeetingDialog from '../../MeetingDialog';
 import MomAttendees, { type MomAttendee } from '../MomAttendees';
@@ -1948,10 +1948,10 @@ function MomPanel({
         <Box component="span" sx={{ fontSize: 13 }}>{item.responsibleName || '—'}</Box>
       ),
       due: lineEditable ? (
-        <WtDateField
-          label=""
+        <DatePickerField
+          aria-label="Target completion date"
           value={dueVal}
-          disabled={rowBusy}
+          isDisabled={rowBusy}
           onChange={(v) => {
             stageItem(item.id, { targetCompletionDate: v || null });
           }}

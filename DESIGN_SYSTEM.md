@@ -311,7 +311,7 @@ without a second definition of itself.
 
 **Delegation, not reimplementation.** Searchable / multi / creatable stays `WtSelect`
 (react-select) — pass `searchable` and it renders inside the same frame, so it still
-gets the same label, hint and error treatment. Dates stay `WtDateField`. `WtField`
+gets the same label, hint and error treatment. Dates use the kit's `DatePickerField`. `WtField`
 owns the frame, not every engine that can sit in it.
 
 This is why one component for *everything* was the wrong ask: react-select and MUI

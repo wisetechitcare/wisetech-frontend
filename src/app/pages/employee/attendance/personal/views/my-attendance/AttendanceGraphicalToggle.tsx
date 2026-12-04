@@ -8,9 +8,8 @@ import Select, { SelectChangeEvent } from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
 import { useDispatch } from "react-redux";
 import { resourseAndView } from "@models/company";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DateRangePickerField } from "@/ds/ui/date-picker-field";
+import { toWireDateRange } from "@utils/dateFormats";
 import PeriodTabs from "@app/modules/common/components/PeriodTabs";
 import PeriodNavigator from "@app/modules/common/components/PeriodNavigator";
 import { useTheme } from '@mui/material/styles';
@@ -382,32 +381,18 @@ const [weekEnd, setWeekEnd] = useState(() => {
 
         {alignment === "custom" && (
           <div className="d-flex align-items-center gap-4 mt-4">
-            <LocalizationProvider dateAdapter={AdapterDayjs}>
-              <DatePicker
-                label="Start Date"
-                value={customStartDate}
-                onChange={(newValue) => {
-                  setCustomStartDate(newValue ?? undefined);
-                  if (newValue && customEndDate) {
-                    toggleItemsActions?.custom(newValue, customEndDate);
-                  }
-                }}
-                maxDate={customEndDate}
-                format="DD MMM, YYYY"
-              />
-              <DatePicker
-                label="End Date"
-                value={customEndDate}
-                onChange={(newValue) => {
-                  setCustomEndDate(newValue ?? undefined);
-                  if (customStartDate && newValue) {
-                    toggleItemsActions?.custom(customStartDate, newValue);
-                  }
-                }}
-                minDate={customStartDate}
-                format="DD MMM, YYYY"
-              />
-            </LocalizationProvider>
+            <DateRangePickerField
+              aria-label="Custom date range"
+              className="w-80"
+              value={toWireDateRange(customStartDate, customEndDate)}
+              onChange={(range) => {
+                const start = range ? dayjs(range.start) : undefined;
+                const end = range ? dayjs(range.end) : undefined;
+                setCustomStartDate(start);
+                setCustomEndDate(end);
+                if (start && end) toggleItemsActions?.custom(start, end);
+              }}
+            />
           </div>
         )}
       </div>

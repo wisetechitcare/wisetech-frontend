@@ -1,6 +1,5 @@
 ﻿import React, { useEffect, useState } from 'react'
 import * as Yup from 'yup'
-import Flatpickr from "@app/modules/common/inputs/Flatpickr";
 import { isEmpty } from 'lodash';
 import { Form, Formik } from 'formik'
 import { fetchEmployeeProfileData, updateEmployee } from '@services/employee'
@@ -10,11 +9,11 @@ import FileInput from '@app/modules/common/inputs/FileInput'
 import TextInput from '@app/modules/common/inputs/TextInput'
 import { WtChoiceField, alertDialog } from '@app/modules/common/components/ui';
 import SignatureInput from '@app/modules/common/inputs/SignatureInput';
-import dayjs from 'dayjs';
 import { uploadUserAsset } from '@services/uploader';
 import { successConfirmation } from '@utils/modal';
 import { MAX_FILE_SIZE } from '@constants/statistics';
 import { Button } from '@/ds/ui/button';
+import { TimePickerField } from '@/ds/ui/time-picker-field';
 
 const mealPreferences = [
   {
@@ -49,13 +48,6 @@ const ASSET_NAMES: Record<string, string> = {
   userProfilePicture: "avatar",
   digitalSignature: "signature",
 };
-
-const flatPickrOpt = {
-  enableTime: true,
-  noCalendar: true,
-  dateFormat: "H:i",
-  time_24hr: true
-}
 
 const ProfileDetails: React.FC = () => {
   const employeeId = useSelector((state: RootState) => state.employee.currentEmployee.id);
@@ -243,27 +235,17 @@ const ProfileDetails: React.FC = () => {
                   <div className="row mb-6">
                     <label className='col-lg-4 col-form-label fw-bold fs-6'>Work Schedule</label>
                     <div className='col-lg-4'>
-                      <Flatpickr
+                      <TimePickerField
+                        aria-label="Start time"
                         value={formikProps.values.startTime}
-                        className='form-control form-control-solid'
-                        placeholder="Enter start time"
-                        onChange={(selectedDates: Date[]) => {
-                          formikProps.setFieldValue('startTime', dayjs(selectedDates[0]).format('HH:mm'), true);
-                          formikProps.setFieldTouched('startTime', false);
-                        }}
-                        options={{ ...flatPickrOpt }}
+                        onChange={(v) => formikProps.setFieldValue('startTime', v, true)}
                       />
                     </div>
                     <div className='col-lg-4'>
-                      <Flatpickr
+                      <TimePickerField
+                        aria-label="End time"
                         value={formikProps.values.endTime}
-                        className='form-control form-control-solid'
-                        placeholder="Enter end time"
-                        onChange={(selectedDates: Date[]) => {
-                          formikProps.setFieldValue('endTime', dayjs(selectedDates[0]).format('HH:mm'), true);
-                          formikProps.setFieldTouched('endTime', false);
-                        }}
-                        options={{ ...flatPickrOpt }}
+                        onChange={(v) => formikProps.setFieldValue('endTime', v, true)}
                       />
                     </div>
                   </div>

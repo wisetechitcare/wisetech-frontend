@@ -141,7 +141,7 @@ Ordered by usage × risk, each behind an unchanged API and a screenshot diff:
 |---|---|---|
 | Chart library (4 in use) | Phase 5 | One library with strong theming + accessibility; evaluate `recharts` vs `echarts` against real dashboards |
 | Toast library | Phase 3 | Keep `react-toastify` behind `toast()` unless the screenshot/a11y suite shows gaps |
-| Date picker | Phase 3.2 | **Decided:** React Aria DateField + Calendar in a kit popover (`src/ds/ui/date-picker.tsx`), wrapped as kit `WtDateField` |
+| Date picker | Phase 3.2 | **Decided:** React Aria DateField + Calendar in a kit popover (`src/ds/ui/date-picker.tsx`), used through `DatePickerField` / `DateRangePickerField` (`src/ds/ui/date-picker-field.tsx`) |
 | Density modes (compact / comfortable) | Phase 1 tokens | Yes — token-driven, per-tenant default + per-user override (preference core) |
 | Next.js migration timing | Before Phase 4 | Do the shell replacement once, on the target framework |
 

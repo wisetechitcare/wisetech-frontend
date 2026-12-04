@@ -20,7 +20,7 @@ overrides:
   source-map-js: '>=1.2.2' # event-loop DoS via indexed source-map section offsets
   follow-redirects: '>=1.16.2'
   vite: '>=8.3.8 <9' # security floor; capped at the major — an open range once silently jumped a major (7 -> 8)
-  dompurify: '>=3.4.17' # SAFE_FOR_TEMPLATES bypass (critical, GHSA-cg2g-xh64-v4q7) + IN_PLACE hook (GHSA-mrv2-3pqr-j5jr); covers jspdf's copy
+  dompurify: '>=3.5.0 <4' # SAFE_FOR_TEMPLATES bypasses (critical, GHSA-cg2g-xh64-v4q7; nested-form reparse, GHSA-hrxw-jjj6-2g2j) + IN_PLACE hook (GHSA-mrv2-3pqr-j5jr); covers jspdf's copy. Capped at the major, like vite above
   undici: '>=8.12.2' # DoS via excessive content-encodings (GHSA-xjj6-f33q-929c), via jsdom
   cross-spawn: '>=7.1.0 <8' # command injection on Windows when spawning batch files (critical, GHSA-ghv9-86vm-4v8m), via shadcn CLI / execa
   '@tanstack/react-virtual': '3.14.22' # React 19 support; material-react-table pins 3.10.6 (same major)

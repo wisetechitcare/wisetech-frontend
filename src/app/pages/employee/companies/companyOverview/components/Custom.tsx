@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
-import { CircleAlert, TriangleAlert } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import dayjs from "dayjs";
 import { useSelector } from "react-redux";
 import {

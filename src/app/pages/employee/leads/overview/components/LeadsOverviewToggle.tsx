@@ -4,9 +4,6 @@ import { generateFiscalYearFromGivenYear } from "@utils/file";
 import dayjs, { Dayjs } from "dayjs";
 import React, { useEffect, useState, useMemo } from "react";
 import { useDispatch } from "react-redux";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import PeriodFilter, {
@@ -14,7 +11,6 @@ import PeriodFilter, {
 } from "@app/modules/common/components/PeriodFilter";
 import PeriodTabs from "@app/modules/common/components/PeriodTabs";
 import { ChartMetric } from "@pages/dashboard/leadAnalytics";
-import { DATE_FORMATS } from "@utils/dateFormats";
 import { canSection, canViewCommercial } from "@utils/can";
 import Monthly from "./Monthly";
 import Yearly from "./Yearly";
@@ -57,12 +53,6 @@ const LeadsOverviewToggle = ({
     end: null,
     label: "",
   });
-  const [customStartDate, setCustomStartDate] = useState<Dayjs | undefined>(
-    undefined,
-  );
-  const [customEndDate, setCustomEndDate] = useState<Dayjs | undefined>(
-    undefined,
-  );
   const [formValues, setFormValues] = useState<any | null>(null);
   const [showOrgPicker, setShowOrgPicker] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
@@ -128,12 +118,10 @@ const LeadsOverviewToggle = ({
         // All-time view doesn't need date parameters
         break;
       case "custom":
-        if (customStartDate && customEndDate) {
-          toggleItemsActions?.custom(customStartDate, customEndDate);
-        }
+        if (start && end) toggleItemsActions?.custom(start, end);
         break;
     }
-  }, [periodRange, customStartDate, customEndDate, toggleItemsActions]);
+  }, [periodRange, toggleItemsActions]);
 
   const handleOpenChartSettingsModal = () => {
     setShowChartSettingsModal(true);
@@ -211,31 +199,6 @@ const LeadsOverviewToggle = ({
             clampYearToToday={dateSettingsEnabled}
             getFiscalYearRange={generateFiscalYearFromGivenYear}
           />
-
-          {periodRange.mode === "custom" && (
-            <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-3 gap-sm-4">
-              <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DatePicker
-                  label="Start Date"
-                  value={customStartDate}
-                  onChange={(newValue) =>
-                    setCustomStartDate(newValue ?? undefined)
-                  }
-                  maxDate={customEndDate}
-                  format={DATE_FORMATS.DATE_PICKER}
-                />
-                <DatePicker
-                  label="End Date"
-                  value={customEndDate}
-                  onChange={(newValue) =>
-                    setCustomEndDate(newValue ?? undefined)
-                  }
-                  minDate={customStartDate}
-                  format={DATE_FORMATS.DATE_PICKER}
-                />
-              </LocalizationProvider>
-            </div>
-          )}
         </div>
 
         {/* Right side controls: Metric selector & Tab slot grouped together */}
@@ -320,10 +283,10 @@ const LeadsOverviewToggle = ({
         <AllTime key={`alltime-${refreshTrigger}`} metric={metric} />
       )}
       {periodRange.mode === "custom" ? (
-        customStartDate && customEndDate ? (
+        periodRange.start && periodRange.end ? (
           <Custom
-            startDate={customStartDate}
-            endDate={customEndDate}
+            startDate={periodRange.start}
+            endDate={periodRange.end}
             key={`custom-${refreshTrigger}`}
           />
         ) : (
@@ -335,9 +298,7 @@ const LeadsOverviewToggle = ({
               <h4 className="alert-heading">Custom Date Range</h4>
               <p className="mb-2">You've selected custom date range mode.</p>
               <p className="mb-0">
-                <strong>Missing:</strong> {!customStartDate && "Start Date"}{" "}
-                {!customStartDate && !customEndDate && " & "}{" "}
-                {!customEndDate && "End Date"}
+                <strong>Missing:</strong> Start Date &amp; End Date
               </p>
               <hr />
               <small className="text-muted">

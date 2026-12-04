@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import dayjs from 'dayjs';
 import { KTIcon } from '@metronic/helpers';
 import { GlassDialog, GlassHeader, WtButton, StatusBadge, cn, TRIO } from '@app/modules/common/components/ui/tw';
-import { WtDateField, confirmDialog, toast, alertDialog } from '@app/modules/common/components/ui';
+import { confirmDialog, toast, alertDialog } from '@app/modules/common/components/ui';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
 // This file had its own copy of this escape. Promoted to the kit so the next dialog
 // finds it — three later call sites did not, and shipped unescaped names into
 // SweetAlert. Aliased to `esc` so the call sites below read unchanged.
@@ -182,7 +183,7 @@ export const AssignToProjectsDialog: React.FC<AssignToProjectsDialogProps> = ({ 
                     />
                 </div>
                 <div className="sm:w-48 shrink-0">
-                    <WtDateField label="Start date" value={startDate} onChange={setStartDate} required />
+                    <DatePickerField label="Start date" value={startDate} onChange={setStartDate} isRequired />
                 </div>
             </div>
 

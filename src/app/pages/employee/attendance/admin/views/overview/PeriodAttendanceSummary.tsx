@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import { ChevronRight, Users } from "lucide-react";
-import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { DataTable } from '@/ds/patterns/data-table';
 import { AutoGrid } from '@/ds/patterns/auto-grid';
 import { FormDialog } from '@/ds/patterns/form-dialog';
 import { PersonCell } from '@/ds/patterns/person';

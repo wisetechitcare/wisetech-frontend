@@ -8,7 +8,7 @@ import {
   updateLeaveManagement,
   revokeLeaveManagement,
 } from "@services/employee";
-import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { DataTable } from '@/ds/patterns/data-table';
 
 import UnsettledLeaversPanel from "./UnsettledLeaversPanel";
 import ConvertForEmployeeButton from "./ConvertForEmployeeButton";

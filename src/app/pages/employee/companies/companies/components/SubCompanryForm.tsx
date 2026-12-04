@@ -1,8 +1,9 @@
 import { missingCustomFields } from "@app/modules/common/components/FormSchemaManager/builtinSchema";
 import { toast } from '@/ds/ui/sonner';
 import {
-  AppIcon, FloatingLabelFrame, FloatingLabels, WtButton, WtDateField, WtField, WtFieldFormik, WtSwitch, WtTooltip, useDiscardConfirm,
+  AppIcon, FloatingLabelFrame, FloatingLabels, WtButton, WtField, WtFieldFormik, WtSwitch, WtTooltip, useDiscardConfirm,
 } from '@app/modules/common/components/ui';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
 import { Button } from "@/ds/ui/button";
 import { FullscreenWizardModal } from "@/ds/patterns/fullscreen-wizard";
 import { CrmWorkspace } from "../../forms/CrmWorkspace";
@@ -566,14 +567,13 @@ const SubCompanyForm: React.FC<Props> = ({
     }
     if (field.type === "date") {
       return (
-        <WtDateField
+        <DatePickerField
           label={field.label}
-          required={field.required}
+          isRequired={field.required}
           value={field.value ?? ""}
           onChange={(v) => updateCustomValue(sectionId, field.id, v)}
-          error={!!customErrors[field.id]}
-          helperText={customErrors[field.id]}
-          fullWidth
+          isInvalid={!!customErrors[field.id]}
+          errorMessage={customErrors[field.id]}
         />
       );
     }
