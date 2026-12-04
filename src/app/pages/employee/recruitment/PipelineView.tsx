@@ -22,7 +22,7 @@ import {
 import InterviewsPanel from "./InterviewsPanel";
 import OfferPanel from "./OfferPanel";
 import CandidateDrawer from "./CandidateDrawer";
-import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { DataTable } from '@/ds/patterns/data-table';
 
 import { Alert, AlertDescription } from "@/ds/ui/alert";
 import { Info } from "lucide-react";

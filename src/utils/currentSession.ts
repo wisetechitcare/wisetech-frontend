@@ -11,17 +11,13 @@
  * the employee actually checks out.
  */
 
+import { toWireDate } from './dateFormats';
+
 export const MAX_OPEN_SHIFT_MS = 16 * 60 * 60 * 1000;
 
 export interface SessionPunch {
     checkIn?: string | null;
     checkOut?: string | null;
-}
-
-function localDayKey(instant: Date): string {
-    const month = String(instant.getMonth() + 1).padStart(2, '0');
-    const day = String(instant.getDate()).padStart(2, '0');
-    return `${instant.getFullYear()}-${month}-${day}`;
 }
 
 /** A missing checkout, a blank, and the old "-NA-" placeholder are all "still open". */
@@ -35,12 +31,12 @@ export function selectCurrentSession<T extends SessionPunch>(
     maxOpenMs: number = MAX_OPEN_SHIFT_MS,
 ): T | null {
     if (!Number.isFinite(now.getTime())) return null;
-    const today = localDayKey(now);
+    const today = toWireDate(now);
 
     const todayRow = rows.find((row) => {
         if (!row.checkIn) return false;
         const inn = new Date(row.checkIn);
-        return !Number.isNaN(inn.getTime()) && localDayKey(inn) === today;
+        return !Number.isNaN(inn.getTime()) && toWireDate(inn) === today;
     });
     if (todayRow) return todayRow;
 

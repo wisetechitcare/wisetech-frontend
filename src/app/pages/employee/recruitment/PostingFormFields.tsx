@@ -1,5 +1,6 @@
 import { Stack } from "@mui/material";
-import { WtField, WtDateField, WtSwitchField } from "@app/modules/common/components/ui";
+import { WtField, WtSwitchField } from "@app/modules/common/components/ui";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
 import { SEARCHABLE_FROM } from "@utils/requisitions";
 import type { PostingPayload } from "@services/recruitment";
 
@@ -95,12 +96,12 @@ export function PostingFormFields({
                     disabled={disabled}
                 />
             </Stack>
-            <WtDateField
+            <DatePickerField
                 label="Closes On"
                 value={value.expiresAt ?? ""}
                 onChange={(v) => patch({ expiresAt: v || null })}
-                helperText="After this date the advert comes off the careers page on its own. Leave blank to keep it up until you take it down."
-                disabled={disabled}
+                description="After this date the advert comes off the careers page on its own. Leave blank to keep it up until you take it down."
+                isDisabled={disabled}
             />
             <WtField
                 label="Public Description"

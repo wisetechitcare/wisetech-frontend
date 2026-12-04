@@ -1,6 +1,7 @@
 import { Box } from '@mui/material';
 import { Close } from '@mui/icons-material';
-import { WtDateField, WtFieldFormik } from '@app/modules/common/components/ui';
+import { WtFieldFormik } from '@app/modules/common/components/ui';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
 import { WtIconButton } from '@app/modules/common/components/ui/buttons';
 
 function RejoinHistory({ formikProps, index, onRemove }: any) {
@@ -25,19 +26,17 @@ function RejoinHistory({ formikProps, index, onRemove }: any) {
                     )}
         </Box>
             <Box className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <WtDateField
+                <DatePickerField
                     label="Date Of Re-Joining (optional)"
                     value={formikProps.values?.rejoinHistory?.[index]?.dateOfReJoining ?? ''}
                     onChange={(value) => formikProps.setFieldValue(`${element}.dateOfReJoining`, value)}
-                    maxDate={new Date().toISOString().slice(0, 10)}
-                    placeholder="Date Of Re-Joining"
+                    maxValue={new Date().toISOString().slice(0, 10)}
                 />
 
-                <WtDateField
+                <DatePickerField
                     label="Date Of Re-Exit (optional)"
                     value={formikProps.values?.rejoinHistory?.[index]?.dateOfReExit ?? ''}
                     onChange={(value) => formikProps.setFieldValue(`${element}.dateOfReExit`, value)}
-                    placeholder="Date Of Re-Exit"
                 />
 
                 <WtFieldFormik name={`${element}.reason`} label="Reason (optional)" />

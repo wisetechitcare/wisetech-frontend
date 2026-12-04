@@ -1,6 +1,8 @@
 # Onboarding Wizard → Shared UI Kit: 360° Migration Plan
 
 **Status:** Implementation complete for the active onboarding flow · **Date:** 2026-10-22 · **Owner:** Frontend
+
+> **Update 2026-12-03:** the date/time picker standardization is complete. MUI X pickers (`WtDateField`, `WtDateTimeField`, `PlainDatePicker`, `DateInput`, the app `TimePickerField`, `TimeInput`), `MonthYearInput`, Flatpickr and native date/time/month inputs are removed, with `@mui/x-date-pickers`, `flatpickr` and `react-flatpickr`. Every date, range, time and month input uses the kit fields in `docs/Cleaning-docs/COMPONENT_USAGE.md`. Findings below about those implementations are historical.
 **Scope:** `/employees/create-new` and `/employees/edit/:employeeId` (`NewEmployeeWizard` + onboarding sections + step forms + shared inputs)
 **Companions:** `docs/bootstrap-to-kit-migration.md` · `src/app/modules/common/components/ui/README.md` · `AGENTS.md` · `docs/HANDBOOK.md`
 

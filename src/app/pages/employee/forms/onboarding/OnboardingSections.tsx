@@ -3,10 +3,11 @@ import { useFormikContext } from "formik";
 import { Box, Typography } from "@mui/material";
 
 import AddAnotherBtn from "@app/modules/common/utils/AddAnotherBtn";
-import { WtChoiceField, WtDateField, WtFieldFormik } from "@app/modules/common/components/ui";
+import { WtChoiceField, WtFieldFormik } from "@app/modules/common/components/ui";
 import { useSalaryMaster } from "@modules/payroll/hooks/useSalaryComponentNames";
 import { fetchAllEmployees, fetchQualificationMasters } from "@services/employee";
 import { RateField } from "@/ds/patterns/rate-field";
+import { MonthPickerField } from "@/ds/ui/month-picker-field";
 import { PAY_BASIS_UNIT_OPTIONS, payRateHint, type PayBasis } from "@modules/payroll/payBasis";
 import { useCurrencyCode } from "@hooks/useCurrency";
 import { useDefaultPayBasis } from "@modules/payroll/hooks/useDefaultPayBasis";
@@ -58,23 +59,6 @@ const createNewWorkExp = () => ({
 });
 
 const NEW_REJOIN_ENTRY = { dateOfReJoining: "", dateOfReExit: "", reason: "" };
-
-const MonthField = ({ name, label, placeholder, minDate }: any) => {
-  const { values, setFieldValue } = useFormikContext<any>();
-  return (
-    <WtDateField
-      label={label}
-      value={values?.[name] ?? ""}
-      onChange={(value) => setFieldValue(name, value ? `${value.slice(0, 7)}-01` : "")}
-      required
-      placeholder={placeholder}
-      minDate={minDate}
-      views={["year", "month"]}
-      openTo="month"
-      format="MM/YYYY"
-    />
-  );
-};
 
 /**
  * Props every onboarding leaf section receives. The wizard forwards the whole
@@ -526,10 +510,10 @@ export const FinancialSection: React.FC<OnboardingSectionsProps> = ({ formikProp
         {retentionEnabled && (
           <>
             <div className="col-lg-4 col-md-4 col-sm-12 mb-3 mb-lg-0">
-              <MonthField name="retentionStartDate" label="Retention Start Month" placeholder="Auto-filled from joining month" />
+              <MonthPickerField label="Retention Start Month" placeholder="Auto-filled from joining month" isRequired value={formikProps.values.retentionStartDate} onChange={(iso) => formikProps.setFieldValue("retentionStartDate", iso)} />
             </div>
             <div className="col-lg-4 col-md-4 col-sm-12">
-              <MonthField name="retentionEndDate" label="Retention End Month" placeholder="Retention End Month" minDate={formikProps.values.retentionStartDate} />
+              <MonthPickerField label="Retention End Month" placeholder="Retention End Month" isRequired value={formikProps.values.retentionEndDate} minValue={formikProps.values.retentionStartDate || undefined} onChange={(iso) => formikProps.setFieldValue("retentionEndDate", iso)} />
             </div>
           </>
         )}

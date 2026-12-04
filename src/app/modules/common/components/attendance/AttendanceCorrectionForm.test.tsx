@@ -9,23 +9,13 @@
  * dialog placements differ only in their way out.
  */
 import { describe, test, expect, afterEach, vi } from 'vitest';
-import { render as rtlRender, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactElement } from 'react';
-import { Provider } from 'react-redux';
-import { configureStore } from '@reduxjs/toolkit';
 import { AttendanceCorrectionForm } from './AttendanceCorrectionForm';
 import { correctionContextFromDay, emptyDraft } from './attendanceRequest';
 import type { AttendanceCorrection } from './useAttendanceCorrection';
 
 afterEach(cleanup);
-
-/**
- * The time wheel reads the viewer's 12/24h preference from Redux — the same minimal
- * store the other render tests in this app use.
- */
-const render = (ui: ReactElement) =>
-  rtlRender(<Provider store={configureStore({ reducer: { employee: () => ({ currentEmployee: { id: 'emp-1' } }) } })}>{ui}</Provider>);
 
 const correction = (over: Partial<AttendanceCorrection> = {}): AttendanceCorrection =>
   ({

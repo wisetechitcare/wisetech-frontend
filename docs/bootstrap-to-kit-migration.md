@@ -37,7 +37,7 @@ Use the kit barrel. Do **not** invent one-off maroon/navy hex buttons.
 | Short master create/edit (`*ConfigureForm`) | `ConfigureFormDialog` + `WtField` / `WtFieldFormik` |
 | Labels + inputs / selects / textarea | `WtField` (+ `WtSelect` when search/multi) |
 | Raw `TextField select` + `MenuItem` | **`WtField`** with `options` |
-| Date / datetime inputs | `WtDateField` / `WtDateTimeField` |
+| Date / datetime inputs | `DatePickerField`, `TimePickerField` (`@/ds/ui`), see `COMPONENT_USAGE.md` |
 | Empty copy (`text-muted` center) | `WtEmptyState` |
 | Section title blocks | `SectionHead` / `EntityPageHeader` / `ListHeader` |
 | Toast / confirm | Toast → **`@/ds/ui/sonner`** (`toast.*` or kit `feedback.toast` bridge). Confirm → kit `confirmDialog`. Not raw Swal / not new `react-toastify` |

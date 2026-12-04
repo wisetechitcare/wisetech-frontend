@@ -3,8 +3,7 @@ import { UserX, Clock, Banknote, Save, ArrowRight, Info } from 'lucide-react';
 import { safeJsonParse } from '@utils/safeJson';
 import { fetchAllEmployeesSelectedData } from '@services/employee';
 import { EmployeeSelectionDialog } from '@app/modules/common/components/EmployeeSelectionDialog';
-import { TimePickerField } from '@app/modules/common/components/TimePickerField';
-import { TRIO } from '@app/modules/common/components/ui/tw';
+import { TimePickerField } from '@/ds/ui/time-picker-field';
 import { fetchConfiguration, updateConfigurationById, createNewConfiguration } from '@services/company';
 import { EXCLUDE_FROM_LATE_ATTENDANCE, PAYMENT_MODE } from '@constants/configurations-key';
 import { PAY_BASIS } from '@constants/configurations-key';
@@ -476,11 +475,10 @@ function GeneralSettings() {
           const val = tempDeadlines[emp.id] || '';
           return (
             <TimePickerField
+              aria-label={`Check-in deadline for ${emp.name}`}
               value={val}
               onChange={(v) => setTempDeadlines((prev) => ({ ...prev, [emp.id]: v }))}
-              tone={TRIO.purple}
-              invalid={!HHMM_24H.test(val)}
-              fullWidth={false}
+              isInvalid={!HHMM_24H.test(val)}
             />
           );
         }}

@@ -2,6 +2,8 @@
 
 **Date:** 2026-11-17 · **Branch:** `codebase-revamp` · **Type:** audit only, no code was changed.
 
+> **Update 2026-12-03:** the date/time picker standardization is complete. MUI X pickers (`WtDateField`, `WtDateTimeField`, `PlainDatePicker`, `DateInput`, the app `TimePickerField`, `TimeInput`), `MonthYearInput`, Flatpickr and native date/time/month inputs are removed, with `@mui/x-date-pickers`, `flatpickr` and `react-flatpickr`. Every date, range, time and month input uses the kit fields in `docs/Cleaning-docs/COMPONENT_USAGE.md`. Findings below about those implementations are historical.
+
 **Method.** The repo was mapped first. Six read-only audits then covered architecture and routing, code quality and reuse, performance and bundle, state and data flow, API and auth, and security, dependencies and tooling.
 
 The highest-impact claims were re-checked by hand:

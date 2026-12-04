@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { today as todayIn, getLocalTimeZone, type CalendarDate } from "@internationalized/date";
+import { today as todayIn, getLocalTimeZone } from "@internationalized/date";
 import { Badge } from "@/ds/ui/badge";
 import { Button } from "@/ds/ui/button";
 import { Checkbox } from "@/ds/ui/checkbox";
-import { DateField } from "@/ds/ui/date-field";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
+import type { IsoDate } from "@/ds/lib/iso-date";
 import {
     Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/ds/ui/dialog";
@@ -43,8 +44,8 @@ const TAX_RATES_KEY = ["billing-tax-rates"];
 const useTaxRates = () =>
     useQuery({ queryKey: TAX_RATES_KEY, queryFn: getBillingTaxRates, staleTime: 5 * 60 * 1000 });
 
-/** A calendar day, no time zone — the kit's date fields take these; the API takes `toString()`. */
-const today = () => todayIn(getLocalTimeZone());
+/** Today as `YYYY-MM-DD` in the browser's time zone — what the date fields and the API both take. */
+const today = (): IsoDate => todayIn(getLocalTimeZone()).toString();
 
 /** Base UI Select has no empty value; this stands for "none" (No GST / No TDS). */
 const NONE = "__none__";
@@ -262,7 +263,7 @@ export const RaiseBillDialog: React.FC<{
     const { data: rates } = useTaxRates();
     const [gstSlabId, setGstSlabId] = useState(NONE);
     const [tdsSectionId, setTdsSectionId] = useState(NONE);
-    const [billDate, setBillDate] = useState<CalendarDate | null>(today());
+    const [billDate, setBillDate] = useState<IsoDate>(today());
     const [termsDays, setTermsDays] = useState(30);
     const [remarks, setRemarks] = useState("");
     const [asDraft, setAsDraft] = useState(false);
@@ -487,7 +488,7 @@ export const RaiseBillDialog: React.FC<{
                     />
 
                     <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-                        <DateField label="Bill Date" value={billDate} onChange={setBillDate} isRequired />
+                        <DatePickerField label="Bill Date" value={billDate} onChange={setBillDate} isRequired />
                         <NumberField
                             label="Payment Terms (Days)"
                             minValue={0}
@@ -541,7 +542,7 @@ export const RaiseBillDialog: React.FC<{
                                 lines: lines.map((s) => ({ stageId: s.stageId, amount: split[s.stageId] })),
                                 gstSlabId: gstSlabId === NONE ? null : gstSlabId,
                                 tdsSectionId: tdsSectionId === NONE ? null : tdsSectionId,
-                                billDate: billDate.toString(),
+                                billDate,
                                 paymentTermsDays: termsDays,
                                 remarks: remarks.trim() || null,
                                 asDraft,
@@ -659,7 +660,7 @@ export const RecordPaymentDialog: React.FC<{
     onSplit?: () => void;
 }> = ({ open, bill, stageName, busy, onClose, onSubmit, onSplit }) => {
     const [amounts, setAmounts] = useState<Record<ComponentKey, number>>({ basic: NaN, gst: NaN, tds: NaN });
-    const [paymentDate, setPaymentDate] = useState<CalendarDate | null>(today());
+    const [paymentDate, setPaymentDate] = useState<IsoDate>(today());
     const [method, setMethod] = useState<PaymentMethod>("NEFT");
     const [reference, setReference] = useState("");
     const [bankName, setBankName] = useState("");
@@ -687,7 +688,7 @@ export const RecordPaymentDialog: React.FC<{
     const recording = entered.reduce((sum, { key }) => sum + amounts[key], 0);
     const tooMuch = entered.some(({ key, line }) => amounts[key] > line.pending + 0.004);
     const maxDate = today();
-    const dateValid = !!paymentDate && paymentDate.compare(maxDate) <= 0;
+    const dateValid = !!paymentDate && paymentDate <= maxDate;
     const valid = entered.length > 0 && !tooMuch && dateValid;
     const anyPending = lines.some(({ line }) => line.pending > 0);
 
@@ -740,7 +741,7 @@ export const RecordPaymentDialog: React.FC<{
                 )}
 
                 <DialogSection title="Payment details" hint="When and how the money came in.">
-                    <DateField
+                    <DatePickerField
                         label="Payment Date"
                         isRequired
                         value={paymentDate}
@@ -765,7 +766,7 @@ export const RecordPaymentDialog: React.FC<{
                             onClick={() =>
                                 paymentDate && onSubmit({
                                     components: Object.fromEntries(entered.map(({ key }) => [key, amounts[key]])),
-                                    paymentDate: paymentDate.toString(),
+                                    paymentDate,
                                     method,
                                     ...paymentDetailsFor(method, reference, bankName),
                                 })
@@ -926,7 +927,7 @@ export const SplitPaymentDialog: React.FC<{
 }> = ({ open, bills, busy, onClose, onSubmit }) => {
     const [received, setReceived] = useState<number>(NaN);
     const [shares, setShares] = useState<Record<string, Share>>({});
-    const [paymentDate, setPaymentDate] = useState<CalendarDate | null>(today());
+    const [paymentDate, setPaymentDate] = useState<IsoDate>(today());
     const [method, setMethod] = useState<PaymentMethod>("NEFT");
     const [reference, setReference] = useState("");
     const [bankName, setBankName] = useState("");
@@ -960,7 +961,7 @@ export const SplitPaymentDialog: React.FC<{
     const unallocated = Number.isFinite(received) ? roundMoney(received - allocated) : 0;
     const openTotal = roundMoney(bills.reduce((sum, { bill }) => sum + bill.settlement.basic.pending + bill.settlement.gst.pending, 0));
     const maxDate = today();
-    const dateValid = !!paymentDate && paymentDate.compare(maxDate) <= 0;
+    const dateValid = !!paymentDate && paymentDate <= maxDate;
     const valid = allocations.length > 0 && !tooMuch && dateValid;
 
     return (
@@ -1017,7 +1018,7 @@ export const SplitPaymentDialog: React.FC<{
 
 
                 <DialogSection title="Payment details" hint="When and how the money came in.">
-                    <DateField label="Payment Date" isRequired value={paymentDate} onChange={setPaymentDate} maxValue={maxDate} />
+                    <DatePickerField label="Payment Date" isRequired value={paymentDate} onChange={setPaymentDate} maxValue={maxDate} />
                     <MethodFields
                         idPrefix="split" method={method} onMethod={setMethod}
                         reference={reference} onReference={setReference} bankName={bankName} onBank={setBankName}
@@ -1044,7 +1045,7 @@ export const SplitPaymentDialog: React.FC<{
                                             ...((share!.gst || 0) > 0 ? { gst: share!.gst } : {}),
                                         },
                                     })),
-                                    paymentDate: paymentDate.toString(),
+                                    paymentDate,
                                     method,
                                     ...paymentDetailsFor(method, reference, bankName),
                                 })

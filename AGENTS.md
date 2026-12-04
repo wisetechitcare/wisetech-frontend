@@ -93,7 +93,7 @@ A second, separate ratchet bans the old UI stack in new code. It reports (1) run
    copy its table elsewhere. Sidebar groups match Storybook (Feedback & Overlays, Forms/Date & Time, Components/Cards, …).
 3. **The component's `*.stories.tsx`** (or `docs-show` via the MCP) — use the variant/recipe the catalogue shows for
    that job (e.g. row icon actions = Button `tinted`; dates = Date Picker Field). Never choose a variant, size or style yourself.
-4. **`docs/Cleaning-docs/STORYBOOK_STRUCTURE.md`** (+ `COMPONENT_USAGE.md` when extending the kit).
+4. **`docs/Cleaning-docs/STORYBOOK_STRUCTURE.md`** (+ **`docs/Cleaning-docs/COMPONENT_USAGE.md`** — the shared components: application-level ones in `components/common`, design-system ones in `ds/ui` and `ds/patterns`).
 
 **STRICT: `src/ds` IS the globally shared component library (2026-11-16).** It replaces the legacy shared
 components from now on. A new shared component is created only in `src/ds`, with stories, never under
@@ -144,6 +144,7 @@ Single source of truth: `src/utils/currency.ts` + `src/hooks/useCurrency.ts`. Re
 - **Density — fill the width, no dead whitespace** (a repeated review finding — treat as a default, not a per-task ask): a list of a few fields spread across a full-width row leaves a big empty gutter and reads poorly. Instead: cap the page at `max-w-[1600px] mx-auto`, lay collections out with the **Auto Grid** pattern (auto-fit tiles that fill wide screens and collapse to one column on mobile), and pack each Card — title + muted meta pills + a 2-line clamped description + a bottom-pinned action row (`flex-1` spacer for equal-height tiles). Wrap any wide table in an `overflow-x-auto` container with a min width so mobile scrolls instead of the page. Every list view starts with the **Page Header** pattern. Reference layout (pre-kit, layout only): `pages/employee/recruitment/RequisitionsView.tsx`.
 
 ## Conventions
+- Naming: `PascalCase` `.tsx` files, `kebab-case` `.ts` files and folders (full guide: the folder-structure doc linked above). Exception: everything in `ds/` follows shadcn's `kebab-case`, including stories and tests (`date-picker-field.tsx`, `date-picker-field.stories.tsx`).
 - TypeScript strict. No `any`; type API responses (`src/models/`, `src/types/`). Zod/Yup available for runtime validation — validate external data.
 - Forms: Formik or react-hook-form (both present) — match whatever the surrounding page already uses; don't mix within one form.
 - Notifications: `@/ds/ui/sonner` (`toast.*`) or kit helpers `toast` / `confirmDialog` / `alertDialog` (`ui/feedback.ts` — toast bridges to sonner). Confirm via Patterns/Confirm Dialog. Do not add react-toastify or SweetAlert.

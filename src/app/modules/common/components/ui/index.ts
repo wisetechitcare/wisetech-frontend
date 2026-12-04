@@ -231,11 +231,9 @@ export type { FeedbackOptions, FeedbackIcon } from './feedback';
 // App-wide single-select picker modal (glass kit, theme-aware) — use instead of bootstrap <Modal>.
 export { OptionPickerDialog, OptionRow, OptionCard } from './pickers';
 export type { OptionPickerDialogProps, PickerOption } from './pickers';
-// Canonical date / date-time fields. NEVER use <input type="date"|"datetime-local"> or
-// <TextField type="date">: those render the browser's own picker — unstyled, OS-locale-formatted,
-// and unthemeable (so it stays light in dark mode). These render the company standard YYYY.MM.DD.
-export { WtDateField, WtDateTimeField } from './dates';
-export type { WtDateFieldBaseProps, WtDateTimeFieldProps } from './dates';
+// Dates and times: the kit's DatePickerField / DateRangePickerField / MonthPickerField /
+// TimePickerField (`@/ds/ui`). NEVER use <input type="date"|"time"|"month"> or <TextField type="date">:
+// those render the browser's own picker — unstyled, OS-locale-formatted and unthemeable.
 // Org / prefix fiscal year range — kit DateRangePicker adapter; ISO `"start to end"` wire.
 export { FiscalYearRangeField } from './FiscalYearRangeField';
 export type { FiscalYearRangeFieldProps } from './FiscalYearRangeField';

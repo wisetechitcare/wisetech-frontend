@@ -28,9 +28,8 @@ import { useEventBus } from "@hooks/useEventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import { fetchAllEmployeesAsync } from "@redux/slices/allEmployees";
 import { Check, ImageOff, MapPinOff } from "lucide-react";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DateRangePickerField } from "@/ds/ui/date-picker-field";
+import { toWireDateRange } from "@utils/dateFormats";
 import { generateFiscalYearFromGivenYear } from "@utils/file";
 import {
   formatCompactCurrency,
@@ -697,58 +696,15 @@ const ProjectTablePage = () => {
             )}
 
             {alignment === "custom" && (
-              <div className="d-flex align-items-center gap-2">
-                <LocalizationProvider dateAdapter={AdapterDayjs}>
-                  <DatePicker
-                    label="Start"
-                    value={customStartDate ?? null}
-                    onChange={(v) => setCustomStartDate(v ?? undefined)}
-                    maxDate={customEndDate}
-                    format="DD MMM, YYYY"
-                    slotProps={{
-                      textField: {
-                        size: "small",
-                        sx: {
-                          "& .MuiOutlinedInput-root": {
-                            borderRadius: "6px",
-                            height: "32px",
-                            fontSize: "11px",
-                            width: "110px",
-                          },
-                          "& .MuiInputLabel-root": {
-                            fontSize: "11px",
-                            top: "-3px",
-                          },
-                        },
-                      },
-                    }}
-                  />
-                  <DatePicker
-                    label="End"
-                    value={customEndDate ?? null}
-                    onChange={(v) => setCustomEndDate(v ?? undefined)}
-                    minDate={customStartDate}
-                    format="DD MMM, YYYY"
-                    slotProps={{
-                      textField: {
-                        size: "small",
-                        sx: {
-                          "& .MuiOutlinedInput-root": {
-                            borderRadius: "6px",
-                            height: "32px",
-                            fontSize: "11px",
-                            width: "110px",
-                          },
-                          "& .MuiInputLabel-root": {
-                            fontSize: "11px",
-                            top: "-3px",
-                          },
-                        },
-                      },
-                    }}
-                  />
-                </LocalizationProvider>
-              </div>
+              <DateRangePickerField
+                aria-label="Custom date range"
+                className="w-64"
+                value={toWireDateRange(customStartDate, customEndDate)}
+                onChange={(range) => {
+                  setCustomStartDate(range ? dayjs(range.start) : undefined);
+                  setCustomEndDate(range ? dayjs(range.end) : undefined);
+                }}
+              />
             )}
           </div>
 

@@ -1,6 +1,6 @@
 ﻿import TextInput from "@app/modules/common/inputs/TextInput";
-import TimePickerInput from "@app/modules/common/inputs/TimeInput";
 import Loader from "@app/modules/common/utils/Loader";
+import { TimePickerField } from "@/ds/ui/time-picker-field";
 import {
   Autocomplete, Box, CircularProgress, Grid, Slider, Stack, TextField, Typography,
 } from "@mui/material";
@@ -617,7 +617,7 @@ const NewTimeLogForm = ({
             validateOnChange={true}
             validateOnBlur={true}
           >
-            {({ values, setFieldValue, isSubmitting, errors }) => {
+            {({ values, setFieldValue, isSubmitting, errors, touched }) => {
               return (
                 <FormikForm>
                   <LogTimeAutoCalc editTimeSheetData={editTimeSheetData} />
@@ -740,10 +740,24 @@ const NewTimeLogForm = ({
 
                   <Grid container spacing={2} sx={{ mb: 2 }}>
                     <Grid item xs={12} sm={6}>
-                      <TimePickerInput formikField="startTime" label="Start time" isRequired={true} />
+                      <TimePickerField
+                        label="Start time"
+                        isRequired
+                        value={values.startTime as string}
+                        onChange={(v) => setFieldValue("startTime", v)}
+                        isInvalid={!!(touched.startTime && errors.startTime)}
+                        errorMessage={errors.startTime as string | undefined}
+                      />
                     </Grid>
                     <Grid item xs={12} sm={6}>
-                      <TimePickerInput formikField="endTime" label="End time" isRequired={true} />
+                      <TimePickerField
+                        label="End time"
+                        isRequired
+                        value={values.endTime as string}
+                        onChange={(v) => setFieldValue("endTime", v)}
+                        isInvalid={!!(touched.endTime && errors.endTime)}
+                        errorMessage={errors.endTime as string | undefined}
+                      />
                     </Grid>
                     <Grid item xs={12}>
                       {/* Read-only on purpose: it is start-to-end, computed by LogTimeAutoCalc

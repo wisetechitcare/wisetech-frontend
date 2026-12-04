@@ -175,19 +175,19 @@ module.exports = {
       },
       {
         selector: "JSXAttribute[name.name='type'][value.value='date']",
-        message: 'Use WtDateField from the ui kit. A native date input renders the browser picker: unstyleable, OS-locale formatted, and light-on-white in dark mode.',
+        message: 'Use DatePickerField from @/ds/ui/date-picker-field. A native date input renders the browser picker: unstyleable, OS-locale formatted, and light-on-white in dark mode.',
       },
       {
         selector: "JSXAttribute[name.name='type'][value.value='datetime-local']",
-        message: 'Use WtDateTimeField from the ui kit — not a native datetime-local input.',
+        message: 'Use DatePickerField + TimePickerField side by side (see COMPONENT_USAGE.md) — not a native datetime-local input.',
       },
       {
         selector: "JSXAttribute[name.name='type'][value.value='time']",
-        message: 'Use TimeWheelField from @app/modules/common/components — not a native time input.',
+        message: 'Use TimePickerField from @/ds/ui/time-picker-field — not a native time input.',
       },
       {
         selector: "JSXAttribute[name.name='type'][value.value='month']",
-        message: 'Use a month picker from the ui kit — not a native month input.',
+        message: 'Use MonthPickerField from @/ds/ui/month-picker-field — not a native month input.',
       },
       {
         selector: "JSXAttribute[name.name='className'] Literal[value=/(^|\\s)(form-switch|form-control|btn btn-|card-body|badge badge-)/]",
@@ -274,7 +274,6 @@ module.exports = {
         'src/app/modules/common/components/ui/**',
         'src/app/modules/common/inputs/**',
         'src/app/modules/common/components/MultiSelectWithInlineCreate.tsx',
-        'src/app/modules/common/utils/DropdownAdd.tsx',
       ],
       rules: { 'no-restricted-syntax': 'off', 'no-restricted-imports': 'off' },
     },
@@ -293,14 +292,8 @@ module.exports = {
       files: [
         'src/app/pages/employee/tasks/components/HierarchicalTaskSelect.tsx',
         'src/app/pages/company/PublicHoliday.tsx',
-        'src/app/modules/common/components/PublicHolidayForm.tsx',
-        'src/app/components/ApprovalSettings.tsx',
-        'src/app/pages/employee/companies/contacts/components/ClientContactsForm.tsx',
         'src/app/modules/detail-page/EditableDetailCard.tsx',
-        'src/app/pages/employee/companies/companyConfig/components/CompanyConfigForm.tsx',
-        'src/app/pages/employee/companies/companies/components/SubServiceModal.tsx',
         'src/app/pages/employee/companies/companies/components/NewCompanyForm.tsx',
-        'src/app/pages/employee/attendance/personal/views/overview/RaiseRequestForEmployee.tsx',
       ],
       rules: {
         'no-restricted-imports': [
@@ -319,18 +312,6 @@ module.exports = {
           },
         ],
       },
-    },
-    {
-      /* MIGRATION BACKLOG — files that still contain a banned *primitive* (native date/time
-       * input). Downgraded to warn so the build stays green while they're converted.
-       * Do NOT add files here; delete entries as they're fixed. Tracked in CLAUDE.md. */
-      files: [
-        'src/app/pages/employee/attendance/personal/views/overview/KPITestPanel.tsx',
-        'src/app/pages/employee/salary/admin/views/salary-configuration/DeductionMaster.tsx',
-        'src/app/modules/common/components/Graphs.tsx',
-        'src/app/modules/common/components/EmployeeSelectionDialog.tsx',
-      ],
-      rules: { 'no-restricted-syntax': 'warn' },
     },
     {
       /* THE RATCHET (see .eslint-ui-baseline.cjs).

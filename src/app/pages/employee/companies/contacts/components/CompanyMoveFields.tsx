@@ -5,8 +5,9 @@ import { Box, Typography } from "@mui/material";
 import { alpha, type Theme } from "@mui/material/styles";
 import { South } from "@mui/icons-material";
 import { KTIcon } from "@metronic/helpers";
-import DateInput from "@app/modules/common/inputs/DateInput";
 import { ToneChip, WtButton } from "@app/modules/common/components/ui";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
+import { toWireDate } from "@utils/dateFormats";
 import type { ContactCompanyStint, ContactFormValues } from "@models/companies";
 
 const monthYear = (d?: string | null) => (d ? dayjs(d).format("MMM YYYY") : "");
@@ -89,7 +90,14 @@ export const CompanyMoveStage: React.FC<{
         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.5, mb: 2 }}>
           <ToneChip dense tone="success" label="Joining" />
           <Box className="crm-date-field" sx={{ width: { xs: "100%", sm: 260 } }}>
-            <DateInput formikField="companyMovedOn" formikProps={formik} inputLabel="Joined on" isRequired={false} />
+            <DatePickerField
+              label="Joined on"
+              value={toWireDate(formik.values.companyMovedOn)}
+              onChange={(iso) => formik.setFieldValue("companyMovedOn", iso, true)}
+              onBlur={() => formik.setFieldTouched("companyMovedOn", true, false)}
+              isInvalid={Boolean(formik.touched.companyMovedOn && formik.errors.companyMovedOn)}
+              errorMessage={formik.errors.companyMovedOn}
+            />
           </Box>
         </Box>
         {children}
