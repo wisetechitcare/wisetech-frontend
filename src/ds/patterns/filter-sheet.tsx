@@ -109,7 +109,7 @@ export function FilterSheet<T extends object>({
       <SheetContent
         side={isPhone ? "bottom" : "right"}
         fit="full"
-        className="flex flex-col data-[side=bottom]:h-[calc(100dvh-6rem)]"
+        className="flex flex-col data-[side=bottom]:h-[calc(100dvh-96px)]"
       >
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>

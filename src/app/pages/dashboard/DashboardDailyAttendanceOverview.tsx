@@ -48,7 +48,7 @@ import { canSection } from "@utils/can";
 import { useRootOrgNames } from "@hooks/useRootOrgNames";
 import locationIcon from "@metronic/assets/sidepanelicons/location_11383462.png";
 import PeriodFilter from "@app/modules/common/components/PeriodFilter";
-import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { DataTable } from '@/ds/patterns/data-table';
 
 // Alias the shared vocabulary rather than re-declaring it — a local copy silently
 // drifts from StatDetailModal's menu the moment an option is added there.

@@ -4,6 +4,13 @@
    ties on the existing admin UI. Utilities apply on new/unstyled elements. */
 @import "tailwindcss";
 
+/* What Storybook's globals.css gives the kit, so it renders the same here: kit motion (dialogs, menus and popovers
+   animate in and out), shadcn's state variants and keyframes, and the kit's font (Inter Variable, first in
+   --font-sans). Utilities, variants and @font-face only: nothing styles an element unless it uses a kit class. */
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+
 /* v2 design-system tokens and utilities (ADR-001 Phase 1b): variables only, no Preflight, no base
    styles; see the file's header. */
 @import "./ds/styles/tokens.css";
@@ -39,51 +46,23 @@
   visibility: visible;
 }
 
-/* v2 kit buttons opt out of Bootstrap Reboot. Reboot's unlayered `button { border-radius: 0;
-   font-size: inherit; line-height: inherit; ... }` outranks every layered Tailwind utility, so a kit
-   Button would render square, at the parent's font size. `revert-layer` hands every property back
-   to the layered styles (Preflight + the button's own utilities). Scoped to [data-slot], which
-   only kit elements carry (Button, but also Dialog/Menu triggers and closes that render one), so no unmigrated button changes (the objection in the note below). A
-   caller's MUI `sx` still wins: WtButton raises it to (0,2,0) with '&&'. */
-:is(button, a)[data-slot] {
-  all: revert-layer;
+/* Kit elements and everything inside them skip Bootstrap Reboot's element rules (button radius and cursor, heading
+   size and colour, p / ul margins, th alignment) and the utilities Bootstrap shares with the kit: the PostCSS shield
+   (scripts/postcss-kit-exemption.ts) rewrites those rules to step aside there, so the kit renders as in Storybook. */
+
+/* The floating "scroll to top" button (Metronic .scrolltop: 36px, 40px above the viewport bottom; 30 / 30 on
+   phones) sits over the bottom-right of the page. The page reserves that band below its content, so the last row
+   — a table's pagination — can always scroll clear of it instead of hiding under it. The container carries
+   Bootstrap's `p-0` (padding: 0 !important), so only this one side needs !important (id + !important > class). */
+#kt_content_container {
+  padding-bottom: 88px !important;
 }
 
-/* The same opt-out for kit text elements. Bootstrap's unlayered `h1–h6 { color: var(--bs-heading-color);
-   margin-bottom; font-weight; line-height }`, `p { margin-bottom: 1rem }` and `label { display: inline-block }`
-   outrank the kit's layered utilities, so a kit dialog title took Metronic's heading colour (navy on the
-   dark surface — unreadable) instead of its own. Kit-only via [data-slot]; the kit's own unlayered rules
-   (floating labels in components.css) are more specific and still apply. */
-:is(h1, h2, h3, h4, h5, h6, p, label)[data-slot] {
-  all: revert-layer;
-}
-
-/* Kit LISTS too (pagination, breadcrumbs, menus, legends): Reboot gives every ul / ol a 2rem left padding and a
-   bottom margin, which pushed a table's page numbers far from their arrows. Reverting falls back to Tailwind's
-   preflight (zero margin and padding, no bullets), then the kit's own utilities. */
-:is(ul, ol, li, dl, dt, dd)[data-slot] {
-  all: revert-layer;
-}
-
-/* Kit table headers (TableHead, the calendar's weekday row): Reboot's `th { text-align: inherit }` beat the kit's
-   `text-right` and the browser's centred `th`, so weekday labels sat left of their date columns. */
-th[data-slot] {
-  all: revert-layer;
-}
-
-/* App layout contract: tokens + utilities live in ds/styles/tokens.css (pb-app-inset, pb-app-end, bottom-app-float,
-   bottom-app-sticky, shell:/max-shell:), applied as Tailwind classes on the shell (MasterLayout, Content, Footer,
-   ScrollTop). Only <body> stays here — it is not JSX, and Metronic's LayoutSetup wipes classes put on it.
-   Pages are at least the VISIBLE screen tall (dvh, not 100%/vh, which on phones include the browser toolbar and let a
-   short page scroll into empty space), and below the content is the canvas, never white. */
-html,
-body {
-  height: auto !important;
-}
 body {
   min-height: 100vh;
   min-height: 100dvh;
-  background-color: var(--background); /* the design system's canvas role, both themes */
+  background-color: var(--background);
+  /* the design system's canvas role, both themes */
 }
 
 /* The page canvas in dark mode. Metronic's `.content` is `$content-background: #F6F9FC` with no dark override,
@@ -116,6 +95,27 @@ body {
   --text-lg: 18px;
   --text-xl: 20px;
   --text-2xl: 24px;
+  --text-3xl: 30px;
+  --text-4xl: 36px;
+  --text-5xl: 48px;
+  --text-6xl: 60px;
+  --text-7xl: 72px;
+  --text-8xl: 96px;
+  --text-9xl: 128px;
+  /* max-w-sm, w-md… (a Card, an Accordion, a field at its story width) */
+  --container-3xs: 256px;
+  --container-2xs: 288px;
+  --container-xs: 320px;
+  --container-sm: 384px;
+  --container-md: 448px;
+  --container-lg: 512px;
+  --container-xl: 576px;
+  --container-2xl: 672px;
+  --container-3xl: 768px;
+  --container-4xl: 896px;
+  --container-5xl: 1024px;
+  --container-6xl: 1152px;
+  --container-7xl: 1280px;
 }
 
 /* NOTE for anyone hitting square Tailwind buttons:
@@ -503,10 +503,6 @@ html {
 .hover-bg-white:hover {
   background-color: white !important;
   box-shadow: 0 2px 4px rgba(0,0,0,0.05) !important;
-}
-
-.cursor-pointer {
-  cursor: pointer !important;
 }
 
 .hover-opacity:hover {

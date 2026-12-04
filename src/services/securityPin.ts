@@ -101,6 +101,8 @@ export interface RolePinPolicy {
     areas: Record<SecurityArea, PinPolicy | null>;
     default: PinPolicy;
     editable: boolean;
+    /** Why the caller cannot change it (shown on the disabled control); null when editable. */
+    lockedReason?: string | null;
 }
 
 export interface EmployeeAreaPolicy {
@@ -117,6 +119,8 @@ export interface EmployeePinPolicy {
     hasPin?: boolean;
     lastUnlockAt?: string | null;
     editable?: boolean;
+    /** Why the caller cannot change it (shown on the disabled control); null when editable. */
+    lockedReason?: string | null;
 }
 
 /** Body for a policy save: a policy, or `inherit` to clear it — always for one tab. */
@@ -258,6 +262,8 @@ export interface RoleSupportPolicyDto {
     default: SupportAccessPolicy;
     durationPresets: number[];
     editable: boolean;
+    /** Why the caller cannot change it (shown on the disabled control); null when editable. */
+    lockedReason?: string | null;
 }
 
 export interface EmployeeSupportPolicyDto {
@@ -269,6 +275,8 @@ export interface EmployeeSupportPolicyDto {
     default: SupportAccessPolicy;
     durationPresets: number[];
     editable?: boolean;
+    /** Why the caller cannot change it (shown on the disabled control); null when editable. */
+    lockedReason?: string | null;
 }
 
 export interface SupportApprovalItem {

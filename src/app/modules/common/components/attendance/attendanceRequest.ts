@@ -120,7 +120,7 @@ export interface AttendanceRecordLike {
  *
  * Clearing both times is right for the raise case — a missing day with nothing
  * recorded — but the same form serves "fix the time that is already there", and
- * an empty wheel beside a row reading 07:13 asks the user to re-enter a value
+ * an empty time field beside a row reading 07:13 asks the user to re-enter a value
  * the screen is already showing.
  *
  * Seeded from the RECORDED time only, never from the expected one: pre-filling a

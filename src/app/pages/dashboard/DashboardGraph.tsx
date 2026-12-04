@@ -1,6 +1,6 @@
 import { canSection, canViewCommercial } from "@utils/can";
-import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
-import { CircleAlert, TriangleAlert } from 'lucide-react';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { CircleAlert } from 'lucide-react';
 import {
   getLeadsByStatusAnalytics,
   getLeadsByServiceAnalytics,

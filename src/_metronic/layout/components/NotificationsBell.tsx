@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback, type CSSProperties } from 'react';
 import { getSocket } from '../../../utils/socketClient';
 import { Modal } from 'react-bootstrap';
+import { Bell } from 'lucide-react';
+import { Badge } from '@/ds/ui/badge';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/ds/ui/tooltip';
 import { Button, buttonVariants } from '@/ds/ui/button';
 import { WtCloseButton } from '@/app/modules/common/components/ui/tw/WtCloseButton';
 import { KTIcon } from '../../helpers';
@@ -122,19 +125,20 @@ const NotificationsBell: React.FC<NotificationsProps> = ({ employeeId }) => {
   }, [employeeId, show]);
 
   return (
-    <div className="d-flex align-items-center cursor-pointer">
-      {/* Bell icon with animated badge */}
-      <Button variant="ghost" size="icon" onClick={handleOpen} className="position-relative" title="Notifications" aria-label="Notifications">
-        <KTIcon iconName="notification-on" className="text-muted fs-2qx" />
-        {unreadCount > 0 && (
-          <span
-            className="position-absolute top-0 start-100 translate-middle badge rounded-pill text-white notification-badge-pulse"
-            style={{ backgroundColor: '#1E3A8A', fontSize: '0.65rem', minWidth: '18px' }}
-          >
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </span>
-        )}
-      </Button>
+    <div className="flex items-center">
+      {/* Header bell: kit outline icon Button (a circle) + Lucide Bell + kit Tooltip; the count is a kit Badge on its edge. */}
+      <Tooltip>
+        <TooltipTrigger render={<Button variant="outline" size="icon" onClick={handleOpen} className="relative" aria-label="Notifications" />}>
+          <Bell />
+          {unreadCount > 0 && (
+            // Kit Badge (primary: brand fill, white text), on the circle's top-right edge.
+            <Badge className="notification-badge-pulse pointer-events-none absolute -top-1.5 -right-1.5 min-w-5 px-1 tabular-nums">
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </Badge>
+          )}
+        </TooltipTrigger>
+        <TooltipContent>Notifications</TooltipContent>
+      </Tooltip>
 
       {/* Side-panel modal */}
       <Modal

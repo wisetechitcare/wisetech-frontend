@@ -6,8 +6,9 @@ import { Box, CircularProgress, Grid, Stack, Typography } from '@mui/material';
 import { WtButton, WtSwitch, GlassSurface, IconBox, TRIO, T } from '@app/modules/common/components/ui';
 import { Formik, Form as FormikForm } from 'formik';
 import * as Yup from 'yup';
-import TimePickerInput from '@app/modules/common/inputs/TimeInput';
 import TextInput from '@app/modules/common/inputs/TextInput';
+import { TimePickerField } from '@/ds/ui/time-picker-field';
+import type { IsoTime } from '@/ds/lib/iso-time';
 import { fetchDayWiseShifts, createDayWiseShift, updateDayWiseShiftById } from '@services/dayWiseShift';
 import { fetchConfiguration, createNewConfiguration } from '@services/company';
 import {
@@ -19,10 +20,6 @@ import {
 } from '@constants/configurations-key';
 import { successConfirmation, errorConfirmation } from '@utils/modal';
 import Loader from '@app/modules/common/utils/Loader';
-import dayjs, { Dayjs } from 'dayjs';
-import { MobileTimePicker } from '@mui/x-date-pickers/MobileTimePicker';
-import { LocalizationProvider } from '@mui/x-date-pickers';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 
 // Helper function to convert time string "HH:MM AM/PM" to minutes
 const timeToMinutes = (timeStr: string | null): number => {
@@ -125,14 +122,6 @@ interface DailyShiftTimeProps {
 // ── Presentational atoms (module-scope; no state) ──────────────────────────
 const pickerLabelSx = { fontSize: 12, fontWeight: 600, color: '#55606F', mb: 0.4, display: 'block' } as const;
 const settingLabelSx = { fontSize: 14, fontWeight: 700, color: 'text.primary', letterSpacing: '-0.01em' } as const;
-const bulkPickerSx = {
-  '& .MuiOutlinedInput-root': {
-    borderRadius: '8px', fontSize: 13.5, backgroundColor: '#fff',
-    '& fieldset': { borderColor: '#d9dee6' },
-    '&:hover fieldset': { borderColor: '#1E3A8A' },
-    '&.Mui-focused fieldset': { borderColor: '#1E3A8A' },
-  },
-} as const;
 
 /** A compact computed-time readout (Working / Shift / Deduction). */
 function TimeStat({ label, value }: { label: string; value: string }) {
@@ -152,8 +141,10 @@ const DailyShiftTime: React.FC<DailyShiftTimeProps> = ({ scope }) => {
   const [isSaving, setIsSaving] = useState(false);
   const [dayWiseShifts, setDayWiseShifts] = useState<DayWiseShiftData[]>([]);
   const [leaveManagementConfigId, setLeaveManagementConfigId] = useState<string | null>(null);
-  const [bulkCheckIn, setBulkCheckIn] = useState<Dayjs | null>(null);
-  const [bulkCheckOut, setBulkCheckOut] = useState<Dayjs | null>(null);
+  const [bulkCheckIn, setBulkCheckIn] = useState<IsoTime>('');
+  const [bulkCheckOut, setBulkCheckOut] = useState<IsoTime>('');
+  const applyBulkTimes = (dayKeys: string[], setFieldValue: (field: string, value: IsoTime) => unknown) =>
+    dayKeys.forEach(d => { if (bulkCheckIn) setFieldValue(`${d}_checkIn`, bulkCheckIn); if (bulkCheckOut) setFieldValue(`${d}_checkOut`, bulkCheckOut); });
 
   const validationSchema = Yup.object().shape({
     lunchTimeStart: Yup.string().required('Lunch start time is required'),
@@ -468,7 +459,7 @@ const handleSubmit = async (values: ShiftValues) => {
       validationSchema={validationSchema}
       onSubmit={handleSubmit}
     >
-      {({ values, setFieldValue, resetForm }) => (
+      {({ values, errors, touched, setFieldValue, resetForm }) => (
         <FormikForm>
           <Box sx={{ p: { xs: 1.75, sm: 2.5 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 2.5 } }}>
 
@@ -484,35 +475,15 @@ const handleSubmit = async (values: ShiftValues) => {
                   </Stack>
                   <Stack direction="row" spacing={1} sx={{ flex: 1, minWidth: 0, width: { xs: '100%', lg: 'auto' } }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <LocalizationProvider dateAdapter={AdapterDayjs}>
-                        <MobileTimePicker
-                          value={bulkCheckIn}
-                          onChange={(val) => setBulkCheckIn(val)}
-                          slotProps={{ textField: { placeholder: 'Check-in', size: 'small', fullWidth: true, sx: bulkPickerSx } }}
-                        />
-                      </LocalizationProvider>
+                      <TimePickerField aria-label="Bulk check-in" value={bulkCheckIn} onChange={setBulkCheckIn} />
                     </Box>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <LocalizationProvider dateAdapter={AdapterDayjs}>
-                        <MobileTimePicker
-                          value={bulkCheckOut}
-                          onChange={(val) => setBulkCheckOut(val)}
-                          slotProps={{ textField: { placeholder: 'Check-out', size: 'small', fullWidth: true, sx: bulkPickerSx } }}
-                        />
-                      </LocalizationProvider>
+                      <TimePickerField aria-label="Bulk check-out" value={bulkCheckOut} onChange={setBulkCheckOut} />
                     </Box>
                   </Stack>
                   <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ flexShrink: 0 }}>
-                    <WtButton ghost onClick={() => {
-                      const ci = bulkCheckIn?.format('HH:mm');
-                      const co = bulkCheckOut?.format('HH:mm');
-                      weekdays.forEach(d => { if (ci) setFieldValue(`${d}_checkIn`, ci); if (co) setFieldValue(`${d}_checkOut`, co); });
-                    }} sx={{ minHeight: 38, fontSize: 13, px: 1.75 }}>Weekdays</WtButton>
-                    <WtButton ghost onClick={() => {
-                      const ci = bulkCheckIn?.format('HH:mm');
-                      const co = bulkCheckOut?.format('HH:mm');
-                      allDays.forEach(d => { if (ci) setFieldValue(`${d}_checkIn`, ci); if (co) setFieldValue(`${d}_checkOut`, co); });
-                    }} sx={{ minHeight: 38, fontSize: 13, px: 1.75 }}>All days</WtButton>
+                    <WtButton ghost onClick={() => applyBulkTimes(weekdays, setFieldValue)} sx={{ minHeight: 38, fontSize: 13, px: 1.75 }}>Weekdays</WtButton>
+                    <WtButton ghost onClick={() => applyBulkTimes(allDays, setFieldValue)} sx={{ minHeight: 38, fontSize: 13, px: 1.75 }}>All days</WtButton>
                     <WtButton ghost onClick={() => resetForm()} sx={{ minHeight: 38, fontSize: 13, px: 1.75 }}>Reset</WtButton>
                   </Stack>
                 </GlassSurface>
@@ -594,11 +565,11 @@ const handleSubmit = async (values: ShiftValues) => {
                         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
                           <Box sx={{ minWidth: 0 }}>
                             <Typography component="label" sx={pickerLabelSx}>Check-in</Typography>
-                            <TimePickerInput formikField={`${dayKey}_checkIn`} label="" isRequired={false} placeholder="Check-in" />
+                            <TimePickerField aria-label={`${day} check-in`} value={values[checkInKey] as string} onChange={(v) => setFieldValue(checkInKey, v)} />
                           </Box>
                           <Box sx={{ minWidth: 0 }}>
                             <Typography component="label" sx={pickerLabelSx}>Check-out</Typography>
-                            <TimePickerInput formikField={`${dayKey}_checkOut`} label="" isRequired={false} placeholder="Check-out" />
+                            <TimePickerField aria-label={`${day} check-out`} value={values[checkOutKey] as string} onChange={(v) => setFieldValue(checkOutKey, v)} />
                           </Box>
                         </Box>
                         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mt: 'auto' }}>
@@ -617,8 +588,22 @@ const handleSubmit = async (values: ShiftValues) => {
                     <Grid item xs={12} md={7}>
                       <Typography sx={settingLabelSx}>Lunch Time</Typography>
                       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, mt: 0.75 }}>
-                        <TimePickerInput formikField="lunchTimeStart" label="" isRequired={true} placeholder="Start time" />
-                        <TimePickerInput formikField="lunchTimeEnd" label="" isRequired={true} placeholder="End time" />
+                        <TimePickerField
+                          aria-label="Lunch start time"
+                          isRequired
+                          value={values.lunchTimeStart}
+                          onChange={(v) => setFieldValue('lunchTimeStart', v)}
+                          isInvalid={!!(touched.lunchTimeStart && errors.lunchTimeStart)}
+                          errorMessage={errors.lunchTimeStart}
+                        />
+                        <TimePickerField
+                          aria-label="Lunch end time"
+                          isRequired
+                          value={values.lunchTimeEnd}
+                          onChange={(v) => setFieldValue('lunchTimeEnd', v)}
+                          isInvalid={!!(touched.lunchTimeEnd && errors.lunchTimeEnd)}
+                          errorMessage={errors.lunchTimeEnd}
+                        />
                       </Box>
                     </Grid>
                     <Grid item xs={12} md={5}>

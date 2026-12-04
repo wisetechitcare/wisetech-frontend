@@ -16,7 +16,7 @@ import { XIcon } from "lucide-react"
 import { BrandHeader } from "./brand-header"
 import { ConfirmDialog } from "./confirm-dialog"
 
-const formDialogVariants = cva("flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0", {
+const formDialogVariants = cva("flex max-h-[calc(100dvh-32px)] flex-col gap-0 overflow-hidden p-0", {
   variants: {
     size: {
       sm: "sm:max-w-md",

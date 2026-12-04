@@ -6,7 +6,7 @@ import {
 } from '@services/securityPin';
 import { fetchRoles } from '@services/roles';
 import { useSupportAccessPolicy } from './useSupportAccessPolicy';
-import type { SecurityPinSubject } from './useSecurityPinPolicy';
+import { policyLock, type SecurityPinSubject } from './useSecurityPinPolicy';
 import { Button } from '@/ds/ui/button';
 import { Checkbox } from '@/ds/ui/checkbox';
 import { Field, FieldDescription, FieldLabel } from '@/ds/ui/field';
@@ -79,7 +79,8 @@ export function SupportAccessPolicyControl({
     }
         : data.kind === 'role' ? data.role.default
         : data.employee.fromRoles.policy;
-    const editable = !!data && (data.kind === 'role' ? data.role.editable : data.employee.editable !== false);
+    const lock = !data ? null : policyLock(data.kind === 'role' ? data.role : data.employee);
+    const editable = !!data && !lock;
     const presets = data?.kind === 'role' ? data.role.durationPresets
         : data?.kind === 'employee' ? data.employee.durationPresets
         : [5, 10, 15, 30, 60, 120];
@@ -269,7 +270,7 @@ export function SupportAccessPolicyControl({
                 options={ruleOptions}
                 disabled={fieldDisabled}
                 clearable={false}
-                hint={inherit ? `From roles: ${summarize(inherited)}` : undefined}
+                hint={lock ?? (inherit ? `From roles: ${summarize(inherited)}` : undefined)}
             />
 
             {showExtras && (

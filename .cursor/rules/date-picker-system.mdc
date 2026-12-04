@@ -1,39 +1,29 @@
 ---
-description: Shared DatePicker / Fiscal Year architecture, scope limits, and standing constraints
-globs: "**/calendar.tsx,**/date-picker.tsx,**/date-field.tsx,**/FiscalYear*,**/fiscalYear*,**/dates.tsx,**/PlainDatePicker.tsx,**/DatePicker.stories.tsx"
+description: Shared date / time / month picker architecture — which component to use and where it lives
+globs: "**/calendar.tsx,**/date-picker.tsx,**/date-field.tsx,**/date-picker-field*,**/time-picker-field*,**/time-clock.tsx,**/month-picker-field*,**/iso-date.ts,**/iso-time.ts,**/FiscalYear*,**/fiscalYear*"
 alwaysApply: false
 ---
 
-# DatePicker system (WiseTech)
+# Date / time pickers (WiseTech)
+
+Usage, props and value formats: `docs/Cleaning-docs/COMPONENT_USAGE.md` → Date Pickers, Time Picker, Month Picker.
 
 ## Architecture (do not reinvent)
 
 - **Calendar engine:** `src/ds/ui/calendar.tsx` (`Calendar` / `RangeCalendar`, `@internationalized/date`)
-- **Fields:** `src/ds/ui/date-picker.tsx` → `DatePicker` (single) + `DateRangePicker` (range), CalendarDate values
-- **ISO fields (default for forms):** `src/ds/ui/date-picker-field.tsx` → `DatePickerField` (`"YYYY-MM-DD"`) + `DateRangePickerField` (`{ start, end }`); helpers in `src/ds/lib/iso-date.ts`
+- **Fields:** `src/ds/ui/date-picker.tsx` → `DatePicker` + `DateRangePicker`, CalendarDate values
+- **Form fields (use these):**
+  - `src/ds/ui/date-picker-field.tsx` → `DatePickerField` (`"YYYY-MM-DD"`) + `DateRangePickerField` (`{ start, end }`); helpers in `src/ds/lib/iso-date.ts`
+  - `src/ds/ui/time-picker-field.tsx` → `TimePickerField` (`"HH:mm"`; reads old `"HH:mm:ss"`); helpers in `src/ds/lib/iso-time.ts`
+  - `src/ds/ui/month-picker-field.tsx` → `MonthPickerField` (`"YYYY-MM-01"`)
+  - `FiscalYearRangeField` (`src/app/modules/common/components/ui/`) → `"YYYY-MM-DD to YYYY-MM-DD"` via `@utils/fiscalYearRange`
+- **Date + time:** a `DatePickerField` and a `TimePickerField` side by side, joined on save
 - **Shared defaults:** Monday week lives in the calendar engine (`firstDayOfWeek`); pickers hide outside-month days by default (`hideOutsideDays`); never hard-code either in a picker
-- **Display segments:** `src/ds/ui/date-field.tsx` → company `YYYY.MM.DD`
-- **Fiscal product adapter:** `FiscalYearRangeField` wraps kit `DateRangePicker`; wire `"YYYY-MM-DD to YYYY-MM-DD"` via `@utils/fiscalYearRange`
-- **Parallel MUI stack:** `WtDateField` / `PlainDatePicker` / overview raw MUI — leave alone unless explicitly asked
+- **12 / 24 hour:** from `KitProvider`'s `hourCycle` (the user's setting); do not pass `hourCycle` unless a screen must override it
 
-Values: `CalendarDate` / `.toString()` → ISO. Never JS `Date` for day wire (IST/UTC shift).
+Values: `CalendarDate` / `.toString()` → ISO. Never JS `Date` for a day on the wire (IST/UTC shift).
 
-## Standing scope (until user expands it)
+## Never
 
-- Consumer replacement is **Organization / Fiscal Year only**
-- Do **not** migrate overview toggles, PeriodFilter, `WtDateField`, `WtDateTimeField`, or `PlainDatePicker` to kit
-- Do **not** start Organization module integration / Phase 3 unless the user asks
-- Do **not** push to remote unless the user explicitly asks
-- Do **not** redesign DatePicker UI or change public APIs without need
-
-## Phase intents
-
-1. **Shared kit** — Monday-first, `hideOutsideDays`, fiscal `fiscalStartMonth` / presets (done / keep)
-2. **Cleanup** — simplify kit + FY code only; no consumer migrations
-3. **Org integration** — only when approved
-
-## Prefer
-
-- Extend kit calendar / pickers; keep FY business logic in FY field + `fiscalYearRange` utils
-- Preserve wire contracts and existing Formik/org call sites
-- No `react-day-picker`, `date-fns`, or `moment`
+- Native `<input type="date|time|month|datetime-local">`, MUI X pickers, Flatpickr (all removed)
+- A wrapper component around these fields; `react-day-picker`, `date-fns`, `moment`

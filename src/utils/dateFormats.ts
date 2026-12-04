@@ -1,4 +1,6 @@
 import dayjs, { Dayjs } from "dayjs";
+
+import type { IsoDateRange } from "@/ds/lib/iso-date";
 import { getTimeTokens } from "./timeFormat";
 
 /**
@@ -52,14 +54,10 @@ export const DATE_FORMATS = {
   DISPLAY_TIME: "HH:mm",
   /** ISO — network/DB only, never shown to a user. */
   WIRE: "YYYY-MM-DD",
-  /** ISO date-time (local, no zone) — matches `<input type=datetime-local>`. */
-  WIRE_DATETIME: "YYYY-MM-DDTHH:mm",
 
   MONTH_YEAR: "YYYY.MM",
   YEAR_ONLY: "YYYY",
   FISCAL_YEAR: "[FY] YYYY",
-  /** Date-picker input mask — mirrors DISPLAY so typing matches what's shown. */
-  DATE_PICKER: "YYYY.MM.DD",
 } as const;
 
 /** Accepts anything dayjs can parse (ISO string, Date, Dayjs). */
@@ -143,6 +141,13 @@ export const toWireDate = (value: DateLike): string => {
   if (value === null || value === undefined || value === "") return "";
   const d = dayjs(value);
   return d.isValid() ? d.format(DATE_FORMATS.WIRE) : "";
+};
+
+/** A start / end pair → the ISO range `DateRangePickerField` takes; null until both ends are set. */
+export const toWireDateRange = (start: DateLike, end: DateLike): IsoDateRange | null => {
+  const startIso = toWireDate(start);
+  const endIso = toWireDate(end);
+  return startIso && endIso ? { start: startIso, end: endIso } : null;
 };
 
 /**

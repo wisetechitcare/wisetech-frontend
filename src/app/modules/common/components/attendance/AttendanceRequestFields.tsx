@@ -1,5 +1,5 @@
 import { Stack } from '@mui/material';
-import { TimePickerField } from '@app/modules/common/components/TimePickerField';
+import { TimePickerField } from '@/ds/ui/time-picker-field';
 import { WtField } from '@app/modules/common/components/ui/WtField';
 import { SegmentedControl } from '@app/modules/common/components/ui/SegmentedControl';
 import type { SegmentedOption } from '@app/modules/common/components/ui/SegmentedControl';
@@ -23,7 +23,7 @@ import {
  * the callers. What is shared is the part that was drifting: which times a kind
  * wants, what a working method looks like, and what the remark asks for.
  *
- * Built on the MUI kit — `WtField` for the labelled inputs, `TimePickerField`
+ * Built on the MUI kit — `WtField` for the labelled inputs, the kit's `TimePickerField`
  * rather than `type="time"`, `SegmentedControl` for the kind. No Tailwind, no
  * bespoke label markup: `WtField` owns the label/field/message pairing for the
  * whole app, which is why a select and a text box on one row cannot disagree
@@ -111,41 +111,28 @@ export function AttendanceRequestFields({
         </WtField>
       )}
 
-      {/* The wheel brings its own frame. `WtField` styles the controls it
-          renders itself but leaves `children` untouched, so it contributes the
-          label and the message here without drawing a second border. */}
       {wantsCheckIn(value.kind) && (
-        <WtField
+        <TimePickerField
           label="Check-in time"
-          required
+          isRequired
           value={value.checkIn}
-          onChange={(t: string) => set({ checkIn: t })}
-          error={showErrors && !value.checkIn ? 'Pick a check-in time' : undefined}
-        >
-          <TimePickerField
-            value={value.checkIn}
-            onChange={(t: string) => set({ checkIn: t })}
-            disabled={disabled}
-            invalid={showErrors && !value.checkIn}
-          />
-        </WtField>
+          onChange={(t) => set({ checkIn: t })}
+          isDisabled={disabled}
+          isInvalid={showErrors && !value.checkIn}
+          errorMessage="Pick a check-in time"
+        />
       )}
 
       {wantsCheckOut(value.kind) && (
-        <WtField
+        <TimePickerField
           label="Check-out time"
-          required
+          isRequired
           value={value.checkOut}
-          onChange={(t: string) => set({ checkOut: t })}
-          error={showErrors && !value.checkOut ? 'Pick a check-out time' : undefined}
-        >
-          <TimePickerField
-            value={value.checkOut}
-            onChange={(t: string) => set({ checkOut: t })}
-            disabled={disabled}
-            invalid={showErrors && !value.checkOut}
-          />
-        </WtField>
+          onChange={(t) => set({ checkOut: t })}
+          isDisabled={disabled}
+          isInvalid={showErrors && !value.checkOut}
+          errorMessage="Pick a check-out time"
+        />
       )}
 
       <WtField

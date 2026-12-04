@@ -18,7 +18,7 @@ describe('configureWeekStart', () => {
     expect(weekStart.format('YYYY-MM-DD')).toBe('2026-10-05');
   });
 
-  it('exposes Monday via localeData (MUI AdapterDayjs reads this)', () => {
+  it('exposes Monday via localeData', () => {
     expect(dayjs().localeData().firstDayOfWeek()).toBe(1);
   });
 });

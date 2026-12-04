@@ -62,7 +62,6 @@ import { FullscreenWizardModal } from "@/ds/patterns/fullscreen-wizard";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 import { useOrgScope } from "@hooks/useOrgScope";
 import { loadAllEmployeesIfNeeded } from "@redux/slices/allEmployees";
-import DateInput from "@app/modules/common/inputs/DateInput";
 import {
   createLead,
   getAllLeads,

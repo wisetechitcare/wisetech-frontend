@@ -27,7 +27,7 @@ import { SmartAvatar } from "@/ds/ui/smart-avatar";
  *     employees={emps} selectedIds={ids} onToggle={toggle} onSave={save} />
  *
  * @example  Value-per-employee (time)
- *   <EmployeeSelectionDialog … renderTrailing={(e) => <input type="time" … />} />
+ *   <EmployeeSelectionDialog … renderTrailing={(e) => <TimePickerField aria-label={e.name} … />} />
  */
 
 export interface EmployeeOption {

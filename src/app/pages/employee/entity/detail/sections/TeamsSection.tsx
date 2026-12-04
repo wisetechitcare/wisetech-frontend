@@ -97,7 +97,7 @@ const managersPayload = (ids: string[], members: any[]) => {
  * the Change-Team review dialog. Shared so they can't drift apart (they had, at 160/180
  * and 130/120).
  *
- * `date` is the one that matters: PlainDatePicker renders a full-width field with a
+ * `date` is the one that matters: the date picker renders a full-width field with a
  * calendar button, so a column has to hold "21 Aug 2025" AND ~34px of button. At 120
  * both the value and the "Select date" placeholder were clipped mid-word.
  */

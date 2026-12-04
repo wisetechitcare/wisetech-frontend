@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { Fingerprint } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/ds/ui/sonner"
 
 import { ChoiceCards } from "@/ds/patterns/choice-cards"
 import { FormDialog } from "@/ds/patterns/form-dialog"

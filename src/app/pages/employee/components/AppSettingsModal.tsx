@@ -1,6 +1,6 @@
 import React, { useId, useState, useEffect } from "react";
-import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
-import { CircleAlert, Settings, TriangleAlert } from 'lucide-react';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { CircleAlert, Settings } from 'lucide-react';
 
 import { WtChoiceField } from "@app/modules/common/components/ui";
 import { FormDialog } from "@/ds/patterns/form-dialog";
@@ -12,7 +12,7 @@ import { successConfirmation, errorConfirmation } from "@utils/modal";
 import DropDownInput from "@app/modules/common/inputs/DropdownInput";
 import TextInput from "@app/modules/common/inputs/TextInput";
 import AppRoleField from "@pages/employee/wizard/forms/AppRoleField";
-import MonthYearInput from "@app/modules/common/inputs/MonthYearInput";
+import { MonthPickerField } from "@/ds/ui/month-picker-field";
 import Loader from "@app/modules/common/utils/Loader";
 import ApprovalSettings, { emptyApprovalChains, persistApprovalChains } from "@app/components/ApprovalSettings";
 import { useSalaryMaster } from "@/modules/payroll/hooks/useSalaryComponentNames";
@@ -290,22 +290,21 @@ function FinancialSection() {
                 {retentionEnabled && (
                     <>
                         <div className="col-sm-6 col-md-4">
-                            <MonthYearInput
-                                formikField="retentionStartDate"
-                                inputLabel="Retention Start Month"
-                                placeHolder="Auto-filled from joining month"
-                                isRequired={false}
-                                formikProps={formik}
+                            <MonthPickerField
+                                label="Retention Start Month"
+                                placeholder="Auto-filled from joining month"
+                                value={values.retentionStartDate}
+                                onChange={(iso) => setFieldValue("retentionStartDate", iso, true)}
                             />
                         </div>
                         <div className="col-sm-6 col-md-4">
-                            <MonthYearInput
-                                formikField="retentionEndDate"
-                                inputLabel="Retention End Month"
-                                placeHolder="Retention End Month"
-                                isRequired={false}
-                                formikProps={formik}
-                                minDateField="retentionStartDate"
+                            <MonthPickerField
+                                label="Retention End Month"
+                                placeholder="Retention End Month"
+                                value={values.retentionEndDate}
+                                minValue={values.retentionStartDate || undefined}
+                                onChange={(iso) => setFieldValue("retentionEndDate", iso, true)}
+                                errorMessage="Retention end month cannot be before the start month"
                             />
                         </div>
                         <div className="col-sm-6 col-md-4">

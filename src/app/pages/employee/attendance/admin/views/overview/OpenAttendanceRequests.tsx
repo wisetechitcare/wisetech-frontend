@@ -1,6 +1,6 @@
 import { safeJsonParse } from '@utils/safeJson';
 import { resolveActiveOrgId } from '@utils/activeOrg';
-import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import { DataTable } from '@/ds/patterns/data-table';
 
 import EmployeeIdentityCell from "@app/modules/common/components/EmployeeIdentityCell";
 import Loader from "@app/modules/common/utils/Loader";

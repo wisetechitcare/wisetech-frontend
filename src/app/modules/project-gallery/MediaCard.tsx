@@ -14,7 +14,7 @@ import {
   Video,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { toast } from "@/ds/ui/sonner";
 import { Badge } from "@/ds/ui/badge";
 import { Button } from "@/ds/ui/button";
 import { Card } from "@/ds/ui/card";

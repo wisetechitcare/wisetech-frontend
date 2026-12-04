@@ -177,16 +177,14 @@ Format: **what** — evidence (file / screen) — suggested fix.
 - ~~**Shared table in dark mode**~~ **Superseded (2026-11-26):** MaterialTable removed; kit DataTable owns
   light/dark via tokens. Re-check reimbursement payment tables visually if any residual contrast issues.
 
-- **One calendar for the whole app** — today: MUI X pickers (`WtDateField`, 20 files), `FiscalYearRangeField`,
-  Apply Leave's `LeaveCalendar`, FullCalendar, flatpickr, plus the v2 kit Calendar. Decided 2026-10-28:
+- **One calendar for the whole app** — date, time and month inputs are done (2026-12-03: every one is a kit field from `COMPONENT_USAGE.md`;
+  MUI X, Flatpickr and their wrappers are gone). Still separate: Apply Leave's `LeaveCalendar` and FullCalendar. Decided 2026-10-28:
   the **v2 kit Calendar (React Aria)** is the single engine; month + year jump by **clicking the title**
   (month grid → year grid); continuous range band and brand tokens (already in the kit); time entry by
   **typing + quick slots, with an optional clock dial**; the fiscal picker's Start/End header, keyboard
   toggle and Apr–Mar preset become a kit `FiscalYearRangePicker`; Apply Leave's day markers (holidays,
   off-days, sandwich preview, booked, tooltips, legend) become a generic day-decorations API while the
-  leave rules stay in Apply Leave. Rollout: after Phase 1b, swap the insides of `WtDateField`,
-  `WtDateTimeField`, `FiscalYearRangeField` and `LeaveCalendar` behind their existing props, one at a
-  time, each checked with `pnpm visual:check`; Apply Leave last.
+  leave rules stay in Apply Leave. Remaining rollout: `LeaveCalendar` behind its existing props, checked with `pnpm visual:check`.
 - **Retire `src/_metronic` (ADR-001 Phase 5)** — the Metronic template: theme SCSS (loaded in `main.tsx`), app shell
   (header, aside, toolbar, MasterLayout), helpers (`KTIcon`, `toAbsoluteUrl`), i18n and demo widgets/modals. 404 app files
   import it (342 from `helpers`); 168 of its 199 code files are reachable from `main.tsx`, ~31 are not (more demo partials
@@ -308,13 +306,9 @@ Format: **what** — evidence (file / screen) — suggested fix.
   `WtButton`s render the kit Button since #316, so the full-width rule matches nothing. — Target
   `[data-slot="button"]:not(.billing-row-more)` and check the result on a phone.
 - **Every live calendar onto the one v2 calendar engine** (decided 2026-11-03: one engine, customised through
-  `getDayState` / `rangeStyle` / `size`; guarded in `src/ds/consistency.test.ts`). The live app has six calendar
-  systems: MUI X date pickers (20 files, mostly via `ui/dates.tsx`, `inputs/DateInput.tsx`,
-  `inputs/PlainDatePicker.tsx`, `TimePickerField.tsx`, `PeriodNavigator.tsx`), `FiscalYearRangeField` (9 users),
-  Apply Leave's own `LeaveCalendar`, `inputs/Flatpickr.tsx`, native `type="date"`/`"month"` inputs (4 files) and
-  FullCalendar (`CustomCalendar`, `MeetingFormBody`, `tw/MonthGrid`). — Swap the shared wrappers first (each one
-  converts its screens at once), then Apply Leave (Storybook Screens/Apply Leave is the target), then the native
-  inputs. FullCalendar is an event scheduler, not a date picker: keep it until a v2 scheduler is designed, but
+  `getDayState` / `rangeStyle` / `size`; guarded in `src/ds/consistency.test.ts`). Date / time inputs are done (2026-12-03): MUI X, Flatpickr, their wrappers and the native inputs are gone. Left:
+  Apply Leave's own `LeaveCalendar` (Storybook Screens/Apply Leave is the target) and FullCalendar (`CustomCalendar`,
+  `tw/MonthGrid`). FullCalendar is an event scheduler, not a date picker: keep it until a v2 scheduler is designed, but
   give it the engine's tones.
 - **A generic File Field for attachments** — the kit has `ImageField` (one image) only; Apply Leave's "Attach
   Document" is a plain button in Storybook. — Build a kit `FileField` (several files, any type, preview, remove,
@@ -599,3 +593,62 @@ real `AGENTS.md`. Resolved by taking dev's version: it is the live SSOT that `CL
 - **`CLAUDE.md` is one line (`@AGENTS.md`), so whoever owns that path owns what every agent loads.** A rename
   of `AGENTS.md` silently changes the instruction set for Claude Code and Cursor in the same commit. — Worth
   treating that path as protected: a rename or replacement wants the same review a lint-rule change gets.
+
+## Role policies per tenant (found 2026-12-04, moving Security PIN / Support policies to `tenant_role_policies`)
+
+Built-in roles (Super Admin, Admin, Employee) are one row shared by every tenant. Their Security PIN and
+System PIN support policies were stored platform-wide and locked for everyone; they now live per tenant
+(backend `services/tenantRolePolicyStore.ts`, migrations `20261204110000` + `_backfill`).
+
+- **Drop the legacy platform-wide policy rows.** `feature_configurations` rows with module `securityPin` /
+  `systemPinSupport` and `company_id IS NULL` are no longer read (copied to every tenant by the backfill) and
+  were kept only so a code rollback still works. — Delete them in a later migration once this release has
+  been live for a cycle.
+- **Policy changes are not pushed to other open screens.** A save fires a window event in the saving tab only
+  (`announcePolicyChange` in `SecurityPin/useSecurityPinPolicy.ts`); another admin's open Roles screen keeps
+  the old value until reload. The enforcement side is fine (server cache clears on save). — Emit a socket
+  event on policy save (like `emitAccessChanged`) and refetch in `useSecurityPinPolicy` / `useSupportAccessPolicy`.
+- **PostgreSQL / RLS move:** `tenant_role_policies` carries `tenant_id` and is registered in
+  `db/tenancy/tenantRegistry.ts`, so it takes the standard `tenant_id = current_setting(...)` RLS policy with
+  no reshaping; `policy` maps to `jsonb`.
+
+## Kit Toast looked different in the app than in Storybook (found 2026-12-04)
+
+Sonner renders the toast `<li>` itself, so it had no `data-slot`. Bootstrap's `.text-primary` / `.border` beat the
+tone (navy icon, grey border) and rem sizes followed Metronic's 13px root. Fixed once in the kit: `sonner.tsx`
+stamps `data-slot="toast"`; the shield (`scripts/postcss-kit-exemption.ts`) now also covers Metronic's
+non-`!important` helper utilities (`shadow-lg`, `shadow-sm`, `cursor-*`, `bg-white`, `border-dashed`…).
+
+- **Any other kit component whose root a library renders has the same gap.** Look for kit wrappers whose root
+  element carries no `data-slot` (third-party portals, list items) and stamp it in the wrapper, never per screen.
+- **Unlayered Metronic component rules still share names with kit tokens** (`card`, `modal`, `table`, `badge`,
+  `menu`, `tooltip`… — mostly `data-slot` values, not kit classes). Harmless today; they go with `_metronic`.
+
+## Kit parity in the live app: what is left after the 2026-12-04 pass (found 2026-12-04)
+
+Audit: every `src/ds` story (310) measured in Storybook with and without the app's unlayered CSS injected.
+Fixed in this pass: the shield covers the inside of kit components, Bootstrap element rules (incl. `kbd kbd`, `ul ul`),
+Amplify UI's reset; a kit page baseline (font, size, colour) on kit roots; px versions of the text-3xl+ and container
+scales; the radius scale resolved per element; `rem` arbitrary values in Calendar, Input Group, Data Table facets,
+Description List and the OTP field.
+
+Still open:
+- ~~`rem` lengths in kit source (Dialog, Alert Dialog, Sheet, Filter Sheet, Drawer, Form Dialog, Sidebar, Stat Card,
+  Calendar)~~: moved to their exact 16px-root px values, 2026-12-04. Inline kit roots (Avatar, Spinner, Icon Box) read
+  13px on Metronic pages but set every visible size and colour on their own parts, so nothing renders differently;
+  Spinner's colour follows the surrounding text by design.
+- Bootstrap markup INSIDE a kit element loses the Bootstrap utilities the kit also defines (`text-white`, `bg-white`,
+  `px-4`…) while unlayered Bootstrap component rules (`.badge`) still apply, so the result can be neither: the header
+  bell's count turned navy on navy (fixed: now a kit Badge). Any other Bootstrap `badge`/`btn` nested in a kit Button or
+  Card has the same risk — convert it to the kit when found.
+- Hand-written legacy utilities still in `src/main.css` (`hover-bg-white` and friends) — delete as their callers move.
+- When Metronic is removed, the PostCSS shield (`scripts/postcss-kit-exemption.ts`) and the px-scale block in
+  `src/main.css` become unnecessary: delete both.
+
+## Clickable = hand cursor, kit-wide (decided 2026-12-04)
+
+The user chose the hand cursor on everything clickable (Tailwind v4 / shadcn default the arrow). One base rule in
+`src/ds/styles/tokens.css` covers buttons, links, tabs, menu items, options, switches, checkboxes, radios; the kit's
+own `cursor-default` on options, menu items and calendar days became `cursor-pointer` (disabled / unavailable days keep
+the arrow). Follow-up: legacy screens still set their own cursors (`.cursor-pointer` helpers, inline styles) — remove
+them as screens move to the kit; the base rule makes them redundant.

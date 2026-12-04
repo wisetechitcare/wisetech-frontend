@@ -4,10 +4,12 @@ import dayjs from "dayjs";
 import { Box, Stack, Typography, CircularProgress, DialogContent, DialogActions } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
 import {
-    GlassDialog, GlassHeader, GlassCard, WtButton, WtIconButton, ToneChip, WtDateTimeField, WtField, SettingsSection, TRIO,
+    GlassDialog, GlassHeader, GlassCard, WtButton, WtIconButton, ToneChip, WtField, SettingsSection, TRIO,
     toast, WtEmptyState,
 } from "@app/modules/common/components/ui";
 import { EmployeePickerField } from "@app/modules/common/components/EmployeePickerField";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
+import { TimePickerField } from "@/ds/ui/time-picker-field";
 import { queryKeys } from "@/lib/queryKeys";
 import { formatDateTime } from "@utils/dateFormats";
 import { apiErrorMessage } from "@utils/apiError";
@@ -124,6 +126,12 @@ const RatingControl = ({
 
 /** The date-time field speaks LOCAL wall-clock `YYYY-MM-DDTHH:mm`; toISOString would hand it UTC. */
 const toLocalInput = (d: Date) => dayjs(d).format("YYYY-MM-DDTHH:mm");
+const DEFAULT_START_TIME = "09:00";
+const datePart = (local: string) => local.slice(0, 10);
+const timePart = (local: string) => local.slice(11, 16);
+/** A date with no time yet starts at 09:00; a time with no date yet lands on today. */
+const joinLocal = (date: string, time: string) =>
+    date || time ? `${date || dayjs().format("YYYY-MM-DD")}T${time || DEFAULT_START_TIME}` : "";
 
 interface Props {
     applicationId: string;
@@ -394,9 +402,19 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                             <WtField label="Mode" sx={{ flex: 1 }} value={form.mode ?? ""} options={MODES} onChange={(v) => setForm({ ...form, mode: v })} />
                         </Stack>
                         <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                            <WtDateTimeField label="Start" sx={{ flex: 1 }} value={form.scheduledStart} onChange={(v) => setForm({ ...form, scheduledStart: v })} />
+                            <div className="flex flex-1 gap-2">
+                                <DatePickerField label="Start date" className="flex-1" value={datePart(form.scheduledStart)}
+                                    onChange={(d) => setForm({ ...form, scheduledStart: d ? joinLocal(d, timePart(form.scheduledStart)) : "" })} />
+                                <TimePickerField label="Start time" className="flex-1" value={timePart(form.scheduledStart)}
+                                    onChange={(t) => setForm({ ...form, scheduledStart: joinLocal(datePart(form.scheduledStart), t) })} />
+                            </div>
                             {/* An interview cannot end before it starts. */}
-                            <WtDateTimeField label="End" sx={{ flex: 1 }} minDateTime={form.scheduledStart || undefined} value={form.scheduledEnd} onChange={(v) => setForm({ ...form, scheduledEnd: v })} />
+                            <div className="flex flex-1 gap-2">
+                                <DatePickerField label="End date" className="flex-1" minValue={datePart(form.scheduledStart) || undefined} value={datePart(form.scheduledEnd)}
+                                    onChange={(d) => setForm({ ...form, scheduledEnd: d ? joinLocal(d, timePart(form.scheduledEnd)) : "" })} />
+                                <TimePickerField label="End time" className="flex-1" value={timePart(form.scheduledEnd)}
+                                    onChange={(t) => setForm({ ...form, scheduledEnd: joinLocal(datePart(form.scheduledEnd), t) })} />
+                            </div>
                         </Stack>
                         {form.scheduledStart && form.scheduledEnd && !endAfterStart && (
                             <Typography sx={{ fontSize: 12.5, color: "error.main", mt: -1 }}>The end has to be after the start.</Typography>

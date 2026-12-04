@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { Building2, ChevronsDownUp, ChevronsUpDown, Network, Plus, Search, Store, Users } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/ds/ui/sonner"
 
 import { ConfirmDialog } from "@/ds/patterns/confirm-dialog"
 import { EmptyState } from "@/ds/patterns/empty-state"

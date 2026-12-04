@@ -31,7 +31,7 @@ flowchart TB
   HOST["Thin WizardHost · Formik, Yup, APIs, initial values, submit"]
   ENG["EnterpriseFormWizard · navigation, lifecycle, progress, error routing"]
   KIT["Kit UI · WtStepper, GlassDialog, GlassDialogActions, FormSection"]
-  FLD["Kit fields · WtFieldFormik, WtDateField, WtPhoneField, WtLocationField"]
+  FLD["Kit fields · WtFieldFormik, DatePickerField, WtPhoneField, WtLocationField"]
   SVR["Node.js APIs · authorization, validation, persistence, audit"]
   CFG --> HOST
   HOST --> ENG

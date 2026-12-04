@@ -7,8 +7,9 @@ import {
   formatDateRange,
   formatDateRangeLong,
   buildFiscalYearLabel,
+  toWireDateRange,
 } from "@utils/dateFormats";
-import { WtDateField } from "@app/modules/common/components/ui";
+import { DateRangePickerField } from "@/ds/ui/date-picker-field";
 
 import { PeriodMode } from "@/constants/common";
 
@@ -276,27 +277,15 @@ const PeriodFilter: React.FC<Props> = ({
       )}
 
       {mode === "custom" && (
-        <div className="flex w-full min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-          <div className="min-w-0 flex-1">
-            <WtDateField
-              label="From"
-              value={customStart}
-              maxDate={customEnd || undefined}
-              onChange={setCustomStart}
-            />
-          </div>
-          <span className="shrink-0 text-center text-muted-foreground" aria-hidden>
-            –
-          </span>
-          <div className="min-w-0 flex-1">
-            <WtDateField
-              label="To"
-              value={customEnd}
-              minDate={customStart || undefined}
-              onChange={setCustomEnd}
-            />
-          </div>
-        </div>
+        <DateRangePickerField
+          aria-label="Custom date range"
+          className="w-full"
+          value={toWireDateRange(customStart, customEnd)}
+          onChange={(range) => {
+            setCustomStart(range?.start ?? "");
+            setCustomEnd(range?.end ?? "");
+          }}
+        />
       )}
     </div>
   );

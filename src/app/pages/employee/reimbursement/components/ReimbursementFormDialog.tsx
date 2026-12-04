@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Form, Formik, type FormikHelpers } from 'formik';
 import dayjs from 'dayjs';
-import { parseDate, type CalendarDate } from '@internationalized/date';
 import { useSelector } from 'react-redux';
 import { ReceiptText, TriangleAlert } from 'lucide-react';
 import type { RootState } from '@redux/store';
@@ -11,7 +10,7 @@ import { useFormField } from '@app/modules/common/hooks/useFormField';
 import { FormDialog } from '@/ds/patterns/form-dialog';
 import { SearchSelect, type SearchSelectOption } from '@/ds/patterns/search-select';
 import { ImageField } from '@/ds/patterns/image-field';
-import { DatePicker } from '@/ds/ui/date-picker';
+import { DatePickerField } from '@/ds/ui/date-picker-field';
 import { NumberField } from '@/ds/ui/number-field';
 import { Field, FieldError, FieldLabel } from '@/ds/ui/field';
 import { Input } from '@/ds/ui/input';
@@ -80,14 +79,7 @@ export interface ReimbursementFormDialogProps {
 const RECEIPT_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'];
 const RECEIPT_MAX_MB = 5;
 
-const toCalendarDate = (v?: string | null): CalendarDate | null => {
-  if (!v) return null;
-  try {
-    return parseDate(String(v).slice(0, 10));
-  } catch {
-    return null;
-  }
-};
+const toDay = (v?: string | null): string | undefined => (v ? String(v).slice(0, 10) : undefined);
 
 /**
  * THE reimbursement form — filing a new expense, editing a draft, editing a submitted claim. One component
@@ -95,7 +87,7 @@ const toCalendarDate = (v?: string | null): CalendarDate | null => {
  * hooks/useReimbursementFormLookups, so the three copies that used to drift (fields, labels, upload, limits)
  * cannot drift again.
  *
- * Built only from design-system parts (FormDialog, SearchSelect, DatePicker, NumberField, ImageField, Field).
+ * Built only from design-system parts (FormDialog, SearchSelect, DatePickerField, NumberField, ImageField, Field).
  * Formik binds through `useFormField` — the one seam to swap for react-hook-form later.
  */
 export function ReimbursementFormDialog(props: ReimbursementFormDialogProps) {
@@ -246,13 +238,13 @@ function ReimbursementFields({
 
   return (
     <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
-      <DatePicker
+      <DatePickerField
         label="Expense date"
-        value={toCalendarDate(date.value)}
-        onChange={(d) => date.setValue(d ? d.toString() : '')}
+        value={toDay(date.value)}
+        onChange={date.setValue}
         onBlur={date.onBlur}
-        minValue={toCalendarDate(minDate)}
-        maxValue={toCalendarDate(maxDate)}
+        minValue={toDay(minDate)}
+        maxValue={toDay(maxDate)}
         isRequired
         isInvalid={date.invalid}
         errorMessage={date.error}
