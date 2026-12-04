@@ -333,7 +333,11 @@ export default function MeetingsAgendaHubTab() {
     }
     try {
       const res = await getMeetingsAgendaHub();
-      const list: HubMeeting[] = res.meetings || [];
+      const list: HubMeeting[] = [...(res.meetings || [])].sort((a, b) => {
+        const ta = a.startDate ? new Date(a.startDate).getTime() : 0;
+        const tb = b.startDate ? new Date(b.startDate).getTime() : 0;
+        return ta - tb;
+      });
       setMeetings(list);
       return list;
     } catch (e: any) {

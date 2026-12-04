@@ -1217,7 +1217,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                             size="small"
                             value={otherTitle}
                             onChange={(e) => setOtherTitle(e.target.value)}
-                            placeholder={`Write your custom meeting title here (for this meeting only, max ${TITLE_MAX_CHARS} characters)`}
+                            placeholder={`Write your custom meeting title here (for this meeting only)`}
                             error={touched && !otherTitle.trim()}
                             helperText={otherTitle.length >= TITLE_MAX_CHARS - 5
                                 ? `${otherTitle.length} / ${TITLE_MAX_CHARS} characters`
