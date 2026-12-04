@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useRef } from "react"
 import { CircleCheckIcon, InfoIcon, LoaderCircleIcon, OctagonXIcon, TriangleAlertIcon, XIcon } from "lucide-react"
 import { Toaster as Sonner, toast, type ToasterProps } from "sonner"
 
@@ -12,14 +13,36 @@ const DEFAULT_DURATION_MS = 4000
 const ICON_CLASS = "m-0! size-5"
 
 /**
+ * Sonner renders each toast's <li> itself and takes no extra attributes on it, so the toast lacked the kit's one
+ * element marker, `data-slot`. Everything the app keys on that marker skipped it: Bootstrap's `.text-primary` /
+ * `.border` beat the tone (navy icon, grey border) and rem sizes followed Metronic's 13px root. Stamping the marker
+ * here makes the toast a kit element everywhere, instead of naming Sonner in each of those places.
+ */
+function useKitSlotOnToasts(root: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = root.current
+    if (!el) return
+    const stamp = () =>
+      el.querySelectorAll("[data-sonner-toast]:not([data-slot])").forEach((t) => t.setAttribute("data-slot", "toast"))
+    stamp()
+    const observer = new MutationObserver(stamp)
+    observer.observe(el, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [root])
+}
+
+/**
  * The one toast for the app: mount `<Toaster />` once, call `toast.success | error | warning | info()` anywhere.
  * Sonner's CSS is unlayered and beats Tailwind's utilities, so `!` marks the properties it also sets.
  */
 const Toaster = ({ toastOptions, duration = DEFAULT_DURATION_MS, style, ...props }: ToasterProps) => {
   const theme = useThemeMode()
+  const rootRef = useRef<HTMLElement>(null)
+  useKitSlotOnToasts(rootRef)
 
   return (
     <Sonner
+      ref={rootRef}
       theme={theme}
       position="top-right"
       className="toaster group"

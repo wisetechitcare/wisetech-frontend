@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { ArrowUpRight, Fingerprint, MapPin, MoreHorizontal, Pencil, Plus, Search, Trash2, Users } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/ds/ui/sonner"
 
 import { AutoGrid } from "@/ds/patterns/auto-grid"
 import { ConfirmDialog } from "@/ds/patterns/confirm-dialog"

@@ -39,6 +39,20 @@ interface Rule {
 export const isLegacyStylesheet = (file: string | undefined) =>
   !!file && file.split(SLASH).join('/').includes('/src/_metronic/');
 
+/**
+ * Metronic's helper utilities (`.shadow-lg`, `.shadow-sm`, `.cursor-pointer`…) are utilities written WITHOUT
+ * `!important`. Still unlayered, so they beat the kit's same-named Tailwind class (the kit Toast took Metronic's
+ * shadow). Sass hands PostCSS only the entry file, so they are recognised by name, read from the helpers folder.
+ */
+export function legacyHelperClassNames(helpersDir: string): Set<string> {
+  const out = new Set<string>();
+  for (const e of readdirSync(helpersDir)) {
+    if (!e.endsWith('.scss')) continue;
+    for (const m of readFileSync(path.join(helpersDir, e), 'utf8').matchAll(/^\.([a-z0-9-]+)\s*[{,]/gim)) out.add(m[1]); // top level only: nested ones aren't utilities
+  }
+  return out;
+}
+
 const tokens = (s: string) => s.split('').map((c) => (c <= ' ' ? ' ' : c)).join('').split(' ').filter((t) => PLAIN_TOKEN.test(t));
 
 /** Every plain class token in the kit's string literals (variant-prefixed ones can't collide). */
@@ -64,12 +78,13 @@ export function kitClassNames(dsDir: string): Set<string> {
 }
 
 /** Exported for the unit test; the plugin applies it to every rule from a legacy stylesheet. */
-export function exemptKitFromUtility(rule: Rule, kitClasses: Set<string>): boolean {
+export function exemptKitFromUtility(rule: Rule, kitClasses: Set<string>, helperClasses: Set<string> = new Set()): boolean {
   if (rule.parent?.type === 'atrule' && rule.parent.name?.endsWith('keyframes')) return false;
   const decls = rule.nodes.filter((n): n is Decl => n.type === 'decl');
   const real = decls.filter((d) => !d.prop.startsWith('--'));
-  if (real.length === 0 || !real.every((d) => d.important)) return false;
   if (!rule.selectors.every((s) => SINGLE_CLASS.test(s))) return false;
+  const isHelper = rule.selectors.every((s) => helperClasses.has(s.slice(1)));
+  if (real.length === 0 || !(isHelper || real.every((d) => d.important))) return false;
   let changed = false;
   rule.selectors = rule.selectors.map((s) => {
     if (!kitClasses.has(s.slice(1))) return s;
@@ -102,11 +117,12 @@ export function exemptArtworkFromElementRules(rule: Rule): boolean {
 
 export function kitExemption(dsDir: string) {
   const kitClasses = kitClassNames(dsDir);
+  const helperClasses = legacyHelperClassNames(path.resolve(dsDir, '../_metronic/assets/sass/core/components/helpers'));
   return {
     postcssPlugin: 'wt-kit-exempt-from-legacy-utilities',
     Rule(rule: Rule) {
       if (!isLegacyStylesheet(rule.source?.input?.file)) return;
-      exemptKitFromUtility(rule, kitClasses);
+      exemptKitFromUtility(rule, kitClasses, helperClasses);
       exemptArtworkFromElementRules(rule);
     },
   };

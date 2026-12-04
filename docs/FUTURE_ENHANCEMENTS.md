@@ -611,3 +611,15 @@ System PIN support policies were stored platform-wide and locked for everyone; t
 - **PostgreSQL / RLS move:** `tenant_role_policies` carries `tenant_id` and is registered in
   `db/tenancy/tenantRegistry.ts`, so it takes the standard `tenant_id = current_setting(...)` RLS policy with
   no reshaping; `policy` maps to `jsonb`.
+
+## Kit Toast looked different in the app than in Storybook (found 2026-12-04)
+
+Sonner renders the toast `<li>` itself, so it had no `data-slot`. Bootstrap's `.text-primary` / `.border` beat the
+tone (navy icon, grey border) and rem sizes followed Metronic's 13px root. Fixed once in the kit: `sonner.tsx`
+stamps `data-slot="toast"`; the shield (`scripts/postcss-kit-exemption.ts`) now also covers Metronic's
+non-`!important` helper utilities (`shadow-lg`, `shadow-sm`, `cursor-*`, `bg-white`, `border-dashed`…).
+
+- **Any other kit component whose root a library renders has the same gap.** Look for kit wrappers whose root
+  element carries no `data-slot` (third-party portals, list items) and stamp it in the wrapper, never per screen.
+- **Unlayered Metronic component rules still share names with kit tokens** (`card`, `modal`, `table`, `badge`,
+  `menu`, `tooltip`… — mostly `data-slot` values, not kit classes). Harmless today; they go with `_metronic`.

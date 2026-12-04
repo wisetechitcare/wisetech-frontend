@@ -60,8 +60,9 @@
 
 /* Kit LISTS too (pagination, breadcrumbs, menus, legends): Reboot gives every ul / ol a 2rem left padding and a
    bottom margin, which pushed a table's page numbers far from their arrows. Reverting falls back to Tailwind's
-   preflight (zero margin and padding, no bullets), then the kit's own utilities. */
-:is(ul, ol, li, dl, dt, dd)[data-slot] {
+   preflight (zero margin and padding, no bullets), then the kit's own utilities. Not the kit Toast's <li>: Sonner
+   positions and animates it with its own (unlayered) CSS, which a revert would wipe. */
+:is(ul, ol, li, dl, dt, dd)[data-slot]:not([data-sonner-toast]) {
   all: revert-layer;
 }
 

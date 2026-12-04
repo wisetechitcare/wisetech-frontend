@@ -1,6 +1,6 @@
 import { Fragment, useState } from "react"
 import { Download, Fingerprint, LayoutDashboard, Link2, ListChecks, MessageCircle, Pencil, Share2, Store } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/ds/ui/sonner"
 
 import { EmptyState } from "@/ds/patterns/empty-state"
 import { PageHeader } from "@/ds/patterns/page-header"

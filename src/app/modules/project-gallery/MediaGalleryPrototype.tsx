@@ -1,5 +1,5 @@
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react"
-import { toast } from "sonner"
+import { toast } from "@/ds/ui/sonner"
 import {
   ArrowLeft,
   Banknote,

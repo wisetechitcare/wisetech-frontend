@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { CalendarRange } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/ds/ui/sonner"
 
 import { FormDialog } from "@/ds/patterns/form-dialog"
 import { DateRangePickerField } from "@/ds/ui/date-picker-field"

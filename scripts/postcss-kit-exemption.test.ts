@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { exemptArtworkFromElementRules, exemptKitFromUtility, isLegacyStylesheet, kitClassNames } from './postcss-kit-exemption';
+import { exemptArtworkFromElementRules, exemptKitFromUtility, isLegacyStylesheet, kitClassNames, legacyHelperClassNames } from './postcss-kit-exemption';
 
 const decl = (prop: string, important = true) => ({ type: 'decl' as const, prop, important });
 const rule = (selectors: string[], nodes = [decl('padding-left'), decl('padding-right')], parent?: { type: string; name: string }) =>
@@ -12,6 +12,25 @@ describe('Bootstrap utilities the kit also uses skip kit elements', () => {
     const r = rule(['.px-4']);
     expect(exemptKitFromUtility(r, KIT)).toBe(true);
     expect(r.selectors).toEqual(['.px-4:not(:where([data-slot]))']);
+  });
+
+  test('a Metronic helper utility counts even without !important (kit shadow-lg beat by .shadow-lg)', () => {
+    const r = rule(['.shadow-lg'], [decl('box-shadow', false)]);
+    expect(exemptKitFromUtility(r, new Set(['shadow-lg']), new Set(['shadow-lg']))).toBe(true);
+    expect(r.selectors).toEqual(['.shadow-lg:not(:where([data-slot]))']);
+  });
+
+  test('a non-!important rule that is not a helper (a component rule) is left alone', () => {
+    const r = rule(['.card'], [decl('display', false)]);
+    expect(exemptKitFromUtility(r, new Set(['card']), new Set(['shadow-lg']))).toBe(false);
+    expect(r.selectors).toEqual(['.card']);
+  });
+
+  test('helper class names are read from the Metronic helpers folder', () => {
+    const names = legacyHelperClassNames(path.resolve(__dirname, '../src/_metronic/assets/sass/core/components/helpers'));
+    expect(names.has('shadow-lg')).toBe(true);
+    expect(names.has('shadow-sm')).toBe(true);
+    expect(names.has('card')).toBe(false);
   });
 
   test('custom properties alongside !important declarations still count as a utility', () => {
