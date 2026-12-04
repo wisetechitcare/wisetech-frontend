@@ -644,3 +644,11 @@ Still open:
 - Hand-written legacy utilities still in `src/main.css` (`hover-bg-white` and friends) — delete as their callers move.
 - When Metronic is removed, the PostCSS shield (`scripts/postcss-kit-exemption.ts`) and the px-scale block in
   `src/main.css` become unnecessary: delete both.
+
+## Clickable = hand cursor, kit-wide (decided 2026-12-04)
+
+The user chose the hand cursor on everything clickable (Tailwind v4 / shadcn default the arrow). One base rule in
+`src/ds/styles/tokens.css` covers buttons, links, tabs, menu items, options, switches, checkboxes, radios; the kit's
+own `cursor-default` on options, menu items and calendar days became `cursor-pointer` (disabled / unavailable days keep
+the arrow). Follow-up: legacy screens still set their own cursors (`.cursor-pointer` helpers, inline styles) — remove
+them as screens move to the kit; the base rule makes them redundant.
