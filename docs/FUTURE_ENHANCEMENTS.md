@@ -599,3 +599,21 @@ real `AGENTS.md`. Resolved by taking dev's version: it is the live SSOT that `CL
 - **`CLAUDE.md` is one line (`@AGENTS.md`), so whoever owns that path owns what every agent loads.** A rename
   of `AGENTS.md` silently changes the instruction set for Claude Code and Cursor in the same commit. — Worth
   treating that path as protected: a rename or replacement wants the same review a lint-rule change gets.
+
+## Role policies per tenant (found 2026-12-04, moving Security PIN / Support policies to `tenant_role_policies`)
+
+Built-in roles (Super Admin, Admin, Employee) are one row shared by every tenant. Their Security PIN and
+System PIN support policies were stored platform-wide and locked for everyone; they now live per tenant
+(backend `services/tenantRolePolicyStore.ts`, migrations `20261204110000` + `_backfill`).
+
+- **Drop the legacy platform-wide policy rows.** `feature_configurations` rows with module `securityPin` /
+  `systemPinSupport` and `company_id IS NULL` are no longer read (copied to every tenant by the backfill) and
+  were kept only so a code rollback still works. — Delete them in a later migration once this release has
+  been live for a cycle.
+- **Policy changes are not pushed to other open screens.** A save fires a window event in the saving tab only
+  (`announcePolicyChange` in `SecurityPin/useSecurityPinPolicy.ts`); another admin's open Roles screen keeps
+  the old value until reload. The enforcement side is fine (server cache clears on save). — Emit a socket
+  event on policy save (like `emitAccessChanged`) and refetch in `useSecurityPinPolicy` / `useSupportAccessPolicy`.
+- **PostgreSQL / RLS move:** `tenant_role_policies` carries `tenant_id` and is registered in
+  `db/tenancy/tenantRegistry.ts`, so it takes the standard `tenant_id = current_setting(...)` RLS policy with
+  no reshaping; `policy` maps to `jsonb`.

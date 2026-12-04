@@ -6,7 +6,7 @@ import { Input } from '@/ds/ui/input';
 import { Skeleton } from '@/ds/ui/skeleton';
 import { toast } from '@/ds/ui/sonner';
 import { SearchSelect } from '@/ds/patterns/search-select';
-import { useSecurityPinPolicy, type SecurityPinSubject } from './useSecurityPinPolicy';
+import { policyLock, useSecurityPinPolicy, type SecurityPinSubject } from './useSecurityPinPolicy';
 
 /**
  * One protected tab's security PIN for one role or employee: a single select —
@@ -15,6 +15,10 @@ import { useSecurityPinPolicy, type SecurityPinSubject } from './useSecurityPinP
  * checkbox Save, and every other control for the same role / person refreshes with it.
  *
  * Listed in the dialog the PIN chip opens on the Salary, Increment and Roles & Permissions rows.
+ *
+ * When the caller may not change it (a built-in role for a non-Super Admin, a Super Admin's own
+ * setting), the field is disabled and says why — the server's reason. A dialog listing several
+ * controls shows that reason once itself and passes `hideLockReason`.
  */
 
 const PRESETS = [5, 15, 30, 60, 120, 240, 480, 720, 1440, 2880, 4320, 10080];
@@ -30,11 +34,13 @@ const fromText = (s: PinPolicySource) => (s.kind === 'role' ? `${s.roleName} rol
 
 const valueOf = (p: PinPolicy | null): string => (!p ? 'inherit' : p.mode === 'off' ? 'off' : PRESETS.includes(p.lockMinutes) ? String(p.lockMinutes) : 'custom');
 
-export function SecurityPinAreaControl({ subject, area, label = 'Security PIN', disabled }: {
+export function SecurityPinAreaControl({ subject, area, label = 'Security PIN', disabled, hideLockReason }: {
     subject: SecurityPinSubject;
     area: SecurityArea;
     label?: string;
     disabled?: boolean;
+    /** The surrounding dialog already shows why the setting is locked. */
+    hideLockReason?: boolean;
 }) {
     const { data, save } = useSecurityPinPolicy(subject);
     const isRole = subject.kind === 'role';
@@ -47,7 +53,8 @@ export function SecurityPinAreaControl({ subject, area, label = 'Security PIN', 
         : data.employee.areas[area]?.fromRoles ?? null;
     const inheritedPolicy: PinPolicy = inherited?.policy ?? { mode: 'required', lockMinutes: 15 };
     const inheritedSource: PinPolicySource = inherited?.source ?? { kind: 'default' };
-    const editable = !!data && (data.kind === 'role' ? data.role.editable : data.employee.editable !== false);
+    const lock = !data ? null : policyLock(data.kind === 'role' ? data.role : data.employee);
+    const editable = !!data && !lock;
 
     const [choice, setChoice] = useState('inherit');
     const [amount, setAmount] = useState('1');
@@ -82,7 +89,7 @@ export function SecurityPinAreaControl({ subject, area, label = 'Security PIN', 
         else void persist({ area, mode: 'required', lockMinutes: Number(v) });
     };
 
-    if (!data) return <Skeleton className="h-10 w-full max-w-[260px]" />;
+    if (!data) return <Skeleton className="h-10 w-full max-w-65" />;
 
     const customMinutes = Math.round(Number(amount) * Number(unit));
     const customError = !Number.isFinite(customMinutes) || customMinutes < 1 || customMinutes > MAX_MINUTES ? 'Between 1 minute and 7 days' : undefined;
@@ -105,7 +112,8 @@ export function SecurityPinAreaControl({ subject, area, label = 'Security PIN', 
                 options={options}
                 disabled={disabled || !editable || busy}
                 clearable={false}
-                hint={choice === 'inherit' && !isRole ? `From the ${fromText(inheritedSource)}.` : undefined}
+                hint={lock && !hideLockReason ? lock
+                    : choice === 'inherit' && !isRole ? `From the ${fromText(inheritedSource)}.` : undefined}
             />
             {choice === 'custom' && (
                 <div className="grid items-start gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
@@ -142,7 +150,8 @@ export function SecurityPinAreaControl({ subject, area, label = 'Security PIN', 
                     </Button>
                 </div>
             )}
-            {effective.mode === 'off' && (
+            {/* A warning is a call to act: only for someone who can change it. */}
+            {effective.mode === 'off' && editable && (
                 <p className="m-0 text-xs text-warning-foreground">
                     No PIN: anyone at their unlocked computer can open this tab.
                 </p>

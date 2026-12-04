@@ -12,6 +12,13 @@ export const announcePolicyChange = () => window.dispatchEvent(new Event(SECURIT
 
 type Data = { kind: 'role'; role: RolePinPolicy } | { kind: 'employee'; employee: EmployeePinPolicy };
 
+/**
+ * Why a loaded role / employee policy cannot be changed by the caller, or null when it can.
+ * The server decides (and says why); a control disabled without a reason reads as broken.
+ */
+export const policyLock = (p: { editable?: boolean; lockedReason?: string | null } | undefined): string | null =>
+    (!p || p.editable !== false ? null : p.lockedReason || "You don't have permission to change this setting.");
+
 // One request per subject, shared by every control that shows it (the Advanced rows, the Roles
 // chip, the side panel). Cleared on any save so all of them reload together.
 const inflight = new Map<string, Promise<Data>>();
