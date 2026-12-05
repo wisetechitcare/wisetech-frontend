@@ -513,7 +513,9 @@ function GeneralSettings() {
         <Alert variant="info" className="mt-1">
           <Info />
           <AlertDescription>
-            This setting determines how salary is calculated for unlocked months. Already locked or paid months retain their original calculation and are never affected by this change.
+            This setting determines how salary is calculated for unlocked
+            months. Already locked or paid months retain their original
+            calculation and are never affected by this change.
           </AlertDescription>
         </Alert>
       </SettingsSection>

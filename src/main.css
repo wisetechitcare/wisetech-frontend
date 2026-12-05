@@ -4,6 +4,13 @@
    ties on the existing admin UI. Utilities apply on new/unstyled elements. */
 @import "tailwindcss";
 
+/* What Storybook's globals.css gives the kit, so it renders the same here: kit motion (dialogs, menus and popovers
+   animate in and out), shadcn's state variants and keyframes, and the kit's font (Inter Variable, first in
+   --font-sans). Utilities, variants and @font-face only: nothing styles an element unless it uses a kit class. */
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+
 /* v2 design-system tokens and utilities (ADR-001 Phase 1b): variables only, no Preflight, no base
    styles; see the file's header. */
 @import "./ds/styles/tokens.css";
@@ -119,6 +126,27 @@ body {
   --text-lg: 18px;
   --text-xl: 20px;
   --text-2xl: 24px;
+  --text-3xl: 30px;
+  --text-4xl: 36px;
+  --text-5xl: 48px;
+  --text-6xl: 60px;
+  --text-7xl: 72px;
+  --text-8xl: 96px;
+  --text-9xl: 128px;
+  /* max-w-sm, w-md… (a Card, an Accordion, a field at its story width) */
+  --container-3xs: 256px;
+  --container-2xs: 288px;
+  --container-xs: 320px;
+  --container-sm: 384px;
+  --container-md: 448px;
+  --container-lg: 512px;
+  --container-xl: 576px;
+  --container-2xl: 672px;
+  --container-3xl: 768px;
+  --container-4xl: 896px;
+  --container-5xl: 1024px;
+  --container-6xl: 1152px;
+  --container-7xl: 1280px;
 }
 
 /* NOTE for anyone hitting square Tailwind buttons:
@@ -549,10 +577,6 @@ html {
 .hover-bg-white:hover {
   background-color: white !important;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05) !important;
-}
-
-.cursor-pointer {
-  cursor: pointer !important;
 }
 
 .hover-opacity:hover {

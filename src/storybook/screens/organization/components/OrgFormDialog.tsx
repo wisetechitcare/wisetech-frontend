@@ -1,6 +1,6 @@
 import { createElement, useState, type FormEvent } from "react"
 import { Building2, CalendarClock, Image as ImageIcon } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/ds/ui/sonner"
 
 import { FormDialog } from "@/ds/patterns/form-dialog"
 import { ImageField } from "@/ds/patterns/image-field"

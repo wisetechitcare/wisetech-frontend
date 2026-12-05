@@ -25,7 +25,7 @@ export function DescriptionList({
 }: {
   rows: ReadonlyArray<DescriptionRow>
   /**
-   * 2 columns from `sm` up; always 1 on phones. `"auto"`: as many columns as fit (each at least 13rem), one on a
+   * 2 columns from `sm` up; always 1 on phones. `"auto"`: as many columns as fit (each at least 208px), one on a
    * phone — for a strip of short facts (registration numbers, dates) across a wide page.
    */
   columns?: 1 | 2 | "auto"
@@ -39,7 +39,7 @@ export function DescriptionList({
       className={cn(
         "grid gap-x-8 gap-y-4 text-sm",
         columns === 2 && "sm:grid-cols-2",
-        columns === "auto" && "grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]",
+        columns === "auto" && "grid-cols-[repeat(auto-fit,minmax(min(100%,--spacing(52)),1fr))]",
         className,
       )}
     >

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/ds/ui/sonner'
 import { Button } from '@/ds/ui/button'
 import { Badge } from '@/ds/ui/badge'
 import {

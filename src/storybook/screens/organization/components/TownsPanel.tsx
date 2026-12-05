@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { MapPinned, Pencil } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/ds/ui/sonner"
 
 import { ConfirmDialog } from "@/ds/patterns/confirm-dialog"
 import { FormDialog } from "@/ds/patterns/form-dialog"

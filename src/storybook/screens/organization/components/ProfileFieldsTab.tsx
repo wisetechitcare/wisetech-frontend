@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { ArrowDown, ArrowUp, Eye, EyeOff, FolderInput, Lock, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/ds/ui/sonner"
 
 import { ConfirmDialog } from "@/ds/patterns/confirm-dialog"
 import { SectionHeader } from "@/ds/patterns/section-header"

@@ -64,7 +64,7 @@ function AlertDialogContent({
         data-size={size}
         className={cn(
           // Phones: nearly full width (not a slim pill). Desktop keeps the kit's md card.
-          "group/alert-dialog-content fixed inset-0 m-auto grid h-fit w-full gap-4 rounded-2xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/5 outline-none data-[size=default]:max-w-[calc(100%-1.5rem)] data-[size=sm]:max-w-[calc(100%-1.5rem)] data-[size=default]:sm:max-w-md data-[size=sm]:sm:max-w-xs sm:gap-6 sm:rounded-4xl sm:p-6",
+          "group/alert-dialog-content fixed inset-0 m-auto grid h-fit w-full gap-4 rounded-2xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/5 outline-none data-[size=default]:max-w-[calc(100%-24px)] data-[size=sm]:max-w-[calc(100%-24px)] data-[size=default]:sm:max-w-md data-[size=sm]:sm:max-w-xs sm:gap-6 sm:rounded-4xl sm:p-6",
           LAYER[layer],
           className
         )}

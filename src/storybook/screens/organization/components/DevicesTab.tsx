@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { CalendarRange, CircleCheck, Fingerprint, History, MoreHorizontal, Pencil, PlugZap, Plus, Power, RefreshCw, Trash2, TriangleAlert } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/ds/ui/sonner"
 
 import { ConfirmDialog } from "@/ds/patterns/confirm-dialog"
 import { DataTable, SortableHeader, type ColumnDef } from "@/ds/patterns/data-table"
