@@ -163,7 +163,7 @@ const OTHER_LOCATION = 'other';
 const filterAddresses = createFilterOptions<Option>({ stringify: (o) => `${o.label} ${o.value}` });
 
 /** Title suggestions: a configured meeting purpose, or the "add what I typed as a purpose" row. */
-interface TitleOption { label: string; add?: boolean }
+interface TitleOption { label: string; add?: boolean; other?: boolean }
 const filterTitles = createFilterOptions<TitleOption>();
 
 /** The two halves the pickers speak: a wire date and a 24h clock time, off one ISO value. */
@@ -206,6 +206,8 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         // A site visit happens on site.
         const [mode, setMode] = useState<MeetingMode>(initialKind === 'SITE_VISIT' ? 'OFFLINE' : 'ONLINE');
         const [title, setTitle] = useState('');
+        const [isOtherTitle, setIsOtherTitle] = useState(false);
+        const [otherTitle, setOtherTitle] = useState('');
         const [meetingLink, setMeetingLink] = useState('');
         const [location, setLocation] = useState('');
         const [companyTypeId, setCompanyTypeId] = useState('');
@@ -275,6 +277,8 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         useEffect(() => {
             if (!editing) return;
             setTitle(editing.title || '');
+            setIsOtherTitle(false);
+            setOtherTitle('');
             const lines = (editing.description || '').split('\n').map((s) => s.trim()).filter(Boolean);
             setAgendaItems(lines.map((label, i) => ({ id: `legacy:${i}`, label })));
             setMode(modeOfExisting(editing));
@@ -327,10 +331,11 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                 .then((res: any) => setPurposes(res?.purposes || []))
                 .catch(() => setPurposes([]));
         }, []);
-        const titleOptions: TitleOption[] = useMemo(
-            () => purposes.filter((p) => p.isActive && !p.requiresOther).map((p) => ({ label: p.name })),
-            [purposes],
-        );
+        const titleOptions: TitleOption[] = useMemo(() => {
+            const opts: TitleOption[] = purposes.filter((p) => p.isActive && !p.requiresOther).map((p) => ({ label: p.name }));
+            if (kind === 'GENERAL') opts.push({ label: 'Others', other: true });
+            return opts;
+        }, [purposes, kind]);
         const addPurpose = async (name: string) => {
             setTitle(name);
             try {
@@ -842,7 +847,15 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
          * control that looks like a filter. The type now decides ONE thing, which field is
          * required (`validateMeetingKind`), and deciding that is not a reason to throw work away.
          */
-        const changeKind = setKind;
+        const changeKind = (next: MeetingKind) => {
+            setKind(next);
+            if (next !== 'GENERAL' && isOtherTitle) {
+                setIsOtherTitle(false);
+                setTitle(otherTitle);
+                setOtherTitle('');
+            }
+        };
+        const effectiveTitle = isOtherTitle ? otherTitle : title;
 
         /** The field a mistake belongs to — the toast scrolls there when clicked. */
         type FieldKey = 'title' | 'project' | 'location' | 'repeat' | 'agenda' | 'when';
@@ -858,7 +871,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         const validate = (): string | null => {
             const bad = (field: FieldKey, msg: string) => { fieldOfProblem.current = field; return msg; };
             fieldOfProblem.current = null;
-            if (!title.trim()) return bad('title', 'Title is required');
+            if (!effectiveTitle.trim()) return bad('title', isOtherTitle ? 'Please enter a title for Others' : 'Title is required');
             // Every meeting belongs to a project. This reverses an earlier decision that let
             // a meeting stand alone — see the note above `projectOptions` for the cases that
             // choice was protecting, which are now expected to be filed against a project
@@ -871,7 +884,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
             }
             const linkProblem = validateMeetingKind(kind, { projectId, contactIds: external, location });
             if (linkProblem) return bad(projectId ? 'location' : 'project', linkProblem);
-            if (title.trim().length > TITLE_MAX_CHARS) {
+            if (effectiveTitle.trim().length > TITLE_MAX_CHARS) {
                 return bad('title', `Title cannot exceed ${TITLE_MAX_CHARS} characters`);
             }
             // A ten-character MINIMUM asked people to pad a name that was already clear —
@@ -898,7 +911,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
          * that first interaction runs. Opening and closing without touching anything never prompts.
          */
         const snapshot = JSON.stringify({
-            title, mode, meetingLink, location, projectId, kind, internal, external,
+            title: effectiveTitle, isOtherTitle, mode, meetingLink, location, projectId, kind, internal, external,
             startDate, endDate, description, reminders, notify, notifyIds,
         });
         const snapshotRef = useRef(snapshot);
@@ -926,7 +939,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                 setError(null);
                 const payload = {
                     employeeId,
-                    title: title.trim(),
+                    title: effectiveTitle.trim(),
                         description: description.trim(),
                         startDate: dayjs(startDate).toISOString(),
                         endDate: dayjs(endDate).toISOString(),
@@ -1118,7 +1131,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
 
                 {/* TITLE FIRST, and big. It is the meeting's identifier — the string every list,
                     invite and calendar cell shows — so it leads rather than sharing a row. */}
-                <div data-meeting-field="title">
+                <div data-meeting-field={!isOtherTitle ? 'title' : undefined}>
                 <Autocomplete<TitleOption, false, false, true>
                     freeSolo fullWidth
                     slotProps={dropdown.slotProps}
@@ -1128,27 +1141,42 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                     inputValue={title}
                     // 'reset' is MUI echoing a selection's label — onChange already handled it,
                     // and for the "Add" row that label is not the title.
-                    onInputChange={(_, v, reason) => { if (reason !== 'reset') setTitle(v); }}
+                    onInputChange={(_, v, reason) => {
+                        if (reason === 'reset') return;
+                        setTitle(v);
+                        if (isOtherTitle) setIsOtherTitle(false);
+                    }}
                     onChange={(_, picked) => {
-                        if (!picked) return;
+                        if (!picked) { setIsOtherTitle(false); return; }
+                        if (typeof picked !== 'string' && picked.other) {
+                            setIsOtherTitle(true);
+                            setTitle(picked.label);
+                            setOtherTitle('');
+                            return;
+                        }
+                        setIsOtherTitle(false);
                         if (typeof picked === 'string') setTitle(picked);
                         else if (picked.add) void addPurpose(picked.label);
                         else setTitle(picked.label);
                     }}
                     getOptionLabel={(o) => (typeof o === 'string' ? o : o.label)}
                     filterOptions={(opts, state) => {
-                        const out = filterTitles(opts, state);
                         const typed = state.inputValue.trim();
+                        const out = isOtherTitle && typed === 'Others' ? opts : filterTitles(opts, state);
                         // Offer to add only a genuinely new name — inactive ones count, so a
                         // retired purpose is reactivated in Configure rather than duplicated.
-                        if (typed && !purposes.some((p) => p.name.trim().toLowerCase() === typed.toLowerCase())) {
+                        if (
+                            typed
+                            && !opts.some((o) => o.label.trim().toLowerCase() === typed.toLowerCase())
+                            && !purposes.some((p) => p.name.trim().toLowerCase() === typed.toLowerCase())
+                        ) {
                             out.push({ label: typed, add: true });
                         }
                         return out;
                     }}
                     ListboxProps={{ sx: menuOptionSx }}
                     renderOption={(props, o) => (
-                        <Box component="li" {...props} key={o.add ? '__add__' : o.label} sx={{ gap: 1 }}>
+                        <Box component="li" {...props} key={o.add ? '__add__' : o.other ? '__other__' : o.label} sx={{ gap: 1 }}>
                             {o.add ? (
                                 <>
                                     <KTIcon iconName="plus" className="fs-6" />
@@ -1167,20 +1195,37 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                             placeholder={siteVisit
                                 ? 'Purpose of site visit — pick a purpose or type your own'
                                 : 'Meeting title — pick a purpose or type your own'}
-                            error={touched && !title.trim()}
+                            error={!isOtherTitle && touched && !title.trim()}
                             // The count only appears once it is worth knowing about. A counter sitting
                             // under an empty field is a limit announced before anyone has approached
                             // it, and `maxLength` means most people never see this at all — typing
                             // simply stops, which is a kinder ceiling than an error after the fact.
-                            helperText={title.length >= TITLE_MAX_CHARS - 5
-                                ? `${title.length} / ${TITLE_MAX_CHARS} characters`
-                                : ' '}
+                            helperText={isOtherTitle
+                                ? undefined
+                                : (title.length >= TITLE_MAX_CHARS - 5 ? `${title.length} / ${TITLE_MAX_CHARS} characters` : ' ')}
                             inputProps={{ ...params.inputProps, 'aria-label': 'Meeting title', maxLength: TITLE_MAX_CHARS }}
                             sx={{ '& .MuiInputBase-input': { fontSize: 15, fontWeight: 600, py: 1.25 } }}
                         />
                     )}
                 />
                 </div>
+                {kind === 'GENERAL' && isOtherTitle && (
+                    <Box sx={{ mt: 1, mb: 0.5 }} data-meeting-field="title">
+                        <TextField
+                            autoFocus
+                            fullWidth
+                            size="small"
+                            value={otherTitle}
+                            onChange={(e) => setOtherTitle(e.target.value)}
+                            placeholder={`Write your custom meeting title here (for this meeting only)`}
+                            error={touched && !otherTitle.trim()}
+                            helperText={otherTitle.length >= TITLE_MAX_CHARS - 5
+                                ? `${otherTitle.length} / ${TITLE_MAX_CHARS} characters`
+                                : ' '}
+                            inputProps={{ 'aria-label': 'Custom meeting title', maxLength: TITLE_MAX_CHARS }}
+                        />
+                    </Box>
+                )}
 
                 {/* The project — or the LEAD — stated rather than asked, when the screen already
                     decided it. The chip is not decoration: this same line otherwise reads as
