@@ -691,3 +691,14 @@ The user chose the hand cursor on everything clickable (Tailwind v4 / shadcn def
 own `cursor-default` on options, menu items and calendar days became `cursor-pointer` (disabled / unavailable days keep
 the arrow). Follow-up: legacy screens still set their own cursors (`.cursor-pointer` helpers, inline styles) — remove
 them as screens move to the kit; the base rule makes them redundant.
+
+## Secrets in the UI: masking (found 2026-12-07)
+
+- `Patterns/Authenticator Enrolment` › Next Code fails axe colour-contrast (2.97:1): the QR panel's helper text is
+  `text-muted-foreground` inside an `opacity-70` wrapper (`ds/patterns/mfa-enroll.tsx`). Already failing on `HEAD`.
+  Dim the QR image only, not the text.
+- DONE 2026-12-07: MFA recovery codes use the kit `SecretField` (Forms/Input/Secret Field): dots via the
+  `text-masked` utility on a text input, paste allowed. Follow-up: confirm Firefox masks it (`-webkit-text-security`
+  was only checked in Chromium).
+- Never put `type="password"` on a PIN / OTP box: the browser password manager fills the saved login password into
+  it and submits it as a wrong PIN, locking the account out (seen live 2026-12-07).

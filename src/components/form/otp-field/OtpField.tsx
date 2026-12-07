@@ -104,6 +104,7 @@ const OtpField = ({
         autoFocus={autoFocus}
         disabled={disabled}
         aria-invalid={isError || undefined}
+        masked={masked}
         containerClassName={cn(
           "flex w-full min-w-0 max-w-full items-center justify-center gap-1.5",
           disabled && "opacity-50",

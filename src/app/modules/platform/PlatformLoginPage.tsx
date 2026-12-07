@@ -5,6 +5,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/ds/ui/field'
 import { Input } from '@/ds/ui/input'
 import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert'
 import { PasswordField } from '@/ds/patterns/password-field'
+import { SecretField } from '@/ds/patterns/secret-field'
 import { Spinner } from '@/ds/ui/spinner'
 import {
   platformLogin,
@@ -277,10 +278,9 @@ export default function PlatformLoginPage() {
           {useRecoveryCode ? (
             <Field>
               <FieldLabel htmlFor="platform-mfa-recovery">Recovery Code</FieldLabel>
-              <Input
+              <SecretField
                 id="platform-mfa-recovery"
                 size="lg"
-                autoComplete="one-time-code"
                 required
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
