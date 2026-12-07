@@ -299,9 +299,10 @@ const NOT_SET = 'N/A'
 const shownLocation = (r: Employee) => (r as Located).location || NOT_SET
 
 /**
- * A column filter matches the text the cell SHOWS (`meta.exportValue`), not the raw value — "N/A" finds the
- * rows whose cell reads N/A even though their value is empty. An explicit option list that is still loading
- * (empty) stays a dropdown: it never turns into chips derived from the rows on screen.
+ * A column declares the text it shows once (`meta.exportValue`): with no `cell`, that text is the cell, and the
+ * column filter matches it, not the raw value — "N/A" finds the rows whose cell reads N/A even though their
+ * value is empty. An explicit option list that is still loading (empty) stays a dropdown: it never turns into
+ * chips derived from the rows on screen.
  */
 export const ColumnFilterMatchesShownText: Story = {
   args: {
@@ -312,8 +313,8 @@ export const ColumnFilterMatchesShownText: Story = {
         id: 'location',
         accessorFn: (r) => (r as Located).location,
         header: 'Location',
+        // No `cell`: the shown text is the cell.
         meta: { label: 'Location', exportValue: shownLocation },
-        cell: ({ row }) => shownLocation(row.original),
       },
       {
         accessorKey: 'status',
@@ -324,6 +325,7 @@ export const ColumnFilterMatchesShownText: Story = {
   },
   play: async ({ canvas, canvasElement }) => {
     const table = canvas.getByRole('table', { name: 'Employees' })
+    await expect(bodyRows(table)[0]!.querySelectorAll('td')[1]?.textContent).toBe(NOT_SET)
     await userEvent.click(canvas.getByRole('button', { name: 'Show column filters' }))
     await expect(canvas.getByRole('combobox', { name: 'Filter Status' })).toBeInTheDocument()
     await expect(canvasElement.querySelector('[data-slot="data-table-facets"]')).toBeNull()

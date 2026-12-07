@@ -11,11 +11,27 @@
  */
 
 import { Link } from "react-router-dom";
+import type {
+  ColumnDef,
+  DataTableColumnMeta,
+  RowData,
+} from "@/ds/patterns/data-table";
 import { formatDate, formatDateTime } from "@utils/dateFormats";
 import EmployeeIdentityCell from "@app/modules/common/components/EmployeeIdentityCell";
 import { dateSortingFn, toSortableTime } from "./dateSort";
 
 export { dateSortingFn, toSortableTime } from "./dateSort";
+
+/** What a table cell shows when the row has no value. One word, every table. */
+export const NOT_AVAILABLE = "N/A";
+
+const mergeMeta = (
+  base: DataTableColumnMeta,
+  extra: unknown,
+): DataTableColumnMeta => ({
+  ...base,
+  ...(typeof extra === "object" && extra ? extra : {}),
+});
 
 interface DateColumnOptions {
   accessorKey: string;
@@ -29,17 +45,18 @@ interface DateColumnOptions {
 
 /**
  * A date column that sorts chronologically and renders through the company date
- * SSOT (`formatDate` → `YYYY.MM.DD`).
+ * SSOT (`formatDate` → `YYYY.MM.DD`). The formatted text is also what the column
+ * filter, search and export read, so typing what you see finds the row.
  */
 export const dateColumn = ({
   accessorKey,
   header,
   withTime = false,
-  fallback = "N/A",
+  fallback = NOT_AVAILABLE,
   ...rest
 }: DateColumnOptions) => {
-  const render = ({ cell }: any) => {
-    const time = toSortableTime(cell.getValue());
+  const shown = (value: unknown) => {
+    const time = toSortableTime(value);
     if (!time) return fallback;
     return withTime ? formatDateTime(time) : formatDate(time);
   };
@@ -47,10 +64,78 @@ export const dateColumn = ({
     accessorKey,
     header,
     sortFn: dateSortingFn,
-    cell: render,
+    cell: ({ cell }: { cell: { getValue: () => unknown } }) =>
+      shown(cell.getValue()),
     ...rest,
+    meta: mergeMeta(
+      {
+        exportValue: (row: Record<string, unknown>) => shown(row[accessorKey]),
+      },
+      rest.meta,
+    ),
   };
 };
+
+type TextColumnOptions<T extends RowData> = Omit<
+  ColumnDef<T>,
+  "id" | "header" | "accessorKey" | "accessorFn"
+> & {
+  /** Column id: the saved-preference key, and the server's sort/filter key on server-paged tables. */
+  id: string;
+  header: string;
+  /** The text the cell shows for a row (a name from a lookup, a status label, a joined path …). */
+  text: (row: T) => string | null | undefined;
+  /**
+   * The FULL list of values the column can show (every status, every employee …) → a dropdown filter
+   * with type-to-search. Never the values on the current page; omit for free text (text filter).
+   */
+  options?: Iterable<string | null | undefined>;
+  /** Shown, filtered and exported when `text` is blank. */
+  fallback?: string;
+};
+
+/**
+ * A column whose cell is text. One `text(row)` drives the cell, sorting, the column filter, search,
+ * export and the dropdown options, so they always agree with what the person sees. Pass `cell` to
+ * decorate it (a status pill) — filtering and sorting still use `text`.
+ */
+export function textColumn<T extends RowData>({
+  id,
+  header,
+  text,
+  options,
+  fallback = NOT_AVAILABLE,
+  meta,
+  ...rest
+}: TextColumnOptions<T>): ColumnDef<T> {
+  const shown = (row: T) => text(row) || fallback;
+  return {
+    id,
+    header,
+    accessorFn: shown,
+    ...rest,
+    meta: mergeMeta(
+      {
+        label: header,
+        exportValue: shown,
+        ...(options
+          ? {
+              facet: {
+                options: [
+                  ...new Set(
+                    [...options].filter((o): o is string => !!o),
+                  ),
+                ]
+                  .sort((a, b) => a.localeCompare(b))
+                  .map((value) => ({ value, label: value })),
+              },
+            }
+          : {}),
+      },
+      meta,
+    ),
+  };
+}
 
 interface ActionsColumnOptions {
   /** Row action buttons (`cell` for kit DataTable). */

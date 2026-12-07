@@ -41,7 +41,11 @@ export interface DataTableColumnMeta<TData = any> {
    * table scrolls sideways (row actions); `"start"` at the left (the record's name).
    */
   pin?: "start" | "end"
-  /** The plain value an export writes when the cell decorates it (a badge, a chip). */
+  /**
+   * The text the column SHOWS for a row. The export writes it, the column filter and search match it, derived
+   * facet options list it, and — when the column has no `cell` — it IS the cell. Decorated cells (a badge, a
+   * chip) keep their own `cell` and still filter by this text.
+   */
   exportValue?: (row: TData) => unknown
   /** `false` keeps the column out of exports (a thumbnail, a button). */
   export?: boolean

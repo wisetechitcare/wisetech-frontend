@@ -726,9 +726,16 @@ export function DataTable<T extends RowData>({
       ...(rowReorder ? [dragColumn<T>(reorderLive)] : []),
       ...(selectable ? [selectColumn<T>(shiftSelectLive)] : []),
       ...(renderDetail ? [expandColumn<T>()] : []),
-      ...columns.map((c) => {
+      ...columns.map((col) => {
+        const meta = colDefMeta<T>(col)
+        // The text a column says it shows (`meta.exportValue`) is also its default cell, so a screen writes
+        // that text once and the cell, filter, export and facet options cannot drift apart.
+        const exportValue = meta?.exportValue
+        const c: ColumnDef<T> =
+          exportValue && !col.cell
+            ? { ...col, cell: ({ row }: { row: Row<T> }) => String(exportValue(row.original) ?? "") }
+            : col
         if (c.filterFn) return c
-        const meta = colDefMeta<T>(c)
         if (meta?.facet) {
           return {
             ...c,

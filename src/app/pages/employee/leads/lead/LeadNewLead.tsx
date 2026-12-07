@@ -78,6 +78,11 @@ import {
 import { getCurrencyLocale, currencyPrefix } from "@utils/currency";
 import { canSection, canViewCommercial } from "@utils/can";
 import { usePoStatusOptions } from "@hooks/usePoStatusOptions";
+import {
+  dateColumn,
+  NOT_AVAILABLE,
+  textColumn,
+} from "@app/modules/common/components/table/columns";
 
 /**
  * Leads created before organizations existed carry no organizationId. They are
@@ -99,33 +104,6 @@ const BROWSER_SORT_COLUMNS = new Set([
   "fileLocation",
 ]);
 
-const NOT_AVAILABLE = "N/A";
-
-/** The one date format the table shows — cell and column filter read the same text. */
-const shownDate = (v: unknown) =>
-  v ? dayjs(v as string).format("DD-MM-YYYY") : NOT_AVAILABLE;
-
-const shownClient = (r: any) =>
-  (typeof r.client === "object" ? r.client?.name : r.client) || NOT_AVAILABLE;
-
-const shownContact = (r: any) =>
-  (typeof r.contact === "object"
-    ? r.contact?.name || r.contact?.email
-    : r.contact) || NOT_AVAILABLE;
-
-/** "Company (Type)", else the free-text path, else N/A — what the File Location cell shows. */
-const shownFileLocation = (r: any) => {
-  const company = r.fileLocationCompanyName || r.fileLocationCompany || "";
-  const type = r.fileLocationCompanyTypeName || r.fileLocationCompanyType || "";
-  if (company) return type ? `${company} (${type})` : company;
-  return r.fileLocation ? String(r.fileLocation) : NOT_AVAILABLE;
-};
-
-/** Column-filter dropdown choices from a full lookup list: unique, sorted, blanks dropped. */
-const nameOptions = (names: Iterable<string | undefined | null>) =>
-  [...new Set([...names].filter((n): n is string => !!n))]
-    .sort((a, b) => a.localeCompare(b))
-    .map((value) => ({ value, label: value }));
 
 dayjs.extend(isSameOrBefore);
 dayjs.extend(isSameOrAfter);
@@ -188,8 +166,6 @@ const NavigationButtons: React.FC<{
     </Button>
   </div>
 );
-
-// All selectable leads-table column keys (must match the `accessorKey`s below and the
 
 /**
  * One API lead → one table row. Pure, so a page of leads is shaped the same way whether it
@@ -285,6 +261,21 @@ const toLeadRow = (lead: any) => {
     fileLocationCompanyName: lead?.fileLocationCompanyName || "",
     fileLocationCompanyTypeName: lead?.fileLocationCompanyTypeName || "",
   };
+};
+
+/** A table row: the lead plus this viewer's extras (`withRowExtras`). */
+type LeadRow = ReturnType<typeof toLeadRow> & {
+  reminder: string;
+  reminderColor: string;
+  hasMeeting: boolean;
+};
+
+/** "Company (Type)", else the free-text path — what the File Location cell reads. */
+const fileLocationText = (r: LeadRow) => {
+  const company = r.fileLocationCompanyName || r.fileLocationCompany;
+  const type = r.fileLocationCompanyTypeName || r.fileLocationCompanyType;
+  if (company) return type ? `${company} (${type})` : company;
+  return r.fileLocation;
 };
 
 /** A stable "nothing yet", so a memo depending on a list does not rebuild every render. */
@@ -1053,13 +1044,11 @@ const LeadNewLead: React.FC = () => {
             />
           ),
         },
-        {
+        dateColumn({
           accessorKey: "inquiryDate",
           header: "Inquiry Date",
           size: 140,
-          meta: { exportValue: (r: any) => shownDate(r.inquiryDate) },
-          cell: ({ cell }: { cell: any }) => shownDate(cell.getValue()),
-        },
+        }),
         {
           accessorKey: "prefix",
           header: "Inquiry Id",
@@ -1079,22 +1068,13 @@ const LeadNewLead: React.FC = () => {
             </span>
           ),
         },
-        {
-          accessorKey: "projectName",
+        textColumn<LeadRow>({
+          id: "projectName",
           header: "Project Name",
           size: 320,
           minSize: 240,
-          cell: ({ cell }: { cell: any }) => {
-            const v = cell.getValue();
-            return (
-              // Wraps inside the column: a nowrap span in a fixed-width cell spilled past the
-              // row's coloured background and over the next column.
-              <span>
-                {typeof v === "object" ? JSON.stringify(v) : v || "N/A"}
-              </span>
-            );
-          },
-        },
+          text: (r) => r.projectName,
+        }),
         {
           accessorKey: "totalCost",
           header: "Total Cost",
@@ -1107,30 +1087,27 @@ const LeadNewLead: React.FC = () => {
               : `${currencyPrefix()}0`;
           },
         },
-        {
-          accessorKey: "client",
+        // No full client list is loaded here: a text filter over every lead, not a dropdown
+        // that could only offer the clients on the current page.
+        textColumn<LeadRow>({
+          id: "client",
           header: "Client",
           size: 150,
-          // No full client list is loaded here, so a text filter (over every lead) beats a
-          // dropdown that could only offer the clients on the current page.
-          meta: { defaultVisible: false, exportValue: shownClient },
-          cell: ({ row }: { row: any }) => shownClient(row.original),
-        },
-        {
-          accessorKey: "organization",
+          meta: { defaultVisible: false },
+          text: (r) => r.client,
+        }),
+        textColumn<LeadRow>({
+          id: "organization",
           header: "Organization",
-          meta: {
-            facet: {
-              options: nameOptions([
-                ...leadOrganizations.map((o) => o.name),
-                UNASSIGNED_ORG_LABEL,
-              ]),
-            },
-            exportValue: (r: any) => r.organization || UNASSIGNED_ORG_LABEL,
-          },
           size: 170,
-          cell: ({ cell }: { cell: any }) => {
-            const name = cell.getValue() as string;
+          text: (r) => r.organization,
+          fallback: UNASSIGNED_ORG_LABEL,
+          options: [
+            ...leadOrganizations.map((o) => o.name),
+            UNASSIGNED_ORG_LABEL,
+          ],
+          cell: ({ row }) => {
+            const name = row.original.organization;
             const isUnassigned = !name || name === UNASSIGNED_ORG_LABEL;
             return (
               <span
@@ -1144,209 +1121,145 @@ const LeadNewLead: React.FC = () => {
               </span>
             );
           },
-        },
-        {
-          accessorKey: "service",
+        }),
+        textColumn<LeadRow>({
+          id: "service",
           header: "Service",
           size: 150,
-          meta: {
-            defaultVisible: false,
-            facet: { options: nameOptions(serviceMap.values()) },
-            exportValue: (r: any) => serviceMap.get(r.service) || NOT_AVAILABLE,
-          },
-          cell: ({ cell }: { cell: any }) =>
-            serviceMap.get(cell.getValue()) || "N/A",
-        },
-        {
-          accessorKey: "category",
+          meta: { defaultVisible: false },
+          text: (r) => serviceMap.get(r.service),
+          options: serviceMap.values(),
+        }),
+        textColumn<LeadRow>({
+          id: "category",
           header: "Category",
           size: 150,
-          meta: {
-            defaultVisible: false,
-            facet: { options: nameOptions(categoryMap.values()) },
-            exportValue: (r: any) => categoryMap.get(r.category) || NOT_AVAILABLE,
-          },
-          cell: ({ cell }: { cell: any }) =>
-            categoryMap.get(cell.getValue()) || "N/A",
-        },
-        {
-          accessorKey: "subCategory",
+          meta: { defaultVisible: false },
+          text: (r) => categoryMap.get(r.category),
+          options: categoryMap.values(),
+        }),
+        textColumn<LeadRow>({
+          id: "subCategory",
           header: "Sub Category",
           size: 150,
-          meta: {
-            defaultVisible: false,
-            facet: { options: nameOptions(subCategoryMap.values()) },
-            exportValue: (r: any) =>
-              subCategoryMap.get(r.subCategory) || NOT_AVAILABLE,
-          },
-          cell: ({ cell }: { cell: any }) =>
-            subCategoryMap.get(cell.getValue()) || "N/A",
-        },
-        {
-          accessorKey: "status",
+          meta: { defaultVisible: false },
+          text: (r) => subCategoryMap.get(r.subCategory),
+          options: subCategoryMap.values(),
+        }),
+        textColumn<LeadRow>({
+          id: "status",
           header: "Lead Status",
-          meta: {
-            facet: { options: nameOptions(leadStatuses.map((s: any) => s.name)) },
-            exportValue: (r: any) => r.status?.name || NOT_AVAILABLE,
-          },
           size: 150,
-          cell: ({ row }: any) => (
-            <LeadStatusPill status={row?.original?.status} />
-          ),
-        },
-        {
+          text: (r) => r.status?.name,
+          options: leadStatuses.map((s: any) => s.name),
+          cell: ({ row }) => <LeadStatusPill status={row.original.status} />,
+        }),
+        dateColumn({
           accessorKey: "receivedDate",
           header: "Received Date",
           size: 150,
-          meta: {
-            defaultVisible: false,
-            exportValue: (r: any) => shownDate(r.receivedDate),
-          },
-          cell: ({ cell }: { cell: any }) => shownDate(cell.getValue()),
-        },
-        {
-          accessorKey: "poStatus",
+          meta: { defaultVisible: false },
+        }),
+        textColumn<LeadRow>({
+          id: "poStatus",
           header: "PO Status",
           size: 130,
-          meta: {
-            defaultVisible: false,
-            facet: { options: poStatusOptions },
-            // The cell shows a PO status only once the lead has triggered a project.
-            exportValue: (r: any) =>
-              (r.status?.isProjectTrigger && r.poStatus) || NOT_AVAILABLE,
-          },
-          cell: ({ row }: any) => {
-            const poStatus = row?.original?.poStatus;
-            if (!row?.original?.status?.isProjectTrigger || !poStatus)
-              return <span>N/A</span>;
+          meta: { defaultVisible: false },
+          // A PO status shows only once the lead has triggered a project.
+          text: (r) => (r.status?.isProjectTrigger ? r.poStatus : null),
+          options: poStatusOptions.map((o) => o.value),
+          cell: ({ row }) => {
+            const poStatus = row.original.poStatus;
+            if (!row.original.status?.isProjectTrigger || !poStatus)
+              return NOT_AVAILABLE;
             const color =
               poStatusColorMap.get(poStatus.toLowerCase()) ||
               (poStatus === "Received" ? "#107e3e" : "#ffc107");
             return <LeadStatusPill status={{ name: poStatus, color }} />;
           },
-        },
-        {
-          accessorKey: "assignedTo",
+        }),
+        textColumn<LeadRow>({
+          id: "assignedTo",
           header: "Assigned To",
-          meta: {
-            // Everyone assigned a lead anywhere in scope (server summary), not just this page.
-            facet: {
-              options: nameOptions([
-                ...assignedEmployeesFromLeads.map((e: any) => e.employeeName),
-                NOT_AVAILABLE,
-              ]),
-            },
-            exportValue: (r: any) =>
-              employeeMap.get(r.assignedTo) || NOT_AVAILABLE,
-          },
           size: 160,
-          cell: ({ cell }: { cell: any }) =>
-            employeeMap.get(cell.getValue()) || "N/A",
-        },
-        {
+          text: (r) => employeeMap.get(r.assignedTo),
+          // Everyone assigned a lead anywhere in scope (server summary), not just this page.
+          options: [
+            ...assignedEmployeesFromLeads.map((e: any) => e.employeeName),
+            NOT_AVAILABLE,
+          ],
+        }),
+        dateColumn({
           accessorKey: "startDate",
           header: "Date",
           size: 120,
-          meta: {
-            defaultVisible: false,
-            exportValue: (r: any) => shownDate(r.startDate),
-          },
-          cell: ({ cell }: { cell: any }) => shownDate(cell.getValue()),
-        },
-        {
-          accessorKey: "duration",
+          meta: { defaultVisible: false },
+        }),
+        textColumn<LeadRow>({
+          id: "duration",
           header: "Duration",
           size: 120,
-          meta: {
-            defaultVisible: false,
-            exportValue: (r: any) => r.duration || NOT_AVAILABLE,
-          },
-          cell: ({ cell }: { cell: any }) => cell.getValue() || NOT_AVAILABLE,
-        },
-        {
-          accessorKey: "contact",
+          meta: { defaultVisible: false },
+          text: (r) => r.duration,
+        }),
+        textColumn<LeadRow>({
+          id: "contact",
           header: "Contact",
           size: 160,
-          meta: { defaultVisible: false, exportValue: shownContact },
-          cell: ({ row }: { row: any }) => shownContact(row.original),
-        },
-        {
+          meta: { defaultVisible: false },
+          text: (r) => r.contact,
+        }),
+        dateColumn({
           accessorKey: "createdAt",
           header: "Created Date",
           size: 150,
-          meta: {
-            defaultVisible: false,
-            exportValue: (r: any) => shownDate(r.createdAt),
-          },
-          cell: ({ cell }: { cell: any }) => shownDate(cell.getValue()),
-        },
-        {
-          accessorKey: "createdBy",
+          meta: { defaultVisible: false },
+        }),
+        textColumn<LeadRow>({
+          id: "createdBy",
           header: "Created By",
           size: 150,
-          meta: {
-            defaultVisible: false,
-            facet: { options: nameOptions(employeeMap.values()) },
-            exportValue: (r: any) =>
-              employeeMap.get(r.createdBy) || NOT_AVAILABLE,
-          },
-          cell: ({ cell }: { cell: any }) =>
-            employeeMap.get(cell.getValue()) || "N/A",
-        },
-        {
-          accessorKey: "updatedBy",
+          meta: { defaultVisible: false },
+          text: (r) => employeeMap.get(r.createdBy),
+          options: employeeMap.values(),
+        }),
+        textColumn<LeadRow>({
+          id: "updatedBy",
           header: "Edited By",
           size: 140,
-          meta: {
-            defaultVisible: false,
-            facet: { options: nameOptions(employeeMap.values()) },
-            exportValue: (r: any) =>
-              employeeMap.get(r.updatedBy) || NOT_AVAILABLE,
-          },
-          cell: ({ cell }: { cell: any }) =>
-            employeeMap.get(cell.getValue()) || "N/A",
-        },
-        {
-          accessorKey: "country",
+          meta: { defaultVisible: false },
+          text: (r) => employeeMap.get(r.updatedBy),
+          options: employeeMap.values(),
+        }),
+        // Country, city and state are free text on the lead: text filters over every lead.
+        textColumn<LeadRow>({
+          id: "country",
           header: "Country",
           size: 120,
-          // Free text on the lead, no master list: a text filter over every lead.
-          meta: {
-            defaultVisible: false,
-            exportValue: (r: any) => r.country || NOT_AVAILABLE,
-          },
-          cell: ({ cell }: { cell: any }) => cell.getValue() || NOT_AVAILABLE,
-        },
-        {
-          accessorKey: "city",
+          meta: { defaultVisible: false },
+          text: (r) => r.country,
+        }),
+        textColumn<LeadRow>({
+          id: "city",
           header: "City",
           size: 110,
-          meta: {
-            defaultVisible: false,
-            exportValue: (r: any) => r.city || NOT_AVAILABLE,
-          },
-          cell: ({ row }: { row: any }) => row.original.city || NOT_AVAILABLE,
-        },
-        {
-          accessorKey: "state",
+          meta: { defaultVisible: false },
+          text: (r) => r.city,
+        }),
+        textColumn<LeadRow>({
+          id: "state",
           header: "State",
           size: 110,
-          meta: {
-            defaultVisible: false,
-            exportValue: (r: any) => r.state || NOT_AVAILABLE,
-          },
-          cell: ({ row }: { row: any }) => row.original.state || NOT_AVAILABLE,
-        },
-        {
-          accessorKey: "area",
+          meta: { defaultVisible: false },
+          text: (r) => r.state,
+        }),
+        textColumn<LeadRow>({
+          id: "area",
           header: "Area",
           size: 120,
-          meta: {
-            defaultVisible: false,
-            exportValue: (r: any) => r.area || NOT_AVAILABLE,
-          },
-          cell: ({ cell }: { cell: any }) => cell.getValue() || NOT_AVAILABLE,
-        },
+          meta: { defaultVisible: false },
+          text: (r) => r.area,
+        }),
         {
           accessorKey: "cost",
           header: "Cost",
@@ -1357,29 +1270,21 @@ const LeadNewLead: React.FC = () => {
               ? `${currencyPrefix()}${Number(cell.getValue()).toLocaleString()}`
               : `${currencyPrefix()}0`,
         },
-        {
-          accessorKey: "fileLocation",
+        // "File Location in Computer" in the form = Company Type + Company. The lead stores
+        // those as IDs, resolved to names by the server; else the free-text path.
+        textColumn<LeadRow>({
+          id: "fileLocation",
           header: "File Location",
           size: 200,
-          meta: { exportValue: shownFileLocation },
-          // Order by what the cell reads ("Company (Type)"), not the raw path underneath it.
-          sortingFn: (a: any, b: any) =>
-            shownFileLocation(a.original).localeCompare(
-              shownFileLocation(b.original),
-            ),
-          // "File Location in Computer" in the form = Company Type + Company. The lead stores
-          // those as IDs, so resolve them to names; fall back to the free-text path.
-          cell: ({ row }: { row: any }) => {
-            const path = row?.original?.fileLocation;
-            // Names resolved by the server; the raw value when it is already a name / unmapped.
+          text: fileLocationText,
+          cell: ({ row }) => {
+            const path = row.original.fileLocation;
             const company =
-              row?.original?.fileLocationCompanyName ||
-              row?.original?.fileLocationCompany ||
-              "";
+              row.original.fileLocationCompanyName ||
+              row.original.fileLocationCompany;
             const type =
-              row?.original?.fileLocationCompanyTypeName ||
-              row?.original?.fileLocationCompanyType ||
-              "";
+              row.original.fileLocationCompanyTypeName ||
+              row.original.fileLocationCompanyType;
             if (company) {
               return (
                 <span>
@@ -1410,9 +1315,9 @@ const LeadNewLead: React.FC = () => {
                 <span>{String(path)}</span>
               );
             }
-            return "N/A";
+            return NOT_AVAILABLE;
           },
-        },
+        }),
       ].filter(
         (c: any) =>
           canViewCommercial("crm.leads") ||

@@ -81,13 +81,20 @@ Format: **what** — evidence (file / screen) — suggested fix.
   options when available even on empty data. (Explicit `meta.facet.options` now always render the
   combobox, even while the list is still loading — 2026-12-07.)
 
-- **Per-screen column-filter sweep (110 DataTable screens besides Leads)** — the kit filter matches
-  `meta.exportValue` (the text the cell shows) and offers a dropdown only for `meta.facet`. Columns whose
-  cell formats its value (dates as DD-MM-YYYY, ids resolved to names, objects, "N/A" for empty) need an
-  `exportValue`, and enum-like columns backed by a lookup need `facet: { options }` from the FULL lookup
-  (never the rows on the current page). Leads (`LeadNewLead.tsx`) is done and is the reference.
-  Server-paged screens also need the Leads pattern for columns the server cannot sort or filter
-  (load every matching row, then sort/filter in the browser).
+- **Per-screen column sweep (110 DataTable screens besides Leads)** — IN PROGRESS. Move columns onto the
+  shared factories in `src/app/modules/common/components/table/columns.tsx`: `dateColumn` (company date
+  SSOT, chronological sort, filters by the shown date) and `textColumn` (one `text(row)` drives cell, sort,
+  filter, search, export; `options` = the FULL lookup → dropdown filter). Never hand-write `exportValue` +
+  `facet` + "N/A" per column again. Leads (`LeadNewLead.tsx`) is the reference. Server-paged screens also
+  need the Leads pattern for columns the server cannot sort or filter (load every matching row, then
+  sort/filter in the browser). The factories import app formatters (`@utils/dateFormats`) and
+  `EmployeeIdentityCell`, so they live in the app layer for now; promote them into `src/ds` once the kit
+  owns a date formatter and Person Cell is the identity cell.
+
+- **Org-level Date Format setting** (decided 2026-12-07: later, separate decision). Tables now render dates
+  through `formatDate` (`YYYY.MM.DD`). An org/branch/personal Date Format preference would be the second
+  consumer of the deferred preference cascade (the 12/24h time setting is the first). Default must stay
+  unambiguous (never `DD/MM` vs `MM/DD` numerics); `DD MMM YYYY` is the most readable candidate.
 
 - **Backend: `lead_po_statuses.name` has no uniqueness** (`LeadPoStatusRepository.getAllLeadPoStatuses`
   returns every active row, and `ensureBuiltins` seeds on read). Duplicate names reached the PO Status
