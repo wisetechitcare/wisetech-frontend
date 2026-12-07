@@ -2,9 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ChevronsUpDown } from 'lucide-react'
 import { expect, userEvent, waitFor } from 'storybook/test'
 
-import { Button } from './button'
+import IconButton from '@/components/common/button/IconButton'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './collapsible'
 
+import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants'
 import { animationsSettled } from '@/ds/lib/motion'
 
 const meta = {
@@ -14,9 +15,16 @@ const meta = {
     <Collapsible className="max-w-sm space-y-2" {...args}>
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm font-medium">Advanced options</p>
-        <CollapsibleTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Toggle advanced options" />}>
-          <ChevronsUpDown aria-hidden />
-        </CollapsibleTrigger>
+        <CollapsibleTrigger
+          render={
+            <IconButton
+              variant={ButtonVariant.GHOST}
+              size={ButtonSize.SM}
+              icon={<ChevronsUpDown aria-hidden />}
+              label="Toggle advanced options"
+            />
+          }
+        />
       </div>
       <CollapsibleContent className="space-y-2 text-sm text-muted-foreground">
         <p>Round worked hours to the nearest 15 minutes.</p>

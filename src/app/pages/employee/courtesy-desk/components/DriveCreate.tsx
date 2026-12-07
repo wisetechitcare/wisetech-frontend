@@ -13,7 +13,7 @@ import { KTIcon } from "@metronic/helpers";
 import { toast } from '@/ds/ui/sonner';
 import { apiErrorMessage } from "@utils/apiError";
 import { formatCurrencyDecimal } from "@utils/currency";
-import { Button } from "@/ds/ui/button";
+import Button from "@/components/common/button/Button";
 import {
   ConfirmDialog,
   GlassDialog,

@@ -5,7 +5,7 @@ import { Archive, ArchiveRestore, Copy, Gift, Pencil, Trash2, Plus } from "lucid
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
 import { DataTableExport } from "@/ds/patterns/data-table-export";
 import { RowAction } from "@/ds/patterns/row-action";
-import { Button } from "@/ds/ui/button";
+import Button from "@/components/common/button/Button";
 import { SolidChip } from "@app/modules/common/components/ui/SolidChip";
 import { actionsColumn } from "@app/modules/common/components/table/columns";
 import {
@@ -267,9 +267,9 @@ export default function PeopleGroupsList() {
           </Typography>
         </Box>
         <Button
+          startIcon={<Plus aria-hidden />}
           onClick={() => navigate(`${GIFT_MANAGEMENT_BASE}/groups/new`)}
         >
-          <Plus data-icon="inline-start" aria-hidden />
           New Group
         </Button>
       </Stack>

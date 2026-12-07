@@ -73,7 +73,7 @@ function ToolGroupDemo() {
  * `inverted` → `inverted`, `size="medium"` → `lg`, `flat={false}` → `glow`.
  */
 const meta = {
-  title: "Components/Buttons/Button",
+  title: "Legacy/Button (frozen)",
   component: Button,
   args: { children: "Add employee", onClick: fn() },
   argTypes: {

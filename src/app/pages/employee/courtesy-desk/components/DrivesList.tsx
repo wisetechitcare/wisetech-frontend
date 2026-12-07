@@ -8,7 +8,7 @@ import { canDelete } from "@utils/can";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
 import { DataTableExport } from "@/ds/patterns/data-table-export";
 import { RowAction } from "@/ds/patterns/row-action";
-import { Button } from "@/ds/ui/button";
+import Button from "@/components/common/button/Button";
 import { actionsColumn } from "@app/modules/common/components/table/columns";
 import {
   FilterSheet,
@@ -390,8 +390,7 @@ export default function DrivesList() {
           </Typography>
         </Box>
         <Stack direction="row" spacing={1} alignItems="center">
-          <Button onClick={() => openCreate()}>
-            <Plus data-icon="inline-start" aria-hidden />
+          <Button startIcon={<Plus aria-hidden />} onClick={() => openCreate()}>
             New {GIFT_RUN_LABEL}
           </Button>
         </Stack>

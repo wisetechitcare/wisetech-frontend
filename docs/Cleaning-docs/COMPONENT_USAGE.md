@@ -128,14 +128,13 @@ import { Accordion, AccordionContent, AccordionHeader, AccordionItem, AccordionT
 ### With buttons — next to the trigger, never inside it
 
 ```tsx
-import { RowAction } from "@/ds/patterns/row-action"
+import IconButton from "@/components/common/button/IconButton"
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
 
 <AccordionItem value="carry">
   <AccordionHeader>
     <AccordionTrigger>How much leave carries forward?</AccordionTrigger>
-    <RowAction size="icon-sm" label="Edit question" onClick={edit}>
-      <Pencil aria-hidden />
-    </RowAction>
+    <IconButton variant={ButtonVariant.TINTED} size={ButtonSize.SM} icon={<Pencil />} label="Edit question" />
   </AccordionHeader>
   <AccordionContent>Up to the carry-forward limit.</AccordionContent>
 </AccordionItem>
@@ -195,10 +194,12 @@ File: `src/ds/patterns/item-card.tsx`
 ```tsx
 import { CalendarDays, ChevronRight } from "lucide-react"
 
+import Button from "@/components/common/button/Button"
 import { ItemCard } from "@/ds/patterns/item-card"
 import { Avatar, AvatarFallback } from "@/ds/ui/avatar"
-import { Button } from "@/ds/ui/button"
 import { ItemGroup } from "@/ds/ui/item"
+
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
 
 // Avatar + actions
 <ItemCard
@@ -207,8 +208,8 @@ import { ItemGroup } from "@/ds/ui/item"
   description="3–5 November · 3 days"
   actions={
     <>
-      <Button size="sm" variant="outline" onClick={decline}>Decline</Button>
-      <Button size="sm" onClick={approve}>Approve</Button>
+      <Button size={ButtonSize.SM} variant={ButtonVariant.OUTLINE} onClick={decline}>Decline</Button>
+      <Button size={ButtonSize.SM} onClick={approve}>Approve</Button>
     </>
   }
 />
@@ -242,9 +243,11 @@ Data with columns, sorting or paging goes in a table, not `Item`.
 import { CalendarDays, ChevronRight, FileText } from "lucide-react"
 import { Link } from "react-router-dom"
 
+import Button from "@/components/common/button/Button"
 import { Avatar, AvatarFallback } from "@/ds/ui/avatar"
-import { Button } from "@/ds/ui/button"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/ds/ui/item"
+
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
 
 // A list of rows — ItemGroup is the list, each static row is a listitem
 <ItemGroup>
@@ -259,8 +262,8 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, 
       <ItemDescription>3–5 November · 3 days</ItemDescription>
     </ItemContent>
     <ItemActions>
-      <Button size="sm" variant="outline" onClick={decline}>Decline</Button>
-      <Button size="sm" onClick={approve}>Approve</Button>
+      <Button size={ButtonSize.SM} variant={ButtonVariant.OUTLINE} onClick={decline}>Decline</Button>
+      <Button size={ButtonSize.SM} onClick={approve}>Approve</Button>
     </ItemActions>
   </Item>
 </ItemGroup>

@@ -15,7 +15,7 @@ import {
   StatTile,
   TRIO,
 } from "@app/modules/common/components/ui";
-import { Button } from "@/ds/ui/button";
+import Button from "@/components/common/button/Button";
 import PeriodNavigator from "@app/modules/common/components/PeriodNavigator";
 import { SolidChip } from "@app/modules/common/components/ui/SolidChip";
 import { generateFiscalYearFromGivenYear } from "@utils/file";
@@ -213,15 +213,15 @@ export default function Overview() {
             onNext={() => setFyDate((d) => d.add(1, "year"))}
           />
           <Button
+            startIcon={<Users aria-hidden />}
             onClick={() => navigate(`${GIFT_MANAGEMENT_BASE}/groups/new`)}
           >
-            <Users data-icon="inline-start" aria-hidden />
             New People Group
           </Button>
           <Button
+            startIcon={<Plus aria-hidden />}
             onClick={() => navigate(`${GIFT_MANAGEMENT_BASE}/drives?new=1`)}
           >
-            <Plus data-icon="inline-start" aria-hidden />
             New {GIFT_RUN_LABEL}
           </Button>
         </Stack>

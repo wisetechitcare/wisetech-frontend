@@ -1,7 +1,7 @@
 import { Alert, Box, Chip, DialogActions, DialogContent, Paper, Stack, TextField, Typography, alpha, useTheme } from "@mui/material";
 import { Check } from "lucide-react";
 import { KTIcon } from "@metronic/helpers";
-import { Button } from "@/ds/ui/button";
+import Button from "@/components/common/button/Button";
 import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import {
   ConfirmDialog,
@@ -148,10 +148,10 @@ export default function PeopleGroupUpdateView({
               </WtButton>
             )}
             <Button
+              startIcon={<Check aria-hidden />}
               onClick={onSave}
               disabled={saveDisabled}
             >
-              <Check data-icon="inline-start" aria-hidden />
               {isNew ? "Save Group" : "Update Group"}
             </Button>
           </Stack>

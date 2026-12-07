@@ -2,10 +2,12 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { CalendarDays, ChevronRight, FileText } from 'lucide-react'
 import { expect, fn, userEvent } from 'storybook/test'
 
+import Button from '@/components/common/button/Button'
 import { Avatar, AvatarFallback } from '@/ds/ui/avatar'
-import { Button } from '@/ds/ui/button'
 import { ItemGroup } from '@/ds/ui/item'
 import { ItemCard } from './item-card'
+
+import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants'
 
 const TARA_AVATAR = (
   <Avatar aria-hidden>
@@ -37,8 +39,8 @@ export const AvatarWithActions: Story = {
     description: '3–5 November · 3 days · applied yesterday',
     actions: (
       <>
-        <Button size="sm" variant="outline">Decline</Button>
-        <Button size="sm" onClick={approve}>Approve</Button>
+        <Button size={ButtonSize.SM} variant={ButtonVariant.OUTLINE}>Decline</Button>
+        <Button size={ButtonSize.SM} onClick={approve}>Approve</Button>
       </>
     ),
   },

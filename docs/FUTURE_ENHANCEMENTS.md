@@ -762,8 +762,15 @@ hint/error and their `aria-describedby`; `NumberField` forwards to the kit React
   title row). Move all three to the kit `PageHeader` + `FilterToolbar` so title, filters and actions sit the same way.
   The space above a `DataTable` is already owned by the table.
 
-## Button loading width (found 2026-12-07)
+## Moving to the shared Button (found 2026-12-07)
 
-- **A loading `Button` with an icon grows wider** — the kit `Button` (`ds/ui/button.tsx`) adds its spinner beside the
-  existing icon. The removed `components/common/button` copy swapped the icon for the spinner, or centred it over the
-  label, so the width never changed. Changing this alters a finalised kit spec: get approval, then do it in the kit.
+Needed before the remaining batches (`components/common/button`):
+
+- **Icons are props** — a call site with an icon inside the button must use `startIcon` / `endIcon`; left as a child
+  it sits low and loses the gap.
+- **White tint on coloured headers** — the shared `TINTED` variant mixes in `oklch`; the old Button's code notes
+  that this paints a white tint solid and hides the icon. Reproduce, then fix, before header close buttons move.
+- **No `glow`, no `render`/link support, no on-brand header classes** — add them to the shared Button before moving
+  the call sites that use them.
+- **The design system imports the old Button** — dialogs, tables and calendar in `src/ds` must end up importing from
+  `components/common`; decide whether the shared Button moves into `src/ds` before those batches.
