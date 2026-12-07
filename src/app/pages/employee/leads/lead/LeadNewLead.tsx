@@ -1142,8 +1142,10 @@ const LeadNewLead: React.FC = () => {
         {
           accessorKey: "status",
           header: "Lead Status",
-          // The filter dropdown lists what the cell shows (MaterialTable meta.filterText).
-          meta: { filterText: (r: any) => r.status?.name || "" },
+          meta: {
+            facet: { options: leadStatuses.map((s: any) => ({ value: s.name, label: s.name })) },
+            exportValue: (r: any) => r.status?.name || "",
+          },
           size: 150,
           cell: ({ row }: any) => (
             <LeadStatusPill status={row?.original?.status} />
@@ -1165,7 +1167,7 @@ const LeadNewLead: React.FC = () => {
           size: 130,
           meta: {
             defaultVisible: false,
-            filterText: (r: any) => r.poStatus || "",
+            facet: { options: poStatusOptions },
           },
           cell: ({ row }: any) => {
             const poStatus = row?.original?.poStatus;

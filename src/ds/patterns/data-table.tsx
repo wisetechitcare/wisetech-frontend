@@ -1311,7 +1311,7 @@ export function DataTable<T extends RowData>({
                 {/* Cells, not headers: they hold inputs (an empty <th> is an a11y error for columns with no filter). */}
                 {table.getVisibleLeafColumns().map((c) => {
                   const label = columnLabel(c)
-                  const comboOptions = facetOptionsOf(metaOf(c)) ?? facets.find((f) => f.columnId === c.id)?.options ?? (!server ? filterTextFacetOptions(c, data) : null)
+                  const comboOptions = facetOptionsOf(metaOf(c)) ?? facets.find((f) => f.columnId === c.id)?.options ?? filterTextFacetOptions(c, data)
                   return (
                     <TableCell key={c.id} style={pinStyle(c)} className={cn("px-3 py-1.5", narrowCol(c.id), pinClass(c))}>
                       {c.getCanFilter() ? (
