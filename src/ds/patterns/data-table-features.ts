@@ -89,6 +89,16 @@ export interface DataTableColumnMeta<TData = any> {
    * (`success`, `warning`, `danger`, `info`, `neutral`) for semantic states.
    */
   tone?: Record<string, Tone | (string & {})>
+  /**
+   * @deprecated Migrate to `meta.facet = true` (client) or `meta.facet = { options }` (server).
+   *
+   * MaterialTable migration bridge: maps each row to the string the COLUMN FILTER should match and
+   * display as an option. DataTable auto-derives combobox options from this function and injects a
+   * matching `filterFn` — no consumer change is needed beyond keeping this prop.
+   *
+   * Example: `meta: { filterText: (r) => r.status?.name || "" }`
+   */
+  filterText?: (row: TData) => string
 }
 
 /** Resolve horizontal align from column meta (SSOT for DataTable head / body / footer). */
