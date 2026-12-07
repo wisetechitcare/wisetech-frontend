@@ -11,6 +11,7 @@ import { dateColumn, NOT_AVAILABLE, textColumn } from "@app/modules/common/compo
 import { initialsOf } from "@app/modules/project-gallery/media";
 import { canViewCommercial } from "@utils/can";
 import { currencyPrefix } from "@utils/currency";
+import type { PoStatusOption } from "@hooks/usePoStatusOptions";
 
 /**
  * Project columns, shared by every table that lists projects: the Projects page, the Company / Contact →
@@ -49,6 +50,8 @@ export type ProjectColumnLookups = {
   categories: Named[];
   subcategories: Named[];
   services: Named[];
+  /** The configured PO statuses (`usePoStatusOptions`) — names and colours. */
+  poStatuses: readonly PoStatusOption[];
   /** Every manager's name on a row, primary first. */
   pmNames: (row: ProjectRow) => string[];
 };
@@ -81,6 +84,15 @@ export function lookupNamesColumn<T extends RowData>({ list, ids, fallbackId, ..
   return textColumn<T>({ ...rest, text: (r) => namesOf(ids(r), byId, fallbackId?.(r)), options: "rows" });
 }
 
+/** A configured status (lead / project / PO) in its configured colour — the kit Badge "Custom Colour"; slate when unset. */
+function ConfiguredStatus({ name, color }: { name: string; color?: string | null }) {
+  return (
+    <Badge variant={color ? "custom" : "slate"} dot style={color ? ({ "--tone": color } as CSSProperties) : undefined}>
+      {name}
+    </Badge>
+  );
+}
+
 /** Project status as its admin-configured colour. Client tables only (options come from the rows). */
 export function projectStatusColumn<T extends { projectStatus?: ProjectStatus }>(meta?: DataTableColumnMeta<T>) {
   return textColumn<T>({
@@ -89,16 +101,43 @@ export function projectStatusColumn<T extends { projectStatus?: ProjectStatus }>
     size: 150,
     text: (r) => r.projectStatus?.name,
     options: "rows",
-    meta,
+    // The row takes the status's own colour on every table listing projects.
+    meta: { tone: (r) => r.projectStatus?.color, ...meta },
     cell: ({ row }) => {
       const st = row.original.projectStatus;
-      return st?.name ? (
-        <Badge variant="custom" dot style={{ "--tone": st.color || "#64748B" } as CSSProperties}>
-          {st.name}
-        </Badge>
-      ) : (
-        NOT_AVAILABLE
-      );
+      return st?.name ? <ConfiguredStatus name={st.name} color={st.color} /> : NOT_AVAILABLE;
+    },
+  });
+}
+
+/**
+ * PO Status as configured in Leads → Configure → PO Status: the badge always takes the status's configured
+ * colour (slate when none is set) — never a colour chosen in code. `configured` comes from `usePoStatusOptions`,
+ * which reloads when the configuration changes. `poStatus` returns null where no PO applies yet.
+ */
+export function poStatusColumn<T extends RowData>({
+  configured,
+  poStatus,
+  options = "rows",
+  meta,
+}: {
+  configured: readonly PoStatusOption[];
+  poStatus: (row: T) => string | null | undefined;
+  /** "rows" (client tables) or the full configured names (server-paged tables). */
+  options?: Iterable<string> | "rows";
+  meta?: DataTableColumnMeta<T>;
+}) {
+  const colorOf = new Map(configured.filter((o) => o.color).map((o) => [o.value.toLowerCase(), o.color]));
+  return textColumn<T>({
+    id: "poStatus",
+    header: "PO Status",
+    size: 130,
+    text: poStatus,
+    options,
+    meta,
+    cell: ({ row }) => {
+      const name = poStatus(row.original);
+      return name ? <ConfiguredStatus name={name} color={colorOf.get(name.toLowerCase())} /> : NOT_AVAILABLE;
     },
   });
 }
@@ -136,6 +175,7 @@ export const buildProjectColumns = ({
   categories,
   subcategories,
   services,
+  poStatuses,
   pmNames,
 }: ProjectColumnLookups): ColumnDef<ProjectRow>[] => {
   const columns: ColumnDef<ProjectRow>[] = [
@@ -208,18 +248,10 @@ export const buildProjectColumns = ({
       meta: { defaultVisible: false },
     }),
     projectStatusColumn<ProjectRow>(),
-    textColumn<ProjectRow>({
-      id: "poStatus",
-      header: "PO Status",
-      size: 130,
-      text: (r) => r.poStatus,
-      options: "rows",
+    poStatusColumn<ProjectRow>({
+      configured: poStatuses,
+      poStatus: (r) => r.poStatus,
       meta: { defaultVisible: false },
-      cell: ({ row }) => {
-        const poStatus = row.original.poStatus;
-        if (!poStatus) return NOT_AVAILABLE;
-        return <Badge variant={poStatus === "Received" ? "success" : "warning"}>{poStatus}</Badge>;
-      },
     }),
     projectEndDateColumn<ProjectRow>({ header: "End Date", meta: { defaultVisible: false } }),
     textColumn<ProjectRow>({

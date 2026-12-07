@@ -102,11 +102,13 @@ export interface DataTableColumnMeta<TData = any> {
    */
   facetValues?: (row: TData) => string[]
   /**
-   * Row tinting by this column's value: maps raw cell values to tones. The first column with `tone`
-   * drives the row's background colour automatically — no `rowTone` prop needed. Use status tones
-   * (`success`, `warning`, `danger`, `info`, `neutral`) for semantic states.
+   * Row tinting by this column — the status column declares it once and every table using that column
+   * colours its rows; no `rowTone` prop needed (a table's own `rowTone` still wins). Either a map from raw
+   * cell values to tones (status tones `success`, `warning`, `danger`, `info`, `neutral` for semantic
+   * states), or a function of the row for admin-configured colours (a lead / project status's own hex).
+   * The first column with `tone` drives the row.
    */
-  tone?: Record<string, Tone | (string & {})>
+  tone?: Record<string, Tone | (string & {})> | ((row: TData) => Tone | (string & {}) | null | undefined)
 }
 
 /** Resolve horizontal align from column meta (SSOT for DataTable head / body / footer). */

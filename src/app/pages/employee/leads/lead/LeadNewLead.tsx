@@ -78,6 +78,7 @@ import {
 import { getCurrencyLocale, currencyPrefix } from "@utils/currency";
 import { canSection, canViewCommercial } from "@utils/can";
 import { usePoStatusOptions } from "@hooks/usePoStatusOptions";
+import { poStatusColumn } from "@pages/employee/projects/table/ProjectColumns";
 import {
   dateColumn,
   NOT_AVAILABLE,
@@ -602,6 +603,7 @@ const LeadNewLead: React.FC = () => {
     totalValue: number;
     scopeTotal: number;
     assigneeIds: Array<string | null>;
+    organizationIds?: string[];
     hasUnassignedOrganization: boolean;
   } | null>(null);
   // Only the newest request may write the summary — two quick filter changes race otherwise.
@@ -765,6 +767,16 @@ const LeadNewLead: React.FC = () => {
     [hasUnassignedLeads, assignedEmployeesFromLeads],
   );
 
+  // The Organization options: only organizations that own a lead in scope (server summary), so the
+  // filter never offers a choice that can only return nothing. "Unassigned" only when such leads exist.
+  const organizationIdsWithLeads = summary?.organizationIds;
+  const organizationsWithLeads = useMemo(() => {
+    if (!organizationIdsWithLeads) return leadOrganizations;
+    const held = new Set(organizationIdsWithLeads);
+    return leadOrganizations.filter((org) => held.has(org.id));
+  }, [leadOrganizations, organizationIdsWithLeads]);
+  const hasUnassignedOrganization = !!summary?.hasUnassignedOrganization;
+
   // ── Fiscal year init ─────────────────────────────────────────────────────────
   useEffect(() => {
     async function initFiscalYear() {
@@ -925,13 +937,6 @@ const LeadNewLead: React.FC = () => {
   }, [projectSubcategories]);
 
   const poStatusOptions = usePoStatusOptions();
-  const poStatusColorMap = useMemo(() => {
-    const map = new Map<string, string>();
-    poStatusOptions.forEach((opt) => {
-      if (opt.value && opt.color) map.set(opt.value.toLowerCase(), opt.color);
-    });
-    return map;
-  }, [poStatusOptions]);
 
   // ── Columns ──────────────────────────────────────────────────────────────────
   // Memoized so the array keeps a stable identity across renders. An unstable identity
@@ -1103,20 +1108,14 @@ const LeadNewLead: React.FC = () => {
           text: (r) => r.organization,
           fallback: UNASSIGNED_ORG_LABEL,
           options: [
-            ...leadOrganizations.map((o) => o.name),
-            UNASSIGNED_ORG_LABEL,
+            ...organizationsWithLeads.map((o) => o.name),
+            ...(hasUnassignedOrganization ? [UNASSIGNED_ORG_LABEL] : []),
           ],
           cell: ({ row }) => {
             const name = row.original.organization;
             const isUnassigned = !name || name === UNASSIGNED_ORG_LABEL;
             return (
-              <span
-                style={
-                  isUnassigned
-                    ? { color: "#98A2B3", fontStyle: "italic" }
-                    : undefined
-                }
-              >
+              <span className={isUnassigned ? "italic text-muted-foreground" : undefined}>
                 {isUnassigned ? UNASSIGNED_ORG_LABEL : name}
               </span>
             );
@@ -1160,23 +1159,13 @@ const LeadNewLead: React.FC = () => {
           size: 150,
           meta: { defaultVisible: false },
         }),
-        textColumn<LeadRow>({
-          id: "poStatus",
-          header: "PO Status",
-          size: 130,
-          meta: { defaultVisible: false },
+        poStatusColumn<LeadRow>({
+          configured: poStatusOptions,
           // A PO status shows only once the lead has triggered a project.
-          text: (r) => (r.status?.isProjectTrigger ? r.poStatus : null),
+          poStatus: (r) => (r.status?.isProjectTrigger ? r.poStatus : null),
+          // Server-paged: the page holds one page of rows, so offer every configured status.
           options: poStatusOptions.map((o) => o.value),
-          cell: ({ row }) => {
-            const poStatus = row.original.poStatus;
-            if (!row.original.status?.isProjectTrigger || !poStatus)
-              return NOT_AVAILABLE;
-            const color =
-              poStatusColorMap.get(poStatus.toLowerCase()) ||
-              (poStatus === "Received" ? "#107e3e" : "#ffc107");
-            return <LeadStatusPill status={{ name: poStatus, color }} />;
-          },
+          meta: { defaultVisible: false },
         }),
         textColumn<LeadRow>({
           id: "assignedTo",
@@ -1328,11 +1317,11 @@ const LeadNewLead: React.FC = () => {
       categoryMap,
       subCategoryMap,
       employeeMap,
-      poStatusColorMap,
       // The column-filter dropdowns are built from these lists, which arrive after first render.
       leadStatuses,
       poStatusOptions,
-      leadOrganizations,
+      organizationsWithLeads,
+      hasUnassignedOrganization,
       assignedEmployeesFromLeads,
       // Stable via useCallback, so listing it never rebuilds the column model — it only stops
       // the reminder cell closing over a stale writer if that ever changes.
@@ -1401,17 +1390,17 @@ const LeadNewLead: React.FC = () => {
   // "Unassigned" entry only when legacy leads without one are actually present —
   // no point offering a filter that can only ever return nothing.
   const organizationFilterOptions = useMemo(() => {
-    const options = leadOrganizations.map((org) => ({
+    const options = organizationsWithLeads.map((org) => ({
       value: org.id,
       label: org.name,
     }));
-    return summary?.hasUnassignedOrganization
+    return hasUnassignedOrganization
       ? [
           ...options,
           { value: UNASSIGNED_ORG_VALUE, label: UNASSIGNED_ORG_LABEL },
         ]
       : options;
-  }, [leadOrganizations, summary?.hasUnassignedOrganization]);
+  }, [organizationsWithLeads, hasUnassignedOrganization]);
 
   // Only show the full-page loader on the INITIAL load (no data yet). Placed AFTER all
   // hooks so the hook order is identical on every render (React requires this — an early

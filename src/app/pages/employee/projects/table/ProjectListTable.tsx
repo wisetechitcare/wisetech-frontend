@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useOpenRecord } from "@hooks/useOpenRecord";
+import { usePoStatusOptions } from "@hooks/usePoStatusOptions";
 import { useDispatch, useSelector } from "react-redux";
 import { DataTable } from "@/ds/patterns/data-table";
 import {
@@ -62,6 +63,7 @@ export const ProjectListTable = ({ projects, tableName }: { projects: any[]; tab
   const { canOpen, openRecord } = useOpenRecord();
   const dispatch = useDispatch<AppDispatch>();
   const employees = useSelector((state: RootState) => state.allEmployees?.list);
+  const poStatuses = usePoStatusOptions();
 
   const [categories, setCategories] = useState<Named[]>([]);
   const [subcategories, setSubcategories] = useState<Named[]>([]);
@@ -138,8 +140,9 @@ export const ProjectListTable = ({ projects, tableName }: { projects: any[]; tab
   }, [projects, companies, contacts]);
 
   const columns = useMemo(
-    () => buildProjectColumns({ categories, subcategories, services, pmNames: managerNamesLookup(employees) }),
-    [categories, subcategories, services, employees],
+    () =>
+      buildProjectColumns({ categories, subcategories, services, poStatuses, pmNames: managerNamesLookup(employees) }),
+    [categories, subcategories, services, poStatuses, employees],
   );
 
   return (

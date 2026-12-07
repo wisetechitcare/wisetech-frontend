@@ -20,6 +20,7 @@ import { dateColumn, NOT_AVAILABLE, textColumn } from "@app/modules/common/compo
 import {
   lookupNamesColumn,
   managerNamesLookup,
+  poStatusColumn,
   projectEndDateColumn,
   projectStatusColumn,
 } from "@pages/employee/projects/table/ProjectColumns";
@@ -42,6 +43,7 @@ import {
 import { AppDispatch, RootState } from "@redux/store";
 import { useDispatch, useSelector } from "react-redux";
 import { useEventBus } from "@hooks/useEventBus";
+import { usePoStatusOptions } from "@hooks/usePoStatusOptions";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import { fetchAllEmployeesAsync } from "@redux/slices/allEmployees";
 import { KTIcon, toAbsoluteUrl } from "@metronic/helpers";
@@ -400,6 +402,7 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
   );
 
   const pmNames = useMemo(() => managerNamesLookup(allemployees), [allemployees]);
+  const poStatuses = usePoStatusOptions();
   const employeeNameById = useMemo(
     () => new Map((allemployees ?? []).map((e: any) => [e.employeeId, e.employeeName as string])),
     [allemployees],
@@ -1019,19 +1022,8 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
       ? []
       : [
           dateColumn({ accessorKey: "receivedDate", header: "Received Date", size: 150, meta: { label: "Received Date" } }),
-          textColumn<any>({
-            id: "poStatus",
-            header: "PO Status",
-            size: 130,
-            // A PO only exists once the lead is a project.
-            text: (r) => (r.isProject ? r.poStatus : null),
-            options: "rows",
-            cell: ({ row }) => {
-              const poStatus = row.original.isProject ? row.original.poStatus : null;
-              if (!poStatus) return NOT_AVAILABLE;
-              return <Badge variant={poStatus === "Received" ? "success" : "warning"}>{poStatus}</Badge>;
-            },
-          }),
+          // A PO only exists once the lead is a project.
+          poStatusColumn<any>({ configured: poStatuses, poStatus: (r) => (r.isProject ? r.poStatus : null) }),
           textColumn<any>({ id: "leadSource", header: "Source", size: 140, text: (r) => r.leadSource, options: "rows" }),
         ];
 
@@ -1158,6 +1150,7 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
     employeeNameById,
     teamId,
     pmNames,
+    poStatuses,
   ]);
 
   // Full-page loader only for the very first load; background refetches keep

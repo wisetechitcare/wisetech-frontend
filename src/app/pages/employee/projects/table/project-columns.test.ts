@@ -34,6 +34,10 @@ const columns = buildProjectColumns({
   ],
   subcategories: [],
   services: [],
+  poStatuses: [
+    { value: "Received", label: "Received", color: "#107E3E" },
+    { value: "Pending", label: "Pending" },
+  ],
   pmNames: managerNamesLookup(employees),
 });
 const column = (id: string) => columns.find((c) => c.id === id || ("accessorKey" in c && c.accessorKey === id));
@@ -72,6 +76,20 @@ describe("buildProjectColumns", () => {
     const meta = column("projectEndDate")?.meta as { exportValue?: (r: Record<string, unknown>) => unknown };
     assert.equal(meta.exportValue?.({ projectEndDate: "2026-11-03T00:00:00" }), "2026.11.03");
     assert.equal(meta.exportValue?.({ projectEndDate: "N/A" }), "N/A");
+  });
+
+  test("PO Status draws the configured colour, matched case-insensitively; none configured means none invented", () => {
+    const cell = column("poStatus")?.cell as (ctx: { row: { original: ProjectRow } }) => { props: { name: string; color?: string } } | string;
+    const shown = (poStatus: string | null) => cell({ row: { original: row({ poStatus }) } });
+    assert.deepEqual((shown("received") as { props: object }).props, { name: "received", color: "#107E3E" });
+    assert.equal((shown("Pending") as { props: { color?: string } }).props.color, undefined);
+    assert.equal(shown(null), "N/A");
+  });
+
+  test("project status tints the row in its configured colour", () => {
+    const tone = column("projectStatus")?.meta?.tone as (r: ProjectRow) => string | undefined;
+    assert.equal(tone(row({ projectStatus: { name: "Live", color: "#0EA5E9" } })), "#0EA5E9");
+    assert.equal(tone(row({ projectStatus: null })), undefined);
   });
 
   test("commercial columns are dropped for people who cannot view commercials", () => {

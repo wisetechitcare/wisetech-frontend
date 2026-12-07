@@ -617,6 +617,40 @@ export const TonedRows: Story = {
   },
 }
 
+type Configured = Employee & { statusColor?: string }
+const STATUS_COLOUR: Record<string, string> = { Active: '#16A34A', Probation: '#D97706' }
+
+/**
+ * A status column declares the row colour once with `meta.tone` as a function of the row — an admin-configured
+ * hex here — and every table using that column tints its rows; the page passes no `rowTone`.
+ */
+export const ColumnToneFromRow: Story = {
+  args: {
+    data: EMPLOYEES.map((e) => ({ ...e, statusColor: STATUS_COLOUR[e.status] })),
+    columns: [
+      COLUMNS[0]!,
+      {
+        accessorKey: 'status',
+        header: 'Status',
+        meta: { label: 'Status', tone: (r) => (r as Configured).statusColor },
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    const rows = bodyRows(canvas.getByRole('table', { name: 'Employees' }))
+    const statusOf = (row: HTMLElement) => row.querySelectorAll('td')[1]?.textContent
+    const coloured = rows.filter((r) => statusOf(r) === 'Active')
+    const plain = rows.filter((r) => !STATUS_COLOUR[statusOf(r) ?? ''])
+    await expect(coloured.length).toBeGreaterThan(0)
+    await expect(plain.length).toBeGreaterThan(0)
+    for (const row of coloured) {
+      await expect(row).toHaveAttribute('data-tone')
+      await expect(row.style.getPropertyValue('--tone')).toBe(STATUS_COLOUR.Active)
+    }
+    for (const row of plain) await expect(row).not.toHaveAttribute('data-tone')
+  },
+}
+
 /** `renderDetail`: a chevron per row opens a panel under it (the live `renderDetailPanel`). */
 export const ExpandableRows: Story = {
   args: {

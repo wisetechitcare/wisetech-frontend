@@ -95,14 +95,23 @@ Format: **what** — evidence (file / screen) — suggested fix.
   `managerNamesLookup`) live in `pages/employee/projects/table/ProjectColumns.tsx` — reuse them on any
   table listing projects. Multi-valued cells (categories, managers): return a list from `text`; client
   tables pass `options: "rows"`.
-- **Three configured-status pills** — `LeadStatusPill` (MUI, `leadTableStyle.tsx`), `StatusPill` (MUI,
-  `ui/chips.tsx`) and kit `Badge variant="custom"` (Projects/Entity project status). Leads and Entity lead
-  status use the solid MUI pills; project status uses the kit Badge. Converge on the kit Badge (make the two
-  legacy pills thin adapters). This changes how the Leads table looks, so it needs sign-off.
-
-- **Projects page still imports MUI** (`ProjectTablePage.tsx`: `Box`, `useTheme`, `useMediaQuery`) and hand-styled
-  toggle buttons with arbitrary Tailwind values. Move the quick-filter strip onto kit components. Found during the
-  column sweep; the sweep itself only touched the columns.
+- **Configuration changes are not live for other users** (decided 2026-12-07: next step). Status / PO status /
+  category edits emit only on the local `eventBus`, so other users' open screens keep stale names and colours
+  until they reload, and tables holding rows with embedded status objects never refetch. Build ONE bridge:
+  backend emits a socket event on every configuration write; the frontend bridge invalidates the request cache
+  and re-emits the existing `EVENT_KEYS` so every hook (`usePoStatusOptions`, …) and table updates itself.
+- **Leads and Entity toolbars still MUI** (`Box`, `useMediaQuery`, inline styles, hex colours). Projects was
+  rebuilt from FilterToolbar + Toggle Group + Period Navigator + Stat Card; the three toolbars also each carry
+  their own copy of the period state (day/week/month/fiscal-year navigation) — fold them onto `PeriodFilter`
+  (the shared period control) and the same kit toolbar.
+- **`ToneChip` still renders an MUI Chip** (`ui/chips.tsx`). KitMap maps it to the kit Badge; convert it to a
+  thin adapter like `StatusPill` (many callers — check soft/solid tints against the Badge variants first).
+- **`PeriodTabs` draws kit Tabs; KitMap says Toggle Group** ("Period" recipe). ~20 screens change look at once.
+- **MUI removal, whole codebase** (user, 2026-12-07: "I don't want these anymore"): 391 files / 619 imports /
+  ~4,150 `sx` props at the start. Sequence: legacy shared components → thin kit adapters (largest reach per
+  change), then screens module by module, then theme/shell, then uninstall (ADR-001 Phases 2–5). The
+  legacy-ui ESLint ratchet keeps the count from growing; remove a file from `.eslint-legacy-ui-baseline.cjs`
+  when it is migrated (do not regenerate the whole baseline from a working tree holding others' uncommitted edits).
 - **Projects "Timeline" sorts as text** (`"10 days"` before `"9 days"`). The row stores the formatted string;
   store the day count and format in the cell so it sorts numerically.
 

@@ -625,7 +625,8 @@ export function DataTable<T extends RowData>({
     const toneCol = columns.find((c) => colDefMeta(c)?.tone)
     if (!toneCol) return undefined
     const def = toneCol as { accessorKey?: string; accessorFn?: (row: T, index: number) => unknown }
-    const map = colDefMeta(toneCol)!.tone!
+    const map = colDefMeta<T>(toneCol)!.tone!
+    if (typeof map === "function") return (row: T) => map(row) || undefined
     return (row: T) => {
       const raw = def.accessorFn ? def.accessorFn(row, 0) : def.accessorKey ? (row as Record<string, unknown>)[def.accessorKey] : undefined
       return map[String(raw ?? "")]
