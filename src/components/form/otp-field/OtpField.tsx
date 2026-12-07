@@ -87,12 +87,10 @@ const OtpField = ({
       onBlur={onBlur}
     >
       {label && (
-        <FieldLabel htmlFor={controlId} className={labelClassName}>
+        <FieldLabel htmlFor={controlId} className={labelClassName} aria-disabled={disabled || undefined}>
           {label}
         </FieldLabel>
       )}
-
-      {required && <span className="sr-only" aria-required="true" />}
 
       <InputOTP
         id={controlId}

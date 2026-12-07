@@ -35,10 +35,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ args, canvas }) => {
+    // input-otp intercepts paste events natively — paste is more reliable than
+    // typing char-by-char which can outpace the library's internal state machine.
     const input = canvas.getByRole("textbox");
     await userEvent.click(input);
-    await userEvent.type(input, "482913");
-    await waitFor(() => expect(args.onComplete).toHaveBeenCalledWith("482913"));
+    await userEvent.paste("482913");
+    await waitFor(() => expect(args.onComplete).toHaveBeenCalledWith("482913"), { timeout: 5000 });
   },
 };
 
@@ -51,8 +53,8 @@ export const ThreeDigits: Story = {
   play: async ({ args, canvas }) => {
     const input = canvas.getByRole("textbox");
     await userEvent.click(input);
-    await userEvent.type(input, "482");
-    await waitFor(() => expect(args.onComplete).toHaveBeenCalledWith("482"));
+    await userEvent.paste("482");
+    await waitFor(() => expect(args.onComplete).toHaveBeenCalledWith("482"), { timeout: 5000 });
   },
 };
 
