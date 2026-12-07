@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Plus, Users } from "lucide-react";
 import {
   Box,
   LinearProgress,
@@ -14,7 +15,7 @@ import {
   StatTile,
   TRIO,
 } from "@app/modules/common/components/ui";
-import PremiumButton from "@app/modules/common/components/PremiumButton";
+import { Button } from "@/ds/ui/button";
 import PeriodNavigator from "@app/modules/common/components/PeriodNavigator";
 import { SolidChip } from "@app/modules/common/components/ui/SolidChip";
 import { generateFiscalYearFromGivenYear } from "@utils/file";
@@ -211,18 +212,18 @@ export default function Overview() {
             onPrevious={() => setFyDate((d) => d.subtract(1, "year"))}
             onNext={() => setFyDate((d) => d.add(1, "year"))}
           />
-          <PremiumButton
-            icon="bi-people"
+          <Button
             onClick={() => navigate(`${GIFT_MANAGEMENT_BASE}/groups/new`)}
           >
+            <Users data-icon="inline-start" aria-hidden />
             New People Group
-          </PremiumButton>
-          <PremiumButton
-            icon="bi-plus-lg"
+          </Button>
+          <Button
             onClick={() => navigate(`${GIFT_MANAGEMENT_BASE}/drives?new=1`)}
           >
+            <Plus data-icon="inline-start" aria-hidden />
             New {GIFT_RUN_LABEL}
-          </PremiumButton>
+          </Button>
         </Stack>
       </Stack>
 

@@ -1,6 +1,7 @@
 import { Alert, Box, Chip, DialogActions, DialogContent, Paper, Stack, TextField, Typography, alpha, useTheme } from "@mui/material";
+import { Check } from "lucide-react";
 import { KTIcon } from "@metronic/helpers";
-import PremiumButton from "@app/modules/common/components/PremiumButton";
+import { Button } from "@/ds/ui/button";
 import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import {
   ConfirmDialog,
@@ -146,13 +147,13 @@ export default function PeopleGroupUpdateView({
                 Cancel
               </WtButton>
             )}
-            <PremiumButton
-              icon="bi-check-lg"
+            <Button
               onClick={onSave}
               disabled={saveDisabled}
             >
+              <Check data-icon="inline-start" aria-hidden />
               {isNew ? "Save Group" : "Update Group"}
-            </PremiumButton>
+            </Button>
           </Stack>
         }
       />
@@ -336,7 +337,7 @@ export default function PeopleGroupUpdateView({
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <PremiumButton onClick={onCloseAddPeople}>Done</PremiumButton>
+          <Button onClick={onCloseAddPeople}>Done</Button>
         </DialogActions>
       </GlassDialog>
 

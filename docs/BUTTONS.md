@@ -113,5 +113,5 @@ like are always the kit Button.
 | `dev` | developer-only panels (KPI test panel, menu test page) | — |
 
 Wrappers that render the kit Button (count as canonical): `WtButton`, `WtIconButton`, `ActionIconButton`,
-`WtCloseButton`, `PremiumButton`, and the Tailwind twin in `ui/tw/Buttons`. Not React, so out of scope: the plain-HTML
+`WtCloseButton`, and the Tailwind twin in `ui/tw/Buttons`. Not React, so out of scope: the plain-HTML
 session-failure splash in `src/main.tsx` (rendered before React mounts).

@@ -1080,7 +1080,9 @@ export const GroupRowsOnPhone: Story = {
 export const UnderAFilterBar: Story = {
   render: (args) => (
     <>
-      <div className="border-b border-border bg-card p-3 text-sm">Period filters</div>
+      <Card size="sm">
+        <CardContent>Period filters</CardContent>
+      </Card>
       <DataTable {...args} />
     </>
   ),

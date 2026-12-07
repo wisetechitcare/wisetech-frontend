@@ -548,9 +548,8 @@
 
   /* The "New" button moves out of the controls row entirely below 760px — the
      bottom nav's "+" (Quick Actions → New Event) owns creating on a phone, so the
-     row only has to fit tabs + nav. !important so it still wins now that the
-     button is a <PremiumButton> (whose .wt-premium-btn display:inline-flex has
-     equal specificity). */
+     row only has to fit tabs + nav. !important so it wins over the kit Button's
+     own display:inline-flex. */
   .mrd-btn--new{ display:none !important; }
 
   /* Touch targets grow slightly on touch-sized viewports (WCAG ~44px). */

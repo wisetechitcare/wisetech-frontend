@@ -1,5 +1,6 @@
 import { Box, Paper, Stack, Typography } from "@mui/material";
-import PremiumButton from "@app/modules/common/components/PremiumButton";
+import { Pencil } from "lucide-react";
+import { Button } from "@/ds/ui/button";
 import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { FormSectionHead } from "@app/pages/employee/tasks/components/primitives";
 import { MemberListPanel } from "./PersonPicker";
@@ -59,9 +60,10 @@ export default function PeopleGroupDetailView({
               Back
             </WtButton>
             <GiftHistoryButton kind="group" id={groupId} />
-            <PremiumButton icon="bi-pencil" onClick={onEdit}>
+            <Button onClick={onEdit}>
+              <Pencil data-icon="inline-start" aria-hidden />
               Edit
-            </PremiumButton>
+            </Button>
           </Stack>
         }
       />

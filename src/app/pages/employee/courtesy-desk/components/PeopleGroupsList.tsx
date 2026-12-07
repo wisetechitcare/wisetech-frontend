@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Box, Stack, Typography } from "@mui/material";
-import { Archive, ArchiveRestore, Copy, Gift, Pencil, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Copy, Gift, Pencil, Trash2, Plus } from "lucide-react";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
 import { DataTableExport } from "@/ds/patterns/data-table-export";
 import { RowAction } from "@/ds/patterns/row-action";
-import PremiumButton from "@app/modules/common/components/PremiumButton";
+import { Button } from "@/ds/ui/button";
 import { SolidChip } from "@app/modules/common/components/ui/SolidChip";
 import { actionsColumn } from "@app/modules/common/components/table/columns";
 import {
@@ -266,12 +266,12 @@ export default function PeopleGroupsList() {
             Reusable lists — use Update Group to edit
           </Typography>
         </Box>
-        <PremiumButton
-          icon="bi-plus-lg"
+        <Button
           onClick={() => navigate(`${GIFT_MANAGEMENT_BASE}/groups/new`)}
         >
+          <Plus data-icon="inline-start" aria-hidden />
           New Group
-        </PremiumButton>
+        </Button>
       </Stack>
 
       <DataTable
