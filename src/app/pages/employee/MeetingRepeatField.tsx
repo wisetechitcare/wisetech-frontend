@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Dayjs } from "dayjs";
 import {
   Select,
@@ -11,6 +11,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
 import { RadioGroup, RadioGroupItem } from "@/ds/ui/radio-group";
 import { Input } from "@/ds/ui/input";
 import { Label } from "@/ds/ui/label";
+import { Button } from "@/ds/ui/button";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
 import {
   REPEAT_PRESETS,
@@ -57,12 +58,34 @@ export function MeetingRepeatField({
   onChange: (rule: RecurrenceRule | null) => void;
 }) {
   const [preset, setPreset] = useState<RepeatPreset>(value ? "CUSTOM" : "NONE");
+  const [expanded, setExpanded] = useState<boolean>(false);
+  const [intervalText, setIntervalText] = useState<string>(String(value?.interval ?? 1));
+  const [countText, setCountText] = useState<string>(String(value?.end.type === 'COUNT' ? value.end.count : 10));
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Sync local text when the rule changes from outside (preset switch).
+  useEffect(() => {
+    if (value) setIntervalText(String(value.interval));
+    if (value?.end.type === 'COUNT') setCountText(String(value.end.count));
+  }, [value?.interval, value?.end.type === 'COUNT' ? value.end.count : null]);
+
   const problem = value ? validateRule(value, start) : null;
   const set = (patch: Partial<RecurrenceRule>) =>
     value && onChange({ ...value, ...patch } as RecurrenceRule);
 
+  // Close on click outside the floating panel.
+  useEffect(() => {
+    if (!expanded) return;
+    const handler = (e: MouseEvent) => {
+      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
+        setExpanded(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [expanded]);
+
   return (
-    <div className="grid gap-2">
+    <div className="relative grid gap-2">
       <Select
         items={REPEAT_PRESETS.map((p) => ({
           value: p,
@@ -72,6 +95,7 @@ export function MeetingRepeatField({
         onValueChange={(p) => {
           setPreset(p as RepeatPreset);
           onChange(ruleForPreset(p as RepeatPreset, start));
+          setExpanded(p === "CUSTOM");
         }}
       >
         <SelectTrigger className="w-full" aria-label="Repeat">
@@ -86,26 +110,28 @@ export function MeetingRepeatField({
         </SelectContent>
       </Select>
 
-      {value && preset === "CUSTOM" && (
-        <div className="grid gap-3 rounded-xl border border-border p-3">
+      {value && preset === "CUSTOM" && expanded && (
+        <div ref={panelRef} className="absolute left-0 top-full z-50 mt-1 grid w-max min-w-full gap-3 rounded-xl border border-border bg-background p-3 shadow-lg">
           <div className="flex flex-wrap items-center gap-2">
             <Label className="text-sm">Repeat every</Label>
             <Input
-              type="number"
-              min={1}
-              max={99}
+              type="text"
               inputMode="numeric"
-              className="h-9 w-16"
+              pattern="[0-9]*"
+              className="h-9 w-16 text-center"
               aria-label="Repeat every"
-              value={value.interval}
-              onChange={(e) =>
-                set({
-                  interval: Math.max(
-                    1,
-                    Math.min(99, Number(e.target.value) || 1),
-                  ),
-                })
-              }
+              value={intervalText}
+              onChange={(e) => {
+                const v = e.target.value.replace(/\D/g, '');
+                setIntervalText(v);
+                const n = Number(v);
+                if (n >= 1) set({ interval: Math.min(99, n) });
+              }}
+              onBlur={() => {
+                const n = Math.max(1, Math.min(99, Number(intervalText) || 1));
+                set({ interval: n });
+                setIntervalText(String(n));
+              }}
             />
             <Select
               items={(Object.keys(UNIT) as RepeatFreq[]).map((f) => ({
@@ -237,24 +263,23 @@ export function MeetingRepeatField({
                 {value.end.type === "COUNT" && (
                   <>
                     <Input
-                      type="number"
-                      min={2}
-                      max={MAX_OCCURRENCES}
+                      type="text"
                       inputMode="numeric"
-                      className="h-9 w-20"
+                      pattern="[0-9]*"
+                      className="h-9 w-20 text-center"
                       aria-label="Number of occurrences"
-                      value={value.end.count}
-                      onChange={(e) =>
-                        set({
-                          end: {
-                            type: "COUNT",
-                            count: Math.min(
-                              MAX_OCCURRENCES,
-                              Number(e.target.value) || 2,
-                            ),
-                          },
-                        })
-                      }
+                      value={countText}
+                      onChange={(e) => {
+                        const v = e.target.value.replace(/\D/g, '');
+                        setCountText(v);
+                        const n = Number(v);
+                        if (n >= 2) set({ end: { type: 'COUNT', count: Math.min(MAX_OCCURRENCES, n) } });
+                      }}
+                      onBlur={() => {
+                        const n = Math.max(2, Math.min(MAX_OCCURRENCES, Number(countText) || 2));
+                        set({ end: { type: 'COUNT', count: n } });
+                        setCountText(String(n));
+                      }}
                     />
                     <span className="text-sm text-muted-foreground">
                       occurrences
@@ -264,6 +289,10 @@ export function MeetingRepeatField({
               </div>
             </RadioGroup>
           </div>
+
+          <Button size="sm" className="ml-auto" onClick={() => setExpanded(false)}>
+            Done
+          </Button>
         </div>
       )}
 
@@ -272,8 +301,11 @@ export function MeetingRepeatField({
           className={
             problem
               ? "text-sm text-destructive"
-              : "text-sm text-muted-foreground"
+              : preset === "CUSTOM" && !expanded
+                ? "text-sm text-primary cursor-pointer hover:underline"
+                : "text-sm text-muted-foreground"
           }
+          onClick={preset === "CUSTOM" && !expanded ? () => setExpanded(true) : undefined}
         >
           {problem ?? describeRule(value, start)}
         </p>

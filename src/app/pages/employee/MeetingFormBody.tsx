@@ -1496,48 +1496,51 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                     )}
                 </Box>
 
-                {/* The day, then From and To. The mockup shows only the clock because its day is
-                    the calendar cell you clicked; the date stays visible here so a meeting can be
-                    put on another day without leaving the form. */}
-                <Grid container spacing={1.5} sx={{ mb: 2 }} data-meeting-field="when">
-                    <Grid item xs={12} sm={4}>
-                        <L text="Date" icon="calendar" trio={TRIO.blue} />
-                        <DatePickerField
-                            aria-label="Date"
-                            value={datePart(startDate)}
-                            onChange={(d) => setStart(combineDateTime(d, timePart(startDate) || '09:00'))}
-                        />
-                    </Grid>
-                    <Grid item xs={6} sm={4}>
-                        <L text="From" icon="time" trio={TRIO.blue} />
-                        <TimePickerField
-                            aria-label="From"
-                            value={timePart(startDate)}
-                            onChange={(t) => setStart(combineDateTime(datePart(startDate), t))}
-                        />
-                    </Grid>
-                    <Grid item xs={6} sm={4}>
-                        <L text="To" icon="time" trio={TRIO.amber} />
-                        <TimePickerField
-                            aria-label="To"
-                            value={timePart(endDate)}
-                            isInvalid={endsBeforeStart}
-                            onChange={(t) => setEndDate(combineDateTime(datePart(endDate) || datePart(startDate), t))}
-                        />
-                    </Grid>
-                    {endsBeforeStart && (
-                        <Grid item xs={12}>
-                            <Typography variant="caption" sx={{ color: 'error.main' }}>
-                                To must be after From
-                            </Typography>
+                <Grid container spacing={1.5} sx={{ mb: 2 }}>
+                    {/* Date + From + To */}
+                    <Grid item xs={12} sm={7}>
+                        <Grid container spacing={1.5} data-meeting-field="when">
+                            <Grid item xs={12} sm={4}>
+                                <L text="Date" icon="calendar" trio={TRIO.blue} />
+                                <DatePickerField
+                                    aria-label="Date"
+                                    value={datePart(startDate)}
+                                    onChange={(d) => setStart(combineDateTime(d, timePart(startDate) || '09:00'))}
+                                />
+                            </Grid>
+                            <Grid item xs={6} sm={4}>
+                                <L text="From" icon="time" trio={TRIO.blue} />
+                                <TimePickerField
+                                    aria-label="From"
+                                    value={timePart(startDate)}
+                                    onChange={(t) => setStart(combineDateTime(datePart(startDate), t))}
+                                />
+                            </Grid>
+                            <Grid item xs={6} sm={4}>
+                                <L text="To" icon="time" trio={TRIO.amber} />
+                                <TimePickerField
+                                    aria-label="To"
+                                    value={timePart(endDate)}
+                                    isInvalid={endsBeforeStart}
+                                    onChange={(t) => setEndDate(combineDateTime(datePart(endDate) || datePart(startDate), t))}
+                                />
+                            </Grid>
+                            {endsBeforeStart && (
+                                <Grid item xs={12}>
+                                    <Typography variant="caption" sx={{ color: 'error.main' }}>
+                                        To must be after From
+                                    </Typography>
+                                </Grid>
+                            )}
                         </Grid>
-                    )}
-                </Grid>
+                    </Grid>
 
-                <Box sx={{ mb: 2 }} data-meeting-field="repeat">
-                    <L text="Repeat" icon="arrows-loop" trio={TRIO.blue} />
-                    <MeetingRepeatField start={dayjs(startDate)} value={rule} onChange={setRule} />
-                </Box>
+                    {/* Repeat */}
+                    <Grid item xs={12} sm={5} data-meeting-field="repeat">
+                        <L text="Repeat" icon="arrows-loop" trio={TRIO.blue} />
+                        <MeetingRepeatField start={dayjs(startDate)} value={rule} onChange={setRule} />
+                    </Grid>
+                </Grid>
 
                 {/* The pickers ARE the chip row. There used to be a summary row of faces
                     above them, which rendered the same people the Internal Team field was
