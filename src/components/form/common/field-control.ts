@@ -13,9 +13,22 @@ export function resolveFieldHint(
   hint?: string,
   error?: boolean | FieldError
 ): string | undefined {
-  return hint ?? (typeof error === "object" && error ? error.message : undefined);
+  // Error message takes priority: when validation fires the error text replaces the hint.
+  // Falls back to hint when there is no error message (error=true, or no error at all).
+  if (typeof error === "object" && error?.message) {
+    return error.message;
+  }
+  return hint;
 }
 
 export function hasFieldError(error?: boolean | FieldError): boolean {
   return typeof error === "boolean" ? error : Boolean(error);
+}
+
+/** A React Hook Form error as kit FieldShell props: the invalid flag and its message, if it has one. */
+export function shellErrorProps(error?: boolean | FieldError): { invalid: boolean; error?: string } {
+  return {
+    invalid: hasFieldError(error),
+    error: typeof error === "object" && error ? error.message : undefined,
+  };
 }

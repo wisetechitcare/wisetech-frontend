@@ -709,3 +709,19 @@ them as screens move to the kit; the base rule makes them redundant.
   was only checked in Chromium).
 - Never put `type="password"` on a PIN / OTP box: the browser password manager fills the saved login password into
   it and submits it as a wrong PIN, locking the account out (seen live 2026-12-07).
+## Form fields on the kit (found 2026-12-07)
+
+The `@/components/form/*` fields are now thin adapters over the kit: `FieldShell` (Forms/Field Shell) owns label,
+hint/error and their `aria-describedby`; `NumberField` forwards to the kit React Aria Number Field. Left over:
+
+- **`OtpField` and `CheckboxField` still draw their own chrome** — `components/form/otp-field/OtpField.tsx` (was being
+  edited in parallel, left untouched), `checkbox-field/CheckboxField.tsx` (horizontal layout). Move OTP onto
+  `FieldShell`; give Checkbox a horizontal FieldShell variant or keep the kit horizontal `Field`. Then delete
+  `resolveFieldHint` from `components/form/common`.
+- **Person Picker chips lost their avatars** — the old form copy drew an avatar in each selected chip; the kit
+  `PersonPicker` (`ds/patterns/person-picker.tsx`) shows the name only. Decide whether the kit chip shows the avatar
+  (a visual-spec change) — then add it there, never per screen.
+- **Phone Field ignores `required`** — the kit `PhoneField` (`ds/patterns/phone-field.tsx`) takes no `required`, so
+  neither the `*` nor native validation appear. Add `required` to the kit pattern and forward it.
+- **Pattern stories already failing on `HEAD`** — Choice Cards › Disabled, Fullscreen Wizard › Open And Close,
+  Location Fields › Create Tenant Recipe / Interactive / Registered Address Only (`aria-allowed-attr`).

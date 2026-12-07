@@ -1,16 +1,14 @@
-import { forwardRef, useState } from "react";
+import { forwardRef, useId } from "react";
 import type { InputHTMLAttributes } from "react";
-import { Eye, EyeOff } from "lucide-react";
 import type { FieldError } from "react-hook-form";
 
-import { Field, FieldDescription, FieldError as FieldErrorMessage, FieldLabel } from "@/ds/ui/field";
+import { FieldShell } from "@/ds/ui/field";
+import { Input as KitInput } from "@/ds/ui/input";
+import { PasswordField } from "@/ds/patterns/password-field";
 
-import IconButton from "@/components/common/button/IconButton";
-import { FIELD_CONTROL_RADIUS, hasFieldError, resolveFieldHint } from "@/components/form/common";
-import { ButtonSize } from "@/components/common/button/button-variants";
-import { cn } from "@/lib/utils";
+import { shellErrorProps } from "@/components/form/common";
 
-export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
   label?: string;
   required?: boolean;
   labelClassName?: string;
@@ -18,108 +16,55 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: string;
 }
 
+/**
+ * Form adapter over the kit: FieldShell + kit Input (kit PasswordField for `type="password"`).
+ * Works uncontrolled (`register`, `defaultValue`) and controlled (`value` + `onChange`). No look of its own.
+ */
 const Input = forwardRef<HTMLInputElement, InputProps>(
-  (
-    {
-      type = "text",
-      name,
-      placeholder = " ",
-      value,
-      onChange,
-      className,
-      autoComplete,
-      min,
-      max,
-      step,
-      disabled = false,
-      label,
-      required = false,
-      labelClassName,
-      error,
-      hint,
-      id,
-      ...rest
-    },
-    ref
-  ) => {
-    const [showPassword, setShowPassword] = useState<boolean>(false);
-    const isPasswordField = type === "password";
-    const inputType = isPasswordField && showPassword ? "text" : type;
-    const isError = hasFieldError(error);
-    const resolvedHint = resolveFieldHint(hint, error);
-    const controlId = id ?? name;
+  ({ label, labelClassName, error, hint, id, name, type = "text", disabled, className, ...rest }, ref) => {
+    const generatedId = useId();
+    const controlId = id ?? name ?? generatedId;
 
     return (
-      <Field
-        data-invalid={isError || undefined}
-        data-disabled={disabled || undefined}
-        className="w-full min-w-0"
+      <FieldShell
+        label={label}
+        htmlFor={controlId}
+        labelClassName={labelClassName}
+        hint={hint}
+        disabled={disabled}
+        {...shellErrorProps(error)}
       >
-        {label && (
-          <FieldLabel htmlFor={controlId} className={labelClassName}>
-            {label}
-          </FieldLabel>
-        )}
-
-        <div
-          data-slot="input"
-          className={cn(
-            "relative flex h-11 w-full items-center border shadow-theme-xs dark:bg-gray-900",
-            FIELD_CONTROL_RADIUS,
-            disabled &&
-              "cursor-not-allowed border-gray-300 bg-gray-100 opacity-40 dark:border-gray-700 dark:bg-gray-800",
-            !disabled &&
-              isError &&
-              "border-error-500 focus-within:border-error-300 focus-within:ring-3 focus-within:ring-error-500/20 dark:border-error-500",
-            !disabled &&
-              !isError &&
-              "border-gray-300 bg-transparent focus-within:border-brand-300 focus-within:ring-3 focus-within:ring-brand-500/20 dark:border-gray-700 dark:focus-within:border-brand-800",
-            className
-          )}
-        >
-          <input
-            ref={ref}
-            id={controlId}
-            type={inputType}
-            name={name}
-            placeholder={placeholder}
-            value={value}
-            onChange={onChange}
-            min={min}
-            max={max}
-            step={step}
-            disabled={disabled}
-            required={required}
-            autoComplete={autoComplete}
-            aria-invalid={isError || undefined}
-            className={cn(
-              "h-full w-full appearance-none border-0 bg-transparent px-4 py-2.5 text-sm text-gray-800 outline-none placeholder:text-gray-400 dark:text-white/90 dark:placeholder:text-white/30",
-              isPasswordField && "pr-11",
-              disabled && "cursor-not-allowed text-gray-500 dark:text-gray-400",
-              !disabled && isError && "dark:text-error-400"
-            )}
-            {...rest}
-          />
-
-          {isPasswordField && (
-            <IconButton
-              type="button"
-              size={ButtonSize.SM}
-              className="absolute top-1/2 right-1.5 -translate-y-1/2"
-              onClick={() => setShowPassword((prev) => !prev)}
-              label={showPassword ? "Hide password" : "Show password"}
-              icon={showPassword ? <EyeOff /> : <Eye />}
+        {(a11y) =>
+          type === "password" ? (
+            <PasswordField
+              id={controlId}
+              name={name}
+              inputRef={ref}
+              value={rest.value as string | undefined}
+              defaultValue={rest.defaultValue as string | undefined}
+              onChange={rest.onChange}
+              onBlur={rest.onBlur}
+              autoComplete={rest.autoComplete === "current-password" ? "current-password" : "new-password"}
+              required={rest.required}
+              disabled={disabled}
+              invalid={a11y["aria-invalid"]}
+              aria-describedby={a11y["aria-describedby"]}
+              className={className}
             />
-          )}
-        </div>
-
-        {resolvedHint &&
-          (isError ? (
-            <FieldErrorMessage>{resolvedHint}</FieldErrorMessage>
           ) : (
-            <FieldDescription>{resolvedHint}</FieldDescription>
-          ))}
-      </Field>
+            <KitInput
+              ref={ref}
+              id={controlId}
+              name={name}
+              type={type}
+              disabled={disabled}
+              className={className}
+              {...rest}
+              {...a11y}
+            />
+          )
+        }
+      </FieldShell>
     );
   }
 );
