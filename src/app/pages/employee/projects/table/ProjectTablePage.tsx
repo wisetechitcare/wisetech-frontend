@@ -39,6 +39,8 @@ import {
 } from "../../entity/entityUtils";
 import {
   buildProjectColumns,
+  managerNamesLookup,
+  type ProjectRow,
   categoryIdsOf,
   serviceIdsOf,
   subCategoryIdsOf,
@@ -139,18 +141,7 @@ const ProjectTablePage = () => {
     [],
   );
 
-  // All manager names for a row, primary first, comma-separated for display.
-  const pmNames = useCallback(
-    (row: any): string =>
-      rowManagerIds(row)
-        .map(
-          (id: string) =>
-            allemployees?.find((e: any) => e.employeeId === id)?.employeeName,
-        )
-        .filter(Boolean)
-        .join(", "),
-    [allemployees, rowManagerIds],
-  );
+  const pmNames = useMemo(() => managerNamesLookup(allemployees), [allemployees]);
 
   const projectManagerOptions = useMemo(() => {
     // Every manager on every project, not just the primaries — otherwise a
@@ -852,7 +843,7 @@ const ProjectTablePage = () => {
         </div>
       </Box>
 
-      <DataTable
+      <DataTable<ProjectRow>
         caption="Projects"
         columns={columns}
         data={quickFilteredData}

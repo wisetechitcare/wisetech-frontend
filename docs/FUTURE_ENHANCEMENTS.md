@@ -90,6 +90,16 @@ Format: **what** — evidence (file / screen) — suggested fix.
   sort/filter in the browser). The factories import app formatters (`@utils/dateFormats`) and
   `EmployeeIdentityCell`, so they live in the app layer for now; promote them into `src/ds` once the kit
   owns a date formatter and Person Cell is the identity cell.
+  Done: Leads; Projects (`buildProjectColumns` — Projects page + Company/Contact → Projects tabs).
+  Multi-valued cells (categories, managers): return a list from `text`; client tables pass
+  `options: "rows"`. Next: Entity (`EntityTablePage` still has its own `pmNames` — switch it to
+  `managerNamesLookup` from `ProjectListTable`).
+
+- **Projects page still imports MUI** (`ProjectTablePage.tsx`: `Box`, `useTheme`, `useMediaQuery`) and hand-styled
+  toggle buttons with arbitrary Tailwind values. Move the quick-filter strip onto kit components. Found during the
+  column sweep; the sweep itself only touched the columns.
+- **Projects "Timeline" sorts as text** (`"10 days"` before `"9 days"`). The row stores the formatted string;
+  store the day count and format in the cell so it sorts numerically.
 
 - **Org-level Date Format setting** (decided 2026-12-07: later, separate decision). Tables now render dates
   through `formatDate` (`YYYY.MM.DD`). An org/branch/personal Date Format preference would be the second
