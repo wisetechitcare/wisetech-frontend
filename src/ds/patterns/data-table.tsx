@@ -112,27 +112,6 @@ const metaOf = (column: { columnDef: { meta?: unknown } }) =>
 
 
 /**
- * Migration bridge: derive combobox filter options for columns that still use the old
- * MaterialTable `meta.filterText` prop instead of `meta.facet`. Skipped for server-paged
- * tables — options must come from explicit `meta.facet.options` there.
- */
-function filterTextFacetOptions<T extends RowData>(
-  c: Column<T, unknown>,
-  data: T[],
-): FacetOption[] | null {
-  const ft = metaOf(c)?.filterText
-  if (!ft) return null
-  const seen = new Set<string>()
-  const opts: FacetOption[] = []
-  for (const row of data) {
-    const v = ft(row)
-    if (v && !seen.has(v)) { seen.add(v); opts.push({ value: v, label: v }) }
-  }
-  if (!opts.length) return null
-  return opts.sort((a, b) => a.value.localeCompare(b.value))
-}
-
-/**
  * Column filters match the text a person SEES (`meta.exportValue`, e.g. a formatted date or a status label), not
  * the raw value — typing "Nov" finds November rows, not ISO strings. Case-insensitive "contains".
  */
@@ -162,10 +141,15 @@ function ColumnFilterCombobox({
   onChange: (next: string[] | undefined) => void
   ariaLabel: string
 }) {
-  const items = React.useMemo<FilterComboOption[]>(
-    () => options.map((o) => ({ value: o.value, label: o.label ?? o.value })),
-    [options],
-  )
+  // One item per value: lookups scoped to several companies repeat names, and repeated values break
+  // the list's keys and its type-to-filter.
+  const items = React.useMemo<FilterComboOption[]>(() => {
+    const byValue = new Map<string, FilterComboOption>()
+    for (const o of options) {
+      if (!byValue.has(o.value)) byValue.set(o.value, { value: o.value, label: o.label ?? o.value })
+    }
+    return [...byValue.values()]
+  }, [options])
   const selectedRaw = Array.isArray(filterValue)
     ? String(filterValue[0] ?? "")
     : filterValue == null || filterValue === ""
@@ -207,7 +191,7 @@ function ColumnFilterCombobox({
 
 function facetOptionsOf(meta: DataTableColumnMeta | undefined): FacetOption[] | null {
   const facet = meta?.facet
-  if (!facet || typeof facet !== "object" || !facet.options?.length) return null
+  if (!facet || typeof facet !== "object" || !facet.options) return null
   return facet.options
 }
 
@@ -750,17 +734,6 @@ export function DataTable<T extends RowData>({
             ...c,
             filterFn: ((row: Row<T>, columnId: string, value: unknown) =>
               facetFilterFn(row, columnId, value, meta.exportValue)) as NonNullable<ColumnDef<T>["filterFn"]>,
-          }
-        }
-        // Migration bridge: columns using the old MaterialTable `meta.filterText` get an exact-match
-        // filterFn so the combobox selection actually filters rows.
-        if (meta?.filterText) {
-          const ft = meta.filterText
-          return {
-            ...c,
-            filterFn: ((row: Row<T>, _id: string, value: unknown) =>
-              !value || ft(row.original) === String(value)
-            ) as NonNullable<ColumnDef<T>["filterFn"]>,
           }
         }
         return { ...c, filterFn: displayTextFilter<T>(meta) }
@@ -1311,7 +1284,7 @@ export function DataTable<T extends RowData>({
                 {/* Cells, not headers: they hold inputs (an empty <th> is an a11y error for columns with no filter). */}
                 {table.getVisibleLeafColumns().map((c) => {
                   const label = columnLabel(c)
-                  const comboOptions = facetOptionsOf(metaOf(c)) ?? facets.find((f) => f.columnId === c.id)?.options ?? filterTextFacetOptions(c, data)
+                  const comboOptions = facetOptionsOf(metaOf(c)) ?? facets.find((f) => f.columnId === c.id)?.options ?? null
                   return (
                     <TableCell key={c.id} style={pinStyle(c)} className={cn("px-3 py-1.5", narrowCol(c.id), pinClass(c))}>
                       {c.getCanFilter() ? (

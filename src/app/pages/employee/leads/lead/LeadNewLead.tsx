@@ -86,6 +86,47 @@ import { usePoStatusOptions } from "@hooks/usePoStatusOptions";
  */
 const UNASSIGNED_ORG_VALUE = "__unassigned__";
 
+/**
+ * Columns the server cannot order by (LEAD_LIST_SPEC has no key for them). Sorting by one loads
+ * every matching lead and sorts in the browser — the same path a column filter takes.
+ */
+const BROWSER_SORT_COLUMNS = new Set([
+  "reminder",
+  "totalCost",
+  "duration",
+  "area",
+  "cost",
+  "fileLocation",
+]);
+
+const NOT_AVAILABLE = "N/A";
+
+/** The one date format the table shows — cell and column filter read the same text. */
+const shownDate = (v: unknown) =>
+  v ? dayjs(v as string).format("DD-MM-YYYY") : NOT_AVAILABLE;
+
+const shownClient = (r: any) =>
+  (typeof r.client === "object" ? r.client?.name : r.client) || NOT_AVAILABLE;
+
+const shownContact = (r: any) =>
+  (typeof r.contact === "object"
+    ? r.contact?.name || r.contact?.email
+    : r.contact) || NOT_AVAILABLE;
+
+/** "Company (Type)", else the free-text path, else N/A — what the File Location cell shows. */
+const shownFileLocation = (r: any) => {
+  const company = r.fileLocationCompanyName || r.fileLocationCompany || "";
+  const type = r.fileLocationCompanyTypeName || r.fileLocationCompanyType || "";
+  if (company) return type ? `${company} (${type})` : company;
+  return r.fileLocation ? String(r.fileLocation) : NOT_AVAILABLE;
+};
+
+/** Column-filter dropdown choices from a full lookup list: unique, sorted, blanks dropped. */
+const nameOptions = (names: Iterable<string | undefined | null>) =>
+  [...new Set([...names].filter((n): n is string => !!n))]
+    .sort((a, b) => a.localeCompare(b))
+    .map((value) => ({ value, label: value }));
+
 dayjs.extend(isSameOrBefore);
 dayjs.extend(isSameOrAfter);
 
@@ -512,9 +553,10 @@ const LeadNewLead: React.FC = () => {
    */
   const sortBy = sorting[0]?.id;
   const sortDesc = sorting[0]?.desc;
+  const browserSort = !!sortBy && BROWSER_SORT_COLUMNS.has(sortBy);
   const listParams = useMemo(() => {
     const params: Record<string, string> = {};
-    if (sortBy) {
+    if (sortBy && !browserSort) {
       params.sortBy = sortBy;
       params.sortOrder = sortDesc ? "desc" : "asc";
     }
@@ -547,6 +589,7 @@ const LeadNewLead: React.FC = () => {
   }, [
     sortBy,
     sortDesc,
+    browserSort,
     search,
     alignment,
     day,
@@ -669,10 +712,12 @@ const LeadNewLead: React.FC = () => {
       ? value.some((v) => v !== undefined && v !== null && v !== "")
       : value !== undefined && value !== null && value !== "",
   );
+  // Same for a sort the server cannot do: it only means something over the whole result set.
+  const needAllRows = columnFiltering || browserSort;
   const [allRows, setAllRows] = useState<any[] | null>(null);
   const [allRowsLoading, setAllRowsLoading] = useState(false);
   useEffect(() => {
-    if (!columnFiltering) {
+    if (!needAllRows) {
       setAllRows(null);
       return;
     }
@@ -691,8 +736,8 @@ const LeadNewLead: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [columnFiltering, fetchAllRows]);
-  const localMode = columnFiltering && allRows !== null;
+  }, [needAllRows, fetchAllRows]);
+  const localMode = needAllRows && allRows !== null;
 
   // Only the first ever load blanks the screen; later fetches keep the rows up.
   const loading = isInitialLoading;
@@ -985,8 +1030,6 @@ const LeadNewLead: React.FC = () => {
         },
         {
           accessorKey: "reminder",
-          // Computed in the browser, so the server cannot order by it.
-          enableSorting: false,
           header: "Reminder",
           // One number, shared with the cell — which caps its own content to it. A column whose
           // width and whose content ceiling can disagree is a column that grows.
@@ -1014,10 +1057,8 @@ const LeadNewLead: React.FC = () => {
           accessorKey: "inquiryDate",
           header: "Inquiry Date",
           size: 140,
-          cell: ({ cell }: { cell: any }) => {
-            const v = cell.getValue();
-            return v ? dayjs(v).format("DD-MM-YYYY") : "N/A";
-          },
+          meta: { exportValue: (r: any) => shownDate(r.inquiryDate) },
+          cell: ({ cell }: { cell: any }) => shownDate(cell.getValue()),
         },
         {
           accessorKey: "prefix",
@@ -1056,8 +1097,6 @@ const LeadNewLead: React.FC = () => {
         },
         {
           accessorKey: "totalCost",
-          // Computed in the browser, so the server cannot order by it.
-          enableSorting: false,
           header: "Total Cost",
           size: 130,
           meta: { defaultVisible: false },
@@ -1072,22 +1111,22 @@ const LeadNewLead: React.FC = () => {
           accessorKey: "client",
           header: "Client",
           size: 150,
-          meta: {
-            defaultVisible: false,
-            filterText: (r: any) =>
-              (typeof r.client === "object" ? r.client?.name : r.client) || "",
-          },
-          cell: ({ cell }: { cell: any }) => {
-            const v = cell.getValue();
-            return typeof v === "object" ? v.name || "N/A" : v || "N/A";
-          },
+          // No full client list is loaded here, so a text filter (over every lead) beats a
+          // dropdown that could only offer the clients on the current page.
+          meta: { defaultVisible: false, exportValue: shownClient },
+          cell: ({ row }: { row: any }) => shownClient(row.original),
         },
         {
           accessorKey: "organization",
           header: "Organization",
-          // The filter dropdown lists what the cell shows (MaterialTable meta.filterText).
           meta: {
-            filterText: (r: any) => r.organization || UNASSIGNED_ORG_LABEL,
+            facet: {
+              options: nameOptions([
+                ...leadOrganizations.map((o) => o.name),
+                UNASSIGNED_ORG_LABEL,
+              ]),
+            },
+            exportValue: (r: any) => r.organization || UNASSIGNED_ORG_LABEL,
           },
           size: 170,
           cell: ({ cell }: { cell: any }) => {
@@ -1112,7 +1151,8 @@ const LeadNewLead: React.FC = () => {
           size: 150,
           meta: {
             defaultVisible: false,
-            filterText: (r: any) => serviceMap.get(r.service) || "",
+            facet: { options: nameOptions(serviceMap.values()) },
+            exportValue: (r: any) => serviceMap.get(r.service) || NOT_AVAILABLE,
           },
           cell: ({ cell }: { cell: any }) =>
             serviceMap.get(cell.getValue()) || "N/A",
@@ -1123,7 +1163,8 @@ const LeadNewLead: React.FC = () => {
           size: 150,
           meta: {
             defaultVisible: false,
-            filterText: (r: any) => categoryMap.get(r.category) || "",
+            facet: { options: nameOptions(categoryMap.values()) },
+            exportValue: (r: any) => categoryMap.get(r.category) || NOT_AVAILABLE,
           },
           cell: ({ cell }: { cell: any }) =>
             categoryMap.get(cell.getValue()) || "N/A",
@@ -1134,7 +1175,9 @@ const LeadNewLead: React.FC = () => {
           size: 150,
           meta: {
             defaultVisible: false,
-            filterText: (r: any) => subCategoryMap.get(r.subCategory) || "",
+            facet: { options: nameOptions(subCategoryMap.values()) },
+            exportValue: (r: any) =>
+              subCategoryMap.get(r.subCategory) || NOT_AVAILABLE,
           },
           cell: ({ cell }: { cell: any }) =>
             subCategoryMap.get(cell.getValue()) || "N/A",
@@ -1143,8 +1186,8 @@ const LeadNewLead: React.FC = () => {
           accessorKey: "status",
           header: "Lead Status",
           meta: {
-            facet: { options: leadStatuses.map((s: any) => ({ value: s.name, label: s.name })) },
-            exportValue: (r: any) => r.status?.name || "",
+            facet: { options: nameOptions(leadStatuses.map((s: any) => s.name)) },
+            exportValue: (r: any) => r.status?.name || NOT_AVAILABLE,
           },
           size: 150,
           cell: ({ row }: any) => (
@@ -1155,11 +1198,11 @@ const LeadNewLead: React.FC = () => {
           accessorKey: "receivedDate",
           header: "Received Date",
           size: 150,
-          meta: { defaultVisible: false },
-          cell: ({ cell }: { cell: any }) => {
-            const v = cell.getValue();
-            return v ? dayjs(v).format("DD-MM-YYYY") : "N/A";
+          meta: {
+            defaultVisible: false,
+            exportValue: (r: any) => shownDate(r.receivedDate),
           },
+          cell: ({ cell }: { cell: any }) => shownDate(cell.getValue()),
         },
         {
           accessorKey: "poStatus",
@@ -1168,6 +1211,9 @@ const LeadNewLead: React.FC = () => {
           meta: {
             defaultVisible: false,
             facet: { options: poStatusOptions },
+            // The cell shows a PO status only once the lead has triggered a project.
+            exportValue: (r: any) =>
+              (r.status?.isProjectTrigger && r.poStatus) || NOT_AVAILABLE,
           },
           cell: ({ row }: any) => {
             const poStatus = row?.original?.poStatus;
@@ -1182,8 +1228,17 @@ const LeadNewLead: React.FC = () => {
         {
           accessorKey: "assignedTo",
           header: "Assigned To",
-          // The filter dropdown lists what the cell shows (MaterialTable meta.filterText).
-          meta: { filterText: (r: any) => employeeMap.get(r.assignedTo) || "" },
+          meta: {
+            // Everyone assigned a lead anywhere in scope (server summary), not just this page.
+            facet: {
+              options: nameOptions([
+                ...assignedEmployeesFromLeads.map((e: any) => e.employeeName),
+                NOT_AVAILABLE,
+              ]),
+            },
+            exportValue: (r: any) =>
+              employeeMap.get(r.assignedTo) || NOT_AVAILABLE,
+          },
           size: 160,
           cell: ({ cell }: { cell: any }) =>
             employeeMap.get(cell.getValue()) || "N/A",
@@ -1192,42 +1247,38 @@ const LeadNewLead: React.FC = () => {
           accessorKey: "startDate",
           header: "Date",
           size: 120,
-          meta: { defaultVisible: false },
-          cell: ({ cell }: { cell: any }) => {
-            const v = cell.getValue();
-            return v ? dayjs(v).format("DD-MM-YYYY") : "N/A";
+          meta: {
+            defaultVisible: false,
+            exportValue: (r: any) => shownDate(r.startDate),
           },
+          cell: ({ cell }: { cell: any }) => shownDate(cell.getValue()),
         },
         {
           accessorKey: "duration",
-          // Computed in the browser, so the server cannot order by it.
-          enableSorting: false,
           header: "Duration",
           size: 120,
-          meta: { defaultVisible: false },
-          cell: ({ cell }: { cell: any }) => cell.getValue() || "N/A",
+          meta: {
+            defaultVisible: false,
+            exportValue: (r: any) => r.duration || NOT_AVAILABLE,
+          },
+          cell: ({ cell }: { cell: any }) => cell.getValue() || NOT_AVAILABLE,
         },
         {
           accessorKey: "contact",
           header: "Contact",
           size: 160,
-          meta: { defaultVisible: false },
-          cell: ({ cell }: { cell: any }) => {
-            const v = cell.getValue();
-            return typeof v === "object"
-              ? v.name || v.email || "N/A"
-              : v || "N/A";
-          },
+          meta: { defaultVisible: false, exportValue: shownContact },
+          cell: ({ row }: { row: any }) => shownContact(row.original),
         },
         {
           accessorKey: "createdAt",
           header: "Created Date",
           size: 150,
-          meta: { defaultVisible: false },
-          cell: ({ cell }: { cell: any }) =>
-            cell.getValue()
-              ? dayjs(cell.getValue()).format("DD-MM-YYYY")
-              : "N/A",
+          meta: {
+            defaultVisible: false,
+            exportValue: (r: any) => shownDate(r.createdAt),
+          },
+          cell: ({ cell }: { cell: any }) => shownDate(cell.getValue()),
         },
         {
           accessorKey: "createdBy",
@@ -1235,7 +1286,9 @@ const LeadNewLead: React.FC = () => {
           size: 150,
           meta: {
             defaultVisible: false,
-            filterText: (r: any) => employeeMap.get(r.createdBy) || "",
+            facet: { options: nameOptions(employeeMap.values()) },
+            exportValue: (r: any) =>
+              employeeMap.get(r.createdBy) || NOT_AVAILABLE,
           },
           cell: ({ cell }: { cell: any }) =>
             employeeMap.get(cell.getValue()) || "N/A",
@@ -1246,7 +1299,9 @@ const LeadNewLead: React.FC = () => {
           size: 140,
           meta: {
             defaultVisible: false,
-            filterText: (r: any) => employeeMap.get(r.updatedBy) || "",
+            facet: { options: nameOptions(employeeMap.values()) },
+            exportValue: (r: any) =>
+              employeeMap.get(r.updatedBy) || NOT_AVAILABLE,
           },
           cell: ({ cell }: { cell: any }) =>
             employeeMap.get(cell.getValue()) || "N/A",
@@ -1255,18 +1310,22 @@ const LeadNewLead: React.FC = () => {
           accessorKey: "country",
           header: "Country",
           size: 120,
+          // Free text on the lead, no master list: a text filter over every lead.
           meta: {
             defaultVisible: false,
-            filterText: (r: any) => r.country || "",
+            exportValue: (r: any) => r.country || NOT_AVAILABLE,
           },
-          cell: ({ cell }: { cell: any }) => cell.getValue() || "N/A",
+          cell: ({ cell }: { cell: any }) => cell.getValue() || NOT_AVAILABLE,
         },
         {
           accessorKey: "city",
           header: "City",
           size: 110,
-          meta: { defaultVisible: false, filterText: (r: any) => r.city || "" },
-          cell: ({ row }: { row: any }) => row.original.city || "N/A",
+          meta: {
+            defaultVisible: false,
+            exportValue: (r: any) => r.city || NOT_AVAILABLE,
+          },
+          cell: ({ row }: { row: any }) => row.original.city || NOT_AVAILABLE,
         },
         {
           accessorKey: "state",
@@ -1274,23 +1333,22 @@ const LeadNewLead: React.FC = () => {
           size: 110,
           meta: {
             defaultVisible: false,
-            filterText: (r: any) => r.state || "",
+            exportValue: (r: any) => r.state || NOT_AVAILABLE,
           },
-          cell: ({ row }: { row: any }) => row.original.state || "N/A",
+          cell: ({ row }: { row: any }) => row.original.state || NOT_AVAILABLE,
         },
         {
           accessorKey: "area",
-          // Computed in the browser, so the server cannot order by it.
-          enableSorting: false,
           header: "Area",
           size: 120,
-          meta: { defaultVisible: false },
-          cell: ({ cell }: { cell: any }) => cell.getValue() || "N/A",
+          meta: {
+            defaultVisible: false,
+            exportValue: (r: any) => r.area || NOT_AVAILABLE,
+          },
+          cell: ({ cell }: { cell: any }) => cell.getValue() || NOT_AVAILABLE,
         },
         {
           accessorKey: "cost",
-          // Computed in the browser, so the server cannot order by it.
-          enableSorting: false,
           header: "Cost",
           size: 120,
           meta: { defaultVisible: false },
@@ -1301,10 +1359,14 @@ const LeadNewLead: React.FC = () => {
         },
         {
           accessorKey: "fileLocation",
-          // Computed in the browser, so the server cannot order by it.
-          enableSorting: false,
           header: "File Location",
           size: 200,
+          meta: { exportValue: shownFileLocation },
+          // Order by what the cell reads ("Company (Type)"), not the raw path underneath it.
+          sortingFn: (a: any, b: any) =>
+            shownFileLocation(a.original).localeCompare(
+              shownFileLocation(b.original),
+            ),
           // "File Location in Computer" in the form = Company Type + Company. The lead stores
           // those as IDs, so resolve them to names; fall back to the free-text path.
           cell: ({ row }: { row: any }) => {
@@ -1362,6 +1424,11 @@ const LeadNewLead: React.FC = () => {
       subCategoryMap,
       employeeMap,
       poStatusColorMap,
+      // The column-filter dropdowns are built from these lists, which arrive after first render.
+      leadStatuses,
+      poStatusOptions,
+      leadOrganizations,
+      assignedEmployeesFromLeads,
       // Stable via useCallback, so listing it never rebuilds the column model — it only stops
       // the reminder cell closing over a stale writer if that ever changes.
       patchCachedRow,

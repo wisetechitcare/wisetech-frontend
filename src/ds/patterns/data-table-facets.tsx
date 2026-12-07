@@ -49,26 +49,23 @@ export function facetColumns<T extends RowData>(
     const facet = readFacet(meta)
     if (!facet || !col.getCanFilter()) continue
     const cfg = typeof facet === "object" ? facet : {}
-    // Authoritative option lists render as a filter-row Combobox — do not also chip-strip them.
-    if (cfg.options?.length) continue
+    // An explicit option list (even one still loading, i.e. empty) is authoritative and renders as a
+    // filter-row Combobox — never derive chips from the rows on screen for it.
+    if (cfg.options) continue
     const limit = cfg.limit ?? 8
-    let options = cfg.options
-    if (!options?.length) {
-      const seen = new Map<string, string>()
-      for (const row of data) {
-        const raw = meta?.exportValue
-          ? meta.exportValue(row)
-          : col.accessorFn
-            ? col.accessorFn(row, 0)
-            : (row as Record<string, unknown>)[col.id]
-        const value = String(raw ?? "").trim()
-        if (!value || seen.has(value)) continue
-        seen.set(value, value)
-      }
-      options = [...seen.keys()]
-        .sort((a, b) => a.localeCompare(b))
-        .map((value) => ({ value, label: value }))
+    const seen = new Set<string>()
+    for (const row of data) {
+      const raw = meta?.exportValue
+        ? meta.exportValue(row)
+        : col.accessorFn
+          ? col.accessorFn(row, 0)
+          : (row as Record<string, unknown>)[col.id]
+      const value = String(raw ?? "").trim()
+      if (value) seen.add(value)
     }
+    const options = [...seen]
+      .sort((a, b) => a.localeCompare(b))
+      .map((value) => ({ value, label: value }))
     if (!options.length) continue
     out.push({
       columnId: col.id,

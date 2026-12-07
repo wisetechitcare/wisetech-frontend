@@ -256,6 +256,88 @@ export const ComboboxColumnFilter: Story = {
 }
 
 /**
+ * Typing in a column-filter combobox narrows its list; it never grows or repeats items — even when the
+ * supplied options repeat a value (one status list per company in scope).
+ */
+export const ComboboxColumnFilterTyping: Story = {
+  args: {
+    columns: COMBOBOX_FILTER_COLUMNS.map((c) =>
+      'accessorKey' in c && c.accessorKey === 'status'
+        ? {
+            ...c,
+            meta: {
+              label: 'Status',
+              facet: {
+                options: ['Active', 'On Leave', 'Probation', 'Active', 'Probation', 'On Leave'].map((value) => ({ value, label: value })),
+              },
+            },
+          }
+        : c,
+    ),
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Show column filters' }))
+    const filter = canvas.getByRole('combobox', { name: 'Filter Status' })
+    const items = () =>
+      [...document.querySelectorAll('[data-slot="combobox-content"] [data-slot="combobox-item"]')].map(
+        (el) => el.textContent?.trim(),
+      )
+    await userEvent.click(filter)
+    await waitFor(() => expect(items()).toEqual(['Active', 'On Leave', 'Probation']))
+    await userEvent.type(filter, 'prob')
+    await waitFor(() => expect(items()).toEqual(['Probation']))
+    await userEvent.clear(filter)
+    await userEvent.type(filter, 'on l')
+    await waitFor(() => expect(items()).toEqual(['On Leave']))
+    await userEvent.keyboard('{Escape}')
+    await animationsSettled()
+  },
+}
+
+type Located = Employee & { location?: string }
+const NOT_SET = 'N/A'
+const shownLocation = (r: Employee) => (r as Located).location || NOT_SET
+
+/**
+ * A column filter matches the text the cell SHOWS (`meta.exportValue`), not the raw value — "N/A" finds the
+ * rows whose cell reads N/A even though their value is empty. An explicit option list that is still loading
+ * (empty) stays a dropdown: it never turns into chips derived from the rows on screen.
+ */
+export const ColumnFilterMatchesShownText: Story = {
+  args: {
+    data: EMPLOYEES.map((e, i) => ({ ...e, location: i % 3 === 0 ? undefined : `${e.branch} office` })),
+    columns: [
+      COLUMNS[0]!,
+      {
+        id: 'location',
+        accessorFn: (r) => (r as Located).location,
+        header: 'Location',
+        meta: { label: 'Location', exportValue: shownLocation },
+        cell: ({ row }) => shownLocation(row.original),
+      },
+      {
+        accessorKey: 'status',
+        header: 'Status',
+        meta: { label: 'Status', facet: { options: [] } },
+      },
+    ],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const table = canvas.getByRole('table', { name: 'Employees' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Show column filters' }))
+    await expect(canvas.getByRole('combobox', { name: 'Filter Status' })).toBeInTheDocument()
+    await expect(canvasElement.querySelector('[data-slot="data-table-facets"]')).toBeNull()
+
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Filter Location' }), NOT_SET)
+    await waitFor(() => {
+      const rows = bodyRows(table)
+      expect(rows.length).toBeGreaterThan(0)
+      expect(rows.every((r) => r.querySelectorAll('td')[1]?.textContent === NOT_SET)).toBe(true)
+    })
+  },
+}
+
+/**
  * Shift-click a checkbox to select a contiguous range on the current page (Gmail-style).
  */
 export const ShiftRangeSelect: Story = {

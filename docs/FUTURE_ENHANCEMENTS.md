@@ -78,7 +78,21 @@ Format: **what** — evidence (file / screen) — suggested fix.
 - **Column filter row shows `DebouncedFilterInput` (text box) for facet columns on empty data** — when
   `data=[]`, `facetColumns()` returns no options for `meta.facet: true` columns → `comboOptions = null`
   → text input renders instead of combobox. Add a loading/skeleton state or fall back to explicit
-  options when available even on empty data.
+  options when available even on empty data. (Explicit `meta.facet.options` now always render the
+  combobox, even while the list is still loading — 2026-12-07.)
+
+- **Per-screen column-filter sweep (110 DataTable screens besides Leads)** — the kit filter matches
+  `meta.exportValue` (the text the cell shows) and offers a dropdown only for `meta.facet`. Columns whose
+  cell formats its value (dates as DD-MM-YYYY, ids resolved to names, objects, "N/A" for empty) need an
+  `exportValue`, and enum-like columns backed by a lookup need `facet: { options }` from the FULL lookup
+  (never the rows on the current page). Leads (`LeadNewLead.tsx`) is done and is the reference.
+  Server-paged screens also need the Leads pattern for columns the server cannot sort or filter
+  (load every matching row, then sort/filter in the browser).
+
+- **Backend: `lead_po_statuses.name` has no uniqueness** (`LeadPoStatusRepository.getAllLeadPoStatuses`
+  returns every active row, and `ensureBuiltins` seeds on read). Duplicate names reached the PO Status
+  filter as repeated options; the kit combobox now de-duplicates by value, but the master itself should
+  not hold duplicates (unique index + cleanup of existing duplicates).
 
 ## Frontend: bugs found in passing
 
