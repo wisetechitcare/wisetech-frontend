@@ -120,7 +120,8 @@ export const expandOccurrences = (rule: RecurrenceRule, startIso: string, endIso
         } else if (rule.freq === 'WEEKLY') {
             const week = start.startOf('week').add(step * rule.interval, 'week');
             if (week.isAfter(until)) break;
-            for (const wd of [...(rule.byWeekday ?? [start.day()])].sort()) push(atTime(week.add(wd, 'day')));
+            const weekStartDay = week.day(); // 0 (Sun) or 1 (Mon) depending on locale
+            for (const wd of [...(rule.byWeekday ?? [start.day()])].sort()) push(atTime(week.add((wd - weekStartDay + 7) % 7, 'day')));
         } else if (rule.freq === 'MONTHLY') {
             const month = start.startOf('month').add(step * rule.interval, 'month');
             if (month.isAfter(until)) break;

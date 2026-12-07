@@ -2327,6 +2327,14 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
     const [meetings, setMeetings] = useState<MeetingRow[]>([]);
     const [loading, setLoading] = useState(true);
     const [layout, setLayout] = useState<'month' | 'table'>('month');
+    type RoleFilter = 'all' | 'organized' | 'invited';
+    const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
+
+    const filtered = useMemo(() => {
+        if (mode !== 'employee' || roleFilter === 'all') return meetings;
+        if (roleFilter === 'organized') return meetings.filter((m) => m.employeeId === viewerEmployeeId);
+        return meetings.filter((m) => m.employeeId !== viewerEmployeeId);
+    }, [meetings, roleFilter, mode, viewerEmployeeId]);
     const [cursor, setCursor] = useState<Dayjs>(dayjs(focusDate || undefined).startOf('month'));
     const [picked, setPicked] = useState<string>(dayKey(focusDate || dayjs()));
 
@@ -2482,14 +2490,14 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
      *  panel are two readings of the same map, so they cannot disagree about a day. */
     const byDay = useMemo(() => {
         const map = new Map<string, MeetingRow[]>();
-        for (const m of meetings) {
+        for (const m of filtered) {
             const k = dayKey(m.startDate);
             if (!map.has(k)) map.set(k, []);
             map.get(k)!.push(m);
         }
         map.forEach((list) => list.sort((a, b) => dayjs(a.startDate).valueOf() - dayjs(b.startDate).valueOf()));
         return map;
-    }, [meetings]);
+    }, [filtered]);
 
     /** Six weeks from the Monday on or before the 1st — a fixed 42-cell grid, so the page does
      *  not change height as you page through months. */
@@ -2811,15 +2819,27 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                 <div>
                     <div style={{ fontFamily: 'Inter', fontSize: 14, fontWeight: 700, color: '#1E293B' }}>Meetings</div>
                     <div style={{ fontFamily: 'Inter', fontSize: 12, color: '#94A3B8' }}>
-                        {meetings.length === 0
+                        {filtered.length === 0
                             ? 'No meetings linked yet'
-                            : `${meetings.length} meeting${meetings.length > 1 ? 's' : ''}`}
+                            : `${filtered.length} meeting${filtered.length > 1 ? 's' : ''}`}
                     </div>
                 </div>
 
+                {mode === 'employee' && (
+                    <SegmentedControl
+                        ariaLabel="Meeting role filter"
+                        value={roleFilter}
+                        onChange={setRoleFilter as (v: string) => void}
+                        options={[
+                            { value: 'all', label: 'All' },
+                            { value: 'organized', label: 'Organized' },
+                            { value: 'invited', label: 'Invited' },
+                        ]}
+                    />
+                )}
+
                 <div style={{ flex: 1 }} />
 
-                {/* The app's own segmented control, not a bespoke pair of buttons. */}
                 <SegmentedControl
                     ariaLabel="Meetings layout"
                     value={layout}
@@ -2849,7 +2869,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                 </>
             )}
 
-            {meetings.length === 0 && layout === 'table' ? (
+            {filtered.length === 0 && layout === 'table' ? (
                 <div style={{ padding: '36px 16px', textAlign: 'center' }}>
                     <AppIcon name="bi-camera-video-off" className="fs-2x" color="#CBD5E1" />
                     <div style={{ fontFamily: 'Inter', fontSize: 13.5, fontWeight: 600, color: '#475569', marginTop: 10 }}>
