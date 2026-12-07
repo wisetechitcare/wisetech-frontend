@@ -926,14 +926,19 @@ export function DataTable<T extends RowData>({
     for (const id of visibleIds) {
       if (columnSizing[id] !== undefined) continue
       const w = headRefs.current.get(id)?.getBoundingClientRect().width ?? 0
-      if (w <= 0) return // hidden (phone cards) or not laid out yet: measure on a later render
       // Headers are often shorter than the body ("Created" vs "2025.06.12"). Honour size/minSize so nowrap
       // columns are not locked narrower than their content and forced to wrap.
       const def = table.getColumn(id)?.columnDef
       const floor = Math.max(def?.minSize ?? 60, typeof def?.size === "number" ? def.size : 0)
+      if (w <= 0) {
+        // Not laid out yet (hidden container, e.g. a tab). Seed from the column def size so
+        // fixedLayout activates immediately — horizontal scroll works; re-measured on Reset Layout.
+        missing[id] = floor || 150
+        continue
+      }
       missing[id] = Math.max(Math.round(w), floor)
+      naturalWidths.current.set(id, missing[id])
     }
-    for (const [id, w] of Object.entries(missing)) naturalWidths.current.set(id, w)
     table.setColumnSizing((old) => ({ ...old, ...missing }))
   })
   const narrowCol = (id: string) => (id === SELECT_COLUMN_ID || id === EXPAND_COLUMN_ID || id === DRAG_COLUMN_ID) && "w-10"
@@ -1213,6 +1218,7 @@ export function DataTable<T extends RowData>({
           // Fixed: columns take their widths and the table still fills its frame (extra space is shared out).
           style={fixedLayout ? { width: table.getTotalSize(), minWidth: `max(${minWidth}px, 100%)` } : { minWidth }}
           className={cn(fixedLayout && "table-fixed")}
+          containerClassName="overflow-visible"
           aria-busy={loading || undefined}
         >
           <TableCaption className="sr-only">{caption}</TableCaption>
@@ -1355,6 +1361,8 @@ export function DataTable<T extends RowData>({
         variant="panel"
         className={cn(
           "gap-0 py-0",
+          // Virtual scroll: fixed-height inner container owns both axes.
+          // Normal scroll: the Card is the horizontal scroll container (Table's inner div is overflow-visible).
           useVirtualRows ? "overflow-hidden" : "overflow-x-auto",
           // With cards, the table frame steps aside on narrow widths (loading / empty / error still show here).
           renderCard && !loading && !error && rows.length > 0 && "@max-[640px]/data-table:hidden",

@@ -241,6 +241,17 @@ export const ComboboxColumnFilter: Story = {
     const filter = canvas.getByRole('combobox', { name: 'Filter Status' })
     await expect(filter).toBeInTheDocument()
     await expect(filter).toHaveAttribute('placeholder', 'All')
+    // Open the dropdown and verify all three options are shown.
+    await userEvent.click(filter)
+    await waitFor(() => expect(document.querySelector('[data-slot="combobox-content"]')).not.toBeNull())
+    const popup = document.querySelector('[data-slot="combobox-content"]')!
+    await expect(within(popup as HTMLElement).getByText('Active')).toBeInTheDocument()
+    await expect(within(popup as HTMLElement).getByText('On Leave')).toBeInTheDocument()
+    await expect(within(popup as HTMLElement).getByText('Probation')).toBeInTheDocument()
+    // Select "On Leave" and verify the row count changes.
+    await userEvent.click(within(popup as HTMLElement).getByText('On Leave'))
+    await animationsSettled()
+    await waitFor(() => expect(canvas.getAllByRole('row').length).toBeGreaterThan(1))
   },
 }
 

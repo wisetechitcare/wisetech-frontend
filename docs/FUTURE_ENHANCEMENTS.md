@@ -55,6 +55,31 @@ Format: **what** — evidence (file / screen) — suggested fix.
 - **The routed tree remounts** when time format or currency resolves after first render (App keys the
   Outlet on `${timeFormat}:${currency}`), re-firing every shell request. — Resolve both before mounting.
 
+## DataTable kit: deferred UX improvements (2026-12-07)
+
+- **Horizontal scrollbar not visible for tall tables** — `src/ds/patterns/data-table.tsx`. The Card
+  scroll container has no `max-height`, so for tables with many rows the horizontal scrollbar sits
+  below the last row — off-screen until the user scrolls to the very bottom of the table. Fixed:
+  single scroll container (Card owns horizontal, inner `div.table-container` is now `overflow-visible`);
+  column sizing seeds from column def `size` on first render (hidden-container / tab tables no longer
+  stay squished). **Still deferred**: add a non-virtual `maxHeight` prop so the table area scrolls
+  vertically and keeps the horizontal scrollbar always in the viewport. Reference: Linear / Jira pattern
+  (table area is bounded, pagination sits below the viewport scrollport).
+
+- **Column filter: `ColumnFilterCombobox` is single-select only** — `data-table.tsx:133–185`. The
+  combobox reads only `filterValue[0]` and sends `string[] | undefined`. Multi-select in the filter row
+  (like the facet chip strip) would require a `ComboboxChips` variant. Deferred pending UX spec.
+
+- **Sticky header breaks inside hidden-container tables** — `overflow-x: auto` on `div.table-container`
+  coerces `overflow-y` to `auto` per CSS spec, making the div the containing block for
+  `position: sticky`. Move to `overflow-visible` (done above) on the inner div fixes this — the Card's
+  scroll context is correct for sticky.
+
+- **Column filter row shows `DebouncedFilterInput` (text box) for facet columns on empty data** — when
+  `data=[]`, `facetColumns()` returns no options for `meta.facet: true` columns → `comboOptions = null`
+  → text input renders instead of combobox. Add a loading/skeleton state or fall back to explicit
+  options when available even on empty data.
+
 ## Frontend: bugs found in passing
 
 - **`.bg-slate-50 { … !important }` in `src/main.css`** — the `!important` beats every `dark:` override on an
