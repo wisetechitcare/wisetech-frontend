@@ -1,11 +1,9 @@
 import { ArrowRight, Pencil, Trash2 } from 'lucide-react';
 import type { CSSProperties } from 'react';
 
-import IconButton from '@/components/common/button/IconButton';
+import { RowAction } from '@/ds/patterns/row-action';
 import { AccordionContent, AccordionHeader, AccordionItem, AccordionTrigger } from '@/ds/ui/accordion';
 
-import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
-import { DANGER_TINT } from '@/lib/constants/common';
 import type { Faq } from './types';
 
 const ANSWER_TEXT: CSSProperties = { margin: 0, fontSize: 13.5, lineHeight: 1.65 };
@@ -89,25 +87,14 @@ export function FaqItem({ faq, highlight, onEdit, onDelete }: FaqItemProps) {
                 {showActions && (
                     <div className="flex shrink-0 gap-1 opacity-0 transition-opacity duration-150 group-focus-within/faq:opacity-100 group-hover/faq:opacity-100 pointer-coarse:opacity-100">
                         {onEdit && (
-                            <IconButton
-                                variant={ButtonVariant.TINTED}
-                                size={ButtonSize.SM}
-                                icon={<Pencil aria-hidden />}
-                                label="Edit question"
-                                tooltip
-                                onClick={() => onEdit(faq)}
-                            />
+                            <RowAction size="icon-sm" label="Edit question" onClick={() => onEdit(faq)}>
+                                <Pencil aria-hidden />
+                            </RowAction>
                         )}
                         {onDelete && (
-                            <IconButton
-                                variant={ButtonVariant.TINTED}
-                                size={ButtonSize.SM}
-                                icon={<Trash2 aria-hidden />}
-                                label="Delete question"
-                                tooltip
-                                style={DANGER_TINT}
-                                onClick={() => onDelete(faq)}
-                            />
+                            <RowAction size="icon-sm" tint="danger" label="Delete question" onClick={() => onDelete(faq)}>
+                                <Trash2 aria-hidden />
+                            </RowAction>
                         )}
                     </div>
                 )}

@@ -1072,3 +1072,30 @@ export const GroupRowsOnPhone: Story = {
     await animationsSettled()
   },
 }
+
+/**
+ * The table spaces itself from whatever sits above it (a filter bar, a page title), so no screen has to remember to.
+ * First in its container it adds nothing, and a larger margin above wins rather than adding up.
+ */
+export const UnderAFilterBar: Story = {
+  render: (args) => (
+    <>
+      <div className="border-b border-border bg-card p-3 text-sm">Period filters</div>
+      <DataTable {...args} />
+    </>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const root = canvasElement.querySelector('[data-slot="data-table"]') as HTMLElement
+    const above = root.previousElementSibling!
+    const gap = () => root.getBoundingClientRect().top - above.getBoundingClientRect().bottom
+    await expect(gap()).toBe(12)
+
+    // Full screen covers the viewport edge to edge: the spacing must not push it down.
+    await userEvent.click(canvas.getByRole('button', { name: 'Full screen' }))
+    await expect(root.getBoundingClientRect().top).toBe(0)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(gap()).toBe(12))
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await animationsSettled()
+  },
+}

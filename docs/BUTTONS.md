@@ -1,34 +1,10 @@
 # Buttons
 
-One button for the whole app: the kit `Button` (`src/ds/ui/button.tsx`), whose look Storybook shows under
-**Components / Buttons / Button** through the shared Button below. `WtButton` (`src/app/modules/common/components/ui/buttons.tsx`) is the app-level
+One button for the whole app: the kit `Button` (`src/ds/ui/button.tsx`), shown in Storybook under
+**Components / Buttons / Button**. For an icon action on a row or card use `RowAction`
+(`src/ds/patterns/row-action.tsx`), which adds the tooltip and accessible name. `WtButton` (`src/app/modules/common/components/ui/buttons.tsx`) is the app-level
 API over it and renders it; use either. Nothing else draws a button: since 2026-10-29 every button in the
 app is the kit Button, a wrapper over it, or a documented control (see "Approved exceptions").
-
-## Shared Button and IconButton (new code)
-
-New code uses `src/components/common/button/` (Storybook: **Components / Buttons / Button**, **Components / Buttons / Icon Button**),
-built on Base UI with its own CVA in `button-variants.ts` (nothing imported from `src/ds/ui/button.tsx`), matching the kit Button's look. The kit Button stays as
-it is for existing screens.
-
-```tsx
-import Button from "@/components/common/button/Button";
-import IconButton from "@/components/common/button/IconButton";
-import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
-
-<Button variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} startIcon={<Download />} loading={isExporting}>Export</Button>
-<IconButton icon={<Pencil />} label="Edit" tooltip />
-```
-
-| Prop | Button | IconButton |
-|---|---|---|
-| `variant` | `ButtonVariant`: `PRIMARY` (default), `SECONDARY`, `OUTLINE`, `GHOST`, `TINTED`, `INVERTED`, `DESTRUCTIVE`, `SUCCESS`, `LINK` | same; default `GHOST` |
-| `size` | `ButtonSize`: `XS`, `SM`, `MD` (default), `LG` | same, as squares |
-| icons | `startIcon`, `endIcon` | `icon` (required) |
-| `label` | — | required: the accessible name and the tooltip text |
-| `tooltip` | — | shows `label` on hover and keyboard focus |
-| `loading` | spinner in place of the start icon, or centred over the label; the width never changes | spinner in place of the icon |
-| other | `disabled`, `className` and every native button attribute | same |
 
 ## Contract
 

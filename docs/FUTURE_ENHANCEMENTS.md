@@ -754,3 +754,16 @@ hint/error and their `aria-describedby`; `NumberField` forwards to the kit React
   neither the `*` nor native validation appear. Add `required` to the kit pattern and forward it.
 - **Pattern stories already failing on `HEAD`** — Choice Cards › Disabled, Fullscreen Wizard › Open And Close,
   Location Fields › Create Tenant Recipe / Interactive / Registered Address Only (`aria-allowed-attr`).
+
+## List page headers (found 2026-12-07)
+
+- **Leads, Projects and Contacts each hand-roll the block above their table** — `LeadNewLead.tsx` (white MUI `Box` with
+  inline styles), `ProjectTablePage.tsx` (`FilterToolbar`, no title row), `ClientContactsMain.tsx` (Bootstrap `d-flex`
+  title row). Move all three to the kit `PageHeader` + `FilterToolbar` so title, filters and actions sit the same way.
+  The space above a `DataTable` is already owned by the table.
+
+## Button loading width (found 2026-12-07)
+
+- **A loading `Button` with an icon grows wider** — the kit `Button` (`ds/ui/button.tsx`) adds its spinner beside the
+  existing icon. The removed `components/common/button` copy swapped the icon for the spinner, or centred it over the
+  label, so the width never changed. Changing this alters a finalised kit spec: get approval, then do it in the kit.

@@ -1,11 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Pencil } from 'lucide-react'
-import { expect, userEvent, waitFor } from 'storybook/test'
+import { expect, fn, userEvent, waitFor } from 'storybook/test'
 
-import IconButton from '@/components/common/button/IconButton'
+import { RowAction } from '@/ds/patterns/row-action'
 import { Accordion, AccordionContent, AccordionHeader, AccordionItem, AccordionTrigger } from './accordion'
 
-import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants'
 import { animationsSettled } from '@/ds/lib/motion'
 
 const POLICIES = [
@@ -95,12 +94,9 @@ export const HeaderActions: Story = {
         <AccordionItem key={p.id} value={p.id}>
           <AccordionHeader className="pr-2">
             <AccordionTrigger>{p.q}</AccordionTrigger>
-            <IconButton
-              variant={ButtonVariant.TINTED}
-              size={ButtonSize.SM}
-              icon={<Pencil aria-hidden />}
-              label={`Edit ${p.q}`}
-            />
+            <RowAction size="icon-sm" label={`Edit ${p.q}`} onClick={fn()}>
+              <Pencil aria-hidden />
+            </RowAction>
           </AccordionHeader>
           <AccordionContent>{p.a}</AccordionContent>
         </AccordionItem>

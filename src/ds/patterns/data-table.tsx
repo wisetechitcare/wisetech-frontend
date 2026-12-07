@@ -1402,9 +1402,10 @@ export function DataTable<T extends RowData>({
       data-slot="data-table"
       data-fullscreen={fullscreen ? "" : undefined}
       className={cn(
-        "@container/data-table space-y-3",
+        // The table owns the space above it (the same step as between its own parts), so a screen never has to.
+        "@container/data-table space-y-3 not-first:mt-3",
         // Above the page, below popovers (kit layer tokens), so menus and selects still open over it.
-        fullscreen && "fixed inset-0 z-(--z-modal) overflow-auto bg-background p-4 sm:p-6",
+        fullscreen && "fixed inset-0 z-(--z-modal) m-0! overflow-auto bg-background p-4 sm:p-6",
       )}
     >
       <div className="flex flex-wrap items-center gap-2">

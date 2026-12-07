@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { CalendarDays, ChevronRight, FileText, Receipt } from 'lucide-react'
 import { expect, fn, userEvent } from 'storybook/test'
 
-import Button from '@/components/common/button/Button'
 import { Avatar, AvatarFallback } from './avatar'
+import { Button } from './button'
 import {
   Item,
   ItemActions,
@@ -13,8 +13,6 @@ import {
   ItemMedia,
   ItemTitle,
 } from './item'
-
-import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants'
 
 const DOCUMENTS = [
   { name: 'Offer letter', meta: 'PDF · signed 12 Oct' },
@@ -52,8 +50,8 @@ export const ApprovalRow: Story = {
           <ItemDescription>3–5 November · 3 days · applied yesterday</ItemDescription>
         </ItemContent>
         <ItemActions>
-          <Button size={ButtonSize.SM} variant={ButtonVariant.OUTLINE}>Decline</Button>
-          <Button size={ButtonSize.SM} onClick={approve}>Approve</Button>
+          <Button size="sm" variant="outline">Decline</Button>
+          <Button size="sm" onClick={approve}>Approve</Button>
         </ItemActions>
       </Item>
     </ItemGroup>
