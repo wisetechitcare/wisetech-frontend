@@ -146,6 +146,10 @@ Format: **what** — evidence (file / screen) — suggested fix.
   full parallel run on a busy machine: both wait with the default 1s `waitFor` / `findBy*`. — Give those waits an
   explicit timeout, or mock the slow fetch they wait on.
 
+- **Custom repeat panel cannot be reopened by keyboard** — in `MeetingRepeatField.tsx` the summary line that
+  reopens it is a `<p onClick>`: no focus stop, no button role. (found 2026-12-07) — Make it the shared `Button`
+  with `ButtonVariant.LINK`, after checking its title-casing leaves the sentence readable.
+
 ## Design system (ADR-001)
 
 - **Attendance and leave screens are only partly on the kit** (2026-11-30) — admin Overview, the stat dialog,
