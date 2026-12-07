@@ -339,6 +339,49 @@ export const ColumnFilterMatchesShownText: Story = {
   },
 }
 
+const SKILLS = ['Audit', 'Billing', 'CAD', 'Drafting', 'Estimation', 'Fire NOC', 'GIS', 'HVAC', 'Interiors', 'Landscape']
+type Skilled = Employee & { skills: string[] }
+const skillsOf = (r: Employee) => (r as Skilled).skills
+
+/**
+ * A client table derives each dropdown from its rows (`facet: { chips: false }`): every value is listed (no
+ * 8-chip cut-off) and no chip strip is drawn. A cell holding several values (`meta.facetValues`) offers each
+ * one, and picking one keeps every row that holds it.
+ */
+export const DerivedDropdownMultiValue: Story = {
+  args: {
+    data: EMPLOYEES.map((e, i) => ({ ...e, skills: [SKILLS[i % 10]!, SKILLS[(i * 3 + 1) % 10]!] })),
+    columns: [
+      COLUMNS[0]!,
+      {
+        id: 'skills',
+        accessorFn: (r) => skillsOf(r).join(', '),
+        header: 'Skills',
+        meta: { label: 'Skills', facet: { chips: false }, facetValues: skillsOf },
+      },
+    ],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const table = canvas.getByRole('table', { name: 'Employees' })
+    await expect(canvasElement.querySelector('[data-slot="data-table-facets"]')).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: 'Show column filters' }))
+    const filter = canvas.getByRole('combobox', { name: 'Filter Skills' })
+    await userEvent.click(filter)
+    const items = () =>
+      [...document.querySelectorAll('[data-slot="combobox-content"] [data-slot="combobox-item"]')].map(
+        (el) => el.textContent?.trim(),
+      )
+    await waitFor(() => expect(items()).toEqual([...SKILLS].sort((a, b) => a.localeCompare(b))))
+    await userEvent.click(within(document.querySelector('[data-slot="combobox-content"]') as HTMLElement).getByText('GIS'))
+    await animationsSettled()
+    await waitFor(() => {
+      const rows = bodyRows(table)
+      expect(rows.length).toBeGreaterThan(0)
+      expect(rows.every((r) => r.querySelectorAll('td')[1]?.textContent?.split(', ').includes('GIS'))).toBe(true)
+    })
+  },
+}
+
 /**
  * Shift-click a checkbox to select a contiguous range on the current page (Gmail-style).
  */

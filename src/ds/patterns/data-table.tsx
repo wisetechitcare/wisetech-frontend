@@ -740,7 +740,7 @@ export function DataTable<T extends RowData>({
           return {
             ...c,
             filterFn: ((row: Row<T>, columnId: string, value: unknown) =>
-              facetFilterFn(row, columnId, value, meta.exportValue)) as NonNullable<ColumnDef<T>["filterFn"]>,
+              facetFilterFn(row, columnId, value, meta)) as NonNullable<ColumnDef<T>["filterFn"]>,
           }
         }
         return { ...c, filterFn: displayTextFilter<T>(meta) }

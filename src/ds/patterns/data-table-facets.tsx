@@ -2,21 +2,39 @@ import * as React from "react"
 import { X } from "lucide-react"
 import { cn } from "@/ds/lib/utils"
 import { Button } from "@/ds/ui/button"
-import { colDefMeta, columnLabel, type Column, type DataTableColumnMeta, type RowData } from "./data-table-features"
+import {
+  colDefMeta,
+  columnLabel,
+  type Column,
+  type DataTableColumnMeta,
+  type FacetMeta,
+  type FacetOption,
+  type RowData,
+} from "./data-table-features"
 
-export type FacetOption = { value: string; label?: string }
-
-export type FacetMeta = boolean | {
-  /** Explicit choices (server-paged tables should pass these). When omitted, unique values come from `data`. */
-  options?: FacetOption[]
-  /** Cap how many chips show before truncation. Default 8. */
-  limit?: number
-}
+export type { FacetMeta, FacetOption } from "./data-table-features"
 
 type FacetDef = {
   columnId: string
   label: string
   options: FacetOption[]
+  /** Drawn in the chip strip (otherwise: filter-row dropdown only). */
+  chips: boolean
+}
+
+/**
+ * The values a row holds for dropdown filtering — `meta.facetValues`, else the one text it shows
+ * (`meta.exportValue`), else its raw value. Options are derived from these and selections match them.
+ */
+function rowFacetValues<T extends RowData>(
+  meta: DataTableColumnMeta<T> | undefined,
+  raw: () => unknown,
+  row: T,
+): string[] {
+  const values = meta?.facetValues
+    ? meta.facetValues(row)
+    : [meta?.exportValue ? meta.exportValue(row) : raw()]
+  return values.map((v) => String(v ?? "").trim()).filter(Boolean)
 }
 
 /** Minimal table surface the facet strip / active-filter bar need (TanStack v9: `state`, not `getState`). */
@@ -52,16 +70,11 @@ export function facetColumns<T extends RowData>(
     // An explicit option list (even one still loading, i.e. empty) is authoritative and renders as a
     // filter-row Combobox — never derive chips from the rows on screen for it.
     if (cfg.options) continue
-    const limit = cfg.limit ?? 8
+    const chips = cfg.chips !== false
     const seen = new Set<string>()
     for (const row of data) {
-      const raw = meta?.exportValue
-        ? meta.exportValue(row)
-        : col.accessorFn
-          ? col.accessorFn(row, 0)
-          : (row as Record<string, unknown>)[col.id]
-      const value = String(raw ?? "").trim()
-      if (value) seen.add(value)
+      const raw = () => (col.accessorFn ? col.accessorFn(row, 0) : (row as Record<string, unknown>)[col.id])
+      for (const value of rowFacetValues(meta, raw, row)) seen.add(value)
     }
     const options = [...seen]
       .sort((a, b) => a.localeCompare(b))
@@ -70,7 +83,9 @@ export function facetColumns<T extends RowData>(
     out.push({
       columnId: col.id,
       label: columnLabel(col),
-      options: options.slice(0, limit),
+      // The strip truncates; the dropdown searches, so it lists everything.
+      options: chips ? options.slice(0, cfg.limit ?? 8) : options,
+      chips,
     })
   }
   return out
@@ -84,10 +99,11 @@ export function DataTableFacets<T extends RowData>({
   facets: FacetDef[]
   table: FacetTable<T>
 }) {
-  if (!facets.length) return null
+  const strips = facets.filter((f) => f.chips)
+  if (!strips.length) return null
   return (
     <div data-slot="data-table-facets" className="flex w-full min-w-0 flex-col gap-2">
-      {facets.map((facet) => {
+      {strips.map((facet) => {
         const selected = normalizeFilter(table.getColumn(facet.columnId)?.getFilterValue())
         return (
           <div key={facet.columnId} className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -248,21 +264,23 @@ export function DataTableActiveFilters<T extends RowData>({
 }
 
 /**
- * Facet filter: selected values match exactly (multi-select). A plain string (column filter row) still
- * does case-insensitive contains so the two UIs do not fight.
+ * Facet filter: a selection (array) matches a row holding ANY selected value — exact, so "Pending" never
+ * matches "Pending Approval". A plain string (typed text) does case-insensitive contains on the shown text,
+ * so the two UIs do not fight.
  */
 export function facetFilterFn<T extends RowData>(
   row: { original: T; getValue: (columnId: string) => unknown },
   columnId: string,
   filterValue: unknown,
-  exportValue?: (row: T) => unknown,
+  meta: DataTableColumnMeta<T> | undefined,
 ): boolean {
-  const shown = String(exportValue ? exportValue(row.original) : row.getValue(columnId) ?? "").trim()
   if (Array.isArray(filterValue)) {
     if (!filterValue.length) return true
-    return filterValue.map(String).includes(shown)
+    const held = rowFacetValues(meta, () => row.getValue(columnId), row.original)
+    return filterValue.some((v) => held.includes(String(v)))
   }
   const needle = String(filterValue ?? "").trim().toLowerCase()
   if (!needle) return true
+  const shown = String((meta?.exportValue ? meta.exportValue(row.original) : row.getValue(columnId)) ?? "")
   return shown.toLowerCase().includes(needle)
 }

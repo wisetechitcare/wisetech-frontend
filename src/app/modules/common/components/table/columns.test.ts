@@ -55,6 +55,29 @@ describe("textColumn", () => {
     );
   });
 
+  test("a row holding several values shows them joined and filters by each one", () => {
+    const categories = textColumn<{ cats: string[] }>({
+      id: "category",
+      header: "Category",
+      text: (r) => r.cats,
+      options: "rows",
+    });
+    const row = { cats: ["MOEF", "", "CRZ"] };
+    assert.equal(categories.meta?.exportValue?.(row), "MOEF, CRZ");
+    assert.deepEqual(categories.meta?.facetValues?.(row), ["MOEF", "CRZ"]);
+    assert.deepEqual(categories.meta?.facetValues?.({ cats: [] }), [NOT_AVAILABLE]);
+  });
+
+  test('options "rows" asks the table to derive the dropdown from its rows, without chips', () => {
+    const city = textColumn<{ city?: string }>({
+      id: "city",
+      header: "City",
+      text: (r) => r.city,
+      options: "rows",
+    });
+    assert.deepEqual(city.meta?.facet, { chips: false });
+  });
+
   test("no options means a free-text filter, not a dropdown", () => {
     const city = textColumn<{ city?: string }>({ id: "city", header: "City", text: (r) => r.city });
     assert.equal(city.meta?.facet, undefined);

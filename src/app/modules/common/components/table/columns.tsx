@@ -83,16 +83,28 @@ type TextColumnOptions<T extends RowData> = Omit<
   /** Column id: the saved-preference key, and the server's sort/filter key on server-paged tables. */
   id: string;
   header: string;
-  /** The text the cell shows for a row (a name from a lookup, a status label, a joined path …). */
-  text: (row: T) => string | null | undefined;
   /**
-   * The FULL list of values the column can show (every status, every employee …) → a dropdown filter
-   * with type-to-search. Never the values on the current page; omit for free text (text filter).
+   * The text the cell shows for a row (a name from a lookup, a status label, a joined path …). Return a
+   * list when the row holds several (categories, managers): the cell joins them, and the dropdown filter
+   * offers and matches each one.
    */
-  options?: Iterable<string | null | undefined>;
+  text: (row: T) => string | readonly (string | null | undefined)[] | null | undefined;
+  /**
+   * Turns on the dropdown filter (type-to-search):
+   * - an iterable — the FULL list the column can show (every status, every employee). Required on
+   *   server-paged tables, where the loaded rows are one page.
+   * - `"rows"` — the values in the loaded rows. Right for client tables, which hold every row.
+   * Omit for free text (a text filter).
+   */
+  options?: Iterable<string | null | undefined> | "rows";
   /** Shown, filtered and exported when `text` is blank. */
   fallback?: string;
 };
+
+const sortedUnique = (values: Iterable<string | null | undefined>) =>
+  [...new Set([...values].filter((v): v is string => !!v))]
+    .sort((a, b) => a.localeCompare(b))
+    .map((value) => ({ value, label: value }));
 
 /**
  * A column whose cell is text. One `text(row)` drives the cell, sorting, the column filter, search,
@@ -108,7 +120,12 @@ export function textColumn<T extends RowData>({
   meta,
   ...rest
 }: TextColumnOptions<T>): ColumnDef<T> {
-  const shown = (row: T) => text(row) || fallback;
+  const values = (row: T): string[] => {
+    const t = text(row);
+    const list = (Array.isArray(t) ? t : [t]).filter((v): v is string => !!v);
+    return list.length ? list : [fallback];
+  };
+  const shown = (row: T) => values(row).join(", ");
   return {
     id,
     header,
@@ -118,19 +135,12 @@ export function textColumn<T extends RowData>({
       {
         label: header,
         exportValue: shown,
-        ...(options
-          ? {
-              facet: {
-                options: [
-                  ...new Set(
-                    [...options].filter((o): o is string => !!o),
-                  ),
-                ]
-                  .sort((a, b) => a.localeCompare(b))
-                  .map((value) => ({ value, label: value })),
-              },
-            }
-          : {}),
+        facetValues: values,
+        ...(options === "rows"
+          ? { facet: { chips: false } }
+          : options
+            ? { facet: { options: sortedUnique(options) } }
+            : {}),
       },
       meta,
     ),
