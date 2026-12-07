@@ -37,14 +37,8 @@ import {
   isDelayedProject,
   projectNumberOf,
 } from "../../entity/entityUtils";
-import {
-  buildProjectColumns,
-  managerNamesLookup,
-  type ProjectRow,
-  categoryIdsOf,
-  serviceIdsOf,
-  subCategoryIdsOf,
-} from "./ProjectListTable";
+import { categoryIdsOf, serviceIdsOf, subCategoryIdsOf } from "./ProjectListTable";
+import { buildProjectColumns, managerNamesLookup, type ProjectRow } from "./ProjectColumns";
 import PeriodNavigationButtons from "@pages/employee/leads/table/PeriodNavigationButtons";
 import { DataTable } from "@/ds/patterns/data-table";
 import { DataTableExport } from "@/ds/patterns/data-table-export";

@@ -90,10 +90,15 @@ Format: **what** — evidence (file / screen) — suggested fix.
   sort/filter in the browser). The factories import app formatters (`@utils/dateFormats`) and
   `EmployeeIdentityCell`, so they live in the app layer for now; promote them into `src/ds` once the kit
   owns a date formatter and Person Cell is the identity cell.
-  Done: Leads; Projects (`buildProjectColumns` — Projects page + Company/Contact → Projects tabs).
-  Multi-valued cells (categories, managers): return a list from `text`; client tables pass
-  `options: "rows"`. Next: Entity (`EntityTablePage` still has its own `pmNames` — switch it to
-  `managerNamesLookup` from `ProjectListTable`).
+  Done: Leads; Projects (`buildProjectColumns` — Projects page + Company/Contact → Projects tabs); Entity.
+  Project column factories (`lookupNamesColumn`, `projectStatusColumn`, `projectEndDateColumn`,
+  `managerNamesLookup`) live in `pages/employee/projects/table/ProjectColumns.tsx` — reuse them on any
+  table listing projects. Multi-valued cells (categories, managers): return a list from `text`; client
+  tables pass `options: "rows"`.
+- **Three configured-status pills** — `LeadStatusPill` (MUI, `leadTableStyle.tsx`), `StatusPill` (MUI,
+  `ui/chips.tsx`) and kit `Badge variant="custom"` (Projects/Entity project status). Leads and Entity lead
+  status use the solid MUI pills; project status uses the kit Badge. Converge on the kit Badge (make the two
+  legacy pills thin adapters). This changes how the Leads table looks, so it needs sign-off.
 
 - **Projects page still imports MUI** (`ProjectTablePage.tsx`: `Box`, `useTheme`, `useMediaQuery`) and hand-styled
   toggle buttons with arbitrary Tailwind values. Move the quick-filter strip onto kit components. Found during the

@@ -1,6 +1,6 @@
 import { describe, test, vi } from "vitest";
 import assert from "node:assert/strict";
-import { buildProjectColumns, managerNamesLookup, type ProjectRow } from "./ProjectListTable";
+import { buildProjectColumns, managerNamesLookup, type ProjectRow } from "./ProjectColumns";
 
 vi.mock("@utils/can", () => ({ canViewCommercial: () => false }));
 
