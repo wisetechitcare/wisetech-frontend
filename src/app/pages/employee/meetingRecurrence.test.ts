@@ -1,6 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import dayjs from 'dayjs';
+import { configureWeekStart } from '@utils/configureWeekStart';
 import { expandOccurrences, ruleForPreset, validateRule, describeRule, presetLabel, MAX_OCCURRENCES } from './meetingRecurrence';
+
+// Match the production locale: weeks start on Monday. Without this, startOf('week')
+// returns Sunday and locale-dependent arithmetic passes here but breaks in the app.
+beforeAll(() => { configureWeekStart(); });
 
 // Monday 7 Dec 2026, 10:00–11:00 local.
 const start = dayjs('2026-12-07T10:00:00');
