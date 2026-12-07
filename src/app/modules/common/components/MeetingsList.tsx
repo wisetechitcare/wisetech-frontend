@@ -2327,6 +2327,14 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
     const [meetings, setMeetings] = useState<MeetingRow[]>([]);
     const [loading, setLoading] = useState(true);
     const [layout, setLayout] = useState<'month' | 'table'>('month');
+    type RoleFilter = 'all' | 'organized' | 'invited';
+    const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
+
+    const filtered = useMemo(() => {
+        if (mode !== 'employee' || roleFilter === 'all') return meetings;
+        if (roleFilter === 'organized') return meetings.filter((m) => m.employeeId === viewerEmployeeId);
+        return meetings.filter((m) => m.employeeId !== viewerEmployeeId);
+    }, [meetings, roleFilter, mode, viewerEmployeeId]);
     const [cursor, setCursor] = useState<Dayjs>(dayjs(focusDate || undefined).startOf('month'));
     const [picked, setPicked] = useState<string>(dayKey(focusDate || dayjs()));
 
@@ -2482,14 +2490,14 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
      *  panel are two readings of the same map, so they cannot disagree about a day. */
     const byDay = useMemo(() => {
         const map = new Map<string, MeetingRow[]>();
-        for (const m of meetings) {
+        for (const m of filtered) {
             const k = dayKey(m.startDate);
             if (!map.has(k)) map.set(k, []);
             map.get(k)!.push(m);
         }
         map.forEach((list) => list.sort((a, b) => dayjs(a.startDate).valueOf() - dayjs(b.startDate).valueOf()));
         return map;
-    }, [meetings]);
+    }, [filtered]);
 
     /** Six weeks from the Monday on or before the 1st — a fixed 42-cell grid, so the page does
      *  not change height as you page through months. */
@@ -2804,42 +2812,60 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
     return (
         <div style={{ background: '#fff', border: '1px solid #EEF2F6', borderRadius: 12, overflow: 'hidden' }}>
             {/* Header strip */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: isPhone ? 8 : 12, padding: isPhone ? '10px 10px' : '14px 16px', borderBottom: '1px solid #EEF2F6', flexWrap: 'wrap' }}>
-                <div style={{ width: 38, height: 38, borderRadius: 10, background: '#1E3A8A14', color: '#1E3A8A', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <AppIcon name="bi-camera-video" className="fs-3" />
-                </div>
-                <div>
-                    <div style={{ fontFamily: 'Inter', fontSize: 14, fontWeight: 700, color: '#1E293B' }}>Meetings</div>
-                    <div style={{ fontFamily: 'Inter', fontSize: 12, color: '#94A3B8' }}>
-                        {meetings.length === 0
-                            ? 'No meetings linked yet'
-                            : `${meetings.length} meeting${meetings.length > 1 ? 's' : ''}`}
+            <div style={{ padding: isPhone ? '10px 10px' : '14px 16px', borderBottom: '1px solid #EEF2F6' }}>
+                {/* Row 1: title + new meeting */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: isPhone ? 8 : 12 }}>
+                    <div style={{ width: 38, height: 38, borderRadius: 10, background: '#1E3A8A14', color: '#1E3A8A', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <AppIcon name="bi-camera-video" className="fs-3" />
                     </div>
+                    <div>
+                        <div style={{ fontFamily: 'Inter', fontSize: 14, fontWeight: 700, color: '#1E293B' }}>Meetings</div>
+                        <div style={{ fontFamily: 'Inter', fontSize: 12, color: '#94A3B8' }}>
+                            {filtered.length === 0
+                                ? 'No meetings linked yet'
+                                : `${filtered.length} meeting${filtered.length > 1 ? 's' : ''}`}
+                        </div>
+                    </div>
+
+                    <div style={{ flex: 1 }} />
+
+                    {onCreate && (
+                        <Button size="sm" style={{ flexShrink: 0 }}
+                            type="button"
+                            onClick={() => onCreate()}
+                        >
+                            <AppIcon name="bi-plus" className="me-1" />New meeting
+                        </Button>
+                    )}
                 </div>
 
-                <div style={{ flex: 1 }} />
+                {/* Row 2: role filter + layout toggle */}
+                <div style={{ display: 'flex', alignItems: 'center', marginTop: 10, gap: 8 }}>
+                    {mode === 'employee' && (
+                        <SegmentedControl
+                            ariaLabel="Meeting role filter"
+                            value={roleFilter}
+                            onChange={setRoleFilter as (v: string) => void}
+                            options={[
+                                { value: 'all', label: 'All' },
+                                { value: 'organized', label: 'Organized' },
+                                { value: 'invited', label: 'Invited' },
+                            ]}
+                        />
+                    )}
 
-                {/* The app's own segmented control, not a bespoke pair of buttons. */}
-                <SegmentedControl
-                    ariaLabel="Meetings layout"
-                    value={layout}
-                    onChange={setLayout}
-                    options={[
-                        { value: 'month', label: 'Calendar' },
-                        { value: 'table', label: 'Table' },
-                    ]}
-                />
+                    <div style={{ flex: 1 }} />
 
-                {onCreate && (
-                    <Button size="sm" style={{ flexShrink: 0 }}
-                        type="button"
-                        // No argument: the header is not standing on a date, so the form opens
-                        // where it always did rather than on whichever day happens to be picked.
-                        onClick={() => onCreate()}
-                    >
-                        <AppIcon name="bi-plus" className="me-1" />New meeting
-                    </Button>
-                )}
+                    <SegmentedControl
+                        ariaLabel="Meetings layout"
+                        value={layout}
+                        onChange={setLayout}
+                        options={[
+                            { value: 'month', label: 'Calendar' },
+                            { value: 'table', label: 'Table' },
+                        ]}
+                    />
+                </div>
             </div>
 
             {analytics && analytics.totalMeetings > 0 && (
@@ -2849,7 +2875,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                 </>
             )}
 
-            {meetings.length === 0 && layout === 'table' ? (
+            {filtered.length === 0 && layout === 'table' ? (
                 <div style={{ padding: '36px 16px', textAlign: 'center' }}>
                     <AppIcon name="bi-camera-video-off" className="fs-2x" color="#CBD5E1" />
                     <div style={{ fontFamily: 'Inter', fontSize: 13.5, fontWeight: 600, color: '#475569', marginTop: 10 }}>

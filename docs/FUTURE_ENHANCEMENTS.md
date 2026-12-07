@@ -55,6 +55,82 @@ Format: **what** — evidence (file / screen) — suggested fix.
 - **The routed tree remounts** when time format or currency resolves after first render (App keys the
   Outlet on `${timeFormat}:${currency}`), re-firing every shell request. — Resolve both before mounting.
 
+## DataTable kit: deferred UX improvements (2026-12-07)
+
+- **Horizontal scrollbar not visible for tall tables** — `src/ds/patterns/data-table.tsx`. The Card
+  scroll container has no `max-height`, so for tables with many rows the horizontal scrollbar sits
+  below the last row — off-screen until the user scrolls to the very bottom of the table. Fixed:
+  single scroll container (Card owns horizontal, inner `div.table-container` is now `overflow-visible`);
+  column sizing seeds from column def `size` on first render (hidden-container / tab tables no longer
+  stay squished). **Still deferred**: add a non-virtual `maxHeight` prop so the table area scrolls
+  vertically and keeps the horizontal scrollbar always in the viewport. Reference: Linear / Jira pattern
+  (table area is bounded, pagination sits below the viewport scrollport).
+
+- **Column filter: `ColumnFilterCombobox` is single-select only** — `data-table.tsx:133–185`. The
+  combobox reads only `filterValue[0]` and sends `string[] | undefined`. Multi-select in the filter row
+  (like the facet chip strip) would require a `ComboboxChips` variant. Deferred pending UX spec.
+
+- **Sticky header breaks inside hidden-container tables** — `overflow-x: auto` on `div.table-container`
+  coerces `overflow-y` to `auto` per CSS spec, making the div the containing block for
+  `position: sticky`. Move to `overflow-visible` (done above) on the inner div fixes this — the Card's
+  scroll context is correct for sticky.
+
+- **Column filter row shows `DebouncedFilterInput` (text box) for facet columns on empty data** — when
+  `data=[]`, `facetColumns()` returns no options for `meta.facet: true` columns → `comboOptions = null`
+  → text input renders instead of combobox. Add a loading/skeleton state or fall back to explicit
+  options when available even on empty data. (Explicit `meta.facet.options` now always render the
+  combobox, even while the list is still loading — 2026-12-07.)
+
+- **Per-screen column sweep (110 DataTable screens besides Leads)** — IN PROGRESS. Move columns onto the
+  shared factories in `src/app/modules/common/components/table/columns.tsx`: `dateColumn` (company date
+  SSOT, chronological sort, filters by the shown date) and `textColumn` (one `text(row)` drives cell, sort,
+  filter, search, export; `options` = the FULL lookup → dropdown filter). Never hand-write `exportValue` +
+  `facet` + "N/A" per column again. Leads (`LeadNewLead.tsx`) is the reference. Server-paged screens also
+  need the Leads pattern for columns the server cannot sort or filter (load every matching row, then
+  sort/filter in the browser). The factories import app formatters (`@utils/dateFormats`) and
+  `EmployeeIdentityCell`, so they live in the app layer for now; promote them into `src/ds` once the kit
+  owns a date formatter and Person Cell is the identity cell.
+  Done: Leads; Projects (`buildProjectColumns` — Projects page + Company/Contact → Projects tabs); Entity.
+  Project column factories (`lookupNamesColumn`, `projectStatusColumn`, `projectEndDateColumn`,
+  `managerNamesLookup`) live in `pages/employee/projects/table/ProjectColumns.tsx` — reuse them on any
+  table listing projects. Multi-valued cells (categories, managers): return a list from `text`; client
+  tables pass `options: "rows"`.
+- ~~**Configuration changes are not live for other users**~~ — DONE 2026-12-07. A backend Prisma middleware
+  (`db/configChangeNotifier.ts`, registry `utils/configSync.ts`) sends `config:changed { kind, action }` after
+  every successful configuration write; `useRealtimeSync` drops the cached list, invalidates React Query,
+  re-emits the existing `EVENT_KEYS` and refetches lead / project tables (`src/utils/configSync.ts`). A new
+  configuration table needs one entry on each side.
+- ~~**Configuration tables are global, not per tenant**~~ — DONE 2026-12-07 (backend). The lists have an
+  owner, the tenant guard always filters them, and live sync goes to the owning family only. Existing rows stay
+  shared until `pnpm run config:split` runs in that environment (backend `docs/multi-tenancy.md`). A write
+  carrying another tenant's list id is refused (403), nested writes included. Still open: nested `include` and
+  raw SQL are not filtered; `Service` / `SubService` are separate; before PostgreSQL RLS the lists need
+  `organization_id NOT NULL` and their child tables their own tenant column.
+- **Leads and Entity toolbars still MUI** (`Box`, `useMediaQuery`, inline styles, hex colours). Projects was
+  rebuilt from FilterToolbar + Toggle Group + Period Navigator + Stat Card; the three toolbars also each carry
+  their own copy of the period state (day/week/month/fiscal-year navigation) — fold them onto `PeriodFilter`
+  (the shared period control) and the same kit toolbar.
+- **`ToneChip` still renders an MUI Chip** (`ui/chips.tsx`). KitMap maps it to the kit Badge; convert it to a
+  thin adapter like `StatusPill` (many callers — check soft/solid tints against the Badge variants first).
+- **`PeriodTabs` draws kit Tabs; KitMap says Toggle Group** ("Period" recipe). ~20 screens change look at once.
+- **MUI removal, whole codebase** (user, 2026-12-07: "I don't want these anymore"): 391 files / 619 imports /
+  ~4,150 `sx` props at the start. Sequence: legacy shared components → thin kit adapters (largest reach per
+  change), then screens module by module, then theme/shell, then uninstall (ADR-001 Phases 2–5). The
+  legacy-ui ESLint ratchet keeps the count from growing; remove a file from `.eslint-legacy-ui-baseline.cjs`
+  when it is migrated (do not regenerate the whole baseline from a working tree holding others' uncommitted edits).
+- **Projects "Timeline" sorts as text** (`"10 days"` before `"9 days"`). The row stores the formatted string;
+  store the day count and format in the cell so it sorts numerically.
+
+- **Org-level Date Format setting** (decided 2026-12-07: later, separate decision). Tables now render dates
+  through `formatDate` (`YYYY.MM.DD`). An org/branch/personal Date Format preference would be the second
+  consumer of the deferred preference cascade (the 12/24h time setting is the first). Default must stay
+  unambiguous (never `DD/MM` vs `MM/DD` numerics); `DD MMM YYYY` is the most readable candidate.
+
+- **Backend: `lead_po_statuses.name` has no uniqueness** (`LeadPoStatusRepository.getAllLeadPoStatuses`
+  returns every active row, and `ensureBuiltins` seeds on read). Duplicate names reached the PO Status
+  filter as repeated options; the kit combobox now de-duplicates by value, but the master itself should
+  not hold duplicates (unique index + cleanup of existing duplicates).
+
 ## Frontend: bugs found in passing
 
 - **`.bg-slate-50 { … !important }` in `src/main.css`** — the `!important` beats every `dark:` override on an
@@ -69,6 +145,10 @@ Format: **what** — evidence (file / screen) — suggested fix.
   designations") and `InterviewsPanel` ("a booked interview can be opened for edit") pass alone but time out in the
   full parallel run on a busy machine: both wait with the default 1s `waitFor` / `findBy*`. — Give those waits an
   explicit timeout, or mock the slow fetch they wait on.
+
+- **Custom repeat panel cannot be reopened by keyboard** — in `MeetingRepeatField.tsx` the summary line that
+  reopens it is a `<p onClick>`: no focus stop, no button role. (found 2026-12-07) — Make it the shared `Button`
+  with `ButtonVariant.LINK`, after checking its title-casing leaves the sentence readable.
 
 ## Design system (ADR-001)
 
@@ -652,3 +732,57 @@ The user chose the hand cursor on everything clickable (Tailwind v4 / shadcn def
 own `cursor-default` on options, menu items and calendar days became `cursor-pointer` (disabled / unavailable days keep
 the arrow). Follow-up: legacy screens still set their own cursors (`.cursor-pointer` helpers, inline styles) — remove
 them as screens move to the kit; the base rule makes them redundant.
+
+## Secrets in the UI: masking (found 2026-12-07)
+
+- `Patterns/Authenticator Enrolment` › Next Code fails axe colour-contrast (2.97:1): the QR panel's helper text is
+  `text-muted-foreground` inside an `opacity-70` wrapper (`ds/patterns/mfa-enroll.tsx`). Already failing on `HEAD`.
+  Dim the QR image only, not the text.
+- DONE 2026-12-07: MFA recovery codes use the kit `SecretField` (Forms/Input/Secret Field): dots via the
+  `text-masked` utility on a text input, paste allowed. Follow-up: confirm Firefox masks it (`-webkit-text-security`
+  was only checked in Chromium).
+- Never put `type="password"` on a PIN / OTP box: the browser password manager fills the saved login password into
+  it and submits it as a wrong PIN, locking the account out (seen live 2026-12-07).
+## Form fields on the kit (found 2026-12-07)
+
+The `@/components/form/*` fields are now thin adapters over the kit: `FieldShell` (Forms/Field Shell) owns label,
+hint/error and their `aria-describedby`; `NumberField` forwards to the kit React Aria Number Field. Left over:
+
+- **`OtpField` and `CheckboxField` still draw their own chrome** — `components/form/otp-field/OtpField.tsx` (was being
+  edited in parallel, left untouched), `checkbox-field/CheckboxField.tsx` (horizontal layout). Move OTP onto
+  `FieldShell`; give Checkbox a horizontal FieldShell variant or keep the kit horizontal `Field`. Then delete
+  `resolveFieldHint` from `components/form/common`.
+- **Person Picker chips lost their avatars** — the old form copy drew an avatar in each selected chip; the kit
+  `PersonPicker` (`ds/patterns/person-picker.tsx`) shows the name only. Decide whether the kit chip shows the avatar
+  (a visual-spec change) — then add it there, never per screen.
+- **Phone Field ignores `required`** — the kit `PhoneField` (`ds/patterns/phone-field.tsx`) takes no `required`, so
+  neither the `*` nor native validation appear. Add `required` to the kit pattern and forward it.
+- **Pattern stories already failing on `HEAD`** — Choice Cards › Disabled, Fullscreen Wizard › Open And Close,
+  Location Fields › Create Tenant Recipe / Interactive / Registered Address Only (`aria-allowed-attr`).
+
+## List page headers (found 2026-12-07)
+
+- **Leads, Projects and Contacts each hand-roll the block above their table** — `LeadNewLead.tsx` (white MUI `Box` with
+  inline styles), `ProjectTablePage.tsx` (`FilterToolbar`, no title row), `ClientContactsMain.tsx` (Bootstrap `d-flex`
+  title row). Move all three to the kit `PageHeader` + `FilterToolbar` so title, filters and actions sit the same way.
+  The space above a `DataTable` is already owned by the table.
+
+## Moving to the shared Button (found 2026-12-07)
+
+Needed before the remaining batches (`components/common/button`):
+
+- **Icons are props** — a call site with an icon inside the button must use `startIcon` / `endIcon`; left as a child
+  it sits low and loses the gap.
+- **White tint on coloured headers** — the shared `TINTED` variant mixes in `oklch`; the old Button's code notes
+  that this paints a white tint solid and hides the icon. Reproduce, then fix, before header close buttons move.
+- **No `glow`, no `render`/link support, no on-brand header classes** — add them to the shared Button before moving
+  the call sites that use them.
+- **The design system imports the old Button** — dialogs, tables and calendar in `src/ds` must end up importing from
+  `components/common`; decide whether the shared Button moves into `src/ds` before those batches.
+
+## Company Showcase: build it from each company's own data (2026-12-07)
+
+The page still runs on WiseTech's brochure (`modules/company-profile/fixtures.ts`), so only WiseTech's organization
+sees it (`showcase-owner.ts`). To open it to every company: build `ProfileData` from that company's projects, clients
+and services, add stored fields for About / Vision / Milestones, then delete the owner check.
+

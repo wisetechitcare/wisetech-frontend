@@ -16,7 +16,7 @@ import { Skeleton } from '@/ds/ui/skeleton';
  *   Unlock Screen       — Lock icon · 6 masked PIN slots · "Unlock <Area>" · "Forgot PIN?"
  *   Request PIN Reset   — Lock icon · masked email chip · "Send Code to Email" · "Back to Unlock"
  *   Then a 3-step reset/setup:
- *     1 / 3  Check Your Email  — Mail icon · green header · unmasked OTP
+ *     1 / 3  Check Your Email  — Mail icon · green header · masked OTP
  *     2 / 3  Choose New PIN    — Lock icon · blue header · masked PIN
  *     3 / 3  Confirm New PIN   — Lock icon · blue header · masked PIN
  */
@@ -361,9 +361,10 @@ export function SecurityPinPanel({ onUnlocked, onCancel, area }: SecurityPinPane
                             key={`code-${shake}`}
                             id="security-pin-email-code"
                             label="Email verification code"
-                            hint="Type the code from your inbox. Digits stay visible so you can check them."
+                            hint="Enter the 6-digit code from your inbox."
                             length={slots}
                             value={code}
+                            masked
                             autoFocus
                             error={!!error}
                             onChange={(v) => { setCode(v); setError(null); }}

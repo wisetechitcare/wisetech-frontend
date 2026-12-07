@@ -13,14 +13,13 @@ import {
   ComboboxValue,
   useComboboxAnchor,
 } from "@/ds/ui/combobox";
-import { Field, FieldDescription, FieldError as FieldErrorMessage, FieldLabel } from "@/ds/ui/field";
+import { FieldShell } from "@/ds/ui/field";
 
 import {
   FIELD_CHIP_RADIUS,
   FIELD_CONTROL_RADIUS,
   FIELD_MENU_RADIUS,
-  hasFieldError,
-  resolveFieldHint,
+  shellErrorProps,
 } from "@/components/form/common";
 import { SELECT_EMPTY_MESSAGE, SELECT_LOADING_PLACEHOLDER } from "@/lib/constants/common";
 import { cn } from "@/lib/utils";
@@ -68,8 +67,7 @@ const ComboboxField = ({
   className,
 }: ComboboxFieldProps) => {
   const generatedId = useId();
-  const isError = hasFieldError(error);
-  const resolvedHint = resolveFieldHint(hint, error);
+  const shellError = shellErrorProps(error);
   const controlId = id ?? name ?? generatedId;
   const labelId = `${controlId}-label`;
   const anchor = useComboboxAnchor();
@@ -84,77 +82,72 @@ const ComboboxField = ({
   );
 
   return (
-    <Field
-      data-invalid={isError || undefined}
-      data-disabled={isDisabled || undefined}
-      data-filled={selectedOptions.length > 0 ? "true" : undefined}
-      className={cn("w-full min-w-0", className)}
+    <FieldShell
+      label={label}
+      labelId={labelId}
+      hint={hint}
+      disabled={isDisabled}
+      filled={selectedOptions.length > 0}
+      className={className}
+      {...shellError}
     >
-      {label && <FieldLabel id={labelId}>{label}</FieldLabel>}
-
-      {required && <span className="sr-only" aria-required="true" />}
-
-      <Combobox
-        multiple
-        items={options}
-        value={selectedOptions}
-        onValueChange={(next: ComboboxOption[]) =>
-          onChange?.(next.map((option) => option.value))
-        }
-        itemToStringLabel={(option: ComboboxOption | null) => option?.label ?? ""}
-        itemToStringValue={(option: ComboboxOption) => option.value}
-        isItemEqualToValue={byValue}
-        disabled={isDisabled}
-        required={required}
-      >
-        <ComboboxChips
-          ref={anchor}
-          aria-invalid={isError || undefined}
-          className={cn("min-h-11", FIELD_CONTROL_RADIUS)}
+      {(a11y) => (
+        <Combobox
+          multiple
+          items={options}
+          value={selectedOptions}
+          onValueChange={(next: ComboboxOption[]) =>
+            onChange?.(next.map((option) => option.value))
+          }
+          itemToStringLabel={(option: ComboboxOption | null) => option?.label ?? ""}
+          itemToStringValue={(option: ComboboxOption) => option.value}
+          isItemEqualToValue={byValue}
+          disabled={isDisabled}
+          required={required}
         >
-          <ComboboxValue>
-            {(values: ComboboxOption[]) => (
-              <>
-                {values.map((option) => (
-                  <ComboboxChip key={option.value} className={FIELD_CHIP_RADIUS}>
-                    {option.label}
-                  </ComboboxChip>
-                ))}
-                <ComboboxChipsInput
-                  id={controlId}
-                  aria-labelledby={label ? labelId : undefined}
-                  placeholder={
-                    values.length
-                      ? ""
-                      : loading
-                        ? SELECT_LOADING_PLACEHOLDER
-                        : placeholder
-                  }
-                  disabled={isDisabled}
-                />
-              </>
-            )}
-          </ComboboxValue>
-        </ComboboxChips>
-        <ComboboxContent anchor={anchor} className={FIELD_MENU_RADIUS}>
-          <ComboboxEmpty>{SELECT_EMPTY_MESSAGE}</ComboboxEmpty>
-          <ComboboxList>
-            {(option: ComboboxOption) => (
-              <ComboboxItem key={option.value} value={option}>
-                {option.label}
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
-      </Combobox>
-
-      {resolvedHint &&
-        (isError ? (
-          <FieldErrorMessage>{resolvedHint}</FieldErrorMessage>
-        ) : (
-          <FieldDescription>{resolvedHint}</FieldDescription>
-        ))}
-    </Field>
+          <ComboboxChips
+            ref={anchor}
+            aria-invalid={a11y["aria-invalid"]}
+            className={cn("min-h-11", FIELD_CONTROL_RADIUS)}
+          >
+            <ComboboxValue>
+              {(values: ComboboxOption[]) => (
+                <>
+                  {values.map((option) => (
+                    <ComboboxChip key={option.value} className={FIELD_CHIP_RADIUS}>
+                      {option.label}
+                    </ComboboxChip>
+                  ))}
+                  <ComboboxChipsInput
+                    id={controlId}
+                    aria-labelledby={label ? labelId : undefined}
+                    aria-describedby={a11y["aria-describedby"]}
+                    placeholder={
+                      values.length
+                        ? ""
+                        : loading
+                          ? SELECT_LOADING_PLACEHOLDER
+                          : placeholder
+                    }
+                    disabled={isDisabled}
+                  />
+                </>
+              )}
+            </ComboboxValue>
+          </ComboboxChips>
+          <ComboboxContent anchor={anchor} className={FIELD_MENU_RADIUS}>
+            <ComboboxEmpty>{SELECT_EMPTY_MESSAGE}</ComboboxEmpty>
+            <ComboboxList>
+              {(option: ComboboxOption) => (
+                <ComboboxItem key={option.value} value={option}>
+                  {option.label}
+                </ComboboxItem>
+              )}
+            </ComboboxList>
+          </ComboboxContent>
+        </Combobox>
+      )}
+    </FieldShell>
   );
 };
 

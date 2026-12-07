@@ -10,12 +10,12 @@ import PublicHoliday from "@pages/company/PublicHoliday";
 import { IPublicHolidayUpdate } from "@models/company";
 import { hasPermission } from "@utils/authAbac";
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from "@constants/statistics";
-import PremiumButton from "@app/modules/common/components/PremiumButton";
 import { useEventBus } from "@hooks/useEventBus";
 import { deletePublicHolidayById, fetchAllBranches, fetchPublicHolidays, fetchHolidays, generateHolidaysForYear, fetchCompanyOverview, fetchWeekendAudit, generateWeekendSchedule, type WeekendAudit } from "@services/company";
 import { resolveActiveOrgId } from "@utils/activeOrg";
 import { T } from "@app/modules/common/components/ui/tokens";
 import { Box } from "@mui/material";
+import { Plus } from "lucide-react";
 import {
     GlassDialog, PlainDialogHeader, ToneChip, confirmDialog,
     CardsListViewSwitch, type CardsListView,
@@ -802,13 +802,13 @@ function PublicHolidaysListTwo({
 
                     {/* Add Holiday Button */}
                     {isAdmin && (
-                        <PremiumButton
-                            icon="bi-plus"
-                            className="wt-touch-target w-100 w-md-auto"
+                        <Button
+                            className="wt-touch-target w-full md:w-auto"
                             onClick={() => setShowAddModal(true)}
                         >
+                            <Plus data-icon="inline-start" aria-hidden />
                             Add Holiday
-                        </PremiumButton>
+                        </Button>
                     )}
                 </div>
             </div>

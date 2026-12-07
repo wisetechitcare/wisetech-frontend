@@ -9,6 +9,8 @@ import { fetchAuthzCapabilities } from '@redux/slices/authz';
 import { setCustomColors, type ICustomColorCode } from '@redux/slices/customColors';
 import { saveCurrentCompanyInfo } from '@redux/slices/company';
 import { saveCurrentEmployee } from '@redux/slices/employee';
+import { invalidateRequestCache } from '@services/_requestCache';
+import { configSyncPlan } from '@utils/configSync';
 
 /**
  * Mounted once at the App root when authenticated.
@@ -211,7 +213,23 @@ export function useRealtimeSync(
       eventBus.emit(EVENT_KEYS.projectUpdated, { id: '' });
     };
 
+    // A configuration list changed (statuses, categories, holidays, settings…) — sent by the server
+    // for every successful write, whoever made it. Drop the cached list, wake the screens that show
+    // it, and refetch the lead / project tables when they render the value inline (name, colour).
+    const onConfigChanged = (payload: { kind?: string; action?: string }) => {
+      if (!payload?.kind) return;
+      const plan = configSyncPlan(payload.kind, payload.action ?? 'updated');
+      plan.cacheKeys.forEach((key) => invalidateRequestCache(key));
+      queryClient.invalidateQueries();
+      if (plan.event) eventBus.emit(plan.event, { id: '' } as never);
+      if (plan.refetchRecords) {
+        eventBus.emit(EVENT_KEYS.leadUpdated, { id: '' });
+        eventBus.emit(EVENT_KEYS.projectUpdated, { id: '' });
+      }
+    };
+
     socket.on('connect', onConnect);
+    socket.on('config:changed', onConfigChanged);
     socket.on('access:changed', onAccessChanged);
     socket.on('colors_updated', onColorsUpdated);
     socket.on('settings:time_format_updated', onTimeFormatUpdated);
@@ -234,6 +252,7 @@ export function useRealtimeSync(
 
     return () => {
       socket.off('connect', onConnect);
+      socket.off('config:changed', onConfigChanged);
       socket.off('access:changed', onAccessChanged);
       socket.off('colors_updated', onColorsUpdated);
       socket.off('settings:time_format_updated', onTimeFormatUpdated);

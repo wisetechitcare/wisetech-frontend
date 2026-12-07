@@ -816,35 +816,33 @@ const EmployeeListContent = () => {
         />
       </Box>
     ) : (
-    <div className="">
-      <DataTable
-        caption="Employees"
-        columns={columns}
-        data={displayedEmployees}
-        getRowId={(r) => String(r.id)}
-        stateKey="EmployeesV5"
-        // Pilot for bulk actions. Selecting rows makes Export act on just those rows.
-        selectable
-        // Server owns paging, sorting AND search. All three must move together: with any
-        // one left client-side it would act on the single page the browser holds while
-        // implying the whole result set.
-        rowCount={totalRecords}
-        pagination={pagination}
-        onPaginationChange={setPagination}
-        sorting={sorting}
-        onSortingChange={setSorting}
-        globalFilter={search}
-        onGlobalFilterChange={setSearch}
-        loading={dataLoading}
-        groupableColumns={false}
-        searchPlaceholder="Search employees…"
-        onRowClick={(employee) => navigate(`/employees/${employee.id}`)}
-        rowLabel={(employee) => employee.users || "Open employee"}
-        toolbar={(ctx) => (
-          <DataTableExport columns={columns} ctx={ctx} filename="Employees" />
-        )}
-      />
-    </div>
+        <DataTable
+      caption="Employees"
+      columns={columns}
+      data={displayedEmployees}
+      getRowId={(r) => String(r.id)}
+      stateKey="EmployeesV5"
+      // Pilot for bulk actions. Selecting rows makes Export act on just those rows.
+      selectable
+      // Server owns paging, sorting AND search. All three must move together: with any
+      // one left client-side it would act on the single page the browser holds while
+      // implying the whole result set.
+      rowCount={totalRecords}
+      pagination={pagination}
+      onPaginationChange={setPagination}
+      sorting={sorting}
+      onSortingChange={setSorting}
+      globalFilter={search}
+      onGlobalFilterChange={setSearch}
+      loading={dataLoading}
+      groupableColumns={false}
+      searchPlaceholder="Search employees…"
+      onRowClick={(employee) => navigate(`/employees/${employee.id}`)}
+      rowLabel={(employee) => employee.users || "Open employee"}
+      toolbar={(ctx) => (
+        <DataTableExport columns={columns} ctx={ctx} filename="Employees" />
+      )}
+    />
     )}
 
     {/* Mounted only while a card is open, so closing it drops the (photo-heavy)

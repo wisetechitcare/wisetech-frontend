@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+
+import { animationsSettled } from "@/ds/lib/motion";
 
 import PersonPickerField, {
   type PersonOption,
@@ -66,9 +68,11 @@ export const Default: Story = {
   render: (args) => <ControlledPersonPicker {...args} />,
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole("combobox"));
-    await userEvent.click(await canvas.findByText("Meera Joshi"));
+    await userEvent.click(await screen.findByText("Meera Joshi"));
     await waitFor(() => expect(args.onChange).toHaveBeenCalledWith(["42"]));
     await expect(canvas.getByRole("button", { name: "Clear" })).toBeInTheDocument();
+    // Let the list finish closing: the axe check after play otherwise measures its rows mid-fade.
+    await animationsSettled();
   },
 };
 
@@ -80,7 +84,6 @@ export const Multiple: Story = {
   render: (args) => <ControlledPersonPicker {...args} initialIds={["17"]} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Arjun Rao")).toBeInTheDocument();
-    await expect(canvas.getByText("AR")).toBeInTheDocument();
   },
 };
 

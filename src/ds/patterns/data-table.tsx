@@ -141,10 +141,15 @@ function ColumnFilterCombobox({
   onChange: (next: string[] | undefined) => void
   ariaLabel: string
 }) {
-  const items = React.useMemo<FilterComboOption[]>(
-    () => options.map((o) => ({ value: o.value, label: o.label ?? o.value })),
-    [options],
-  )
+  // One item per value: lookups scoped to several companies repeat names, and repeated values break
+  // the list's keys and its type-to-filter.
+  const items = React.useMemo<FilterComboOption[]>(() => {
+    const byValue = new Map<string, FilterComboOption>()
+    for (const o of options) {
+      if (!byValue.has(o.value)) byValue.set(o.value, { value: o.value, label: o.label ?? o.value })
+    }
+    return [...byValue.values()]
+  }, [options])
   const selectedRaw = Array.isArray(filterValue)
     ? String(filterValue[0] ?? "")
     : filterValue == null || filterValue === ""
@@ -186,7 +191,7 @@ function ColumnFilterCombobox({
 
 function facetOptionsOf(meta: DataTableColumnMeta | undefined): FacetOption[] | null {
   const facet = meta?.facet
-  if (!facet || typeof facet !== "object" || !facet.options?.length) return null
+  if (!facet || typeof facet !== "object" || !facet.options) return null
   return facet.options
 }
 
@@ -620,7 +625,8 @@ export function DataTable<T extends RowData>({
     const toneCol = columns.find((c) => colDefMeta(c)?.tone)
     if (!toneCol) return undefined
     const def = toneCol as { accessorKey?: string; accessorFn?: (row: T, index: number) => unknown }
-    const map = colDefMeta(toneCol)!.tone!
+    const map = colDefMeta<T>(toneCol)!.tone!
+    if (typeof map === "function") return (row: T) => map(row) || undefined
     return (row: T) => {
       const raw = def.accessorFn ? def.accessorFn(row, 0) : def.accessorKey ? (row as Record<string, unknown>)[def.accessorKey] : undefined
       return map[String(raw ?? "")]
@@ -721,14 +727,21 @@ export function DataTable<T extends RowData>({
       ...(rowReorder ? [dragColumn<T>(reorderLive)] : []),
       ...(selectable ? [selectColumn<T>(shiftSelectLive)] : []),
       ...(renderDetail ? [expandColumn<T>()] : []),
-      ...columns.map((c) => {
+      ...columns.map((col) => {
+        const meta = colDefMeta<T>(col)
+        // The text a column says it shows (`meta.exportValue`) is also its default cell, so a screen writes
+        // that text once and the cell, filter, export and facet options cannot drift apart.
+        const exportValue = meta?.exportValue
+        const c: ColumnDef<T> =
+          exportValue && !col.cell
+            ? { ...col, cell: ({ row }: { row: Row<T> }) => String(exportValue(row.original) ?? "") }
+            : col
         if (c.filterFn) return c
-        const meta = colDefMeta<T>(c)
         if (meta?.facet) {
           return {
             ...c,
             filterFn: ((row: Row<T>, columnId: string, value: unknown) =>
-              facetFilterFn(row, columnId, value, meta.exportValue)) as NonNullable<ColumnDef<T>["filterFn"]>,
+              facetFilterFn(row, columnId, value, meta)) as NonNullable<ColumnDef<T>["filterFn"]>,
           }
         }
         return { ...c, filterFn: displayTextFilter<T>(meta) }
@@ -926,14 +939,19 @@ export function DataTable<T extends RowData>({
     for (const id of visibleIds) {
       if (columnSizing[id] !== undefined) continue
       const w = headRefs.current.get(id)?.getBoundingClientRect().width ?? 0
-      if (w <= 0) return // hidden (phone cards) or not laid out yet: measure on a later render
       // Headers are often shorter than the body ("Created" vs "2025.06.12"). Honour size/minSize so nowrap
       // columns are not locked narrower than their content and forced to wrap.
       const def = table.getColumn(id)?.columnDef
       const floor = Math.max(def?.minSize ?? 60, typeof def?.size === "number" ? def.size : 0)
+      if (w <= 0) {
+        // Not laid out yet (hidden container, e.g. a tab). Seed from the column def size so
+        // fixedLayout activates immediately — horizontal scroll works; re-measured on Reset Layout.
+        missing[id] = floor || 150
+        continue
+      }
       missing[id] = Math.max(Math.round(w), floor)
+      naturalWidths.current.set(id, missing[id])
     }
-    for (const [id, w] of Object.entries(missing)) naturalWidths.current.set(id, w)
     table.setColumnSizing((old) => ({ ...old, ...missing }))
   })
   const narrowCol = (id: string) => (id === SELECT_COLUMN_ID || id === EXPAND_COLUMN_ID || id === DRAG_COLUMN_ID) && "w-10"
@@ -1213,6 +1231,7 @@ export function DataTable<T extends RowData>({
           // Fixed: columns take their widths and the table still fills its frame (extra space is shared out).
           style={fixedLayout ? { width: table.getTotalSize(), minWidth: `max(${minWidth}px, 100%)` } : { minWidth }}
           className={cn(fixedLayout && "table-fixed")}
+          containerClassName="overflow-visible"
           aria-busy={loading || undefined}
         >
           <TableCaption className="sr-only">{caption}</TableCaption>
@@ -1355,6 +1374,8 @@ export function DataTable<T extends RowData>({
         variant="panel"
         className={cn(
           "gap-0 py-0",
+          // Virtual scroll: fixed-height inner container owns both axes.
+          // Normal scroll: the Card is the horizontal scroll container (Table's inner div is overflow-visible).
           useVirtualRows ? "overflow-hidden" : "overflow-x-auto",
           // With cards, the table frame steps aside on narrow widths (loading / empty / error still show here).
           renderCard && !loading && !error && rows.length > 0 && "@max-[640px]/data-table:hidden",
@@ -1381,9 +1402,10 @@ export function DataTable<T extends RowData>({
       data-slot="data-table"
       data-fullscreen={fullscreen ? "" : undefined}
       className={cn(
-        "@container/data-table space-y-3",
+        // The table owns the space above it (the same step as between its own parts), so a screen never has to.
+        "@container/data-table space-y-3 not-first:mt-3",
         // Above the page, below popovers (kit layer tokens), so menus and selects still open over it.
-        fullscreen && "fixed inset-0 z-(--z-modal) overflow-auto bg-background p-4 sm:p-6",
+        fullscreen && "fixed inset-0 z-(--z-modal) m-0! overflow-auto bg-background p-4 sm:p-6",
       )}
     >
       <div className="flex flex-wrap items-center gap-2">

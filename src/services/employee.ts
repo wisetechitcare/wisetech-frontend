@@ -356,10 +356,27 @@ export const updateMeeting = async (meetingId: string, employeeId: string, updat
     }
 };
 
-export const deleteMeeting = async (meetingId: string, employeeId: string, scope?: string) => {
+export const getMeetingDeletionImpact = async (meetingId: string) => {
+    const endpoint = `${API_BASE_URL}/api/employee/meetings/deletion-impact?meetingId=${meetingId}`;
+    const response = await axios.get(endpoint);
+    return response.data?.data as {
+        meetingTitle: string;
+        timesheetCount: number;
+        attendanceCount: number;
+        agendaItemCount: number;
+        minutesCount: number;
+    };
+};
+
+export const deleteMeeting = async (
+    meetingId: string,
+    employeeId: string,
+    scope?: string,
+    opts?: { deleteTimesheets?: boolean; reason?: string },
+) => {
     try {
         const endpoint = `${API_BASE_URL}/api/employee/meetings?meetingId=${meetingId}&employeeId=${employeeId}${scope ? `&scope=${scope}` : ''}`;
-        const response = await axios.delete(endpoint);
+        const response = await axios.delete(endpoint, { data: opts });
         return response.data;
     } catch (error) {
         throw error;
