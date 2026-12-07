@@ -779,3 +779,10 @@ Needed before the remaining batches (`components/common/button`):
   the call sites that use them.
 - **The design system imports the old Button** — dialogs, tables and calendar in `src/ds` must end up importing from
   `components/common`; decide whether the shared Button moves into `src/ds` before those batches.
+
+## Company Showcase: build it from each company's own data (2026-12-07)
+
+The page still runs on WiseTech's brochure (`modules/company-profile/fixtures.ts`), so only WiseTech's organization
+sees it (`showcase-owner.ts`). To open it to every company: build `ProfileData` from that company's projects, clients
+and services, add stored fields for About / Vision / Milestones, then delete the owner check.
+
