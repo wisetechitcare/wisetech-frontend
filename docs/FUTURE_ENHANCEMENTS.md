@@ -100,11 +100,12 @@ Format: **what** — evidence (file / screen) — suggested fix.
   every successful configuration write; `useRealtimeSync` drops the cached list, invalidates React Query,
   re-emits the existing `EVENT_KEYS` and refetches lead / project tables (`src/utils/configSync.ts`). A new
   configuration table needs one entry on each side.
-- **Configuration tables are global, not per tenant.** `LeadStatus`, `ProjectStatus`, `LeadPoStatus`,
-  categories, services, company types, task priorities… have no organization column, so one tenant renaming
-  a status renames it for every tenant (the live sync now makes that visible instantly to all signed-in users).
-  — Give each an `organization_id` (seeded copy per tenant) before a second tenant goes live, then switch its
-  `CONFIG_MODELS` scope to `family`. Org-owned today: holidays, leave options, task statuses.
+- ~~**Configuration tables are global, not per tenant**~~ — DONE 2026-12-07 (backend). The lists have an
+  owner, the tenant guard always filters them, and live sync goes to the owning family only. Existing rows stay
+  shared until `pnpm run config:split` runs in that environment (backend `docs/multi-tenancy.md`). Still open:
+  a record write carrying another tenant's list id is not rejected; nested `include` and raw SQL are not
+  filtered; `Service` / `SubService` are separate; before PostgreSQL RLS the lists need `organization_id NOT
+  NULL` and their child tables their own tenant column.
 - **Leads and Entity toolbars still MUI** (`Box`, `useMediaQuery`, inline styles, hex colours). Projects was
   rebuilt from FilterToolbar + Toggle Group + Period Navigator + Stat Card; the three toolbars also each carry
   their own copy of the period state (day/week/month/fiscal-year navigation) — fold them onto `PeriodFilter`
