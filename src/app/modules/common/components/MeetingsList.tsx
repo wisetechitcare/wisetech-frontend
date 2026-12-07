@@ -2812,54 +2812,60 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
     return (
         <div style={{ background: '#fff', border: '1px solid #EEF2F6', borderRadius: 12, overflow: 'hidden' }}>
             {/* Header strip */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: isPhone ? 8 : 12, padding: isPhone ? '10px 10px' : '14px 16px', borderBottom: '1px solid #EEF2F6', flexWrap: 'wrap' }}>
-                <div style={{ width: 38, height: 38, borderRadius: 10, background: '#1E3A8A14', color: '#1E3A8A', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <AppIcon name="bi-camera-video" className="fs-3" />
-                </div>
-                <div>
-                    <div style={{ fontFamily: 'Inter', fontSize: 14, fontWeight: 700, color: '#1E293B' }}>Meetings</div>
-                    <div style={{ fontFamily: 'Inter', fontSize: 12, color: '#94A3B8' }}>
-                        {filtered.length === 0
-                            ? 'No meetings linked yet'
-                            : `${filtered.length} meeting${filtered.length > 1 ? 's' : ''}`}
+            <div style={{ padding: isPhone ? '10px 10px' : '14px 16px', borderBottom: '1px solid #EEF2F6' }}>
+                {/* Row 1: title + new meeting */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: isPhone ? 8 : 12 }}>
+                    <div style={{ width: 38, height: 38, borderRadius: 10, background: '#1E3A8A14', color: '#1E3A8A', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <AppIcon name="bi-camera-video" className="fs-3" />
                     </div>
+                    <div>
+                        <div style={{ fontFamily: 'Inter', fontSize: 14, fontWeight: 700, color: '#1E293B' }}>Meetings</div>
+                        <div style={{ fontFamily: 'Inter', fontSize: 12, color: '#94A3B8' }}>
+                            {filtered.length === 0
+                                ? 'No meetings linked yet'
+                                : `${filtered.length} meeting${filtered.length > 1 ? 's' : ''}`}
+                        </div>
+                    </div>
+
+                    <div style={{ flex: 1 }} />
+
+                    {onCreate && (
+                        <Button size="sm" style={{ flexShrink: 0 }}
+                            type="button"
+                            onClick={() => onCreate()}
+                        >
+                            <AppIcon name="bi-plus" className="me-1" />New meeting
+                        </Button>
+                    )}
                 </div>
 
-                {mode === 'employee' && (
+                {/* Row 2: role filter + layout toggle */}
+                <div style={{ display: 'flex', alignItems: 'center', marginTop: 10, gap: 8 }}>
+                    {mode === 'employee' && (
+                        <SegmentedControl
+                            ariaLabel="Meeting role filter"
+                            value={roleFilter}
+                            onChange={setRoleFilter as (v: string) => void}
+                            options={[
+                                { value: 'all', label: 'All' },
+                                { value: 'organized', label: 'Organized' },
+                                { value: 'invited', label: 'Invited' },
+                            ]}
+                        />
+                    )}
+
+                    <div style={{ flex: 1 }} />
+
                     <SegmentedControl
-                        ariaLabel="Meeting role filter"
-                        value={roleFilter}
-                        onChange={setRoleFilter as (v: string) => void}
+                        ariaLabel="Meetings layout"
+                        value={layout}
+                        onChange={setLayout}
                         options={[
-                            { value: 'all', label: 'All' },
-                            { value: 'organized', label: 'Organized' },
-                            { value: 'invited', label: 'Invited' },
+                            { value: 'month', label: 'Calendar' },
+                            { value: 'table', label: 'Table' },
                         ]}
                     />
-                )}
-
-                <div style={{ flex: 1 }} />
-
-                <SegmentedControl
-                    ariaLabel="Meetings layout"
-                    value={layout}
-                    onChange={setLayout}
-                    options={[
-                        { value: 'month', label: 'Calendar' },
-                        { value: 'table', label: 'Table' },
-                    ]}
-                />
-
-                {onCreate && (
-                    <Button size="sm" style={{ flexShrink: 0 }}
-                        type="button"
-                        // No argument: the header is not standing on a date, so the form opens
-                        // where it always did rather than on whichever day happens to be picked.
-                        onClick={() => onCreate()}
-                    >
-                        <AppIcon name="bi-plus" className="me-1" />New meeting
-                    </Button>
-                )}
+                </div>
             </div>
 
             {analytics && analytics.totalMeetings > 0 && (
