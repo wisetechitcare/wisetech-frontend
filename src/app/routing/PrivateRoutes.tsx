@@ -20,6 +20,7 @@ import { PackGuard } from '@app/modules/common/components/PackGuard'
 import NoAccessPage from '@app/modules/common/components/NoAccessPage'
 import { RequirePermission } from '@app/modules/common/components/RequirePermission'
 import { can } from '@utils/can'
+import { ShowcaseOnly } from '@pages/employee/company-profile/ShowcaseOnly'
 
 const SupportApprovalsPage = lazy(() => import('@pages/support/SupportApprovalsPage'))
 const PublicHoliday = lazy(() => import('@pages/company/PublicHoliday'))
@@ -900,9 +901,11 @@ const PrivateRoutes = () => {
           path='/company-profile'
           element={
             <SectionGuard module='crm.companies'>
-              <SuspensedView>
-                <CompanyProfilePage />
-              </SuspensedView>
+              <ShowcaseOnly>
+                <SuspensedView>
+                  <CompanyProfilePage />
+                </SuspensedView>
+              </ShowcaseOnly>
             </SectionGuard>
           }
         />

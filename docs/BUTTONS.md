@@ -1,15 +1,14 @@
 # Buttons
 
-One button for the whole app: the kit `Button` (`src/ds/ui/button.tsx`), whose look Storybook shows under
-**Components / Buttons / Button** through the shared Button below. `WtButton` (`src/app/modules/common/components/ui/buttons.tsx`) is the app-level
-API over it and renders it; use either. Nothing else draws a button: since 2026-10-29 every button in the
-app is the kit Button, a wrapper over it, or a documented control (see "Approved exceptions").
+**The final Button is the shared one: `src/components/common/button/`** (decided 2026-12-07). The older
+`src/ds/ui/button.tsx` and its wrappers (`WtButton`, `WtIconButton`, `ActionIconButton`, `WtCloseButton`) are
+**frozen**: no new imports (lint rule `wisetech/no-frozen-button`). Existing files move over in batches, and the
+old code is deleted when nothing imports it. The sections from "Contract" down describe the frozen Button.
 
-## Shared Button and IconButton (new code)
+## Shared Button and IconButton
 
 New code uses `src/components/common/button/` (Storybook: **Components / Buttons / Button**, **Components / Buttons / Icon Button**),
-built on Base UI with its own CVA in `button-variants.ts` (nothing imported from `src/ds/ui/button.tsx`), matching the kit Button's look. The kit Button stays as
-it is for existing screens.
+built on Base UI with its own CVA in `button-variants.ts` (nothing imported from `src/ds/ui/button.tsx`), matching the kit Button's look.
 
 ```tsx
 import Button from "@/components/common/button/Button";
@@ -137,5 +136,5 @@ like are always the kit Button.
 | `dev` | developer-only panels (KPI test panel, menu test page) | — |
 
 Wrappers that render the kit Button (count as canonical): `WtButton`, `WtIconButton`, `ActionIconButton`,
-`WtCloseButton`, `PremiumButton`, and the Tailwind twin in `ui/tw/Buttons`. Not React, so out of scope: the plain-HTML
+`WtCloseButton`, and the Tailwind twin in `ui/tw/Buttons`. Not React, so out of scope: the plain-HTML
 session-failure splash in `src/main.tsx` (rendered before React mounts).

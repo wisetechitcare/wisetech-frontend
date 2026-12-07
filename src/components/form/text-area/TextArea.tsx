@@ -1,12 +1,11 @@
-import { forwardRef } from "react";
+import { forwardRef, useId } from "react";
 import type { TextareaHTMLAttributes } from "react";
 import type { FieldError } from "react-hook-form";
 
+import { FieldShell } from "@/ds/ui/field";
 import { Textarea as KitTextarea } from "@/ds/ui/textarea";
-import { Field, FieldDescription, FieldError as FieldErrorMessage, FieldLabel } from "@/ds/ui/field";
 
-import { FIELD_TEXTAREA_RADIUS, hasFieldError, resolveFieldHint } from "@/components/form/common";
-import { cn } from "@/lib/utils";
+import { shellErrorProps } from "@/components/form/common";
 
 export interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
@@ -16,64 +15,25 @@ export interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
   hint?: string;
 }
 
+/** Form adapter over the kit: FieldShell + kit Textarea. No look of its own. */
 const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
-  (
-    {
-      placeholder = "Enter your message",
-      rows = 3,
-      value,
-      onChange,
-      className,
-      disabled = false,
-      label,
-      required = false,
-      labelClassName,
-      error,
-      hint,
-      id,
-      name,
-      ...rest
-    },
-    ref
-  ) => {
-    const isError = hasFieldError(error);
-    const resolvedHint = resolveFieldHint(hint, error);
-    const controlId = id ?? name;
+  ({ label, labelClassName, error, hint, id, name, rows = 3, disabled, ...rest }, ref) => {
+    const generatedId = useId();
+    const controlId = id ?? name ?? generatedId;
 
     return (
-      <Field
-        data-invalid={isError || undefined}
-        data-disabled={disabled || undefined}
-        className="w-full min-w-0"
+      <FieldShell
+        label={label}
+        htmlFor={controlId}
+        labelClassName={labelClassName}
+        hint={hint}
+        disabled={disabled}
+        {...shellErrorProps(error)}
       >
-        {label && (
-          <FieldLabel htmlFor={controlId} className={labelClassName}>
-            {label}
-          </FieldLabel>
+        {(a11y) => (
+          <KitTextarea ref={ref} id={controlId} name={name} rows={rows} disabled={disabled} {...rest} {...a11y} />
         )}
-
-        <KitTextarea
-          ref={ref}
-          id={controlId}
-          name={name}
-          placeholder={placeholder}
-          rows={rows}
-          value={value}
-          onChange={onChange}
-          disabled={disabled}
-          required={required}
-          aria-invalid={isError || undefined}
-          className={cn("min-h-24 resize-y", FIELD_TEXTAREA_RADIUS, className)}
-          {...rest}
-        />
-
-        {resolvedHint &&
-          (isError ? (
-            <FieldErrorMessage>{resolvedHint}</FieldErrorMessage>
-          ) : (
-            <FieldDescription>{resolvedHint}</FieldDescription>
-          ))}
-      </Field>
+      </FieldShell>
     );
   }
 );

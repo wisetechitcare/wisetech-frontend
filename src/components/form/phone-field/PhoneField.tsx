@@ -1,11 +1,11 @@
+import { useId } from "react";
 import type { FieldError } from "react-hook-form";
 import type { CountryIso2 } from "react-international-phone";
 
 import { PhoneField as KitPhoneField } from "@/ds/patterns/phone-field";
-import { Field, FieldDescription, FieldError as FieldErrorMessage, FieldLabel } from "@/ds/ui/field";
+import { FieldShell } from "@/ds/ui/field";
 
-import { FIELD_CONTROL_RADIUS, hasFieldError, resolveFieldHint } from "@/components/form/common";
-import { cn } from "@/lib/utils";
+import { shellErrorProps } from "@/components/form/common";
 
 export enum DefaultPhoneCountry {
   IN = "in",
@@ -30,61 +30,49 @@ export interface PhoneFieldProps {
   onBlur?: () => void;
 }
 
+/** Form adapter over the kit: FieldShell + kit PhoneField. `onChange` receives E.164 (`+919800000210`). */
 const PhoneField = ({
   id,
   name,
   label,
-  required = false,
   labelClassName,
   error,
   hint,
-  disabled = false,
+  disabled,
   className,
   value,
   defaultCountry = DefaultPhoneCountry.IN,
   onChange,
   onBlur,
 }: PhoneFieldProps) => {
-  const isError = hasFieldError(error);
-  const resolvedHint = resolveFieldHint(hint, error);
-  const controlId = id ?? name;
+  const generatedId = useId();
+  const controlId = id ?? name ?? generatedId;
 
   return (
-    <Field
-      data-invalid={isError || undefined}
-      data-disabled={disabled || undefined}
-      data-filled="true"
-      className={cn("w-full min-w-0", className)}
+    <FieldShell
+      label={label}
+      htmlFor={controlId}
+      labelClassName={labelClassName}
+      hint={hint}
+      disabled={disabled}
+      // The country code always fills the start of the field, so the label stays floated.
+      filled
+      className={className}
       onBlur={onBlur}
+      {...shellErrorProps(error)}
     >
-      {label && (
-        <FieldLabel htmlFor={controlId} className={labelClassName}>
-          {label}
-        </FieldLabel>
+      {(a11y) => (
+        <KitPhoneField
+          id={controlId}
+          value={value}
+          defaultCountry={defaultCountry}
+          disabled={disabled}
+          invalid={a11y["aria-invalid"]}
+          aria-describedby={a11y["aria-describedby"]}
+          onChange={onChange}
+        />
       )}
-
-      {required && <span className="sr-only" aria-required="true" />}
-
-      <KitPhoneField
-        id={controlId}
-        value={value}
-        defaultCountry={defaultCountry}
-        disabled={disabled}
-        invalid={isError}
-        onChange={onChange}
-        className={cn(
-          FIELD_CONTROL_RADIUS,
-          isError && "border-destructive focus-within:border-destructive focus-within:ring-destructive/20"
-        )}
-      />
-
-      {resolvedHint &&
-        (isError ? (
-          <FieldErrorMessage>{resolvedHint}</FieldErrorMessage>
-        ) : (
-          <FieldDescription>{resolvedHint}</FieldDescription>
-        ))}
-    </Field>
+    </FieldShell>
   );
 };
 

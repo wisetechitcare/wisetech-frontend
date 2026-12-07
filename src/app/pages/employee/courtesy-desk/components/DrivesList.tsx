@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Box, Stack, Typography } from "@mui/material";
-import { Archive, ArchiveRestore, Copy, Gift, Pencil, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Copy, Gift, Pencil, Trash2, Plus } from "lucide-react";
 import { toast } from '@/ds/ui/sonner';
 import { apiErrorMessage } from "@utils/apiError";
 import { canDelete } from "@utils/can";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
 import { DataTableExport } from "@/ds/patterns/data-table-export";
 import { RowAction } from "@/ds/patterns/row-action";
-import PremiumButton from "@app/modules/common/components/PremiumButton";
+import Button from "@/components/common/button/Button";
 import { actionsColumn } from "@app/modules/common/components/table/columns";
 import {
   FilterSheet,
@@ -390,9 +390,9 @@ export default function DrivesList() {
           </Typography>
         </Box>
         <Stack direction="row" spacing={1} alignItems="center">
-          <PremiumButton icon="bi-plus-lg" onClick={() => openCreate()}>
+          <Button startIcon={<Plus aria-hidden />} onClick={() => openCreate()}>
             New {GIFT_RUN_LABEL}
-          </PremiumButton>
+          </Button>
         </Stack>
       </Stack>
 

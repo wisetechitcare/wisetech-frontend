@@ -1,6 +1,5 @@
 import TimePeriodSelector from "@app/modules/common/components/TimePeriodSelector";
 import { PeriodMode } from "@/constants/common";
-import { Box, useTheme, useMediaQuery } from "@mui/material";
 import { getAllLeadsComplete } from "@services/leads";
 import {
   saveLeadPeriodPreference,
@@ -25,9 +24,10 @@ import { AppDispatch, RootState } from "@redux/store";
 import { useDispatch, useSelector } from "react-redux";
 import { canViewCommercial } from "@utils/can";
 import { useEventBus } from "@hooks/useEventBus";
+import { usePoStatusOptions } from "@hooks/usePoStatusOptions";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import { fetchAllEmployeesAsync } from "@redux/slices/allEmployees";
-import { Check, ImageOff, MapPinOff } from "lucide-react";
+import { ImageOff, MapPinOff } from "lucide-react";
 import { DateRangePickerField } from "@/ds/ui/date-picker-field";
 import { toWireDateRange } from "@utils/dateFormats";
 import { generateFiscalYearFromGivenYear } from "@utils/file";
@@ -37,13 +37,13 @@ import {
   isDelayedProject,
   projectNumberOf,
 } from "../../entity/entityUtils";
-import {
-  buildProjectColumns,
-  categoryIdsOf,
-  serviceIdsOf,
-  subCategoryIdsOf,
-} from "./ProjectListTable";
-import PeriodNavigationButtons from "@pages/employee/leads/table/PeriodNavigationButtons";
+import { categoryIdsOf, serviceIdsOf, subCategoryIdsOf } from "./ProjectListTable";
+import { buildProjectColumns, managerNamesLookup, type ProjectRow } from "./ProjectColumns";
+import { FilterToolbar } from "@/ds/patterns/filter-toolbar";
+import { PeriodNavigator } from "@/ds/patterns/period-navigator";
+import { StatCard } from "@/ds/patterns/stat-card";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 import { DataTable } from "@/ds/patterns/data-table";
 import { DataTableExport } from "@/ds/patterns/data-table-export";
 
@@ -51,25 +51,12 @@ dayjs.extend(isSameOrBefore);
 dayjs.extend(isSameOrAfter);
 
 // `!` on the button: Metronic's global button rules otherwise win over Tailwind.
-const TOGGLE =
-  "group flex! h-[32px]! items-center! justify-center! gap-[7px]! pl-[12px]! pr-[10px]! rounded-[10px]! border! border-[#e2e8f0]! bg-white! text-[#475569]! " +
-  "shadow-[0_1px_2px_rgba(0,0,0,0.05)]! [font-family:Inter,sans-serif]! transition-colors! duration-150! active:scale-[0.98]! " +
-  "hover:border-[#cbd5e1]! hover:bg-[#f8fafc]! focus-visible:outline-2! focus-visible:outline-offset-2! focus-visible:outline-[#3b82f6]! " +
-  "aria-pressed:border-[#1e3a8a]! aria-pressed:bg-[#eef2ff]! aria-pressed:text-[#1e3a8a]! aria-pressed:shadow-[inset_0_0_0_1px_#1e3a8a]! aria-pressed:hover:bg-[#e0e7ff]! " +
-  "dark:border-[var(--gh-border)]! dark:bg-[var(--gh-surface)]! dark:text-[var(--gh-fg-muted)]! dark:shadow-none! dark:hover:border-[var(--gh-border)]! dark:hover:bg-[var(--gh-hover)]! " +
-  "dark:aria-pressed:border-[var(--gh-accent)]! dark:aria-pressed:bg-[var(--gh-selected)]! dark:aria-pressed:hover:bg-[var(--gh-selected)]! dark:aria-pressed:text-[var(--gh-accent)]! dark:aria-pressed:shadow-[inset_0_0_0_1px_var(--gh-accent)]!";
-const TOGGLE_ICON =
-  "shrink-0 text-[#64748b] group-aria-pressed:text-current dark:text-current";
-const TOGGLE_COUNT =
-  "inline-flex h-[20px] min-w-[22px] items-center justify-center rounded-full px-[7px] text-[12px] font-extrabold leading-none transition-colors " +
-  "bg-[#e0e7ff] text-[#1e3a8a] group-aria-pressed:bg-[#1e3a8a] group-aria-pressed:text-white " +
-  "dark:bg-[var(--gh-elevated)] dark:text-[var(--gh-fg)] dark:group-aria-pressed:bg-[var(--gh-accent)] dark:group-aria-pressed:text-[var(--gh-canvas)]";
+const MISSING_ADDRESS = "missing-address";
+const MISSING_PROJECT_VIEW = "missing-project-view";
 
 const ProjectTablePage = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const today = dayjs();
 
   const [tableData, setTableData] = useState<any[]>([]);
@@ -139,18 +126,8 @@ const ProjectTablePage = () => {
     [],
   );
 
-  // All manager names for a row, primary first, comma-separated for display.
-  const pmNames = useCallback(
-    (row: any): string =>
-      rowManagerIds(row)
-        .map(
-          (id: string) =>
-            allemployees?.find((e: any) => e.employeeId === id)?.employeeName,
-        )
-        .filter(Boolean)
-        .join(", "),
-    [allemployees, rowManagerIds],
-  );
+  const pmNames = useMemo(() => managerNamesLookup(allemployees), [allemployees]);
+  const poStatuses = usePoStatusOptions();
 
   const projectManagerOptions = useMemo(() => {
     // Every manager on every project, not just the primaries — otherwise a
@@ -487,9 +464,10 @@ const ProjectTablePage = () => {
         categories: projectCategories,
         subcategories: projectSubcategories,
         services: projectServices,
+        poStatuses,
         pmNames,
       }),
-    [projectServices, projectCategories, projectSubcategories, pmNames],
+    [projectServices, projectCategories, projectSubcategories, poStatuses, pmNames],
   );
 
   // Full-page loader only for the very first load; background refetches keep
@@ -574,285 +552,155 @@ const ProjectTablePage = () => {
 
   return (
     <>
-      <Box
-        sx={{
-          px: { xs: 2, md: 3 },
-          py: 1.5,
-          background: "#fff",
-          borderBottom: "1px solid #F1F5F9",
-        }}
+      <FilterToolbar
+        className="border-b border-border bg-background px-4 py-3 md:px-6"
+        actions={
+          <>
+            {canViewCommercial("projects") && (
+              <StatCard size="sm" label="Budget" value={formatCompactCurrency(totalFilteredCost)} />
+            )}
+            <StatCard
+              size="sm"
+              label="Results"
+              value={`${quickFilteredData?.length ?? 0} / ${tableData?.length ?? 0}`}
+            />
+          </>
+        }
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "4px",
-            marginTop: "2px",
-            flexWrap: "wrap",
+        <TimePeriodSelector
+          value={alignment}
+          onChange={(mode) => handleAlignmentChange({} as any, mode)}
+        />
+
+        {alignment === "daily" && (
+          <PeriodNavigator
+            unit="day"
+            label={day.format("DD MMM, YYYY")}
+            onPrevious={() => navigateDay("prev")}
+            onNext={() => navigateDay("next")}
+            pickGranularity="day"
+            pickValue={day.format("YYYY-MM-DD")}
+            onPick={(v) => setDay(dayjs(v))}
+          />
+        )}
+        {alignment === "weekly" && (
+          <PeriodNavigator
+            unit="week"
+            label={`${weekStart.format("DD MMM")} - ${weekEnd.format("DD MMM")}`}
+            onPrevious={() => navigateWeek("prev")}
+            onNext={() => navigateWeek("next")}
+            pickGranularity="day"
+            pickValue={weekStart.format("YYYY-MM-DD")}
+            onPick={(v) => {
+              const picked = dayjs(v);
+              const dow = picked.day();
+              const ns = dow === 0 ? picked.subtract(6, "day") : picked.subtract(dow - 1, "day");
+              setWeekStart(ns);
+              setWeekEnd(ns.add(6, "day"));
+            }}
+          />
+        )}
+        {alignment === "monthly" && (
+          <PeriodNavigator
+            unit="month"
+            label={monthStart.format("MMMM YYYY")}
+            onPrevious={() => navigateMonth("prev")}
+            onNext={() => navigateMonth("next")}
+            pickGranularity="month"
+            pickValue={monthStart.format("YYYY-MM-DD")}
+            onPick={(v) => {
+              const ns = dayjs(v).startOf("month");
+              setMonthStart(ns);
+              setMonthEnd(ns.endOf("month"));
+            }}
+          />
+        )}
+        {alignment === "yearly" && yearStart && yearEnd && (
+          <PeriodNavigator
+            unit="year"
+            label={fiscalYearDisplay}
+            onPrevious={() => navigateYear("prev")}
+            onNext={() => navigateYear("next")}
+            pickGranularity="year"
+            pickValue={yearStart.format("YYYY-MM-DD")}
+            onPick={async (v) => {
+              const base = dayjs(`${dayjs(v).year()}-04-01`);
+              try {
+                const { startDate: sd, endDate: ed } = await generateFiscalYearFromGivenYear(base);
+                const fs = dayjs(sd);
+                const fe = dayjs(ed);
+                setYearStart(fs);
+                setYearEnd(fe);
+                setFiscalYearDisplay(`${fs.format("YYYY")} - ${fe.format("YYYY")}`);
+              } catch {
+                const year = base.year();
+                const fs = dayjs(`${year}-04-01`);
+                const fe = dayjs(`${year + 1}-03-31`);
+                setYearStart(fs);
+                setYearEnd(fe);
+                setFiscalYearDisplay(`${fs.format("YYYY")} - ${fe.format("YYYY")}`);
+              }
+            }}
+          />
+        )}
+        {alignment === "custom" && (
+          <DateRangePickerField
+            aria-label="Custom date range"
+            className="w-64"
+            value={toWireDateRange(customStartDate, customEndDate)}
+            onChange={(range) => {
+              setCustomStartDate(range ? dayjs(range.start) : undefined);
+              setCustomEndDate(range ? dayjs(range.end) : undefined);
+            }}
+          />
+        )}
+
+        <ToggleGroup
+          aria-label="Show only"
+          multiple
+          variant="outline"
+          size="lg"
+          spacing={1}
+          value={[
+            ...(showMissingAddress ? [MISSING_ADDRESS] : []),
+            ...(showMissingProjectView ? [MISSING_PROJECT_VIEW] : []),
+          ]}
+          onValueChange={(next: string[]) => {
+            if (next.includes(MISSING_ADDRESS) !== showMissingAddress)
+              updateMissingAddress(!showMissingAddress);
+            if (next.includes(MISSING_PROJECT_VIEW) !== showMissingProjectView)
+              updateMissingProjectView(!showMissingProjectView);
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "2px",
-              flexWrap: "wrap",
-              width: isMobile ? "100%" : "auto",
-            }}
-          >
-            {/* Period Selector */}
-            <div
-              style={{
-                display: "flex",
-                marginRight: "4px",
-              }}
-            >
-              <TimePeriodSelector
-                value={alignment}
-                onChange={(mode) => handleAlignmentChange({} as any, mode)}
-              />
-            </div>
+          {[
+            {
+              value: MISSING_ADDRESS,
+              label: "Missing Address",
+              hint: "Projects with no latitude/longitude",
+              Icon: MapPinOff,
+              count: missingAddressCount,
+            },
+            {
+              value: MISSING_PROJECT_VIEW,
+              label: "Missing Project View",
+              hint: "Projects with an empty Gallery → Project View",
+              Icon: ImageOff,
+              count: missingProjectViewCount,
+            },
+          ].map(({ value, label, hint, Icon, count }) => (
+            <Tooltip key={value}>
+              <TooltipTrigger render={<ToggleGroupItem value={value} />}>
+                <Icon aria-hidden />
+                {label}
+                <span className="tabular text-muted-foreground">{count}</span>
+              </TooltipTrigger>
+              <TooltipContent>{hint}</TooltipContent>
+            </Tooltip>
+          ))}
+        </ToggleGroup>
+      </FilterToolbar>
 
-            {/* Date Navigation */}
-            {alignment === "daily" && (
-              <PeriodNavigationButtons
-                onPrev={() => navigateDay("prev")}
-                onNext={() => navigateDay("next")}
-                displayText={day.format("DD MMM, YYYY")}
-                isMobile={isMobile}
-                pickGranularity="day"
-                pickValue={day.format("YYYY-MM-DD")}
-                onPickDate={(v) => setDay(dayjs(v))}
-              />
-            )}
-            {alignment === "weekly" && (
-              <PeriodNavigationButtons
-                onPrev={() => navigateWeek("prev")}
-                onNext={() => navigateWeek("next")}
-                displayText={`${weekStart.format("DD MMM")} - ${weekEnd.format("DD MMM")}`}
-                isMobile={isMobile}
-                pickGranularity="day"
-                pickValue={weekStart.format("YYYY-MM-DD")}
-                onPickDate={(v) => {
-                  const picked = dayjs(v);
-                  const dow = picked.day();
-                  const ns =
-                    dow === 0
-                      ? picked.subtract(6, "day")
-                      : picked.subtract(dow - 1, "day");
-                  setWeekStart(ns);
-                  setWeekEnd(ns.add(6, "day"));
-                }}
-              />
-            )}
-            {alignment === "monthly" && (
-              <PeriodNavigationButtons
-                onPrev={() => navigateMonth("prev")}
-                onNext={() => navigateMonth("next")}
-                displayText={`${monthStart.format("MMMM YYYY")}`}
-                isMobile={isMobile}
-                pickGranularity="month"
-                pickValue={monthStart.format("YYYY-MM-DD")}
-                onPickDate={(v) => {
-                  const ns = dayjs(v).startOf("month");
-                  setMonthStart(ns);
-                  setMonthEnd(ns.endOf("month"));
-                }}
-              />
-            )}
-            {alignment === "yearly" && yearStart && yearEnd && (
-              <PeriodNavigationButtons
-                onPrev={() => navigateYear("prev")}
-                onNext={() => navigateYear("next")}
-                displayText={fiscalYearDisplay}
-                isMobile={isMobile}
-                pickGranularity="year"
-                pickValue={yearStart.format("YYYY-MM-DD")}
-                onPickDate={async (v) => {
-                  const base = dayjs(`${dayjs(v).year()}-04-01`);
-                  try {
-                    const { startDate: sd, endDate: ed } =
-                      await generateFiscalYearFromGivenYear(base);
-                    const fs = dayjs(sd);
-                    const fe = dayjs(ed);
-                    setYearStart(fs);
-                    setYearEnd(fe);
-                    setFiscalYearDisplay(
-                      `${fs.format("YYYY")} - ${fe.format("YYYY")}`,
-                    );
-                  } catch {
-                    const year = base.year();
-                    const fs = dayjs(`${year}-04-01`);
-                    const fe = dayjs(`${year + 1}-03-31`);
-                    setYearStart(fs);
-                    setYearEnd(fe);
-                    setFiscalYearDisplay(
-                      `${fs.format("YYYY")} - ${fe.format("YYYY")}`,
-                    );
-                  }
-                }}
-              />
-            )}
-
-            {alignment === "custom" && (
-              <DateRangePickerField
-                aria-label="Custom date range"
-                className="w-64"
-                value={toWireDateRange(customStartDate, customEndDate)}
-                onChange={(range) => {
-                  setCustomStartDate(range ? dayjs(range.start) : undefined);
-                  setCustomEndDate(range ? dayjs(range.end) : undefined);
-                }}
-              />
-            )}
-          </div>
-
-          {/* Right-side group: budget/results pill + missing-address toggle, kept together */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-              flexWrap: "wrap",
-              justifyContent: isMobile ? "stretch" : "flex-end",
-              width: isMobile ? "100%" : "auto",
-            }}
-          >
-            {/* KPI Summary — glassmorphic pill */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "10px",
-                border: "1px solid rgba(226,232,240,0.9)",
-                borderRadius: "10px",
-                padding: "0 14px",
-                background: "rgba(255,255,255,0.55)",
-                backdropFilter: "blur(10px)",
-                WebkitBackdropFilter: "blur(10px)",
-                height: "32px",
-                boxShadow: "0 2px 10px rgba(0, 0, 0, 0.06)",
-                width: isMobile ? "100%" : "auto",
-              }}
-            >
-              {canViewCommercial("projects") && (
-                <>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "4px",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: "10px",
-                        color: "#64748B",
-                        fontWeight: 600,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.02em",
-                      }}
-                    >
-                      Budget:
-                    </span>
-                    <span
-                      style={{
-                        fontSize: "14px",
-                        color: "#1E3A8A",
-                        fontWeight: 800,
-                        fontFamily: "Inter, sans-serif",
-                      }}
-                    >
-                      {formatCompactCurrency(totalFilteredCost)}
-                    </span>
-                  </div>
-                  <div
-                    style={{
-                      width: "1px",
-                      height: "14px",
-                      backgroundColor: "#E2E8F0",
-                    }}
-                  />
-                </>
-              )}
-              <div
-                style={{ display: "flex", alignItems: "center", gap: "4px" }}
-              >
-                <span
-                  style={{
-                    fontSize: "10px",
-                    color: "#64748B",
-                    fontWeight: 600,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.02em",
-                  }}
-                >
-                  Results:
-                </span>
-                <span
-                  style={{
-                    fontSize: "14px",
-                    color: "#1E3A8A",
-                    fontWeight: 800,
-                    fontFamily: "Inter, sans-serif",
-                  }}
-                >
-                  {quickFilteredData?.length ?? 0} / {tableData?.length ?? 0}
-                </span>
-              </div>
-            </div>
-
-            {[
-              {
-                label: "Missing Address",
-                title: "Projects with no latitude/longitude",
-                Icon: MapPinOff,
-                on: showMissingAddress,
-                set: updateMissingAddress,
-                count: missingAddressCount,
-              },
-              {
-                label: "Missing Project View",
-                title: "Projects with an empty Gallery → Project View",
-                Icon: ImageOff,
-                on: showMissingProjectView,
-                set: updateMissingProjectView,
-                count: missingProjectViewCount,
-              },
-            ].map(({ label, title, Icon, on, set, count }) => (
-              <button
-                key={label}
-                type="button"
-                data-wt-control="toggle"
-                aria-pressed={on}
-                title={title}
-                onClick={() => set(!on)}
-                className={TOGGLE}
-                style={{ width: isMobile ? "100%" : "auto" }}
-              >
-                {on ? (
-                  <Check
-                    aria-hidden
-                    className={TOGGLE_ICON}
-                    size={16}
-                    strokeWidth={2.5}
-                  />
-                ) : (
-                  <Icon aria-hidden className={TOGGLE_ICON} size={16} />
-                )}
-                <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.03em]">
-                  {label}
-                </span>
-                <span className={TOGGLE_COUNT}>{count}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </Box>
-
-      <DataTable
+      <DataTable<ProjectRow>
         caption="Projects"
         columns={columns}
         data={quickFilteredData}

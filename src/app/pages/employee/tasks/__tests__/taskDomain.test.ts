@@ -21,6 +21,7 @@ import {
     fieldsForScope, validateScopeShape, buildTaskPayload,
     filtersToQuery, activeFilterCount,
     apiErrorMessage, employeeName, initialsOf, shortTaskId,
+    canMoveLane,
     TaskScope,
 } from '../taskDomain';
 
@@ -362,5 +363,17 @@ describe('picking a stage moves the progress', () => {
         assert.equal(progressForStage({ isFinal: false, progressRole: 'IN_PROGRESS' }), null);
         assert.equal(progressForStage({ isFinal: false, progressRole: null }), null);
         assert.equal(progressForStage(null), null);
+    });
+});
+
+describe('which board columns may be dragged', () => {
+    it('only an administrator moves a stage column, because the order is shared by every board', () => {
+        assert.equal(canMoveLane('stage-1', true), true);
+        assert.equal(canMoveLane('stage-1', false), false);
+    });
+
+    it('anyone moves the Meeting column (its place is saved per person); nobody moves No Stage', () => {
+        assert.equal(canMoveLane('__meetings__', false), true);
+        assert.equal(canMoveLane('__unassigned__', true), false);
     });
 });

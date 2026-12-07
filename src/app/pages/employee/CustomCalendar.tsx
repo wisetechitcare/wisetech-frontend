@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type JSX } from 'react';
 import { parseWorkingDays } from '@utils/workingDays';
 import { anniversaryDateOrNull } from '@utils/anniversary';
 import { FormDialog } from '@/ds/patterns/form-dialog';
-import { CalendarPlus, PartyPopper } from 'lucide-react';
+import { CalendarPlus, PartyPopper, Plus } from 'lucide-react';
 
 import dayjs from 'dayjs';
 import FullCalendar from '@fullcalendar/react';
@@ -27,7 +27,6 @@ import Holiday from '@pages/company/Holiday';
 import './CustomCalendar.premium.css';
 import MeetingDialog from './MeetingDialog';
 import SmartAvatar from '@app/modules/common/components/SmartAvatar';
-import PremiumButton from '@app/modules/common/components/PremiumButton';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 import { Item } from '@/ds/ui/item';
@@ -1347,9 +1346,10 @@ function CustomCalendar() {
                             {/* Hidden below 760px (mrd-btn--new) — on a phone the bottom nav's
                                 "+" → Quick Actions → New Event lands here with the chooser
                                 already open, so the compact toolbar stays uncluttered. */}
-                            <PremiumButton className="mrd-btn--new" icon="bi-plus" onClick={() => openCreateFor(panelDate)}>
+                            <Button className="mrd-btn--new" onClick={() => openCreateFor(panelDate)}>
+                                <Plus data-icon="inline-start" aria-hidden />
                                 New
-                            </PremiumButton>
+                            </Button>
                         </div>
                     </div>
 

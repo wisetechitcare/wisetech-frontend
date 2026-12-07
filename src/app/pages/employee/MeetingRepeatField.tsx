@@ -11,8 +11,9 @@ import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
 import { RadioGroup, RadioGroupItem } from "@/ds/ui/radio-group";
 import { Input } from "@/ds/ui/input";
 import { Label } from "@/ds/ui/label";
-import { Button } from "@/ds/ui/button";
+import Button from "@/components/common/button/Button";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
+import { ButtonSize } from "@/components/common/button/button-variants";
 import {
   REPEAT_PRESETS,
   presetLabel,
@@ -290,7 +291,7 @@ export function MeetingRepeatField({
             </RadioGroup>
           </div>
 
-          <Button size="sm" className="ml-auto" onClick={() => setExpanded(false)}>
+          <Button size={ButtonSize.SM} className="ml-auto" onClick={() => setExpanded(false)}>
             Done
           </Button>
         </div>

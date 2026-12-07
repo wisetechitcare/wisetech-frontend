@@ -45,15 +45,16 @@ export const FirstCode: Story = {
   },
 }
 
-/** After the first code, the next box rejects a repeat and offers Back. */
+/** After the first code, the next box rejects a repeat and offers Back. No digit of either code is shown. */
 export const NextCode: Story = {
   args: {
     stage: "next",
     acceptedCode: "482913",
     onBack: fn(),
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("First code accepted · 482···")).toBeInTheDocument()
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByText("First code accepted.")).toBeInTheDocument()
+    await expect(canvasElement.innerText).not.toMatch(/482/)
     await expect(canvas.getByRole("button", { name: "Back" })).toBeInTheDocument()
     const verify = canvas.getByRole("button", { name: "Verify and Enable MFA" })
     await userEvent.type(canvas.getByRole("textbox"), "482913")

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import SelectField, { type SelectFieldProps, type SelectOption } from "./SelectField";
 
@@ -55,7 +55,7 @@ export const Default: Story = {
   render: (args) => <ControlledSelect {...args} />,
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole("combobox"));
-    await userEvent.click(await canvas.findByRole("option", { name: /Finance/i }));
+    await userEvent.click(await screen.findByRole("option", { name: /Finance/i }));
     await waitFor(() => expect(args.onValueChange).toHaveBeenCalledWith("finance"));
   },
 };
