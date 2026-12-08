@@ -275,7 +275,9 @@ export function useNavigation() {
         to: '/my-team',
         title: 'Project Team',
         fontIcon: 'bi-diagram-3',
-        visible: NEW_MY_TEAM_IA && (can('approvals.view.team') || can('approvals.approve.team') || can('approvals.manage.all')),
+        // Hidden app-wide: still under development, not ready for use. Code and
+        // routes stay; flip this back to the permission check to re-enable.
+        visible: false,
         // Each child names its own glyph. Without one they inherit the group's
         // `bi-diagram-3`, so the whole cluster renders as eleven identical org-chart
         // tiles in the workspace grid. Icons match the top-level module for the same

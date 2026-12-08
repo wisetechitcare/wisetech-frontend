@@ -49,7 +49,13 @@ function Card({
       data-interactive={interactive || undefined}
       data-hoverable={hoverable || undefined}
       className={cn(
-        "group/card relative flex flex-col gap-(--card-spacing) overflow-hidden rounded-2xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-foreground/10 [--card-spacing:--spacing(6)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+        "relative flex flex-col gap-(--card-spacing) overflow-hidden rounded-2xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-foreground/10 [--card-spacing:--spacing(6)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+        // `panel` never drives a `group-hover/card:` effect of its own (no glow/accent/icon motion), so it
+        // must not carry the `group/card` name either — a panel wrapping tile Cards (e.g. a StatCard grid
+        // inside a summary panel) would otherwise "leak" its own hover into every nested tile's glow and
+        // accent bar: `group-hover/card:` compiles to a plain CSS descendant selector, so ANY hovered
+        // ancestor named `group/card` fires it, regardless of a closer `group/card` in between.
+        tile && "group/card",
         tile && tileClass,
         tile && hoverable && tileHoverClass,
         interactive && interactiveClass,

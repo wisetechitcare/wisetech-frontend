@@ -1,5 +1,22 @@
 import React from 'react';
 import { Box } from '@mui/material';
+import {
+  Hash,
+  Activity,
+  UserCheck,
+  Signpost,
+  CalendarCheck,
+  CalendarDays,
+  Building2,
+  Ruler,
+  FileText,
+  OctagonX,
+  Settings,
+  Kanban,
+  Users,
+  UserCog,
+  Banknote,
+} from 'lucide-react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@redux/store';
 import { DetailCard, DetailRow, DetailStatusBadge } from '@app/modules/detail-page/DetailPageComponents';
@@ -29,7 +46,8 @@ import { AutoGrid } from '@app/modules/common/components/ui';
 interface Stat {
   label: string;
   value: React.ReactNode;
-  icon: string;
+  /** A lucide icon element (new code), or a legacy icon-font class name. */
+  icon: string | React.ReactNode;
   accent: keyof typeof ICON_COLORS;
 }
 
@@ -45,7 +63,9 @@ export const StatGrid: React.FC<{ items: Stat[] }> = ({ items }) => (
       return (
         <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 16px', backgroundColor: C.bgCard, minWidth: 0 }}>
           <span style={{ width: 30, height: 30, borderRadius: RADIUS.md, backgroundColor: bg, color, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <i className={it.icon} style={{ fontSize: 13 }} />
+            {typeof it.icon === 'string'
+              ? <i className={it.icon} style={{ fontSize: 13 }} />
+              : <span className="inline-flex [&_svg]:size-3.75">{it.icon}</span>}
           </span>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: FONT.body, fontSize: 10, color: C.textMuted, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 2 }}>{it.label}</div>
@@ -87,10 +107,12 @@ export const TwoUpGrid: React.FC<{ children: React.ReactNode }> = ({ children })
 );
 
 /** Section divider with an uppercase label — used where one sub-page holds two domains. */
-export const SectionHeading: React.FC<{ icon: string; title: string; color?: string }> = ({ icon, title, color = '#94A3B8' }) => (
+export const SectionHeading: React.FC<{ icon: string | React.ReactNode; title: string; color?: string }> = ({ icon, title, color = '#94A3B8' }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 9, margin: '6px 2px 12px' }}>
     <span style={{ width: 26, height: 26, borderRadius: 8, background: `${color}18`, color, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-      <i className={icon} style={{ fontSize: 13 }} />
+      {typeof icon === 'string'
+        ? <i className={icon} style={{ fontSize: 13 }} />
+        : <span className="inline-flex [&_svg]:size-3.75">{icon}</span>}
     </span>
     <span style={{ fontFamily: 'Inter', fontSize: 12, fontWeight: 800, letterSpacing: 0.7, textTransform: 'uppercase', color: '#475569' }}>{title}</span>
     <span style={{ flex: 1, height: 1, background: 'linear-gradient(90deg,#E2E8F0,transparent)' }} />
@@ -163,17 +185,17 @@ const SummarySection: React.FC<{
       {/* Primary lead identity — the "main things", lead number first. */}
       <StatGrid
         items={[
-          { label: 'Inquiry Date', value: fmtDate(lead?.inquiryDate), icon: 'bi bi-calendar-event', accent: 'teal' },
-          { label: 'Lead No.', value: lead?.prefix || DASH, icon: 'bi bi-hash', accent: 'primary' },
-          { label: 'Status', value: <DetailStatusBadge status={lead?.status?.name || DASH} color={lead?.status?.color} />, icon: 'bi bi-activity', accent: 'blue' },
-          { label: 'Assigned To', value: owner, icon: 'bi bi-person-badge', accent: 'purple' },
-          { label: 'Lead Source', value: leadSource, icon: 'bi bi-signpost-split', accent: 'info' },
-          { label: 'Next Follow-up', value: fmtDate(lead?.nextFollowUpDate), icon: 'bi bi-calendar-check', accent: 'amber' },
+          { label: 'Inquiry Date', value: fmtDate(lead?.inquiryDate), icon: <CalendarDays />, accent: 'teal' },
+          { label: 'Lead No.', value: lead?.prefix || DASH, icon: <Hash />, accent: 'primary' },
+          { label: 'Status', value: <DetailStatusBadge status={lead?.status?.name || DASH} color={lead?.status?.color} />, icon: <Activity />, accent: 'blue' },
+          { label: 'Assigned To', value: owner, icon: <UserCheck />, accent: 'purple' },
+          { label: 'Lead Source', value: leadSource, icon: <Signpost />, accent: 'info' },
+          { label: 'Next Follow-up', value: fmtDate(lead?.nextFollowUpDate), icon: <CalendarCheck />, accent: 'amber' },
         ]}
       />
 
       <div className="mt-5">
-        <SectionHeading icon="bi bi-buildings" title="Client & Contacts" color={ICON_COLORS.blue.color} />
+        <SectionHeading icon={<Building2 />} title="Client & Contacts" color={ICON_COLORS.blue.color} />
         <CardGrid>
           {companyContactCards(company, contact, lead)}
           <ServiceScopeCard vm={vm} />
@@ -182,7 +204,7 @@ const SummarySection: React.FC<{
       </div>
 
       <div className="mt-6">
-        <SectionHeading icon="bi bi-rulers" title="Specifications" color="#7c3aed" />
+        <SectionHeading icon={<Ruler />} title="Specifications" color="#7c3aed" />
         <ScopeSection vm={vm} />
       </div>
 
@@ -192,7 +214,7 @@ const SummarySection: React.FC<{
 
       {(vm.notes.remarks || vm.notes.description) && (
         <div className="mt-5">
-          <DetailCard title="Notes & Description" subtitle="Remarks captured on this record" icon="bi bi-card-text" accentColor="amber">
+          <DetailCard title="Notes & Description" subtitle="Remarks captured on this record" icon={<FileText />} accentColor="amber">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '4px 0' }}>
               {vm.notes.description && (
                 <div>
@@ -223,7 +245,7 @@ const SummarySection: React.FC<{
 
       {lead?.isCancelled && (
         <div className="mt-5">
-          <DetailCard title="Closure / Cancellation" subtitle="Why this lead was closed" icon="bi bi-x-octagon" accentColor="danger">
+          <DetailCard title="Closure / Cancellation" subtitle="Why this lead was closed" icon={<OctagonX />} accentColor="danger">
             <DetailRow label="Reason" value={lead?.reasonForCancellation || lead?.reason?.name || DASH} />
             <DetailRow label="Note" value={lead?.cancellationNote || DASH} />
             <DetailRow label="Closed On" value={fmtDate(lead?.cancellationDate)} isLast />
@@ -232,7 +254,7 @@ const SummarySection: React.FC<{
       )}
 
       <div className="mt-6">
-        <SectionHeading icon="bi bi-gear" title="System & Metadata" color="#64748B" />
+        <SectionHeading icon={<Settings />} title="System & Metadata" color="#64748B" />
         <SystemSection vm={vm} variant="lead" />
       </div>
     </div>
@@ -242,15 +264,15 @@ const SummarySection: React.FC<{
   //              Only rendered once the lead reaches a project-trigger status. ───
   const Projects = (
     <div>
-      <SectionHeading icon="bi bi-kanban" title="Project Snapshot" color={ICON_COLORS.green.color} />
+      <SectionHeading icon={<Kanban />} title="Project Snapshot" color={ICON_COLORS.green.color} />
       <StatGrid
         items={[
-          { label: 'Project No.', value: projectNumberOf(lead) || DASH, icon: 'bi bi-hash', accent: 'primary' },
-          { label: 'Project Status', value: <DetailStatusBadge status={execStatus?.name || DASH} color={execStatus?.color} />, icon: 'bi bi-kanban', accent: 'blue' },
-          { label: 'Execution Team', value: exec?.team?.name || DASH, icon: 'bi bi-people', accent: 'purple' },
-          { label: 'Project Manager', value: pmName, icon: 'bi bi-person-workspace', accent: 'primary' },
-          { label: 'Start Date', value: fmtDate(execStart), icon: 'bi bi-calendar-event', accent: 'teal' },
-          { label: 'Expected Closure', value: fmtDate(execEnd), icon: 'bi bi-calendar-check', accent: 'green' },
+          { label: 'Project No.', value: projectNumberOf(lead) || DASH, icon: <Hash />, accent: 'primary' },
+          { label: 'Project Status', value: <DetailStatusBadge status={execStatus?.name || DASH} color={execStatus?.color} />, icon: <Kanban />, accent: 'blue' },
+          { label: 'Execution Team', value: exec?.team?.name || DASH, icon: <Users />, accent: 'purple' },
+          { label: 'Project Manager', value: pmName, icon: <UserCog />, accent: 'primary' },
+          { label: 'Start Date', value: fmtDate(execStart), icon: <CalendarDays />, accent: 'teal' },
+          { label: 'Expected Closure', value: fmtDate(execEnd), icon: <CalendarCheck />, accent: 'green' },
         ]}
       />
       <div className="mt-5">
@@ -265,7 +287,7 @@ const SummarySection: React.FC<{
 
       {vm.projectSystemRows && (
         <div className="mt-6">
-          <SectionHeading icon="bi bi-gear" title="Project Metadata" color="#64748B" />
+          <SectionHeading icon={<Settings />} title="Project Metadata" color="#64748B" />
           <SystemSection vm={vm} variant="project" />
         </div>
       )}
@@ -275,7 +297,7 @@ const SummarySection: React.FC<{
   // ── COMMERCIAL ─ the quote / contract commercial breakdown (line items + totals).
   const Commercial = (
     <div>
-      <SectionHeading icon="bi bi-cash-stack" title="Commercials" color="#16a34a" />
+      <SectionHeading icon={<Banknote />} title="Commercials" color="#16a34a" />
       <CommercialsSection vm={vm} rawLead={lead} />
     </div>
   );

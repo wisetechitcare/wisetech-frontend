@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback, type CSSProperties } from 'react';
 import { getSocket } from '../../../utils/socketClient';
 import { Modal } from 'react-bootstrap';
-import { Bell } from 'lucide-react';
+import { Bell, X } from 'lucide-react';
 import { Badge } from '@/ds/ui/badge';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/ds/ui/tooltip';
-import { Button, buttonVariants } from '@/ds/ui/button';
+import Button from '@/components/common/button/Button';
+import IconButton from '@/components/common/button/IconButton';
+import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
 import { WtCloseButton } from '@/app/modules/common/components/ui/tw/WtCloseButton';
 import { KTIcon } from '../../helpers';
 import {
@@ -126,19 +127,25 @@ const NotificationsBell: React.FC<NotificationsProps> = ({ employeeId }) => {
 
   return (
     <div className="flex items-center">
-      {/* Header bell: kit outline icon Button (a circle) + Lucide Bell + kit Tooltip; the count is a kit Badge on its edge. */}
-      <Tooltip>
-        <TooltipTrigger render={<Button variant="outline" size="icon" onClick={handleOpen} className="relative" aria-label="Notifications" />}>
-          <Bell />
-          {unreadCount > 0 && (
-            // Kit Badge (primary: brand fill, white text), on the circle's top-right edge.
-            <Badge className="notification-badge-pulse pointer-events-none absolute -top-1.5 -right-1.5 min-w-5 px-1 tabular-nums">
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </Badge>
-          )}
-        </TooltipTrigger>
-        <TooltipContent>Notifications</TooltipContent>
-      </Tooltip>
+      {/* Header bell: shared outline IconButton (a circle) + Lucide Bell; the count is a kit Badge on its edge. */}
+      <IconButton
+        variant={ButtonVariant.OUTLINE}
+        onClick={handleOpen}
+        className="relative"
+        label="Notifications"
+        tooltip
+        icon={
+          <>
+            <Bell />
+            {unreadCount > 0 && (
+              // Kit Badge (primary: brand fill, white text), on the circle's top-right edge.
+              <Badge className="notification-badge-pulse pointer-events-none absolute -top-1.5 -right-1.5 min-w-5 px-1 tabular-nums">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </Badge>
+            )}
+          </>
+        }
+      />
 
       {/* Side-panel modal */}
       <Modal
@@ -160,8 +167,8 @@ const NotificationsBell: React.FC<NotificationsProps> = ({ employeeId }) => {
           <div className="d-flex align-items-center gap-3">
             {notifications.length > 0 && (
               <Button
-                variant="tinted"
-                size="sm"
+                variant={ButtonVariant.TINTED}
+                size={ButtonSize.SM}
                 onClick={handleClearAll}
                 style={{ '--tint': 'var(--cta-danger)' } as CSSProperties}
               >
@@ -207,15 +214,14 @@ const NotificationsBell: React.FC<NotificationsProps> = ({ employeeId }) => {
                       <p className="mb-0 fw-semibold small text-truncate" style={{ color: text, flex: 1 }}>
                         {n.title ? n.title.replace(/^\?\s*/, '') : ''}
                       </p>
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
+                      <IconButton
+                        variant={ButtonVariant.GHOST}
+                        size={ButtonSize.XS}
                         onClick={(e) => handleClearSingle(e, n.id)}
-                        title="Clear notification"
-                        aria-label="Clear notification"
-                      >
-                        <KTIcon iconName="cross" className="fs-6 text-muted text-hover-danger" />
-                      </Button>
+                        label="Clear notification"
+                        tooltip
+                        icon={<X className="text-muted-foreground" />}
+                      />
                     </div>
                     <p className="mb-1 text-muted" style={{ fontSize: '0.78rem', lineHeight: 1.4 }}>
                       {n.message}
@@ -236,15 +242,16 @@ const NotificationsBell: React.FC<NotificationsProps> = ({ employeeId }) => {
         </Modal.Body>
 
         <Modal.Footer className="border-top pt-3 pb-5 pb-lg-3 px-4 bg-body" style={{ zIndex: 10 }}>
-          {/* Navigation, so a link styled as the kit button (it used to be a button inside the link). */}
-          <Link
-            to="/employees/notifications"
-            data-slot="button"
-            className={buttonVariants({ size: 'lg', className: 'w-100 text-decoration-none' })}
-            onClick={handleClose}
+          {/* Navigation: the shared Button rendered as the link itself (render + nativeButton={false}),
+              so it gets the component's own behaviour (title-casing, focus/hover) instead of just its classes. */}
+          <Button
+            size={ButtonSize.LG}
+            className="w-100"
+            nativeButton={false}
+            render={<Link to="/employees/notifications" onClick={handleClose} />}
           >
             View all notifications
-          </Link>
+          </Button>
         </Modal.Footer>
       </Modal>
 

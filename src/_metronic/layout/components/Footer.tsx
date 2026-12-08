@@ -8,18 +8,30 @@ import {KTIcon} from "@metronic/helpers";
 const Footer: FC = () => {
   const {classes} = useLayout()
   return (
-    <div className='footer py-1 d-flex flex-lg-column max-shell:hidden!' id='kt_footer'>
+    <div className='footer py-1 d-flex align-items-center max-shell:hidden!' id='kt_footer'>
       {/*begin::Container*/}
       <div className={clsx(classes.footerContainer, 'd-flex flex-column flex-md-row flex-stack')}>
         {/*begin::Copyright*/}
-        <div className='text-gray-900 order-2 order-md-1'>
+        <div className='text-gray-900 order-2 order-md-1 d-flex align-items-center'>
           <span className='text-gray-500 me-1'>Build with ❤️ by</span>
           <a
             href='https://www.kaiznova.com/'
             target='_blank'
-            className='text-muted text-hover-primary me-2 fs-6'
+            rel='noreferrer'
+            className='d-inline-flex align-items-center text-hover-primary me-2'
           >
-            KAIZNOVA
+            <img
+              src='/media/brand/kaiznova-wordmark-light.png'
+              alt='KAIZNOVA'
+              className='theme-light-show'
+              style={{height: '14px', width: 'auto'}}
+            />
+            <img
+              src='/media/brand/kaiznova-wordmark-dark.png'
+              alt='KAIZNOVA'
+              className='theme-dark-show'
+              style={{height: '14px', width: 'auto'}}
+            />
           </a>
         </div>
         {/*end::Copyright*/}

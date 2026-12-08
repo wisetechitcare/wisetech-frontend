@@ -451,10 +451,6 @@ const LeadOverview = ({ lead }: { lead: any }) => {
         loadLocationData();
       }, [countries, projectData]);
 
-  // const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
-  //   const badgeClass = status === 'Ongoing' ? 'bg-[#F9F4D7] text-dark' : 'bg-[#F9F4D9]';
-  //   return <span className={`badge ${badgeClass} px-3 py-2 font-inter`}>{status}</span>;
-  // };
   const StatusBadge: React.FC<{ status: string }> = ({ status }) => (
     <ToneChip dense tone="warning" label={status} />
   );
