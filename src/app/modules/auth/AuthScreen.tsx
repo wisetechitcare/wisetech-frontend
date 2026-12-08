@@ -6,11 +6,8 @@ import { useColorMode } from '@app/theme/ColorMode'
 import { SIGN_IN_ILLUSTRATION } from './signInIllustration'
 import { PLATFORM_BRAND, SIGN_IN_HEADLINE, SIGN_IN_TAGLINE } from './signInCopy'
 
-/**
- * The KAIZNOVA logo file, once supplied (drop it in public/media/brand/ and point this at it). Until then the
- * Auth Layout shows the brand's initials — its designed no-logo state (Auth Layout story "Broken Logo").
- */
-const PLATFORM_LOGO: string | null = null
+/** The KAIZNOVA stacked lockup — the only place on this page the brand name is shown to sighted users. */
+const PLATFORM_LOGO = '/media/brand/kaiznova-logo-stacked-light.png'
 
 /**
  * Every sign-in page (Sign In, Forgot / Reset Password, Account Inactive) in one frame: the kit's Auth Layout with

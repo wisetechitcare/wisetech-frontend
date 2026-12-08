@@ -280,7 +280,7 @@ const showConnectingSplash = (attempt: number) => {
 
         <!-- Brand Logo -->
         <div class="wt-conn-brand">
-          <img src="${splashLogoSrc('/WT-logo.ico')}" alt="Organization logo" style="width:72px;height:72px;object-fit:contain" onerror="this.style.display='none'"/>
+          <img src="${splashLogoSrc('/media/brand/kaiznova-icon.png')}" alt="Organization logo" style="width:72px;height:72px;object-fit:contain" onerror="this.style.display='none'"/>
         </div>
         <p style="font-size:11px;font-weight:800;letter-spacing:2px;color:#546e7a;text-transform:uppercase;margin-bottom:0">
           MEP CONSULTANTS PVT. LTD.
@@ -406,7 +406,7 @@ const showFailedSplash = () => {
 
         <!-- Brand Logo -->
         <div class="wt-brand-logo">
-          <img src="${splashLogoSrc('/WT-logo.ico')}" alt="Organization logo" style="width:72px;height:72px;object-fit:contain" onerror="this.style.display='none'"/>
+          <img src="${splashLogoSrc('/media/brand/kaiznova-icon.png')}" alt="Organization logo" style="width:72px;height:72px;object-fit:contain" onerror="this.style.display='none'"/>
         </div>
         <p style="font-size:10px;font-weight:800;letter-spacing:2px;color:#37474f;text-transform:uppercase;margin-top:4px;margin-bottom:28px">
           WISETECH &nbsp;·&nbsp; MEP CONSULTANTS
