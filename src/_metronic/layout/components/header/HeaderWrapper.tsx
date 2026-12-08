@@ -9,10 +9,9 @@ import { useIsMobile } from '@components/navigation/BottomNavigation/useIsMobile
 import { useNavTransform } from '@/contexts/NavTransformContext'
 import { useHomeRootOrg } from '@hooks/useRootOrgNames'
 
-/** Platform splash mark — used only when the tenant has no uploaded logo. */
-const SPLASH_LOGO =
-  'https://wise-tech-asset-store-2.s3.ap-south-1.amazonaws.com/f261f9be593f79a57f10a99a0e68d23b985fc458b2'
-const WT_SQUARE = `${import.meta.env.BASE_URL}WT-logo.ico`
+/** Platform mark — used only when the tenant has no uploaded logo. */
+const SPLASH_LOGO = `${import.meta.env.BASE_URL}media/brand/kaiznova-logo-horizontal-light.png`
+const WT_SQUARE = `${import.meta.env.BASE_URL}media/brand/kaiznova-icon.png`
 
 // Metronics logo and the entire top bar
 export function HeaderWrapper() {
@@ -21,7 +20,7 @@ export function HeaderWrapper() {
   const homeRoot = useHomeRootOrg()
   const brandLogo = homeRoot.logo || SPLASH_LOGO
   const squareLogo = homeRoot.logo || WT_SQUARE
-  const brandName = homeRoot.name || 'WiseTech'
+  const brandName = homeRoot.name || 'KAIZNOVA'
 
   const { classes, attributes } = useLayout()
   const { collapsed, toggle } = useSidebarCollapse()

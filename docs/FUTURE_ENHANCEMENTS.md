@@ -776,9 +776,35 @@ Needed before the remaining batches (`components/common/button`):
 - **White tint on coloured headers** — the shared `TINTED` variant mixes in `oklch`; the old Button's code notes
   that this paints a white tint solid and hides the icon. Reproduce, then fix, before header close buttons move.
 - **No `glow`, no `render`/link support, no on-brand header classes** — add them to the shared Button before moving
-  the call sites that use them.
+  the call sites that use them. `render`/`nativeButton` support done (2026-12-08, `ButtonProps` now extends
+  `ButtonPrimitive.Props` — see `Button.stories.tsx` › "Rendered as a link"); `glow` and the on-brand header classes
+  (`onBrandBarButtonClass` etc. in `ds/ui/button.tsx`) are still only on the frozen kit.
 - **The design system imports the old Button** — dialogs, tables and calendar in `src/ds` must end up importing from
   `components/common`; decide whether the shared Button moves into `src/ds` before those batches.
+
+## Frozen-button ratchet's `src/_metronic` blind spot — closed with a second, separate baseline (2026-12-08)
+
+`.eslintrc.cjs:27` ignores `src/_metronic/**` entirely ("vendored Metronic theme — treat as third-party"), so
+`wisetech/no-frozen-button` and its baseline (`.eslint-frozen-button-baseline.cjs`, 565 files) never saw that
+directory. A grep found **73 files / 94 frozen-button import sites** there, on top of (not included in) the 565
+tracked elsewhere — `NotificationsBell.tsx` (migrated to `components/common/button` 2026-12-08, one `WtCloseButton`
+left on purpose) was one of them, found only by manual grep.
+
+**Fix:** rather than lifting the blanket `_metronic` ignore (that would also resurrect every other design-system
+rule — `no-restricted-syntax`, `no-legacy-ui`, `no-legacy-icons`, etc. — against vendored theme code nobody intends
+to otherwise touch, trading one blind spot for a flood of unrelated noise), added a standalone, second lint track
+scoped to this one rule:
+- `.eslintrc.metronic-frozen-button.cjs` — a minimal config (no `extends`, registers but doesn't enable the other
+  plugins so their inline disable-comments still resolve) that turns on only `wisetech/no-frozen-button`.
+- `.eslint-frozen-button-baseline.metronic.cjs` — its own 73-file ratchet baseline, same shrink-only semantics as
+  the main one.
+- `pnpm run lint:button:metronic` — runs it (`eslint src/_metronic --no-eslintrc -c .eslintrc.metronic-frozen-button.cjs`).
+- `pnpm run lint:button:metronic:baseline` — regenerates the baseline (`gen-rule-baseline.cjs` gained `--path` /
+  `--config` flags for this).
+
+The main `pnpm run lint` / `lint:button:baseline` are untouched — `_metronic` still doesn't exist for them. Not
+wired into CI yet (not requested); `lint:button:metronic` would need adding to a workflow for it to run
+automatically. The real total across both tracks is **565 + 73 = 638 files** still on the frozen Button.
 
 ## Company Showcase: build it from each company's own data (2026-12-07)
 
@@ -786,3 +812,59 @@ The page still runs on WiseTech's brochure (`modules/company-profile/fixtures.ts
 sees it (`showcase-owner.ts`). To open it to every company: build `ProfileData` from that company's projects, clients
 and services, add stored fields for About / Vision / Milestones, then delete the owner check.
 
+## S3: dedicated private bucket with Block Public Access (found 2026-12-08, fixing SEC-009)
+
+`wise-tech-asset-store-2` holds both deliberately-public assets (career pages, catalogues) and private documents for
+several modules (recruitment, reimbursement, invoices, salary slips). Fixing SEC-009 (public salary-slip ACL) only
+needed an ACL change (`uploadToS3` → `uploadToS3Private`) — not a new bucket — because the correct control is per-object
+ACL discipline, which the bucket already supports (every other private-document type was already using it correctly).
+
+A dedicated bucket's only real added value over that is bucket-level **Block Public Access**, which would make a future
+`uploadToS3`-on-a-sensitive-key mistake fail loudly at upload time instead of silently succeeding — but that protection
+only pays off if *every* private-document call site (13 across recruitment, employees, documents, reimbursement, plus
+salary slips) moves together; moving just one module's writes to an isolated bucket while the rest stay on the shared
+one is false security. Treat this as a deliberate infra-hardening project — inventory every `uploadToS3`/`uploadToS3Private`
+call site, decide the new bucket layout (likely: one public bucket for career/catalogue assets, one BPA-enabled private
+bucket for everything else), migrate module-by-module, verify presigned-URL/CORS config on the new bucket, retire the
+old private-object paths — rather than bundling it into a point fix.
+
+## Legacy `className="badge"` sweep (found 2026-12-08, status-badge colour audit)
+
+Fixing the lead-status badge colour mismatch (kit `Badge` `variant="custom"` now renders the admin's hex exactly —
+`src/ds/styles/tokens.css` `--color-tone-strong: var(--tone)`) turned up a wider `className="badge"` grep across
+`src/app`. Classified all 12 hits (2026-12-08):
+
+**Fixed:**
+- `LeaveSegmentChips.tsx` → `ToneChip` (admin leave-type colour, same WYSIWYG class of bug as the original fix).
+- `ProjectConfigure.tsx`'s duplicate hand-rolled `ColorChip` → shared `ConfigColorChip` (same migration
+  `LeadsConfigurationMain.tsx` already proved).
+- `entity/detail/sections/TeamsSection.tsx` — `managerBadge()` inline-style pill (hardcoded hex, fixed semantic
+  roles: Primary Manager / Manager / Past Manager, not admin-configured) → kit `Badge` (`amber`/`indigo`/`slate`).
+- `modules/common/components/Graphs.tsx` — leave-status table cell (hardcoded `#FFA500`/`#28a745`/`#dc3545`/`#F39C12`
+  per `LeaveStatus` enum) → reused the already-imported, already-used-elsewhere-in-this-file
+  `AttendanceStatusBadge` instead of introducing another primitive.
+- `user-management/.../UserTwoStepsCell.tsx`, `UserLastLoginCell.tsx` — this module **is** routed
+  (`apps/user-management/*` in `PrivateRoutes.tsx`), so these were live, not dead → kit `Badge` (`success`,
+  `secondary`).
+- `leads/lead/components/LeadOverview.tsx`, `attendance/.../SmartInsightsPanel.tsx` — dead code only (commented-out
+  `badge` markup, live code already correct or file fully orphaned). Deleted the dead comment / the whole orphaned
+  file (`SmartInsightsPanel.tsx` had zero importers).
+
+**False positives, no action** (matched the `badge` substring, not the Bootstrap class or an identity colour):
+`CustomCalendar.tsx` (`mrd-daybadge`), `companies/.../Map.tsx` (`error-badge-container`, `mobile-filter-badge`),
+`GlobalSearch.tsx` (`search-shortcut-badge`), `kpis/common/LeaderBoardCore.tsx` (Bootstrap position classes around a
+rank-star icon — no background/text colour involved at all).
+
+**Deliberately NOT touched — caught mid-sweep:** `modules/apps/chat/components/Group.tsx` / `Private.tsx` use
+real Bootstrap `badge-light-success`/`badge-light-warning` pills, and the module **is** routed (`apps/chat/*`) — an
+earlier pass misjudged these as dead/unimported because its importer-grep didn't match the relative
+`import {Group} from './components/Group'` syntax (no "chat" substring in that line). The actual, bigger problem:
+`ChatPage.tsx` renders entirely hardcoded demo data (fake emails, static unread counts), not wired to any real chat
+backend. Fixing the two `.badge` classes there is trivial, but doing it would dress up a non-functional screen as if
+it worked — decide first whether this is a real feature to build out or dead Metronic scaffolding to remove, then
+revisit the badge classes as part of that call, not before it.
+
+Separately, lower priority: `ToneChip` (`src/app/modules/common/components/ui/chips.tsx`) already renders admin
+colours exactly (no colour bug) but is a second, MUI-based chip primitive parallel to the kit `Badge`, used at ~79
+call sites (~13 with admin-configured `color=`, the rest semantic `tone=`). Consolidating it into the kit `Badge`
+directly is a real DS cleanup, not a bugfix — track as its own initiative, don't fold it into a point fix.

@@ -23,6 +23,7 @@ import { canSection } from '@utils/can';
 import { rosterIsPersisted } from '@utils/rosterPersisted';
 import { Button } from '@/ds/ui/button';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
+import { Badge } from '@/ds/ui/badge';
 
 /**
  * Teams — the collaboration roster for a lead/project, split in two:
@@ -42,11 +43,12 @@ import { SmartAvatar } from '@/ds/ui/smart-avatar';
 
 // ── small shared bits ─────────────────────────────────────────────────────────
 
-const managerBadge = (isPrimary: boolean): React.CSSProperties => ({
-  display: 'inline-flex', alignItems: 'center', fontFamily: 'Inter', fontSize: 10.5,
-  fontWeight: 700, padding: '3px 9px', borderRadius: 999, whiteSpace: 'nowrap',
-  backgroundColor: isPrimary ? '#ffe0ba' : '#e4e6f4', color: isPrimary ? '#b86e13' : '#6067cf',
-});
+/** A manager's role on the roster: who's the primary, who's a co-manager, who stepped down. */
+const ManagerRoleBadge: React.FC<{ role: 'primary' | 'manager' | 'past' }> = ({ role }) => (
+  <Badge variant={role === 'primary' ? 'amber' : role === 'manager' ? 'indigo' : 'slate'}>
+    {role === 'primary' ? 'Primary Manager' : role === 'manager' ? 'Manager' : 'Past Manager'}
+  </Badge>
+);
 
 /**
  * Manager picker for one roster row. Purely a draft editor — it hands the caller
@@ -72,7 +74,7 @@ const ManagerCell: React.FC<{
   }
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-      <span style={managerBadge(isPrimary)}>{isPrimary ? 'Primary Manager' : 'Manager'}</span>
+      <ManagerRoleBadge role={isPrimary ? 'primary' : 'manager'} />
       {!isPrimary && (
         <Button variant="outline" size="icon-xs" title="Make primary manager" aria-label="Make primary manager" onClick={() => onChange([id, ...managerIds.filter(m => m !== id)])}>
           <AppIcon name="bi-star" />
@@ -478,9 +480,9 @@ const TeamsSection: React.FC<{ lead: any }> = ({ lead }) => {
         if (label === DASH) return DASH;
         // A PAST manager reads as history, not as a current role.
         if (label === 'Past Manager') {
-          return <span style={{ ...managerBadge(false), background: '#F1F5F9', color: '#64748B', borderColor: '#E2E8F0' }}>{label}</span>;
+          return <ManagerRoleBadge role="past" />;
         }
-        return <span style={managerBadge(label === 'Primary Manager')}>{label}</span>;
+        return <ManagerRoleBadge role={label === 'Primary Manager' ? 'primary' : 'manager'} />;
       },
     },
   ] as ColumnDef<any, any>[], [allEmployees]);

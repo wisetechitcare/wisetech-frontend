@@ -79,8 +79,10 @@ export function ToneChip({ tone = 'neutral', color, solid = false, dense = false
 /**
  * StatusPill — legacy adapter over the kit Badge (`variant="custom"`, Storybook "Components/Badge → Custom
  * Colour"): an admin-configured status colour (lead / project / agenda statuses), solid fill, white dot and
- * label. No colour falls back to the kit's slate. Pass `onClick` and it renders a real button (keyboard-operable,
- * focus ring) — e.g. a status you change in place; `endIcon` carries the affordance (a chevron).
+ * label, rendered exactly as configured (no auto-contrast darkening — WYSIWYG with the colour picker and
+ * with `ConfigColorChip`'s dot on the same status's Configure screen). No colour falls back to the kit's
+ * slate. Pass `onClick` and it renders a real button (keyboard-operable, focus ring) — e.g. a status you
+ * change in place; `endIcon` carries the affordance (a chevron).
  * New code: use the kit Badge directly.
  */
 export function StatusPill({
