@@ -369,6 +369,10 @@ type SavedTableState = {
   globalFilter?: string
   /** Whether the per-column filter row is open. */
   filtersOpen?: boolean
+  /** Per-column filter values the viewer last set. */
+  columnFilters?: ColumnFiltersState
+  /** Rows the viewer last ticked (bulk-action selection). */
+  rowSelection?: RowSelectionState
 }
 const storageKey = (key: string) => `wt-table:${key}`
 function readTableState(key?: string): SavedTableState {
@@ -637,7 +641,7 @@ export function DataTable<T extends RowData>({
   const [localSorting, setLocalSorting] = React.useState<SortingState>(() => saved.sorting ?? initialSorting ?? [])
   const [localGlobalFilter, setLocalGlobalFilter] = React.useState(() => saved.globalFilter ?? "")
   const [searchInput, setSearchInput] = React.useState(() => saved.globalFilter ?? "")
-  const [localColumnFilters, setLocalColumnFilters] = React.useState<ColumnFiltersState>([])
+  const [localColumnFilters, setLocalColumnFilters] = React.useState<ColumnFiltersState>(() => saved.columnFilters ?? [])
   const sorting = controlledSorting ?? localSorting
   const globalFilter = controlledGlobalFilter ?? localGlobalFilter
   const columnFilters = controlledColumnFilters ?? localColumnFilters
@@ -675,6 +679,26 @@ export function DataTable<T extends RowData>({
   React.useEffect(() => {
     setSearchInput((prev) => prev === globalFilter ? prev : globalFilter)
   }, [globalFilter])
+  /**
+   * Hydrate a CONTROLLED sorting / search / column-filters prop from what was saved.
+   *
+   * `saved.*` above only reaches the table's own `localSorting` etc. — useless the moment a
+   * screen passes `sorting` + `onSortingChange` (server paging, Leads' hydrate-to-client-rows
+   * filtering…), because the screen's own `useState` default then wins on every mount. Handing
+   * the saved value back to the parent once, right after mount, is what lets a remembered sort,
+   * search or column filter survive a reload or a remount (e.g. switching tabs away and back)
+   * on a server-controlled table too.
+   */
+  const hydratedControlledRef = React.useRef(false)
+  React.useEffect(() => {
+    if (hydratedControlledRef.current || !stateKey) return
+    hydratedControlledRef.current = true
+    if (onSortingChangeProp && saved.sorting?.length) onSortingChangeProp(saved.sorting)
+    if (onGlobalFilterChangeProp && saved.globalFilter) onGlobalFilterChangeProp(saved.globalFilter)
+    if (onColumnFiltersChangeProp && saved.columnFilters?.length) onColumnFiltersChangeProp(saved.columnFilters)
+    // Mount-only, by design (the ref guards it) — the handlers and `saved` are read once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stateKey])
   // Export-only columns are never shown; that wins over anything remembered.
   const [columnVisibility, setColumnVisibility] = React.useState<ColumnVisibilityState>(() => {
     const fromMeta = Object.fromEntries(
@@ -686,7 +710,7 @@ export function DataTable<T extends RowData>({
     )
     return { ...fromMeta, ...(saved.visibility ?? {}) }
   })
-  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({})
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>(() => saved.rowSelection ?? {})
   // Pins the columns ask for (`meta.pin`): the default, and what Reset layout returns to.
   const defaultPinning = React.useMemo<PinState>(() => {
     const pinOf = (c: ColumnDef<T>) => colDefMeta(c)?.pin
@@ -865,6 +889,7 @@ export function DataTable<T extends RowData>({
     setGrouping([])
     setShowFilters(initialFiltersOpen)
     table.resetColumnFilters()
+    setRowSelection({})
     if (stateKey) {
       try { window.localStorage.removeItem(`wt-table:${stateKey}`) } catch { /* storage unavailable */ }
     }
@@ -924,9 +949,11 @@ export function DataTable<T extends RowData>({
       pageSize: pagination.pageSize,
       globalFilter: globalFilter || undefined,
       filtersOpen: showFilters,
+      columnFilters: columnFilters.length ? columnFilters : undefined,
+      rowSelection: Object.keys(rowSelection).length ? rowSelection : undefined,
     }), 300)
     return () => window.clearTimeout(t)
-  }, [stateKey, columnSizing, columnVisibility, density, columnOrder, userPinning, grouping, sorting, pagination.pageSize, globalFilter, showFilters])
+  }, [stateKey, columnSizing, columnVisibility, density, columnOrder, userPinning, grouping, sorting, pagination.pageSize, globalFilter, showFilters, columnFilters, rowSelection])
   // Fixed layout (drag to resize) once every visible column has a width — measured or remembered. Until then
   // the table lays out naturally, which is exactly what gets measured.
   const fixedLayout = resizableColumns && visibleIds.every((id) => columnSizing[id] !== undefined)

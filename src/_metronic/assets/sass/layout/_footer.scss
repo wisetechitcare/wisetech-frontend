@@ -15,6 +15,23 @@
         animation: pulse-red 2s infinite;
     }
 }
+// Desktop mode: pinned to the bottom of the viewport so it's always visible, not just at
+// the end of scrollable content (user ask). Starts after the sidebar, same offset pattern
+// as .header/.aside (premium-layout.css --wt-aside-eff). Mobile/tablet keep Footer.tsx's
+// max-shell:hidden! — the floating bottom nav already owns that edge there.
+@media (min-width: 992px) {
+    .footer {
+        position: fixed;
+        left: var(--wt-aside-eff, 265px);
+        right: 0;
+        bottom: 0;
+        z-index: 10;
+        height: var(--wt-footer-h, 36px);
+        border-top: 1px solid var(--#{$prefix}border-dashed-color);
+        transition: left 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+}
+
 @keyframes pulse-red {
     0% {
         transform: scale(.55);

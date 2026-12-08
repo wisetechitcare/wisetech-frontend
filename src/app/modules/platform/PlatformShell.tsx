@@ -39,9 +39,13 @@ export function PlatformShell({
       <header className="sticky top-0 z-40 border-b border-border bg-background">
         <div className="mx-auto flex w-full max-w-[100rem] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-wrap items-center gap-4 sm:gap-6">
-            <p className="heading-case shrink-0 text-xs font-semibold tracking-wide text-foreground">
-              {PLATFORM_CONSOLE_BRAND}
-            </p>
+            <img
+              src={mode === 'dark'
+                ? '/media/brand/kaiznova-logo-horizontal-dark.png'
+                : '/media/brand/kaiznova-logo-horizontal-light.png'}
+              alt={PLATFORM_CONSOLE_BRAND}
+              className="h-7 w-auto shrink-0"
+            />
             <nav className="flex flex-wrap gap-1" aria-label="Platform">
               {NAV.map(({ to, label, icon: Icon, end }) => (
                 <NavLink
@@ -83,10 +87,22 @@ export function PlatformShell({
           </div>
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-[100rem] flex-col gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-8 lg:px-8 [&>[data-slot=data-table]]:mt-0!">
+      <main className="mx-auto flex w-full max-w-[100rem] flex-col gap-6 px-4 py-6 pb-16 sm:gap-8 sm:px-6 sm:py-8 sm:pb-16 lg:px-8 [&>[data-slot=data-table]]:mt-0!">
         <PageHeader eyebrow={eyebrow} title={title} description={description} actions={actions} />
         {children}
       </main>
+      <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background">
+        <div className="mx-auto flex w-full max-w-[100rem] items-center gap-1.5 px-4 py-2 text-xs text-muted-foreground sm:px-6 lg:px-8">
+          <span>Build with ❤️ by</span>
+          <a href="https://www.kaiznova.com/" target="_blank" rel="noreferrer" className="inline-flex items-center hover:opacity-80">
+            <img
+              src={mode === 'dark' ? '/media/brand/kaiznova-wordmark-dark.png' : '/media/brand/kaiznova-wordmark-light.png'}
+              alt="KAIZNOVA"
+              className="h-3.5 w-auto"
+            />
+          </a>
+        </div>
+      </footer>
     </div>
   )
 }

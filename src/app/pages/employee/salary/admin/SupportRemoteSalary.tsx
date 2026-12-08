@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import Box from '@mui/material/Box';
-import CircularProgress from '@mui/material/CircularProgress';
-import Typography from '@mui/material/Typography';
 import { useDispatch, useSelector } from 'react-redux';
+
+import { EmptyState } from '@/ds/patterns/empty-state';
+import { Spinner } from '@/ds/ui/spinner';
+
 import { RootState } from '@redux/store';
 import { saveSelectedEmployee } from '@redux/slices/employee';
 import { fetchCurrentEmployeeByEmpId } from '@services/employee';
@@ -51,29 +52,26 @@ export function SupportRemoteSalary({
 
     if (loading || (!ready && !error)) {
         return (
-            <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '50vh' }}>
-                <CircularProgress />
-            </Box>
+            <div className="grid min-h-96 place-items-center">
+                <Spinner className="size-10 text-primary" aria-label="Loading salary" />
+            </div>
         );
     }
 
     if (error || !ready) {
         return (
-            <Box sx={{ px: 3, py: 4 }}>
-                <Typography color="error">{error || 'Employee not found.'}</Typography>
-                {targetName ? (
-                    <Typography sx={{ mt: 1, color: 'text.secondary', fontSize: 13 }}>
-                        Target: {targetName}
-                    </Typography>
-                ) : null}
-            </Box>
+            <EmptyState
+                variant="error"
+                title={error || 'Employee not found.'}
+                description={targetName ? `Target: ${targetName}` : undefined}
+            />
         );
     }
 
     return (
-        <Box sx={{ width: '100%', minWidth: 0 }}>
+        <div className="w-full min-w-0">
             <SalaryView fromAdmin />
-        </Box>
+        </div>
     );
 }
 

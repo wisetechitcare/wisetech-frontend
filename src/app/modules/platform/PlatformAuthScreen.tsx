@@ -25,7 +25,9 @@ export function PlatformAuthScreen({
   return (
     <AuthLayout
       brandName={PLATFORM_CONSOLE_BRAND}
-      logoSrc='/media/brand/kaiznova-logo-stacked-light.png'
+      logoSrc={mode === 'dark'
+        ? '/media/brand/kaiznova-logo-stacked-dark.png'
+        : '/media/brand/kaiznova-logo-stacked-light.png'}
       headline={PLATFORM_CONSOLE_HEADLINE}
       tagline={PLATFORM_CONSOLE_TAGLINE}
       title={title}
