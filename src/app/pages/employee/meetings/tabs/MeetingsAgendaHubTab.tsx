@@ -42,7 +42,10 @@ import KeyboardArrowRightRounded from '@mui/icons-material/KeyboardArrowRightRou
 import dayjs from 'dayjs';
 import { hasPermission } from '@utils/authAbac';
 import { apiErrorMessage } from '@utils/apiError';
-import { Check, Download, Pencil, Plus, X } from 'lucide-react';
+import { canTab } from '@utils/can';
+import { getTimeTokens } from '@utils/timeFormat';
+import { AuditDrawer } from '@/modules/audit/AuditDrawer';
+import { Check, Download, History, Lock, Pencil, Plus, X } from 'lucide-react';
 import { cn } from 'cn';
 import { Button } from '@/ds/ui/button';
 import { Badge as DsBadge } from '@/ds/ui/badge';
@@ -61,6 +64,7 @@ import {
   ActionIconButton,
   WtSelect,
   toast,
+  confirmDialog,
   type WtSelectOption,
 } from '@app/modules/common/components/ui';
 import { DatePickerField } from '@/ds/ui/date-picker-field';
@@ -95,6 +99,8 @@ import {
   getMeetingsAgendaHub,
   updateAgendaItem,
   reviseMeetingMinutes,
+  finalizeMeetingMinutes,
+  getMeetingMinutesHistory,
   updateMeetingMinutesDraft,
   updateMeetingPurpose,
 } from '@services/meetingAgendaMom';
@@ -201,7 +207,7 @@ const assigneeSelectSx = {
 } as const;
 
 const fmtDate = (v?: string | Date | null) => (v ? dayjs(v).format('DD MMM YYYY') : '—');
-const fmtTime = (v?: string | Date | null) => (v ? dayjs(v).format('HH:mm') : '—');
+const fmtTime = (v?: string | Date | null) => (v ? dayjs(v).format(getTimeTokens().TIME) : '—');
 const errMsg = (e: unknown) => apiErrorMessage(e);
 
 /** Every word in the query must appear somewhere in the haystack. */
@@ -1357,6 +1363,19 @@ function DetailPane({
   onError: (m: string) => void;
 }) {
   const [addAgendaSignal, setAddAgendaSignal] = useState(0);
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [momHistory, setMomHistory] = useState<any[]>([]);
+  const [momHistoryLoading, setMomHistoryLoading] = useState(false);
+  const canAudit = canTab('crm.meetings', 'audit');
+  const openAudit = async () => {
+    setAuditOpen(true);
+    setMomHistoryLoading(true);
+    try {
+      const res = await getMeetingMinutesHistory(listMeeting.id);
+      setMomHistory(res?.history ?? []);
+    } catch { setMomHistory([]); }
+    finally { setMomHistoryLoading(false); }
+  };
   const meeting = cached?.meeting || listMeeting;
   const items = cached?.items || [];
   // Topics written straight into the MoM were never on the agenda.
@@ -1397,6 +1416,7 @@ function DetailPane({
     <Stack spacing={isPhone ? 2 : 1.75} sx={{ opacity: loading ? 0.72 : 1, transition: 'opacity .18s ease' }}>
       <Box
         sx={{
+          position: 'relative',
           bgcolor: C.paper,
           border: `1px solid ${C.line}`,
           borderRadius: 3,
@@ -1525,6 +1545,23 @@ function DetailPane({
               <TooltipContent side="left">{accessBadge.tip}</TooltipContent>
             </Tooltip>
           )}
+          {canAudit && (
+            <Tooltip>
+              <TooltipTrigger render={
+                <Button
+                  variant="outline"
+                  size={isPhone ? 'icon' : 'icon-sm'}
+                  type="button"
+                  aria-label="Audit history"
+                  onClick={openAudit}
+                  className={isPhone ? 'absolute right-3 top-3 shrink-0' : 'mt-0.5 shrink-0'}
+                >
+                  <History className={isPhone ? 'size-5' : 'size-4'} />
+                </Button>
+              } />
+              <TooltipContent side="bottom">Audit history</TooltipContent>
+            </Tooltip>
+          )}
         </Stack>
 
         {/* Storybook Tabs: the line variant on desktop, the segmented pill track on phones.
@@ -1589,6 +1626,46 @@ function DetailPane({
           openAddSignal={addAgendaSignal}
         />
       )}
+
+      {canAudit && (
+        <AuditDrawer
+          open={auditOpen}
+          onClose={() => setAuditOpen(false)}
+          type="MEETING"
+          id={listMeeting.id}
+          recordName={meeting?.title ?? listMeeting.title}
+          record={meeting as any}
+          header={momHistory.length > 0 || momHistoryLoading ? (
+            <Box sx={{ p: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+              <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary', mb: 1 }}>MoM Revisions</Typography>
+              {momHistoryLoading ? (
+                <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Loading…</Typography>
+              ) : (
+                <Stack spacing={0.75} sx={{ maxHeight: 200, overflowY: 'auto' }}>
+                  {momHistory.map((rev: any, i: number) => (
+                    <Stack key={rev.id} direction="row" alignItems="center" gap={1} sx={{ fontSize: 13 }}>
+                      <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary', minWidth: 48 }}>
+                        Rev {rev.revision}
+                      </Typography>
+                      {rev.finalizedAt ? (
+                        <DsBadge variant="success">Finalized</DsBadge>
+                      ) : (
+                        <DsBadge variant="secondary">{i === 0 ? 'Current' : 'Draft'}</DsBadge>
+                      )}
+                      <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+                        {rev.finalizedAt
+                          ? `${dayjs(rev.finalizedAt).format('DD MMM YYYY, h:mm A')}${rev.finalizedByName ? ` by ${rev.finalizedByName}` : ''}`
+                          : dayjs(rev.createdAt).format('DD MMM YYYY, h:mm A')}
+                      </Typography>
+                    </Stack>
+                  ))}
+                </Stack>
+              )}
+            </Box>
+          ) : undefined}
+        />
+      )}
+
     </Stack>
   );
 }
@@ -1828,6 +1905,9 @@ function MomPanel({
   const [teamIds, setTeamIds] = useState<Set<string> | null>(null);
   // Topics picked while editing — local drafts until Save (so they stay at the bottom, not A–Z sorted yet).
   const [pendingTopics, setPendingTopics] = useState<any[]>([]);
+  const [finalizing, setFinalizing] = useState(false);
+  // Track when we auto-revised from a finalized revision so saveAll can skip the dialog.
+  const [autoRevised, setAutoRevised] = useState(false);
   // Company statuses from Configure → Agenda statuses, A–Z.
   const statusOptions = useAgendaStatusOptions();
   const { data: directory = [], isLoading: directoryLoading } = useEmployeeDirectory();
@@ -1856,6 +1936,27 @@ function MomPanel({
   const allAssigned = readyToAssign === 0 && momItems.some((it: any) => it.taskId);
   const meetingOver = !!meeting?.endDate && dayjs(meeting.endDate).isBefore(dayjs());
   const [assigning, setAssigning] = useState(false);
+  const isFinalized = !!minutes?.finalizedAt;
+
+  const handleFinalize = async () => {
+    const ok = await confirmDialog({
+      title: 'Finalize & Lock Minutes',
+      text: 'This will lock the current revision. Future edits will automatically create a new revision.',
+      icon: 'warning',
+      confirmText: 'Finalize',
+    });
+    if (!ok) return;
+    setFinalizing(true);
+    try {
+      await finalizeMeetingMinutes(meetingId);
+      await onRefresh();
+      toast({ icon: 'success', title: 'Minutes finalized & locked' });
+    } catch (e) {
+      onError(errMsg(e));
+    } finally {
+      setFinalizing(false);
+    }
+  };
 
   /** One MoM line's fields — shared by the desktop table and the phone cards. */
   const lineFields = (saved: any) => {
@@ -2177,13 +2278,17 @@ function MomPanel({
       onError('Pick a topic for every new row before saving.');
       return;
     }
-    // Same choice as saving a lead. A revision is opened FIRST, so the edits below land on the
-    // new revision and the previous one stays exactly as it was — that is the history record.
-    const mode = await customConfirmation('Save Revision', 'Update Only', {
-      title: 'Update Minutes of Meeting',
-      noun: 'these minutes',
-    });
-    if (mode === 'cancelled') return;
+    let mode: string = 'update';
+    if (autoRevised) {
+      mode = 'revision';
+    } else {
+      const choice = await customConfirmation('Save Revision', 'Update Only', {
+        title: 'Update Minutes of Meeting',
+        noun: 'these minutes',
+      });
+      if (choice === 'cancelled') return;
+      mode = choice;
+    }
     setSaving(true);
     try {
       if (mode === 'revision') await reviseMeetingMinutes(meetingId);
@@ -2219,8 +2324,9 @@ function MomPanel({
       }
       if (attendeesDirty) await updateMeetingMinutesDraft(meetingId, { attendees: liveAttendees });
       await onRefresh();
-      setEditing(false); // saved = finished; no separate "Done" click
-      toast({ icon: 'success', title: mode === 'revision' ? 'New MoM revision saved' : 'MoM saved' });
+      setEditing(false);
+      setAutoRevised(false);
+      toast({ icon: 'success', title: (mode === 'revision' || autoRevised) ? 'New MoM revision saved' : 'MoM saved' });
     } catch (e) {
       // Lines already written are gone from `drafts`; the rest stay staged for another try.
       onError(errMsg(e));
@@ -2235,6 +2341,7 @@ function MomPanel({
     setPendingTopics([]);
     setLiveAttendees(JSON.parse(savedAttendeesKey));
     setEditing(false);
+    setAutoRevised(false);
   };
 
   /** Stage a topic at the bottom of the table — persisted only on Save. */
@@ -2342,14 +2449,30 @@ function MomPanel({
             {isPhone ? (
               <Box>
                 <Typography sx={{ fontSize: 11.5, fontWeight: 700, color: C.mute }}>Document No.</Typography>
-                <Typography sx={{ fontSize: 14, fontWeight: 800, color: C.ink, letterSpacing: '0.01em' }}>
-                  {momDocNoDisplay(minutes.documentNo)}
-                </Typography>
+                <Stack direction="row" alignItems="center" gap={0.75}>
+                  <Typography sx={{ fontSize: 14, fontWeight: 800, color: C.ink, letterSpacing: '0.01em' }}>
+                    {momDocNoDisplay(minutes.documentNo)}
+                  </Typography>
+                  {isFinalized && <DsBadge variant="success">Finalized</DsBadge>}
+                </Stack>
               </Box>
             ) : (
-              <Typography sx={{ fontSize: 13, color: C.mute }}>
-                Document No. {momDocNoDisplay(minutes.documentNo)}
-              </Typography>
+              <Stack direction="row" alignItems="center" gap={1}>
+                <Typography sx={{ fontSize: 13, color: C.mute }}>
+                  Document No. {momDocNoDisplay(minutes.documentNo)}
+                </Typography>
+                {isFinalized && (
+                  <Tooltip>
+                    <TooltipTrigger render={<span />}>
+                      <DsBadge variant="success">Finalized</DsBadge>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      Finalized {dayjs(minutes.finalizedAt).format('DD MMM YYYY, h:mm A')}
+                      {minutes.finalizedByName ? ` by ${minutes.finalizedByName}` : ''}
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+              </Stack>
             )}
           </Stack>
           {/* Phones: the two actions share one row with the document number. */}
@@ -2391,6 +2514,14 @@ function MomPanel({
                         : 'Create a task for each line that has an assignee, on their task board.'}
                 </TooltipContent>
               </Tooltip>
+            )}
+            {canEdit && minutes && !editing && !isFinalized && (
+              <Box component="span" sx={{ display: { xs: 'flex', sm: 'inline' } }}>
+                <Button type="button" size="sm" variant="inverted" disabled={dirty || finalizing} onClick={handleFinalize}>
+                  <Lock data-icon="inline-start" />
+                  {finalizing ? 'Finalizing…' : isPhone ? 'Finalize' : 'Finalize & Lock'}
+                </Button>
+              </Box>
             )}
             {canExport && (
               dirty ? (
@@ -2495,9 +2626,12 @@ function MomPanel({
         ];
         // Leaving edit mode lives in the save bar (Save / Discard / Close), so only Edit sits here.
         const pointsEditControl = rowsEditable && !editing ? (
-          <Button type="button" onClick={() => setEditing(true)}>
+          <Button type="button" onClick={() => {
+            if (isFinalized) setAutoRevised(true);
+            setEditing(true);
+          }}>
             <Pencil data-icon="inline-start" />
-            Edit minutes
+            {isFinalized ? 'Edit (new revision)' : 'Edit minutes'}
           </Button>
         ) : null;
         return (

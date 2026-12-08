@@ -24,7 +24,8 @@ export type AuditEntityType =
   | 'REJECTION_REASON'
   | 'APPLICANT_SOURCE'
   | 'REQUISITION_STAGE'
-  | 'SCORECARD_TEMPLATE';
+  | 'SCORECARD_TEMPLATE'
+  | 'MEETING';
 
 export type ChangeType = 'ADDED' | 'REMOVED' | 'MODIFIED';
 export type ChangeImpact = 'MINOR' | 'MAJOR' | 'CRITICAL';

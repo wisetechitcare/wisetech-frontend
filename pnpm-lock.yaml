@@ -22,7 +22,7 @@ overrides:
   cross-spawn: '>=7.1.0 <8'
   '@tanstack/react-virtual': 3.14.22
   ws: '>=8.23.0 <9'
-  unzipper: '>=0.12.4 <0.13'
+  unzipper: '>=0.12.4'
 
 patchedDependencies:
   '@storybook/addon-vitest@10.6.7': 0295334bde48ac84876fc86115625056350034a316ea83495509e3f9cff56d77

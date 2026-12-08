@@ -14,6 +14,7 @@ import { displayActor } from "./tokens";
 export const AUDIT_WINDOW_MODULE: Partial<Record<AuditEntityType, string>> = {
   CONTACT: "crm.contacts.audit",
   COMPANY: "crm.companies.audit",
+  MEETING: "meetings.audit",
 };
 export const DEFAULT_AUDIT_DAYS = 30;
 
@@ -78,7 +79,8 @@ const visibleChangeSets = (sets: AuditChangeSet[]) =>
  * revision from a later edit (adding a note is an addition too), and that is an edit.
  */
 export const isCreate = (cs: AuditChangeSet, createdAt?: string | null) =>
-  !!createdAt && Math.abs(dayjs(cs.changedAt).diff(dayjs(createdAt), "second")) <= 60;
+  (!!createdAt && Math.abs(dayjs(cs.changedAt).diff(dayjs(createdAt), "second")) <= 60) ||
+  (cs.changes.length > 3 && cs.changes.every((c) => c.changeType === "ADDED"));
 
 /** Which part of a company an entry belongs to — its own colour, so the section reads at a glance. */
 const SECTION: Record<string, { label: string; color: string }> = {
@@ -156,10 +158,12 @@ interface Props {
   recordName?: string;
   /** Created / last edited — always shown, whatever the audit window. */
   record?: AuditRecordStamps;
+  /** Extra content rendered between the stamps card and the change timeline. */
+  header?: React.ReactNode;
 }
 
 /** Edit history of one company / contact in the shadcn-layout drawer. */
-export const AuditDrawer: React.FC<Props> = ({ open, onClose, type, id, recordName, record }) => {
+export const AuditDrawer: React.FC<Props> = ({ open, onClose, type, id, recordName, record, header }) => {
   const days = useAuditWindowDays(AUDIT_WINDOW_MODULE[type], open);
   const fresh = useRef(false);
   const timeline = useAuditTimeline(type, open ? id : undefined, 15, fresh);
@@ -193,6 +197,8 @@ export const AuditDrawer: React.FC<Props> = ({ open, onClose, type, id, recordNa
           <StampRow label="Last edited" who={personName(record.updatedBy)} when={stamp(record.updatedAt)} />
         </ShadcnDrawerCard>
       )}
+
+      {header}
 
       {timeline.isLoading ? (
         [0, 1, 2].map((i) => <ShadcnDrawerCard key={i} sx={{ height: 84, opacity: 0.5 }}><span /></ShadcnDrawerCard>)
