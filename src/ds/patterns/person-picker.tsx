@@ -47,7 +47,9 @@ export function PersonPicker({
   placeholder = "Search by name or code",
   disabled,
   invalid,
+  required,
   "aria-labelledby": labelledBy,
+  "aria-describedby": describedBy,
 }: {
   id?: string
   people: PersonOption[]
@@ -57,7 +59,10 @@ export function PersonPicker({
   placeholder?: string
   disabled?: boolean
   invalid?: boolean
-  /** For multiple: the id of the visible label (the chips input has no `id` of its own). */
+  required?: boolean
+  /** The hint or error under the field, announced with the control. */
+  "aria-describedby"?: string
+  /** The id of the visible label; also names the option list. */
   "aria-labelledby"?: string
 }) {
   const anchor = useComboboxAnchor()
@@ -71,7 +76,7 @@ export function PersonPicker({
   const list = (
     <>
       <ComboboxEmpty>No one matches. Check the spelling or the employee code.</ComboboxEmpty>
-      <ComboboxList>{(p: PersonOption) => <Option key={p.id} person={p} />}</ComboboxList>
+      <ComboboxList aria-labelledby={labelledBy}>{(p: PersonOption) => <Option key={p.id} person={p} />}</ComboboxList>
     </>
   )
 
@@ -86,6 +91,7 @@ export function PersonPicker({
         isItemEqualToValue={(a: PersonOption, b: PersonOption) => a.id === b.id}
         filter={filter}
         disabled={disabled}
+        required={required}
       >
         <ComboboxChips ref={anchor} aria-invalid={invalid || undefined}>
           <ComboboxValue>
@@ -94,7 +100,7 @@ export function PersonPicker({
                 {values.map((p) => (
                   <ComboboxChip key={p.id}>{p.name}</ComboboxChip>
                 ))}
-                <ComboboxChipsInput id={id} aria-labelledby={labelledBy} placeholder={values.length ? "" : placeholder} />
+                <ComboboxChipsInput id={id} aria-labelledby={labelledBy} aria-describedby={describedBy} placeholder={values.length ? "" : placeholder} />
               </>
             )}
           </ComboboxValue>
@@ -113,8 +119,17 @@ export function PersonPicker({
       isItemEqualToValue={(a: PersonOption, b: PersonOption) => a.id === b.id}
       filter={filter}
       disabled={disabled}
+      required={required}
     >
-      <ComboboxInput id={id} placeholder={placeholder} showClear aria-invalid={invalid || undefined} />
+      <ComboboxInput
+        id={id}
+        placeholder={placeholder}
+        disabled={disabled}
+        aria-labelledby={labelledBy}
+        showClear
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
+      />
       <ComboboxContent>{list}</ComboboxContent>
     </Combobox>
   )

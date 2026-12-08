@@ -3,17 +3,22 @@
 import * as React from "react"
 import { cn } from "cn"
 import { OTPInput, OTPInputContext } from "@animate-ui/react/primitives/input-otp"
+import { OTPInput as StaticOTPInput } from "input-otp"
 import { MinusIcon } from "lucide-react"
 
 function InputOTP({
   className,
   containerClassName,
+  masked = false,
   ...props
 }: React.ComponentProps<typeof OTPInput> & {
   containerClassName?: string
+  /** A secret. Animate UI's glyph motion paints the RAW typed/deleted character over the slot, so skip it. */
+  masked?: boolean
 }) {
+  const Root = masked ? StaticOTPInput : OTPInput
   return (
-    <OTPInput
+    <Root
       data-slot="input-otp"
       containerClassName={cn(
         "cn-input-otp flex items-center has-disabled:opacity-50",

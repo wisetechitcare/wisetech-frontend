@@ -171,3 +171,12 @@ Single source of truth: `src/utils/currency.ts` + `src/hooks/useCurrency.ts`. Re
 2. **`src/storybook/docs/KitMap.mdx`** — legacy → kit mapping SSOT. Every `Wt*`, `Glass*`, `ToneChip`, `MaterialTable` has a kit replacement here.
 3. **The component's `*.stories.tsx`** — use the variant/recipe shown. Never pick a variant yourself.
 4. **`docs/Cleaning-docs/COMPONENT_USAGE.md`** — shared components index.
+
+### Button — the one exception to the `src/ds` kit (decided 2026-12-07)
+
+**The final Button is `src/components/common/button/`** (`Button`, `IconButton`; Storybook **Components / Buttons**).
+
+1. Use it in all new code. Icons go in `startIcon` / `endIcon`, never as children. `IconButton` takes `icon` and a required `label`; set `tooltip`.
+2. `src/ds/ui/button` and the wrappers `WtButton`, `WtIconButton`, `ActionIconButton`, `WtCloseButton` are **frozen**: no new imports (lint rule `wisetech/no-frozen-button`). Files move over in batches; the old code is deleted only when nothing imports it, and `pnpm run lint:button:baseline` shrinks the list.
+3. Never delete the shared Button or fold it into `src/ds` as a "duplicate".
+4. Not decided yet: how files inside `src/ds` (dialog, table, calendar, `RowAction`…) move, because the kit would then depend on app code. Leave them and keep using those components. Open items: `docs/FUTURE_ENHANCEMENTS.md` → "Moving to the shared Button". Rules: `docs/BUTTONS.md`.

@@ -15,7 +15,8 @@ import { fetchInboxCount } from '@services/inbox';
 import { useEventBus } from './useEventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
 import { NEW_MY_TEAM_IA } from '@utils/featureFlags';
-import { useRootOrgName } from './useRootOrgNames';
+import { useHomeRootOrg } from './useRootOrgNames';
+import { ownsShowcase } from '@app/modules/company-profile/showcase-owner';
 import { RootState } from '@redux/store';
 import { isPackEnabled } from '@utils/tenantPacks';
 
@@ -73,7 +74,7 @@ export function useNavigation() {
   // Admin / Super Admin: Roles & Permissions is theirs alone, by tier rather than any checkbox.
   const tier = useSelector((state: RootState) => (state as any).authz?.tier);
   // Logged-in user's tenant root name for the Employees row (never overview[0]).
-  const orgName = useRootOrgName();
+  const { id: rootOrgId, name: orgName } = useHomeRootOrg();
 
   // The Inbox badge counts the CALLER'S OWN open tasks, whoever they are. It used to count
   // pending approvals and was skipped entirely for anyone without `approvals.approve.team`, so an
@@ -274,7 +275,9 @@ export function useNavigation() {
         to: '/my-team',
         title: 'Project Team',
         fontIcon: 'bi-diagram-3',
-        visible: NEW_MY_TEAM_IA && (can('approvals.view.team') || can('approvals.approve.team') || can('approvals.manage.all')),
+        // Hidden app-wide: still under development, not ready for use. Code and
+        // routes stay; flip this back to the permission check to re-enable.
+        visible: false,
         // Each child names its own glyph. Without one they inherit the group's
         // `bi-diagram-3`, so the whole cluster renders as eleven identical org-chart
         // tiles in the workspace grid. Icons match the top-level module for the same
@@ -390,7 +393,7 @@ export function useNavigation() {
         title: 'Company Showcase',
         fontIcon: 'lucide-gallery-vertical-end',
         // PSA pack + Companies section until a dedicated crm.companyProfile permission exists.
-        visible: isPackEnabled('psa') && !isSectionBlocked('crm.companies'),
+        visible: ownsShowcase(rootOrgId) && isPackEnabled('psa') && !isSectionBlocked('crm.companies'),
       },
 
       // ── Project Department ────────────────────────────────────────────────
@@ -630,7 +633,7 @@ export function useNavigation() {
     ];
 
     return items;
-  }, [intl, inboxCount, pendingApprovalsCount, capabilities, packs, orgName, tier]);
+  }, [intl, inboxCount, pendingApprovalsCount, capabilities, packs, orgName, rootOrgId, tier]);
 
   return menu;
 }

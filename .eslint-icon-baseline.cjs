@@ -36,7 +36,6 @@ module.exports = [
   "src/app/modules/common/components/NotificationBar.tsx",
   "src/app/modules/common/components/PerOrgPrefixSettings.tsx",
   "src/app/modules/common/components/PrefixInlineEdit.tsx",
-  "src/app/modules/common/components/PremiumButton.tsx",
   "src/app/modules/common/components/SecurityPin/SecurityPinLockButton.tsx",
   "src/app/modules/common/components/SecurityPin/SecurityPinRowChip.tsx",
   "src/app/modules/common/components/SecurityPin/SupportAccessPolicyChip.tsx",

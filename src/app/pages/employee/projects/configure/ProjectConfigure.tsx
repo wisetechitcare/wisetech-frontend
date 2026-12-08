@@ -39,67 +39,9 @@ import {
 } from '@app/modules/configuration';
 import type { ConfigTab } from '@app/modules/configuration';
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import ActionIconButton from '@app/modules/common/components/ui/ActionIconButton';
+import { ConfigColorChip } from '@app/modules/common/components/ui/ConfigColorChip';
 import { Button } from '@/ds/ui/button';
 import ReorderableGroup, { DragHandle, type DragHandleProps } from '@app/modules/common/components/ReorderableGroup';
-
-// ─── ColorChip ────────────────────────────────────────────────────────────────
-
-interface ColorChipProps {
-  name: string;
-  color: string;
-  onEdit: () => void;
-  onDelete?: () => void;
-}
-
-const ColorChip: React.FC<ColorChipProps> = ({ name, color, onEdit, onDelete }) => {
-  const [hov, setHov] = useState(false);
-  return (
-    <div
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        backgroundColor: hov ? '#ffffff' : '#f7f8fa',
-        border: `1px solid ${hov ? '#d1d5e0' : '#eaecf0'}`,
-        borderRadius: RADIUS.lg,
-        padding: '9px 12px 9px 16px',
-        transition: 'all 0.15s ease',
-        boxShadow: hov ? '0 4px 14px rgba(24,28,50,0.09)' : '0 1px 3px rgba(24,28,50,0.04)',
-        position: 'relative',
-        overflow: 'hidden',
-        cursor: 'default',
-      }}
-    >
-      <div style={{
-        position: 'absolute', top: 0, bottom: 0, left: 0,
-        width: '3px', backgroundColor: color || '#ccc',
-        borderRadius: '3px 0 0 3px', opacity: 0.8,
-      }} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
-        <div style={{
-          width: '10px', height: '10px', borderRadius: '50%',
-          backgroundColor: color || '#ccc', flexShrink: 0,
-          boxShadow: `0 0 0 2px ${color ? color + '30' : '#ccc'}`,
-        }} />
-        <span style={{
-          fontFamily: FONT.body, fontWeight: 500, fontSize: '13px',
-          color: C.textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-        }}>
-          {name}
-        </span>
-      </div>
-      <div style={{ display: 'flex', gap: '4px', flexShrink: 0, opacity: hov ? 1 : 0.35, transition: 'opacity 0.15s ease' }}>
-        <ActionIconButton size="sm" title="Edit" onClick={onEdit} icon={<AppIcon name="bi-pencil" className="fs-8" />} />
-        {onDelete && (
-          <ActionIconButton size="sm" tone="danger" title="Delete" onClick={onDelete} icon={<AppIcon name="bi-trash" className="fs-8" />} />
-        )}
-      </div>
-    </div>
-  );
-};
 
 // ─── StatusFlowRow ──────────────────────────────────────────────────────────
 // The project status list needs to read as a deliberate FLOW (this stage leads
@@ -534,7 +476,7 @@ const ProjectConfiguration = ({ embedded = false }: ProjectConfigurationProps = 
                 : (
                   <ChipGrid>
                     {stakeholders.map((s) => (
-                      <ColorChip
+                      <ConfigColorChip
                         key={s.id} name={s.name} color={s.color}
                         onEdit={() => handleStakeholderEdit(s)}
                       />

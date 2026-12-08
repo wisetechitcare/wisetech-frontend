@@ -36,7 +36,10 @@
     "visual:check": "playwright test --project=light --project=dark",
     "visual:report": "playwright show-report e2e/.visual/report",
     "lint:icons:baseline": "node scripts/gen-icon-baseline.cjs",
-    "lint:legacy-ui:baseline": "node scripts/gen-rule-baseline.cjs wisetech/no-legacy-ui .eslint-legacy-ui-baseline.cjs legacy-ui --script=lint:legacy-ui:baseline --what=\"used MUI, emotion, react-bootstrap, material-react-table or a Bootstrap-only class\" --note=\"Burn it down by migrating the file to src/ds.\" --fixed=\"the file is migrated\""
+    "lint:button:baseline": "node scripts/gen-rule-baseline.cjs wisetech/no-frozen-button .eslint-frozen-button-baseline.cjs frozen-button --script=lint:button:baseline --what=\"imported the frozen kit Button or one of its wrappers\" --note=\"Burn it down by moving the file to components/common/button.\" --fixed=\"the file is migrated\"",
+    "lint:legacy-ui:baseline": "node scripts/gen-rule-baseline.cjs wisetech/no-legacy-ui .eslint-legacy-ui-baseline.cjs legacy-ui --script=lint:legacy-ui:baseline --what=\"used MUI, emotion, react-bootstrap, material-react-table or a Bootstrap-only class\" --note=\"Burn it down by migrating the file to src/ds.\" --fixed=\"the file is migrated\"",
+    "lint:button:metronic": "eslint src/_metronic --ext ts,tsx --no-eslintrc -c .eslintrc.metronic-frozen-button.cjs",
+    "lint:button:metronic:baseline": "node scripts/gen-rule-baseline.cjs wisetech/no-frozen-button .eslint-frozen-button-baseline.metronic.cjs frozen-button-metronic --script=lint:button:metronic:baseline --what=\"imported the frozen kit Button or one of its wrappers (inside vendored _metronic, otherwise ignored by the main config)\" --note=\"Burn it down by moving the file to components/common/button.\" --fixed=\"the file is migrated\" --path=src/_metronic --config=.eslintrc.metronic-frozen-button.cjs"
   },
   "dependencies": {
     "@animate-ui/react": "2.4.1",

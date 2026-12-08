@@ -13,7 +13,7 @@ import { KTIcon } from "@metronic/helpers";
 import { toast } from '@/ds/ui/sonner';
 import { apiErrorMessage } from "@utils/apiError";
 import { formatCurrencyDecimal } from "@utils/currency";
-import PremiumButton from "@app/modules/common/components/PremiumButton";
+import Button from "@/components/common/button/Button";
 import {
   ConfirmDialog,
   GlassDialog,
@@ -238,14 +238,14 @@ export function DriveCreateModal({
           <Alert severity="info" sx={{ mb: 2 }}>
             Create a People Group first, then start a {GIFT_RUN_LABEL}.
             <Box sx={{ mt: 1 }}>
-              <PremiumButton
+              <Button
                 onClick={() => {
                   close();
                   navigate(`${GIFT_MANAGEMENT_BASE}/groups/new`);
                 }}
               >
                 New People Group
-              </PremiumButton>
+              </Button>
             </Box>
           </Alert>
         ) : fromRun && !fromRunPeopleCount ? (

@@ -110,15 +110,11 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
   typeValue,
   singleSeries = false,
 }) => {
-  const { organizations: allOrganizations, isLoading: orgsLoading } = useOrgScope({
+  const { organizations, isLoading: orgsLoading } = useOrgScope({
     includeAll: false,
     initialScopeId: "",
+    subOrgsOnly: true,
   });
-
-  const organizations = useMemo(
-    () => allOrganizations.filter((org) => !org.isRoot),
-    [allOrganizations],
-  );
 
   const [rows, setRows] = useState<RowState[]>([]);
   const [fiscalYear, setFiscalYear] = useState("");

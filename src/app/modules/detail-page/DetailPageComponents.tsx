@@ -7,6 +7,7 @@ import { canSection } from '@utils/can';
 import { C, FONT, ICON_COLORS, RADIUS, SP } from '../configuration/ConfigDesignSystem';
 import './DetailPageResponsive.css';
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { StatusPill } from '@app/modules/common/components/ui/chips';
 
 export type AccentColor = keyof typeof ICON_COLORS;
 
@@ -193,51 +194,15 @@ export const DetailRow: React.FC<{
 
 // ── DetailStatusBadge ────────────────────────────────────────────────────────
 
-const STATUS_THEMES: Record<string, { bg: string; dot: string; text: string }> = {
-  received:         { bg: '#edfdf3', dot: '#17c964', text: '#0a5c2a' },
-  'not received':   { bg: '#fff1f3', dot: '#f1416c', text: '#9b1c44' },
-  ongoing:          { bg: '#fffbeb', dot: '#f5a623', text: '#92400e' },
-  cancelled:        { bg: '#f3f4f6', dot: '#6b7280', text: '#374151' },
-  'on hold':        { bg: '#f5f3ff', dot: '#7c3aed', text: '#4c1d95' },
-  enquiry:          { bg: '#eff6ff', dot: '#3b82f6', text: '#1e40af' },
-  tender:           { bg: '#eff6ff', dot: '#3b82f6', text: '#1e40af' },
-  'design':         { bg: '#f0fdfa', dot: '#0d9488', text: '#134e4a' },
-};
-
-export const DetailStatusBadge: React.FC<{ status: string; color?: string }> = ({ status, color }) => {
-  const key = (status ?? '').toLowerCase().trim();
-  const t = STATUS_THEMES[key] ?? { bg: '#f3f4f6', dot: color || '#6b7280', text: '#374151' };
-  return (
-    <div
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '6px',
-        backgroundColor: t.bg,
-        color: t.text,
-        padding: '5px 12px',
-        borderRadius: RADIUS.full,
-        fontFamily: FONT.body,
-        fontSize: '12px',
-        fontWeight: 600,
-        lineHeight: 1,
-        border: `1px solid ${t.dot}33`,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      <span
-        style={{
-          width: '7px',
-          height: '7px',
-          borderRadius: '50%',
-          backgroundColor: t.dot,
-          flexShrink: 0,
-        }}
-      />
-      {status || '-'}
-    </div>
-  );
-};
+/**
+ * Thin adapter (old prop name `status`) over the kit's `StatusPill`: renders the record's exact
+ * configured status colour (no hardcoded per-status-name palette, no auto-contrast darkening) so this
+ * badge is pixel-identical to the same status wherever else it's shown (`OptionPickerTrigger`'s header
+ * pill, `ConfigColorChip`'s row dot). No colour falls back to the kit's slate, same as `StatusPill`.
+ */
+export const DetailStatusBadge: React.FC<{ status: string; color?: string }> = ({ status, color }) => (
+  <StatusPill label={status || '-'} color={color} />
+);
 
 // ── DetailLink ───────────────────────────────────────────────────────────────
 

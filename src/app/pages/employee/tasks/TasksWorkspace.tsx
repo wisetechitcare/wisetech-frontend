@@ -702,7 +702,9 @@ export const TasksWorkspace = () => {
                                             const at = statusIds.indexOf(MEETINGS_LANE);
                                             meetingLane.remember(at < 0 ? null : at);
                                             const real = statusIds.filter((id) => id !== MEETINGS_LANE);
-                                            if (!real.length) return;
+                                            // Only an administrator can have moved a stage; anyone else moved
+                                            // just the Meeting lane, which is remembered above.
+                                            if (!real.length || !boardQuery.data?.canManageConfig) return;
                                             await reorderStatuses.mutateAsync(
                                                 real.map((id, index) => ({ id, sortOrder: index })),
                                             );

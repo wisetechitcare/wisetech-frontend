@@ -525,3 +525,11 @@ export interface PresetTask {
  * The tree helpers live in `@utils/presetTaskHierarchy` and the picker is
  * `components/HierarchicalTaskSelect`. A task now stores `presetTaskId`, and its own name.
  */
+
+/**
+ * May this board column be dragged? Column order is a stage property every board shares, so only
+ * an administrator moves stages (the API refuses anyone else). The Meeting column's place is saved
+ * per person; "No Stage" is not a column anyone ordered.
+ */
+export const canMoveLane = (laneId: string, canManageStages: boolean): boolean =>
+    laneId === '__meetings__' || (canManageStages && laneId !== '__unassigned__');

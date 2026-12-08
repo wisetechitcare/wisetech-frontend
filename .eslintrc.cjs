@@ -33,6 +33,8 @@ module.exports = {
     'wisetech/no-legacy-icons': 'error',
     /* MUI / emotion / react-bootstrap / material-react-table imports and Bootstrap-only classes. Own rule + own baseline. */
     'wisetech/no-legacy-ui': 'error',
+    /* The old kit Button and its wrappers are frozen in favour of components/common/button. Own rule + own baseline. */
+    'wisetech/no-frozen-button': 'error',
     'no-unsafe-optional-chaining': 'error',
     '@typescript-eslint/no-non-null-asserted-optional-chain': 'error',
     'no-debugger': 'error',
@@ -436,6 +438,11 @@ module.exports = {
        * Placed after the UI ratchet and the icon overrides: the last matching override wins. */
       files: require('./.eslint-legacy-ui-baseline.cjs'),
       rules: { 'wisetech/no-legacy-ui': 'warn' },
+    },
+    {
+      /* FROZEN-BUTTON RATCHET (regenerate with `pnpm run lint:button:baseline`; the list only shrinks). */
+      files: require('./.eslint-frozen-button-baseline.cjs'),
+      rules: { 'wisetech/no-frozen-button': 'warn' },
     },
   ],
 }
