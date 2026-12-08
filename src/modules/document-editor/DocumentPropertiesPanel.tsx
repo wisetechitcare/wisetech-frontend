@@ -67,15 +67,12 @@ export interface DocumentPropertiesPanelProps {
    * editable field the template doesn't print.
    */
   inlineFields?: ReadonlySet<string>;
-  /** Re-renders the page from the record (same as "Refresh from record"). Passed to `sidebarExtra` when it's a function. */
-  onRefreshFromRecord?: () => void;
 }
 
 const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
   profile,
   policy,
   values,
-  onRefreshFromRecord,
   disabled,
   onChange,
   mergeData = {},
@@ -347,8 +344,6 @@ const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
           </Card>
         );
       })}
-
-      {typeof profile.sidebarExtra === 'function' ? profile.sidebarExtra(onRefreshFromRecord ?? (() => {})) : profile.sidebarExtra}
 
       {/* What the record fills in — read-only, so it stays folded away until someone wants to see it. */}
       <Collapsible open={showLocked} onOpenChange={setShowLocked} className="rounded-2xl bg-muted/40 ring-1 ring-border">
