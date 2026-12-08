@@ -2,10 +2,16 @@
  *
  *   node scripts/gen-rule-baseline.cjs <ruleId> <outFile> <title> [--script=<pnpm script>] [--what=<text>]
  *                                      [--note=<text>] [--fixed=<text>] [--slug=<name>] [--grow]
+ *                                      [--path=<dir>] [--config=<eslintrc file>]
  *
  * Lints src/ with the repo's ESLint config and writes <outFile> (relative to the repo root) listing every
  * file that reports <ruleId>. Runs eslint itself (no shell `;`/`>`/`rm`), so the pnpm scripts behave the
  * same under cmd.exe, PowerShell and bash.
+ *
+ * --path overrides the scanned directory (default `src`); --config runs eslint with `--no-eslintrc -c
+ * <file>` instead of the project's own resolution, for a directory the main .eslintrc.cjs ignores
+ * (used by `lint:button:metronic:baseline` against src/_metronic, which the root config ignores wholesale
+ * as vendored/third-party — see docs/FUTURE_ENHANCEMENTS.md → "Frozen-button ratchet has a blind spot").
  *
  * SHRINK-ONLY: the fresh list is intersected with the existing <outFile>, so a re-run can only REMOVE files;
  * any file that now reports the rule but is not already listed is refused and printed. Pass `--grow` to
@@ -34,7 +40,10 @@ const what = flags.what || 'violated it';
 const fixed = flags.fixed || 'its violations are fixed';
 
 const eslintBin = path.join(path.dirname(require.resolve('eslint')), '..', 'bin', 'eslint.js');
-const run = spawnSync(process.execPath, [eslintBin, 'src', '--ext', 'ts,tsx', '-f', 'json'], {
+const scanPath = flags.path || 'src';
+const eslintArgs = [eslintBin, scanPath, '--ext', 'ts,tsx', '-f', 'json'];
+if (flags.config) eslintArgs.push('--no-eslintrc', '-c', flags.config);
+const run = spawnSync(process.execPath, eslintArgs, {
   encoding: 'utf8',
   maxBuffer: 1024 * 1024 * 512,
 });

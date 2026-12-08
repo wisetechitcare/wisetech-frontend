@@ -1,5 +1,5 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { Spinner } from "@/ds/ui/spinner";
 
@@ -7,7 +7,7 @@ import { ButtonSize, ButtonVariant, buttonVariants } from "./button-variants";
 import { titleCaseChildren } from "@/ds/lib/text";
 import { cn } from "@/lib/utils";
 
-export interface ButtonProps extends ComponentProps<"button"> {
+export interface ButtonProps extends ButtonPrimitive.Props {
   variant?: ButtonVariant;
   size?: ButtonSize;
   startIcon?: ReactNode;
