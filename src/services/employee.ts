@@ -226,11 +226,11 @@ export const getMeetingAttendance = async (meetingId: string, employeeId?: strin
 
 /** Record whether somebody attended. Returns the refreshed roster. */
 export const setMeetingAttendance = async (
-    meetingId: string, employeeId: string, attended: boolean, actorId: string,
+    meetingId: string, employeeId: string, attended: boolean, actorId: string, reason?: string,
 ) => {
     try {
         const endpoint = `${API_BASE_URL}/api/employee/meetings/attendance`;
-        const response = await axios.put(endpoint, { meetingId, employeeId, attended, actorId });
+        const response = await axios.put(endpoint, { meetingId, employeeId, attended, actorId, ...(reason ? { reason } : {}) });
         return response.data;
     } catch (error) {
         throw error;

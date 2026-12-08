@@ -158,10 +158,12 @@ interface Props {
   recordName?: string;
   /** Created / last edited — always shown, whatever the audit window. */
   record?: AuditRecordStamps;
+  /** Extra content rendered between the stamps card and the change timeline. */
+  header?: React.ReactNode;
 }
 
 /** Edit history of one company / contact in the shadcn-layout drawer. */
-export const AuditDrawer: React.FC<Props> = ({ open, onClose, type, id, recordName, record }) => {
+export const AuditDrawer: React.FC<Props> = ({ open, onClose, type, id, recordName, record, header }) => {
   const days = useAuditWindowDays(AUDIT_WINDOW_MODULE[type], open);
   const fresh = useRef(false);
   const timeline = useAuditTimeline(type, open ? id : undefined, 15, fresh);
@@ -195,6 +197,8 @@ export const AuditDrawer: React.FC<Props> = ({ open, onClose, type, id, recordNa
           <StampRow label="Last edited" who={personName(record.updatedBy)} when={stamp(record.updatedAt)} />
         </ShadcnDrawerCard>
       )}
+
+      {header}
 
       {timeline.isLoading ? (
         [0, 1, 2].map((i) => <ShadcnDrawerCard key={i} sx={{ height: 84, opacity: 0.5 }}><span /></ShadcnDrawerCard>)

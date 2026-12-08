@@ -12,6 +12,8 @@ import { Button } from '@/ds/ui/button';
 import { Badge } from '@/ds/ui/badge';
 import { Skeleton } from '@/ds/ui/skeleton';
 import { StatCard } from '@/ds/patterns/stat-card';
+import { Textarea } from '@/ds/ui/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/ds/ui/dialog';
 import { StatusPill } from '@app/modules/common/components/ui';
 import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
@@ -21,9 +23,10 @@ import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import AssignmentLateOutlined from '@mui/icons-material/AssignmentLateOutlined';
 import HourglassEmptyRounded from '@mui/icons-material/HourglassEmptyRounded';
+import { EventBusyRounded } from '@mui/icons-material';
 import dayjs, { Dayjs } from 'dayjs';
 import { RootState } from '@redux/store';
-import { getMeetingsByEmployee } from '@services/employee';
+import { getMeetingsByEmployee, setMeetingAttendance } from '@services/employee';
 import { getMeetingsWorkspaceSummary } from '@services/meetingAgendaMom';
 import { fetchConfiguration } from '@services/company';
 import { MEETING_TIMESHEET_PENDING } from '@constants/configurations-key';
@@ -31,6 +34,7 @@ import { LIFECYCLE_DEFAULT_COLORS, lightOf } from '@app/modules/common/component
 import NewTimeLogForm from '@app/pages/employee/timesheet/employeetimesheet/component/NewTimeLogForm';
 import { safeJsonParse } from '@utils/safeJson';
 import { getTimeTokens } from '@utils/timeFormat';
+import { toast } from '@/ds/ui/sonner';
 
 type MeetingSlim = {
   id: string;
@@ -73,6 +77,9 @@ export default function MeetingsOverviewTab() {
   const [summary, setSummary] = useState<any>(null);
   const [pendingColor, setPendingColor] = useState(LIFECYCLE_DEFAULT_COLORS.pending);
   const [logging, setLogging] = useState<MeetingSlim | null>(null);
+  const [absentTarget, setAbsentTarget] = useState<MeetingSlim | null>(null);
+  const [absentReason, setAbsentReason] = useState<string>('');
+  const [markingAbsent, setMarkingAbsent] = useState<boolean>(false);
   const [reloadToken, setReloadToken] = useState(0);
   const [agendaDay, setAgendaDay] = useState<Dayjs>(() => dayjs());
   const [myMeetings, setMyMeetings] = useState<MeetingSlim[]>([]);
@@ -411,6 +418,16 @@ export default function MeetingsOverviewTab() {
                       </Typography>
                     </Box>
                     <StatusPill label="Pending" color={pendingColor} />
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      type="button"
+                      aria-label="I was absent"
+                      className="shrink-0"
+                      onClick={(e) => { e.stopPropagation(); setAbsentTarget(m); setAbsentReason(''); }}
+                    >
+                      <EventBusyRounded sx={{ fontSize: 16 }} />
+                    </Button>
                   </Box>
                 </Row>
               ))}
@@ -462,6 +479,48 @@ export default function MeetingsOverviewTab() {
           setReloadToken((n) => n + 1);
         }}
       />
+
+      <Dialog open={!!absentTarget} onOpenChange={(o) => { if (!o) setAbsentTarget(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Mark yourself as absent?</DialogTitle>
+            <DialogDescription>
+              {absentTarget?.title} will no longer appear in your pending timesheets.
+            </DialogDescription>
+          </DialogHeader>
+          <Textarea
+            placeholder="Reason (optional)"
+            rows={2}
+            value={absentReason}
+            onChange={(e) => setAbsentReason(e.target.value)}
+          />
+          <DialogFooter>
+            <Button variant="outline" type="button" onClick={() => setAbsentTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={markingAbsent}
+              onClick={async () => {
+                if (!absentTarget) return;
+                setMarkingAbsent(true);
+                try {
+                  await setMeetingAttendance(absentTarget.id, employeeId, false, employeeId, absentReason.trim() || undefined);
+                  toast.success('Marked absent');
+                  setAbsentTarget(null);
+                  setReloadToken((n) => n + 1);
+                } catch (e) {
+                  toast.error(apiErrorMessage(e, 'Could not mark absent'));
+                } finally {
+                  setMarkingAbsent(false);
+                }
+              }}
+            >
+              {markingAbsent ? 'Marking…' : 'Mark absent'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Box>
   );
 }
