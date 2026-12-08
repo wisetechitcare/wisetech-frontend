@@ -14,6 +14,7 @@ import { displayActor } from "./tokens";
 export const AUDIT_WINDOW_MODULE: Partial<Record<AuditEntityType, string>> = {
   CONTACT: "crm.contacts.audit",
   COMPANY: "crm.companies.audit",
+  MEETING: "meetings.audit",
 };
 export const DEFAULT_AUDIT_DAYS = 30;
 
@@ -78,7 +79,8 @@ const visibleChangeSets = (sets: AuditChangeSet[]) =>
  * revision from a later edit (adding a note is an addition too), and that is an edit.
  */
 export const isCreate = (cs: AuditChangeSet, createdAt?: string | null) =>
-  !!createdAt && Math.abs(dayjs(cs.changedAt).diff(dayjs(createdAt), "second")) <= 60;
+  (!!createdAt && Math.abs(dayjs(cs.changedAt).diff(dayjs(createdAt), "second")) <= 60) ||
+  (cs.changes.length > 3 && cs.changes.every((c) => c.changeType === "ADDED"));
 
 /** Which part of a company an entry belongs to — its own colour, so the section reads at a glance. */
 const SECTION: Record<string, { label: string; color: string }> = {

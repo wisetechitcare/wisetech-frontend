@@ -42,7 +42,10 @@ import KeyboardArrowRightRounded from '@mui/icons-material/KeyboardArrowRightRou
 import dayjs from 'dayjs';
 import { hasPermission } from '@utils/authAbac';
 import { apiErrorMessage } from '@utils/apiError';
-import { Check, Download, Pencil, Plus, X } from 'lucide-react';
+import { canTab } from '@utils/can';
+import { getTimeTokens } from '@utils/timeFormat';
+import { AuditDrawer } from '@/modules/audit/AuditDrawer';
+import { Check, Download, History, Pencil, Plus, X } from 'lucide-react';
 import { cn } from 'cn';
 import { Button } from '@/ds/ui/button';
 import { Badge as DsBadge } from '@/ds/ui/badge';
@@ -201,7 +204,7 @@ const assigneeSelectSx = {
 } as const;
 
 const fmtDate = (v?: string | Date | null) => (v ? dayjs(v).format('DD MMM YYYY') : '—');
-const fmtTime = (v?: string | Date | null) => (v ? dayjs(v).format('HH:mm') : '—');
+const fmtTime = (v?: string | Date | null) => (v ? dayjs(v).format(getTimeTokens().TIME) : '—');
 const errMsg = (e: unknown) => apiErrorMessage(e);
 
 /** Every word in the query must appear somewhere in the haystack. */
@@ -1357,6 +1360,8 @@ function DetailPane({
   onError: (m: string) => void;
 }) {
   const [addAgendaSignal, setAddAgendaSignal] = useState(0);
+  const [auditOpen, setAuditOpen] = useState(false);
+  const canAudit = canTab('crm.meetings', 'audit');
   const meeting = cached?.meeting || listMeeting;
   const items = cached?.items || [];
   // Topics written straight into the MoM were never on the agenda.
@@ -1397,6 +1402,7 @@ function DetailPane({
     <Stack spacing={isPhone ? 2 : 1.75} sx={{ opacity: loading ? 0.72 : 1, transition: 'opacity .18s ease' }}>
       <Box
         sx={{
+          position: 'relative',
           bgcolor: C.paper,
           border: `1px solid ${C.line}`,
           borderRadius: 3,
@@ -1525,6 +1531,23 @@ function DetailPane({
               <TooltipContent side="left">{accessBadge.tip}</TooltipContent>
             </Tooltip>
           )}
+          {canAudit && (
+            <Tooltip>
+              <TooltipTrigger render={
+                <Button
+                  variant="outline"
+                  size={isPhone ? 'icon' : 'icon-sm'}
+                  type="button"
+                  aria-label="Audit history"
+                  onClick={() => setAuditOpen(true)}
+                  className={isPhone ? 'absolute right-3 top-3 shrink-0' : 'mt-0.5 shrink-0'}
+                >
+                  <History className={isPhone ? 'size-5' : 'size-4'} />
+                </Button>
+              } />
+              <TooltipContent side="bottom">Audit history</TooltipContent>
+            </Tooltip>
+          )}
         </Stack>
 
         {/* Storybook Tabs: the line variant on desktop, the segmented pill track on phones.
@@ -1587,6 +1610,17 @@ function DetailPane({
           onConverted={() => setDetailTab('mom')}
           onError={onError}
           openAddSignal={addAgendaSignal}
+        />
+      )}
+
+      {canAudit && (
+        <AuditDrawer
+          open={auditOpen}
+          onClose={() => setAuditOpen(false)}
+          type="MEETING"
+          id={listMeeting.id}
+          recordName={meeting?.title ?? listMeeting.title}
+          record={meeting as any}
         />
       )}
     </Stack>

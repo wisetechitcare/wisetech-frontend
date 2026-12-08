@@ -30,6 +30,7 @@ import { MEETING_TIMESHEET_PENDING } from '@constants/configurations-key';
 import { LIFECYCLE_DEFAULT_COLORS, lightOf } from '@app/modules/common/components/MeetingsList';
 import NewTimeLogForm from '@app/pages/employee/timesheet/employeetimesheet/component/NewTimeLogForm';
 import { safeJsonParse } from '@utils/safeJson';
+import { getTimeTokens } from '@utils/timeFormat';
 
 type MeetingSlim = {
   id: string;
@@ -284,9 +285,9 @@ export default function MeetingsOverviewTab() {
                 </Typography>
                 <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mb: 0.75 }}>
                   <Meta icon={<AccessTimeRounded sx={{ fontSize: 15 }} />}>
-                    {dayjs(nextUp.startDate).format('HH:mm')}
+                    {dayjs(nextUp.startDate).format(getTimeTokens().TIME)}
                     {' – '}
-                    {dayjs(nextUp.endDate).format('HH:mm')}
+                    {dayjs(nextUp.endDate).format(getTimeTokens().TIME)}
                   </Meta>
                   <Meta icon={<PlaceOutlined sx={{ fontSize: 15 }} />}>{placeOf(nextUp)}</Meta>
                 </Stack>
@@ -351,7 +352,7 @@ export default function MeetingsOverviewTab() {
                     onClick={() => openDetail(m.id, 'agenda')}
                     leading={
                       <Typography sx={{ fontWeight: 800, fontSize: 13, color: C.blue, width: 42, flexShrink: 0 }}>
-                        {dayjs(m.startDate).format('HH:mm')}
+                        {dayjs(m.startDate).format(getTimeTokens().TIME)}
                       </Typography>
                     }
                   >
@@ -404,9 +405,9 @@ export default function MeetingsOverviewTab() {
                         {m.title}
                       </Typography>
                       <Typography noWrap sx={{ fontSize: 12, color: C.mute }}>
-                        {dayjs(m.startDate).format('HH:mm')}
+                        {dayjs(m.startDate).format(getTimeTokens().TIME)}
                         {' – '}
-                        {dayjs(m.endDate).format('HH:mm')}
+                        {dayjs(m.endDate).format(getTimeTokens().TIME)}
                       </Typography>
                     </Box>
                     <StatusPill label="Pending" color={pendingColor} />
@@ -440,7 +441,7 @@ export default function MeetingsOverviewTab() {
                         {m.title}
                       </Typography>
                       <Typography noWrap sx={{ fontSize: 12, color: C.mute }}>
-                        {dayjs(m.endDate || m.startDate).format('HH:mm')}
+                        {dayjs(m.endDate || m.startDate).format(getTimeTokens().TIME)}
                       </Typography>
                     </Box>
                     <Badge variant="warning" className="shrink-0">No agenda</Badge>
