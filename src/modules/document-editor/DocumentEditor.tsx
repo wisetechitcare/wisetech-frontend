@@ -430,6 +430,7 @@ const DocumentEditor: React.FC<DocumentEditorProps> = ({ profile, documentId, on
               onChange={setField}
               mergeData={data.version.mergeData}
               inlineFields={inlineFields}
+              onRefreshFromRecord={() => refreshFromRecord.mutate()}
             />
           </div>
         </aside>
