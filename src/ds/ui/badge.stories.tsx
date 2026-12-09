@@ -15,8 +15,11 @@ const meta = {
       options: [
         'default', 'secondary', 'outline', 'ghost', 'destructive', 'link',
         'success', 'warning', 'danger', 'info', 'brand', 'neutral',
+        'success-soft', 'warning-soft', 'danger-soft', 'info-soft',
         'success-solid', 'warning-solid', 'danger-solid', 'info-solid',
-        'blue', 'green', 'amber', 'rose', 'purple', 'indigo', 'cyan', 'slate', 'custom',
+        'blue', 'green', 'amber', 'rose', 'purple', 'indigo', 'cyan', 'slate',
+        'blue-soft', 'green-soft', 'amber-soft', 'rose-soft', 'purple-soft', 'indigo-soft', 'cyan-soft', 'slate-soft',
+        'custom',
       ],
     },
     dot: { control: 'boolean' },
@@ -74,6 +77,51 @@ export const CategoryHues: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Sick leave')).toHaveAttribute('data-variant', 'rose')
   },
+}
+
+/**
+ * Soft-tint variants: 18% alpha background, solid tone text, 40% alpha border. Equivalent to
+ * ToneChip's default mode (solid=false). Use for metadata/state labels where full solid fill would
+ * dominate visually (e.g. in-table priority chips, secondary status labels). Each row shows the
+ * soft and solid pair so it's easy to pick the right density.
+ */
+export const SoftTint: Story = {
+  render: () => (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Badge variant="success-soft" dot>Present (soft)</Badge>
+        <Badge variant="success" dot>Present (solid)</Badge>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Badge variant="warning-soft" dot>Late (soft)</Badge>
+        <Badge variant="warning" dot>Late (solid)</Badge>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Badge variant="danger-soft" dot>Absent (soft)</Badge>
+        <Badge variant="danger" dot>Absent (solid)</Badge>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Badge variant="info-soft" dot>On leave (soft)</Badge>
+        <Badge variant="info" dot>On leave (solid)</Badge>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Badge variant="blue-soft">Annual leave (soft)</Badge>
+        <Badge variant="blue">Annual leave (solid)</Badge>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Badge variant="rose-soft">Sick leave (soft)</Badge>
+        <Badge variant="rose">Sick leave (solid)</Badge>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Badge variant="amber-soft">Comp-off (soft)</Badge>
+        <Badge variant="amber">Comp-off (solid)</Badge>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Badge variant="purple-soft">Recruitment (soft)</Badge>
+        <Badge variant="purple">Recruitment (solid)</Badge>
+      </div>
+    </div>
+  ),
 }
 
 /**
