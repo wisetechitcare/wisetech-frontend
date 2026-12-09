@@ -895,7 +895,7 @@ a config edit?" — today that question cannot be answered from the JSON alone.
 
 - ~~**Redundant "Waiting On" column**~~ — **Done 2026-12-09.** The Track Approval button in Actions already shows the pipeline; the separate text column duplicated that at the cost of table width.
 
-- **`—` placeholder for leaves with orphaned leave type** — `PendingRequestsTable.tsx:598`. Leaves whose `leaveTypeId` on `leave_tracker` points to a deleted `leave_options` row (branch types reconfigured after submission) show a muted `—`. The fallback is correct UX but gives HR no explanation. — Add a kit `Tooltip` from `@/ds/ui/tooltip` on the `—` span: "Leave type not configured — the original type may have been deleted." Backend should pass a `leaveTypeOrphaned: true` flag to distinguish null-type from genuine data.
+- ~~**`renderedCellValue` (Material React Table) is dead on the kit DataTable**~~ — **SHIPPED 2026-12-09**: it made every Pending Requests leave type show `—` and blanked 7 cells in `LoanDetails.tsx`. All now use `getValue()`, and lint rule `wisetech/no-mrt-cell-api` (error, with tests) blocks it coming back.
 
 - **Blank Actions for leaves with no approval instance** — `PendingRequestsTable.tsx:619`. Cell returns `null` when `!canAct && !hasApprovalInstance`. HR admins see empty cells with no explanation; a stuck leave looks identical to a just-submitted one. — Show a muted `Badge variant="secondary"` reading "No approver" when `isHrAdmin && !hasApprovalInstance`, so HR knows these need a backfill or resubmission.
 

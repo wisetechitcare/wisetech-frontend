@@ -594,8 +594,8 @@ const PendingRequestsTable = () => {
         accessorKey: "type",
         header: "Leave Type",
         size: 120,
-        cell: ({ renderedCellValue }: any) => {
-          const label = String(renderedCellValue ?? '').trim();
+        cell: ({ getValue }: any) => {
+          const label = String(getValue() ?? '').trim();
           if (!label) return <span style={{ color: '#94a3b8', fontSize: 12 }}>—</span>;
           return (
             <Badge
