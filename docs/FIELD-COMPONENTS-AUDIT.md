@@ -184,7 +184,7 @@ The v2 kit in `src/ds`, plus two application components that have stories.
 | ScrollableNumberInput | `src/app/pages/employee/leads/lead/components/PercentageConfigurationTable.tsx` | Number input | Local |
 | MoneyField / SelectField | `src/app/pages/billing/project/BillDialogs.tsx` | Currency / select | Local |
 | UploadDropzone | `src/app/pages/employee/leads/lead/components/dms/components/UploadDropzone.tsx` | File upload | 1 |
-| BirthdayField | `src/app/pages/employee/companies/contacts/components/BirthdayField.tsx` | Date fields | 1 |
+| BirthdayField (Formik adapter over kit `PartialDateField`, `src/ds/patterns/partial-date-field.tsx`) | `src/app/pages/employee/companies/contacts/components/BirthdayField.tsx` | Date fields | 1 |
 
 ## Duplicate Components
 
