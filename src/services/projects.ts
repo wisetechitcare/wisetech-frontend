@@ -430,6 +430,83 @@ export const getReimbursementProjectOptions = async (): Promise<{
     }
 }
 
+export interface ReimbursementProjectRow {
+    id: string;
+    title: string | null;
+    projectPrefix: string | null;
+    fileLocationCompanyType: string | null;
+    fileLocationCompany: string | null;
+    status: { id: string; name: string } | null;
+}
+
+export interface ReimbursementCompanyRow {
+    id: string;
+    companyName: string;
+    companyTypeId: string | null;
+}
+
+export interface ReimbursementOptionFacets {
+    companyTypeIds: string[];
+    statusIds: string[];
+}
+
+export interface ReimbursementProjectQuery {
+    q?: string;
+    companyId?: string;
+    companyTypeId?: string;
+    statusId?: string;
+    /** Resolve exactly these projects — a saved selection. */
+    ids?: string[];
+    limit?: number;
+}
+
+const compact = (params: Record<string, unknown>) =>
+    Object.fromEntries(
+        Object.entries(params)
+            .map(([k, v]) => [k, Array.isArray(v) ? v.join(',') : v])
+            .filter(([, v]) => v !== undefined && v !== null && v !== ''),
+    );
+
+/**
+ * One page of projects matching what the user typed (typeahead). Replaces downloading every project: the server
+ * returns at most `limit` slim rows, org-family scoped, readable by any employee. `signal` lets the caller drop a
+ * request that a newer keystroke has made stale.
+ */
+export const searchReimbursementProjects = async (
+    query: ReimbursementProjectQuery,
+    signal?: AbortSignal,
+): Promise<{ projects: ReimbursementProjectRow[]; hasMore: boolean }> => {
+    const { data } = await axios.get(`${API_BASE_URL}/${LEAD_PROJECT_COMPANY.SEARCH_REIMBURSEMENT_PROJECTS}`, {
+        params: compact({ ...query }),
+        signal,
+    });
+    return { projects: data?.data?.projects ?? [], hasMore: !!data?.data?.hasMore };
+};
+
+/** One page of the File Location companies of the caller's projects, by name and/or company type. */
+export const searchReimbursementCompanies = async (
+    query: { q?: string; companyTypeId?: string; ids?: string[]; limit?: number },
+    signal?: AbortSignal,
+): Promise<{ companies: ReimbursementCompanyRow[]; hasMore: boolean }> => {
+    const { data } = await axios.get(`${API_BASE_URL}/${LEAD_PROJECT_COMPANY.SEARCH_REIMBURSEMENT_COMPANIES}`, {
+        params: compact({ ...query }),
+        signal,
+    });
+    return { companies: data?.data?.companies ?? [], hasMore: !!data?.data?.hasMore };
+};
+
+/** Which company types / statuses the dropdowns may offer, optionally narrowed to a type or company. */
+export const getReimbursementOptionFacets = async (
+    scope: { companyId?: string; companyTypeId?: string },
+    signal?: AbortSignal,
+): Promise<ReimbursementOptionFacets> => {
+    const { data } = await axios.get(`${API_BASE_URL}/${LEAD_PROJECT_COMPANY.GET_REIMBURSEMENT_OPTION_FACETS}`, {
+        params: compact({ ...scope }),
+        signal,
+    });
+    return { companyTypeIds: data?.data?.companyTypeIds ?? [], statusIds: data?.data?.statusIds ?? [] };
+};
+
 // Every project that has coordinates (no pagination) — used by the map only.
 export const getProjectMapPoints = async () => {
     try {

@@ -985,3 +985,18 @@ current `BrandHeader` batch). Low risk — 2 call sites, no live `onBack`/`links
   (`fs-1` → `size-6` is the mapping used for the two fixed call sites here), not just its import swapped.
 - **When:** next icon-ratchet pass, not blocking — the baselined files already warn, not error, so there
   is no new lint debt from this migration, only unconverted old debt that was already there.
+
+## Reimbursement form: projects and companies are searched, not downloaded (DONE 2026-12-09)
+
+- **Done:** the expense form no longer fetches every project and File Location company on open. It loads categories,
+  company types and statuses once, plus "facets" (which types/statuses are in use, cached on the server per org
+  family for 60s), and fetches projects and companies one typed-ahead page at a time through
+  `GET …/projects/reimbursement-options/{search,companies,facets}`. `SearchSelect` gained server-search mode
+  (`onSearch` / `loading` / `hasMore`, stories in *Forms / Select / Search Select*) and `useServerSearch`
+  (`src/ds/hooks`) holds the debounce and stale-response handling.
+- **Behaviour change:** the project list is ordered by title, no longer "ongoing first" (a stable order is needed to
+  page). Restore it with a status-aware sort on the server if users miss it.
+- **Still open:** `src/hooks/useReimbursementLookups.ts` (drafts inbox name lookups) still reads the old full-list
+  endpoint `reimbursement-options`; move it to `ids=` lookups, then delete the old endpoint and its 10,000 cap.
+- **Still open:** no component test covers the cascade (type → company → project, and project → type/company/status
+  autofill) against the new endpoints; it was verified by typecheck, lint and the kit stories only.
