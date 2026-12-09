@@ -868,3 +868,11 @@ Separately, lower priority: `ToneChip` (`src/app/modules/common/components/ui/ch
 colours exactly (no colour bug) but is a second, MUI-based chip primitive parallel to the kit `Badge`, used at ~79
 call sites (~13 with admin-configured `color=`, the rest semantic `tone=`). Consolidating it into the kit `Badge`
 directly is a real DS cleanup, not a bugfix — track as its own initiative, don't fold it into a point fix.
+
+## Payroll: per-run Redis advisory lock for generatePayroll (PAY-013 follow-up)
+
+PAY-013 (commit d7c8bacd) caps per-employee concurrency and gates the upsert on status.
+What is NOT done: a Redis-based advisory lock on (month, year) to prevent two concurrent
+generatePayroll calls for the same month. The existing LOCKED/APPROVED status gate is a
+practical guard; a full run-level mutex (similar to src/db/audit/lock.ts withEntityLock)
+would be the complete solution. Lock key: lock:payroll:generate:{month}:{year}; TTL 5 min.
