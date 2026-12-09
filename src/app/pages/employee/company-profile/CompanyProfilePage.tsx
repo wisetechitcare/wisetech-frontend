@@ -13,6 +13,7 @@ import { sectionMeta, sectionSlides, takenElsewhere, type EditableSection, type 
 import { useProfileBuilder } from "@app/modules/company-profile/useProfileBuilder"
 import { AboutSlide } from "@app/modules/company-profile/slides"
 import { useHomeRootOrg } from "@hooks/useRootOrgNames"
+import { ownsShowcase } from "@app/modules/company-profile/showcase-owner"
 import { CoverSlide } from "./CoverSlide"
 import { DeckExport } from "./DeckExport"
 import { ListPicker, type ListItem } from "./ListPicker"
@@ -42,11 +43,20 @@ const notify = (text: string) => void toast({ icon: "warning", title: "Slide lim
  */
 export default function CompanyProfilePage() {
   const data = DEMO_DATA
-  const { logo } = useHomeRootOrg()
+  const { id: rootOrgId, logo } = useHomeRootOrg()
   const b = useProfileBuilder(data, SECTIONS, notify)
   const [editing, setEditing] = useState<EditableSection | null>(null)
   const [exporting, setExporting] = useState(false)
   const stage = useRef<HTMLElement>(null)
+
+  if (!ownsShowcase(rootOrgId)) {
+    return (
+      <Box className="mx-auto w-full max-w-[1600px] flex items-center justify-center min-h-[400px]" sx={{ p: { xs: 2, md: 3 } }}>
+        <p className="text-muted-foreground">Company Showcase is not available for your account.</p>
+      </Box>
+    )
+  }
+
   const save = (s: Section) => b.save(s) && setEditing(null)
   const render = (spec: SlideSpec) => (
     <ProfileSlide

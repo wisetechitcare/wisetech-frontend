@@ -386,10 +386,16 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   `server` paging it only sees the current page, so a keyboard move cannot cross a page boundary (2026-11-09). —
   When a server-paged list needs ordering, pass a `position` offset or a move-relative callback
   (`onMove(id, beforeId)`) so the server applies the move to the full list.
-- **"Send for Approval" is all-or-nothing only for the approver check** — the backend now resolves the approval
-  chain before writing (no more batch-with-no-approver), but each month's batch commits in its own transaction and
-  `createApprovalInstanceForApprovers` opens its own, so a database failure between months leaves earlier months
-  sent (2026-11-12). — Let the approval engine accept a Prisma transaction client, then wrap the whole send in one.
+- ~~**"Send for Approval" is all-or-nothing only for the approver check**~~ **DONE 2026-12-09 (backend):** the whole
+  send — every month's batch, reimbursements, draft deletes, approval instances and their audit rows — is ONE
+  Prisma transaction (`reimbursementBatchSubmission.ts` → `writeSend`); a failure in any month rolls everything back
+  and the drafts stay drafts. `createApprovalInstanceForApprovers` and `startRequestApprovals` take an optional `tx`.
+  Drafts are claimed first, so a double click is refused (409) rather than creating a second batch. Notifications,
+  the inbox sync and the socket event run per batch after the commit. Original note (2026-11-12): each month
+  committed in its own transaction, so a failure between months left earlier months sent.
+  **Carry over to the NestJS + PostgreSQL move:** keep this shape — one transaction for the writes, side effects
+  after commit. **Not yet covered by a DB test:** the rollback itself is Prisma/MySQL behaviour and needs a
+  disposable-DB integration test (`RUN_DB_INTEGRATION=1`); only the planning rules have unit tests.
 
 ## Icon migration (Lucide)
 
@@ -880,3 +886,63 @@ a config edit?" — today that question cannot be answered from the JSON alone.
 **Future change:** In the employee salary/deductions form, add an "Effective from" date-picker on the TDS2 row (shown when TDS2 is enabled). Pre-fill to today. Send `tds2EnabledFrom` on save. HR can backdate explicitly if needed.
 
 **When:** Next TDS2-related UI sprint. Low risk — the backend is already wired; this is a pure UI addition.
+
+## Dashboard Pending Requests Table (found + fixed 2026-12-09)
+
+- ~~**Employee Name + Code were two separate columns**~~ — **Done 2026-12-09.** Merged into one `Employee` column using `EmployeeIdentityCell` (SmartAvatar + name + code chip), consistent with every other DataTable in the codebase. `accessorFn` drives search/sort; cell renderer shows the visual. Avatar was not shown because the backend's employee `select` omitted `avatar: true` — fixed in both `getAllPendingLeavesWithStage` and `getApproverQueueLeaves`.
+
+- ~~**Redundant "Waiting On" column**~~ — **Done 2026-12-09.** The Track Approval button in Actions already shows the pipeline; the separate text column duplicated that at the cost of table width.
+
+- **`—` placeholder for leaves with orphaned leave type** — `PendingRequestsTable.tsx:598`. Leaves whose `leaveTypeId` on `leave_tracker` points to a deleted `leave_options` row (branch types reconfigured after submission) show a muted `—`. The fallback is correct UX but gives HR no explanation. — Add a kit `Tooltip` from `@/ds/ui/tooltip` on the `—` span: "Leave type not configured — the original type may have been deleted." Backend should pass a `leaveTypeOrphaned: true` flag to distinguish null-type from genuine data.
+
+- **Blank Actions for leaves with no approval instance** — `PendingRequestsTable.tsx:619`. Cell returns `null` when `!canAct && !hasApprovalInstance`. HR admins see empty cells with no explanation; a stuck leave looks identical to a just-submitted one. — Show a muted `Badge variant="secondary"` reading "No approver" when `isHrAdmin && !hasApprovalInstance`, so HR knows these need a backfill or resubmission.
+
+## `EntityIdentityHeader` duplicates the kit's `PersonHeader` (found 2026-12-09, BrandHeader migration)
+
+**Context:** While migrating `PlainDialogHeader`/`GlassHeader`'s `onBack` usages to `BrandHeader`
+(`src/ds/patterns/brand-header.tsx`), checked whether `RecordHeader` and `EntityIdentityHeader` were
+also duplicates. `RecordHeader` (`src/ds/patterns/record-header.tsx`) is not — it's a full-page record
+header (avatar + reference-with-copy + title + actions on a plain Card), a different job from
+`BrandHeader`'s dialog chrome. `EntityIdentityHeader` (`src/app/modules/common/components/ui/
+EntityIdentityHeader.tsx`, MUI + `GlassSurface`) *is* a duplicate — but of `PersonHeader`
+(`src/ds/patterns/person.tsx`), whose own doc comment already says "Replaces the live kit's
+`EntityIdentityHeader`." Its 4 live callers (`OnboardingWorkspace.tsx`, `CandidateWizardHost.tsx`, plus
+`src/ds/patterns/person.tsx` and `GroupedWizard.tsx` in comments only) all use `variant="compact"`
+with `title`/`avatar`/`meta` — none pass `onBack`, `links`, or `chips`, so there's no live behaviour
+blocking a migration.
+
+**Future change:** Give `PersonHeader` a `compact` layout (two-line: name+badges on line 1, muted meta
+on line 2, 36px avatar) to match `EntityIdentityHeader`'s `variant="compact"`, migrate the 2 real
+callers, then delete `EntityIdentityHeader` and its barrel export. `PersonHeader` already covers
+`links` and `onBack`; only the compact layout and a `links`-in-compact decision are open.
+
+**When:** Next pass on the `glass.tsx`-family migration (person/record headers are not blocking the
+current `BrandHeader` batch). Low risk — 2 call sites, no live `onBack`/`links` usage to preserve.
+
+## Frontend: remaining authorization gaps (audit 2026-12-09)
+
+- **Ownerless settings endpoints are readable cross-tenant** — `GET /api/settings/global` and
+  `GET /api/settings/company-profile-settings` have no `companyId` guard (`src/services/settingsService.ts`,
+  `src/services/companyProfileSettingsService.ts`); any authenticated user can read another org's settings.
+  — Add `companyId = req.user.companyId` on the backend; on the FE, treat these responses as
+  tenant-scoped (never cache under a shared key).
+
+- **Frontend write sweep: guard every mutating request** — `src/app/utils/search.tsx` (global search),
+  `src/hooks/usePushSubscription.ts` (push-subscription), `src/utils/statistics.ts` (KPI base), and
+  `src/services/employee.ts` (KPI scores, star employees) used `localStorage.getItem('token')` with the
+  wrong key (`'token'` instead of `'wise_tech_login'`), sending `Authorization: Bearer null` on every
+  call. Fixed 2026-12-09 — all five now go through `apiClient` / `api` from `@/lib/apiClient`. Run the
+  same grep before each major release: `grep -r "localStorage.getItem" src --include="*.ts" --include="*.tsx"`.
+
+- **Company Showcase DEMO_DATA shown to all tenants** — `CompanyProfilePage` rendered hardcoded
+  `DEMO_DATA` and `DeckStage` to every authenticated user regardless of org. Fixed 2026-12-09:
+  `ownsShowcase(rootOrgId)` gates the page; non-owners see a "not available" message.
+  Outstanding: the page still renders DEMO_DATA for the showcase owner — replace with a live API
+  when the backend Company Showcase endpoint is built.
+
+- **Backend P0s (require wisetech-backend)** — see `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`:
+  P0-1 `forgotPassword` mints a full session JWT (should be a one-time-use reset token); P0-2 PIN token
+  accepted as a session credential; ~220 unguarded API routes with no RBAC check; RBAC fail-open
+  (unmapped write operations default ALLOW instead of DENY); `TENANT_GUARD` defaults to `log` mode
+  instead of enforcing. These are on the `auth` branch (unpushed) — push Wave 0 hotfixes before the
+  next production deploy.

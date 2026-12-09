@@ -1,4 +1,5 @@
 import axios from "axios";
+import { api } from "@/lib/apiClient";
 import { EMPLOYEE } from "@constants/api-endpoint";
 import { ICheckInPayload, ICheckOutPayload, IValidateTokenInOut, ILeaveRequest, IReimbursementsCreate, IGrossPayDeductions, IPayment, AttendanceRequest, Attendance, ApprovedAttendanceRequest, IGrossPayConfiguration, IGrossPayConfigurationResponse, IGrossPayConfigurationHistoryResponse, IValidationResult, DynamicFieldConfig, IDeductionConfiguration, IDeductionConfigurationResponse, IDeductionConfigurationHistoryResponse, LeaveDocument } from "@models/employee";
 import dayjs, { Dayjs } from "dayjs";
@@ -17,16 +18,7 @@ export const fetchLeaveAllocations = async (employeeId?: string) => {
 };
 
 export const fetchAllKpiScores = async (startDate: string, endDate: string) => {
-  const endpoint = `${API_BASE_URL}/api/employee/kpi/score/all`;
-
-  const { data } = await axios.get(endpoint, {
-    params: { startDate, endDate },
-    headers: {
-      Authorization: `Bearer ${localStorage.getItem("token")}`
-    }
-  });
-
-  return data;
+  return api.get('/api/employee/kpi/score/all', { startDate, endDate });
 };
 
 /** Filters the employee list understands server-side. All optional. */
@@ -2646,25 +2638,13 @@ export const fetchAllStarEmployeeByStartAndEndDate = async (
   endDate?: string
 ) => {
   try {
-    const endpoint = `${API_BASE_URL}/api/employee/kpi/star-employees-all`;
-
-    const token = localStorage.getItem("token");
-
     const params: any = {};
     if (startDate && endDate) {
       params.startDate = startDate;
       params.endDate = endDate;
     }
 
-    const { data } = await axios.get(endpoint, {
-      params,
-      headers: token
-        ? { Authorization: `Bearer ${token}` }
-        : {}
-    });
-
-    console.log("🔥 STAR EMPLOYEE API HIT:", endpoint);
-    console.log("🔥 STAR EMPLOYEE RESPONSE:", data);
+    const data = await api.get('/api/employee/kpi/star-employees-all', params);
 
     return data;
   } catch (err) {
