@@ -1012,3 +1012,20 @@ current `BrandHeader` batch). Low risk — 2 call sites, no live `onBack`/`links
   — Add an `error` prop (the kit `FieldError`) when a form first needs to validate a date such as "anniversary not
   before birth".
 - **Contact Summary panel lists no birthday or anniversary** — unrelated to the field, noticed while testing.
+
+## Delegations: self-service shipped; page still has legacy pieces (2026-12-09)
+
+- **Done:** any approver (`approvals.approve.team`) now manages their OWN delegations; `approvals.manage.all`
+  widens it to anyone in the organization. The create form locks "Original Approver" to the person themselves for
+  ordinary approvers (the server enforces it either way). Backend rules: delegate must be currently employed, no
+  overlapping periods for one approver, at most 90 days, dates are whole business days in IST, every create/cancel
+  is audited.
+- **Still open:** the page (`my-team/Delegations`) still uses Metronic `PageTitle` and `MaterialHeaderTab`, and
+  cancels with `window.confirm`; move to the kit's page header / tabs and `ConfirmDialog`. No stories or component
+  tests cover it.
+- **Still open:** the date picker does not disable past days or show the 90-day limit up front; the server's message
+  is shown after submit. Pass `minValue` (today, IST) and a hint.
+- **Still open:** the delegate is not notified when cover is handed to them, nor when it is cancelled; they only see
+  it under "Delegated to Me". Reuse the approval notification channels.
+- **Still open:** an approver with a delegation live is not offered "who is covering me" on their own queue.
+- **When:** the notification is the one users will ask for first.
