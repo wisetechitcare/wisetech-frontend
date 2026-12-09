@@ -12,7 +12,8 @@ import { Link } from "react-router-dom";
 import { fetchCompanyOverview } from "@services/company";
 import {
   getPendingAttendanceRequests,
-  fetchLeaveRequest,
+  fetchTeamLeaveApprovals,
+  fetchMyLeaveApprovals,
   fetchReimbursementBatches,
   fetchPendingApprovals,
   processApprovalAction,
@@ -23,7 +24,6 @@ import {
 import {
   transformAttendanceRequest,
 } from "@utils/statistics";
-import { transformLeaveRequests } from "@pages/employee/attendance/admin/OverviewView";
 import { saveLeaveRequests } from "@redux/slices/attendance";
 import { LeaveStatus } from "@constants/attendance";
 import { successConfirmation, errorConfirmation } from "@utils/modal";
@@ -61,6 +61,43 @@ import { useTimeFormat } from '@hooks/useTimeFormat';
 import { getCurrencySymbol, currencyPrefix } from '@utils/currency';
 
 // ---------------------------------------------------------------------------
+
+/**
+ * Adapts the approver-queue / team-leave API response to the shape the leave table
+ * columns expect. Intentionally separate from OverviewView's transformLeaveRequests
+ * because the dashboard endpoints return a different (leaner) employee shape and
+ * include an `approvalStage` field that the overview table does not use.
+ */
+function transformDashboardLeaves(leaves: any[]) {
+  return leaves.map((leave) => {
+    const emp = leave.employee ?? {};
+    const users = emp.users ?? {};
+    const name = [users.firstName, users.lastName].filter(Boolean).join(' ');
+    const stage = leave.approvalStage ?? null;
+    const currentApprover = stage?.steps?.[0]?.approver?.users;
+    const currentApproverName = currentApprover
+      ? [currentApprover.firstName, currentApprover.lastName].filter(Boolean).join(' ')
+      : null;
+
+    return {
+      id: leave.id,
+      date: `${dayjs(leave.dateFrom).format('DD MMM, YYYY')} - ${dayjs(leave.dateTo).format('DD MMM, YYYY')}`,
+      dateFrom: leave.dateFrom,
+      dateTo: leave.dateTo,
+      name,
+      code: emp.employeeCode ?? '',
+      employeeId: leave.employeeId,
+      type: leave.leaveOptions?.leaveType ?? '',
+      remark: leave.reason ?? '',
+      status: LeaveStatus.ApprovalPending,
+      hasApprovalInstance: !!stage,
+      // Stage info for HR admin pipeline view
+      currentLevel: stage?.currentLevel ?? null,
+      totalLevels: stage?.totalLevels ?? null,
+      currentApproverName,
+    };
+  });
+}
 
 type RequestTab = "attendance" | "leaves" | "reimbursements";
 
@@ -165,19 +202,27 @@ const PendingRequestsTable = () => {
     }
   }, [beginLoad, endLoad]);
 
-  // Fetch pending leave requests
+  // HR admin sees all company pending leaves; regular approvers see only their queue.
+  const isHrAdmin = can('leaves.view.team');
+
   const fetchLeaveRequests = useCallback(async () => {
     beginLoad();
     try {
-      const { data: { leaveRequest } } = await fetchLeaveRequest();
-      dispatch(saveLeaveRequests(transformLeaveRequests(leaveRequest)));
+      let leaves: any[] = [];
+      if (isHrAdmin) {
+        const res = await fetchTeamLeaveApprovals();
+        leaves = res?.data ?? res ?? [];
+      } else {
+        const res = await fetchMyLeaveApprovals();
+        leaves = res?.data ?? res ?? [];
+      }
+      dispatch(saveLeaveRequests(transformDashboardLeaves(leaves)));
     } catch {
-      // Same as attendance: viewers without rights see an empty list, not an error toast.
       dispatch(saveLeaveRequests([]));
     } finally {
       endLoad();
     }
-  }, [dispatch, beginLoad, endLoad]);
+  }, [dispatch, beginLoad, endLoad, isHrAdmin]);
 
   // Fetch leave configuration
   useEffect(() => {
@@ -548,11 +593,27 @@ const PendingRequestsTable = () => {
       {
         accessorKey: "remark",
         header: "Reason",
-        size: 200,      },
+        size: 200,
+      },
+      ...(isHrAdmin ? [{
+        accessorKey: "currentApproverName",
+        header: "Waiting On",
+        size: 160,
+        cell: ({ row }: any) => {
+          const { currentLevel, totalLevels, currentApproverName: approver } = row.original;
+          if (!currentLevel) return <span style={{ color: '#94a3b8', fontSize: 12 }}>—</span>;
+          return (
+            <div style={{ fontSize: 12 }}>
+              <span style={{ fontWeight: 600, color: '#1e293b' }}>{approver || 'Unassigned'}</span>
+              <span style={{ color: '#94a3b8', marginLeft: 4 }}>(L{currentLevel}/{totalLevels})</span>
+            </div>
+          );
+        },
+      }] as any[] : []),
       {
         accessorKey: "actions",
         header: "Actions",
-        size: 100,        cell: ({ row }: any) => {
+        size: 100,        cell: ({ row }: any) => {
           const isPending = row.original.status === LeaveStatus.ApprovalPending;
           if (!isPending) return null;
           const canAct = actionableApprovals.has(row.original.id);
@@ -611,7 +672,7 @@ const PendingRequestsTable = () => {
         },
       },
     ],
-    [leaveTypeColors, actionableApprovals, approvalProcessingId, approveWorkflowRequest, fetchLeaveRequests]
+    [leaveTypeColors, actionableApprovals, approvalProcessingId, approveWorkflowRequest, fetchLeaveRequests, isHrAdmin]
   );
 
   const reimbursementTotal = useMemo(

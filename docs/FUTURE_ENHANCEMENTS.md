@@ -894,3 +894,11 @@ a config edit?" — today that question cannot be answered from the JSON alone.
 **Future change:** Create a `salary_payment_records` table (`id PK, salaryId FK, amount, paidAt, paymentMethod, transactionId, referenceNumber, remarks, createdBy, createdAt`) with no JSON merging. `recordSalaryPayment` becomes an `INSERT` + `SUM` aggregate, eliminating both the race and the parse/serialize overhead. `paymentHistoryJson` can be migrated and then dropped.
 
 **When:** Before any high-concurrency payment-recording feature (bulk pay, batch payroll processing). Not urgent while payments are low-frequency per employee.
+
+## PAY-009 — TDS2 "Effective from" date picker in employee form
+
+**Context:** `tds2_enabled_from` was added to `employees` table (backend commit `e08a7fab`, migration `20261209120000_tds2_enabled_from`). The backend API now accepts `tds2EnabledFrom` on employee create/update. The payroll engine gates TDS2 application to months on or after that date; NULL = no gate (backward-compatible).
+
+**Future change:** In the employee salary/deductions form, add an "Effective from" date-picker on the TDS2 row (shown when TDS2 is enabled). Pre-fill to today. Send `tds2EnabledFrom` on save. HR can backdate explicitly if needed.
+
+**When:** Next TDS2-related UI sprint. Low risk — the backend is already wired; this is a pure UI addition.

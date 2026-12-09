@@ -274,6 +274,8 @@ export const EMPLOYEE = {
     DELETE_EMPLOYEE_LEAVE_REQUEST: "api/employee/leave-request",
     LEAVE_SEGMENT_DECISION: "api/employee/leave-segment/:segmentId/decision",
     GET_EMPLOYEE_LEAVE_REQUEST: "api/employee/leave-request",
+    TEAM_LEAVE_REQUESTS: "api/employee/leave-requests/team",
+    MY_LEAVE_APPROVALS: "api/employee/leave-requests/my-approvals",
     LEAVE_ACTION: "api/employee/leave-action",
     CREATE_LEAVE_OPTION: "api/company/leave-option",
     UPDATE_LEAVE_OPTION_BY_ID: "api/company/leave-option",

@@ -1658,6 +1658,10 @@ export const fetchLeaveRequest = async (
      *  searching a long queue returns "no results" for rows that exist on page 2.
      *  Columns searched are fixed server-side (see EMPLOYEE_SEARCH_PATHS). */
     search?: string,
+    /** Team filter: narrow to this exact set of employee IDs. Server-side for the same
+     *  reason as sort/search — a client-side IN-filter on a paginated page would only
+     *  match the rows on that page, leaving every other page unfiltered. */
+    employeeIds?: string[] | null,
 ) => {
     try {
         let endpoint = `${API_BASE_URL}/${EMPLOYEE.GET_EMPLOYEE_LEAVE_REQUEST}`;
@@ -1679,6 +1683,7 @@ export const fetchLeaveRequest = async (
         // Trimmed, and omitted when empty: a blank `search=` would be a filter the API has
         // to decide to ignore, rather than one that was never requested.
         if (search?.trim()) params.append('search', search.trim());
+        if (employeeIds?.length) params.append('employeeIds', employeeIds.join(','));
 
         if (params.toString()) {
             endpoint += `?${params.toString()}`;
@@ -1691,6 +1696,18 @@ export const fetchLeaveRequest = async (
         throw err;
     }
 }
+
+/** HR/admin: all company-wide pending leaves with approval pipeline stage info. */
+export const fetchTeamLeaveApprovals = async () => {
+    const { data } = await axios.get(`${API_BASE_URL}/${EMPLOYEE.TEAM_LEAVE_REQUESTS}`);
+    return data;
+};
+
+/** Personal approver queue: leaves where the current user is the active approver. */
+export const fetchMyLeaveApprovals = async () => {
+    const { data } = await axios.get(`${API_BASE_URL}/${EMPLOYEE.MY_LEAVE_APPROVALS}`);
+    return data;
+};
 
 export const updateLeaveStatus = async (payload: any) => {
     try {
