@@ -1,12 +1,11 @@
 import { Alert, Box, Chip, DialogActions, DialogContent, Paper, Stack, TextField, Typography, alpha, useTheme } from "@mui/material";
 import { Check } from "lucide-react";
-import { KTIcon } from "@metronic/helpers";
 import Button from "@/components/common/button/Button";
 import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import {
   ConfirmDialog,
   GlassDialog,
-  GlassHeader,
 } from "@app/modules/common/components/ui";
 import { TRIO } from "@app/modules/common/components/ui/patterns";
 import { FormSectionHead } from "@app/pages/employee/tasks/components/primitives";
@@ -317,8 +316,8 @@ export default function PeopleGroupUpdateView({
         maxWidth="md"
         plain
         header={
-          <GlassHeader
-            icon={<KTIcon iconName="people" className="fs-2" />}
+          <BrandHeader
+            icon={<AppIcon name="people" className="fs-2" />}
             title="Add people"
             onClose={onCloseAddPeople}
           />

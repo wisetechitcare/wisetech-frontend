@@ -56,6 +56,7 @@ import {
 import { useTimeFormat } from '@hooks/useTimeFormat';
 import { getCurrencySymbol, currencyPrefix } from '@utils/currency';
 import EmployeeIdentityCell from "@app/modules/common/components/EmployeeIdentityCell";
+import { apiErrorMessage } from '@utils/apiError';
 
 // ---------------------------------------------------------------------------
 
@@ -301,7 +302,7 @@ const PendingRequestsTable = () => {
       successConfirmation('Request has been approved.', 'Approved!');
       await Promise.all([refresh(), fetchActionableApprovals()]);
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to approve this request.');
+      errorConfirmation(apiErrorMessage(err, 'Failed to approve this request.'));
     } finally {
       setApprovalProcessingId(null);
     }
@@ -324,7 +325,7 @@ const PendingRequestsTable = () => {
         fetchActionableApprovals(),
       ]);
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to reject this request.');
+      errorConfirmation(apiErrorMessage(err, 'Failed to reject this request.'));
     } finally {
       setApprovalRejectSubmitting(false);
     }
@@ -347,7 +348,7 @@ const PendingRequestsTable = () => {
       setReimbursementBatches((prev) => prev.filter((r) => r.id !== row.id));
       successConfirmation('Batch approved!', 'Approved');
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to approve');
+      errorConfirmation(apiErrorMessage(err, 'Failed to approve'));
     } finally { setBatchProcessingId(null); }
   };
 
@@ -370,7 +371,7 @@ const PendingRequestsTable = () => {
       setBatchRejectTarget(null);
       successConfirmation('Batch rejected', 'Rejected');
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to reject');
+      errorConfirmation(apiErrorMessage(err, 'Failed to reject'));
     } finally { setBatchRejectSubmitting(false); }
   };
 

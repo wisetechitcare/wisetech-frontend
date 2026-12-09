@@ -16,6 +16,7 @@ import { Badge } from '@/ds/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
 import { Button } from '@/ds/ui/button';
 import { Info } from 'lucide-react';
+import { apiErrorMessage } from '@utils/apiError';
 
 interface FormValues {
     experience1: number;
@@ -143,9 +144,7 @@ function AddonLeavesAllowanceForm({ onClose }: { onClose?: () => void }) {
             } catch (error: any) {
                 console.error('Error saving addon leaves allowances:', error);
                 await errorConfirmation(
-                    error?.response?.data?.message ||
-                    error?.message ||
-                    'Failed to save addon leaves allowances'
+                    apiErrorMessage(error, 'Failed to save addon leaves allowances')
                 );
             } finally {
                 setLoading(false);

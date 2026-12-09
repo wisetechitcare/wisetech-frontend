@@ -2,11 +2,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Box, Stack, Typography, DialogContent, DialogActions } from "@mui/material";
 import { Plus } from "lucide-react";
-import { KTIcon } from "@metronic/helpers";
 import { Badge } from "@/ds/ui/badge";
 import {
-  GlassDialog, GlassHeader, WtButton, WtField, toast,
+  GlassDialog, WtButton, WtField, toast,
 } from "@app/modules/common/components/ui";
+import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import { createNewDepartment, updateDepartmentById, setDepartmentDesignations } from "@services/company";
 // `detail` carries the server's reason; `.message` is only the HTTP status name.
 import { apiErrorMessage } from "@utils/apiError";
@@ -140,10 +141,10 @@ const DepartmentConfigureForm: React.FC<DepartmentFormProps> = ({
       onClose={isSubmitting ? undefined : onClose}
       maxWidth="sm"
       header={
-        <GlassHeader
+        <BrandHeader
           title={isEditing ? "Edit department" : "New department"}
           subtitle={isEditing ? initialData?.name : "Add a department and the designations it offers"}
-          icon={<KTIcon iconName="abstract-26" className="fs-2" />}
+          icon={<AppIcon name="abstract-26" className="fs-2" />}
           onClose={isSubmitting ? undefined : onClose}
         />
       }

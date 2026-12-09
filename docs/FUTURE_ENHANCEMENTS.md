@@ -946,3 +946,19 @@ current `BrandHeader` batch). Low risk — 2 call sites, no live `onBack`/`links
   (unmapped write operations default ALLOW instead of DENY); `TENANT_GUARD` defaults to `log` mode
   instead of enforcing. These are on the `auth` branch (unpushed) — push Wave 0 hotfixes before the
   next production deploy.
+
+## Frontend: one API-error extractor (`@utils/apiError`)
+
+- **Finish moving error-message extraction onto `apiErrorMessage`** — 2026-12-09 swept 88 single-expression
+  sites (`err?.response?.data?.(detail|message) || 'fallback'`) in 50 files onto the shared helper, which
+  prefers `validationError` / `detail` and never shows a bare HTTP status name ("Bad request"). Left on
+  purpose because each does something the helper does not: the platform console pages and
+  `SupportApprovalsPage` (`platformApiErrorInfo` also returns a `field`); `AuthHelpers` / `apiClient`
+  interceptors; `InlineCreateHelpers`, `useApplyLeave`, `services/employee.ts` and `LeadImportService`
+  (rethrow `new Error(message)`); `redux/slices/timer.ts`; and the sites with no literal fallback
+  (`InvoiceTrackerPage`, `DocumentEditor`, `ProjectBillingWorkspace`, `MeetingFormBody`, `DeductionRules`,
+  `RolesAndPermissions.serverMessage`). — Give each a `fallback`-aware call, or extend `apiErrorMessage`
+  (e.g. a `field` variant) so `platformApiErrorInfo` can sit on top of it. Also type `apiError.ts` without
+  `any`.
+- **Network failures now show the caller's fallback, not "Network Error"** — the helper does not read
+  `error.message`. If a screen needs to tell "offline" from "refused", add that to the helper once.

@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import dayjs from 'dayjs';
 import { KTIcon } from '@metronic/helpers';
-import { GlassDialog, GlassHeader, WtButton, StatusBadge, cn, TRIO } from '@app/modules/common/components/ui/tw';
+import { GlassDialog, WtButton, StatusBadge, cn, TRIO } from '@app/modules/common/components/ui/tw';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { confirmDialog, toast, alertDialog } from '@app/modules/common/components/ui';
 import { DatePickerField } from '@/ds/ui/date-picker-field';
 // This file had its own copy of this escape. Promoted to the kit so the next dialog
@@ -11,6 +13,7 @@ import { escapeHtml as esc } from '@app/modules/common/components/ui/safeHtml';
 import { DATE_FORMATS } from '@utils/dateFormats';
 import { Progress } from '@/ds/ui/progress';
 import { getAssignableProjects, assignToProjects, type AssignableProject, type AssignProgress, type AssignTarget } from '@services/projects';
+import { apiErrorMessage } from '@utils/apiError';
 
 /**
  * AssignToProjectsDialog — add ONE employee or contact to MANY projects at once.
@@ -148,7 +151,7 @@ export const AssignToProjectsDialog: React.FC<AssignToProjectsDialogProps> = ({ 
             alertDialog({
                 icon: 'error',
                 title: 'Could not add to projects',
-                text: fieldError || e?.response?.data?.detail || e?.response?.data?.message || 'Please try again.',
+                text: fieldError || apiErrorMessage(e, 'Please try again.'),
             });
         } finally {
             setSaving(false);
@@ -163,11 +166,11 @@ export const AssignToProjectsDialog: React.FC<AssignToProjectsDialogProps> = ({ 
             maxWidth="md"
             scrollBody={false}
             header={
-                <GlassHeader
+                <BrandHeader
                     title="Add to projects"
                     subtitle={`${name} — pick the projects to add them to (${isEmployee ? 'internal' : 'external'} team)`}
                     onClose={saving ? undefined : requestClose}
-                    icon={<KTIcon iconName="briefcase" className="fs-2 text-white" />}
+                    icon={<AppIcon name="briefcase" className="fs-2 text-white" />}
                 />
             }
         >

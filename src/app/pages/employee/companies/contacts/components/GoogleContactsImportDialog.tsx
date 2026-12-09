@@ -8,7 +8,6 @@ import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { Badge } from '@/ds/ui/badge';
 import {
     GlassDialog,
-    GlassHeader,
     WtButton,
     WtEmptyState,
     SegmentedControl,
@@ -16,6 +15,8 @@ import {
     disclosureSx,
     DISCLOSURE,
 } from '@app/modules/common/components/ui';
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { CheckCircle2, Info } from 'lucide-react';
 import { tonePair, type SemanticTone } from '@app/theme/tokens';
@@ -23,6 +24,7 @@ import { formatMaybeDate } from '@utils/dateFormats';
 import { formatBirthday, isYearless } from '@utils/birthday';
 import { fetchGoogleContacts, importGoogleContacts, startGoogleContactsAuth } from '@services/googleContacts';
 import { toContactCreatePayload, type GoogleContactCandidate } from './googleContactPrefill';
+import { apiErrorMessage } from '@utils/apiError';
 
 /**
  * Pick contacts out of the admin's own Google account.
@@ -485,8 +487,7 @@ export const GoogleContactsImportDialog = ({ open, onClose, onReview, onImported
                 setAccount(res.googleAccountEmail); setOrganizationName(res.organizationName); setPhase('ready');
             } catch (err: any) {
                 setPhase('error');
-                setError(err?.response?.data?.detail || err?.response?.data?.message
-                    || 'Could not read your Google Contacts. Please try again.');
+                setError(apiErrorMessage(err, 'Could not read your Google Contacts. Please try again.'));
             }
         };
         window.addEventListener('message', onMessage);
@@ -505,7 +506,7 @@ export const GoogleContactsImportDialog = ({ open, onClose, onReview, onImported
             }
         } catch (err: any) {
             setPhase('error');
-            setError(err?.response?.data?.detail || err?.response?.data?.message || 'Could not start Google authorization.');
+            setError(apiErrorMessage(err, 'Could not start Google authorization.'));
         }
     };
 
@@ -561,7 +562,7 @@ export const GoogleContactsImportDialog = ({ open, onClose, onReview, onImported
             });
             if (res.imported.length) onImported();
         } catch (err: any) {
-            setError(err?.response?.data?.detail || err?.response?.data?.message || 'Import failed.');
+            setError(apiErrorMessage(err, 'Import failed.'));
         } finally {
             setImporting(false);
             // Back to the list either way. The result panel names anything refused, and those
@@ -576,10 +577,10 @@ export const GoogleContactsImportDialog = ({ open, onClose, onReview, onImported
         <GlassDialog
             open={open} onClose={dismiss} maxWidth="md" fullWidth plain
             header={(
-                <GlassHeader
+                <BrandHeader
                     title="Import from Google Contacts"
                     subtitle={account ? `Signed in as ${account}` : 'Add contacts to the company CRM'}
-                    icon={<KTIcon iconName="address-book" className="fs-1" />}
+                    icon={<AppIcon name="address-book" className="fs-1" />}
                     onClose={dismiss}
                 />
             )}

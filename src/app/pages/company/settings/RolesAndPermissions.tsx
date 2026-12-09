@@ -5,10 +5,10 @@ import { errorConfirmation, successConfirmation } from '@utils/modal';
 import { useEffect, useState } from 'react'
 import { Box, Stack, Typography } from '@mui/material';
 import { Badge } from '@/ds/ui/badge';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import {
   ActionIconButton,
   GlassDialog,
-  GlassHeader,
   SettingsSection,
   TRIO,
   WtButton,
@@ -362,7 +362,7 @@ function RolesAndPermissions({ editingRole, onEditRole }: { editingRole: any, on
         open={showAddNewRole}
         onClose={() => setShowAddNewRole(false)}
         maxWidth="xs"
-        header={<GlassHeader title="New role" onClose={() => setShowAddNewRole(false)} variant="plain" />}
+        header={<BrandHeader title="New role" onClose={() => setShowAddNewRole(false)} tone="plain" />}
       >
         <div className='p-5'>
           <AddNewRole setShowAddNewRole={setShowAddNewRole} setRefetch={setRefetch} />

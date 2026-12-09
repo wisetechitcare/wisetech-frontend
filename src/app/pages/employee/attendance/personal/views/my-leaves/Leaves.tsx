@@ -14,7 +14,9 @@ import { rgba } from "@utils/leaveTypeColors";
 import ApplyLeave, { type ExistingLeaveView } from "./ApplyLeave";
 import { fromGroupedLeave } from "./toExistingLeaveView";
 // Shared glass UI kit — single source of truth for the leave-management look.
-import { GlassDialog, GlassHeader, WtIconButton, StatusBadge, Spinner, TRIO, type Trio } from "@app/modules/common/components/ui/tw";
+import { GlassDialog, WtIconButton, StatusBadge, Spinner, TRIO, type Trio } from "@app/modules/common/components/ui/tw";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { deleteConfirmation } from "@utils/modal";
 import { savePersonalLeaves } from "@redux/slices/leaves";
 import { getSocket } from "@utils/socketClient";
@@ -307,9 +309,9 @@ function Leaves({ fromAdmin = false, resource, viewOwn=false, viewOthers=false, 
                 maxWidth="md"
                 fullWidth
             >
-                <GlassHeader
+                <BrandHeader
                     title="Approval Status"
-                    icon={<KTIcon iconName="map" className="fs-1 text-white" />}
+                    icon={<AppIcon name="map" className="fs-1 text-white" />}
                     onClose={() => { setTrackingLeaveId(null); setTrackInstanceId(null); }}
                 />
                 <div className="p-4 sm:p-6">

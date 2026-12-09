@@ -53,6 +53,7 @@ import StatusGlyph, {
   STATUS_ICON_LABELS,
 } from "@app/pages/employee/tasks/components/StatusGlyph";
 import { cn } from "@/ds/lib/utils";
+import { apiErrorMessage } from '@utils/apiError';
 
 interface ConfigFormProps {
   show: boolean;
@@ -243,9 +244,7 @@ const TaskConfigForm: React.FC<ConfigFormProps> = ({
     } catch (err: any) {
       const action = isEditing ? "update" : "create";
       setError(
-        err.response?.data?.detail ||
-          err.response?.data?.message ||
-          `Failed to ${action} ${title.toLowerCase()}`,
+        apiErrorMessage(err, `Failed to ${action} ${title.toLowerCase()}`),
       );
     } finally {
       setIsSubmitting(false);

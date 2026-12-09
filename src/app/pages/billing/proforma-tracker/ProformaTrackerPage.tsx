@@ -22,6 +22,7 @@ import {
   DASH, DueCell, Money, NumberDate, StateCounts, StatusChips, TRACKER_TABLE, TRIO, TotalLabel, TrackerToolbar,
   sumOf, usePoChip, useTrackerParams, type TrackerTile,
 } from "../components/trackerKit";
+import { apiErrorMessage } from '@utils/apiError';
 
 /**
  * The Proforma Tracker — the whole proforma process, at two grains.
@@ -126,7 +127,7 @@ const ProformaTrackerPage: React.FC = () => {
       window.open(result.url, "_blank", "noopener");
     },
     onError: (error: any) =>
-      toast({ icon: "error", title: error?.response?.data?.detail ?? error?.response?.data?.message ?? "Could not open the proforma" }),
+      toast({ icon: "error", title: apiErrorMessage(error, "Could not open the proforma") }),
   });
 
   // ── Projects view ─────────────────────────────────────────────────────────

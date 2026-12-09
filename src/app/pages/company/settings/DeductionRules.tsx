@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Box, Grid, TextField, MenuItem, Stack, Typography, CircularProgress } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Badge } from '@/ds/ui/badge';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import {
     TRIO,
     WtButton,
     WtSwitch,
     GlassDialog,
-    GlassHeader,
     GlassSurface,
     SettingsSection,
     StatTile,
@@ -267,12 +267,12 @@ export default function DeductionRules({ open, onClose, readOnly = false, scope,
             maxWidth="md"
             fullWidth
             header={
-                <GlassHeader
+                <BrandHeader
                     title="break deductions"
                     subtitle={scopeLabel
                         ? `${scopeLabel} — how much unpaid break time comes off a worked day`
                         : 'How much unpaid break time comes off a worked day, and when'}
-                    icon={<KTIcon iconName="time" className="fs-1" />}
+                    icon={<AppIcon name="time" className="fs-1" />}
                     onClose={onClose}
                 />
             }

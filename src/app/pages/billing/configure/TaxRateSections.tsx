@@ -16,6 +16,7 @@ import {
   getBillingTaxRates, saveGstSlab, deleteGstSlab, saveTdsSection, deleteTdsSection,
   type TaxRateRow, type BillingTaxConfig,
 } from "@services/billingConfig";
+import { apiErrorMessage } from '@utils/apiError';
 
 /**
  * Billing → Configure: the GST and TDS rate lists.
@@ -118,7 +119,7 @@ const TaxRateSections: React.FC = () => {
       toast({ icon: "success", title: draft?.id ? "Rate updated" : "Rate created" });
     },
     onError: (error: { response?: { data?: { message?: string } } }) =>
-      toast({ icon: "error", title: error?.response?.data?.message ?? "Could not save the rate" }),
+      toast({ icon: "error", title: apiErrorMessage(error, "Could not save the rate") }),
   });
 
   const remove = useMutation({
@@ -131,7 +132,7 @@ const TaxRateSections: React.FC = () => {
       toast({ icon: "success", title: "Rate removed" });
     },
     onError: (error: { response?: { data?: { message?: string } } }) =>
-      toast({ icon: "error", title: error?.response?.data?.message ?? "Could not remove the rate" }),
+      toast({ icon: "error", title: apiErrorMessage(error, "Could not remove the rate") }),
   });
 
   const confirmDelete = async (kind: Kind, row: TaxRateRow) => {

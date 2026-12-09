@@ -54,6 +54,7 @@ import {
   resolveSequencePad,
   type FiscalYearFormat,
 } from "@utils/fiscalYearSegment";
+import { apiErrorMessage } from '@utils/apiError';
 
 interface PerOrgPrefixSettingsProps {
   /** Human label, e.g. 'Lead'. */
@@ -346,7 +347,7 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
       );
       reload();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Could not change the numbering link.");
+      toast.error(apiErrorMessage(err, "Could not change the numbering link."));
     } finally {
       setLinkingOrgId(null);
     }
@@ -388,7 +389,7 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
       toast.success("Prefix settings saved.");
       reload();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Could not save prefix settings.");
+      toast.error(apiErrorMessage(err, "Could not save prefix settings."));
     } finally {
       setSaving(false);
     }

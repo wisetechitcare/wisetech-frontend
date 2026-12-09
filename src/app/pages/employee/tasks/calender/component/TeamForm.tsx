@@ -8,6 +8,7 @@ import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button'
 import { FormDialog } from '@/ds/patterns/form-dialog'
 import { SmartAvatar } from '@/ds/ui/smart-avatar'
+import { apiErrorMessage } from '@utils/apiError';
 
 // Types
 interface TeamMember {
@@ -193,7 +194,7 @@ const TeamForm: React.FC<TeamFormProps> = ({ show, onHide, team, onSave, onDelet
         } catch (error: any) {
             console.error("Error updating team leader:", error)
             console.error('Error details:', error?.response?.data)
-            const errorMessage = error?.response?.data?.message || error?.message || 'Failed to update team leader. Please try again.'
+            const errorMessage = apiErrorMessage(error, 'Failed to update team leader. Please try again.')
             alert(`Error: ${errorMessage}`)
         }
     }
@@ -232,7 +233,7 @@ const TeamForm: React.FC<TeamFormProps> = ({ show, onHide, team, onSave, onDelet
             } catch (error: any) {
                 console.error("Error deleting member:", error)
                 console.error('Error details:', error?.response?.data)
-                const errorMessage = error?.response?.data?.message || error?.message || 'Failed to delete member. Please try again.'
+                const errorMessage = apiErrorMessage(error, 'Failed to delete member. Please try again.')
                 alert(`Error: ${errorMessage}`)
             }
         }
@@ -296,7 +297,7 @@ const TeamForm: React.FC<TeamFormProps> = ({ show, onHide, team, onSave, onDelet
         } catch (error: any) {
             console.error('Error saving team:', error)
             console.error('Error details:', error?.response?.data)
-            const errorMessage = error?.response?.data?.message || error?.message || 'Failed to save team. Please try again.'
+            const errorMessage = apiErrorMessage(error, 'Failed to save team. Please try again.')
             alert(`Error: ${errorMessage}`)
         }
     }
@@ -322,7 +323,7 @@ const TeamForm: React.FC<TeamFormProps> = ({ show, onHide, team, onSave, onDelet
             } catch (error: any) {
                 console.error("Error deleting team:", error)
                 console.error('Error details:', error?.response?.data)
-                const errorMessage = error?.response?.data?.message || error?.message || 'Failed to delete team. Please try again.'
+                const errorMessage = apiErrorMessage(error, 'Failed to delete team. Please try again.')
                 alert(`Error: ${errorMessage}`)
             }
         }
@@ -431,7 +432,7 @@ const TeamForm: React.FC<TeamFormProps> = ({ show, onHide, team, onSave, onDelet
                 allEmployeesCount: allEmployees.length
             })
 
-            const errorMessage = error?.response?.data?.message || error?.message || 'Failed to add team members. Please try again.'
+            const errorMessage = apiErrorMessage(error, 'Failed to add team members. Please try again.')
             alert(`Error: ${errorMessage}`)
         }
     }

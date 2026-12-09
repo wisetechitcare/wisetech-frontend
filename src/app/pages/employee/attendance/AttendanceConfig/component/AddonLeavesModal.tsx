@@ -12,9 +12,11 @@ import eventBus from '@utils/EventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
 // Same MUI glass kit as the Sandwich Leave benchmark — single source of truth for the look.
 import {
-  WtButton, WtIconButton, GlassSurface, GlassDialog, GlassHeader,
+  WtButton, WtIconButton, GlassSurface, GlassDialog,
   TRIO, IconBox, StatTile, T,
 } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 
 interface AddonLeavesModalProps {
   open: boolean;
@@ -149,10 +151,10 @@ export function AddonLeavesModal({ open, onClose, readOnly }: AddonLeavesModalPr
       maxWidth="lg"
       fullWidth
       header={(
-        <GlassHeader
+        <BrandHeader
           title="Addon Leaves Allowance"
           subtitle="Configure additional leave days based on employee tenure and experience"
-          icon={<KTIcon iconName="plus-square" className="fs-1 text-white" />}
+          icon={<AppIcon name="plus-square" className="fs-1 text-white" />}
           onClose={onClose}
         />
       )}

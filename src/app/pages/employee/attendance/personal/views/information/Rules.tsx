@@ -6,7 +6,9 @@ import { RootState } from '@redux/store';
 import { useEffect, useState } from 'react';
 import * as Yup from 'yup';
 // Tailwind UI kit (tw/) — the re-platformed glass design system, zero MUI.
-import { GlassCard, GlassDialog, GlassHeader, WtButton, WtIconButton, IconBox, Spinner, TRIO } from '@app/modules/common/components/ui/tw';
+import { GlassCard, GlassDialog, WtButton, WtIconButton, IconBox, Spinner, TRIO } from '@app/modules/common/components/ui/tw';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Form, Formik, FormikValues } from 'formik';
 import TextInput from '@app/modules/common/inputs/TextInput';
 import { successConfirmation } from '@utils/modal';
@@ -235,9 +237,9 @@ const Rules = ({ fromAdmin = false, title , hideGeneralSettings, scope, readOnly
             </GlassCard>
 
             <GlassDialog open={show} onClose={handleClose} maxWidth="sm" fullWidth>
-                <GlassHeader
+                <BrandHeader
                     title="Attendance and Leave Rules"
-                    icon={<KTIcon iconName="note-2" className="fs-1 text-white" />}
+                    icon={<AppIcon name="note-2" className="fs-1 text-white" />}
                     onClose={handleClose}
                 />
                 <div className="p-4 sm:p-6">

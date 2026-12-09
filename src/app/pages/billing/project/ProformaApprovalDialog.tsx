@@ -7,6 +7,7 @@ import {
 import { toast } from "@app/modules/common/components/ui";
 import { setVersionStatus } from "@services/billingDocuments";
 import type { ProjectBillingRow } from "@services/bills";
+import { apiErrorMessage } from '@utils/apiError';
 
 type LiveBill = NonNullable<ProjectBillingRow["bill"]>;
 
@@ -57,7 +58,7 @@ const ProformaApprovalDialog: React.FC<{
             toast({
                 icon: "error",
                 title: "Could not mark the proforma approved",
-                text: error?.response?.data?.message ?? "Nothing was changed. Please try again.",
+                text: apiErrorMessage(error, "Nothing was changed. Please try again."),
             });
         } finally {
             setSaving(false);

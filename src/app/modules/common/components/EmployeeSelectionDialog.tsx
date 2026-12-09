@@ -2,13 +2,14 @@ import React, { useMemo, useState } from 'react';
 import { KTIcon } from '@metronic/helpers';
 import {
     GlassDialog,
-    GlassHeader,
     WtButton,
     IconBox,
     cn,
     TRIO,
     type ToneName,
 } from '@app/modules/common/components/ui/tw';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { SmartAvatar } from "@/ds/ui/smart-avatar";
 
 /**
@@ -110,11 +111,11 @@ export const EmployeeSelectionDialog: React.FC<EmployeeSelectionDialogProps> = (
             // list), so the dialog must not wrap it in a second scroller.
             scrollBody={false}
             header={
-                <GlassHeader
+                <BrandHeader
                     title={title}
                     subtitle={subtitle}
                     onClose={onClose}
-                    icon={<KTIcon iconName={icon} className="fs-2 text-white" />}
+                    icon={<AppIcon name={icon} className="fs-2 text-white" />}
                 />
             }
         >

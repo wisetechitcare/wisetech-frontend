@@ -14,7 +14,8 @@ import { fetchAllCountries } from "@services/options";
 import { fetchHolidays } from '@services/company';
 import { errorConfirmation, successConfirmation } from "@utils/modal";
 import { Box } from '@mui/material';
-import { GlassDialog, GlassHeader } from '@app/modules/common/components/ui';
+import { GlassDialog } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import Holiday from "./Holiday";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@redux/store";
@@ -571,9 +572,9 @@ function PublicHoliday({ onClose, setShowNewHolidayForm, isEditMode = false, edi
                 onClose={handleCloseNewHolidayForm}
                 maxWidth="sm" fullWidth
                 header={
-                    <GlassHeader
+                    <BrandHeader
                         title="Add New Holiday"
-                        icon={<KTIcon iconName="calendar-add" className="fs-1" />}
+                        icon={<AppIcon name="calendar-add" className="fs-1" />}
                         onClose={handleCloseNewHolidayForm}
                     />
                 }

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Box, CircularProgress, Stack, TextField } from '@mui/material';
-import { KTIcon } from '@metronic/helpers';
 // Same MUI glass kit as the Leave Policy / Sandwich Leave benchmark.
-import { WtButton, GlassDialog, GlassHeader } from '@app/modules/common/components/ui';
+import { WtButton, GlassDialog } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { FAQ_ANSWER_MAX, FAQ_QUESTION_MAX, type Faq } from './types';
 
 export interface FaqEditorDialogProps {
@@ -68,10 +69,10 @@ export function FaqEditorDialog({
             maxWidth="sm"
             fullWidth
             header={
-                <GlassHeader
+                <BrandHeader
                     title={isEdit ? 'Edit question' : 'Add a question'}
                     subtitle={sectionTitle}
-                    icon={<KTIcon iconName={sectionIcon} className="fs-1" />}
+                    icon={<AppIcon name={sectionIcon} className="fs-1" />}
                     onClose={onClose}
                 />
             }

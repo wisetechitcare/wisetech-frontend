@@ -12,6 +12,7 @@ import { ChipGrid, ConfigSectionCard, EmptyState, C, FONT, RADIUS } from '@app/m
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 import PaymentPlanModal from './PaymentPlanModal';
+import { apiErrorMessage } from '@utils/apiError';
 
 /**
  * Payment plans, and through them the deliverables — ONE component, mounted in two places.
@@ -159,7 +160,7 @@ const PaymentPlansSection: React.FC<{
             toast({ icon: 'success', title: 'Payment plan deleted.' });
             fetchPaymentPlans();
         } catch (error: any) {
-            toast({ icon: 'error', title: error?.response?.data?.message ?? 'Could not delete the payment plan.' });
+            toast({ icon: 'error', title: apiErrorMessage(error, 'Could not delete the payment plan.') });
         }
     };
 

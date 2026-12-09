@@ -7,9 +7,11 @@ import eventBus from '@utils/EventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
 // Same MUI glass kit as the Sandwich Leave benchmark — single source of truth for the look.
 import {
-  WtButton, GlassSurface, GlassDialog, GlassHeader, WtIconButton,
+  WtButton, GlassSurface, GlassDialog, WtIconButton,
   TRIO, IconBox, StatusBadge, StatTile, T, MRD_EASE, EASE_200, SHADOW_REST, SHADOW_HOVER, type Trio,
 } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 
 interface LeaveTypesBalanceModalProps {
   open: boolean;
@@ -182,10 +184,10 @@ export function LeaveTypesBalanceModal({ open, onClose, readOnly }: LeaveTypesBa
       maxWidth="lg"
       fullWidth
       header={(
-        <GlassHeader
+        <BrandHeader
           title="Leave Types & Balance"
           subtitle="Configure branch-specific paid leave limits and derived unpaid balance calculations"
-          icon={<KTIcon iconName="calendar-tick" className="fs-1 text-white" />}
+          icon={<AppIcon name="calendar-tick" className="fs-1 text-white" />}
           onClose={onClose}
         />
       )}

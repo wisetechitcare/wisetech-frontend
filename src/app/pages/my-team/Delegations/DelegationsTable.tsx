@@ -281,7 +281,7 @@ function DelegationsTable({ mode }: DelegationsTableProps) {
       );
       successConfirmation('Delegation has been cancelled.', 'Cancelled');
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to cancel delegation.');
+      errorConfirmation(apiErrorMessage(err, 'Failed to cancel delegation.'));
     } finally {
       setCancellingId(null);
     }

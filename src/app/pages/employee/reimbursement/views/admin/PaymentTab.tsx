@@ -27,6 +27,7 @@ import PaymentHistoryTable from '../../components/payment/PaymentHistoryTable';
 import PaymentDetailDrawer from '../../components/payment/PaymentDetailDrawer';
 import RecordPaymentModal, { PaymentSubmission } from '../../components/payment/RecordPaymentModal';
 import { useStoredState } from '@app/hooks/useStoredState';
+import { apiErrorMessage } from '@utils/apiError';
 
 /**
  * The payment desk.
@@ -278,7 +279,7 @@ function PaymentTab() {
                 succeeded += 1;
                 paid += amount;
             } catch (err: any) {
-                const reason = err?.response?.data?.message || 'could not be recorded';
+                const reason = apiErrorMessage(err, 'could not be recorded');
                 failures.push(`${row.submissionId}: ${reason}`);
             }
         }

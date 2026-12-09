@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Box, ButtonBase, CircularProgress, Stack, Typography, alpha, useTheme } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
-import { GlassDialog, GlassHeader, type GlassDialogProps } from './glass';
+import { GlassDialog, type GlassDialogProps } from './glass';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import { AutoGrid } from './patterns';
 import { WtButton } from './buttons';
 
@@ -188,7 +189,7 @@ export function OptionPickerDialog({
       open={open}
       onClose={() => !loading && onClose()}
       maxWidth={maxWidth}
-      header={<GlassHeader title={title} subtitle={subtitle} icon={icon} onClose={() => !loading && onClose()} />}
+      header={<BrandHeader title={title} subtitle={subtitle} icon={icon} onClose={() => !loading && onClose()} />}
     >
       <Box sx={{ p: { xs: 2, sm: 2.5 }, display: 'flex', flexDirection: 'column', gap: 2 }}>
         {layout === 'grid' ? (

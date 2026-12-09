@@ -13,12 +13,10 @@ const brandHeaderVariants = cva(
   {
     variants: {
       tone: {
-        /** Darker brand into brand, crimson rule. The live GlassHeader. */
-        brand:
-          "border-b-[3px] border-b-(--brand-rule) bg-linear-135/srgb from-(--brand-deep) to-(--brand) text-white",
-        /** Email-code step: success gradient, a light rule so it still closes the band. */
-        success:
-          "border-b-[3px] border-b-white/40 bg-linear-135/srgb from-(--cta-success) to-(--cta-success-deep) text-white",
+        /** Darker brand into brand. The live GlassHeader. */
+        brand: "bg-linear-135/srgb from-(--brand-deep) to-(--brand) text-white",
+        /** Email-code step: success gradient. */
+        success: "bg-linear-135/srgb from-(--cta-success) to-(--cta-success-deep) text-white",
         /**
          * Quiet chrome, no banner: the live `GlassHeader`'s `variant="plain"`. On the body's own
          * surface, ink-coloured text, a hairline instead of the accent rule. Never carries an icon
@@ -33,11 +31,29 @@ const brandHeaderVariants = cva(
         /** Chrome height: the live `PlainDialogHeader` — a line of chrome above a simple editor,
          * not a banner. Same gradient and rule as `default`, just shorter. */
         compact: "px-2.5 py-1.5",
+        /** Full-screen wizard shell: the live `WtWizardDialog`'s header. Same gradient and icon/
+         * title sizing as `default`, just a touch more generous — a full window can afford it. */
+        workspace: "px-4 py-3.5 sm:px-5 sm:py-4.5",
       },
     },
     defaultVariants: { tone: "brand", size: "default" },
   },
 )
+
+type BrandHeaderTone = VariantProps<typeof brandHeaderVariants>["tone"]
+type BrandHeaderRule = "accent" | "divider"
+
+/**
+ * The line under the band — independent of `tone`: a `plain` header already carries its own
+ * hairline. `accent` (default) is the crimson rule from `GlassHeader`'s gradient variant;
+ * `divider` is the quiet one `GlassHeader`'s `rule="divider"` uses instead, for a header that
+ * shouldn't read as the loudest line on the screen (the live `WtWizardDialog`).
+ */
+function ruleClassName(tone: BrandHeaderTone, rule: BrandHeaderRule) {
+  if (tone === "plain") return undefined
+  if (rule === "divider") return "border-b border-white/15"
+  return tone === "success" ? "border-b-[3px] border-b-white/40" : "border-b-[3px] border-b-(--brand-rule)"
+}
 
 const titleClassName = "heading-case m-0 text-balance leading-snug font-bold"
 const subtitleClassName = "m-0 line-clamp-2 text-[12.5px] leading-snug opacity-70"
@@ -60,6 +76,7 @@ export function BrandHeader({
   backLabel = "Back",
   onClose,
   closeLabel = "Close",
+  rule = "accent",
 }: {
   title: React.ReactNode
   subtitle?: React.ReactNode
@@ -90,6 +107,9 @@ export function BrandHeader({
   onClose?: () => void
   /** Accessible name for the close control. */
   closeLabel?: string
+  /** The line under the band, for a non-`plain` tone. Default `accent` (the crimson rule);
+   * `divider` is the quiet line a full-screen wizard header uses instead. */
+  rule?: BrandHeaderRule
 } & VariantProps<typeof brandHeaderVariants>) {
   const plain = tone === "plain"
   const subtitleNode =
@@ -100,7 +120,10 @@ export function BrandHeader({
     )
 
   return (
-    <div data-slot="brand-header" className={cn(brandHeaderVariants({ tone, size }), className)}>
+    <div
+      data-slot="brand-header"
+      className={cn(brandHeaderVariants({ tone, size }), ruleClassName(tone, rule), className)}
+    >
       <div className="flex min-w-0 items-center gap-3">
         {onBack ? (
           <IconButton

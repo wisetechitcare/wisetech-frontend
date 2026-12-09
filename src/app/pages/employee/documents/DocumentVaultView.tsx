@@ -19,6 +19,7 @@ import { saveBlob } from "./saveBlob";
 import DocumentCard from "./components/DocumentCard";
 import DocumentListRow from "./components/DocumentListRow";
 import DocumentPreviewDialog from "./components/DocumentPreviewDialog";
+import { apiErrorMessage } from '@utils/apiError';
 
 const VIEW_MODES = ["grid", "list"] as const satisfies ReadonlyArray<GridListView>;
 type ViewMode = GridListView;
@@ -157,7 +158,7 @@ const DocumentVaultView: React.FC<DocumentVaultViewProps> = ({
         setError(
           err?.response?.status === 403
             ? "You do not have access to this employee's documents."
-            : err?.response?.data?.detail || "Could not load documents. Please try again."
+            : apiErrorMessage(err, "Could not load documents. Please try again.")
         );
       } finally {
         if (!cancelled) setLoading(false);

@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Box, CircularProgress, Stack } from '@mui/material';
-import { KTIcon } from '@metronic/helpers';
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import {
   GlassDialog,
-  GlassHeader,
   WtButton,
   WtStepper,
 } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import { confirmDialog, toast } from '@app/modules/common/components/ui/feedback';
 import {
   useAnalyzeLegacyCsv,
@@ -202,14 +202,14 @@ export function LegacyMigrationWizard({
   );
 
   const header = (
-    <GlassHeader
+    <BrandHeader
       title="Compare & import"
       subtitle={
         migrationCode
           ? `${migrationCode} · ${runData?.run.fileName ?? ''}`
           : 'Check this file against your existing leads'
       }
-      icon={<KTIcon iconName="data" className="fs-1" />}
+      icon={<AppIcon name="data" className="fs-1" />}
       onClose={handleClose}
       onBack={reviewing ? () => setReviewing(null) : undefined}
       backLabel="Back to the record list"

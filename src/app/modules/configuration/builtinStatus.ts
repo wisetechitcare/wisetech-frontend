@@ -1,5 +1,6 @@
 import { confirmDialog, toast } from "@app/modules/common/components/ui/feedback";
 import { resetBuiltinStatus } from "@services/lead";
+import { apiErrorMessage } from '@utils/apiError';
 
 /**
  * Built-in statuses (Lead Status, Project Status, PO Status rows carrying a `code`)
@@ -27,6 +28,6 @@ export const confirmAndResetStatus = async (
     await resetBuiltinStatus(kind, row.id);
     onDone();
   } catch (error: any) {
-    toast({ icon: "error", title: error?.response?.data?.message ?? "Could not restore the default" });
+    toast({ icon: "error", title: apiErrorMessage(error, "Could not restore the default") });
   }
 };

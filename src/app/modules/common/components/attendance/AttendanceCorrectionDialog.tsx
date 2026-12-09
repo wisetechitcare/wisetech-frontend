@@ -15,9 +15,9 @@
 import { useState } from 'react';
 import dayjs from 'dayjs';
 import { Box } from '@mui/material';
-import { KTIcon } from '@metronic/helpers';
 import { GlassDialog } from '@app/modules/common/components/ui/glass';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { EmployeePickerField } from '@app/modules/common/components/EmployeePickerField';
 import { AttendanceCorrectionForm } from './AttendanceCorrectionForm';
 import { useAttendanceCorrection, type UseAttendanceCorrectionArgs } from './useAttendanceCorrection';
@@ -77,7 +77,7 @@ export function AttendanceCorrectionDialog({
       header={
         <BrandHeader
           size="compact"
-          icon={<KTIcon iconName={correction.mode === 'edit' ? 'notepad-edit' : 'calendar-add'} className="fs-2" />}
+          icon={<AppIcon name={correction.mode === 'edit' ? 'notepad-edit' : 'calendar-add'} className="fs-2" />}
           title={title ?? (correction.mode === 'edit' ? 'Edit Attendance Correction' : 'Raise Attendance Correction')}
           subtitle={subtitle ?? dayjs(args.date).format('dddd, D MMMM YYYY')}
           onClose={close}

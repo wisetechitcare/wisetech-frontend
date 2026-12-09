@@ -21,7 +21,9 @@ import { useFocusTrap } from "@hooks/useFocusTrap";
 import Loader from "@app/modules/common/utils/Loader";
 import { fetchColorAndStoreInSlice, generateFiscalYearFromGivenYear } from "@utils/file";
 // Tailwind UI kit (tw/) — the re-platformed glass design system, zero MUI.
-import { GlassDialog, GlassHeader, WtIconButton, IconBox, TRIO, StatusBadge, Spinner, type Trio } from "@app/modules/common/components/ui/tw";
+import { GlassDialog, WtIconButton, IconBox, TRIO, StatusBadge, Spinner, type Trio } from "@app/modules/common/components/ui/tw";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { LeaveStatus } from "@constants/attendance";
 
 /**
@@ -401,9 +403,9 @@ function AllLeaveRequest({ fromAdmin = false, range = null, activeOnly = false }
                 maxWidth="md"
                 fullWidth
             >
-                <GlassHeader
+                <BrandHeader
                     title="Approval Status"
-                    icon={<KTIcon iconName="map" className="fs-1 text-white" />}
+                    icon={<AppIcon name="map" className="fs-1 text-white" />}
                     onClose={() => { setTrackingLeaveId(null); setTrackInstanceId(null); }}
                 />
                 <div className="p-4 sm:p-6">

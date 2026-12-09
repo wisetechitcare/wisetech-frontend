@@ -7,7 +7,9 @@ import Loader from "@app/modules/common/utils/Loader";
 import ApprovalStatusTracker from "@app/pages/approvals/ApprovalStatusTracker";
 import { fetchApprovalInstanceByRequest } from "@services/employee";
 // Tailwind UI kit (tw/) — the re-platformed glass design system, zero MUI.
-import { GlassDialog, GlassHeader, WtIconButton, StatusBadge, IconBox, TRIO, type Trio, Spinner } from "@app/modules/common/components/ui/tw";
+import { GlassDialog, WtIconButton, StatusBadge, IconBox, TRIO, type Trio, Spinner } from "@app/modules/common/components/ui/tw";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { Badge } from '@/ds/ui/badge';
 import { LEAVE_STATUS, LeaveStatus, WORKING_METHOD_TYPE } from "@constants/attendance";
 import { LEAVE_MANAGEMENT } from "@constants/configurations-key";
@@ -566,9 +568,9 @@ const OpenAttendanceRequests = ({ range = null, activeOnly = false }: OpenAttend
                 maxWidth="md"
                 fullWidth
             >
-                <GlassHeader
+                <BrandHeader
                     title="Approval Status"
-                    icon={<KTIcon iconName="map" className="fs-1 text-white" />}
+                    icon={<AppIcon name="map" className="fs-1 text-white" />}
                     onClose={() => { setTrackingRequestId(null); setTrackInstanceId(null); }}
                 />
                 <div className="p-4 sm:p-6">

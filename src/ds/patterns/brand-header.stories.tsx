@@ -149,6 +149,25 @@ export const CompactWithClose: Story = {
 }
 
 /**
+ * Full-screen wizard shell: the live `WtWizardDialog`'s header — same gradient as `default`, a
+ * touch more generous padding, and `rule="divider"` instead of the crimson accent.
+ */
+export const Workspace: Story = {
+  args: {
+    size: "workspace",
+    rule: "divider",
+    title: "New Employee",
+    subtitle: "Step 2 of 6",
+  },
+  play: async ({ canvas }) => {
+    const heading = canvas.getByRole("heading", { name: "New Employee" })
+    const band = heading.closest("[data-slot='brand-header']")
+    await expect(band?.getAttribute("class") ?? "").not.toContain("brand-rule")
+    await expect(band?.getAttribute("class") ?? "").toContain("white/15")
+  },
+}
+
+/**
  * Quiet chrome: no banner, ink-coloured text on the body's own surface, a hairline instead of the
  * accent rule. Never carries an icon tile (a frosted glyph needs a frosted surface) — the back
  * control is the one exception, since it belongs to navigation, not decoration.

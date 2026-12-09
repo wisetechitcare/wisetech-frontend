@@ -3,7 +3,7 @@ import {
     Box, CircularProgress, Dialog, DialogContent, Stack, Tooltip, Typography, alpha, useTheme,
 } from '@mui/material';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
-import { KTIcon } from '@metronic/helpers';
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { WtButton, confirmDialog } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
 import { getMeetingAttendance, setMeetingAttendance } from '@services/employee';
@@ -210,7 +210,7 @@ const MeetingAttendeesDialog: React.FC<MeetingAttendeesDialogProps> = ({
             PaperProps={{ sx: { borderRadius: 3, overflow: 'hidden' } }}>
             <BrandHeader
                 size="compact"
-                icon={<KTIcon iconName="people" className="fs-2" />}
+                icon={<AppIcon name="people" className="fs-2" />}
                 title="Attendance"
                 subtitle={meeting?.title}
                 onClose={saving ? undefined : onClose}

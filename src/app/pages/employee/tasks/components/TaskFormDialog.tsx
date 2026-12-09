@@ -38,6 +38,7 @@ import { IconBox, TRIO, menuOptionSx } from '@app/modules/common/components/ui/p
 import { popperInside } from '@app/modules/common/components/ui/dropdownBoundary';
 import { GlassDialog, WtButton, toast } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { DatePickerField } from '@/ds/ui/date-picker-field';
 import { TimePickerField } from '@/ds/ui/time-picker-field';
 import MeetingFormBody, { type MeetingFormBodyHandle } from '@pages/employee/MeetingFormBody';
@@ -620,7 +621,7 @@ export const TaskFormDialog = ({
             header={
                 <BrandHeader
                     size="compact"
-                    icon={<KTIcon iconName={isMeeting ? 'calendar-add' : parentTask ? 'abstract-26' : 'element-plus'} className="fs-1" />}
+                    icon={<AppIcon name={isMeeting ? 'calendar-add' : parentTask ? 'abstract-26' : 'element-plus'} className="fs-1" />}
                     title={step === 'choose' ? 'New task'
                         : isMeeting ? 'New meeting'
                         : progressLock ? 'Update progress'

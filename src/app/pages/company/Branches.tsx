@@ -53,6 +53,7 @@ import { getCurrencySymbol } from '@utils/currency'
 import { Option } from '@models/dropdown'
 import { UAParser } from 'ua-parser-js'
 import { canDelete, canSection } from '@utils/can'
+import { apiErrorMessage } from '@utils/apiError';
 
 const branchesBreadCrumb: Array<PageLink> = [
   {
@@ -311,7 +312,7 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
         errorConfirmation(res?.message || 'Failed to promote branch')
       }
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to promote branch')
+      errorConfirmation(apiErrorMessage(err, 'Failed to promote branch'))
     }
   }
 
@@ -335,7 +336,7 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
       setLoading(prev => !prev) // trigger refetch
       await successConfirmation('Branch deleted.')
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to delete branch')
+      errorConfirmation(apiErrorMessage(err, 'Failed to delete branch'))
     }
   }
   const [editMode, setEditMode] = useState(false)
@@ -523,7 +524,7 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
       setLoading(false)
       // A failed save used to stop the spinner and say nothing, so a rejected branch looked like a
       // button that did not work. Say what the server said.
-      errorConfirmation(err?.response?.data?.message || err?.message || 'Could not save the branch. Try again.')
+      errorConfirmation(apiErrorMessage(err, 'Could not save the branch. Try again.'))
     }
   }
 

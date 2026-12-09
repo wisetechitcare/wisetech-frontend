@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { KTIcon } from '@metronic/helpers';
 import type { RootState } from '@redux/store';
-import { GlassDialog, GlassHeader, WtButton, StatusBadge, TRIO, cn } from '@app/modules/common/components/ui/tw';
+import { GlassDialog, WtButton, StatusBadge, TRIO, cn } from '@app/modules/common/components/ui/tw';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { WtSelect, confirmDialog, type WtSelectOption, type WtSelectGroup } from '@app/modules/common/components/ui';
 import type { ManagedProject } from '@services/projects';
 
@@ -155,11 +157,11 @@ export const ManagerHandoverDialog: React.FC<ManagerHandoverDialogProps> = ({ op
             maxWidth="lg"
             scrollBody={false}
             header={
-                <GlassHeader
+                <BrandHeader
                     title="Who takes over as manager?"
                     subtitle={`${employeeName} manages ${projects.length} project(s) and will show as Past Manager on each.`}
                     onClose={() => finish(false)}
-                    icon={<KTIcon iconName="profile-user" className="fs-2 text-white" />}
+                    icon={<AppIcon name="profile-user" className="fs-2 text-white" />}
                 />
             }
         >
