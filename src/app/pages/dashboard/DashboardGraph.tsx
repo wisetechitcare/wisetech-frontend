@@ -38,6 +38,7 @@ const DashboardGraph: React.FC = () => {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>("");
+  const [partialFailure, setPartialFailure] = useState<boolean>(false);
   const [filters, setFilters] = useState<any>({
     status: "",
     service: "",
@@ -127,35 +128,43 @@ const DashboardGraph: React.FC = () => {
         setLoading(true);
         setError("");
 
-        // Build the promises array based on the role
-        const promises: Promise<any>[] = [];
+        // Keyed requests: lead charts only with Leads access, project charts for everyone.
+        const requests: Record<string, Promise<any>> = {
+          ...(isAdmin && {
+            statusRes: getLeadsByStatusAnalytics(startDate, endDate),
+            serviceRes: getLeadsByServiceAnalytics(startDate, endDate),
+            categoryRes: getLeadsByProjectCategoryAnalytics(startDate, endDate, ""),
+          }),
+          projectStatusRes: getProjectStatusCount(startDate, endDate),
+          projectTeamRes: getProjectTeamCount(startDate, endDate),
+          projectCategoryRes: getProjectCategoryCount(startDate, endDate),
+        };
 
-        // Admin sees both leads and projects data
-        if (isAdmin) {
-          promises.push(
-            getLeadsByStatusAnalytics(startDate, endDate),
-            getLeadsByServiceAnalytics(startDate, endDate),
-            getLeadsByProjectCategoryAnalytics(startDate, endDate, "")
-          );
+        // allSettled: one failing endpoint leaves only its own chart empty.
+        const keys = Object.keys(requests);
+        const settled = await Promise.allSettled(Object.values(requests));
+        const responses: Record<string, any> = {};
+        const failures: unknown[] = [];
+        settled.forEach((outcome, index) => {
+          if (outcome.status === "fulfilled") {
+            responses[keys[index]] = outcome.value;
+          } else {
+            console.error(`Error fetching ${keys[index]}:`, outcome.reason);
+            failures.push(outcome.reason);
+          }
+        });
+
+        // Every call failed -> keep the full-panel error state.
+        if (failures.length === keys.length) {
+          throw failures[0];
         }
+        setPartialFailure(failures.length > 0);
 
-        // Both roles see projects data
-        promises.push(
-          getProjectStatusCount(startDate, endDate),
-          getProjectTeamCount(startDate, endDate),
-          getProjectCategoryCount(startDate, endDate)
-        );
-
-        const results = await Promise.all(promises);
-
-        let statusRes, serviceRes, categoryRes, projectStatusRes, projectTeamRes, projectCategoryRes;
+        const { statusRes, serviceRes, categoryRes, projectStatusRes, projectTeamRes, projectCategoryRes } = responses;
 
         if (isAdmin) {
-          [statusRes, serviceRes, categoryRes, projectStatusRes, projectTeamRes, projectCategoryRes] = results;
           setServiceData(serviceRes?.data || []);
           setCategoryData(categoryRes?.data || []);
-        } else {
-          [projectStatusRes, projectTeamRes, projectCategoryRes] = results;
         }
 
         const convertProjectData = (apiData: any[], countKey: string) => {
@@ -272,6 +281,15 @@ const DashboardGraph: React.FC = () => {
           Lead Analytics
         </h2>
       </div> */}
+
+      {partialFailure && (
+        <Alert variant="danger" className="mb-3">
+          <CircleAlert aria-hidden />
+          <AlertDescription>
+            Some charts could not be loaded and may appear empty. Refresh to try again.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Charts */}
       <div className="row g-3">
