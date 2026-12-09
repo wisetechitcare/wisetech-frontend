@@ -886,3 +886,11 @@ PT-slab row ID, and a lightweight hash of the attendance records consumed
 (e.g. SHA-1 of sorted punch-ids used). Stored as _meta.configVersion and
 _meta.attendanceHash. Useful for detecting "why did this DRAFT change after
 a config edit?" — today that question cannot be answered from the JSON alone.
+
+## PAY-008 — Dedicated salary payment table
+
+**Context:** `paymentHistoryJson` on `Salaries` is a JSON array maintained via read-modify-write. The lost-update race was fixed with `SERIALIZABLE` isolation (commit `7929ca9b`), but the root cause is structural: payment history is an append-only log and belongs in its own table, not a JSON blob.
+
+**Future change:** Create a `salary_payment_records` table (`id PK, salaryId FK, amount, paidAt, paymentMethod, transactionId, referenceNumber, remarks, createdBy, createdAt`) with no JSON merging. `recordSalaryPayment` becomes an `INSERT` + `SUM` aggregate, eliminating both the race and the parse/serialize overhead. `paymentHistoryJson` can be migrated and then dropped.
+
+**When:** Before any high-concurrency payment-recording feature (bulk pay, batch payroll processing). Not urgent while payments are low-frequency per employee.
