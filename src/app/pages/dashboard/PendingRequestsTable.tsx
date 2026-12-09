@@ -42,13 +42,8 @@ import {
 } from "@utils/attendanceColorUtils";
 import { serverIsEarlyCheckout } from "@utils/attendanceVerdicts";
 import { can } from "@utils/can";
-import {
-  GlassDialog,
-  PlainDialogHeader,
-  ToneChip,
-  WtButton,
-  WtField,
-} from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import { GlassDialog, PlainDialogHeader, WtButton, WtField } from "@app/modules/common/components/ui";
 import ApprovalStatusTracker from "@app/pages/approvals/ApprovalStatusTracker";
 import {
   BatchRow,
@@ -59,6 +54,7 @@ import {
 } from "@app/pages/employee/reimbursement/shared/ReimbursementBatchShared";
 import { useTimeFormat } from '@hooks/useTimeFormat';
 import { getCurrencySymbol, currencyPrefix } from '@utils/currency';
+import EmployeeIdentityCell from "@app/modules/common/components/EmployeeIdentityCell";
 
 // ---------------------------------------------------------------------------
 
@@ -86,6 +82,7 @@ function transformDashboardLeaves(leaves: any[]) {
       dateTo: leave.dateTo,
       name,
       code: emp.employeeCode ?? '',
+      avatar: emp.avatar ?? null,
       employeeId: leave.employeeId,
       type: leave.leaveOptions?.leaveType ?? '',
       remark: leave.reason ?? '',
@@ -420,19 +417,23 @@ const PendingRequestsTable = () => {
       {
         accessorKey: "date",
         header: "Date",
-        size: 100,      },
+        size: 100,
+      },
       {
         accessorKey: "day",
         header: "Day",
-        size: 80,      },
+        size: 80,
+      },
       {
         accessorKey: "employeeName",
         header: "Employee Name",
-        size: 120,      },
+        size: 120,
+      },
       {
         accessorKey: "checkIn",
         header: "Check-In",
-        size: 90,        cell: ({ row }: any) => {
+        size: 90,
+        cell: ({ row }: any) => {
           const employee = row.original;
           const checkIn = employee.checkIn;
           if (!checkIn || checkIn === '-NA-' || !employeeThresholds) {
@@ -465,7 +466,8 @@ const PendingRequestsTable = () => {
       {
         accessorKey: "checkOut",
         header: "Check-Out",
-        size: 90,        cell: ({ row }: any) => {
+        size: 90,
+        cell: ({ row }: any) => {
           const employee = row.original;
           const checkOut = employee.checkOut;
           if (!checkOut || checkOut === '-NA-' || !earlyCheckOutThreshold) {
@@ -497,11 +499,13 @@ const PendingRequestsTable = () => {
       {
         accessorKey: "remarks",
         header: "Remarks",
-        size: 150,      },
+        size: 150,
+      },
       {
         accessorKey: "actions",
         header: "Actions",
-        size: 100,        cell: ({ row }: any) => {
+        size: 100,
+        cell: ({ row }: any) => {
           const isPending = row.original.status === LeaveStatus.ApprovalPending;
           if (!isPending) return null;
           const canAct = actionableApprovals.has(row.original.id);
@@ -569,47 +573,41 @@ const PendingRequestsTable = () => {
       {
         accessorKey: "date",
         header: "Leave Date",
-        size: 120,      },
+        size: 120,
+      },
       {
-        accessorKey: "name",
-        header: "Employee Name",
-        size: 120,      },
-      {
-        accessorKey: "code",
-        header: "Employee Code",
-        size: 100,      },
+        id: "employee",
+        header: "Employee",
+        size: 220,
+        accessorFn: (row: any) => `${row.name} ${row.code}`,
+        cell: ({ row }: any) => (
+          <EmployeeIdentityCell
+            name={row.original.name}
+            code={row.original.code}
+            avatarUrl={row.original.avatar}
+          />
+        ),
+      },
       {
         accessorKey: "type",
         header: "Leave Type",
-        size: 120,        cell: ({ renderedCellValue }: any) => (
-          <ToneChip
-            dense
-            solid
-            color={getLeaveTypeColor(renderedCellValue as string)}
-            label={String(renderedCellValue ?? '')}
-          />
-        )
+        size: 120,
+        cell: ({ renderedCellValue }: any) => {
+          const label = String(renderedCellValue ?? '').trim();
+          if (!label) return <span style={{ color: '#94a3b8', fontSize: 12 }}>—</span>;
+          return (
+            <Badge
+              variant='custom'
+              style={{ '--tone': getLeaveTypeColor(label) } as React.CSSProperties}
+            >{label}</Badge>
+          );
+        }
       },
       {
         accessorKey: "remark",
         header: "Reason",
         size: 200,
       },
-      ...(isHrAdmin ? [{
-        accessorKey: "currentApproverName",
-        header: "Waiting On",
-        size: 160,
-        cell: ({ row }: any) => {
-          const { currentLevel, totalLevels, currentApproverName: approver } = row.original;
-          if (!currentLevel) return <span style={{ color: '#94a3b8', fontSize: 12 }}>—</span>;
-          return (
-            <div style={{ fontSize: 12 }}>
-              <span style={{ fontWeight: 600, color: '#1e293b' }}>{approver || 'Unassigned'}</span>
-              <span style={{ color: '#94a3b8', marginLeft: 4 }}>(L{currentLevel}/{totalLevels})</span>
-            </div>
-          );
-        },
-      }] as any[] : []),
       {
         accessorKey: "actions",
         header: "Actions",
@@ -672,7 +670,7 @@ const PendingRequestsTable = () => {
         },
       },
     ],
-    [leaveTypeColors, actionableApprovals, approvalProcessingId, approveWorkflowRequest, fetchLeaveRequests, isHrAdmin]
+    [leaveTypeColors, actionableApprovals, approvalProcessingId, approveWorkflowRequest, fetchLeaveRequests]
   );
 
   const reimbursementTotal = useMemo(
@@ -686,7 +684,8 @@ const PendingRequestsTable = () => {
       {
         accessorKey: 'employeeName',
         header: 'Employee Name',
-        size: 200,        cell: ({ row }) => {
+        size: 200,
+        cell: ({ row }) => {
           const { firstName, lastName } = row.original.employee?.users || {};
           const fullName = [firstName, lastName].filter(Boolean).join(' ');
           return (
@@ -706,13 +705,15 @@ const PendingRequestsTable = () => {
       {
         accessorKey: 'totalAmount',
         header: `Total Amount (${getCurrencySymbol()})`,
-        size: 150,        cell: ({ row }) => <span className='text-dark fs-7'>{currencyPrefix()}{fmtAmount(row.original.totalAmount)}</span>,
+        size: 150,
+        cell: ({ row }) => <span className='text-dark fs-7'>{currencyPrefix()}{fmtAmount(row.original.totalAmount)}</span>,
         Footer: () => <span className='text-dark fw-bold fs-7'>{currencyPrefix()}{fmtAmount(reimbursementTotal)}</span>,
       },
       {
         accessorKey: 'totalRequests',
         header: 'Total Requests',
-        size: 130,        cell: ({ row }) => (
+        size: 130,
+        cell: ({ row }) => (
           <Button
             variant='link'
             size='xs'
@@ -727,14 +728,16 @@ const PendingRequestsTable = () => {
       {
         accessorKey: 'submittedAt',
         header: 'Submitted On',
-        size: 140,        cell: ({ row }) => <span className='fs-7'>{fmtDate(row.original.submittedAt)}</span>,
+        size: 140,
+        cell: ({ row }) => <span className='fs-7'>{fmtDate(row.original.submittedAt)}</span>,
       },
       {
         accessorKey: 'actions',
         header: 'Action',
         size: 160,
         enableSorting: false,
-        enableColumnActions: false,        cell: ({ row }: any) => {
+        enableColumnActions: false,
+        cell: ({ row }: any) => {
           const r = row.original as BatchRow;
           const isActionable = actionableApprovals.has(r.id);
           const isProcessing = batchProcessingId === r.id;

@@ -83,7 +83,7 @@ are built from.
 | Row action tone from Trio | `trioToActionTone(TRIO.rose)` → `ActionIconButton` | mapping accents per screen |
 | Summary stat | `StatTile` | a bespoke number-in-a-box |
 | Entity detail / Review card (identity, header band, label/value rows) | `EntityIdentityHeader`, `DetailCard`, `KeyValueRow`/`KeyValueList`, `SectionDivider`, `DetailGrid` — see Entity detail below | `DetailPageComponents.tsx` in new work; a second identity header row |
-| Chip / badge (status **and** meta) | **`ToneChip`** / `StatusBadge` — see chip recipe below | Private `MetaPill`, Bootstrap `badge`, hand-rolled muted pills |
+| Chip / badge (status **and** meta) | `Badge` from `@/ds/ui/badge` — see chip recipe below | Private `MetaPill`, Bootstrap `badge`, hand-rolled muted pills |
 | Exclusive 2–5 way **named** choice (status, period) | `SegmentedControl` | a row of outlined pills / `ToggleButtonGroup` |
 | Boolean setting | `WtChoiceField variant="switch"` | Yes/No segmented controls |
 | Short exclusive choice | `WtChoiceField variant="segmented"` | bespoke radio/pill groups |
@@ -195,24 +195,29 @@ Migrate remaining screens one surface per PR — see
 Do **not** expand `ui/tw/Buttons.tsx` — narrow twin for surfaces already on TW;
 new forms stay on this MUI kit.
 
-## Chips — one primitive (`ToneChip`)
+## Chips / badges — `Badge` from `@/ds/ui/badge` (**`ToneChip` deprecated**)
 
-**Status and meta share `ToneChip`.** Soft tint alphas (fill 18% / border 40%) are
-the readable default on glass cards. Do **not** invent a private `MetaPill`, muted
-`<Box>`, or Bootstrap `badge` for card identity/metrics.
+> **Migration complete (2026-12-09).** All app pages now import `Badge` from `@/ds/ui/badge`.
+> `ToneChip` carries a `@deprecated` JSDoc — your IDE will show a strikethrough; no new imports.
+
+**Use `Badge` for every status, identity and count label.** Do **not** invent a private `MetaPill`,
+muted `<Box>`, or Bootstrap `badge`.
 
 | Need | Use |
 |------|-----|
-| Status (Approved / Draft / Blacklisted) | `ToneChip tone="success\|warning\|danger\|…" dense` |
-| Meta (location, CTC, notice, source) | `ToneChip tone="neutral\|brand\|cyan\|…" dense` |
-| Dot + label live status | `StatusBadge` (trio + optional pulse) |
-| Solid fill (rare) | `ToneChip solid` |
-| **Design-system v2 status chip** (screens migrated to `src/ds`) | `ToneBadge tone="success\|warning\|…"` — the kit tone names, rendered by the v2 `Badge`. Moving a `ToneChip` is `<ToneChip dense tone="x" label="Y" />` → `<ToneBadge tone="x">Y</ToneBadge>` |
+| Semantic status (Approved / Draft / Absent) | `<Badge variant="success\|warning\|danger\|info\|brand\|neutral">` |
+| Category / identity (leave type, department) | `<Badge variant="blue\|rose\|amber\|cyan\|purple\|indigo\|green\|slate">` |
+| Admin-configured colour | `<Badge variant="custom" style={{ '--tone': hex } as React.CSSProperties}>` |
+| With dot indicator | add `dot` prop |
+| With icon child | add Lucide icon as first child + `className="gap-1.5"` |
+| Interactive / clickable | `render={<button type="button" disabled={x} onClick={fn} />}` + `className="cursor-pointer disabled:opacity-50"` |
+| Dot + label live status | `StatusBadge` (payroll) or kit `Badge` directly |
 
 ```tsx
-<ToneChip tone="success" label="Published" dense />
-<ToneChip tone="neutral" label="Bengaluru" dense />
-<ToneChip tone="cyan" label="Remote" dense />
+<Badge variant="success">Published</Badge>
+<Badge variant="neutral">Mumbai</Badge>
+<Badge variant="cyan">Remote</Badge>
+<Badge variant="custom" style={{ '--tone': '#7C3AED' } as React.CSSProperties}>Casual Leave</Badge>
 ```
 
 ## Cards + grids — capped `AutoGrid`
@@ -457,7 +462,7 @@ They live in `@app/modules/common/components/` (one level up from `ui/`).
 | Chart drill-down modal | `DrillDownDialog` | a raw `<Dialog>` (fixes z-index against fullscreen charts) |
 | Lazy-mounted section | `LazySection` | rendering an expensive panel eagerly |
 | Org filter data | `useOrgScope` (+ `toCompanyIdParam`) | re-deriving an org list / inventing company IDs |
-| Hex filled status pill (legacy) | **`ToneChip solid`** (or thin alias `common/StatusBadge`) | a second pill component; Bootstrap `badge` |
+| Hex filled status pill | `Badge variant="custom" style={{ '--tone': hex } as CSSProperties}` | a second pill component; Bootstrap `badge` |
 | Employee directory search (legacy) | **`EmployeePickerField`** — **freeze** `AllEmployeesSearchDropdown` (do not expand) | new call sites of `AllEmployeesSearchDropdown` |
 
 **Kit `DataTable` is the one to remember** (`@/ds/patterns/data-table`). Sorting, search,

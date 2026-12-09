@@ -6,7 +6,8 @@ import { DetailCard, DetailRow, DetailMapLink, DetailLink } from "@app/modules/d
 import { CardGrid } from "@app/pages/employee/entity/detail/sections/SummarySection";
 import { DASH } from "@app/pages/employee/entity/detail/entityViewModel";
 import SmartAvatar from "@app/modules/common/components/SmartAvatar";
-import { AppIcon, ToneChip, WhatsAppIcon, WtButton } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import { AppIcon, WhatsAppIcon, WtButton } from "@app/modules/common/components/ui";
 import { coordsOf, telLink, mailLink, webLink, companyStatusChip } from "../../companies/components/CompanyOverview";
 
 const fmt = (v?: string | null) => (v ? dayjs(v).format("DD MMM YYYY") : DASH);
@@ -75,8 +76,12 @@ ${company?.phone2 ? `• Phone 2: ${company.phone2}` : ''}
         <DetailRow label="Date of Birth" value={fmtBirthday(contact?.dateOfBirth)} />
         <DetailRow label="Anniversary" value={fmtBirthday(contact?.anniversary)} />
         <DetailRow label="Role in Company" value={contact?.roleInCompany || DASH} />
-        <DetailRow label="Primary Contact" value={contact?.isPrimaryContact ? <ToneChip dense tone="warning" label="Primary" /> : "No"} />
-        <DetailRow label="Status" value={<ToneChip dense tone="success" color={statusColor} label={statusName} />} />
+        <DetailRow label="Primary Contact" value={contact?.isPrimaryContact ? <Badge variant='warning'>Primary</Badge> : "No"} />
+        <DetailRow label="Status" value={<Badge
+          variant='custom'
+          style={{
+            '--tone': statusColor
+          } as React.CSSProperties}>{statusName}</Badge>} />
         <DetailRow label="Visibility" value={contact?.visibility || DASH} isLast />
       </DetailCard>
 
@@ -110,7 +115,7 @@ ${company?.phone2 ? `• Phone 2: ${company.phone2}` : ''}
         />
         <DetailRow label="Status" value={companyStatusChip(company?.status)} />
         <DetailRow label="Overall Rating" value={company?.overallRating ? `${company.overallRating} / 10` : DASH} />
-        <DetailRow label="Blacklisted" value={company?.blacklisted ? <ToneChip dense tone="danger" label="Yes" /> : company ? "No" : DASH} />
+        <DetailRow label="Blacklisted" value={company?.blacklisted ? <Badge variant='danger'>Yes</Badge> : company ? "No" : DASH} />
         <DetailRow label="Visibility" value={company?.visibility || DASH} isLast />
       </DetailCard>
 

@@ -9,7 +9,7 @@ import dayjs from "dayjs";
 import { deleteConfirmation } from "@utils/modal";
 import { canDelete, canSection } from "@utils/can";
 import Loader from "@app/modules/common/utils/Loader";
-import { ToneChip } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
 
 interface SubCompanyType {
   id: string;
@@ -203,11 +203,7 @@ const SubCompanies = ({
         accessorKey: "status",
         header: "Status",
         cell: ({ row }) => (
-          <ToneChip
-            dense
-            tone={row.original.status === "ACTIVE" ? "success" : "danger"}
-            label={row.original.status}
-          />
+          <Badge variant={row.original.status === "ACTIVE" ? "success" : "danger"}>{row.original.status}</Badge>
         ),
       },
       {
@@ -275,11 +271,7 @@ const SubCompanies = ({
         accessorKey: "blacklisted",
         header: "Blacklisted",
         cell: ({ row }) => (
-          <ToneChip
-            dense
-            tone={row.original.blacklisted ? "danger" : "success"}
-            label={row.original.blacklisted ? "Yes" : "No"}
-          />
+          <Badge variant={row.original.blacklisted ? "danger" : "success"}>{row.original.blacklisted ? "Yes" : "No"}</Badge>
         ),
       },
       ...(canWrite ? [{

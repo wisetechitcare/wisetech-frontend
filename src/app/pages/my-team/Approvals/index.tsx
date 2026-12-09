@@ -15,7 +15,8 @@ import {
 } from '@services/employee';
 import { fetchInboxTasks, acknowledgeInboxTask, type InboxTask } from '@services/inbox';
 import { securityPinApi } from '@services/securityPin';
-import { ToneChip, WtButton, tonePair } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
+import { WtButton, tonePair } from '@app/modules/common/components/ui';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { Info } from 'lucide-react';
 import MaterialHeaderTab, { TabItem } from '@app/modules/common/components/MaterialHeaderTab';
@@ -504,24 +505,10 @@ export default function Approvals() {
                 for when everything in their inbox happened to be reimbursements. */}
             {domainCounts.size >= 1 && (
                 <Stack direction="row" gap={0.75} flexWrap="wrap" sx={{ mb: 2 }}>
-                    <ToneChip
-                        tone="neutral" label={`All ${sorted.length}`} size="small"
-                        solid={!domainFilter} onClick={() => setDomainFilter(null)}
-                        sx={{ cursor: 'pointer' }}
-                    />
+                    <Badge variant='neutral' className="cursor-pointer">{`All ${sorted.length}`}</Badge>
                     {[...domainCounts.entries()].map(([key, count]) => {
                         const domain = getApprovalDomain(key);
-                        return (
-                            <ToneChip
-                                key={key}
-                                tone={domain?.tone ?? 'neutral'}
-                                label={`${domain?.label ?? 'Other'} ${count}`}
-                                size="small"
-                                solid={domainFilter === key}
-                                onClick={() => setDomainFilter(domainFilter === key ? null : key)}
-                                sx={{ cursor: 'pointer' }}
-                            />
-                        );
+                        return <Badge variant={domain?.tone ?? 'neutral'} className="cursor-pointer" key={key}>{`${domain?.label ?? 'Other'} ${count}`}</Badge>;
                     })}
                 </Stack>
             )}

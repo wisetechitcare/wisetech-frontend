@@ -5,9 +5,16 @@ import {
 } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
+import { Badge } from '@/ds/ui/badge';
 import {
-    GlassDialog, GlassHeader, WtButton, ToneChip, WtEmptyState,
-    SegmentedControl, toneAlpha, disclosureSx, DISCLOSURE,
+    GlassDialog,
+    GlassHeader,
+    WtButton,
+    WtEmptyState,
+    SegmentedControl,
+    toneAlpha,
+    disclosureSx,
+    DISCLOSURE,
 } from '@app/modules/common/components/ui';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { CheckCircle2, Info } from 'lucide-react';
@@ -228,7 +235,7 @@ function ContactCard({ candidate, checked, onToggle, onReview }: {
                             <Typography sx={{ fontSize: 14.5, fontWeight: 700, minWidth: 0 }} noWrap>
                                 {candidate.displayLabel}
                             </Typography>
-                            <ToneChip dense tone={v.tone} label={v.label} />
+                            <Badge variant={v.tone}>{v.label}</Badge>
                         </Stack>
                         {headline && (
                             <Typography sx={{ fontSize: 12.5, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }} noWrap>
@@ -390,7 +397,7 @@ function ConfirmList({ chosen, organizationName }: {
                                     <Typography sx={{ fontSize: 14, fontWeight: 700, flex: 1, minWidth: 0 }} noWrap>
                                         {f.fullName || c.displayLabel}
                                     </Typography>
-                                    {c.verdict !== 'NEW' && <ToneChip dense tone={tone} label={VERDICT[c.verdict].label} />}
+                                    {c.verdict !== 'NEW' && <Badge variant={tone}>{VERDICT[c.verdict].label}</Badge>}
                                 </Stack>
 
                                 {/* Every value that will be written, on the same label column the

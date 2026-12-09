@@ -1,12 +1,13 @@
 import React from "react";
 import { Box, Link, Stack, Tooltip, Typography } from "@mui/material";
+import { Star } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import SmartAvatar from "@app/modules/common/components/SmartAvatar";
 import { canSection } from "@utils/can";
+import { Badge } from '@/ds/ui/badge';
 import {
   AppIcon,
   GlassSurface,
-  ToneChip,
   WtButton,
   WtIconButton,
 } from "@app/modules/common/components/ui";
@@ -148,14 +149,16 @@ const ContactHeader: React.FC<Props> = ({ contact, onBack, onEdit, onScheduleMee
             {contact?.fullName}
           </Typography>
           {contact?.isPrimaryContact && (
-            <ToneChip
-              tone="warning"
-              dense
-              icon={<AppIcon name="star" className="fs-7" />}
-              label="Primary contact"
-            />
+            <Badge variant="warning" className="gap-1.5">
+              <Star fill="currentColor" aria-hidden />
+              Primary contact
+            </Badge>
           )}
-          <ToneChip dense tone="success" color={statusColor} label={statusName} />
+          <Badge
+            variant='custom'
+            style={{
+              '--tone': statusColor
+            } as React.CSSProperties}>{statusName}</Badge>
         </Stack>
 
         <Stack direction="row" alignItems="center" gap={0.75} flexWrap="wrap">

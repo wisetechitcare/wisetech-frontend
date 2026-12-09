@@ -1,9 +1,6 @@
-/**
- * Payroll payment status — thin wrapper over kit `ToneChip`.
- * Prefer importing `ToneChip` directly in new code.
- */
+/** Payroll payment status — thin adapter over the kit Badge. */
 import React from 'react';
-import { ToneChip } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
 
 interface StatusBadgeProps {
   status: 'Paid' | 'Partial' | 'No Payment';
@@ -21,7 +18,7 @@ const toneFor = (status: StatusBadgeProps['status']) => {
 };
 
 const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) => (
-  <ToneChip dense tone={toneFor(status)} label={status} />
+  <Badge variant={toneFor(status)}>{status}</Badge>
 );
 
 export default React.memo(StatusBadge);

@@ -1,7 +1,8 @@
 import { useRef, useState } from "react"
 import { Download, PaintBucket, Presentation, RotateCcw } from "lucide-react"
 import { Box } from "@mui/material"
-import { ListHeader, ToneChip, WtButton, confirmDialog, toast } from "@app/modules/common/components/ui"
+import { Badge } from '@/ds/ui/badge';
+import { ListHeader, WtButton, confirmDialog, toast } from "@app/modules/common/components/ui";
 import { DeckStage } from "@app/modules/company-profile/DeckStage"
 import { ProfileSlide } from "@app/modules/company-profile/ProfileSlide"
 import { SectionList } from "@app/modules/company-profile/SectionList"
@@ -68,7 +69,9 @@ export default function CompanyProfilePage() {
         subtitle={`Built from ${data.projects.length} projects, ${data.companies.length} companies and ${data.services.length} CRM services (sample data) · ${b.generated} slides generated`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <ToneChip tone={b.slides.length >= MAX_SLIDES ? "warning" : "neutral"} label={`${b.slides.length} of ${MAX_SLIDES} slides selected`} data-testid="slide-budget" />
+            <Badge
+              variant={b.slides.length >= MAX_SLIDES ? "warning" : "neutral"}
+              data-testid="slide-budget">{`${b.slides.length} of ${MAX_SLIDES} slides selected`}</Badge>
             <WtButton ghost startIcon={<RotateCcw />} disabled={!b.changed} onClick={reset}>
               Reset
             </WtButton>
@@ -119,5 +122,5 @@ export default function CompanyProfilePage() {
       )}
       {exporting && <DeckExport slides={b.slides} render={render} onDone={() => setExporting(false)} />}
     </Box>
-  )
+  );
 }

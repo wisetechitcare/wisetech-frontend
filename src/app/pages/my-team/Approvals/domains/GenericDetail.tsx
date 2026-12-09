@@ -1,6 +1,7 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
-import { GlassDialog, GlassHeader, ToneChip, WtButton, tonePair } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
+import { GlassDialog, GlassHeader, WtButton, tonePair } from '@app/modules/common/components/ui';
 import { formatDate } from '@utils/dateFormats';
 import { summarise } from '../InboxItem';
 import { getApprovalDomain } from './registry';
@@ -60,14 +61,11 @@ export default function GenericDetail({
         >
             <Stack gap={1.75} sx={{ p: { xs: 1.5, sm: 2 }, minWidth: 0 }}>
                 <Stack direction="row" gap={0.75} flexWrap="wrap" alignItems="center">
-                    <ToneChip tone={domain?.tone ?? 'brand'} label={domain?.label ?? 'Request'} size="small" solid />
+                    <Badge variant={domain?.tone ?? 'brand'}>{domain?.label ?? 'Request'}</Badge>
                     {step.instance.totalLevels > 1 && (
-                        <ToneChip
-                            tone="neutral" size="small"
-                            label={`Level ${step.instance.currentLevel} of ${step.instance.totalLevels}`}
-                        />
+                        <Badge variant='neutral'>{`Level ${step.instance.currentLevel} of ${step.instance.totalLevels}`}</Badge>
                     )}
-                    {summary.chips?.map((c) => <ToneChip key={c.label} tone={c.tone} label={c.label} size="small" />)}
+                    {summary.chips?.map((c) => <Badge variant={c.tone} key={c.label}>{c.label}</Badge>)}
                 </Stack>
 
                 {/* Labelled rows where the domain provides them. A modal has the room to say

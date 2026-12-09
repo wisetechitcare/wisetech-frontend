@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Box, Skeleton, Typography } from "@mui/material";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
+import { Badge } from '@/ds/ui/badge';
 import {
   AutoGrid,
   GlassCard,
   GlassSurface,
-  ToneChip,
   toast,
   GridListViewSwitch,
   type GridListView,
@@ -268,8 +268,8 @@ const DocumentVaultView: React.FC<DocumentVaultViewProps> = ({
                 they clicked — the code is the one identifier that disambiguates two
                 people with the same name. */}
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mt: 0.75 }}>
-              {employee.employeeCode && <ToneChip label={employee.employeeCode} tone="neutral" dense />}
-              {employee.jobProfile && <ToneChip label={employee.jobProfile} tone="brand" dense />}
+              {employee.employeeCode && <Badge variant='neutral'>{employee.employeeCode}</Badge>}
+              {employee.jobProfile && <Badge variant='brand'>{employee.jobProfile}</Badge>}
             </Box>
           </Box>
 

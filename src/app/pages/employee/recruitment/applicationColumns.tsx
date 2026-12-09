@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { Box, Typography } from "@mui/material";
 import type { ColumnDef } from '@/ds/patterns/data-table';
 
-import { ToneChip } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+
 import { actionsColumn } from "@app/modules/common/components/table/columns";
 import { SCORE_BAND_META, SCORE_FACTORS, type Application, type ScoreBand } from "@services/recruitment";
 import type { SemanticTone } from "@app/theme/tokens";
@@ -50,26 +51,15 @@ export const ScoreChip = ({ application: a }: { application: Application }) => {
     const score = a.aiScore ?? a.ruleScore;
     if (score == null) return null;
     const n = Number(score).toFixed(0);
-    return (
-        <ToneChip
-            dense
-            tone={a.scoreBand ? SCORE_BAND_TONE[a.scoreBand] : "neutral"}
-            label={a.scoreBand ? `${SCORE_BAND_META[a.scoreBand].label} · ${n}` : `Score ${n}`}
-            title={a.scoreBreakdown ? SCORE_FACTORS.map((f) => `${f.label} ${Math.round(a.scoreBreakdown![f.key])}`).join("  ·  ") : undefined}
-        />
-    );
+    return <Badge variant={a.scoreBand ? SCORE_BAND_TONE[a.scoreBand] : "neutral"}>{a.scoreBand ? `${SCORE_BAND_META[a.scoreBand].label} · ${n}` : `Score ${n}`}</Badge>;
 };
 
 /** How long the candidate has waited in this stage. Nothing for a finished (hired or rejected) one, and nothing while still fresh unless asked. */
 export const WaitingChip = ({ application: a, showFresh = false }: { application: Application; showFresh?: boolean }) => {
     if (!a.stageAgeBand || (a.stageAgeBand === "fresh" && !showFresh)) return null;
     return (
-        <ToneChip
-            dense
-            tone={a.stageAgeBand === "stalled" ? "danger" : a.stageAgeBand === "ageing" ? "warning" : "neutral"}
-            label={daysLabel(a.daysInStage ?? 0)}
-            title={`In ${a.status?.name ?? "this stage"} since ${a.enteredStageAt ? formatDate(a.enteredStageAt) : "an unknown date"}`}
-        />
+        <Badge
+            variant={a.stageAgeBand === "stalled" ? "danger" : a.stageAgeBand === "ageing" ? "warning" : "neutral"}>{daysLabel(a.daysInStage ?? 0)}</Badge>
     );
 };
 
@@ -117,7 +107,11 @@ export function applicationColumns(opts: ApplicationColumnOptions = {}): ColumnD
             meta: { label: "Stage", facet: true },
             size: 140,
             cell: ({ row }) => (
-                <ToneChip tone="brand" color={row.original.status?.color ?? undefined} label={row.original.status?.name ?? "—"} dense />
+                <Badge
+                    variant='custom'
+                    style={{
+                        '--tone': row.original.status?.color ?? undefined
+                    } as React.CSSProperties}>{row.original.status?.name ?? "—"}</Badge>
             ),
         },
         {

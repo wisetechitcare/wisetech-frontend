@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
 import { useFormikContext } from "formik";
 import { fetchAllEmployees } from "@services/employee";
-import {
-  ToneChip,
-  WtChoiceField,
-  WtFieldFormik,
-} from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import { WtChoiceField, WtFieldFormik } from "@app/modules/common/components/ui";
 import { MonthPickerField } from "@/ds/ui/month-picker-field";
 // Leave Settings section removed — no longer needed
 // import LeaveAllocationStep from "../forms/LeaveAllocationStep";
@@ -433,11 +430,7 @@ function PrivacyControls() {
           variant="switch"
         />
         <div className="text-center mt-1">
-          <ToneChip
-            dense
-            tone={isHidden ? "danger" : "success"}
-            label={isHidden ? "Hidden" : "Visible"}
-          />
+          <Badge variant={isHidden ? "danger" : "success"}>{isHidden ? "Hidden" : "Visible"}</Badge>
         </div>
       </div>
     </div>

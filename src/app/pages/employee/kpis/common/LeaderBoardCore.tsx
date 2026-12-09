@@ -15,7 +15,6 @@ import { EMPLOYEE } from "@constants/api-endpoint";
 import { sortKpiFactors } from "@utils/kpiSort";
 import { formatHours } from "./kpiUtils";
 import CommonCard from "@app/modules/common/components/CommonCard";
-import { ToneChip } from "@app/modules/common/components/ui";
 import { miscellaneousIcons } from "../../../../../_metronic/assets/miscellaneousicons";
 import { getKpiBehavior, KpiBehavior, normalizeScoreSign } from "@utils/kpiBehavior";
 import Skeleton from "@components/loaders/Skeleton";
@@ -1692,184 +1691,184 @@ const KpiInfoModal = ({ show, onHide, factorsGroups }: any) => {
       icon={<CircleHelp aria-hidden />}
       size="lg"
     >
-        {/* SECTION 1: WHAT IS KPI SCORE? */}
-        <div className="mb-10 text-center p-8 bg-light-primary rounded-4 border border-primary border-opacity-10">
-          <h3 className="fw-bolder text-primary mb-3">What Is KPI Score?</h3>
-          <p className="text-gray-700 fs-6 fw-semibold mb-0 px-md-10 lh-lg">
-            Your KPI score shows your overall <strong>work discipline</strong>, <strong>attendance consistency</strong>, 
-            and <strong>contribution</strong> during the selected period. A higher score directly reflects better overall performance.
-          </p>
-        </div>
+      {/* SECTION 1: WHAT IS KPI SCORE? */}
+      <div className="mb-10 text-center p-8 bg-light-primary rounded-4 border border-primary border-opacity-10">
+        <h3 className="fw-bolder text-primary mb-3">What Is KPI Score?</h3>
+        <p className="text-gray-700 fs-6 fw-semibold mb-0 px-md-10 lh-lg">
+          Your KPI score shows your overall <strong>work discipline</strong>, <strong>attendance consistency</strong>, 
+          and <strong>contribution</strong> during the selected period. A higher score directly reflects better overall performance.
+        </p>
+      </div>
 
-        {/* SECTION 2: HOW POINTS WORK */}
-        <div className="mb-12">
-          <h4 className="fw-bolder text-dark mb-6 d-flex align-items-center gap-2 ps-2">
-            <i className="fa-solid fa-calculator text-gray-400 fs-4" />
-            How Points Work
-          </h4>
-          <div className="row g-6">
-            <div className="col-md-6">
-              <div className="p-6 h-100 rounded-4 bg-light-success border border-success border-opacity-10 shadow-xs">
-                <div className="d-flex align-items-center gap-3 mb-4">
-                  <div className="symbol symbol-30px">
-                    <div className="symbol-label bg-success text-white shadow-sm">
-                      <i className="fa-solid fa-plus fs-6 text-white" />
-                    </div>
+      {/* SECTION 2: HOW POINTS WORK */}
+      <div className="mb-12">
+        <h4 className="fw-bolder text-dark mb-6 d-flex align-items-center gap-2 ps-2">
+          <i className="fa-solid fa-calculator text-gray-400 fs-4" />
+          How Points Work
+        </h4>
+        <div className="row g-6">
+          <div className="col-md-6">
+            <div className="p-6 h-100 rounded-4 bg-light-success border border-success border-opacity-10 shadow-xs">
+              <div className="d-flex align-items-center gap-3 mb-4">
+                <div className="symbol symbol-30px">
+                  <div className="symbol-label bg-success text-white shadow-sm">
+                    <i className="fa-solid fa-plus fs-6 text-white" />
                   </div>
-                  <h5 className="fw-bolder text-success mb-0">Positive Factors</h5>
                 </div>
-                <p className="text-gray-600 fs-7 mb-5 fw-semibold">
-                  These factors <strong>ADD</strong> points to your score. The better you perform in these areas, the more points you earn.
-                </p>
-                <div className="d-flex flex-wrap gap-2">
-                  {factorsGroups.positive.map((f: any) => (
-                    <ToneChip key={f.id} dense tone="success" label={f.name} />
-                  ))}
-                </div>
+                <h5 className="fw-bolder text-success mb-0">Positive Factors</h5>
               </div>
-            </div>
-            <div className="col-md-6">
-              <div className="p-6 h-100 rounded-4 bg-light-danger border border-danger border-opacity-10 shadow-xs">
-                <div className="d-flex align-items-center gap-3 mb-4">
-                  <div className="symbol symbol-30px">
-                    <div className="symbol-label bg-danger text-white shadow-sm">
-                      <i className="fa-solid fa-minus fs-6 text-white" />
-                    </div>
-                  </div>
-                  <h5 className="fw-bolder text-danger mb-0">Negative Factors</h5>
-                </div>
-                <p className="text-gray-600 fs-7 mb-5 fw-semibold">
-                  These factors <strong>REDUCE</strong> your score. They indicate attendance or discipline issues that need attention.
-                </p>
-                <div className="d-flex flex-wrap gap-2">
-                  {factorsGroups.negative.map((f: any) => (
-                    <ToneChip key={f.id} dense tone="danger" label={f.name} />
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION 3: VERY IMPORTANT RULES */}
-        <div className="mb-12">
-          <h4 className="fw-bolder text-dark mb-6 d-flex align-items-center gap-2 ps-2">
-            <i className="fa-solid fa-circle-exclamation text-gray-400 fs-4" />
-            Company Discipline Rules
-          </h4>
-          <div className="d-flex flex-column gap-6">
-            <div className="d-flex align-items-start gap-5 p-6 border border-gray-300 rounded-4 border-dashed bg-white">
-              <div className="symbol symbol-45px flex-shrink-0">
-                <div className="symbol-label bg-light-warning shadow-xs">
-                  <i className="fa-solid fa-clipboard-check text-warning fs-2" />
-                </div>
-              </div>
-              <div>
-                <h5 className="fw-bolder text-dark mb-1 fs-5">Mandatory Factors</h5>
-                <p className="text-gray-600 fs-7 mb-3 fw-semibold lh-base">
-                  Factors like <strong>Working Days</strong>, <strong>On Time Attendance</strong>, and <strong>Total Working Hours </strong> 
-                  are essential discipline requirements.
-                </p>
-                <div className="bg-light-warning bg-opacity-30 px-4 py-3 rounded-3 border border-warning border-opacity-10">
-                  <span className="text-gray-800 fs-8 fw-bolder lh-sm d-block">
-                    Employees are expected to fully complete these targets. Any shortfall in these core requirements will directly decrease your score.
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="d-flex align-items-start gap-5 p-6 border border-gray-300 rounded-4 border-dashed bg-white">
-              <div className="symbol symbol-45px flex-shrink-0">
-                <div className="symbol-label bg-light-info shadow-xs">
-                  <i className="fa-solid fa-star text-info fs-2" />
-                </div>
-              </div>
-              <div>
-                <h5 className="fw-bolder text-dark mb-1 fs-5">Optional & Extra Contributions</h5>
-                <p className="text-gray-600 fs-7 mb-3 fw-semibold lh-base">
-                  Factors like <strong>Extra Days</strong>, <strong>Overtime</strong>, or <strong>Early Check-In</strong> are 
-                  additional reward categories.
-                </p>
-                <div className="bg-light-info bg-opacity-30 px-4 py-3 rounded-3 border border-info border-opacity-10">
-                  <span className="text-gray-800 fs-8 fw-bolder lh-sm d-block">
-                    These reward extra effort and initiative, but you are never penalized for not participating in them.
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION 4 & 5: PERFORMANCE COLORS & MAX SCORE */}
-        <div className="row g-6 mb-12">
-          <div className="col-md-7">
-            <div className="bg-light p-6 rounded-4 border border-gray-300 h-100 shadow-xs">
-              <h5 className="fw-bolder text-dark mb-5 d-flex align-items-center gap-2">
-                <i className="fa-solid fa-palette text-gray-500 fs-5" />
-                Performance Colors
-              </h5>
-              <div className="d-flex flex-column gap-4">
-                <div className="d-flex align-items-center gap-3">
-                  <span className="w-12px h-12px rounded-circle bg-success shadow-sm" />
-                  <span className="text-gray-700 fs-7 fw-bolder">Green: <span className="text-muted fw-semibold ms-1">Strong or satisfactory performance.</span></span>
-                </div>
-                <div className="d-flex align-items-center gap-3">
-                  <span className="w-12px h-12px rounded-circle bg-danger shadow-sm" />
-                  <span className="text-gray-700 fs-7 fw-bolder">Red: <span className="text-muted fw-semibold ms-1">Improvement is needed.</span></span>
-                </div>
-                <div className="mt-2 bg-white p-4 rounded-3 border border-gray-200">
-                   <p className="text-gray-800 fs-8 mb-0 fw-bold lh-sm">
-                    Reaching at least <strong>50%</strong> of the maximum achievable score keeps you within the acceptable performance range.
-                   </p>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="col-md-5">
-            <div className="bg-light-danger bg-opacity-10 p-6 rounded-4 border border-danger border-opacity-10 h-100 d-flex flex-column justify-content-center align-items-center text-center">
-              <div className="symbol symbol-50px mb-3">
-                <div className="symbol-label bg-white shadow-sm">
-                  <i className="fa-solid fa-trophy text-danger fs-2" />
-                </div>
-              </div>
-              <h5 className="fw-bolder text-dark mb-1">Maximum Score</h5>
-              <p className="text-muted fs-8 mb-0 fw-semibold">
-                Represents the highest possible KPI score achievable during the selected period.
+              <p className="text-gray-600 fs-7 mb-5 fw-semibold">
+                These factors <strong>ADD</strong> points to your score. The better you perform in these areas, the more points you earn.
               </p>
+              <div className="d-flex flex-wrap gap-2">
+                {factorsGroups.positive.map((f: any) => (
+                  <Badge variant='success' key={f.id}>{f.name}</Badge>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
-
-        {/* SECTION 6: HOW TO IMPROVE KPI */}
-        <div className="p-8 rounded-4 bg-dark text-white shadow-lg overflow-hidden position-relative">
-          <div className="position-absolute top-0 end-0 opacity-10 p-5">
-            <i className="fa-solid fa-arrow-trend-up text-white" style={{ fontSize: "7rem" }} />
-          </div>
-          <div className="position-relative z-index-1">
-            <h4 className="fw-bolder text-white mb-6 d-flex align-items-center gap-3">
-              <i className="fa-solid fa-lightbulb text-warning fs-2" />
-              How to Improve?
-            </h4>
-            <div className="row g-5">
-              {[
-                "Maintain attendance regularly",
-                "Avoid late arrivals",
-                "Complete working hours properly",
-                "Minimize unnecessary requests",
-                "Improve discipline consistency"
-              ].map((tip, idx) => (
-                <div key={idx} className="col-md-6">
-                  <div className="d-flex align-items-center gap-3">
-                    <div className="w-20px h-20px rounded-circle bg-white bg-opacity-10 d-flex align-items-center justify-content-center">
-                      <i className="fa-solid fa-check text-success fs-9" />
-                    </div>
-                    <span className="fs-7 fw-bold text-gray-300">{tip}</span>
+          <div className="col-md-6">
+            <div className="p-6 h-100 rounded-4 bg-light-danger border border-danger border-opacity-10 shadow-xs">
+              <div className="d-flex align-items-center gap-3 mb-4">
+                <div className="symbol symbol-30px">
+                  <div className="symbol-label bg-danger text-white shadow-sm">
+                    <i className="fa-solid fa-minus fs-6 text-white" />
                   </div>
                 </div>
-              ))}
+                <h5 className="fw-bolder text-danger mb-0">Negative Factors</h5>
+              </div>
+              <p className="text-gray-600 fs-7 mb-5 fw-semibold">
+                These factors <strong>REDUCE</strong> your score. They indicate attendance or discipline issues that need attention.
+              </p>
+              <div className="d-flex flex-wrap gap-2">
+                {factorsGroups.negative.map((f: any) => (
+                  <Badge variant='danger' key={f.id}>{f.name}</Badge>
+                ))}
+              </div>
             </div>
           </div>
         </div>
+      </div>
+
+      {/* SECTION 3: VERY IMPORTANT RULES */}
+      <div className="mb-12">
+        <h4 className="fw-bolder text-dark mb-6 d-flex align-items-center gap-2 ps-2">
+          <i className="fa-solid fa-circle-exclamation text-gray-400 fs-4" />
+          Company Discipline Rules
+        </h4>
+        <div className="d-flex flex-column gap-6">
+          <div className="d-flex align-items-start gap-5 p-6 border border-gray-300 rounded-4 border-dashed bg-white">
+            <div className="symbol symbol-45px flex-shrink-0">
+              <div className="symbol-label bg-light-warning shadow-xs">
+                <i className="fa-solid fa-clipboard-check text-warning fs-2" />
+              </div>
+            </div>
+            <div>
+              <h5 className="fw-bolder text-dark mb-1 fs-5">Mandatory Factors</h5>
+              <p className="text-gray-600 fs-7 mb-3 fw-semibold lh-base">
+                Factors like <strong>Working Days</strong>, <strong>On Time Attendance</strong>, and <strong>Total Working Hours </strong> 
+                are essential discipline requirements.
+              </p>
+              <div className="bg-light-warning bg-opacity-30 px-4 py-3 rounded-3 border border-warning border-opacity-10">
+                <span className="text-gray-800 fs-8 fw-bolder lh-sm d-block">
+                  Employees are expected to fully complete these targets. Any shortfall in these core requirements will directly decrease your score.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="d-flex align-items-start gap-5 p-6 border border-gray-300 rounded-4 border-dashed bg-white">
+            <div className="symbol symbol-45px flex-shrink-0">
+              <div className="symbol-label bg-light-info shadow-xs">
+                <i className="fa-solid fa-star text-info fs-2" />
+              </div>
+            </div>
+            <div>
+              <h5 className="fw-bolder text-dark mb-1 fs-5">Optional & Extra Contributions</h5>
+              <p className="text-gray-600 fs-7 mb-3 fw-semibold lh-base">
+                Factors like <strong>Extra Days</strong>, <strong>Overtime</strong>, or <strong>Early Check-In</strong> are 
+                additional reward categories.
+              </p>
+              <div className="bg-light-info bg-opacity-30 px-4 py-3 rounded-3 border border-info border-opacity-10">
+                <span className="text-gray-800 fs-8 fw-bolder lh-sm d-block">
+                  These reward extra effort and initiative, but you are never penalized for not participating in them.
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* SECTION 4 & 5: PERFORMANCE COLORS & MAX SCORE */}
+      <div className="row g-6 mb-12">
+        <div className="col-md-7">
+          <div className="bg-light p-6 rounded-4 border border-gray-300 h-100 shadow-xs">
+            <h5 className="fw-bolder text-dark mb-5 d-flex align-items-center gap-2">
+              <i className="fa-solid fa-palette text-gray-500 fs-5" />
+              Performance Colors
+            </h5>
+            <div className="d-flex flex-column gap-4">
+              <div className="d-flex align-items-center gap-3">
+                <span className="w-12px h-12px rounded-circle bg-success shadow-sm" />
+                <span className="text-gray-700 fs-7 fw-bolder">Green: <span className="text-muted fw-semibold ms-1">Strong or satisfactory performance.</span></span>
+              </div>
+              <div className="d-flex align-items-center gap-3">
+                <span className="w-12px h-12px rounded-circle bg-danger shadow-sm" />
+                <span className="text-gray-700 fs-7 fw-bolder">Red: <span className="text-muted fw-semibold ms-1">Improvement is needed.</span></span>
+              </div>
+              <div className="mt-2 bg-white p-4 rounded-3 border border-gray-200">
+                 <p className="text-gray-800 fs-8 mb-0 fw-bold lh-sm">
+                  Reaching at least <strong>50%</strong> of the maximum achievable score keeps you within the acceptable performance range.
+                 </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="col-md-5">
+          <div className="bg-light-danger bg-opacity-10 p-6 rounded-4 border border-danger border-opacity-10 h-100 d-flex flex-column justify-content-center align-items-center text-center">
+            <div className="symbol symbol-50px mb-3">
+              <div className="symbol-label bg-white shadow-sm">
+                <i className="fa-solid fa-trophy text-danger fs-2" />
+              </div>
+            </div>
+            <h5 className="fw-bolder text-dark mb-1">Maximum Score</h5>
+            <p className="text-muted fs-8 mb-0 fw-semibold">
+              Represents the highest possible KPI score achievable during the selected period.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* SECTION 6: HOW TO IMPROVE KPI */}
+      <div className="p-8 rounded-4 bg-dark text-white shadow-lg overflow-hidden position-relative">
+        <div className="position-absolute top-0 end-0 opacity-10 p-5">
+          <i className="fa-solid fa-arrow-trend-up text-white" style={{ fontSize: "7rem" }} />
+        </div>
+        <div className="position-relative z-index-1">
+          <h4 className="fw-bolder text-white mb-6 d-flex align-items-center gap-3">
+            <i className="fa-solid fa-lightbulb text-warning fs-2" />
+            How to Improve?
+          </h4>
+          <div className="row g-5">
+            {[
+              "Maintain attendance regularly",
+              "Avoid late arrivals",
+              "Complete working hours properly",
+              "Minimize unnecessary requests",
+              "Improve discipline consistency"
+            ].map((tip, idx) => (
+              <div key={idx} className="col-md-6">
+                <div className="d-flex align-items-center gap-3">
+                  <div className="w-20px h-20px rounded-circle bg-white bg-opacity-10 d-flex align-items-center justify-content-center">
+                    <i className="fa-solid fa-check text-success fs-9" />
+                  </div>
+                  <span className="fs-7 fw-bold text-gray-300">{tip}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </FormDialog>
   );
 };

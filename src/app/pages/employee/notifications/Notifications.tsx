@@ -18,7 +18,7 @@ import { Pagination, Spinner, Alert } from 'react-bootstrap';
 import { KTIcon } from '../../../../_metronic/helpers';
 import AssignedTasksInbox from './AssignedTasksInbox';
 import { NotificationPreferencesPanel } from './NotificationPreferencesPanel';
-import { ToneChip } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 import { pressableProps } from '@app/modules/common/components/ui/a11y';
 
@@ -213,7 +213,11 @@ const Notifications: React.FC = () => {
                 {/* Text */}
                 <div className="flex-grow-1 overflow-hidden">
                   <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                    <ToneChip dense color={text} label={label} />
+                    <Badge
+                      variant='custom'
+                      style={{
+                        '--tone': text
+                      } as React.CSSProperties}>{label}</Badge>
                     <span className="text-muted" style={{ fontSize: '0.72rem' }}>
                       {formatNotificationDate(n.createdAt)}
                     </span>

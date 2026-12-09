@@ -89,3 +89,81 @@ export const WithClose: Story = {
     await expect(canvas.getByRole("button", { name: "Close" })).toBeVisible()
   },
 }
+
+/**
+ * Drill-in navigation: a back control replaces the icon tile, so the dialog reads as a second
+ * level rather than a different one. Pair with Close in `action` — Back never substitutes for it.
+ */
+export const WithBack: Story = {
+  args: {
+    title: "Add a New Field",
+    subtitle: "Attendance Correction",
+    icon: undefined,
+    onBack: () => {},
+    action: (
+      <Button variant="tinted" size="icon-sm" aria-label="Close" className={onBrandCloseButtonClass}>
+        <XIcon />
+        <span className="sr-only">Close</span>
+      </Button>
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Back" })).toBeVisible()
+    await expect(canvas.queryByRole("button", { name: "Open menu" })).toBeNull()
+  },
+}
+
+/**
+ * Chrome height: the live `PlainDialogHeader` — a line of chrome above a simple editor, not a
+ * banner. Same gradient and rule as the default size, just shorter.
+ */
+export const Compact: Story = {
+  args: {
+    size: "compact",
+    title: "Rename Holiday",
+    subtitle: undefined,
+    icon: <Lock />,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: "Rename Holiday" })).toBeVisible()
+  },
+}
+
+/**
+ * `onClose` renders the frosted close control for you — every `PlainDialogHeader` caller used to
+ * rebuild this by hand. Prefer this over a hand-built `action` unless the close needs its own
+ * wiring (a dialog's unsaved-changes guard, say).
+ */
+export const CompactWithClose: Story = {
+  args: {
+    size: "compact",
+    title: "Rename Holiday",
+    subtitle: "Update this holiday's details",
+    icon: <Lock />,
+    onClose: () => {},
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: "Rename Holiday" })).toBeVisible()
+    await expect(canvas.getByRole("button", { name: "Close" })).toBeVisible()
+  },
+}
+
+/**
+ * Quiet chrome: no banner, ink-coloured text on the body's own surface, a hairline instead of the
+ * accent rule. Never carries an icon tile (a frosted glyph needs a frosted surface) — the back
+ * control is the one exception, since it belongs to navigation, not decoration.
+ */
+export const Plain: Story = {
+  args: {
+    tone: "plain",
+    title: "Customize Cards Visibility",
+    subtitle: "Choose which charts appear on this overview",
+    icon: <Lock />,
+    onBack: () => {},
+  },
+  play: async ({ canvas }) => {
+    const band = canvas.getByRole("heading", { name: "Customize Cards Visibility" }).closest("[data-slot='brand-header']")
+    await expect(band?.getAttribute("class") ?? "").not.toContain("brand-deep")
+    await expect(canvas.getByRole("button", { name: "Back" })).toBeVisible()
+  },
+}

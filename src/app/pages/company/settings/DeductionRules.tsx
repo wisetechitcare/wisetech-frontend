@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Box, Grid, TextField, MenuItem, Stack, Typography, CircularProgress } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
+import { Badge } from '@/ds/ui/badge';
 import {
-    TRIO, WtButton, WtSwitch, GlassDialog, GlassHeader, GlassSurface,
-    SettingsSection, StatTile, ToneChip, Eyebrow, ActionIconButton,
-    toast, confirmDialog,
+    TRIO,
+    WtButton,
+    WtSwitch,
+    GlassDialog,
+    GlassHeader,
+    GlassSurface,
+    SettingsSection,
+    StatTile,
+    Eyebrow,
+    ActionIconButton,
+    toast,
+    confirmDialog,
 } from "@app/modules/common/components/ui";
 import ReorderableGroup, {
     DragHandle, type DragHandleProps,
@@ -217,8 +227,8 @@ export default function DeductionRules({ open, onClose, readOnly = false, scope,
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                     <Stack direction="row" spacing={0.75} alignItems="center">
                         <Typography noWrap sx={{ fontSize: 13, fontWeight: 700 }}>{rule.name}</Typography>
-                        {rule.isSystem && <ToneChip tone="neutral" label="Migrated" dense />}
-                        {!rule.capAtThreshold && <ToneChip tone="danger" label="Uncapped" dense />}
+                        {rule.isSystem && <Badge variant='neutral'>Migrated</Badge>}
+                        {!rule.capAtThreshold && <Badge variant='danger'>Uncapped</Badge>}
                     </Stack>
                     <Typography noWrap sx={{ fontSize: 11.5, color: 'text.secondary' }}>
                         Deduct {asDuration(rule.deductMinutes)} once past {asDuration(rule.thresholdMinutes)}

@@ -24,7 +24,6 @@ import AssessmentIconModule from '@mui/icons-material/Assessment';
 import KeyboardReturnIconModule from '@mui/icons-material/KeyboardReturn';
 import { resolveReactComponent } from '@utils/resolveReactComponent';
 import './GlobalSearch.css';
-import { ToneChip } from '@app/modules/common/components/ui';
 import { pressableProps } from '@app/modules/common/components/ui/a11y';
 import { Badge } from '@/ds/ui/badge';
 
@@ -547,7 +546,7 @@ const renderResultItem = (result: UnifiedSearchResult, query: string) => {
         </div>
       </div>
       {(result as any).score > 100 && (
-        <ToneChip dense tone="success" label="High Match" sx={{ ml: 1, flexShrink: 0 }} />
+        <Badge variant='success' className='ml-2 shrink-0'>High Match</Badge>
       )}
     </>
   );

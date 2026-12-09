@@ -9,7 +9,7 @@ import { toast } from '@app/modules/common/components/ui/feedback';
 import { PaymentPlan } from '@models/leads';
 import type { CategoryLike, SubCategoryLike } from '@utils/categoryScope';
 import { ChipGrid, ConfigSectionCard, EmptyState, C, FONT, RADIUS } from '@app/modules/configuration';
-import { ToneChip } from '@app/modules/common/components/ui/chips';
+import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 import PaymentPlanModal from './PaymentPlanModal';
 
@@ -75,12 +75,9 @@ const PaymentPlanChip: React.FC<{
                             carried: the hex pair in that span stayed the same colour in dark
                             mode, which is what the styling rule is there to stop. */}
                         {plan.isDefault && (
-                            <ToneChip
-                                tone="success"
-                                dense
-                                label="Default"
-                                sx={{ flexShrink: 0, fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.4px' }}
-                            />
+                            <Badge
+                                variant='success'
+                                className='shrink-0 text-[9px] uppercase tracking-[0.4px]'>Default</Badge>
                         )}
                     </div>
                     <div style={{ marginTop: 4, fontFamily: FONT.body, fontSize: '11.5px', color: C.textMuted }}>

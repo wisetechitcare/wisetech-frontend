@@ -2,7 +2,8 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { Alert, Box, Stack, Typography } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
-import { ToneChip, WtButton, toneAlpha } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
+import { WtButton, toneAlpha } from '@app/modules/common/components/ui';
 import { tonePair } from '@app/theme/tokens';
 import { formatFileSize } from '@utils/fileValidation';
 import { downloadBlob } from '@utils/svgExport';
@@ -60,13 +61,8 @@ function SectionLabel({ children }: { children: ReactNode }) {
   );
 }
 
-/** Full-size pills — the dense chips read as metadata rather than as column names. */
-const pillSx = {
-  height: 30,
-  fontSize: '0.8125rem',
-  borderRadius: '8px',
-  '& .MuiChip-label': { px: 1.5 },
-} as const;
+/** Full-size pill class — slightly taller than the default compact badge. */
+const pillClass = 'h-7.5 text-[13px] px-3';
 
 export function CsvUploadStep({
   columns,
@@ -242,20 +238,14 @@ export function CsvUploadStep({
         <SectionLabel>{primaryLabel}</SectionLabel>
         <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mb: 2.5 }}>
           {identifiers.map((column) => (
-            <ToneChip
-              key={column.key}
-              tone="cyan"
-              label={column.required ? `${column.label} ✱` : column.label}
-              solid
-              sx={pillSx}
-            />
+            <Badge variant='cyan' className={pillClass} key={column.key}>{column.required ? `${column.label} ✱` : column.label}</Badge>
           ))}
         </Stack>
 
         <SectionLabel>{secondaryLabel}</SectionLabel>
         <Stack direction="row" flexWrap="wrap" gap={1}>
           {others.map((column) => (
-            <ToneChip key={column.key} tone="neutral" label={column.label} sx={pillSx} />
+            <Badge variant='neutral' className={pillClass} key={column.key}>{column.label}</Badge>
           ))}
         </Stack>
 

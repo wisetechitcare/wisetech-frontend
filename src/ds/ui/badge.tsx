@@ -23,13 +23,6 @@ const badgeVariants = cva(
         warning: "bg-warning-strong text-white",
         danger: "bg-destructive-strong text-white",
         info: "bg-info-strong text-white",
-        // Soft-tint variants: 18% alpha background, solid text, 40% alpha border. Matches ToneChip
-        // default mode (soft-tint) for colour-accurate migration. Use these instead of the solid
-        // variants when the chip is a metadata/state label (not a status).
-        "success-soft": "bg-success-strong/18 text-success-strong border-success-strong/40",
-        "warning-soft": "bg-warning-strong/18 text-warning-strong border-warning-strong/40",
-        "danger-soft": "bg-destructive-strong/18 text-destructive-strong border-destructive-strong/40",
-        "info-soft": "bg-info-strong/18 text-info-strong border-info-strong/40",
         // For counts and "needs action" chips that sit ON a same-tone soft panel: the -foreground
         // token as the fill (dark in light mode, light in dark mode), the page background as ink.
         "success-solid": "bg-success-foreground text-background",
@@ -47,15 +40,6 @@ const badgeVariants = cva(
         indigo: "bg-tone-indigo-strong text-white",
         cyan: "bg-tone-cyan-strong text-white",
         slate: "bg-tone-slate-strong text-white",
-        // Category hue soft-tint variants: 18% alpha background, solid tone text, 40% alpha border.
-        "blue-soft": "bg-tone-blue-strong/18 text-tone-blue-strong border-tone-blue-strong/40",
-        "green-soft": "bg-tone-green-strong/18 text-tone-green-strong border-tone-green-strong/40",
-        "amber-soft": "bg-tone-amber-strong/18 text-tone-amber-strong border-tone-amber-strong/40",
-        "rose-soft": "bg-tone-rose-strong/18 text-tone-rose-strong border-tone-rose-strong/40",
-        "purple-soft": "bg-tone-purple-strong/18 text-tone-purple-strong border-tone-purple-strong/40",
-        "indigo-soft": "bg-tone-indigo-strong/18 text-tone-indigo-strong border-tone-indigo-strong/40",
-        "cyan-soft": "bg-tone-cyan-strong/18 text-tone-cyan-strong border-tone-cyan-strong/40",
-        "slate-soft": "bg-tone-slate-strong/18 text-tone-slate-strong border-tone-slate-strong/40",
         // An admin-configured colour (e.g. a leave type's): pass it as style={{ "--tone": hex }}.
         // Rendered exactly as given (tokens.css: --color-tone-strong = var(--tone)) — no
         // auto-darkening/tinting. Legibility of the white label against it is the admin's call.

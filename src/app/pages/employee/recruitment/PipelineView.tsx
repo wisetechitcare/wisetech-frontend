@@ -5,9 +5,19 @@ import {
     Box, Stack, Typography, CircularProgress, DialogContent, DialogActions,
 } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
+import { Badge } from '@/ds/ui/badge';
 import {
-    ListHeader, GlassDialog, GlassHeader, WtButton, WtField, ToneChip, ActionIconButton, toast, WtEmptyState,
-    BoardListViewSwitch, confirmDialog, type BoardListView,
+    ListHeader,
+    GlassDialog,
+    GlassHeader,
+    WtButton,
+    WtField,
+    ActionIconButton,
+    toast,
+    WtEmptyState,
+    BoardListViewSwitch,
+    confirmDialog,
+    type BoardListView,
 } from "@app/modules/common/components/ui";
 import { apiErrorMessage } from "@utils/apiError";
 import { canDelete, canSection } from "@utils/can";
@@ -143,7 +153,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                     <ActionIconButton iconName="wallet" size="sm" tone="indigo" title="Offer" onClick={() => setOfferFor(a)} />
                     {a.status?.isHiredOutcome && (a.convertedEmployeeId || canWrite) && (
                         a.convertedEmployeeId
-                            ? <ToneChip tone="success" label="Converted" dense />
+                            ? <Badge variant='success'>Converted</Badge>
                             : <ActionIconButton iconName="user-tick" size="sm" tone="success" title="Convert to Employee" onClick={() => convertToEmployee(a)} />
                     )}
                     {canRemove && (
@@ -331,7 +341,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                                 <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1, px: 0.5 }}>
                                     <Box sx={{ width: 10, height: 10, borderRadius: "50%", flexShrink: 0, bgcolor: s?.color ?? "text.disabled" }} />
                                     <Typography sx={{ fontWeight: 600, fontSize: 13, flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{s ? s.name : "No stage"}</Typography>
-                                    <ToneChip tone="neutral" dense label={String(cards.length)} />
+                                    <Badge variant='neutral'>{String(cards.length)}</Badge>
                                 </Stack>
                                 <Stack spacing={1}>
                                     {/* Drag moves a candidate between stages; a plain click opens

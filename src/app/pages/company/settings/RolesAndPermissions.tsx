@@ -4,8 +4,17 @@ import { fetchAllEmployees } from '@services/employee';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
 import { useEffect, useState } from 'react'
 import { Box, Stack, Typography } from '@mui/material';
+import { Badge } from '@/ds/ui/badge';
 import {
-  ActionIconButton, GlassDialog, GlassHeader, SettingsSection, ToneChip, TRIO, WtButton, WtEmptyState, WtField, toast,
+  ActionIconButton,
+  GlassDialog,
+  GlassHeader,
+  SettingsSection,
+  TRIO,
+  WtButton,
+  WtEmptyState,
+  WtField,
+  toast,
 } from '@app/modules/common/components/ui';
 import { EmployeeSelectionDialog, type EmployeeOption } from '@app/modules/common/components/EmployeeSelectionDialog';
 import RoleAccessEditor from './RoleAccessEditor';
@@ -316,7 +325,7 @@ function RolesAndPermissions({ editingRole, onEditRole }: { editingRole: any, on
             <div className='col-4 col-md-4'>
               {role.name}
               {role?.isSystem && (
-                <ToneChip dense tone="brand" label="System" sx={{ ml: 1 }} />
+                <Badge variant='brand' className='ml-2'>System</Badge>
               )}
             </div>
             <div className='col-4 col-md-3'>{role?.employees?.length}</div>
@@ -360,7 +369,7 @@ function RolesAndPermissions({ editingRole, onEditRole }: { editingRole: any, on
         </div>
       </GlassDialog>
     </>
-  )
+  );
 }
 
 export default RolesAndPermissions

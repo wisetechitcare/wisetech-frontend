@@ -2,13 +2,14 @@ import React from "react";
 import { useFormikContext } from "formik";
 import { Box, ButtonBase } from "@mui/material";
 import { alpha, type Theme } from "@mui/material/styles";
-import { Star, StarBorder } from "@mui/icons-material";
+import { Star } from "lucide-react";
+import { Badge } from "@/ds/ui/badge";
 import { PhoneField } from "@/ds/patterns/phone-field";
 import { SearchSelect } from "@/ds/patterns/search-select";
 import { Button } from "@/ds/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/ds/ui/field";
 import { Input } from "@/ds/ui/input";
-import { ActionIconButton, ToneChip } from "@app/modules/common/components/ui";
+import { ActionIconButton } from "@app/modules/common/components/ui";
 import type { ContactChannel, ContactChannelInput, ContactFormValues } from "@models/companies";
 
 type Kind = "phones" | "emails";
@@ -177,11 +178,13 @@ export const ContactChannelFields: React.FC<{ kind: Kind; hint?: string }> = ({ 
               {/* Fixed slot so the badge and the pill line up across rows. */}
               <Box sx={{ width: { sm: 124 }, display: "flex", justifyContent: { xs: "flex-start", sm: "center" } }}>
                 {row.isPrimary ? (
-                  <ToneChip dense color={PRIMARY_INK} label="Primary" icon={<Star />}
-                    sx={{ "& .MuiChip-icon": { color: PRIMARY_INK, fontSize: 14, ml: 0.75 } }} />
+                  <Badge variant="custom" style={{ '--tone': PRIMARY_INK } as React.CSSProperties} className="gap-1.5">
+                    <Star fill="currentColor" aria-hidden />
+                    Primary
+                  </Badge>
                 ) : (
                   <ButtonBase onClick={() => setPrimary(i)} aria-label={`Make ${fieldLabel.toLowerCase()} primary`} sx={makePrimarySx}>
-                    <StarBorder /> Make primary
+                    <Star aria-hidden /> Make primary
                   </ButtonBase>
                 )}
               </Box>

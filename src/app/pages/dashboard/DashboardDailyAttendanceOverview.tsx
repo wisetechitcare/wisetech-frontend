@@ -64,11 +64,8 @@ import {
   StatEmptyState,
   type EmployeeStatItem,
 } from "@app/modules/common/components/EmployeeStatGrid";
-import {
-  ToneChip,
-  AppIcon,
-  WtTooltip,
-} from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import { AppIcon, WtTooltip } from "@app/modules/common/components/ui";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
 import { CircleAlert } from "lucide-react";
 import AttendanceDayTimes from "@app/modules/common/components/AttendanceDayTimes";
@@ -149,7 +146,7 @@ const LEAVE_COLUMNS = [
     accessorKey: "leaveType",
     header: "Leave Type",
     cell: ({ cell }: any) => (
-      <ToneChip dense tone="warning" label={String(cell.getValue() ?? "")} />
+      <Badge variant='warning'>{String(cell.getValue() ?? "")}</Badge>
     ),
   },
   {

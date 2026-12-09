@@ -11,7 +11,7 @@ import { deductionMasterService } from '@modules/payroll/services/payrollService
 import { MASTER_KEY_TO_HARDCODED } from '@modules/payroll/hooks/useSalaryComponentNames';
 import dayjs from 'dayjs';
 import { getCurrencySymbol } from '@utils/currency';
-import { ToneChip } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
 import { FormDialog } from '@/ds/patterns/form-dialog';
 import { Spinner } from '@/ds/ui/spinner';
 import { Button } from '@/ds/ui/button';
@@ -415,257 +415,257 @@ export const DeductionDistributionModal: React.FC<DeductionDistributionModalProp
             icon={<Pencil aria-hidden />}
             size="lg"
         >
-                {loading ? (
-                    <div className="flex justify-center py-16">
-                        <Spinner className="size-8" />
-                    </div>
-                ) : (
-                    <Formik
-                        initialValues={getDynamicInitialValues()}
-                        onSubmit={handleSubmit}
-                        validationSchema={getDynamicValidationSchema()}
-                        enableReinitialize={true}
-                    >
-                        {(formikProps) => {
-                            const existingFields = Object.entries(deductionDistributionData)
-                                .filter(([key]) => !deletedFields.includes(key) && key !== '_fieldOrder')
-                                .map(([key, value]: [string, any]) => ({ id: key, ...value, isNew: false }));
+            {loading ? (
+                <div className="flex justify-center py-16">
+                    <Spinner className="size-8" />
+                </div>
+            ) : (
+                <Formik
+                    initialValues={getDynamicInitialValues()}
+                    onSubmit={handleSubmit}
+                    validationSchema={getDynamicValidationSchema()}
+                    enableReinitialize={true}
+                >
+                    {(formikProps) => {
+                        const existingFields = Object.entries(deductionDistributionData)
+                            .filter(([key]) => !deletedFields.includes(key) && key !== '_fieldOrder')
+                            .map(([key, value]: [string, any]) => ({ id: key, ...value, isNew: false }));
 
-                            const SYS_ATTENDANCE = ['late checkins', 'late attendance', 'early checkout', 'unpaid leave', 'half day', 'missed punch'];
+                        const SYS_ATTENDANCE = ['late checkins', 'late attendance', 'early checkout', 'unpaid leave', 'half day', 'missed punch'];
 
-                            const getGroup = (field: any): 'government' | 'attendance' | 'other' => {
-                                // Check if field has explicit section (new fields or persisted custom fields)
-                                if (field.section === 'government') return 'government';
-                                if (field.section === 'attendance') return 'attendance';
-                                if (field._section === 'government') return 'government';
-                                if (field._section === 'attendance') return 'attendance';
+                        const getGroup = (field: any): 'government' | 'attendance' | 'other' => {
+                            // Check if field has explicit section (new fields or persisted custom fields)
+                            if (field.section === 'government') return 'government';
+                            if (field.section === 'attendance') return 'attendance';
+                            if (field._section === 'government') return 'government';
+                            if (field._section === 'attendance') return 'attendance';
 
-                                // For new fields without explicit section, default to custom
-                                if (field.isNew) return 'other';
+                            // For new fields without explicit section, default to custom
+                            if (field.isNew) return 'other';
 
-                                // Non-master items always go to Custom, never government/attendance
-                                if (!field._isFromMaster) return 'other';
+                            // Non-master items always go to Custom, never government/attendance
+                            if (!field._isFromMaster) return 'other';
 
-                                const cat = (field._masterCategory || '').toLowerCase();
-                                const name = (field.name || field.id || '').toLowerCase();
-                                if (cat.includes('attendance') || SYS_ATTENDANCE.some(s => name.includes(s))) return 'attendance';
-                                if (cat.includes('government') || cat.includes('statutory') ||
-                                    name.includes('provident fund') || name.includes('professional tax') ||
-                                    name.includes('professional fees') || name.includes('esi') ||
-                                    name.includes('epf') || name.includes('tds')) return 'government';
-                                return 'other';
-                            };
+                            const cat = (field._masterCategory || '').toLowerCase();
+                            const name = (field.name || field.id || '').toLowerCase();
+                            if (cat.includes('attendance') || SYS_ATTENDANCE.some(s => name.includes(s))) return 'attendance';
+                            if (cat.includes('government') || cat.includes('statutory') ||
+                                name.includes('provident fund') || name.includes('professional tax') ||
+                                name.includes('professional fees') || name.includes('esi') ||
+                                name.includes('epf') || name.includes('tds')) return 'government';
+                            return 'other';
+                        };
 
-                            const allFieldsWithGrouping = [...existingFields, ...dynamicFields];
-                            const govFields = allFieldsWithGrouping.filter(f => getGroup(f) === 'government');
-                            const allAttFields = allFieldsWithGrouping.filter(f => getGroup(f) === 'attendance');
-                            // Late Checkins is auto-calculated — read-only; the rest are editable
-                            // adjustments. Matched on the engine key, not the label: renaming the
-                            // component in Salary Master used to turn it into an editable row.
-                            const isLateCheckins = (f: any) => f.id === 'Late Checkins' || f.name === 'Late Checkins';
-                            const lateCheckinFields = allAttFields.filter(isLateCheckins);
-                            const editableAttFields = allAttFields.filter(f => !isLateCheckins(f));
-                            // Everything else. Without this section, custom fields and anything
-                            // getGroup() could not classify were built into the form and SAVED on
-                            // submit while never being rendered — invisible but live deductions.
-                            const otherFields = allFieldsWithGrouping.filter(f => getGroup(f) === 'other');
+                        const allFieldsWithGrouping = [...existingFields, ...dynamicFields];
+                        const govFields = allFieldsWithGrouping.filter(f => getGroup(f) === 'government');
+                        const allAttFields = allFieldsWithGrouping.filter(f => getGroup(f) === 'attendance');
+                        // Late Checkins is auto-calculated — read-only; the rest are editable
+                        // adjustments. Matched on the engine key, not the label: renaming the
+                        // component in Salary Master used to turn it into an editable row.
+                        const isLateCheckins = (f: any) => f.id === 'Late Checkins' || f.name === 'Late Checkins';
+                        const lateCheckinFields = allAttFields.filter(isLateCheckins);
+                        const editableAttFields = allAttFields.filter(f => !isLateCheckins(f));
+                        // Everything else. Without this section, custom fields and anything
+                        // getGroup() could not classify were built into the form and SAVED on
+                        // submit while never being rendered — invisible but live deductions.
+                        const otherFields = allFieldsWithGrouping.filter(f => getGroup(f) === 'other');
 
-                            // Read-only row for attendance (same green style as Work Earnings in Gross modal)
-                            // `autoCalculatedDeductions` is keyed by the ENGINE's breakdown key, which
-                            // is `field.id`. Reading it by display name returned undefined for every
-                            // renamed component, so the modal showed "Auto ₹0" next to a live ₹6,133
-                            // charge and there was no visible figure to adjust against. Fall back to
-                            // the name only for rows saved before this was keyed correctly.
-                            const autoFor = (field: any): number =>
-                                autoCalculatedDeductions[field.id]
-                                ?? autoCalculatedDeductions[field.name]
-                                ?? 0;
+                        // Read-only row for attendance (same green style as Work Earnings in Gross modal)
+                        // `autoCalculatedDeductions` is keyed by the ENGINE's breakdown key, which
+                        // is `field.id`. Reading it by display name returned undefined for every
+                        // renamed component, so the modal showed "Auto ₹0" next to a live ₹6,133
+                        // charge and there was no visible figure to adjust against. Fall back to
+                        // the name only for rows saved before this was keyed correctly.
+                        const autoFor = (field: any): number =>
+                            autoCalculatedDeductions[field.id]
+                            ?? autoCalculatedDeductions[field.name]
+                            ?? 0;
 
-                            const renderReadOnlyRow = (field: any) => {
-                                const fieldName = field.name || field.id;
-                                const amount = autoFor(field);
-                                return (
-                                    <div
-                                        key={field.id}
-                                        className="d-flex align-items-center gap-3 px-5 py-3"
-                                        style={{ borderBottom: '1px solid #f0fdf4', background: '#fff' }}
-                                    >
-                                        <div style={{ flex: '1 1 0' }}>
-                                            <span className="fw-semibold fs-7 text-gray-700">{fieldName}</span>
-                                        </div>
-                                        <div style={{ width: 160 }}>
-                                            <div className="input-group input-group-sm">
-                                                <span className="input-group-text border-end-0 px-2" style={{ fontSize: '0.75rem', background: '#f0fdf4', borderColor: '#bbf7d0', color: '#16a34a' }}>{getCurrencySymbol()}</span>
-                                                <input
-                                                    type="text"
-                                                    readOnly
-                                                    value={formatMoneyDecimal(amount).replace(getCurrencySymbol(), '')}
-                                                    className="form-control border-start-0 ps-1 text-end fw-bolder"
-                                                    style={{ fontSize: '0.85rem', background: '#f0fdf4', borderColor: '#bbf7d0', color: '#16a34a', cursor: 'default' }}
-                                                />
-                                            </div>
-                                        </div>
-                                        <div style={{ width: 28 }} />
+                        const renderReadOnlyRow = (field: any) => {
+                            const fieldName = field.name || field.id;
+                            const amount = autoFor(field);
+                            return (
+                                <div
+                                    key={field.id}
+                                    className="d-flex align-items-center gap-3 px-5 py-3"
+                                    style={{ borderBottom: '1px solid #f0fdf4', background: '#fff' }}
+                                >
+                                    <div style={{ flex: '1 1 0' }}>
+                                        <span className="fw-semibold fs-7 text-gray-700">{fieldName}</span>
                                     </div>
-                                );
-                            };
-
-                            const renderRow = (field: any) => {
-                                const fieldKey = field.id;
-                                const currentExtra = Number(formikProps.values[fieldKey] || 0);
-                                const auto = autoFor(field);
-                                const total = Math.max(0, auto + currentExtra);
-
-                                const isProfTax = field.id === 'Professional Tax';
-                                const isProfFees = field.id === 'Professional Fees';
-                                let warningMsg = '';
-                                if (isProfTax && !profTaxEnabled) warningMsg = 'Auto-disabled (TDS active)';
-                                else if (isProfFees && !profFeesEnabled) warningMsg = 'Auto-disabled (P-Tax active)';
-
-                                return (
-                                    <div
-                                        key={field.id}
-                                        className="d-flex align-items-center gap-3 px-5 py-3"
-                                        style={{ borderBottom: '1px solid #f5f5f5' }}
-                                    >
-                                        <div style={{ flex: '1 1 0', minWidth: 0 }}>
-                                            {field.isNew ? (
-                                                <input
-                                                    className="form-control form-control-sm border-0 border-bottom rounded-0 bg-transparent fw-bold text-primary ps-0"
-                                                    value={field.name}
-                                                    onChange={(e) => updateFieldName(field.id, e.target.value, true)}
-                                                    placeholder="Component name…"
-                                                    style={{ fontSize: '0.82rem' }}
-                                                />
-                                            ) : (
-                                                <div>
-                                                    <span className="fw-semibold fs-7 text-gray-800">{field.name || field.id}</span>
-                                                    {warningMsg && <div className="text-warning fs-9 mt-1">{warningMsg}</div>}
-                                                </div>
-                                            )}
+                                    <div style={{ width: 160 }}>
+                                        <div className="input-group input-group-sm">
+                                            <span className="input-group-text border-end-0 px-2" style={{ fontSize: '0.75rem', background: '#f0fdf4', borderColor: '#bbf7d0', color: '#16a34a' }}>{getCurrencySymbol()}</span>
+                                            <input
+                                                type="text"
+                                                readOnly
+                                                value={formatMoneyDecimal(amount).replace(getCurrencySymbol(), '')}
+                                                className="form-control border-start-0 ps-1 text-end fw-bolder"
+                                                style={{ fontSize: '0.85rem', background: '#f0fdf4', borderColor: '#bbf7d0', color: '#16a34a', cursor: 'default' }}
+                                            />
                                         </div>
-
-                                        <div style={{ width: 120 }}>
-                                            <div className="input-group input-group-sm">
-                                                <span className="input-group-text bg-light border-end-0 text-gray-500 px-2" style={{ fontSize: '0.75rem' }}>{getCurrencySymbol()}</span>
-                                                <input
-                                                    type="number"
-                                                    className="form-control border-start-0 ps-1 text-end"
-                                                    {...formikProps.getFieldProps(fieldKey)}
-                                                    placeholder="0"
-                                                    style={{ fontWeight: 600, fontSize: '0.85rem' }}
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="text-end" style={{ minWidth: 76 }}>
-                                            <div className="text-muted fs-9 mb-1">Auto</div>
-                                            <div className="fw-semibold fs-7 text-gray-700">{formatMoneyDecimal(auto)}</div>
-                                        </div>
-
-                                        <div className="text-end" style={{ minWidth: 80 }}>
-                                            <div className="text-muted fs-9 mb-1">Final</div>
-                                            <div className="fw-bolder fs-7" style={{ color: total > 0 ? '#f1416c' : '#a1a5b7' }}>
-                                                {formatMoneyDecimal(total)}
-                                            </div>
-                                        </div>
-
-                                        <Button variant="tinted" size="icon-xs" aria-label="Remove" style={{ '--tint': 'var(--cta-danger)' } as import('react').CSSProperties}
-                                            type="button"
-                                            onClick={() => removeField(field.id, field.isNew)}
-                                        >
-                                            <X className="size-4" aria-hidden />
-                                        </Button>
                                     </div>
-                                );
-                            };
+                                    <div style={{ width: 28 }} />
+                                </div>
+                            );
+                        };
 
-                            const renderSection = (
-                                title: string,
-                                color: string,
-                                fields: any[],
-                                showAdd = false,
-                                readOnly = false,
-                                sectionType?: 'government' | 'attendance' | 'custom'
-                            ) => {
-                                if (fields.length === 0 && !showAdd) return null;
-                                return (
-                                    <div className="mb-5">
-                                        <div className="d-flex align-items-center justify-content-between mb-2">
-                                            <div className="d-flex align-items-center gap-2">
-                                                <div style={{ width: 3, height: 14, borderRadius: 2, backgroundColor: color }} />
-                                                <span className="fw-bolder fs-9 text-uppercase text-gray-500" style={{ letterSpacing: '0.06em' }}>
-                                                    {title}
-                                                </span>
-                                                {readOnly && <ToneChip dense tone="success" label="Auto-Calculated" />}
-                                            </div>
-                                            {showAdd && (
-                                                <Button variant="tinted" size="sm" type="button" onClick={() => addNewField(sectionType || 'custom')}>
-                                                    <KTIcon iconName="plus" className="fs-8 me-1" />
-                                                    Add Component
-                                                </Button>
-                                            )}
-                                        </div>
+                        const renderRow = (field: any) => {
+                            const fieldKey = field.id;
+                            const currentExtra = Number(formikProps.values[fieldKey] || 0);
+                            const auto = autoFor(field);
+                            const total = Math.max(0, auto + currentExtra);
 
-                                        {fields.length > 0 ? (
-                                            <div className="rounded-3 overflow-hidden" style={{ border: readOnly ? '1px solid #bbf7d0' : '1px solid #e9ecef' }}>
-                                                {/* Column headers */}
-                                                <div
-                                                    className="d-flex align-items-center gap-3 px-5 py-2"
-                                                    style={{
-                                                        background: readOnly ? '#f0fdf4' : '#f9f9f9',
-                                                        borderBottom: readOnly ? '1px solid #bbf7d0' : '1px solid #e9ecef',
-                                                    }}
-                                                >
-                                                    <div style={{ flex: '1 1 0', color: readOnly ? '#16a34a' : undefined }} className="fw-bold fs-9 text-uppercase">Component</div>
-                                                    {readOnly ? (
-                                                        <div style={{ width: 160, color: '#16a34a' }} className="fw-bold fs-9 text-uppercase text-end">Amount (Auto)</div>
-                                                    ) : (
-                                                        <>
-                                                            <div style={{ width: 120 }} className="text-muted fs-9 fw-bold text-uppercase text-center">Adjustment</div>
-                                                            <div style={{ minWidth: 76 }} className="text-muted fs-9 fw-bold text-uppercase text-end">Auto</div>
-                                                            <div style={{ minWidth: 80 }} className="text-muted fs-9 fw-bold text-uppercase text-end">Final</div>
-                                                        </>
-                                                    )}
-                                                    <div style={{ width: 28 }} />
-                                                </div>
-                                                {fields.map(readOnly ? renderReadOnlyRow : renderRow)}
-                                            </div>
-                                        ) : (
-                                            showAdd && (
-                                                <div className="text-center py-6 bg-light rounded-3 border border-dashed border-gray-300">
-                                                    <span className="text-muted fs-8">No custom deductions yet. Click Add to create one.</span>
-                                                </div>
-                                            )
-                                        )}
-                                    </div>
-                                );
-                            };
+                            const isProfTax = field.id === 'Professional Tax';
+                            const isProfFees = field.id === 'Professional Fees';
+                            let warningMsg = '';
+                            if (isProfTax && !profTaxEnabled) warningMsg = 'Auto-disabled (TDS active)';
+                            else if (isProfFees && !profFeesEnabled) warningMsg = 'Auto-disabled (P-Tax active)';
 
                             return (
-                                <Form noValidate>
-                                    {renderSection('Government & Statutory', '#3e97ff', govFields, true, false, 'government')}
-                                    {lateCheckinFields.length > 0 && renderSection('Late Checkins', '#50cd89', lateCheckinFields, false, true)}
-                                    {renderSection('Attendance Deductions', '#ffa621', editableAttFields, true, false, 'attendance')}
-                                    {renderSection('Other Deductions', '#7239ea', otherFields, true, false, 'custom')}
-
-                                    <div className="flex items-center justify-between gap-3 border-t border-border py-4 mt-2">
-                                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                                            <Info className="size-3.5" aria-hidden />
-                                            Positive increases · Negative reduces
-                                        </span>
-                                        <Button
-                                            type="submit"
-                                            disabled={loading || !formikProps.isValid}
-                                        >
-                                            {loading ? 'Saving…' : 'Save Changes'}
-                                        </Button>
+                                <div
+                                    key={field.id}
+                                    className="d-flex align-items-center gap-3 px-5 py-3"
+                                    style={{ borderBottom: '1px solid #f5f5f5' }}
+                                >
+                                    <div style={{ flex: '1 1 0', minWidth: 0 }}>
+                                        {field.isNew ? (
+                                            <input
+                                                className="form-control form-control-sm border-0 border-bottom rounded-0 bg-transparent fw-bold text-primary ps-0"
+                                                value={field.name}
+                                                onChange={(e) => updateFieldName(field.id, e.target.value, true)}
+                                                placeholder="Component name…"
+                                                style={{ fontSize: '0.82rem' }}
+                                            />
+                                        ) : (
+                                            <div>
+                                                <span className="fw-semibold fs-7 text-gray-800">{field.name || field.id}</span>
+                                                {warningMsg && <div className="text-warning fs-9 mt-1">{warningMsg}</div>}
+                                            </div>
+                                        )}
                                     </div>
-                                </Form>
+
+                                    <div style={{ width: 120 }}>
+                                        <div className="input-group input-group-sm">
+                                            <span className="input-group-text bg-light border-end-0 text-gray-500 px-2" style={{ fontSize: '0.75rem' }}>{getCurrencySymbol()}</span>
+                                            <input
+                                                type="number"
+                                                className="form-control border-start-0 ps-1 text-end"
+                                                {...formikProps.getFieldProps(fieldKey)}
+                                                placeholder="0"
+                                                style={{ fontWeight: 600, fontSize: '0.85rem' }}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="text-end" style={{ minWidth: 76 }}>
+                                        <div className="text-muted fs-9 mb-1">Auto</div>
+                                        <div className="fw-semibold fs-7 text-gray-700">{formatMoneyDecimal(auto)}</div>
+                                    </div>
+
+                                    <div className="text-end" style={{ minWidth: 80 }}>
+                                        <div className="text-muted fs-9 mb-1">Final</div>
+                                        <div className="fw-bolder fs-7" style={{ color: total > 0 ? '#f1416c' : '#a1a5b7' }}>
+                                            {formatMoneyDecimal(total)}
+                                        </div>
+                                    </div>
+
+                                    <Button variant="tinted" size="icon-xs" aria-label="Remove" style={{ '--tint': 'var(--cta-danger)' } as import('react').CSSProperties}
+                                        type="button"
+                                        onClick={() => removeField(field.id, field.isNew)}
+                                    >
+                                        <X className="size-4" aria-hidden />
+                                    </Button>
+                                </div>
                             );
-                        }}
-                    </Formik>
-                )}
+                        };
+
+                        const renderSection = (
+                            title: string,
+                            color: string,
+                            fields: any[],
+                            showAdd = false,
+                            readOnly = false,
+                            sectionType?: 'government' | 'attendance' | 'custom'
+                        ) => {
+                            if (fields.length === 0 && !showAdd) return null;
+                            return (
+                                <div className="mb-5">
+                                    <div className="d-flex align-items-center justify-content-between mb-2">
+                                        <div className="d-flex align-items-center gap-2">
+                                            <div style={{ width: 3, height: 14, borderRadius: 2, backgroundColor: color }} />
+                                            <span className="fw-bolder fs-9 text-uppercase text-gray-500" style={{ letterSpacing: '0.06em' }}>
+                                                {title}
+                                            </span>
+                                            {readOnly && <Badge variant='success'>Auto-Calculated</Badge>}
+                                        </div>
+                                        {showAdd && (
+                                            <Button variant="tinted" size="sm" type="button" onClick={() => addNewField(sectionType || 'custom')}>
+                                                <KTIcon iconName="plus" className="fs-8 me-1" />
+                                                Add Component
+                                            </Button>
+                                        )}
+                                    </div>
+
+                                    {fields.length > 0 ? (
+                                        <div className="rounded-3 overflow-hidden" style={{ border: readOnly ? '1px solid #bbf7d0' : '1px solid #e9ecef' }}>
+                                            {/* Column headers */}
+                                            <div
+                                                className="d-flex align-items-center gap-3 px-5 py-2"
+                                                style={{
+                                                    background: readOnly ? '#f0fdf4' : '#f9f9f9',
+                                                    borderBottom: readOnly ? '1px solid #bbf7d0' : '1px solid #e9ecef',
+                                                }}
+                                            >
+                                                <div style={{ flex: '1 1 0', color: readOnly ? '#16a34a' : undefined }} className="fw-bold fs-9 text-uppercase">Component</div>
+                                                {readOnly ? (
+                                                    <div style={{ width: 160, color: '#16a34a' }} className="fw-bold fs-9 text-uppercase text-end">Amount (Auto)</div>
+                                                ) : (
+                                                    <>
+                                                        <div style={{ width: 120 }} className="text-muted fs-9 fw-bold text-uppercase text-center">Adjustment</div>
+                                                        <div style={{ minWidth: 76 }} className="text-muted fs-9 fw-bold text-uppercase text-end">Auto</div>
+                                                        <div style={{ minWidth: 80 }} className="text-muted fs-9 fw-bold text-uppercase text-end">Final</div>
+                                                    </>
+                                                )}
+                                                <div style={{ width: 28 }} />
+                                            </div>
+                                            {fields.map(readOnly ? renderReadOnlyRow : renderRow)}
+                                        </div>
+                                    ) : (
+                                        showAdd && (
+                                            <div className="text-center py-6 bg-light rounded-3 border border-dashed border-gray-300">
+                                                <span className="text-muted fs-8">No custom deductions yet. Click Add to create one.</span>
+                                            </div>
+                                        )
+                                    )}
+                                </div>
+                            );
+                        };
+
+                        return (
+                            <Form noValidate>
+                                {renderSection('Government & Statutory', '#3e97ff', govFields, true, false, 'government')}
+                                {lateCheckinFields.length > 0 && renderSection('Late Checkins', '#50cd89', lateCheckinFields, false, true)}
+                                {renderSection('Attendance Deductions', '#ffa621', editableAttFields, true, false, 'attendance')}
+                                {renderSection('Other Deductions', '#7239ea', otherFields, true, false, 'custom')}
+
+                                <div className="flex items-center justify-between gap-3 border-t border-border py-4 mt-2">
+                                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                                        <Info className="size-3.5" aria-hidden />
+                                        Positive increases · Negative reduces
+                                    </span>
+                                    <Button
+                                        type="submit"
+                                        disabled={loading || !formikProps.isValid}
+                                    >
+                                        {loading ? 'Saving…' : 'Save Changes'}
+                                    </Button>
+                                </div>
+                            </Form>
+                        );
+                    }}
+                </Formik>
+            )}
         </FormDialog>
     );
 };

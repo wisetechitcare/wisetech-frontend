@@ -12,7 +12,7 @@ import { errorConfirmation, successConfirmation } from "@utils/modal";
 import eventBus from "@utils/EventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { ToneChip } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
 import { Button } from '@/ds/ui/button';
 import { Info } from 'lucide-react';
@@ -210,8 +210,7 @@ function AddonLeavesAllowanceForm({ onClose }: { onClose?: () => void }) {
                             <div className="fv-row">
                                 <label className="form-label fw-bolder text-dark fs-6 required">
                                     1 Year Experience
-                                    <ToneChip dense tone="cyan" sx={{ ml: 1 }} label={getFieldStatus(1)}
-                                    />
+                                    <Badge variant='cyan' className='ml-2'>{getFieldStatus(1)}</Badge>
                                 </label>
                                 <input
                                     type="number"
@@ -235,8 +234,7 @@ function AddonLeavesAllowanceForm({ onClose }: { onClose?: () => void }) {
                             <div className="fv-row">
                                 <label className="form-label fw-bolder text-dark fs-6 required">
                                     2 Years Experience
-                                    <ToneChip dense tone="cyan" sx={{ ml: 1 }} label={getFieldStatus(2)}
-                                    />
+                                    <Badge variant='cyan' className='ml-2'>{getFieldStatus(2)}</Badge>
                                 </label>
                                 <input
                                     type="number"
@@ -260,8 +258,7 @@ function AddonLeavesAllowanceForm({ onClose }: { onClose?: () => void }) {
                             <div className="fv-row">
                                 <label className="form-label fw-bolder text-dark fs-6 required">
                                     3 Years Experience
-                                    <ToneChip dense tone="cyan" sx={{ ml: 1 }} label={getFieldStatus(3)}
-                                    />
+                                    <Badge variant='cyan' className='ml-2'>{getFieldStatus(3)}</Badge>
                                 </label>
                                 <input
                                     type="number"
@@ -285,8 +282,7 @@ function AddonLeavesAllowanceForm({ onClose }: { onClose?: () => void }) {
                             <div className="fv-row">
                                 <label className="form-label fw-bolder text-dark fs-6 required">
                                     4 Years Experience
-                                    <ToneChip dense tone="cyan" sx={{ ml: 1 }} label={getFieldStatus(4)}
-                                    />
+                                    <Badge variant='cyan' className='ml-2'>{getFieldStatus(4)}</Badge>
                                 </label>
                                 <input
                                     type="number"
@@ -310,8 +306,7 @@ function AddonLeavesAllowanceForm({ onClose }: { onClose?: () => void }) {
                             <div className="fv-row">
                                 <label className="form-label fw-bolder text-dark fs-6 required">
                                     5 Years Experience
-                                    <ToneChip dense tone="cyan" sx={{ ml: 1 }} label={getFieldStatus(5)}
-                                    />
+                                    <Badge variant='cyan' className='ml-2'>{getFieldStatus(5)}</Badge>
                                 </label>
                                 <input
                                     type="number"
@@ -335,8 +330,7 @@ function AddonLeavesAllowanceForm({ onClose }: { onClose?: () => void }) {
                             <div className="fv-row">
                                 <label className="form-label fw-bolder text-dark fs-6 required">
                                     6 Years Experience
-                                    <ToneChip dense tone="cyan" sx={{ ml: 1 }} label={getFieldStatus(6)}
-                                    />
+                                    <Badge variant='cyan' className='ml-2'>{getFieldStatus(6)}</Badge>
                                 </label>
                                 <input
                                     type="number"
@@ -360,8 +354,7 @@ function AddonLeavesAllowanceForm({ onClose }: { onClose?: () => void }) {
                             <div className="fv-row">
                                 <label className="form-label fw-bolder text-dark fs-6 required">
                                     7 Years Experience
-                                    <ToneChip dense tone="cyan" sx={{ ml: 1 }} label={getFieldStatus(7)}
-                                    />
+                                    <Badge variant='cyan' className='ml-2'>{getFieldStatus(7)}</Badge>
                                 </label>
                                 <input
                                     type="number"
@@ -385,8 +378,7 @@ function AddonLeavesAllowanceForm({ onClose }: { onClose?: () => void }) {
                             <div className="fv-row">
                                 <label className="form-label fw-bolder text-dark fs-6 required">
                                     8 Years Experience
-                                    <ToneChip dense tone="cyan" sx={{ ml: 1 }} label={getFieldStatus(8)}
-                                    />
+                                    <Badge variant='cyan' className='ml-2'>{getFieldStatus(8)}</Badge>
                                 </label>
                                 <input
                                     type="number"
@@ -410,8 +402,7 @@ function AddonLeavesAllowanceForm({ onClose }: { onClose?: () => void }) {
                             <div className="fv-row">
                                 <label className="form-label fw-bolder text-dark fs-6 required">
                                     9 Years Experience
-                                    <ToneChip dense tone="cyan" sx={{ ml: 1 }} label={getFieldStatus(9)}
-                                    />
+                                    <Badge variant='cyan' className='ml-2'>{getFieldStatus(9)}</Badge>
                                 </label>
                                 <input
                                     type="number"
@@ -435,8 +426,7 @@ function AddonLeavesAllowanceForm({ onClose }: { onClose?: () => void }) {
                             <div className="fv-row">
                                 <label className="form-label fw-bolder text-dark fs-6 required">
                                     10 Years Experience
-                                    <ToneChip dense tone="cyan" sx={{ ml: 1 }} label={getFieldStatus(10)}
-                                    />
+                                    <Badge variant='cyan' className='ml-2'>{getFieldStatus(10)}</Badge>
                                 </label>
                                 <input
                                     type="number"
@@ -460,8 +450,7 @@ function AddonLeavesAllowanceForm({ onClose }: { onClose?: () => void }) {
                             <div className="fv-row">
                                 <label className="form-label fw-bolder text-dark fs-6 required">
                                     10+ Years Experience
-                                    <ToneChip dense tone="cyan" sx={{ ml: 1 }} label={getFieldStatus(11)}
-                                    />
+                                    <Badge variant='cyan' className='ml-2'>{getFieldStatus(11)}</Badge>
                                 </label>
                                 <input
                                     type="number"

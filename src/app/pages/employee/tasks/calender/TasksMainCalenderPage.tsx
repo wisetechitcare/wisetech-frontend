@@ -9,7 +9,7 @@ import { LEAD_PROJECT_COMPANY } from '@constants/api-endpoint'
 import { get, set } from 'lodash'
 import { useStoredState } from '@app/hooks/useStoredState';
 import { canSection } from '@utils/can'
-import { ToneChip } from '@app/modules/common/components/ui'
+import { Badge } from '@/ds/ui/badge';
 import { SmartAvatar } from '@/ds/ui/smart-avatar'
 
 const API_BASE_URL = import.meta.env.VITE_APP_WISE_TECH_BACKEND;
@@ -220,11 +220,10 @@ const TeamCard: React.FC<{
                                                 verticalAlign: 'middle',
                                             }}
                                         >
-                                            <ToneChip
-                                                tone={member.role === 'TEAM_LEADER' ? 'warning' : 'brand'}
-                                                label={member.role === 'TEAM_LEADER' ? 'Team Leader' : 'Member'}
-                                                sx={{ minWidth: 120, height: 25, fontWeight: 400, fontSize: '0.875rem' }}
-                                            />
+                                            <Badge
+                                                variant={member.role === 'TEAM_LEADER' ? 'warning' : 'brand'}
+                                                className='min-w-[120px]'
+                                                >{member.role === 'TEAM_LEADER' ? 'Team Leader' : 'Member'}</Badge>
                                         </td>
 
                                         <td
@@ -326,7 +325,7 @@ const TeamCard: React.FC<{
                 </div>
             </div>
         </div>
-    )
+    );
 }
 
 const TasksMainCalenderPage = () => {

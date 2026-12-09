@@ -10,7 +10,7 @@ import {
   SearchResultType,
 } from "@app/utils/search";
 import { isPackEnabled } from "@utils/tenantPacks";
-import { ToneChip } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
 import type { SemanticTone } from "@app/theme/tokens";
 import { Button } from '@/ds/ui/button';
 
@@ -155,11 +155,7 @@ const SearchResultsPage: React.FC = () => {
                                   query={query}
                                 />
                               </div>
-                              <ToneChip
-                                dense
-                                tone={getTypeTone(result.type)}
-                                label={result.type}
-                              />
+                              <Badge variant={getTypeTone(result.type)}>{result.type}</Badge>
                             </div>
                             <div className="text-muted fw-semibold fs-7">
                               {result.subtitle}
@@ -187,7 +183,7 @@ const SearchResultsPage: React.FC = () => {
                                   />
                                 </span>
                                 {match.isMatch && (
-                                  <ToneChip dense tone="warning" label="Matched" sx={{ ml: 1 }} />
+                                  <Badge variant='warning' className='ml-2'>Matched</Badge>
                                 )}
                               </div>
                             ),

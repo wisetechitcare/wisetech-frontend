@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { Box, Typography } from "@mui/material";
 import type { ColumnDef } from '@/ds/patterns/data-table';
 
-import { ToneChip } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+
 import { actionsColumn } from "@app/modules/common/components/table/columns";
 import type { Applicant } from "@services/recruitment";
 import { formatCurrencyCompact } from "@utils/currency";
@@ -45,7 +46,7 @@ export function candidateColumns(
           <Box>
             <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>{fullName(a)}</Typography>
             {a.isBlacklisted ? (
-              <ToneChip dense tone="danger" label="Blacklisted" />
+              <Badge variant='danger'>Blacklisted</Badge>
             ) : null}
           </Box>
         );
@@ -77,7 +78,7 @@ export function candidateColumns(
       cell: ({ row }) => {
         const label = experienceLabel(row.original.totalExperienceMonths);
         return label ? (
-          <ToneChip dense tone="neutral" label={label} />
+          <Badge variant='neutral'>{label}</Badge>
         ) : (
           <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>—</Typography>
         );
@@ -90,7 +91,7 @@ export function candidateColumns(
       size: 130,
       cell: ({ row }) =>
         row.original.expectedCtc != null ? (
-          <ToneChip dense tone="brand" label={`${formatCurrencyCompact(Number(row.original.expectedCtc))} expected`} />
+          <Badge variant='brand'>{`${formatCurrencyCompact(Number(row.original.expectedCtc))} expected`}</Badge>
         ) : (
           <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>—</Typography>
         ),
@@ -103,13 +104,7 @@ export function candidateColumns(
       cell: ({ row }) => {
         const d = row.original.noticePeriodDays;
         if (d == null) return <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>—</Typography>;
-        return (
-          <ToneChip
-            dense
-            tone={d === 0 ? "success" : "neutral"}
-            label={d === 0 ? "Immediate joiner" : `${d} days notice`}
-          />
-        );
+        return <Badge variant={d === 0 ? "success" : "neutral"}>{d === 0 ? "Immediate joiner" : `${d} days notice`}</Badge>;
       },
     },
     {

@@ -15,11 +15,8 @@ const meta = {
       options: [
         'default', 'secondary', 'outline', 'ghost', 'destructive', 'link',
         'success', 'warning', 'danger', 'info', 'brand', 'neutral',
-        'success-soft', 'warning-soft', 'danger-soft', 'info-soft',
         'success-solid', 'warning-solid', 'danger-solid', 'info-solid',
-        'blue', 'green', 'amber', 'rose', 'purple', 'indigo', 'cyan', 'slate',
-        'blue-soft', 'green-soft', 'amber-soft', 'rose-soft', 'purple-soft', 'indigo-soft', 'cyan-soft', 'slate-soft',
-        'custom',
+        'blue', 'green', 'amber', 'rose', 'purple', 'indigo', 'cyan', 'slate', 'custom',
       ],
     },
     dot: { control: 'boolean' },
@@ -80,51 +77,6 @@ export const CategoryHues: Story = {
 }
 
 /**
- * Soft-tint variants: 18% alpha background, solid tone text, 40% alpha border. Equivalent to
- * ToneChip's default mode (solid=false). Use for metadata/state labels where full solid fill would
- * dominate visually (e.g. in-table priority chips, secondary status labels). Each row shows the
- * soft and solid pair so it's easy to pick the right density.
- */
-export const SoftTint: Story = {
-  render: () => (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
-        <Badge variant="success-soft" dot>Present (soft)</Badge>
-        <Badge variant="success" dot>Present (solid)</Badge>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Badge variant="warning-soft" dot>Late (soft)</Badge>
-        <Badge variant="warning" dot>Late (solid)</Badge>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Badge variant="danger-soft" dot>Absent (soft)</Badge>
-        <Badge variant="danger" dot>Absent (solid)</Badge>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Badge variant="info-soft" dot>On leave (soft)</Badge>
-        <Badge variant="info" dot>On leave (solid)</Badge>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Badge variant="blue-soft">Annual leave (soft)</Badge>
-        <Badge variant="blue">Annual leave (solid)</Badge>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Badge variant="rose-soft">Sick leave (soft)</Badge>
-        <Badge variant="rose">Sick leave (solid)</Badge>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Badge variant="amber-soft">Comp-off (soft)</Badge>
-        <Badge variant="amber">Comp-off (solid)</Badge>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Badge variant="purple-soft">Recruitment (soft)</Badge>
-        <Badge variant="purple">Recruitment (solid)</Badge>
-      </div>
-    </div>
-  ),
-}
-
-/**
  * An admin-configured colour (a leave type's, a lead status's own colour), passed as the `--tone`
  * variable. Renders that hex exactly — `--color-tone-strong` is `var(--tone)`, no darkening or
  * tinting — so this is WYSIWYG with whatever the admin picked in its own config screen (e.g.
@@ -132,6 +84,12 @@ export const SoftTint: Story = {
  * (the last swatch below) is the admin's call, not something this component corrects for.
  */
 export const CustomColour: Story = {
+  parameters: {
+    // color-contrast is intentionally suppressed: this story demonstrates admin-configured colours,
+    // including deliberately light ones. Legibility against white is the admin's responsibility,
+    // documented in the story description above.
+    a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } },
+  },
   render: () => (
     <div className="flex flex-wrap gap-2">
       <Badge variant="custom" style={{ '--tone': '#0EA5E9' } as CSSProperties}>Paternity leave</Badge>

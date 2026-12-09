@@ -13,7 +13,7 @@ import { apiErrorMessage } from '@utils/apiError';
 import type { IsoDateRange } from '@/ds/lib/iso-date';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
-import { ToneChip } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
 import { FormDialog } from '@/ds/patterns/form-dialog';
 import { Button } from '@/ds/ui/button';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/ds/ui/field';
@@ -333,15 +333,15 @@ function DelegationsTable({ mode }: DelegationsTableProps) {
         const now = new Date();
         const inWindow = new Date(d.startDate) <= now && now <= new Date(d.endDate);
         if (!d.isActive) {
-          return <ToneChip dense tone='danger' label='Cancelled' />;
+          return <Badge variant='danger'>Cancelled</Badge>;
         }
         if (inWindow) {
-          return <ToneChip dense tone='success' label='Active' />;
+          return <Badge variant='success'>Active</Badge>;
         }
         if (new Date(d.startDate) > now) {
-          return <ToneChip dense tone='cyan' label='Upcoming' />;
+          return <Badge variant='cyan'>Upcoming</Badge>;
         }
-        return <ToneChip dense tone='warning' label='Expired' />;
+        return <Badge variant='warning'>Expired</Badge>;
       },
     },
     {

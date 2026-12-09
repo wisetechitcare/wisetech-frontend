@@ -14,7 +14,6 @@ import { useEventBus } from '@hooks/useEventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
 import { getTimeTokens } from '@utils/timeFormat';
 import { getCurrencyLocale, currencyPrefix } from '@utils/currency';
-import { ToneChip } from '@app/modules/common/components/ui';
 import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
@@ -416,11 +415,7 @@ const TaskTimesheet: React.FC<TaskTimesheetProps> = ({
                                                 {dayjs(log.startTime).format('DD MMM YYYY')}
                                             </td>
                                             <td>
-                                                <ToneChip
-                                                    dense
-                                                    tone="brand"
-                                                    label={formatDuration(log.logTimeHours, log.logTimeMinutes, log.logTimeSeconds)}
-                                                />
+                                                <Badge variant='brand'>{formatDuration(log.logTimeHours, log.logTimeMinutes, log.logTimeSeconds)}</Badge>
                                             </td>
                                             <td className="text-nowrap">{dayjs(log.startTime).format(getTimeTokens().TIME)}</td>
                                             <td className="text-nowrap">{dayjs(log.endTime).format(getTimeTokens().TIME)}</td>

@@ -28,9 +28,10 @@ export {
   installCheckboxBounce,
 } from './checkbox';
 export type { WtCheckboxProps, WtCheckboxFieldProps, WtCheckboxSize } from './checkbox';
+// ToneChip is @deprecated — use Badge from @/ds/ui/badge; StatusPill and toneAlpha are still live.
 export { ToneChip, toneAlpha, StatusPill } from './chips';
 export { ToneBadge } from './ToneBadge';
-// Collection entity card — Roles / Adverts / Candidates / Projects. Composes GlassCard + ToneChip.
+// Collection entity card — Roles / Adverts / Candidates / Projects. Composes GlassCard + Badge.
 export { EntityCard } from './EntityCard';
 export type { EntityCardProps, EntityCardTag } from './EntityCard';
 

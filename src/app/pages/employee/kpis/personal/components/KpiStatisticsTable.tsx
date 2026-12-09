@@ -3,7 +3,7 @@ import { Container } from "react-bootstrap";
 import { sortKpiFactors } from "@utils/kpiSort";
 import { formatHours, formatWeightageUnit, isHourUnit } from "@app/pages/employee/kpis/common/kpiUtils";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
-import { ToneChip } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
 
 interface Factor {
   factor: string;
@@ -76,13 +76,7 @@ const KpiStatisticsTable: React.FC<KpiStatisticsTableProps> = ({ data }) => {
       header: "Score",
       cell: ({ cell }) => {
         const score = Number(cell.getValue()) || 0;
-        return (
-          <ToneChip
-            dense
-            tone={score >= 0 ? "success" : "danger"}
-            label={score >= 0 ? `+${score.toFixed(2)}` : score.toFixed(2)}
-          />
-        );
+        return <Badge variant={score >= 0 ? "success" : "danger"}>{score >= 0 ? `+${score.toFixed(2)}` : score.toFixed(2)}</Badge>;
       },
     },
   ], []);
@@ -138,7 +132,7 @@ const KpiStatisticsTable: React.FC<KpiStatisticsTableProps> = ({ data }) => {
                         {module?.moduleName || "Other"}
                       </h5>
                     </div>
-                    <ToneChip dense tone="brand" label={`Module Total: ${totalScore.toFixed(2)}`} />
+                    <Badge variant='brand'>{`Module Total: ${totalScore.toFixed(2)}`}</Badge>
                   </div>
 
                   {factors.length === 0 ? (

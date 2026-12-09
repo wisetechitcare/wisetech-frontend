@@ -16,9 +16,13 @@ import { resolveActiveOrgId } from "@utils/activeOrg";
 import { T } from "@app/modules/common/components/ui/tokens";
 import { Box } from "@mui/material";
 import { Plus } from "lucide-react";
+import { Badge } from '@/ds/ui/badge';
 import {
-    GlassDialog, PlainDialogHeader, ToneChip, confirmDialog,
-    CardsListViewSwitch, type CardsListView,
+    GlassDialog,
+    PlainDialogHeader,
+    confirmDialog,
+    CardsListViewSwitch,
+    type CardsListView,
 } from "@app/modules/common/components/ui";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
 
@@ -620,18 +624,14 @@ function PublicHolidaysListTwo({
                             <div style={{ minWidth: 0 }}>
                                 <h4 className="fs-6 fw-bold text-gray-900 m-0 mb-1.5 d-flex align-items-center flex-wrap gap-2" style={{ wordBreak: 'break-word' }}>
                                     {item.name}
-                                    {isNext && <ToneChip dense tone="success" label="NEXT" />}
+                                    {isNext && <Badge variant='success'>NEXT</Badge>}
                                 </h4>
                                 <div className="d-flex align-items-center gap-2 text-muted fs-7">
                                     <span>{item.day}</span>
                                     <span className="bullet bullet-dot bg-gray-300"></span>
-                                    <ToneChip
-                                        dense
-                                        tone={item.isWeekend ? 'neutral' : isFixed ? 'brand' : 'warning'}
-                                        label={item.isWeekend ? 'Weekend' : isFixed ? 'Fixed' : 'Floating'}
-                                    />
+                                    <Badge variant={item.isWeekend ? 'neutral' : isFixed ? 'brand' : 'warning'}>{item.isWeekend ? 'Weekend' : isFixed ? 'Fixed' : 'Floating'}</Badge>
                                     {item.branchName && (
-                                        <ToneChip dense tone="indigo" label={item.branchName} />
+                                        <Badge variant='indigo'>{item.branchName}</Badge>
                                     )}
                                 </div>
                             </div>
@@ -884,15 +884,7 @@ function PublicHolidaysListTwo({
                                     <div className="d-flex flex-wrap gap-2">
                                         {weekendAudit.months.map(m => {
                                             const bad = m.status !== 'ok';
-                                            return (
-                                                <ToneChip
-                                                    key={m.month}
-                                                    dense
-                                                    tone={bad ? 'danger' : 'success'}
-                                                    label={`${m.label.split(' ')[0]} ${m.count}/${m.quota}`}
-                                                    title={m.dates.length ? m.dates.join(', ') : 'No off-Saturdays set'}
-                                                />
-                                            );
+                                            return <Badge variant={bad ? 'danger' : 'success'} key={m.month}>{`${m.label.split(' ')[0]} ${m.count}/${m.quota}`}</Badge>;
                                         })}
                                     </div>
                                 </div>
@@ -919,7 +911,7 @@ function PublicHolidaysListTwo({
                                     </div>
                                     <div className="d-flex flex-wrap gap-2">
                                         {needsDateHolidays.map((m: any) => (
-                                            <ToneChip key={m.id} dense tone="warning" label={m.name} />
+                                            <Badge variant='warning' key={m.id}>{m.name}</Badge>
                                         ))}
                                     </div>
                                 </div>
@@ -1012,14 +1004,14 @@ function PublicHolidaysListTwo({
 
                                                             <div className="col-4 fw-bold text-gray-900 d-flex align-items-center gap-2">
                                                                 {item.name}
-                                                                {isNext && <ToneChip dense tone="success" label="NEXT" />}
+                                                                {isNext && <Badge variant='success'>NEXT</Badge>}
                                                                 {item.branchName && (
-                                                                    <ToneChip dense tone="indigo" label={item.branchName} />
+                                                                    <Badge variant='indigo'>{item.branchName}</Badge>
                                                                 )}
                                                             </div>
 
                                                             <div className="col-2">
-                                                                <ToneChip dense tone={typeTone} label={item.isWeekend ? 'Weekend' : item.type} />
+                                                                <Badge variant={typeTone}>{item.isWeekend ? 'Weekend' : item.type}</Badge>
                                                             </div>
 
                                                             <div className="col-2 text-muted">
@@ -1049,13 +1041,13 @@ function PublicHolidaysListTwo({
                                                             <div className="flex-grow-1" style={{ minWidth: 0 }}>
                                                                 <div className="fw-bold text-gray-900 fs-7 d-flex align-items-center gap-2" style={{ wordBreak: 'break-word' }}>
                                                                     <span>{item.name}</span>
-                                                                    {isNext && <ToneChip dense tone="success" label="NEXT" />}
+                                                                    {isNext && <Badge variant='success'>NEXT</Badge>}
                                                                 </div>
                                                                 <div className="d-flex align-items-center flex-wrap gap-2 mt-1">
                                                                     <span className="fs-8 text-muted">{item.day}</span>
-                                                                    <ToneChip dense tone={typeTone} label={item.isWeekend ? 'Weekend' : item.type} />
+                                                                    <Badge variant={typeTone}>{item.isWeekend ? 'Weekend' : item.type}</Badge>
                                                                     {item.branchName && (
-                                                                        <ToneChip dense tone="indigo" label={item.branchName} />
+                                                                        <Badge variant='indigo'>{item.branchName}</Badge>
                                                                     )}
                                                                 </div>
                                                             </div>
@@ -1190,7 +1182,7 @@ function PublicHolidaysListTwo({
                     <div className="card shadow-xs border border-gray-150 p-6" style={{ borderRadius: '12px', background: '#fbfcfd' }}>
                         <div className="d-flex align-items-center justify-content-between mb-4">
                             <h4 className="fs-8 text-uppercase fw-bold text-gray-500 m-0" style={{ letterSpacing: '0.8px' }}>Long Weekends</h4>
-                            <ToneChip dense tone="brand" label={`${longWeekends.length} Found`} />
+                            <Badge variant='brand'>{`${longWeekends.length} Found`}</Badge>
                         </div>
                         
                         {longWeekends.length === 0 ? (

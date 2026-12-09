@@ -3,9 +3,18 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { Box, Stack, Typography, CircularProgress, DialogContent, DialogActions } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
+import { Badge } from '@/ds/ui/badge';
 import {
-    GlassDialog, GlassHeader, GlassCard, WtButton, WtIconButton, ToneChip, WtField, SettingsSection, TRIO,
-    toast, WtEmptyState,
+    GlassDialog,
+    GlassHeader,
+    GlassCard,
+    WtButton,
+    WtIconButton,
+    WtField,
+    SettingsSection,
+    TRIO,
+    toast,
+    WtEmptyState,
 } from "@app/modules/common/components/ui";
 import { EmployeePickerField } from "@app/modules/common/components/EmployeePickerField";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
@@ -318,7 +327,8 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
         >
             {evaluation && evaluation.scorecardCount > 0 && evaluation.verdict && (
                 <Box sx={{ mb: 1.5 }}>
-                    <ToneChip tone={evaluation.verdict === "MIXED" ? "warning" : outcomeTone(evaluation.verdict)} label={`Panel verdict: ${evaluation.verdict === "MIXED" ? "Mixed" : evaluation.verdict.charAt(0) + evaluation.verdict.slice(1).toLowerCase()}`} dense />
+                    <Badge
+                        variant={evaluation.verdict === "MIXED" ? "warning" : outcomeTone(evaluation.verdict)}>{`Panel verdict: ${evaluation.verdict === "MIXED" ? "Mixed" : evaluation.verdict.charAt(0) + evaluation.verdict.slice(1).toLowerCase()}`}</Badge>
                 </Box>
             )}
 
@@ -343,7 +353,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                                 </Box>
                                 <Stack direction="row" spacing={1} alignItems="center">
                                     {!canWrite ? (
-                                        <ToneChip tone="neutral" label={labelOf(STATUSES, iv.status)} dense />
+                                        <Badge variant='neutral'>{labelOf(STATUSES, iv.status)}</Badge>
                                     ) : (
                                         <>
                                             <WtField
@@ -531,21 +541,12 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                                 <Typography sx={{ fontSize: 12.5, color: "text.secondary", mb: 0.5 }}>Existing Scorecards</Typography>
                                 <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
                                     {scoreFor.scorecards!.map((sc) => (
-                                        // The denominator is shown only when this card NAMES the scale now on
-                                        // screen. A card with no scale recorded predates the column and means the
-                                        // app default, which is not necessarily this rubric — borrowing this
-                                        // maximum would restate a 4 out of 5 as 4 out of 3.
-                                        <ToneChip
-                                            key={sc.id}
-                                            tone="neutral"
-                                            dense
-                                            label={`${sc.overallRating}${
+                                        <Badge variant='neutral' key={sc.id}>{`${sc.overallRating}${
                                                 sc.ratingScale && scale && sc.ratingScale === scale.id ? `/${scale.max}` : ""
                                             } · ${
                                                 decisions?.options.find((o) => o.value === sc.recommendation)?.label
                                                     ?? sc.recommendation.replace(/_/g, " ").toLowerCase()
-                                            }`}
-                                        />
+                                            }`}</Badge>
                                     ))}
                                 </Stack>
                             </Box>

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Box, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
-import { ToneChip, toneAlpha } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
+import { toneAlpha } from '@app/modules/common/components/ui';
 import { tonePair } from '@app/theme/tokens';
 import { formatMaybeDate } from '@utils/dateFormats';
 import { diffWords } from '@/modules/audit/wordDiff';
@@ -191,7 +192,7 @@ export function FieldDifferenceRow({
           <Typography sx={{ fontSize: 13.5, fontWeight: 700, color: 'text.secondary' }}>
             {difference.label}
           </Typography>
-          <ToneChip tone={meta.tone} label={meta.label} dense size="small" />
+          <Badge variant={meta.tone}>{meta.label}</Badge>
           {!difference.writable && (
             <Tooltip title="This column is shown for context; migrations do not write it.">
               <Typography sx={{ fontSize: 11.5, color: 'text.disabled' }}>read-only</Typography>
@@ -226,7 +227,7 @@ export function FieldDifferenceRow({
     <Box sx={{ py: 1.25, borderBottom: '1px solid', borderColor: 'divider', '&:last-of-type': { borderBottom: 'none' } }}>
       <Stack direction="row" spacing={1} alignItems="baseline" sx={{ mb: 0.75, flexWrap: 'wrap' }}>
         <Typography sx={{ fontSize: 13.5, fontWeight: 700 }}>{difference.label}</Typography>
-        <ToneChip tone={meta.tone} label={meta.label} dense size="small" />
+        <Badge variant={meta.tone}>{meta.label}</Badge>
         {difference.similarity !== null && (
           <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>
             {difference.similarity}% similar

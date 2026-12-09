@@ -1,5 +1,6 @@
 import { Box, CircularProgress, Pagination, Stack, TextField, Typography } from '@mui/material';
-import { SegmentedControl, ToneChip, WtButton, toneAlpha } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
+import { SegmentedControl, WtButton, toneAlpha } from '@app/modules/common/components/ui';
 import { tonePair, type SemanticTone } from '@app/theme/tokens';
 import { formatMaybeDate } from '@utils/dateFormats';
 import type { FieldDifference, MigrationRecord, RecordDecision } from '@/types/legacyMigration';
@@ -275,9 +276,9 @@ function RecordCard({
           <Typography sx={{ fontSize: 11, fontWeight: 700, color: 'text.disabled' }}>
             ROW {record.csvRowNumber}
           </Typography>
-          <ToneChip tone={confidence.tone} label={confidence.label} dense size="small" />
+          <Badge variant={confidence.tone}>{confidence.label}</Badge>
           <Box sx={{ flex: 1 }} />
-          <ToneChip tone={status.tone} label={status.label} dense size="small" />
+          <Badge variant={status.tone}>{status.label}</Badge>
         </Stack>
 
         {/* Both sides tagged. Two project names one above the other, with only weight

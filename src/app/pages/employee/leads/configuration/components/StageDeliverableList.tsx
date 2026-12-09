@@ -2,9 +2,15 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Box, CircularProgress, DialogActions, DialogContent, FormHelperText, Stack, TextField, Typography } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
 import ReorderableGroup, { DragHandle, type DragHandleProps } from "@app/modules/common/components/ReorderableGroup";
+import { Badge } from '@/ds/ui/badge';
 import {
-  GlassDialog, GlassHeader, WtButton, WtIconButton, WtSwitchField,
-  ToneChip, toast, confirmDialog,
+  GlassDialog,
+  GlassHeader,
+  WtButton,
+  WtIconButton,
+  WtSwitchField,
+  toast,
+  confirmDialog,
 } from "@app/modules/common/components/ui";
 import {
   getStageDeliverables, createStageDeliverable, updateDeliverable,
@@ -218,7 +224,7 @@ const StageDeliverableList: React.FC<Props> = ({ stageId, loaded, onCountChange 
                 {row.name}
               </Typography>
             )}
-            {!row.isActive && <ToneChip tone="neutral" label="Disabled" dense />}
+            {!row.isActive && <Badge variant='neutral'>Disabled</Badge>}
           </Stack>
           {row.description && (
             <Typography
