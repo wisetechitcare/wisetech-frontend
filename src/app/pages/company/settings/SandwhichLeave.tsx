@@ -30,12 +30,15 @@ import { safeJsonParse } from "@utils/safeJson";
 // are the public chrome; day-strip + RuleRow stay domain-local.
 import {
   WtButton, WtSwitch, WtField, WtCheckboxField, WtControlLabel,
-  GlassSurface, GlassDialog, GlassHeader, GlassDialogActions,
+  GlassSurface, GlassDialog, GlassDialogActions,
   FormSection, FORM_SPACE, SettingsSection, WtEmptyState,
   ActionIconButton, trioToActionTone,
   TRIO, EASE_200, SHADOW_HOVER, StatusBadge, StatTile, Eyebrow,
   type Trio,
 } from "@app/modules/common/components/ui";
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
+import { apiErrorMessage } from '@utils/apiError';
 
 interface SandwichLeaveProps {
   /** Controls the (now self-contained) glass dialog's visibility. */
@@ -296,7 +299,7 @@ function RuleFormModal({ show, onClose, onSaved, editingRule, defaultCategory = 
       onSaved();
       onClose();
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to save rule');
+      errorConfirmation(apiErrorMessage(err, 'Failed to save rule'));
     } finally {
       setSubmitting(false);
     }
@@ -311,10 +314,10 @@ function RuleFormModal({ show, onClose, onSaved, editingRule, defaultCategory = 
       maxWidth="md"
       preset="form"
       header={
-        <GlassHeader
+        <BrandHeader
           title={editingRule ? 'Edit Rule' : 'Add Rule'}
           subtitle={editingRule ? `Editing "${editingRule.name}"` : 'Define a new sandwich day-pattern'}
-          icon="pencil"
+          icon={<DynamicIcon name="pencil" />}
           onClose={onClose}
         />
       }
@@ -514,7 +517,7 @@ function AuditLogModal({ ruleId, ruleName, onClose }: { ruleId: string | null; r
 
   return (
     <GlassDialog open={!!ruleId} onClose={onClose} maxWidth="sm" preset="form" header={
-      <GlassHeader title="Audit History" subtitle={ruleName} icon="time" onClose={onClose} />
+      <BrandHeader title="Audit History" subtitle={ruleName} icon={<DynamicIcon name="time" />} onClose={onClose} />
     }>
       <DialogContent sx={{ maxHeight: '62vh', p: FORM_SPACE.bodyPad }}>
         {loading ? (
@@ -610,7 +613,7 @@ function SandwichLeave({ open, showSandWhichLeaveModal, readOnly = false }: Sand
       await updateSandwichRule(rule.id, { isEnabled: nextEnabled });
     } catch (err: any) {
       setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, isEnabled: rule.isEnabled } : r)));
-      errorConfirmation(err?.response?.data?.message || 'Failed to update rule');
+      errorConfirmation(apiErrorMessage(err, 'Failed to update rule'));
     } finally {
       setTogglingId(null);
     }
@@ -623,7 +626,7 @@ function SandwichLeave({ open, showSandWhichLeaveModal, readOnly = false }: Sand
       setRules((prev) => prev.filter((r) => r.id !== deletingRule.id));
       await successConfirmation('Rule deleted.');
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to delete rule');
+      errorConfirmation(apiErrorMessage(err, 'Failed to delete rule'));
     } finally {
       setDeletingRule(null);
     }
@@ -675,7 +678,7 @@ function SandwichLeave({ open, showSandWhichLeaveModal, readOnly = false }: Sand
       await reorderSandwichRules(nextRules.map((r) => r.id));
     } catch (err: any) {
       setRules(prev);
-      errorConfirmation(err?.response?.data?.message || 'Failed to reorder rules');
+      errorConfirmation(apiErrorMessage(err, 'Failed to reorder rules'));
     }
   };
 
@@ -730,10 +733,10 @@ function SandwichLeave({ open, showSandWhichLeaveModal, readOnly = false }: Sand
       maxWidth="lg"
       preset="workspace"
       header={
-        <GlassHeader
+        <BrandHeader
           title="Sandwich Leave Rules"
           subtitle={`Payroll salary-exclusion rules · ${totalEnabledCount}/${rules.length} enabled${readOnly ? ' · read-only' : ''}`}
-          icon="calendar-8"
+          icon={<DynamicIcon name="calendar-8" />}
           onClose={() => showSandWhichLeaveModal(false)}
           action={!readOnly ? (
             // Header action hides on phones (a full-width Add lives in the body there).
@@ -871,7 +874,7 @@ function SandwichLeave({ open, showSandWhichLeaveModal, readOnly = false }: Sand
       <AuditLogModal ruleId={auditRuleId} ruleName={auditRuleName} onClose={() => setAuditRuleId(null)} />
 
       <GlassDialog open={!!deletingRule} onClose={() => setDeletingRule(null)} maxWidth="xs" preset="form" header={
-        <GlassHeader title="Delete Rule" subtitle={deletingRule?.name} icon="trash" onClose={() => setDeletingRule(null)} />
+        <BrandHeader title="Delete Rule" subtitle={deletingRule?.name} icon={<DynamicIcon name="trash" />} onClose={() => setDeletingRule(null)} />
       }>
         <DialogContent sx={{ p: FORM_SPACE.bodyPad }}>
           <Typography sx={{ fontSize: 13.5, color: 'text.secondary', lineHeight: 1.55 }}>

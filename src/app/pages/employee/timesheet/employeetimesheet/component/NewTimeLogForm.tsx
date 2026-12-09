@@ -6,8 +6,10 @@ import {
 } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
 import {
-  GlassDialog, GlassHeader, WtButton, WtSwitchField,
+  GlassDialog, WtButton, WtSwitchField,
 } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { RootState } from "@redux/store";
 import { createTimeSheet, getAllTasks, updateTask } from "@services/tasks";
 import { getMeetingsByEmployee, setMeetingAttendance } from "@services/employee";
@@ -577,14 +579,14 @@ const NewTimeLogForm = ({
       maxWidth="sm"
       fullWidth
       header={
-        <GlassHeader
+        <BrandHeader
           title={timeSheetId ? "Edit time log" : "Add time log"}
           subtitle={
             timeSheetId
               ? "Correct the hours, say what was done, and attach what it produced"
               : "Log time against a task or a meeting — the project follows from it"
           }
-          icon={<KTIcon iconName="time" className="fs-1" />}
+          icon={<DynamicIcon name="time" />}
           onClose={() => onClose()}
         />
       }

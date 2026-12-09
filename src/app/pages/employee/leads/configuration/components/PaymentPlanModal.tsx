@@ -27,6 +27,7 @@ import {
   scopeFromNodeId,
 } from "@utils/categoryScope";
 import { getPresetPath, PATH_SEPARATOR } from "@utils/presetTaskHierarchy";
+import { apiErrorMessage } from '@utils/apiError';
 
 interface PaymentPlanModalProps {
   show: boolean;
@@ -178,8 +179,7 @@ const PaymentPlanModal: React.FC<PaymentPlanModalProps> = ({
       onClose();
     } catch (err: any) {
       setError(
-        err?.response?.data?.message ||
-          `Failed to ${isEditing ? "update" : "create"} the payment plan.`,
+        apiErrorMessage(err, `Failed to ${isEditing ? "update" : "create"} the payment plan.`),
       );
     } finally {
       setIsSubmitting(false);

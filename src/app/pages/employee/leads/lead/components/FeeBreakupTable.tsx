@@ -1,5 +1,6 @@
 import React from 'react';
-import { Table, Badge } from 'react-bootstrap';
+import { Table } from 'react-bootstrap';
+import { Badge } from '@/ds/ui/badge';
 import { KTIcon } from '@metronic/helpers';
 import { Button } from '@/ds/ui/button';
 
@@ -76,7 +77,7 @@ const FeeBreakupTable: React.FC<FeeBreakupTableProps> = ({ rows, totalCost, onCh
                             <KTIcon iconName="magic" className="fs-9 me-1" /> Auto-Fix
                         </Button>
                     )}
-                    <Badge bg={isValid ? 'light-success' : 'light-danger'} className={isValid ? 'text-success' : 'text-danger'}>
+                    <Badge variant={isValid ? 'success' : 'danger'}>
                         {totalPercentage}%
                     </Badge>
                     <Button variant="tinted" size="icon-xs" aria-label="Add" onClick={handleAddRow}>

@@ -24,6 +24,7 @@ import { useCurrencyCode } from "@hooks/useCurrency";
 import { useDefaultPayBasis } from "@modules/payroll/hooks/useDefaultPayBasis";
 import { formatCurrencyRounded } from "@utils/currency";
 import { MIN_VALID_ANNUAL_CTC } from "@utils/ctc";
+import { apiErrorMessage } from '@utils/apiError';
 // Leave Settings section removed — no longer needed
 // import LeaveAllocationStep from "@app/pages/employee/wizard/forms/LeaveAllocationStep";
 
@@ -647,7 +648,7 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
             if (onSuccess) onSuccess();
             onClose();
         } catch (err: any) {
-            const msg = err?.response?.data?.message || err?.response?.data?.detail || "Failed to save settings";
+            const msg = apiErrorMessage(err, "Failed to save settings");
             setError(msg);
             errorConfirmation(msg);
         } finally {

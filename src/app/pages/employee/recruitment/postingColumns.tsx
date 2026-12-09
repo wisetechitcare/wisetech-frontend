@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { Box, Typography } from "@mui/material";
 import type { ColumnDef } from '@/ds/patterns/data-table';
 
-import { ToneChip } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+
 import { actionsColumn } from "@app/modules/common/components/table/columns";
 import type { JobPosting } from "@services/recruitment";
 
@@ -50,11 +51,7 @@ export function postingColumns(
       meta: { label: "Status", facet: true },
       size: 120,
       cell: ({ row }) => (
-        <ToneChip
-          tone={row.original.isPublished ? "success" : "warning"}
-          label={row.original.isPublished ? "Published" : "Draft"}
-          dense
-        />
+        <Badge variant={row.original.isPublished ? "success" : "warning"}>{row.original.isPublished ? "Published" : "Draft"}</Badge>
       ),
     },
     {
@@ -69,8 +66,8 @@ export function postingColumns(
         }
         return (
           <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
-            {p.location ? <ToneChip dense tone="neutral" label={p.location} /> : null}
-            {p.isRemote ? <ToneChip dense tone="cyan" label="Remote" /> : null}
+            {p.location ? <Badge variant='neutral'>{p.location}</Badge> : null}
+            {p.isRemote ? <Badge variant='cyan'>Remote</Badge> : null}
           </Box>
         );
       },
@@ -89,7 +86,7 @@ export function postingColumns(
       size: 110,
       cell: ({ row }) =>
         row.original.showSalary ? (
-          <ToneChip dense tone="success" label="Salary shown" />
+          <Badge variant='success'>Salary shown</Badge>
         ) : (
           <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>—</Typography>
         ),

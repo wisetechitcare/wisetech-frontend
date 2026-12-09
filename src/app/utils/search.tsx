@@ -1,5 +1,6 @@
 import React from 'react';
 import axios from 'axios';
+import { apiClient } from '@/lib/apiClient';
 import type { TenantPackKey } from '@constants/entitlements';
 import { isPackEnabled } from '@utils/tenantPacks';
 
@@ -352,9 +353,8 @@ export const performGlobalSearch = async (query: string, signal?: AbortSignal): 
     // 1. Concurrent Search: Static Local + Dynamic Backend
     const API_BASE_URL = import.meta.env.VITE_APP_WISE_TECH_BACKEND || '';
     const [backendRes] = await Promise.all([
-      axios.get(`${API_BASE_URL}/api/search/global-search`, {
+      apiClient.get(`/api/search/global-search`, {
         params: { q: query, limit: 50 },
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
         signal,
       }).catch((err) => {
         if (axios.isCancel(err)) return { data: { results: {} } };

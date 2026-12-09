@@ -2,7 +2,8 @@ import React from "react";
 import { Box } from "@mui/material";
 import RestartAltRounded from "@mui/icons-material/RestartAltRounded";
 import TuneRounded from "@mui/icons-material/TuneRounded";
-import { GlassDialog, GlassHeader, T, WtButton, WtSwitch, WtTooltip } from "@app/modules/common/components/ui";
+import { GlassDialog, T, WtButton, WtSwitch, WtTooltip } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import { coloredActionBtn } from "@app/modules/configuration";
 import { navIcon } from "@components/navigation/NavContainers/navIcons";
 import { SECTION_TABS, tabKey } from "@utils/sectionTabs";
@@ -90,7 +91,7 @@ const AccessTabsDialog: React.FC<Props> = ({ open, onClose, label, icon, readOnl
       fullWidth
       plain
       header={
-        <GlassHeader
+        <BrandHeader
           title={`${label} tabs`}
           subtitle="Choose which tabs of this section are available. Everything else in the section stays as set."
           onClose={onClose}

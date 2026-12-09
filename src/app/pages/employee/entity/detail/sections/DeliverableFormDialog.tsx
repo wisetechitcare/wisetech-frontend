@@ -4,8 +4,9 @@ import {
   Autocomplete, Box, DialogActions, DialogContent, InputAdornment,
   MenuItem, Stack, TextField, Typography,
 } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
-import { GlassDialog, GlassHeader, WtButton, WtSwitchField } from "@app/modules/common/components/ui";
+import { GlassDialog, WtButton, WtSwitchField } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { formatCurrencyDecimal } from "@utils/currency";
 import { canViewCommercial } from "@utils/can";
 import {
@@ -136,9 +137,9 @@ const DeliverableFormDialog: React.FC<DeliverableFormDialogProps> = ({
       onClose={onClose}
       maxWidth="sm"
       header={
-        <GlassHeader
+        <BrandHeader
           title={editing ? "Edit Deliverable" : "Add Deliverable"}
-          icon={<KTIcon iconName="check-square" className="fs-2" />}
+          icon={<DynamicIcon name="check-square" />}
           onClose={onClose}
         />
       }

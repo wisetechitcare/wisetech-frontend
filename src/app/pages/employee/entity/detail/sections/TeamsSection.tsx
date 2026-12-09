@@ -24,6 +24,7 @@ import { rosterIsPersisted } from '@utils/rosterPersisted';
 import { Button } from '@/ds/ui/button';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { Badge } from '@/ds/ui/badge';
+import { apiErrorMessage } from '@utils/apiError';
 
 /**
  * Teams — the collaboration roster for a lead/project, split in two:
@@ -374,7 +375,7 @@ const TeamsSection: React.FC<{ lead: any }> = ({ lead }) => {
       .then(() => setShowTeamModal(false))
       .catch((e: any) => {
         // eslint-disable-next-line no-alert
-        alert(e?.response?.data?.message || 'Could not update the execution team. Please try again.');
+        alert(apiErrorMessage(e, 'Could not update the execution team. Please try again.'));
       })
       .finally(() => setSavingTeam(false));
   };

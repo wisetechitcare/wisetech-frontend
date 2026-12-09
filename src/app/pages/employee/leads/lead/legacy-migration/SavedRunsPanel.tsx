@@ -1,11 +1,6 @@
 import { Box, LinearProgress, Stack, Typography } from '@mui/material';
-import {
-  GlassCard,
-  ToneChip,
-  WtButton,
-  WtIconButton,
-  type SemanticTone,
-} from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
+import { GlassCard, WtButton, WtIconButton, type SemanticTone } from '@app/modules/common/components/ui';
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { confirmDialog, toast } from '@app/modules/common/components/ui/feedback';
 import { formatDateTime } from '@utils/dateFormats';
@@ -113,7 +108,7 @@ export default function SavedRunsPanel({
                   <Typography sx={{ fontWeight: 700 }} noWrap>
                     {run.migrationCode}
                   </Typography>
-                  <ToneChip tone={STATUS_TONE[status]} label={STATUS_LABEL[status]} />
+                  <Badge variant={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
                 </Stack>
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }} noWrap>
                   {run.fileName} · {formatDateTime(run.createdAt)}

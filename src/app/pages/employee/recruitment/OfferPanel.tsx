@@ -2,9 +2,16 @@ import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Stack, Typography, CircularProgress } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
+import { Badge } from '@/ds/ui/badge';
 import {
-    WtButton, WtField, ToneChip, WtMoneyField, SettingsSection, TRIO,
-    toast, confirmDialog, type SemanticTone,
+    WtButton,
+    WtField,
+    WtMoneyField,
+    SettingsSection,
+    TRIO,
+    toast,
+    confirmDialog,
+    type SemanticTone,
 } from "@app/modules/common/components/ui";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
 import { VersionHistory } from "@modules/audit/VersionHistory";
@@ -169,8 +176,8 @@ const OfferPanel = ({ applicationId, applicantName, companyId }: Props) => {
             description={description}
             action={meta ? (
                 <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap justifyContent="flex-end" alignItems="center">
-                    <ToneChip tone={meta.tone} label={meta.label} dense />
-                    {acceptance && <ToneChip tone={acceptance.tone} label={acceptance.label} dense />}
+                    <Badge variant={meta.tone}>{meta.label}</Badge>
+                    {acceptance && <Badge variant={acceptance.tone}>{acceptance.label}</Badge>}
                     {offer?.respondedAt && (
                         <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>
                             Responded {formatDateTime(offer.respondedAt)}

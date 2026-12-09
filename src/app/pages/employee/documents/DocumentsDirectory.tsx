@@ -4,7 +4,8 @@ import { Box, Typography } from "@mui/material";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
 import { DataTableExport } from "@/ds/patterns/data-table-export";
 import SmartAvatar from "@app/modules/common/components/SmartAvatar";
-import { GlassCard, GlassSurface, ListHeader, StatusCyclePill, ToneChip } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import { GlassCard, GlassSurface, ListHeader, StatusCyclePill } from "@app/modules/common/components/ui";
 import { formatDate } from "@utils/dateFormats";
 import { fetchDocumentsDirectory } from "@services/employee";
 import type { DocumentsDirectoryEntry } from "@services/employee";
@@ -264,11 +265,7 @@ const DocumentsDirectory: React.FC = () => {
         accessorKey: "documentCount",
         header: "Documents",
         cell: ({ row }) => (
-          <ToneChip
-            label={String(row.original.documentCount)}
-            tone={row.original.documentCount === 0 ? "warning" : "success"}
-            dense
-          />
+          <Badge variant={row.original.documentCount === 0 ? "warning" : "success"}>{String(row.original.documentCount)}</Badge>
         ),
       },
       {

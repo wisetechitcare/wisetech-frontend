@@ -12,7 +12,8 @@ import { Link } from "react-router-dom";
 import { fetchCompanyOverview } from "@services/company";
 import {
   getPendingAttendanceRequests,
-  fetchLeaveRequest,
+  fetchTeamLeaveApprovals,
+  fetchMyLeaveApprovals,
   fetchReimbursementBatches,
   fetchPendingApprovals,
   processApprovalAction,
@@ -23,7 +24,6 @@ import {
 import {
   transformAttendanceRequest,
 } from "@utils/statistics";
-import { transformLeaveRequests } from "@pages/employee/attendance/admin/OverviewView";
 import { saveLeaveRequests } from "@redux/slices/attendance";
 import { LeaveStatus } from "@constants/attendance";
 import { successConfirmation, errorConfirmation } from "@utils/modal";
@@ -42,13 +42,9 @@ import {
 } from "@utils/attendanceColorUtils";
 import { serverIsEarlyCheckout } from "@utils/attendanceVerdicts";
 import { can } from "@utils/can";
-import {
-  GlassDialog,
-  PlainDialogHeader,
-  ToneChip,
-  WtButton,
-  WtField,
-} from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import { GlassDialog, WtButton, WtField } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import ApprovalStatusTracker from "@app/pages/approvals/ApprovalStatusTracker";
 import {
   BatchRow,
@@ -59,8 +55,48 @@ import {
 } from "@app/pages/employee/reimbursement/shared/ReimbursementBatchShared";
 import { useTimeFormat } from '@hooks/useTimeFormat';
 import { getCurrencySymbol, currencyPrefix } from '@utils/currency';
+import EmployeeIdentityCell from "@app/modules/common/components/EmployeeIdentityCell";
+import { apiErrorMessage } from '@utils/apiError';
 
 // ---------------------------------------------------------------------------
+
+/**
+ * Adapts the approver-queue / team-leave API response to the shape the leave table
+ * columns expect. Intentionally separate from OverviewView's transformLeaveRequests
+ * because the dashboard endpoints return a different (leaner) employee shape and
+ * include an `approvalStage` field that the overview table does not use.
+ */
+function transformDashboardLeaves(leaves: any[]) {
+  return leaves.map((leave) => {
+    const emp = leave.employee ?? {};
+    const users = emp.users ?? {};
+    const name = [users.firstName, users.lastName].filter(Boolean).join(' ');
+    const stage = leave.approvalStage ?? null;
+    const currentApprover = stage?.steps?.[0]?.approver?.users;
+    const currentApproverName = currentApprover
+      ? [currentApprover.firstName, currentApprover.lastName].filter(Boolean).join(' ')
+      : null;
+
+    return {
+      id: leave.id,
+      date: `${dayjs(leave.dateFrom).format('DD MMM, YYYY')} - ${dayjs(leave.dateTo).format('DD MMM, YYYY')}`,
+      dateFrom: leave.dateFrom,
+      dateTo: leave.dateTo,
+      name,
+      code: emp.employeeCode ?? '',
+      avatar: emp.avatar ?? null,
+      employeeId: leave.employeeId,
+      type: leave.leaveOptions?.leaveType ?? '',
+      remark: leave.reason ?? '',
+      status: LeaveStatus.ApprovalPending,
+      hasApprovalInstance: !!stage,
+      // Stage info for HR admin pipeline view
+      currentLevel: stage?.currentLevel ?? null,
+      totalLevels: stage?.totalLevels ?? null,
+      currentApproverName,
+    };
+  });
+}
 
 type RequestTab = "attendance" | "leaves" | "reimbursements";
 
@@ -165,19 +201,27 @@ const PendingRequestsTable = () => {
     }
   }, [beginLoad, endLoad]);
 
-  // Fetch pending leave requests
+  // HR admin sees all company pending leaves; regular approvers see only their queue.
+  const isHrAdmin = can('leaves.view.team');
+
   const fetchLeaveRequests = useCallback(async () => {
     beginLoad();
     try {
-      const { data: { leaveRequest } } = await fetchLeaveRequest();
-      dispatch(saveLeaveRequests(transformLeaveRequests(leaveRequest)));
+      let leaves: any[] = [];
+      if (isHrAdmin) {
+        const res = await fetchTeamLeaveApprovals();
+        leaves = res?.data ?? res ?? [];
+      } else {
+        const res = await fetchMyLeaveApprovals();
+        leaves = res?.data ?? res ?? [];
+      }
+      dispatch(saveLeaveRequests(transformDashboardLeaves(leaves)));
     } catch {
-      // Same as attendance: viewers without rights see an empty list, not an error toast.
       dispatch(saveLeaveRequests([]));
     } finally {
       endLoad();
     }
-  }, [dispatch, beginLoad, endLoad]);
+  }, [dispatch, beginLoad, endLoad, isHrAdmin]);
 
   // Fetch leave configuration
   useEffect(() => {
@@ -258,7 +302,7 @@ const PendingRequestsTable = () => {
       successConfirmation('Request has been approved.', 'Approved!');
       await Promise.all([refresh(), fetchActionableApprovals()]);
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to approve this request.');
+      errorConfirmation(apiErrorMessage(err, 'Failed to approve this request.'));
     } finally {
       setApprovalProcessingId(null);
     }
@@ -281,7 +325,7 @@ const PendingRequestsTable = () => {
         fetchActionableApprovals(),
       ]);
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to reject this request.');
+      errorConfirmation(apiErrorMessage(err, 'Failed to reject this request.'));
     } finally {
       setApprovalRejectSubmitting(false);
     }
@@ -304,7 +348,7 @@ const PendingRequestsTable = () => {
       setReimbursementBatches((prev) => prev.filter((r) => r.id !== row.id));
       successConfirmation('Batch approved!', 'Approved');
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to approve');
+      errorConfirmation(apiErrorMessage(err, 'Failed to approve'));
     } finally { setBatchProcessingId(null); }
   };
 
@@ -327,7 +371,7 @@ const PendingRequestsTable = () => {
       setBatchRejectTarget(null);
       successConfirmation('Batch rejected', 'Rejected');
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to reject');
+      errorConfirmation(apiErrorMessage(err, 'Failed to reject'));
     } finally { setBatchRejectSubmitting(false); }
   };
 
@@ -375,19 +419,23 @@ const PendingRequestsTable = () => {
       {
         accessorKey: "date",
         header: "Date",
-        size: 100,      },
+        size: 100,
+      },
       {
         accessorKey: "day",
         header: "Day",
-        size: 80,      },
+        size: 80,
+      },
       {
         accessorKey: "employeeName",
         header: "Employee Name",
-        size: 120,      },
+        size: 120,
+      },
       {
         accessorKey: "checkIn",
         header: "Check-In",
-        size: 90,        cell: ({ row }: any) => {
+        size: 90,
+        cell: ({ row }: any) => {
           const employee = row.original;
           const checkIn = employee.checkIn;
           if (!checkIn || checkIn === '-NA-' || !employeeThresholds) {
@@ -420,7 +468,8 @@ const PendingRequestsTable = () => {
       {
         accessorKey: "checkOut",
         header: "Check-Out",
-        size: 90,        cell: ({ row }: any) => {
+        size: 90,
+        cell: ({ row }: any) => {
           const employee = row.original;
           const checkOut = employee.checkOut;
           if (!checkOut || checkOut === '-NA-' || !earlyCheckOutThreshold) {
@@ -452,11 +501,13 @@ const PendingRequestsTable = () => {
       {
         accessorKey: "remarks",
         header: "Remarks",
-        size: 150,      },
+        size: 150,
+      },
       {
         accessorKey: "actions",
         header: "Actions",
-        size: 100,        cell: ({ row }: any) => {
+        size: 100,
+        cell: ({ row }: any) => {
           const isPending = row.original.status === LeaveStatus.ApprovalPending;
           if (!isPending) return null;
           const canAct = actionableApprovals.has(row.original.id);
@@ -524,35 +575,45 @@ const PendingRequestsTable = () => {
       {
         accessorKey: "date",
         header: "Leave Date",
-        size: 120,      },
+        size: 120,
+      },
       {
-        accessorKey: "name",
-        header: "Employee Name",
-        size: 120,      },
-      {
-        accessorKey: "code",
-        header: "Employee Code",
-        size: 100,      },
+        id: "employee",
+        header: "Employee",
+        size: 220,
+        accessorFn: (row: any) => `${row.name} ${row.code}`,
+        cell: ({ row }: any) => (
+          <EmployeeIdentityCell
+            name={row.original.name}
+            code={row.original.code}
+            avatarUrl={row.original.avatar}
+          />
+        ),
+      },
       {
         accessorKey: "type",
         header: "Leave Type",
-        size: 120,        cell: ({ renderedCellValue }: any) => (
-          <ToneChip
-            dense
-            solid
-            color={getLeaveTypeColor(renderedCellValue as string)}
-            label={String(renderedCellValue ?? '')}
-          />
-        )
+        size: 120,
+        cell: ({ getValue }: any) => {
+          const label = String(getValue() ?? '').trim();
+          if (!label) return <span style={{ color: '#94a3b8', fontSize: 12 }}>—</span>;
+          return (
+            <Badge
+              variant='custom'
+              style={{ '--tone': getLeaveTypeColor(label) } as React.CSSProperties}
+            >{label}</Badge>
+          );
+        }
       },
       {
         accessorKey: "remark",
         header: "Reason",
-        size: 200,      },
+        size: 200,
+      },
       {
         accessorKey: "actions",
         header: "Actions",
-        size: 100,        cell: ({ row }: any) => {
+        size: 100,        cell: ({ row }: any) => {
           const isPending = row.original.status === LeaveStatus.ApprovalPending;
           if (!isPending) return null;
           const canAct = actionableApprovals.has(row.original.id);
@@ -625,7 +686,8 @@ const PendingRequestsTable = () => {
       {
         accessorKey: 'employeeName',
         header: 'Employee Name',
-        size: 200,        cell: ({ row }) => {
+        size: 200,
+        cell: ({ row }) => {
           const { firstName, lastName } = row.original.employee?.users || {};
           const fullName = [firstName, lastName].filter(Boolean).join(' ');
           return (
@@ -645,13 +707,15 @@ const PendingRequestsTable = () => {
       {
         accessorKey: 'totalAmount',
         header: `Total Amount (${getCurrencySymbol()})`,
-        size: 150,        cell: ({ row }) => <span className='text-dark fs-7'>{currencyPrefix()}{fmtAmount(row.original.totalAmount)}</span>,
+        size: 150,
+        cell: ({ row }) => <span className='text-dark fs-7'>{currencyPrefix()}{fmtAmount(row.original.totalAmount)}</span>,
         Footer: () => <span className='text-dark fw-bold fs-7'>{currencyPrefix()}{fmtAmount(reimbursementTotal)}</span>,
       },
       {
         accessorKey: 'totalRequests',
         header: 'Total Requests',
-        size: 130,        cell: ({ row }) => (
+        size: 130,
+        cell: ({ row }) => (
           <Button
             variant='link'
             size='xs'
@@ -666,14 +730,16 @@ const PendingRequestsTable = () => {
       {
         accessorKey: 'submittedAt',
         header: 'Submitted On',
-        size: 140,        cell: ({ row }) => <span className='fs-7'>{fmtDate(row.original.submittedAt)}</span>,
+        size: 140,
+        cell: ({ row }) => <span className='fs-7'>{fmtDate(row.original.submittedAt)}</span>,
       },
       {
         accessorKey: 'actions',
         header: 'Action',
         size: 160,
         enableSorting: false,
-        enableColumnActions: false,        cell: ({ row }: any) => {
+        enableColumnActions: false,
+        cell: ({ row }: any) => {
           const r = row.original as BatchRow;
           const isActionable = actionableApprovals.has(r.id);
           const isProcessing = batchProcessingId === r.id;
@@ -950,7 +1016,8 @@ const PendingRequestsTable = () => {
       maxWidth="md"
       plain
       header={
-        <PlainDialogHeader
+        <BrandHeader
+          size="compact"
           title="Approval Status"
           onClose={() => { setTrackingId(null); setTrackInstanceId(null); }}
         />
@@ -982,7 +1049,8 @@ const PendingRequestsTable = () => {
       maxWidth="sm"
       plain
       header={
-        <PlainDialogHeader
+        <BrandHeader
+          size="compact"
           title="Reject Request"
           onClose={() => { setApprovalRejectTarget(null); setApprovalRejectReason(''); }}
         />

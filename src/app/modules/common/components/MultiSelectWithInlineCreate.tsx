@@ -11,10 +11,10 @@ import { Plus } from 'lucide-react';
 import { sortOptionsAlphabetically } from '@utils/sortUtils';
 import {
     GlassDialog,
-    PlainDialogHeader,
     WtButton,
     WtField,
 } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import { Button } from '@/ds/ui/button';
 import { FieldError } from '@/ds/ui/field';
 import {
@@ -288,7 +288,8 @@ const MultiSelectWithInlineCreate = forwardRef<
                     plain
                     sx={{ zIndex: 1600 }}
                     header={
-                        <PlainDialogHeader
+                        <BrandHeader
+                            size="compact"
                             title={createModalTitle}
                             onClose={handleCloseCreateModal}
                         />

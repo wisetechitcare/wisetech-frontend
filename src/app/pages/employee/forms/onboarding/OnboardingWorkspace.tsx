@@ -22,7 +22,8 @@ import * as S from "./OnboardingSections";
 import type { OnboardingSectionsProps } from "./OnboardingSections";
 import { formatBloodGroup } from "@utils/employeeFormat";
 import { employeeGenderLabel } from "@utils/employeeGender";
-import { AppIcon, EntityIdentityHeader, ToneChip, TRIO } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
+import { AppIcon, EntityIdentityHeader, TRIO } from '@app/modules/common/components/ui';
 import { formatPayRate } from '@utils/currency';
 
 /**
@@ -759,7 +760,7 @@ export const OnboardingWorkspace: React.FC<OnboardingWorkspaceProps> = (props) =
     // Privacy
     rows.push({
       label: "Directory",
-      value: <ToneChip dense tone={v.isHiddenFromStaff ? 'danger' : 'success'} label={v.isHiddenFromStaff ? "Hidden" : "Visible"} />,
+      value: <Badge variant={v.isHiddenFromStaff ? 'danger' : 'success'}>{v.isHiddenFromStaff ? "Hidden" : "Visible"}</Badge>,
     });
 
     return rows;

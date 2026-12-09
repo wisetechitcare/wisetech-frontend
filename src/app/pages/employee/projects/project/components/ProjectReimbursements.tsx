@@ -5,7 +5,7 @@ import { IReimbursementsFetch } from "@models/employee";
 import { fetchReimbursementsByProjectId } from "@services/employee";
 import { useEventBus } from "@hooks/useEventBus";
 import { Box, Paper, Stack, Typography } from "@mui/material";
-import { ToneChip } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
 import type { SemanticTone } from '@app/theme/tokens';
 import { getCurrencyLocale } from '@utils/currency';
 import { Button, buttonVariants } from '@/ds/ui/button';
@@ -257,7 +257,7 @@ function ProjectReimbursements({ projectId }: ProjectReimbursementsProps) {
             Pending: "warning",
           };
           const tone = toneMap[value] ?? "neutral";
-          return <ToneChip dense tone={tone} label={String(value ?? "")} />;
+          return <Badge variant={tone}>{String(value ?? "")}</Badge>;
         },
       },
       {

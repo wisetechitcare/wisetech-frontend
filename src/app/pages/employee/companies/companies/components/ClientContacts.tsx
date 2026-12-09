@@ -12,7 +12,8 @@ import { canDelete, canSection } from "@utils/can";
 import { getAllClientBranches } from "@services/lead";
 import dayjs from "dayjs";
 import { Box } from "@mui/material";
-import { ActionIconButton, ToneChip } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import { ActionIconButton } from "@app/modules/common/components/ui";
 
 const ClientContacts = ({ companyId }: { companyId: string }) => {
   const canWrite = canSection("crm.companies", "write");
@@ -124,7 +125,11 @@ const ClientContacts = ({ companyId }: { companyId: string }) => {
               {row.original.fullName || "NA"}
             </Link>
             {row.original.__former && (
-              <ToneChip dense color={CRM_FORMER_COLOR} label={`Former · left ${dayjs(row.original.__former.endDate).format("MMM YYYY")}`} />
+              <Badge
+                variant='custom'
+                style={{
+                  '--tone': CRM_FORMER_COLOR
+                } as React.CSSProperties}>{`Former · left ${dayjs(row.original.__former.endDate).format("MMM YYYY")}`}</Badge>
             )}
           </Box>
         ),

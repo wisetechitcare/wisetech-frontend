@@ -22,7 +22,15 @@ import { getRatingByCompanyId } from "@services/projects";
 import SubCompanies from "./SubCompanies";
 import CompanyCatalogue from "./CompanyCatalogue";
 import CompanyReferences from "./CompanyReferences";
-import { AppIcon, GlassSurface, ToneChip, UnderlineTabs, WtButton, type UnderlineTabItem, WtIconButton } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import {
+  AppIcon,
+  GlassSurface,
+  UnderlineTabs,
+  WtButton,
+  type UnderlineTabItem,
+  WtIconButton,
+} from "@app/modules/common/components/ui";
 import LeadReferenceTab from "./LeadReferenceTab";
 import SmartAvatar from "@app/modules/common/components/SmartAvatar";
 import { canSection, canTab } from "@utils/can";
@@ -307,7 +315,7 @@ const CompanyDetails = () => {
             <Typography className="rating-score" component="span" sx={{ fontSize: 13, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
               {rating > 0 ? `${rating.toFixed(1)} / 10` : "Not rated"}
             </Typography>
-            {rating > 0 && <ToneChip dense tone={ratingBand(rating).tone} label={ratingBand(rating).label} />}
+            {rating > 0 && <Badge variant={ratingBand(rating).tone}>{ratingBand(rating).label}</Badge>}
           </Box>
         </Stack>
 

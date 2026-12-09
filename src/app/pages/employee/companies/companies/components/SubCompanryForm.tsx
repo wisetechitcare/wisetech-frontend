@@ -38,6 +38,7 @@ import FormSchemaManager from "@app/modules/common/components/FormSchemaManager"
 import DragDropFileField from "@app/modules/common/components/DragDropFileField";
 import { IFormField, IFormSection } from "@models/company";
 import { cloneSubCompanyDefaults, mergeSubCompanySchema } from "./subCompanyFormSchema";
+import { apiErrorMessage } from '@utils/apiError';
 
 // Type definitions
 interface CompanyType {
@@ -705,7 +706,7 @@ const SubCompanyForm: React.FC<Props> = ({
     } catch (err: any) {
       console.error(err);
       // Say why: a silent failure reads as "Save does nothing".
-      errorConfirmation(err?.response?.data?.message || "Failed to save the sub-company. Please try again.");
+      errorConfirmation(apiErrorMessage(err, "Failed to save the sub-company. Please try again."));
     } finally {
       setSubmitting(false);
     }

@@ -34,6 +34,7 @@ import {
 import { EVENT_KEYS } from "@constants/eventKeys";
 import eventBus from "@utils/EventBus";
 import { ConfigItem, ProjectCategory } from "@models/clientProject";
+import { apiErrorMessage } from '@utils/apiError';
 
 interface ConfigFormProps {
   show: boolean;
@@ -188,7 +189,7 @@ const ProjectConfigForm: React.FC<ConfigFormProps> = ({
       onClose();
     } catch (err: any) {
       const action = isEditing ? "update" : "create";
-      setError(err.response?.data?.message || `Failed to ${action} ${title.toLowerCase()}`);
+      setError(apiErrorMessage(err, `Failed to ${action} ${title.toLowerCase()}`));
     } finally {
       setIsSubmitting(false);
     }

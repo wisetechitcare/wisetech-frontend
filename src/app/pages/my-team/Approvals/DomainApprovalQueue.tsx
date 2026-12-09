@@ -14,9 +14,6 @@ import ApprovalStatusTracker from '@pages/approvals/ApprovalStatusTracker';
 import { BatchDetailModal, fmtAmount } from '@pages/employee/reimbursement/shared/ReimbursementBatchShared';
 import dayjs from 'dayjs';
 import { getApprovalDomain, getApprovalDetail } from './domains/registry';
-// Direct module import (not the ui/ barrel) — the barrel drags glass/notifications into this
-// file's type+bundle graph for one chip.
-import { ToneChip } from '@app/modules/common/components/ui/chips';
 import { tonePair, type SemanticTone } from '@app/theme/tokens';
 import { formatTime } from '@utils/dateFormats';
 import { currencyPrefix } from '@utils/currency';
@@ -327,7 +324,7 @@ function AttendanceDetailCard({ details }: { details: RequestDetails }) {
         <span style={{ fontSize: 13, fontWeight: 700, color: '#181c32' }}>
           Attendance Request — {kindLabel}
         </span>
-        {worked ? <ToneChip dense tone='success' label={`Worked ${worked}`} /> : null}
+        {worked ? <Badge variant='success'>{`Worked ${worked}`}</Badge> : null}
       </div>
 
       <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
@@ -381,17 +378,17 @@ function ExpandedDetail({
                 <div key={s.id ?? i} className='d-flex align-items-center gap-2 flex-wrap' style={{ padding: '8px 12px', border: '1px solid #eceef0', borderRadius: 9, background: '#fff' }}>
                   <span className='fw-semibold fs-8'>{s.leaveType ?? 'Leave'}</span>
                   <span className='fs-8 text-muted'>{typeof s.days === 'number' ? `${s.days}d` : ''}</span>
-                  <ToneChip dense tone={s.isPaid ? 'success' : 'danger'} label={s.isPaid ? 'Paid' : 'Unpaid'} />
+                  <Badge variant={s.isPaid ? 'success' : 'danger'}>{s.isPaid ? 'Paid' : 'Unpaid'}</Badge>
                   <span className='ms-auto'>
-                    {s.status === 1 && <ToneChip dense tone='success' label='✓ Approved' />}
-                    {s.status === 2 && <ToneChip dense tone='danger' label='✕ Rejected' />}
+                    {s.status === 1 && <Badge variant='success'>✓ Approved</Badge>}
+                    {s.status === 2 && <Badge variant='danger'>✕ Rejected</Badge>}
                     {pending && canDecide && s.id && onDecide && (
                       <span className='d-inline-flex gap-2'>
                         <Button variant="tinted" size="sm" type="submit" className="[--tint:var(--cta-success)]" onClick={() => onDecide(s.id!, 'approved')}>Approve</Button>
                         <Button variant="tinted" size="sm" type="submit" className="[--tint:var(--cta-danger)]" onClick={() => onDecide(s.id!, 'rejected')}>Reject</Button>
                       </span>
                     )}
-                    {pending && !canDecide && <ToneChip dense tone='warning' label='Waiting' />}
+                    {pending && !canDecide && <Badge variant='warning'>Waiting</Badge>}
                   </span>
                 </div>
               );
@@ -621,7 +618,7 @@ function DomainApprovalQueue({ domainTypes, mode = 'include' }: DomainApprovalQu
               <span className='fw-bold fs-6 text-primary'>{count}</span>
               {pills.length > 0 && (
                 <div className='d-flex flex-wrap gap-1 mt-1'>
-                  {pills.map((p) => <ToneChip key={p.label} dense tone={p.tone} label={p.label} />)}
+                  {pills.map((p) => <Badge variant={p.tone} key={p.label}>{p.label}</Badge>)}
                 </div>
               )}
             </div>
@@ -710,12 +707,12 @@ function DomainApprovalQueue({ domainTypes, mode = 'include' }: DomainApprovalQu
           return (
             <div className='d-flex flex-wrap gap-1'>
               {segments.map((seg, i) => (
-                <ToneChip
-                  key={`${seg.leaveType}-${i}`}
-                  dense
-                  color={getLeaveTypeColor(seg.leaveType ?? '')}
-                  label={`${seg.leaveType ?? 'Leave'}${typeof seg.days === 'number' ? ` (${seg.days}d)` : ''}`}
-                />
+                <Badge
+                  variant='custom'
+                  style={{
+                    '--tone': getLeaveTypeColor(seg.leaveType ?? '')
+                  } as React.CSSProperties}
+                  key={`${seg.leaveType}-${i}`}>{`${seg.leaveType ?? 'Leave'}${typeof seg.days === 'number' ? ` (${seg.days}d)` : ''}`}</Badge>
               ))}
             </div>
           );
@@ -738,7 +735,14 @@ function DomainApprovalQueue({ domainTypes, mode = 'include' }: DomainApprovalQu
           tone = domain?.tone ?? 'neutral';
         }
 
-        return <ToneChip label={label} color={color} tone={tone} sx={{ minWidth: 60 }} />;
+        return (
+          <Badge
+            variant='custom'
+            style={{
+              '--tone': color
+            } as React.CSSProperties}
+            className='min-w-[60px]'>{label}</Badge>
+        );
       },
     },
     {
@@ -760,7 +764,7 @@ function DomainApprovalQueue({ domainTypes, mode = 'include' }: DomainApprovalQu
             <div className='d-flex flex-column'>
               <span className='text-dark fw-semibold fs-7'>{formatDateWithDay(day)}</span>
               {worked && (
-                <ToneChip dense tone='success' label={worked} sx={{ mt: 0.5, alignSelf: 'flex-start' }} />
+                <Badge variant='success' className='mt-1 self-start'>{worked}</Badge>
               )}
             </div>
           );
@@ -782,29 +786,19 @@ function DomainApprovalQueue({ domainTypes, mode = 'include' }: DomainApprovalQu
             <span className='text-dark fw-semibold fs-7'>{from}</span>
             {isRange && <span className='text-muted fs-8'>→ {to}</span>}
             {isHalfDay ? (
-              <ToneChip
-                dense
-                tone='brand'
-                label={`½ day${session === 'AM' || session === 'PM' ? ` (${session})` : ''}`}
-                sx={{ mt: 0.5, alignSelf: 'flex-start' }}
-              />
+              <Badge variant='brand' className='mt-1 self-start'>{`½ day${session === 'AM' || session === 'PM' ? ` (${session})` : ''}`}</Badge>
             ) : hasSegments ? (
               <div className='d-flex flex-wrap gap-1 mt-1'>
-                <ToneChip dense tone='brand' label={`${days} ${days === 1 ? 'day' : 'days'} total`} />
+                <Badge variant='brand'>{`${days} ${days === 1 ? 'day' : 'days'} total`}</Badge>
                 {!!rd.paidDays && (
-                  <ToneChip dense tone='success' label={`${rd.paidDays} paid`} />
+                  <Badge variant='success'>{`${rd.paidDays} paid`}</Badge>
                 )}
                 {!!rd.unpaidDays && (
-                  <ToneChip dense tone='neutral' label={`${rd.unpaidDays} unpaid`} />
+                  <Badge variant='neutral'>{`${rd.unpaidDays} unpaid`}</Badge>
                 )}
               </div>
             ) : (
-              <ToneChip
-                dense
-                tone='brand'
-                label={`${days} ${days === 1 ? 'day' : 'days'}`}
-                sx={{ mt: 0.5, alignSelf: 'flex-start' }}
-              />
+              <Badge variant='brand' className='mt-1 self-start'>{`${days} ${days === 1 ? 'day' : 'days'}`}</Badge>
             )}
           </div>
         );
@@ -816,9 +810,7 @@ function DomainApprovalQueue({ domainTypes, mode = 'include' }: DomainApprovalQu
       size: 90,
       cell: ({ row }) => {
         const { currentLevel, totalLevels } = row.original.instance;
-        return (
-          <ToneChip dense tone='brand' label={`${currentLevel} / ${totalLevels}`} />
-        );
+        return <Badge variant='brand'>{`${currentLevel} / ${totalLevels}`}</Badge>;
       },
     },
     {
@@ -841,7 +833,7 @@ function DomainApprovalQueue({ domainTypes, mode = 'include' }: DomainApprovalQu
 
         // Awaiting others or completed — read-only
         if (activeTab === 'awaiting') {
-          return <ToneChip dense tone='warning' label={`Awaiting L${step.instance.currentLevel}`} />;
+          return <Badge variant='warning'>{`Awaiting L${step.instance.currentLevel}`}</Badge>;
         }
         if (activeTab === 'completed') {
           // A reimbursement batch is rarely all one thing. Forcing it to read "Approved" or
@@ -849,16 +841,10 @@ function DomainApprovalQueue({ domainTypes, mode = 'include' }: DomainApprovalQu
           // says PARTIALLY_PROCESSED outright.
           const processing = (step.requestDetails as any)?.processingStatus as string | undefined;
           if (processing === 'PARTIALLY_PROCESSED') {
-            return <ToneChip dense tone='indigo' label='Partially Processed' />;
+            return <Badge variant='indigo'>Partially Processed</Badge>;
           }
           const isApproved = processing ? processing === 'APPROVED' : step.instance.status === 'approved';
-          return (
-            <ToneChip
-              dense
-              tone={isApproved ? 'success' : 'danger'}
-              label={isApproved ? 'Approved' : 'Rejected'}
-            />
-          );
+          return <Badge variant={isApproved ? 'success' : 'danger'}>{isApproved ? 'Approved' : 'Rejected'}</Badge>;
         }
 
         // Pending tab.
@@ -884,13 +870,7 @@ function DomainApprovalQueue({ domainTypes, mode = 'include' }: DomainApprovalQu
         return (
           <div className='d-flex align-items-center gap-1 flex-wrap'>
             {step.delegatedFrom && (
-              <ToneChip
-                dense
-                tone='cyan'
-                label={step.delegatedFrom}
-                title={`Delegated from ${step.delegatedFrom}`}
-                sx={{ width: '100%', mb: 0.5 }}
-              />
+              <Badge variant='cyan' className='mb-1 w-full'>{step.delegatedFrom}</Badge>
             )}
             <RowAction
               label={approveTitle}
@@ -937,13 +917,7 @@ function DomainApprovalQueue({ domainTypes, mode = 'include' }: DomainApprovalQu
               </RowAction>
             )}
             {infoRequested.has(step.instance.id) && (
-              <ToneChip
-                dense
-                tone='warning'
-                label='Info Requested'
-                title='You asked the employee a question. It stays here until they reply.'
-                sx={{ width: '100%', mt: 0.5 }}
-              />
+              <Badge variant='warning' className='mt-1 w-full'>Info Requested</Badge>
             )}
           </div>
         );

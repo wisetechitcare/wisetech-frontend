@@ -38,6 +38,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ds/ui/tabs";
 import { Textarea } from "@/ds/ui/textarea";
 import VersionCompare from "./VersionCompare";
 import { billDocumentProfile } from "./billDocumentProfile";
+import { apiErrorMessage } from '@utils/apiError';
 
 // ─── small layout parts ──────────────────────────────────────────────────────
 
@@ -310,7 +311,7 @@ const DocumentDetailPage: React.FC<DocumentDetailPageProps> = ({ documentId, onB
       else navigate(`/billing/documents/${detail.document.id}/edit`);
     },
     onError: (error: any) =>
-      toast({ icon: "error", title: error?.response?.data?.message ?? "Could not open a revision" }),
+      toast({ icon: "error", title: apiErrorMessage(error, "Could not open a revision") }),
   });
 
   const access = useMutation({
@@ -320,7 +321,7 @@ const DocumentDetailPage: React.FC<DocumentDetailPageProps> = ({ documentId, onB
       refresh();
     },
     onError: (error: any) =>
-      toast({ icon: "error", title: error?.response?.data?.message ?? "Could not open the document" }),
+      toast({ icon: "error", title: apiErrorMessage(error, "Could not open the document") }),
   });
 
   // Share copies one of two links: a PREVIEW that opens the PDF in the recipient's browser (the default — they can
@@ -349,13 +350,13 @@ const DocumentDetailPage: React.FC<DocumentDetailPageProps> = ({ documentId, onB
       refresh();
     },
     onError: (error: any) =>
-      toast({ icon: "error", title: error?.response?.data?.message ?? "Could not create the link" }),
+      toast({ icon: "error", title: apiErrorMessage(error, "Could not create the link") }),
   });
 
   const wordDownload = useMutation({
     mutationFn: () => downloadDocumentWord(id, activeVersionId ?? undefined),
     onError: (error: any) =>
-      toast({ icon: "error", title: error?.response?.data?.message ?? "Could not download the Word file" }),
+      toast({ icon: "error", title: apiErrorMessage(error, "Could not download the Word file") }),
   });
 
   const changeStatus = useMutation({
@@ -363,7 +364,7 @@ const DocumentDetailPage: React.FC<DocumentDetailPageProps> = ({ documentId, onB
       setVersionStatus(id, versionId, status),
     onSuccess: () => { toast({ icon: "success", title: "Status updated" }); refresh(); },
     onError: (error: any) =>
-      toast({ icon: "error", title: error?.response?.data?.message ?? "Could not update the status" }),
+      toast({ icon: "error", title: apiErrorMessage(error, "Could not update the status") }),
   });
 
   const archive = useMutation({
@@ -373,7 +374,7 @@ const DocumentDetailPage: React.FC<DocumentDetailPageProps> = ({ documentId, onB
       refresh();
     },
     onError: (error: any) =>
-      toast({ icon: "error", title: error?.response?.data?.message ?? "Could not update the document" }),
+      toast({ icon: "error", title: apiErrorMessage(error, "Could not update the document") }),
   });
 
   if (isLoading || !data) {

@@ -4,9 +4,9 @@ import { Box, Stack, Typography, CircularProgress } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 
-import {
-    GlassCard, ListHeader, WtButton, WtField, ToneChip, toast, confirmDialog,
-} from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+
+import { GlassCard, ListHeader, WtButton, WtField, toast, confirmDialog } from "@app/modules/common/components/ui";
 import { queryKeys } from "@/lib/queryKeys";
 import { apiErrorMessage } from "@utils/apiError";
 import { canSection } from "@utils/can";
@@ -274,9 +274,9 @@ const ImportView = () => {
                 <>
                     <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mb: 2 }} alignItems={{ xs: "stretch", sm: "center" }}>
                         <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ flex: 1 }}>
-                            <ToneChip tone="success" label={`${p.importable} will import`} />
-                            {p.blocked > 0 && <ToneChip tone="danger" label={`${p.blocked} blocked`} />}
-                            {!!p.withWarnings && <ToneChip tone="warning" label={`${p.withWarnings} with warnings`} />}
+                            <Badge variant='success'>{`${p.importable} will import`}</Badge>
+                            {p.blocked > 0 && <Badge variant='danger'>{`${p.blocked} blocked`}</Badge>}
+                            {!!p.withWarnings && <Badge variant='warning'>{`${p.withWarnings} with warnings`}</Badge>}
                         </Stack>
                         {canWrite && (
                             <WtButton

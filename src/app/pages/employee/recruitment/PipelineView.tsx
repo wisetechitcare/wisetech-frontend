@@ -5,9 +5,20 @@ import {
     Box, Stack, Typography, CircularProgress, DialogContent, DialogActions,
 } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
+import { Badge } from '@/ds/ui/badge';
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import {
-    ListHeader, GlassDialog, GlassHeader, WtButton, WtField, ToneChip, ActionIconButton, toast, WtEmptyState,
-    BoardListViewSwitch, confirmDialog, type BoardListView,
+    ListHeader,
+    GlassDialog,
+    WtButton,
+    WtField,
+    ActionIconButton,
+    toast,
+    WtEmptyState,
+    BoardListViewSwitch,
+    confirmDialog,
+    type BoardListView,
 } from "@app/modules/common/components/ui";
 import { apiErrorMessage } from "@utils/apiError";
 import { canDelete, canSection } from "@utils/can";
@@ -143,7 +154,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                     <ActionIconButton iconName="wallet" size="sm" tone="indigo" title="Offer" onClick={() => setOfferFor(a)} />
                     {a.status?.isHiredOutcome && (a.convertedEmployeeId || canWrite) && (
                         a.convertedEmployeeId
-                            ? <ToneChip tone="success" label="Converted" dense />
+                            ? <Badge variant='success'>Converted</Badge>
                             : <ActionIconButton iconName="user-tick" size="sm" tone="success" title="Convert to Employee" onClick={() => convertToEmployee(a)} />
                     )}
                     {canRemove && (
@@ -331,7 +342,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                                 <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1, px: 0.5 }}>
                                     <Box sx={{ width: 10, height: 10, borderRadius: "50%", flexShrink: 0, bgcolor: s?.color ?? "text.disabled" }} />
                                     <Typography sx={{ fontWeight: 600, fontSize: 13, flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{s ? s.name : "No stage"}</Typography>
-                                    <ToneChip tone="neutral" dense label={String(cards.length)} />
+                                    <Badge variant='neutral'>{String(cards.length)}</Badge>
                                 </Stack>
                                 <Stack spacing={1}>
                                     {/* Drag moves a candidate between stages; a plain click opens
@@ -435,7 +446,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                 open={!!pending}
                 onClose={() => setPending(null)}
                 maxWidth="xs"
-                header={<GlassHeader title={`Move to "${pending?.status.name ?? ""}"`} subtitle="A reason is required for this stage" icon={<KTIcon iconName="cross" className="fs-2" />} onClose={() => setPending(null)} />}
+                header={<BrandHeader title={`Move to "${pending?.status.name ?? ""}"`} subtitle="A reason is required for this stage" icon={<DynamicIcon name="cross" />} onClose={() => setPending(null)} />}
             >
                 <DialogContent>
                     <Stack spacing={2} sx={{ mt: 1 }}>
@@ -461,7 +472,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                 open={!!interviewsFor}
                 onClose={() => setInterviewsFor(null)}
                 maxWidth="md"
-                header={<GlassHeader title={interviewsFor ? applicantName(interviewsFor) : "Interviews"} subtitle="Interviews and Scorecards" icon={<KTIcon iconName="message-text-2" className="fs-2" />} onClose={() => setInterviewsFor(null)} />}
+                header={<BrandHeader title={interviewsFor ? applicantName(interviewsFor) : "Interviews"} subtitle="Interviews and Scorecards" icon={<DynamicIcon name="message-text-2" />} onClose={() => setInterviewsFor(null)} />}
             >
                 <DialogContent>
                     {interviewsFor && (
@@ -475,7 +486,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                 open={!!offerFor}
                 onClose={() => setOfferFor(null)}
                 maxWidth="sm"
-                header={<GlassHeader title={offerFor ? applicantName(offerFor) : "Offer"} subtitle="Offer and Approval" icon={<KTIcon iconName="wallet" className="fs-2" />} onClose={() => setOfferFor(null)} />}
+                header={<BrandHeader title={offerFor ? applicantName(offerFor) : "Offer"} subtitle="Offer and Approval" icon={<DynamicIcon name="wallet" />} onClose={() => setOfferFor(null)} />}
             >
                 <DialogContent>
                     {offerFor && (

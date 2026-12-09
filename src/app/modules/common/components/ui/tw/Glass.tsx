@@ -1,14 +1,11 @@
 import React, { useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { KTIcon } from '@metronic/helpers';
 import { cn } from './cn';
-import { BRAND } from './tokens';
-import { WtCloseButton } from './WtCloseButton';
 import { useSurfaceStyle, type SurfaceStyle } from '@app/theme/appearance';
 
 /**
- * Tailwind glass primitives — GlassSurface / GlassCard / GlassHeader /
+ * Tailwind glass primitives — GlassSurface / GlassCard /
  * GlassDialog, re-platformed off MUI onto Tailwind + framer-motion. Same public
  * API as the MUI kit so surfaces migrate with import + prop parity.
  *
@@ -111,40 +108,6 @@ export const GlassCard = React.forwardRef<HTMLDivElement, GlassCardProps>(functi
     />
   );
 });
-
-// ─── GlassHeader ───────────────────────────────────────────────────────────────
-export interface GlassHeaderProps {
-  title: string;
-  subtitle?: string;
-  icon?: React.ReactNode;
-  onClose?: () => void;
-  action?: React.ReactNode;
-}
-
-export function GlassHeader({ title, subtitle, icon, onClose, action }: GlassHeaderProps) {
-  return (
-    <div
-      className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-3.5 text-white shrink-0"
-      style={{ background: `linear-gradient(135deg, ${BRAND.navyHover} 0%, ${BRAND.navy} 100%)`, borderBottom: `3px solid ${BRAND.accent}` }}
-    >
-      <div className="flex items-center gap-3 min-w-0">
-        {icon && (
-          <div className="grid place-items-center w-10 h-10 sm:w-[46px] sm:h-[46px] rounded-[10px] shrink-0 bg-white/15 border border-white/20">
-            {icon}
-          </div>
-        )}
-        <div className="min-w-0">
-          <p className="m-0 font-bold text-[15.5px] sm:text-[17px] leading-[1.25]">{title}</p>
-          {subtitle && <p className="m-0 text-[12.5px] text-white/70 truncate">{subtitle}</p>}
-        </div>
-      </div>
-      <div className="flex items-center gap-2 shrink-0">
-        {action}
-        {onClose && <WtCloseButton variant="dark" onClick={onClose} />}
-      </div>
-    </div>
-  );
-}
 
 // ─── GlassDialog ───────────────────────────────────────────────────────────────
 export type DialogMaxWidth = 'xs' | 'sm' | 'md' | 'lg' | 'xl';

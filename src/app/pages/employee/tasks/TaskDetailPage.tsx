@@ -22,7 +22,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
 import {
-    Box, Chip, CircularProgress, Divider, Grid, Menu, MenuItem,
+    Box, CircularProgress, Divider, Grid, Menu, MenuItem,
     Stack, Tooltip, Typography, alpha, useTheme,
 } from '@mui/material';
 import { Button } from '@/ds/ui/button';
@@ -38,8 +38,9 @@ import {
     useTask, useSubtasks, useTaskTimesheets, useTaskStatuses, useMoveTaskStage, useDeleteTask,
 } from './useTaskQueries';
 import {
-    TaskScopeBadge, TaskProgress, TaskAssignees, TaskStateBlock, AssigneeAvatar,
+    TaskScopeBadge, TaskProgress, TaskAssignees, TaskStateBlock, AssigneeAvatar, TaskPriorityBadge,
 } from './components/primitives';
+import { Badge } from '@/ds/ui/badge';
 import { GENERAL_PREFIX } from './components/ProjectRail';
 import { NotifyOnWhatsAppDialog, notifiableFromTask } from './components/NotifyOnWhatsAppDialog';
 import TaskSubtasksPanel from './components/TaskSubtasksPanel';
@@ -78,7 +79,6 @@ const InfoRow = ({ label, icon, children }: { label: string; icon?: string; chil
                 <Box sx={{
                     minWidth: 0,
                     '& .MuiTypography-root': { fontSize: 14.5 },
-                    '& .MuiChip-root': { height: 28, fontSize: 13, px: 0.5 },
                 }}>
                     {children}
                 </Box>
@@ -119,23 +119,6 @@ const CardTitle = ({ icon, children, action }: { icon: string; children: React.R
     </Stack>
 );
 
-/** Priority as a real chip: its configured colour as a dot, tint and border. */
-const PriorityChip = ({ priority }: { priority: { name: string; color?: string | null } }) => {
-    const theme = useTheme();
-    const c = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(priority.color ?? '') ? (priority.color as string) : theme.palette.text.secondary;
-    return (
-        <Box
-            component="span"
-            sx={{
-                display: 'inline-flex', alignItems: 'center', gap: 0.75, px: 1.25, height: 28, borderRadius: 999,
-                fontSize: 13, fontWeight: 700, color: c, bgcolor: alpha(c, 0.12), border: '1px solid', borderColor: alpha(c, 0.3),
-            }}
-        >
-            <Box component="span" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: c }} />
-            {priority.name}
-        </Box>
-    );
-};
 
 const Plain = ({ children }: { children: React.ReactNode }) => (
     <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 500 }}>{children}</Typography>
@@ -355,18 +338,13 @@ export const TaskDetailPage = () => {
                     <Box sx={{ minWidth: 0 }}>
                         <Stack
                             direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap
-                            sx={{ mb: 0.25, '& .MuiChip-root': { borderRadius: 999, px: 0.5 } }}
+                            sx={{ mb: 0.25 }}
                         >
                             <TaskScopeBadge scope={task.taskScope} />
                             <Typography variant="caption" sx={{ color: 'text.disabled', fontFamily: 'monospace' }}>
                                 {shortTaskId(task)}
                             </Typography>
-                            {overdue && (
-                                <Chip size="small" label="Overdue" sx={{
-                                    height: 20, fontSize: 10.5, fontWeight: 700, borderRadius: 999,
-                                    bgcolor: alpha(theme.palette.error.main, 0.14), color: theme.palette.error.main,
-                                }} />
-                            )}
+                            {overdue && <Badge variant="danger">Overdue</Badge>}
                         </Stack>
                         {task.parentTaskId && (
                             <Button
@@ -499,7 +477,7 @@ export const TaskDetailPage = () => {
                             <CardTitle icon="information-5">Task Information</CardTitle>
                             <Grid container spacing={1.5}>
                                 <InfoRow label="Priority" icon="flag">
-                                    {task.priority ? <PriorityChip priority={task.priority} /> : <Plain>—</Plain>}
+                                    {task.priority ? <TaskPriorityBadge priority={task.priority} /> : <Plain>—</Plain>}
                                 </InfoRow>
                                 {/* "Assign to", matching the form. */}
                                 <InfoRow label="Assign to" icon="people">
@@ -554,7 +532,7 @@ export const TaskDetailPage = () => {
                                         <Stack direction="row" spacing={0.75} alignItems="center">
                                             <Plain>{task.deliverable.name || '—'}</Plain>
                                             {task.deliverable.status && (
-                                                <Chip size="small" label={task.deliverable.status} sx={{ height: 18, fontSize: 10, borderRadius: 0.75 }} />
+                                                <Badge variant="outline">{task.deliverable.status}</Badge>
                                             )}
                                         </Stack>
                                     </InfoRow>

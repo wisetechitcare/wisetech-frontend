@@ -3,8 +3,9 @@ import {
     Box, CircularProgress, Dialog, DialogContent, Stack, Tooltip, Typography, alpha, useTheme,
 } from '@mui/material';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
-import { KTIcon } from '@metronic/helpers';
-import { PlainDialogHeader, WtButton, confirmDialog } from '@app/modules/common/components/ui';
+import { WtButton, confirmDialog } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { getMeetingAttendance, setMeetingAttendance } from '@services/employee';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
 import { apiErrorMessage } from '@app/pages/employee/tasks/taskDomain';
@@ -207,8 +208,9 @@ const MeetingAttendeesDialog: React.FC<MeetingAttendeesDialogProps> = ({
     return (
         <Dialog open={open} onClose={saving ? undefined : onClose} maxWidth="sm" fullWidth
             PaperProps={{ sx: { borderRadius: 3, overflow: 'hidden' } }}>
-            <PlainDialogHeader
-                icon={<KTIcon iconName="people" className="fs-2" />}
+            <BrandHeader
+                size="compact"
+                icon={<DynamicIcon name="people" />}
                 title="Attendance"
                 subtitle={meeting?.title}
                 onClose={saving ? undefined : onClose}

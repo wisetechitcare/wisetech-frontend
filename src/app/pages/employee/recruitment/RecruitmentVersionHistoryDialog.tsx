@@ -1,6 +1,7 @@
 import { DialogContent } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
-import { GlassDialog, GlassHeader } from "@app/modules/common/components/ui";
+import { GlassDialog } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { VersionHistory } from "@modules/audit/VersionHistory";
 import type { AuditEntityType } from "@modules/audit/audit.service";
 
@@ -32,9 +33,9 @@ export default function RecruitmentVersionHistoryDialog({
             onClose={onClose}
             maxWidth="sm"
             header={
-                <GlassHeader
+                <BrandHeader
                     title={title}
-                    icon={<KTIcon iconName="time" className="fs-2" />}
+                    icon={<DynamicIcon name="time" />}
                     onClose={onClose}
                 />
             }

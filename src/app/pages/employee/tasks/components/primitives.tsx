@@ -9,9 +9,12 @@
  * **No hardcoded colours.** Everything resolves through the MUI theme or a stage's own
  * configured colour, so light and dark both work without a second stylesheet.
  */
-import { Box, Chip, LinearProgress, Stack, Tooltip, Typography, alpha, useTheme, type Theme } from '@mui/material';
+import React from 'react';
+import { Box, LinearProgress, Stack, Tooltip, Typography, alpha, useTheme, type Theme } from '@mui/material';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { KTIcon } from '@metronic/helpers';
+import { Badge } from '@/ds/ui/badge';
+import { CheckCircle } from 'lucide-react';
 import { EASE_200, IconBox, SHADOW_HOVER, SHADOW_REST, TRIO, toneSurface } from '@app/modules/common/components/ui/patterns';
 import {
     TaskScope, TaskStatusRef, employeeName, clampProgress, dueLabel, isTaskOverdue, isTaskFinal, finalColorOf,
@@ -90,60 +93,26 @@ export const choiceCardSx = (tone: SectionTone, dark: boolean, selected: boolean
  * its face, because "internal work" and "a project task whose project failed to load" look
  * identical otherwise.
  */
-export const TaskScopeBadge = ({ scope, size = 'small' }: { scope: TaskScope; size?: 'small' | 'medium' }) => {
-    const theme = useTheme();
-    const isProject = scope === 'PROJECT';
-    const color = isProject ? theme.palette.primary.main : theme.palette.secondary.main;
-    return (
-        <Chip
-            size={size}
-            label={isProject ? 'PROJECT' : 'GENERAL'}
-            sx={{
-                height: size === 'small' ? 18 : 24,
-                fontSize: size === 'small' ? 9.5 : 11,
-                fontWeight: 700,
-                letterSpacing: '.06em',
-                borderRadius: 0.75,
-                color,
-                bgcolor: alpha(color, theme.palette.mode === 'dark' ? 0.18 : 0.1),
-                border: `1px solid ${alpha(color, 0.28)}`,
-                '& .MuiChip-label': { px: 0.75 },
-            }}
-        />
-    );
-};
+export const TaskScopeBadge = ({ scope }: { scope: TaskScope }) => (
+    <Badge variant={scope === 'PROJECT' ? 'brand' : 'neutral'}>
+        {scope === 'PROJECT' ? 'PROJECT' : 'GENERAL'}
+    </Badge>
+);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Stage + priority
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** A configured stage, in its configured colour. Falls back to the theme when none is set. */
+/** A configured stage, in its configured colour. Falls back to a neutral when none is set. */
 export const TaskStatusBadge = ({ status }: { status?: TaskStatusRef | null }) => {
-    const theme = useTheme();
     if (!status) {
-        return (
-            <Typography variant="caption" sx={{ color: 'text.disabled', fontStyle: 'italic' }}>
-                No stage
-            </Typography>
-        );
+        return <span className="text-xs text-muted-foreground italic">No stage</span>;
     }
-    const color = status.color || theme.palette.info.main;
     return (
-        <Chip
-            size="small"
-            icon={status.isFinal ? <KTIcon iconName="check-circle" className="fs-8" /> : undefined}
-            label={status.name}
-            sx={{
-                height: 22,
-                fontSize: 11,
-                fontWeight: 600,
-                borderRadius: 0.75,
-                color,
-                bgcolor: alpha(color, theme.palette.mode === 'dark' ? 0.2 : 0.12),
-                border: `1px solid ${alpha(color, 0.3)}`,
-                '& .MuiChip-icon': { color, ml: 0.5, mr: -0.25 },
-            }}
-        />
+        <Badge variant="custom" style={{ '--tone': status.color || '#6c757d' } as React.CSSProperties}>
+            {status.isFinal && <CheckCircle data-icon="inline-start" aria-hidden />}
+            {status.name}
+        </Badge>
     );
 };
 
@@ -152,16 +121,16 @@ export const TaskPriorityBadge = ({
 }: {
     priority?: { name: string; color?: string | null } | null;
 }) => {
-    const theme = useTheme();
     if (!priority) return null;
-    const color = priority.color || theme.palette.text.secondary;
     return (
-        <Stack direction="row" spacing={0.5} alignItems="center">
-            <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: color, flexShrink: 0 }} />
-            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
-                {priority.name}
-            </Typography>
-        </Stack>
+        <span className="inline-flex items-center gap-1.5">
+            <span
+                className="size-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: priority.color || 'var(--color-muted-foreground)' }}
+                aria-hidden
+            />
+            <span className="text-xs font-semibold text-muted-foreground">{priority.name}</span>
+        </span>
     );
 };
 

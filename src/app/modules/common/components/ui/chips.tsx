@@ -41,6 +41,30 @@ export const toneAlpha = (hex: string, a: number): string => {
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
 
+/**
+ * @deprecated All app code imports `Badge` from `@/ds/ui/badge` directly.
+ * `ToneChip` stays compiled so the remaining adapters link, but no new imports.
+ *
+ * Migration quick-ref:
+ * ```tsx
+ * // semantic tone
+ * <ToneChip tone="success" dense label="Approved" />
+ * → <Badge variant="success">Approved</Badge>
+ *
+ * // admin-configured colour
+ * <ToneChip color={hex} label="Leave type" />
+ * → <Badge variant="custom" style={{ '--tone': hex } as React.CSSProperties}>Leave type</Badge>
+ *
+ * // icon child
+ * <ToneChip tone="warning" icon={<Star />} label="Primary" />
+ * → <Badge variant="warning" className="gap-1.5"><Star aria-hidden />Primary</Badge>
+ *
+ * // interactive (clickable / disabled)
+ * <ToneChip tone="brand" clickable disabled={x} onClick={fn} label="…" />
+ * → <Badge variant="brand" render={<button type="button" disabled={x} onClick={fn} />}
+ *           className="cursor-pointer disabled:opacity-50">…</Badge>
+ * ```
+ */
 export interface ToneChipProps extends Omit<ChipProps, 'color' | 'variant'> {
     /** Semantic meaning. Ignored when `color` is given. */
     tone?: SemanticTone;
@@ -52,6 +76,7 @@ export interface ToneChipProps extends Omit<ChipProps, 'color' | 'variant'> {
     dense?: boolean;
 }
 
+/** @deprecated Use `Badge` from `@/ds/ui/badge`. See the `ToneChipProps` comment for migration examples. */
 export function ToneChip({ tone = 'neutral', color, solid = false, dense = false, sx, ...rest }: ToneChipProps) {
     const fg = color ?? tonePair(tone)?.fg ?? '#2563eb';
     return (

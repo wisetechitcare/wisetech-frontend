@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, CircularProgress, Stack, Typography, alpha } from '@mui/material';
-import { GlassDialog, GlassHeader } from './glass';
+import { GlassDialog } from './glass';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import { WtButton } from './buttons';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 
@@ -99,7 +100,7 @@ export function WtFormDialog({
         disableUnsavedChangesGuard
         maxWidth={maxWidth}
         plain
-        header={<GlassHeader title={title} subtitle={subtitle} icon={icon} onClose={close} action={headerAction} />}
+        header={<BrandHeader title={title} subtitle={subtitle} icon={icon} onClose={close} action={headerAction} />}
       >
         <Box component="form" noValidate onSubmit={onSubmit} sx={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
         <Box

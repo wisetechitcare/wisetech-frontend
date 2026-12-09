@@ -1,8 +1,6 @@
 import { useEffect, useRef } from 'react';
-import axios from 'axios';
+import { apiClient } from '@/lib/apiClient';
 import { getServiceWorkerRegistration } from '@app/pwa/serviceWorker';
-
-const API_BASE = import.meta.env.VITE_APP_WISE_TECH_BACKEND as string;
 
 /** Converts a base64url VAPID public key to the Uint8Array that the browser expects. */
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -16,7 +14,7 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
 
 async function fetchVapidPublicKey(): Promise<string | null> {
   try {
-    const { data } = await axios.get(`${API_BASE}/api/employee/push-vapid-key`);
+    const { data } = await apiClient.get(`/api/employee/push-vapid-key`);
     return data?.data?.publicKey ?? null;
   } catch {
     return null;
@@ -24,16 +22,11 @@ async function fetchVapidPublicKey(): Promise<string | null> {
 }
 
 async function saveSubscription(employeeId: string, subscription: PushSubscription): Promise<void> {
-  const token = localStorage.getItem('token');
-  await axios.post(
-    `${API_BASE}/api/employee/push-subscription`,
-    {
-      employeeId,
-      subscription: subscription.toJSON(),
-      userAgent: navigator.userAgent,
-    },
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
+  await apiClient.post(`/api/employee/push-subscription`, {
+    employeeId,
+    subscription: subscription.toJSON(),
+    userAgent: navigator.userAgent,
+  });
 }
 
 /**

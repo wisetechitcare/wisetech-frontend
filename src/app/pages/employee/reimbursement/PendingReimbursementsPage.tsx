@@ -46,6 +46,7 @@ import { makeReimbursementInitialState } from './utils/reimbursementSchema';
 import { currencyPrefix } from '@utils/currency';
 import { Button as KitButton } from '@/ds/ui/button';
 import { pressableProps } from '@app/modules/common/components/ui/a11y';
+import { apiErrorMessage } from '@utils/apiError';
 
 const BACKEND = import.meta.env.VITE_APP_WISE_TECH_BACKEND as string;
 
@@ -441,7 +442,9 @@ const PendingReimbursementsPage = forwardRef<PendingReimbursementsPageHandle, Pe
       );
       loadDrafts();
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to submit batch');
+      errorConfirmation(apiErrorMessage(err, 'Failed to submit batch'));
+      // 409 = the drafts were sent or changed elsewhere mid-send; the list on screen is stale.
+      if (err?.response?.status === 409) loadDrafts();
     } finally {
       setSubmitting(false);
     }

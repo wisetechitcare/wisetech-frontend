@@ -4,10 +4,10 @@ import { successConfirmation } from "@utils/modal";
 import { useDashboardSettings, DashboardSection, isWidgetAllowed } from "./useDashboardSettings";
 import {
   GlassDialog,
-  PlainDialogHeader,
   WtButton,
   WtSwitch,
 } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 
 interface CustomizeDashboardProps {
   show: boolean;
@@ -55,7 +55,8 @@ const CustomizeDashboard: React.FC<CustomizeDashboardProps> = ({ show, onHide, o
       maxWidth="md"
       plain
       header={
-        <PlainDialogHeader
+        <BrandHeader
+          size="compact"
           title="Customize Cards Visibility"
           subtitle="Select which sections you want to display on your dashboard."
           onClose={onHide}

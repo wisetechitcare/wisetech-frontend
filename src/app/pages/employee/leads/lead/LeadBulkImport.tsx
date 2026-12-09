@@ -11,15 +11,10 @@ import {
   Typography,
 } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
-import {
-  GlassDialog,
-  GlassHeader,
-  GlassSurface,
-  ToneChip,
-  WtButton,
-  WtStepper,
-  toneAlpha,
-} from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import { GlassDialog, GlassSurface, WtButton, WtStepper, toneAlpha } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { tonePair } from "@app/theme/tokens";
 import { formatDate } from "@utils/dateFormats";
 import {
@@ -140,7 +135,7 @@ const PREVIEW_HEADS = [
 /** "NEW" marker next to an entity the import will create on the fly. */
 function NewMark({ show }: { show?: boolean }) {
   return show ? (
-    <ToneChip tone="success" label="NEW" dense sx={{ mt: 0.5, alignSelf: "flex-start" }} />
+    <Badge variant='success' className='mt-1 self-start'>NEW</Badge>
   ) : null;
 }
 
@@ -316,10 +311,10 @@ const LeadBulkImport: React.FC<Props> = ({ show, onHide }) => {
   }
 
   const header = (
-    <GlassHeader
+    <BrandHeader
       title="Bulk lead import"
       subtitle="Add or update leads from a CSV"
-      icon={<KTIcon iconName="file-up" className="fs-1" />}
+      icon={<DynamicIcon name="file-up" />}
       onClose={handleHide}
     />
   );
@@ -472,11 +467,7 @@ const LeadBulkImport: React.FC<Props> = ({ show, onHide }) => {
                     return (
                       <TableRow key={i} hover>
                         <TableCell>
-                          <ToneChip
-                            tone={isUpdate ? "warning" : "brand"}
-                            label={isUpdate ? "Update (replace)" : "Create new"}
-                            dense
-                          />
+                          <Badge variant={isUpdate ? "warning" : "brand"}>{isUpdate ? "Update (replace)" : "Create new"}</Badge>
                         </TableCell>
                         <TableCell>
                           <Typography sx={{ fontSize: 13, fontWeight: 700, color: "text.primary" }}>

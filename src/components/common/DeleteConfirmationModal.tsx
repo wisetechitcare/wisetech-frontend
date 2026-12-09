@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Box, Stack } from '@mui/material';
 import {
     GlassDialog,
-    PlainDialogHeader,
     WtButton,
     WtField,
     WtSwitchField,
 } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { Info, TriangleAlert } from 'lucide-react';
 import { DropdownOption } from '../../types/deleteConfirmation';
@@ -89,7 +89,8 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
             plain
             disableEscapeKeyDown={isSubmitting}
             header={
-                <PlainDialogHeader
+                <BrandHeader
+                    size="compact"
                     title="Confirm delete"
                     subtitle={`Remove this ${entityLabel}`}
                     onClose={isSubmitting ? undefined : onCancel}

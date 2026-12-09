@@ -10,6 +10,7 @@ import eventBus from '@utils/EventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
 import { currencyPrefix } from '@utils/currency';
 import { Button } from '@/ds/ui/button';
+import { apiErrorMessage } from '@utils/apiError';
 
 interface EncashTransferLeavesModalProps {
     show: boolean;
@@ -135,7 +136,7 @@ const EncashTransferLeavesModal: React.FC<EncashTransferLeavesModalProps> = ({
             }
         } catch (error: any) {
             console.error('Error submitting leave management:', error);
-            toast.error(error?.response?.data?.message || 'An error occurred while submitting the request');
+            toast.error(apiErrorMessage(error, 'An error occurred while submitting the request'));
         } finally {
             setLoading(false);
         }

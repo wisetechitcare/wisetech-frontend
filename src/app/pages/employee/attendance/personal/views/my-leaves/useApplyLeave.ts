@@ -11,6 +11,7 @@
  *  - approval chain uses the self-readable endpoint (no employeeId arg).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import axios from 'axios';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '@redux/store';
 import {
@@ -209,6 +210,7 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
      * and a calendar that still shows the just-booked days as free.
      */
     const [nonce, setNonce] = useState(0);
+    const [lopLoading, setLopLoading] = useState(false);
     const lastRefreshAt = useRef(0);
     /**
      * Re-pull everything this modal composes a request from.
@@ -268,23 +270,17 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
             // filled-in form) for a "Loading…" panel, which is the flicker this refetch exists to avoid.
             if (!nonce) setLoading(true);
             try {
-                // Salary fetch: current month, only if not already in Redux (salary page not yet visited).
                 const now = new Date();
                 const y = now.getFullYear(), mo = String(now.getMonth() + 1).padStart(2, '0');
-                const startDate = `${y}-${mo}-01`;
-                const endDate   = `${y}-${mo}-${String(new Date(y, now.getMonth() + 1, 0).getDate()).padStart(2, '0')}`;
 
                 const todayIso = `${y}-${mo}-${String(now.getDate()).padStart(2, '0')}`;
 
-                const [balRes, optRes, policyRes, chainRows, empRes, salRes, leavesRes, coRes, attRes] = await Promise.all([
+                const [balRes, optRes, policyRes, chainRows, empRes, leavesRes, coRes, attRes] = await Promise.all([
                     fetchEmployeeLeaveBalance(employeeId),
                     fetchLeaveOptions(branchId).catch(() => null),
                     fetchConfiguration(LEAVE_POLICY_KEY).catch(() => null),
                     fetchLeaveApprovalChain().catch(() => [] as ApprovalChainLevel[]),
                     fetchAllEmployees(true).catch(() => null),
-                    salaryApiData
-                        ? Promise.resolve(null)
-                        : fetchSalaryDataForDateRangeMonthly({ employeeId, startDate, endDate }).catch(() => null),
                     fetchEmployeeLeaves(employeeId).catch(() => null),
                     fetchCompanyOverview().catch(() => null),
                     fetchEmpAttendanceStatistics(employeeId, todayIso, todayIso).catch(() => null),
@@ -327,8 +323,6 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
                         })
                         .catch(() => {});
                 }
-
-                if (salRes?.message) dispatch(setMonthlyApiData(salRes.message));
 
                 // name → leaveTypeId from leave options (leavesSummary has no id).
                 const options = (optRes?.data?.leaveOptions ?? optRes?.leaveOptions ?? []) as any[];
@@ -416,6 +410,23 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
             alive = false;
         };
     }, [employeeId, branchId, nonce]);
+
+    const loadLopEstimate = useCallback(async () => {
+        if (salaryApiData || lopLoading) return;
+        setLopLoading(true);
+        const now = new Date();
+        const y = now.getFullYear(), mo = String(now.getMonth() + 1).padStart(2, '0');
+        const startDate = `${y}-${mo}-01`;
+        const endDate = `${y}-${mo}-${String(new Date(y, now.getMonth() + 1, 0).getDate()).padStart(2, '0')}`;
+        try {
+            const salRes = await fetchSalaryDataForDateRangeMonthly({ employeeId, startDate, endDate });
+            if (salRes?.message) dispatch(setMonthlyApiData(salRes.message));
+        } catch {
+            // PIN cancelled or network error — lopPerDay stays 0, user can retry
+        } finally {
+            setLopLoading(false);
+        }
+    }, [employeeId, salaryApiData, lopLoading, dispatch]);
 
     const preview = useCallback(
         // `sandwichDates` are the interior off-days the BACKEND rule engine docks as Unpaid — the
@@ -529,6 +540,14 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
                 const res = await createEmployeeLeaveRequest(payload);
                 if (res?.hasError) throw new Error(res?.detail || res?.message || 'Failed to apply for leave');
                 return res?.data; // { requestGroupId, segments, paidDays, unpaidDays, notes, totalDays }
+            } catch (e: any) {
+                // Unwrap the actual server message from axios 4xx/5xx responses before re-throwing
+                // so the UI shows e.g. "No leave approval chain is configured…" instead of
+                // "Request failed with status code 400".
+                if (axios.isAxiosError(e) && e.response?.data?.message) {
+                    throw new Error(e.response.data.message);
+                }
+                throw e;
             } finally {
                 setSubmitting(false);
             }
@@ -592,5 +611,5 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
         [],
     );
 
-    return { loading, submitting, refresh, todayPunch, types, balances, priority, overflow, probation, probationActive, chain, myLeaves, holidayInfo, preview, submit, update, fetchStatus, lopPerDay, sameDayPenalty, accrualWindow, totalPaidAllocated: cumulativePool.totalPaidAllocated, usedPaidLeaves: cumulativePool.usedPlusPendingPaid };
+    return { loading, submitting, refresh, loadLopEstimate, lopLoading, todayPunch, types, balances, priority, overflow, probation, probationActive, chain, myLeaves, holidayInfo, preview, submit, update, fetchStatus, lopPerDay, sameDayPenalty, accrualWindow, totalPaidAllocated: cumulativePool.totalPaidAllocated, usedPaidLeaves: cumulativePool.usedPlusPendingPaid };
 }

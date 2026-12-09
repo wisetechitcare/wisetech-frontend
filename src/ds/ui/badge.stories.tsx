@@ -84,6 +84,12 @@ export const CategoryHues: Story = {
  * (the last swatch below) is the admin's call, not something this component corrects for.
  */
 export const CustomColour: Story = {
+  parameters: {
+    // color-contrast is intentionally suppressed: this story demonstrates admin-configured colours,
+    // including deliberately light ones. Legibility against white is the admin's responsibility,
+    // documented in the story description above.
+    a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } },
+  },
   render: () => (
     <div className="flex flex-wrap gap-2">
       <Badge variant="custom" style={{ '--tone': '#0EA5E9' } as CSSProperties}>Paternity leave</Badge>

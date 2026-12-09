@@ -3,7 +3,8 @@ import dayjs from "dayjs";
 import { useSelector } from "react-redux";
 import { Box, Typography } from "@mui/material";
 import type { RootState } from "@redux/store";
-import { ShadcnDrawer, ShadcnDrawerButton, ShadcnDrawerCard, ToneChip } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import { ShadcnDrawer, ShadcnDrawerButton, ShadcnDrawerCard } from "@app/modules/common/components/ui";
 import { fetchConfiguration } from "@services/company";
 import { getTimeTokens } from "@utils/timeFormat";
 import type { AuditChangeSet, AuditEntityType } from "./audit.service";
@@ -102,7 +103,11 @@ const ChangeCard: React.FC<{ cs: AuditChangeSet; createdAt?: string | null }> = 
     <ShadcnDrawerCard sx={section ? { borderLeft: `3px solid ${section.color}` } : undefined}>
       {section && (
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.75, minWidth: 0 }}>
-          <ToneChip dense color={section.color} label={section.label} />
+          <Badge
+            variant='custom'
+            style={{
+              '--tone': section.color
+            } as React.CSSProperties}>{section.label}</Badge>
           {isChild && cs.entityLabel && (
             <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: section.color, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {cs.entityLabel}
@@ -114,11 +119,7 @@ const ChangeCard: React.FC<{ cs: AuditChangeSet; createdAt?: string | null }> = 
         <Typography sx={{ fontSize: 14.5, fontWeight: 700, color: "text.primary" }}>
           {displayActor(cs.changedByFirstName, cs.changedByLastName)}
         </Typography>
-        <ToneChip
-          dense
-          tone={created ? "success" : "neutral"}
-          label={created ? (isChild ? "Added" : "Created") : `${cs.changes.length} change${cs.changes.length === 1 ? "" : "s"}`}
-        />
+        <Badge variant={created ? "success" : "neutral"}>{created ? (isChild ? "Added" : "Created") : `${cs.changes.length} change${cs.changes.length === 1 ? "" : "s"}`}</Badge>
       </Box>
       <Typography sx={{ fontSize: 12.5, color: "text.secondary", mt: 0.25, fontVariantNumeric: "tabular-nums" }}>
         {stamp(cs.changedAt)}

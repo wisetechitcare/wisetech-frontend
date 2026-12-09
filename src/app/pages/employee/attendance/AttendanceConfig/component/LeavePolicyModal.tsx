@@ -7,9 +7,11 @@ import { successConfirmation, errorConfirmation } from '@utils/modal';
 import { LEAVE_POLICY_KEY } from '@constants/configurations-key';
 // Same MUI glass kit as the Sandwich Leave benchmark — single source of truth for the look.
 import {
-  WtButton, WtIconButton, WtSwitch, GlassSurface, GlassDialog, GlassHeader,
+  WtButton, WtIconButton, WtSwitch, GlassSurface, GlassDialog,
   TRIO, IconBox, StatTile, T,
 } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { TimePickerField } from '@/ds/ui/time-picker-field';
 import { CurrencySymbol } from '@app/modules/common/components/ui';
 import { getCurrencySymbol } from '@utils/currency';
@@ -273,10 +275,10 @@ export function LeavePolicyModal({ open, onClose, readOnly, scope }: LeavePolicy
       maxWidth="md"
       fullWidth
       header={(
-        <GlassHeader
+        <BrandHeader
           title="Auto-Allocation Policy"
           subtitle="Configure new-joiner probation restrictions, paid consumption priority, cumulative overflow, late penalty rules, and leave conversion limits"
-          icon={<KTIcon iconName="route" className="fs-1 text-white" />}
+          icon={<DynamicIcon name="route" />}
           onClose={onClose}
         />
       )}

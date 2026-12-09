@@ -294,7 +294,7 @@ export function useNavigation() {
           { type: 'item', id: 'tm-projects', to: '/my-team/projects', title: 'Projects', fontIcon: 'bi-briefcase', visible: isPackEnabled('psa') },
           { type: 'item', id: 'tm-leads', to: '/my-team/leads', title: 'Leads', fontIcon: 'bi-megaphone', visible: isPackEnabled('psa') },
           { type: 'item', id: 'tm-approvals', to: '/my-team/approvals', title: 'Approvals', fontIcon: 'bi-check2-circle', badgeCount: pendingApprovalsCount, visible: can('approvals.approve.team') },
-          { type: 'item', id: 'tm-delegations', to: '/my-team/delegations', title: 'Delegations', fontIcon: 'bi-arrow-left-right', visible: can('approvals.manage.all') },
+          { type: 'item', id: 'tm-delegations', to: '/my-team/delegations', title: 'Delegations', fontIcon: 'bi-arrow-left-right', visible: can('approvals.approve.team') },
         ]
       },
       // Pre-"My Team IA" routes. NAV_CONFIG has no equivalent (that branch shipped
@@ -314,7 +314,7 @@ export function useNavigation() {
         to: '/approvals/delegations',
         title: 'Delegations',
         fontIcon: 'bi-arrow-left-right',
-        visible: !NEW_MY_TEAM_IA && can('approvals.manage.all'),
+        visible: !NEW_MY_TEAM_IA && can('approvals.approve.team'),
       },
       {
         type: 'item',

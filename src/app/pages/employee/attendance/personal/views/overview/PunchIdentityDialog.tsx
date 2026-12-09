@@ -14,6 +14,7 @@ import { FormDialog } from '@/ds/patterns/form-dialog';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { Button } from '@/ds/ui/button';
 import { Spinner } from '@/ds/ui/spinner';
+import { apiErrorMessage } from '@utils/apiError';
 
 const FaceLivenessDetector = lazy(async () => {
   const module = await import('@aws-amplify/ui-react-liveness');
@@ -33,7 +34,7 @@ type Pending = {
 };
 
 const messageOf = (error: any) =>
-  error?.response?.data?.detail || error?.response?.data?.message || error?.message || 'Identity verification failed';
+  apiErrorMessage(error, 'Identity verification failed');
 
 /** One-shot identity proof. The server still owns enforcement and consumes the proof atomically. */
 export function usePunchIdentity() {

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Box, CircularProgress, Stack, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { KTIcon } from "@metronic/helpers";
-import { GlassDialog, GlassHeader, WhatsAppIcon, WtButton, toast } from "@app/modules/common/components/ui";
+import { GlassDialog, WhatsAppIcon, WtButton, toast } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import {
   fetchBirthdayCard,
   fetchBirthdayCardImage,
@@ -194,10 +196,10 @@ export default function BirthdayCardDialog({ open, onClose, kind, personId, pers
       maxWidth="md"
       fullWidth
       header={
-        <GlassHeader
+        <BrandHeader
           title="Birthday Card"
           subtitle={title}
-          icon={<KTIcon iconName="gift" className="fs-1" />}
+          icon={<DynamicIcon name="gift" />}
           onClose={onClose}
         />
       }

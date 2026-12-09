@@ -253,6 +253,7 @@ const BI_DIRECT: Record<string, AppIconComponent> = {
     'bi-dash-square': SquareMinus, 'bi-buildings-fill': Building2, 'bi-calendar-plus': CalendarPlus,
     'bi-file-earmark-pdf-fill': FileText, 'bi-file-earmark-word-fill': FileText,
     'bi-hourglass-bottom-fill': Hourglass, 'bi-ui-checks': ListChecks,
+    'bi-palette': Palette,
 };
 
 /**

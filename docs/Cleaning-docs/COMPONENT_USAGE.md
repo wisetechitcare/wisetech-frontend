@@ -338,6 +338,21 @@ const [date, setDate] = useState<IsoDate>("")
 <DatePickerField label="Join date" value={date} onChange={setDate} minValue="2026-01-01" maxValue="2027-12-31" />
 ```
 
+### PartialDateField — a date whose year is optional
+
+File: `src/ds/patterns/partial-date-field.tsx` (pure logic: `src/ds/lib/partial-date.ts`). Story: *Forms / Date & Time / Partial Date Field*.
+
+For birthdays and anniversaries. Day + Month + Year selects under one caption; day and month are required for a value, the year is not. For a date that is always complete, use `DatePickerField`.
+
+```tsx
+import { PartialDateField } from "@/ds/patterns/partial-date-field"
+
+// Controlled, ISO in / out. `unknownYear` is saved when no year is picked: choose a LEAP year so 29 February fits.
+<PartialDateField id="dob" label="Date of Birth" value={dob} onValueChange={setDob} unknownYear={1904} />
+```
+
+In Formik forms use the contacts adapter `BirthdayField` (`name`, optional `label`), which supplies `unknownYear` from `@utils/birthday`.
+
 ### DateRangePickerField — from / to dates
 
 File: `src/ds/ui/date-picker-field.tsx`
