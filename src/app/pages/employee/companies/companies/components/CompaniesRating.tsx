@@ -7,7 +7,8 @@ import { CountUp } from "@/ds/effects/count-up";
 import Loader from "@app/modules/common/utils/Loader";
 import { DetailCard } from "@app/modules/detail-page/DetailPageComponents";
 import { Badge } from '@/ds/ui/badge';
-import { AppIcon, GlassDialog, PlainDialogHeader, WtButton, WtEmptyState } from "@app/modules/common/components/ui";
+import { AppIcon, GlassDialog, WtButton, WtEmptyState } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 
 export const MAX_RATING = 10;
 
@@ -217,7 +218,8 @@ const CompaniesRating = ({ companyId, companyName, onRatingChange }: { companyId
         onClose={() => !submitting && setEditing(null)}
         maxWidth="sm"
         header={
-          <PlainDialogHeader
+          <BrandHeader
+            size="compact"
             title={`Rate ${companyName || "company"}`}
             subtitle="Score each factor out of 10. The total is weighted."
             onClose={() => !submitting && setEditing(null)}

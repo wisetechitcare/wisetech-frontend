@@ -36,7 +36,8 @@ import {
 import { FormSectionHead, choiceCardSx, type SectionTone } from './primitives';
 import { IconBox, TRIO, menuOptionSx } from '@app/modules/common/components/ui/patterns';
 import { popperInside } from '@app/modules/common/components/ui/dropdownBoundary';
-import { GlassDialog, PlainDialogHeader, WtButton, toast } from '@app/modules/common/components/ui';
+import { GlassDialog, WtButton, toast } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import { DatePickerField } from '@/ds/ui/date-picker-field';
 import { TimePickerField } from '@/ds/ui/time-picker-field';
 import MeetingFormBody, { type MeetingFormBodyHandle } from '@pages/employee/MeetingFormBody';
@@ -617,7 +618,8 @@ export const TaskFormDialog = ({
             // of width for one decision.
             maxWidth={step === 'choose' ? 'sm' : 'md'}
             header={
-                <PlainDialogHeader
+                <BrandHeader
+                    size="compact"
                     icon={<KTIcon iconName={isMeeting ? 'calendar-add' : parentTask ? 'abstract-26' : 'element-plus'} className="fs-1" />}
                     title={step === 'choose' ? 'New task'
                         : isMeeting ? 'New meeting'

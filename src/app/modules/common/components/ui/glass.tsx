@@ -268,63 +268,6 @@ export function GlassHeader({
   );
 }
 
-/**
- * The header for a `plain` dialog: a line of chrome, not a banner.
- *
- * `GlassHeader` paints an 88px navy gradient — the right weight above a glass sheet, far too
- * much above a white form, where it reads as a different product bolted to the top. This is a
- * tinted glyph, a title, and a hairline.
- */
-export function PlainDialogHeader({
-  icon, title, subtitle, onClose,
-}: {
-  icon?: React.ReactNode; title: string; subtitle?: string;
-  onClose?: () => void;
-}) {
-  return (
-    <Stack
-      direction="row"
-      alignItems="center"
-      spacing={1.25}
-      // The brand band GlassHeader already uses — same gradient, same accent rule underneath —
-      // just at dialog-chrome height rather than banner height. A 4.5% tint read as "almost
-      // white", which is not a header; this is unmistakably one, and the body stays plain.
-      sx={{
-        px: 2.5, py: 1.5,
-        background: `linear-gradient(135deg, ${T.color.brandHover} 0%, ${T.color.brand} 100%)`,
-        color: '#fff',
-        borderBottom: `3px solid ${T.color.accent}`,
-      }}
-    >
-      {icon ? (
-        <Box sx={{
-          width: 38, height: 38, borderRadius: 2, flexShrink: 0,
-          display: 'grid', placeItems: 'center',
-          bgcolor: 'rgba(255,255,255,0.14)',
-          border: '1px solid rgba(255,255,255,0.22)',
-          color: '#fff',
-        }}>
-          {icon}
-        </Box>
-      ) : null}
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontWeight: 700, fontSize: 16, lineHeight: 1.25, color: '#fff' }}>
-          {title}
-        </Typography>
-        {subtitle ? (
-          <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.72)', display: 'block' }}>
-            {subtitle}
-          </Typography>
-        ) : null}
-      </Box>
-      {/* The same control GlassHeader uses, on the same navy — this had hand-rolled a
-          third variant of the close button, which is how two headers sitting on the
-          identical gradient ended up with visibly different × controls. */}
-      {onClose ? <WtCloseButton variant="dark" onClick={onClose} size={38} /> : null}
-    </Stack>
-  );
-}
-
 // ─── GlassDialog: MUI Dialog with a frosted Paper + dimmed/blurred backdrop ───────────────────
 /**
  * Height behaviour for GlassDialog Paper.

@@ -96,7 +96,7 @@ function FormikGlassDialog({ onClose }: { onClose: () => void }) {
         <GlassDialog
           open
           onClose={() => onClose()}
-          header={<PlainDialogHeader title="Edit details" onClose={onClose} />}
+          header={<BrandHeader size="compact" title="Edit details" onClose={onClose} />}
         >
           <Form>
             <TextInput isRequired={false} label="Name" formikField="name" />

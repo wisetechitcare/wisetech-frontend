@@ -4,7 +4,8 @@ import {
 } from '@mui/material';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { KTIcon } from '@metronic/helpers';
-import { PlainDialogHeader, WtButton, confirmDialog } from '@app/modules/common/components/ui';
+import { WtButton, confirmDialog } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import { getMeetingAttendance, setMeetingAttendance } from '@services/employee';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
 import { apiErrorMessage } from '@app/pages/employee/tasks/taskDomain';
@@ -207,7 +208,8 @@ const MeetingAttendeesDialog: React.FC<MeetingAttendeesDialogProps> = ({
     return (
         <Dialog open={open} onClose={saving ? undefined : onClose} maxWidth="sm" fullWidth
             PaperProps={{ sx: { borderRadius: 3, overflow: 'hidden' } }}>
-            <PlainDialogHeader
+            <BrandHeader
+                size="compact"
                 icon={<KTIcon iconName="people" className="fs-2" />}
                 title="Attendance"
                 subtitle={meeting?.title}

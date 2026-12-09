@@ -43,7 +43,8 @@ import {
 import { serverIsEarlyCheckout } from "@utils/attendanceVerdicts";
 import { can } from "@utils/can";
 import { Badge } from '@/ds/ui/badge';
-import { GlassDialog, PlainDialogHeader, WtButton, WtField } from "@app/modules/common/components/ui";
+import { GlassDialog, WtButton, WtField } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import ApprovalStatusTracker from "@app/pages/approvals/ApprovalStatusTracker";
 import {
   BatchRow,
@@ -1014,7 +1015,8 @@ const PendingRequestsTable = () => {
       maxWidth="md"
       plain
       header={
-        <PlainDialogHeader
+        <BrandHeader
+          size="compact"
           title="Approval Status"
           onClose={() => { setTrackingId(null); setTrackInstanceId(null); }}
         />
@@ -1046,7 +1048,8 @@ const PendingRequestsTable = () => {
       maxWidth="sm"
       plain
       header={
-        <PlainDialogHeader
+        <BrandHeader
+          size="compact"
           title="Reject Request"
           onClose={() => { setApprovalRejectTarget(null); setApprovalRejectReason(''); }}
         />

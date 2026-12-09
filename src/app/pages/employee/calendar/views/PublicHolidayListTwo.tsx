@@ -19,11 +19,11 @@ import { Plus } from "lucide-react";
 import { Badge } from '@/ds/ui/badge';
 import {
     GlassDialog,
-    PlainDialogHeader,
     confirmDialog,
     CardsListViewSwitch,
     type CardsListView,
 } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
 
 interface PublicHoliday {
@@ -1207,7 +1207,8 @@ function PublicHolidaysListTwo({
                 maxWidth="md"
                 plain
                 header={
-                    <PlainDialogHeader
+                    <BrandHeader
+                        size="compact"
                         title="Edit Holiday"
                         subtitle="Update this holiday's details"
                         icon={<KTIcon iconName="pencil" className="fs-3" />}
@@ -1226,7 +1227,8 @@ function PublicHolidaysListTwo({
                 maxWidth="md"
                 plain
                 header={
-                    <PlainDialogHeader
+                    <BrandHeader
+                        size="compact"
                         title="Add Holiday"
                         subtitle={`Schedule a new holiday for ${selectedYear}`}
                         icon={<KTIcon iconName="calendar" className="fs-3" />}

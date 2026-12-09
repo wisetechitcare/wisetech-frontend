@@ -19,7 +19,6 @@ import { useColorMode } from '@app/theme/ColorMode';
 import {
   GlassCard,
   GlassDialog,
-  PlainDialogHeader,
   SegmentedControl,
   WtButton,
   WtCheckbox,
@@ -28,6 +27,7 @@ import {
   alertDialog,
   label,
 } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 
 const validationSchema = Yup.object().shape({
   description: Yup.string().required('Description is required'),
@@ -408,7 +408,7 @@ const TodoList = memo(() => {
         onClose={handleClose}
         maxWidth="sm"
         plain
-        header={<PlainDialogHeader title="Add New To-Do" onClose={handleClose} />}
+        header={<BrandHeader size="compact" title="Add New To-Do" onClose={handleClose} />}
       >
         <Formik
           initialValues={{ description: '' }}
@@ -471,7 +471,7 @@ const TodoList = memo(() => {
         onClose={handleEditClose}
         maxWidth="sm"
         plain
-        header={<PlainDialogHeader title="Edit To-Do" onClose={handleEditClose} />}
+        header={<BrandHeader size="compact" title="Edit To-Do" onClose={handleEditClose} />}
       >
         <Stack spacing={2} sx={{ p: 2.5 }}>
           <WtField

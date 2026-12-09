@@ -1,7 +1,8 @@
 import React from 'react';
 import { Box, Stack } from '@mui/material';
-import { GlassDialog, PlainDialogHeader } from './glass';
+import { GlassDialog } from './glass';
 import { WtButton } from './buttons';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { CircleAlert } from 'lucide-react';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
@@ -78,7 +79,8 @@ export function ConfigureFormDialog({
                 preset="form"
                 disableEscapeKeyDown={saving}
                 header={
-                    <PlainDialogHeader
+                    <BrandHeader
+                        size="compact"
                         title={title}
                         subtitle={subtitle}
                         onClose={saving ? undefined : close}

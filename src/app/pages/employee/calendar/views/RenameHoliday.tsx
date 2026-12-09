@@ -27,7 +27,8 @@ import eventBus from "../../../../../utils/EventBus";
 import { KEYFRAMES } from "@app/modules/configuration";
 import Holiday from "@pages/company/Holiday";
 import { Box } from "@mui/material";
-import { GlassDialog, PlainDialogHeader } from "@app/modules/common/components/ui";
+import { GlassDialog } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
@@ -567,7 +568,8 @@ const PREMIUM_TABLE_CSS = `
         maxWidth="sm"
         plain
         header={
-          <PlainDialogHeader
+          <BrandHeader
+            size="compact"
             title="Edit Holiday"
             subtitle="Update this holiday's details"
             icon={<KTIcon iconName="pencil" className="fs-3" />}
@@ -603,7 +605,8 @@ const PREMIUM_TABLE_CSS = `
         maxWidth="sm"
         plain
         header={
-          <PlainDialogHeader
+          <BrandHeader
+            size="compact"
             title="Add Holiday"
             subtitle="Add a new holiday to the master list"
             icon={<KTIcon iconName="plus" className="fs-3" />}
