@@ -5,8 +5,8 @@ import {
   MenuItem, Stack, TextField, Typography,
 } from "@mui/material";
 import { GlassDialog, WtButton, WtSwitchField } from "@app/modules/common/components/ui";
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { formatCurrencyDecimal } from "@utils/currency";
 import { canViewCommercial } from "@utils/can";
 import {
@@ -139,7 +139,7 @@ const DeliverableFormDialog: React.FC<DeliverableFormDialogProps> = ({
       header={
         <BrandHeader
           title={editing ? "Edit Deliverable" : "Add Deliverable"}
-          icon={<AppIcon name="check-square" className="fs-2" />}
+          icon={<DynamicIcon name="check-square" />}
           onClose={onClose}
         />
       }

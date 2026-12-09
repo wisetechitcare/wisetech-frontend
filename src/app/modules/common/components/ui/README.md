@@ -69,7 +69,7 @@ are built from.
 **Migrating a legacy select?** Use-case → reference file table: [`docs/bootstrap-to-kit-migration.md` §3](../../../../../../docs/bootstrap-to-kit-migration.md) (Dropdown benchmarks).
 | Toggle | `WtSwitch` / `WtSwitchField` | raw `<Switch>`, `.form-switch` |
 | Checkbox | `WtCheckbox` / `WtCheckboxField` (`WtControlLabel` for switch+label rows). Look is also themed on `MuiCheckbox` app-wide. | inventing a second checkbox style per screen |
-| Dialog | `GlassDialog` + `GlassHeader` (`preset="form"` / `"workspace"` for height) | react-bootstrap `<Modal>`; hand-rolled `maxHeight` vh |
+| Dialog | `GlassDialog` + the kit's **`BrandHeader`** (`preset="form"` / `"workspace"` for height) | react-bootstrap `<Modal>`; hand-rolled `maxHeight` vh |
 | Unsaved form exits | `ConfigureFormDialog` / `WtFormDialog` with explicit `dirty`; `useUnsavedChangesGuard` for custom shells; `UnsavedChangesModal` only as a compatibility wrapper for legacy Bootstrap forms | Calling `onClose` directly for a dirty form |
 | Dialog footer (Cancel + Submit) | **`GlassDialogActions`** (SSOT; or leave `ConfigureFormDialog` / `WtFormDialog`) | hand-rolled `DialogActions sx={{ px, py, borderTop }}`; Bootstrap Cancel/`btn-light` pairs |
 | Dialog form card | `FormSection` + `FORM_SPACE` | local `GlassSurface` + `SectionHead` stacks with magic gaps |
@@ -283,7 +283,7 @@ it from new files, and do not confuse its `DetailCard` with the barrel's.
 | Settings / multi-block config | `GlassDialog` + `SettingsSection` / `FormSection` + `FORM_SPACE` |
 | Height preset | `GlassDialog preset="form"` \| `"workspace"` |
 | Cancel + Submit footer | **`GlassDialogActions`** (SSOT) |
-| Header | `GlassHeader` / `PlainDialogHeader` |
+| Header | the kit's **`BrandHeader`** (`@/ds/patterns/brand-header`) |
 
 **Never:** Bootstrap `Modal`, hand-rolled `DialogActions`/`maxHeight` vh, a private modal layout per feature.
 
@@ -493,7 +493,7 @@ The benchmark is `LeavePolicyModal.tsx` and `SandwhichLeave.tsx`. Follow it:
 
 ```tsx
 <GlassDialog open={open} onClose={onClose} maxWidth="md" fullWidth
-  header={<GlassHeader title="…" subtitle="…" icon={<KTIcon iconName="…" className="fs-1" />} onClose={onClose} />}>
+  header={<BrandHeader title="…" subtitle="…" icon={<DynamicIcon name="…" />} onClose={onClose} />}>
   <Box sx={{ p: { xs: 2, sm: 2.75 }, display: 'flex', flexDirection: 'column', gap: 2 }}>
 
     <Grid container spacing={{ xs: 1.25, sm: 2 }}>   {/* summary row */}
@@ -583,13 +583,15 @@ unsaved-changes status and Cancel / Save. It is a real `<form>`.
 ## Capitalisation
 
 Headlines and button labels are title-cased by the KIT, not by call sites:
-`GlassHeader`, `SettingsSection`, `SectionHead`, `ListHeader` and `WtButton`
-(both twins) all run their text through `toTitleCase`. Write labels naturally —
-`"add question"` renders as "Add Question".
+the kit's **`BrandHeader`**, `SettingsSection`, `SectionHead`, `ListHeader` and
+`WtButton` (both twins) all run their text through `toTitleCase` (or the kit's
+own title-case class). Write labels naturally — `"add question"` renders as
+"Add Question".
 
-**A structural heading then renders UPPERCASE.** `GlassHeader`, `ListHeader`,
-`SectionHead`, `SettingsSection` and `ConfigSectionCard` spread `HEADING_CASE_SX`
-over the title, so a dialog header, page header or section lead-in reads as
+**A structural heading then renders UPPERCASE.** `BrandHeader` applies its
+`heading-case` Tailwind class, and `ListHeader`, `SectionHead`,
+`SettingsSection` and `ConfigSectionCard` spread `HEADING_CASE_SX` over the
+title, so a dialog header, page header or section lead-in reads as
 "BIOMETRIC DEVICES". Stat captions, eyebrows and column headers were already
 uppercase and stay that way.
 

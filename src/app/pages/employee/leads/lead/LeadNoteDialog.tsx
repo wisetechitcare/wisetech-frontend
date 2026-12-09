@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box, CircularProgress, Stack, TextField, Tooltip, Typography } from '@mui/material';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import {
     GlassDialog, WtButton, WtColorPicker, resolveSwatchHex, toast,
 } from '@app/modules/common/components/ui';
@@ -270,7 +270,7 @@ export default function LeadNoteDialog({ open, onClose, lead, onSaved }: LeadNot
                 <BrandHeader
                     title="Reminder"
                     subtitle={[lead?.prefix, lead?.projectName].filter(Boolean).join(' · ') || 'Lead'}
-                    icon={<AppIcon name="notepad-edit" className="fs-1" />}
+                    icon={<DynamicIcon name="notepad-edit" />}
                     onClose={saving ? undefined : onClose}
                 />
             }

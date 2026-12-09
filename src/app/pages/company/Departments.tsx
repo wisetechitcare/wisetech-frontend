@@ -1,8 +1,8 @@
 import { resolveActiveOrgId } from '@utils/activeOrg';
 import { GlassDialog, WtButton } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { Box, Stack, CircularProgress } from '@mui/material';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { useEffect, useMemo, useState } from "react";
 import * as Yup from 'yup';
 import { Form, Formik, FormikValues, useFormikContext } from "formik";
@@ -243,7 +243,7 @@ function Departments() {
                 header={
                     <BrandHeader
                         title={editMode ? 'Edit Department' : 'Create New Department'}
-                        icon={<AppIcon name="briefcase" className="fs-1" />}
+                        icon={<DynamicIcon name="briefcase" />}
                         onClose={handleClose}
                     />
                 }

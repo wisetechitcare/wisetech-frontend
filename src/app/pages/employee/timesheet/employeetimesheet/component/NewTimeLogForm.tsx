@@ -8,8 +8,8 @@ import { KTIcon } from "@metronic/helpers";
 import {
   GlassDialog, WtButton, WtSwitchField,
 } from "@app/modules/common/components/ui";
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { RootState } from "@redux/store";
 import { createTimeSheet, getAllTasks, updateTask } from "@services/tasks";
 import { getMeetingsByEmployee } from "@services/employee";
@@ -585,7 +585,7 @@ const NewTimeLogForm = ({
               ? "Correct the hours, say what was done, and attach what it produced"
               : "Log time against a task or a meeting — the project follows from it"
           }
-          icon={<AppIcon name="time" className="fs-1" />}
+          icon={<DynamicIcon name="time" />}
           onClose={() => onClose()}
         />
       }

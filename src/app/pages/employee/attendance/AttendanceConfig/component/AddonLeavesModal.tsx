@@ -16,7 +16,7 @@ import {
   TRIO, IconBox, StatTile, T,
 } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 
 interface AddonLeavesModalProps {
   open: boolean;
@@ -154,7 +154,7 @@ export function AddonLeavesModal({ open, onClose, readOnly }: AddonLeavesModalPr
         <BrandHeader
           title="Addon Leaves Allowance"
           subtitle="Configure additional leave days based on employee tenure and experience"
-          icon={<AppIcon name="plus-square" className="fs-1 text-white" />}
+          icon={<DynamicIcon name="plus-square" />}
           onClose={onClose}
         />
       )}

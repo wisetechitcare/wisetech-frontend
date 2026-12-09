@@ -3,8 +3,8 @@ import { Box, CircularProgress, DialogActions, DialogContent, FormHelperText, St
 import { KTIcon } from "@metronic/helpers";
 import ReorderableGroup, { DragHandle, type DragHandleProps } from "@app/modules/common/components/ReorderableGroup";
 import { Badge } from '@/ds/ui/badge';
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import {
   GlassDialog,
   WtButton,
@@ -301,7 +301,7 @@ const StageDeliverableList: React.FC<Props> = ({ stageId, loaded, onCountChange 
         header={
           <BrandHeader
             title={editing ? "Edit Deliverable" : "New Deliverable"}
-            icon={<AppIcon name="check-square" className="fs-2" />}
+            icon={<DynamicIcon name="check-square" />}
             onClose={close}
           />
         }

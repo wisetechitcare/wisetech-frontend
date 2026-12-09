@@ -28,6 +28,7 @@ import Holiday from "@pages/company/Holiday";
 import { Box } from "@mui/material";
 import { GlassDialog } from "@app/modules/common/components/ui";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
@@ -572,7 +573,7 @@ const PREMIUM_TABLE_CSS = `
             size="compact"
             title="Edit Holiday"
             subtitle="Update this holiday's details"
-            icon={<AppIcon name="pencil" className="fs-3" />}
+            icon={<DynamicIcon name="pencil" />}
             onClose={handleCloseModal}
           />
         }
@@ -609,7 +610,7 @@ const PREMIUM_TABLE_CSS = `
             size="compact"
             title="Add Holiday"
             subtitle="Add a new holiday to the master list"
-            icon={<AppIcon name="plus" className="fs-3" />}
+            icon={<DynamicIcon name="plus" />}
             onClose={() => setShowAddModal(false)}
           />
         }

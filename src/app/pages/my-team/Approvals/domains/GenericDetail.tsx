@@ -2,8 +2,8 @@ import { Box, Stack, Typography } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
 import { Badge } from '@/ds/ui/badge';
 import { GlassDialog, WtButton, tonePair } from '@app/modules/common/components/ui';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { formatDate } from '@utils/dateFormats';
 import { summarise } from '../InboxItem';
 import { getApprovalDomain } from './registry';
@@ -56,7 +56,7 @@ export default function GenericDetail({
                 <BrandHeader
                     title={summary.title}
                     subtitle={`${requester}${submitted ? ` · submitted ${formatDate(submitted)}` : ''}`}
-                    icon={<AppIcon name={domain?.icon ?? 'information'} className="fs-1" />}
+                    icon={<DynamicIcon name={domain?.icon ?? 'information'} />}
                     onClose={onClose}
                 />
             }

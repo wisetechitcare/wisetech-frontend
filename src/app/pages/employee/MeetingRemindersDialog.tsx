@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import dayjs from 'dayjs';
 import { Autocomplete, Chip, Dialog, DialogContent, MenuItem, Stack, TextField, Typography, Box } from '@mui/material';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { Button } from '@/ds/ui/button';
 import { getMyMeetingReminders, setMyMeetingReminders } from '@services/employee';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
@@ -207,7 +207,7 @@ const MeetingRemindersDialog: React.FC<MeetingRemindersDialogProps> = ({
             PaperProps={{ sx: { borderRadius: 3, overflow: 'hidden' } }}>
             <BrandHeader
                 size="compact"
-                icon={<AppIcon name="notification-bing" className="fs-2" />}
+                icon={<DynamicIcon name="notification-bing" />}
                 title="Remind me"
                 subtitle={meeting
                     ? `${meeting.title} · ${dayjs(meeting.startDate).format('ddd DD MMM, h:mm A')}`

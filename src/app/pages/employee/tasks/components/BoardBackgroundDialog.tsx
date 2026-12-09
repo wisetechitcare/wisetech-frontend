@@ -21,8 +21,8 @@ import {
     GlassDialog, SettingsSection, TRIO, WtButton, WtColorPicker, toast,
     type ColorSwatch,
 } from '@app/modules/common/components/ui';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import {
     BOARD_PRESETS, BoardBackground, boardBackgroundCss, boardInk, fileToWallpaperDataUrl,
     hasWallpaper,
@@ -214,7 +214,7 @@ export const BoardBackgroundDialog = ({
                 <BrandHeader
                     title="Board background"
                     subtitle="Choose a preset, a colour, or your own wallpaper — it applies to this board right away"
-                    icon={<AppIcon name="picture" className="fs-1" />}
+                    icon={<DynamicIcon name="picture" />}
                     onClose={onClose}
                 />
             }

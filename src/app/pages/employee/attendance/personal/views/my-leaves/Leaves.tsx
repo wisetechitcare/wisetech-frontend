@@ -16,7 +16,7 @@ import { fromGroupedLeave } from "./toExistingLeaveView";
 // Shared glass UI kit — single source of truth for the leave-management look.
 import { GlassDialog, WtIconButton, StatusBadge, Spinner, TRIO, type Trio } from "@app/modules/common/components/ui/tw";
 import { BrandHeader } from "@/ds/patterns/brand-header";
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { deleteConfirmation } from "@utils/modal";
 import { savePersonalLeaves } from "@redux/slices/leaves";
 import { getSocket } from "@utils/socketClient";
@@ -311,7 +311,7 @@ function Leaves({ fromAdmin = false, resource, viewOwn=false, viewOthers=false, 
             >
                 <BrandHeader
                     title="Approval Status"
-                    icon={<AppIcon name="map" className="fs-1 text-white" />}
+                    icon={<DynamicIcon name="map" />}
                     onClose={() => { setTrackingLeaveId(null); setTrackInstanceId(null); }}
                 />
                 <div className="p-4 sm:p-6">

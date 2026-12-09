@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Box, Grid, TextField, MenuItem, Stack, Typography, CircularProgress } from "@mui/material";
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Badge } from '@/ds/ui/badge';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import {
     TRIO,
     WtButton,
@@ -272,7 +272,7 @@ export default function DeductionRules({ open, onClose, readOnly = false, scope,
                     subtitle={scopeLabel
                         ? `${scopeLabel} — how much unpaid break time comes off a worked day`
                         : 'How much unpaid break time comes off a worked day, and when'}
-                    icon={<AppIcon name="time" className="fs-1" />}
+                    icon={<DynamicIcon name="time" />}
                     onClose={onClose}
                 />
             }

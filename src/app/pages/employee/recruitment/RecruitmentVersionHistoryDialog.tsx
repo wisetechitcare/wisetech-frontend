@@ -1,7 +1,7 @@
 import { DialogContent } from "@mui/material";
 import { GlassDialog } from "@app/modules/common/components/ui";
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { VersionHistory } from "@modules/audit/VersionHistory";
 import type { AuditEntityType } from "@modules/audit/audit.service";
 
@@ -35,7 +35,7 @@ export default function RecruitmentVersionHistoryDialog({
             header={
                 <BrandHeader
                     title={title}
-                    icon={<AppIcon name="time" className="fs-2" />}
+                    icon={<DynamicIcon name="time" />}
                     onClose={onClose}
                 />
             }

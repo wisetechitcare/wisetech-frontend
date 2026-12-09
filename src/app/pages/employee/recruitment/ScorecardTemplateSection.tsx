@@ -7,8 +7,8 @@ import {
     TRIO, WtEmptyState, toast, confirmDialog, WtField,
     ConfigColorChip, ConfigChipGrid, WeightSliderList,
 } from "@app/modules/common/components/ui";
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { ConfigSectionCard } from "@app/modules/configuration";
 import { queryKeys } from "@/lib/queryKeys";
 import { apiErrorMessage } from "@utils/apiError";
@@ -254,7 +254,7 @@ const ScorecardTemplateSection = () => {
                     <BrandHeader
                         title={editing ? `Edit ${editing.name}` : "New Scorecard"}
                         subtitle="The criteria a panel rates, and the words they rate them in"
-                        icon={<AppIcon name="questionnaire-tablet" className="fs-2" />}
+                        icon={<DynamicIcon name="questionnaire-tablet" />}
                         onClose={saveMut.isPending ? undefined : () => setOpen(false)}
                     />
                 }

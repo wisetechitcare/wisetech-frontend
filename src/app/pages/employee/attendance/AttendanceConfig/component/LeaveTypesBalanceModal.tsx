@@ -11,7 +11,7 @@ import {
   TRIO, IconBox, StatusBadge, StatTile, T, MRD_EASE, EASE_200, SHADOW_REST, SHADOW_HOVER, type Trio,
 } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 
 interface LeaveTypesBalanceModalProps {
   open: boolean;
@@ -187,7 +187,7 @@ export function LeaveTypesBalanceModal({ open, onClose, readOnly }: LeaveTypesBa
         <BrandHeader
           title="Leave Types & Balance"
           subtitle="Configure branch-specific paid leave limits and derived unpaid balance calculations"
-          icon={<AppIcon name="calendar-tick" className="fs-1 text-white" />}
+          icon={<DynamicIcon name="calendar-tick" />}
           onClose={onClose}
         />
       )}

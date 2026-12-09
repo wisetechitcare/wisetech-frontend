@@ -22,6 +22,7 @@ import {
   Typography,
 } from "@mui/material";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { Button, buttonVariants } from "@/ds/ui/button";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
 import { DataTableExport } from "@/ds/patterns/data-table-export";
@@ -1662,7 +1663,7 @@ export default function DriveDetail() {
         plain
         header={
           <BrandHeader
-            icon={<AppIcon name="people" className="fs-2" />}
+            icon={<DynamicIcon name="people" />}
             title="Add people to this Gift Run"
             onClose={() => !addingPeople && setAddPeopleOpen(false)}
           />

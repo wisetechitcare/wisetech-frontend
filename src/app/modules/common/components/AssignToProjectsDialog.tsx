@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import { KTIcon } from '@metronic/helpers';
 import { GlassDialog, WtButton, StatusBadge, cn, TRIO } from '@app/modules/common/components/ui/tw';
 import { BrandHeader } from '@/ds/patterns/brand-header';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { confirmDialog, toast, alertDialog } from '@app/modules/common/components/ui';
 import { DatePickerField } from '@/ds/ui/date-picker-field';
 // This file had its own copy of this escape. Promoted to the kit so the next dialog
@@ -170,7 +170,7 @@ export const AssignToProjectsDialog: React.FC<AssignToProjectsDialogProps> = ({ 
                     title="Add to projects"
                     subtitle={`${name} — pick the projects to add them to (${isEmployee ? 'internal' : 'external'} team)`}
                     onClose={saving ? undefined : requestClose}
-                    icon={<AppIcon name="briefcase" className="fs-2 text-white" />}
+                    icon={<DynamicIcon name="briefcase" />}
                 />
             }
         >

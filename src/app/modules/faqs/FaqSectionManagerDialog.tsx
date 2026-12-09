@@ -10,7 +10,7 @@ import {
     confirmDialog, toast,
 } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { readConflict, useFaqCategories } from './useFaqCategories';
 import {
     FAQ_CATEGORY_DESCRIPTION_MAX,
@@ -159,7 +159,7 @@ export function FaqSectionManagerDialog({ open, onClose }: FaqSectionManagerDial
                 <BrandHeader
                     title={draft ? (draft.id ? 'Edit section' : 'New section') : 'FAQ sections'}
                     subtitle={draft ? 'Name it, then pick how it looks on the board' : 'Rename, recolour, reorder or add sections'}
-                    icon={<AppIcon name={draft ? draft.icon : 'category'} className="fs-1" />}
+                    icon={<DynamicIcon name={draft ? draft.icon : 'category'} />}
                     // Drill-in rather than a form appended below the list. With six
                     // sections the editor fell past the fold, so the fields and the
                     // save button were off-screen at the moment of use. The kit's

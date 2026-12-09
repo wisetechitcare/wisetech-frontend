@@ -37,7 +37,7 @@ import {
   type Trio,
 } from "@app/modules/common/components/ui";
 import { BrandHeader } from '@/ds/patterns/brand-header';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { apiErrorMessage } from '@utils/apiError';
 
 interface SandwichLeaveProps {
@@ -317,7 +317,7 @@ function RuleFormModal({ show, onClose, onSaved, editingRule, defaultCategory = 
         <BrandHeader
           title={editingRule ? 'Edit Rule' : 'Add Rule'}
           subtitle={editingRule ? `Editing "${editingRule.name}"` : 'Define a new sandwich day-pattern'}
-          icon={<AppIcon name="pencil" className="fs-1" />}
+          icon={<DynamicIcon name="pencil" />}
           onClose={onClose}
         />
       }
@@ -517,7 +517,7 @@ function AuditLogModal({ ruleId, ruleName, onClose }: { ruleId: string | null; r
 
   return (
     <GlassDialog open={!!ruleId} onClose={onClose} maxWidth="sm" preset="form" header={
-      <BrandHeader title="Audit History" subtitle={ruleName} icon={<AppIcon name="time" className="fs-1" />} onClose={onClose} />
+      <BrandHeader title="Audit History" subtitle={ruleName} icon={<DynamicIcon name="time" />} onClose={onClose} />
     }>
       <DialogContent sx={{ maxHeight: '62vh', p: FORM_SPACE.bodyPad }}>
         {loading ? (
@@ -736,7 +736,7 @@ function SandwichLeave({ open, showSandWhichLeaveModal, readOnly = false }: Sand
         <BrandHeader
           title="Sandwich Leave Rules"
           subtitle={`Payroll salary-exclusion rules · ${totalEnabledCount}/${rules.length} enabled${readOnly ? ' · read-only' : ''}`}
-          icon={<AppIcon name="calendar-8" className="fs-1" />}
+          icon={<DynamicIcon name="calendar-8" />}
           onClose={() => showSandWhichLeaveModal(false)}
           action={!readOnly ? (
             // Header action hides on phones (a full-width Add lives in the body there).
@@ -874,7 +874,7 @@ function SandwichLeave({ open, showSandWhichLeaveModal, readOnly = false }: Sand
       <AuditLogModal ruleId={auditRuleId} ruleName={auditRuleName} onClose={() => setAuditRuleId(null)} />
 
       <GlassDialog open={!!deletingRule} onClose={() => setDeletingRule(null)} maxWidth="xs" preset="form" header={
-        <BrandHeader title="Delete Rule" subtitle={deletingRule?.name} icon={<AppIcon name="trash" className="fs-1" />} onClose={() => setDeletingRule(null)} />
+        <BrandHeader title="Delete Rule" subtitle={deletingRule?.name} icon={<DynamicIcon name="trash" />} onClose={() => setDeletingRule(null)} />
       }>
         <DialogContent sx={{ p: FORM_SPACE.bodyPad }}>
           <Typography sx={{ fontSize: 13.5, color: 'text.secondary', lineHeight: 1.55 }}>

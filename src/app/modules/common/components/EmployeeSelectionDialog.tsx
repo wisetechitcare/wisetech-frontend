@@ -9,7 +9,7 @@ import {
     type ToneName,
 } from '@app/modules/common/components/ui/tw';
 import { BrandHeader } from '@/ds/patterns/brand-header';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { SmartAvatar } from "@/ds/ui/smart-avatar";
 
 /**
@@ -115,7 +115,7 @@ export const EmployeeSelectionDialog: React.FC<EmployeeSelectionDialogProps> = (
                     title={title}
                     subtitle={subtitle}
                     onClose={onClose}
-                    icon={<AppIcon name={icon} className="fs-2 text-white" />}
+                    icon={<DynamicIcon name={icon} />}
                 />
             }
         >

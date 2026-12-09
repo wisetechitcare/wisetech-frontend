@@ -24,7 +24,7 @@ import {
     type CardsListView,
 } from "@app/modules/common/components/ui";
 import { BrandHeader } from "@/ds/patterns/brand-header";
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
 
 interface PublicHoliday {
@@ -1212,7 +1212,7 @@ function PublicHolidaysListTwo({
                         size="compact"
                         title="Edit Holiday"
                         subtitle="Update this holiday's details"
-                        icon={<AppIcon name="pencil" className="fs-3" />}
+                        icon={<DynamicIcon name="pencil" />}
                         onClose={() => setShowEditModal(false)}
                     />
                 }
@@ -1232,7 +1232,7 @@ function PublicHolidaysListTwo({
                         size="compact"
                         title="Add Holiday"
                         subtitle={`Schedule a new holiday for ${selectedYear}`}
-                        icon={<AppIcon name="calendar" className="fs-3" />}
+                        icon={<DynamicIcon name="calendar" />}
                         onClose={() => setShowAddModal(false)}
                     />
                 }

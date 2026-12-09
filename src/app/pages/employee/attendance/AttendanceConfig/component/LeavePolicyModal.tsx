@@ -11,7 +11,7 @@ import {
   TRIO, IconBox, StatTile, T,
 } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { TimePickerField } from '@/ds/ui/time-picker-field';
 import { CurrencySymbol } from '@app/modules/common/components/ui';
 import { getCurrencySymbol } from '@utils/currency';
@@ -278,7 +278,7 @@ export function LeavePolicyModal({ open, onClose, readOnly, scope }: LeavePolicy
         <BrandHeader
           title="Auto-Allocation Policy"
           subtitle="Configure new-joiner probation restrictions, paid consumption priority, cumulative overflow, late penalty rules, and leave conversion limits"
-          icon={<AppIcon name="route" className="fs-1 text-white" />}
+          icon={<DynamicIcon name="route" />}
           onClose={onClose}
         />
       )}

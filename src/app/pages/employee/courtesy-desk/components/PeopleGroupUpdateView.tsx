@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import Button from "@/components/common/button/Button";
 import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import {
   ConfirmDialog,
   GlassDialog,
@@ -317,7 +318,7 @@ export default function PeopleGroupUpdateView({
         plain
         header={
           <BrandHeader
-            icon={<AppIcon name="people" className="fs-2" />}
+            icon={<DynamicIcon name="people" />}
             title="Add people"
             onClose={onCloseAddPeople}
           />

@@ -244,10 +244,66 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   off-days, sandwich preview, booked, tooltips, legend) become a generic day-decorations API while the
   leave rules stay in Apply Leave. Remaining rollout: `LeaveCalendar` behind its existing props, checked with `pnpm visual:check`.
 - **Retire `src/_metronic` (ADR-001 Phase 5)** — the Metronic template: theme SCSS (loaded in `main.tsx`), app shell
-  (header, aside, toolbar, MasterLayout), helpers (`KTIcon`, `toAbsoluteUrl`), i18n and demo widgets/modals. 404 app files
-  import it (342 from `helpers`); 168 of its 199 code files are reachable from `main.tsx`, ~31 are not (more demo partials
-  are reachable only through barrel re-exports). — Delete it in pieces as the kit replaces each part: first the
-  unreachable files (list them for sign-off), then demo partials once barrels are trimmed, then the shell, icons and SCSS.
+  (header, aside, toolbar, MasterLayout), helpers (`KTIcon`, `toAbsoluteUrl`), i18n and demo widgets/modals.
+  **First increment done 2026-12-09:** built a repo-relative import-graph BFS from `src/main.tsx` (tsconfig-alias-aware,
+  barrel-following, follows `import()`/`lazy()`) and found 23 of 199 `_metronic` code files genuinely unreached —
+  an orphaned old aside/header layout shell (`Sidebar.tsx`, `AsideFooter/AsideTabs/AsideToolbar`, the whole `aside/Tabs/`
+  set, `header/{Header,MegaMenu,MenuInner*,MenuItem,Topbar}.tsx`), `Dropdown3.tsx`, `Languages.tsx`, `HelpDrawer.tsx`,
+  a dead `assets/ts/index.ts` barrel, and `helpers/icons-config/icons.ts` (the old per-glyph duotone path-count table;
+  dead since `KTIcon` was rewritten this session to proxy through `AppIcon`/Lucide instead of reading it — see the
+  icon migration entry above). Caught and fixed a path-separator bug in the analysis script itself (Windows mixed
+  `/`+`\` broke string-equality checks against barrel `index.ts` resolutions, producing ~8 false positives) before
+  trusting its output; cross-verified every candidate with a plain-text grep for its export name across the rest of
+  `src` (zero real importers for any of the 23) and confirmed no `import.meta.glob` exists anywhere that could pull
+  them in dynamically. Re-ran the same BFS after deleting them: **0 unreached files remain** — no cascading orphans
+  left behind. `tsc --noEmit` clean before and after (0 new errors). — **Next increment:** the remaining 176 reached
+  files are reached because the app shell (`AsideDefault`, `MasterLayout`, `HeaderWrapper`, etc.) still actively
+  renders them; retiring those needs the kit's own app-shell equivalent first (not yet built), then demo
+  widgets/modals once their barrels are trimmed, then the SCSS/icon fonts, then the `_metronic` folder itself. The
+  import-graph script is saved — ask to re-run it after any further deletion pass to re-check for new orphans.
+  **Second increment done 2026-12-09:** per-name verification (not just per-file reach) of every `partials/`
+  barrel export surfaced several components reached only because `export *` keeps everything in the same barrel
+  "alive" even when a specific export has zero real importers. Deleted 23 more dead files: the whole
+  `modals/{create-app-stepper,invite-users,select-location,upgrade-plan}` tree, `layout/{quick-links,SearchModal,
+  InboxCompose,activity-drawer,user-menu,create-app}`, `layout/header-menus/HeaderNotificationsMenu.tsx`
+  (superseded by the live `NotificationBell` in `HeaderToolbar.tsx`), `content/{dropdown/Dropdown3,editor,
+  code-highlight,portal}` — then found via `tsc` that `HeaderUserMenu`, `ThemeModeSwitcher` and `Dropdown2` were
+  still live (imported by the real `HeaderToolbar.tsx` and the still-routed demo widget `FeedsWidget3.tsx`),
+  restored exactly those three from git, and cleaned the barrel to re-export only what's truly consumed. Also
+  deleted the resulting cascading orphans, `content/activity/Item1-8.tsx` (only ever imported by the now-deleted
+  `ActivityDrawer.tsx`). Confirmed `Dropdown1` and `chat/ChatInner.tsx` are genuinely live (the real, routed
+  `app/modules/apps/chat` feature uses them) — not demo code despite living under `_metronic/partials`. Trimmed
+  two fully-dead exports from otherwise-live files: `AlertModel`/`defaultAlerts`/`LogModel`/`defaultLogs` from
+  `helpers/dataExamples.ts` (the chat demo-data models `MessageModel`/`UserInfoModel`/`defaultMessages`/
+  `defaultUserInfos`/`messageFromClient` stay — real chat uses them), and un-exported `getCurrentUrl` in
+  `helpers/RouterHelpers.ts` (still used internally by `checkIsActive`, which the live `AsideMenuItem(WithSub)`
+  uses). Confirmed `helpers/crud-helper/*` and `i18n/*` are fully live (`ID`, `QUERIES`, `initialQueryState`, etc.
+  all have real external consumers) — not cleanup targets, left alone. **Hazard discovered and worked around:**
+  while verifying, a `git stash` taken to get a clean `tsc` baseline scooped up ~140 files of a *different*,
+  unrelated, concurrently in-flight change (another session's `TasksMainTable.tsx`/`primitives.tsx`/
+  `TaskDetailPage.tsx` Button+Badge migration and a separate birthday/`PartialDateField` feature) because they
+  were sitting uncommitted in the same working tree; recovered by a three-way compare (stash vs. the stash's base
+  commit vs. current `HEAD`) per path, restoring only files where the base was unchanged since and leaving alone
+  the one file (`TasksMainTable.tsx`) the other session had since committed — zero work lost on either side.
+  `tsc --noEmit` and `eslint --quiet` clean on every file touched both increments; the reachability script
+  reports 0 unreached / 0 orphans after each.
+  **Third increment done 2026-12-09:** per-name check of the `assets/ts/components` barrel (same blind spot as
+  `partials/index.ts` — `export *` hides a dead specific export behind a live barrel) found `FeedbackComponent`,
+  `ImageInputComponent` and `PasswordMeterComponent` each used only inside their own file, nowhere else in the
+  whole tree (not even dynamically via `createInstances`-style self-bootstrap calls elsewhere). Deleted all 3 and
+  removed their barrel lines; confirmed the barrel's other exports (`DrawerComponent`, `ScrollComponent`,
+  `ScrollTopComponent`, `StepperComponent`, `StickyComponent`, `ToggleComponent`, `SwapperComponent`,
+  `MenuComponent`, `SearchComponent`) are genuinely live — real call sites in `MasterInit.tsx`, `ScrollTop.tsx`,
+  `AsideMenu.tsx`, `Search.tsx`, and `app/modules/wizards/components/{Horizontal,Vertical}.tsx` — and left them.
+  `assets/ts/_utils/*` left untouched: tightly-coupled internals of those live components, not worth the risk for
+  the size of the win. `tsc --noEmit` clean (the one error present, `PercentageConfigurationTable.tsx`, is a
+  live uncommitted edit by a different, concurrent session, unrelated to this file). `eslint --quiet` clean.
+  Reachability script: 128 files, 0 unreached. — **Remaining safe surface is now thin**: `helpers/`,
+  `crud-helper/`, `i18n/`, and the rest of `assets/ts` are confirmed live. What's left needing a decision rather
+  than more static analysis: the live app shell (needs the kit's own shell built first), the demo
+  `widgets/`+`WidgetsPage` route (a product call, not dead code), and `assets/{sass,keenicons,
+  miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated on the icon migration's Phase 2
+  design sign-off — see that entry above).
 - **WtIconButton `size={34}` call sites now render at 34px** (`LeavesAndBlance.tsx`, `Leaves.tsx`) — the prop was
   silently ignored before (they rendered 44px). Check those rows still align; drop the prop if 44px was intended.
 - **Two Motion versions in the bundle** — the app's `framer-motion` 12 (43 files) and `motion` 14 (brought by
@@ -965,26 +1021,53 @@ current `BrandHeader` batch). Low risk — 2 call sites, no live `onBack`/`links
 - **Network failures now show the caller's fallback, not "Network Error"** — the helper does not read
   `error.message`. If a screen needs to tell "offline" from "refused", add that to the helper once.
 
-## BrandHeader migration used `AppIcon`, which `wisetech/no-legacy-icons` now bans in new code
+## BrandHeader migration used `AppIcon`, which `wisetech/no-legacy-icons` now bans in new code (DONE 2026-12-09)
 
 - **`AppIcon` is itself a legacy form** — discovered 2026-12-09 mid-migration: `eslint-rules/no-legacy-icons.cjs`
   flags any **new** `AppIcon` import as a hard error (`.eslint-icon-baseline.cjs` only grandfathers files
-  that already had a legacy icon form before the rule landed). The ~30 files migrated from `GlassHeader`/
-  `PlainDialogHeader` to `BrandHeader` in this pass converted their header's `KTIcon` to `AppIcon`
-  (user-approved at the time) — every one of those files was already on the baseline (it already had
-  `KTIcon`), so none is a *new* regression; they keep warning, same as before. Two call sites that had
-  **no prior icon import** (`PickerDialog.tsx`, `AddToRoleDialog.tsx` — both previously passed a bare
-  `icon="name"` string to `GlassHeader`'s own auto-resolution) hard-errored on the new `AppIcon` import and
-  were fixed in place with `DynamicIcon` (`@/ds/ui/dynamic-icon`, exempt from the rule, same `iconFor`
-  registry) instead.
-- **Future change:** sweep the ~30 already-baselined `BrandHeader` call sites and swap their `AppIcon` →
-  `DynamicIcon`, which shrinks `.eslint-icon-baseline.cjs` (`pnpm run lint:icons:baseline` only lets the
-  list shrink). Not mechanical: `AppIcon` converts its Metronic `fs-*` className to a pixel size via
-  `iconPixelSize` and wraps the glyph in a centering `<span>`; `DynamicIcon` expects a literal Tailwind
-  `size-*` class and renders the bare glyph, so each site needs its className translated
-  (`fs-1` → `size-6` is the mapping used for the two fixed call sites here), not just its import swapped.
-- **When:** next icon-ratchet pass, not blocking — the baselined files already warn, not error, so there
-  is no new lint debt from this migration, only unconverted old debt that was already there.
+  that already had a legacy icon form before the rule landed). The files migrated from `GlassHeader`/
+  `PlainDialogHeader` to `BrandHeader` converted their header's `KTIcon` to `AppIcon` first (user-approved
+  at the time); two call sites with **no prior icon import** (`PickerDialog.tsx`, `AddToRoleDialog.tsx`)
+  hard-errored and were fixed in place with `DynamicIcon` instead.
+- **Swept 2026-12-09:** every `BrandHeader` `icon=` prop across the app (63 occurrences / 52 files, plus
+  the 2 already on `DynamicIcon`) now uses `DynamicIcon`, not `AppIcon`. While doing the sweep, found that
+  `BrandHeader`'s icon tile (`src/ds/patterns/brand-header.tsx`) already carries `[&>svg]:size-5` on its
+  wrapping `<span>` — by CSS specificity this forces any **direct-child** `<svg>` to render at a fixed 20px
+  regardless of its own className, which is exactly how the Storybook-canonical usage (`icon={<Lock />}`,
+  no className at all) gets sized. `AppIcon` escaped that normalizer because it wraps its glyph in its own
+  `<span>` (making the `<svg>` a grandchild, not a direct child), so every `AppIcon`-based header was
+  actually rendering at its own `fs-*`-derived size (23/20/18px…) instead of the kit's intended uniform
+  20px — a real, silent visual inconsistency, not just a lint technicality. The fix was therefore simpler
+  than first estimated: `<DynamicIcon name="…" />` with **no** className (not a `fs-*`→`size-*`
+  translation) — the parent governs size, and `text-white` on the old `AppIcon` className was redundant
+  too (Lucide strokes `currentColor`, which the header band's own `text-white` already supplies). The two
+  earlier `DynamicIcon` fixes (`PickerDialog.tsx`, `AddToRoleDialog.tsx`) had their now-pointless
+  `className="size-6"` removed for the same reason. `AppIcon`'s import was dropped from files where the
+  header icon was its only use, kept where other (non-header) icons in the same file still need its
+  `fs-*`/Metronic-className API. Verified clean: `tsc --noEmit` (project-wide, 0 new errors) and
+  `eslint --quiet` on all touched files (0 errors/warnings).
+
+## Pre-mount error splash (`src/main.tsx`) hardcoded one tenant's branding and old colours
+
+- **Fixed 2026-12-09 — tenancy leak:** `showConnectingSplash`/`showFailedSplash` (the "Server
+  Unreachable" screen, drawn by raw DOM/`innerHTML` before React mounts, so it cannot render kit
+  components) hardcoded "MEP CONSULTANTS PVT. LTD." / "WISETECH · MEP CONSULTANTS" / "Reconnecting
+  to WiseTech" — one specific tenant's name, shown to every tenant's browser on any bootstrap
+  failure. Replaced with "KAIZNOVA" (the platform brand, matching the sign-in screen's own
+  pre-auth-brand convention). The org's own logo (`splashLogoSrc`) was already tenant-aware; only
+  the caption text was not.
+- **Fixed — stale palette:** both splashes hardcoded the pre-revamp indigo/purple palette
+  (`#2238c8`/`#4f63e8`/`#1a237e`…) instead of the live `--brand`/`--brand-deep`/`--brand-bright`
+  tokens (`src/ds/styles/tokens.css`, loaded via `main.css` before this code runs) and the
+  `--cta-danger`/`--cta-danger-deep` error tokens. Now reads the tokens via `var()`, so it also
+  follows a tenant's configured Appearance brand colour once that lands before a failure.
+  Also deleted the unused dead `SPLASH_STYLES` constant (defined, never injected).
+- **Still open:** the support email is now `official@kaiznova.com` (reused from
+  `OrganizationProfileForm.DEFAULT_SUPER_ADMIN_EMAIL`, the one other place this address is used),
+  but the phone number (`+91 123 456 7890`) is a placeholder with no real canonical number to
+  substitute — replace it once the platform has a real support line.
+- **When:** the phone placeholder is low risk (a dead fallback screen, not a live support channel);
+  swap it when KAIZNOVA's support line is decided.
 
 ## Reimbursement form: projects and companies are searched, not downloaded (DONE 2026-12-09)
 
@@ -1012,20 +1095,8 @@ current `BrandHeader` batch). Low risk — 2 call sites, no live `onBack`/`links
   — Add an `error` prop (the kit `FieldError`) when a form first needs to validate a date such as "anniversary not
   before birth".
 - **Contact Summary panel lists no birthday or anniversary** — unrelated to the field, noticed while testing.
-
-## Delegations: self-service shipped; page still has legacy pieces (2026-12-09)
-
-- **Done:** any approver (`approvals.approve.team`) now manages their OWN delegations; `approvals.manage.all`
-  widens it to anyone in the organization. The create form locks "Original Approver" to the person themselves for
-  ordinary approvers (the server enforces it either way). Backend rules: delegate must be currently employed, no
-  overlapping periods for one approver, at most 90 days, dates are whole business days in IST, every create/cancel
-  is audited.
-- **Still open:** the page (`my-team/Delegations`) still uses Metronic `PageTitle` and `MaterialHeaderTab`, and
-  cancels with `window.confirm`; move to the kit's page header / tabs and `ConfirmDialog`. No stories or component
-  tests cover it.
-- **Still open:** the date picker does not disable past days or show the 90-day limit up front; the server's message
-  is shown after submit. Pass `minValue` (today, IST) and a hint.
-- **Still open:** the delegate is not notified when cover is handed to them, nor when it is cancelled; they only see
-  it under "Delegated to Me". Reuse the approval notification channels.
-- **Still open:** an approver with a delegation live is not offered "who is covering me" on their own queue.
-- **When:** the notification is the one users will ask for first.
+- **Payroll four-eyes toggle and audit history screen** — the backend now supports a per-tenant `payrollControls`
+  feature-config (`requireSeparateLocker`) and records every payroll money change in the audit log
+  (see `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`). Neither has a screen. — A "Payroll controls" switch in payroll
+  settings (kit Switch, saved through `/feature/config`), a clear message on the lock button when the server answers 403
+  "Four-eyes control is on", and an "Activity" tab on the payroll month once `GET /api/payroll/:id/audit` exists.

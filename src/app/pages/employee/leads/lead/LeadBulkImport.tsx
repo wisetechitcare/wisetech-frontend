@@ -13,8 +13,8 @@ import {
 import { KTIcon } from "@metronic/helpers";
 import { Badge } from '@/ds/ui/badge';
 import { GlassDialog, GlassSurface, WtButton, WtStepper, toneAlpha } from "@app/modules/common/components/ui";
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { tonePair } from "@app/theme/tokens";
 import { formatDate } from "@utils/dateFormats";
 import {
@@ -314,7 +314,7 @@ const LeadBulkImport: React.FC<Props> = ({ show, onHide }) => {
     <BrandHeader
       title="Bulk lead import"
       subtitle="Add or update leads from a CSV"
-      icon={<AppIcon name="file-up" className="fs-1" />}
+      icon={<DynamicIcon name="file-up" />}
       onClose={handleHide}
     />
   );

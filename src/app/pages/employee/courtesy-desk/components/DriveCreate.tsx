@@ -18,8 +18,8 @@ import {
   GlassDialog,
   WtButton,
 } from "@app/modules/common/components/ui";
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
 import type { PersonRef } from "../types";
 import { driveGroupIds, groupMembersOf, uniquePeopleCount } from "../types";
@@ -220,7 +220,7 @@ export function DriveCreateModal({
   return (
     <GlassDialog open={open} onClose={close} maxWidth="sm" fullWidth>
       <BrandHeader
-        icon={<AppIcon name="gift" className="fs-1" />}
+        icon={<DynamicIcon name="gift" />}
         title={`New ${GIFT_RUN_LABEL}`}
         subtitle={
           fromRun
@@ -405,7 +405,7 @@ function IndividualsDialog({
       onClose={onClose}
       maxWidth="md"
       fullWidth
-      header={<BrandHeader icon={<AppIcon name="people" className="fs-2" />} title="Individual people" onClose={onClose} />}
+      header={<BrandHeader icon={<DynamicIcon name="people" />} title="Individual people" onClose={onClose} />}
     >
       <Box sx={{ px: 3, py: 2 }}>
         <PersonPicker
@@ -566,7 +566,7 @@ export function DriveEditModal({ open, drive, onClose }: DriveEditModalProps) {
     <>
       <GlassDialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
         <BrandHeader
-          icon={<AppIcon name="pencil" className="fs-1" />}
+          icon={<DynamicIcon name="pencil" />}
           title={`Edit ${GIFT_RUN_LABEL}`}
           subtitle="Update group, title, gift, occasion, or date."
           onClose={onClose}

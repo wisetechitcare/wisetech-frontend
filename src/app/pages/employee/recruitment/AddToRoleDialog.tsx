@@ -74,7 +74,7 @@ export function AddToRoleDialog({ open, onClose, applicantId, applicantName, com
                 <BrandHeader
                     title="Add to a Role"
                     subtitle={applicantName}
-                    icon={<DynamicIcon name="briefcase" className="size-6" />}
+                    icon={<DynamicIcon name="briefcase" />}
                     onClose={addMut.isPending ? undefined : onClose}
                 />
             }

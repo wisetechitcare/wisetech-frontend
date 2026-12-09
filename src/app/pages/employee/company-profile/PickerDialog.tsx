@@ -159,7 +159,7 @@ export function PickerDialog({
         <BrandHeader
           title={heading}
           subtitle={subtitle}
-          icon={<DynamicIcon name="pencil" className="size-6" />}
+          icon={<DynamicIcon name="pencil" />}
           onClose={onClose}
         />
       }

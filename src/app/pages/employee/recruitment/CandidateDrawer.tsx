@@ -5,8 +5,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Box, Stack, Typography, CircularProgress, LinearProgress, DialogContent, Link as MuiLink } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
 import { Badge } from '@/ds/ui/badge';
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import {
     GlassDialog,
     WtButton,
@@ -193,7 +193,7 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                 <BrandHeader
                     title={fullName(a)}
                     subtitle={subtitle}
-                    icon={<AppIcon name="profile-circle" className="fs-2" />}
+                    icon={<DynamicIcon name="profile-circle" />}
                     onClose={onClose}
                 />
             }

@@ -6,8 +6,8 @@ import { KTIcon } from "@/_metronic/helpers";
 import {
   GlassDialog, WtButton, WtEmptyState, WtIconButton, confirmDialog, toast, toneAlpha, tonePair,
 } from "@/app/modules/common/components/ui";
-import { AppIcon } from "@/app/modules/common/components/ui/AppIcon";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { DetailCard, DetailSummaryBar } from "@/app/modules/detail-page/DetailPageComponents";
 import StatusGlyph from "@/app/pages/employee/tasks/components/StatusGlyph";
 import TaskPath from "@/app/pages/employee/tasks/components/TaskPath";
@@ -257,7 +257,7 @@ const AddStageDialog: React.FC<AddStageDialogProps> = ({ open, onClose, onSave }
     try { await onSave(name.trim()); close(); } catch (err) { setError(apiErrorMessage(err, "Could not add the stage.")); } finally { setSaving(false); }
   };
   return (
-    <GlassDialog open={open} onClose={close} maxWidth="xs" header={<BrandHeader title="Add Stage" icon={<AppIcon name="plus-square" className="fs-2" />} onClose={close} />}>
+    <GlassDialog open={open} onClose={close} maxWidth="xs" header={<BrandHeader title="Add Stage" icon={<DynamicIcon name="plus-square" />} onClose={close} />}>
       <DialogContent>
         <TextField
           sx={{ mt: 1 }} label="Stage name" size="small" fullWidth autoFocus required value={name}
@@ -301,7 +301,7 @@ const AddDeliverableDialog: React.FC<AddDeliverableDialogProps> = ({ stage, onCl
   return (
     <GlassDialog
       open={!!stage} onClose={close} maxWidth="xs"
-      header={<BrandHeader title="Add Deliverable" icon={<AppIcon name="check-square" className="fs-2" />} onClose={close} />}
+      header={<BrandHeader title="Add Deliverable" icon={<DynamicIcon name="check-square" />} onClose={close} />}
     >
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>

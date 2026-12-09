@@ -6,8 +6,8 @@ import {
 } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
 import { Badge } from '@/ds/ui/badge';
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import {
     ListHeader,
     GlassDialog,
@@ -446,7 +446,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                 open={!!pending}
                 onClose={() => setPending(null)}
                 maxWidth="xs"
-                header={<BrandHeader title={`Move to "${pending?.status.name ?? ""}"`} subtitle="A reason is required for this stage" icon={<AppIcon name="cross" className="fs-2" />} onClose={() => setPending(null)} />}
+                header={<BrandHeader title={`Move to "${pending?.status.name ?? ""}"`} subtitle="A reason is required for this stage" icon={<DynamicIcon name="cross" />} onClose={() => setPending(null)} />}
             >
                 <DialogContent>
                     <Stack spacing={2} sx={{ mt: 1 }}>
@@ -472,7 +472,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                 open={!!interviewsFor}
                 onClose={() => setInterviewsFor(null)}
                 maxWidth="md"
-                header={<BrandHeader title={interviewsFor ? applicantName(interviewsFor) : "Interviews"} subtitle="Interviews and Scorecards" icon={<AppIcon name="message-text-2" className="fs-2" />} onClose={() => setInterviewsFor(null)} />}
+                header={<BrandHeader title={interviewsFor ? applicantName(interviewsFor) : "Interviews"} subtitle="Interviews and Scorecards" icon={<DynamicIcon name="message-text-2" />} onClose={() => setInterviewsFor(null)} />}
             >
                 <DialogContent>
                     {interviewsFor && (
@@ -486,7 +486,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                 open={!!offerFor}
                 onClose={() => setOfferFor(null)}
                 maxWidth="sm"
-                header={<BrandHeader title={offerFor ? applicantName(offerFor) : "Offer"} subtitle="Offer and Approval" icon={<AppIcon name="wallet" className="fs-2" />} onClose={() => setOfferFor(null)} />}
+                header={<BrandHeader title={offerFor ? applicantName(offerFor) : "Offer"} subtitle="Offer and Approval" icon={<DynamicIcon name="wallet" />} onClose={() => setOfferFor(null)} />}
             >
                 <DialogContent>
                     {offerFor && (

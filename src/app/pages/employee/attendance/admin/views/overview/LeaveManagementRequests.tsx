@@ -18,7 +18,7 @@ import { successConfirmation, rejectConfirmation, errorConfirmation } from "@uti
 // Tailwind UI kit (tw/) — the re-platformed glass design system, zero MUI.
 import { GlassDialog, WtButton, WtIconButton, StatusBadge, IconBox, TRIO, type Trio, Spinner, CurrencySymbol } from "@app/modules/common/components/ui/tw";
 import { BrandHeader } from "@/ds/patterns/brand-header";
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { useEventBus } from "@hooks/useEventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import eventBus from "@utils/EventBus";
@@ -378,7 +378,7 @@ function LeaveManagementRequests() {
       <GlassDialog open={showRevokeModal} onClose={() => setShowRevokeModal(false)} maxWidth="sm" fullWidth>
         <BrandHeader
           title="Revoke Leave Request"
-          icon={<AppIcon name="arrows-circle" className="fs-1 text-white" />}
+          icon={<DynamicIcon name="arrows-circle" />}
           onClose={() => setShowRevokeModal(false)}
         />
         <div className="p-4 sm:p-6">

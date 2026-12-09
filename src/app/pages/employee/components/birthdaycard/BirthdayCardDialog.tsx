@@ -3,8 +3,8 @@ import { Box, CircularProgress, Stack, ToggleButton, ToggleButtonGroup, Typograp
 import { useQuery } from "@tanstack/react-query";
 import { KTIcon } from "@metronic/helpers";
 import { GlassDialog, WhatsAppIcon, WtButton, toast } from "@app/modules/common/components/ui";
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import {
   fetchBirthdayCard,
   fetchBirthdayCardImage,
@@ -199,7 +199,7 @@ export default function BirthdayCardDialog({ open, onClose, kind, personId, pers
         <BrandHeader
           title="Birthday Card"
           subtitle={title}
-          icon={<AppIcon name="gift" className="fs-1" />}
+          icon={<DynamicIcon name="gift" />}
           onClose={onClose}
         />
       }

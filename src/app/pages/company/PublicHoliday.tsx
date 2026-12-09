@@ -16,6 +16,7 @@ import { errorConfirmation, successConfirmation } from "@utils/modal";
 import { Box } from '@mui/material';
 import { GlassDialog } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import Holiday from "./Holiday";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@redux/store";
@@ -574,7 +575,7 @@ function PublicHoliday({ onClose, setShowNewHolidayForm, isEditMode = false, edi
                 header={
                     <BrandHeader
                         title="Add New Holiday"
-                        icon={<AppIcon name="calendar-add" className="fs-1" />}
+                        icon={<DynamicIcon name="calendar-add" />}
                         onClose={handleCloseNewHolidayForm}
                     />
                 }

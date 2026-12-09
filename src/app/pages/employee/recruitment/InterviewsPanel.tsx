@@ -17,8 +17,8 @@ import {
 } from "@app/modules/common/components/ui";
 import { EmployeePickerField } from "@app/modules/common/components/EmployeePickerField";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { TimePickerField } from "@/ds/ui/time-picker-field";
 import { queryKeys } from "@/lib/queryKeys";
 import { formatDateTime } from "@utils/dateFormats";
@@ -399,7 +399,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                         subtitle={editingId
                             ? `${applicantName} and the panel are emailed the change`
                             : `${applicantName} and the panel are emailed an invite`}
-                        icon={<AppIcon name="message-text-2" className="fs-2" />}
+                        icon={<DynamicIcon name="message-text-2" />}
                         onClose={closeSchedule}
                     />
                 )}
@@ -462,7 +462,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                 open={!!scoreFor}
                 onClose={() => setScoreFor(null)}
                 maxWidth="xs"
-                header={<BrandHeader title="Interview Scorecard" subtitle={scoreFor ? `${applicantName} · Round ${scoreFor.round}` : undefined} icon={<AppIcon name="questionnaire-tablet" className="fs-2" />} onClose={() => setScoreFor(null)} />}
+                header={<BrandHeader title="Interview Scorecard" subtitle={scoreFor ? `${applicantName} · Round ${scoreFor.round}` : undefined} icon={<DynamicIcon name="questionnaire-tablet" />} onClose={() => setScoreFor(null)} />}
             >
                 <DialogContent>
                     <Stack spacing={2} sx={{ mt: 1 }}>

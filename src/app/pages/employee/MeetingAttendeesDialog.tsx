@@ -3,9 +3,9 @@ import {
     Box, CircularProgress, Dialog, DialogContent, Stack, Tooltip, Typography, alpha, useTheme,
 } from '@mui/material';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { WtButton, confirmDialog } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { getMeetingAttendance, setMeetingAttendance } from '@services/employee';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
 import { apiErrorMessage } from '@app/pages/employee/tasks/taskDomain';
@@ -210,7 +210,7 @@ const MeetingAttendeesDialog: React.FC<MeetingAttendeesDialogProps> = ({
             PaperProps={{ sx: { borderRadius: 3, overflow: 'hidden' } }}>
             <BrandHeader
                 size="compact"
-                icon={<AppIcon name="people" className="fs-2" />}
+                icon={<DynamicIcon name="people" />}
                 title="Attendance"
                 subtitle={meeting?.title}
                 onClose={saving ? undefined : onClose}

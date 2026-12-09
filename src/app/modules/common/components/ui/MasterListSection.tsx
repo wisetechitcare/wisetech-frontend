@@ -11,7 +11,7 @@ import { Stack, CircularProgress, DialogContent, Typography } from '@mui/materia
 import ConfigSectionCard from '@app/modules/configuration/ConfigSectionCard';
 import { GlassDialog } from './glass';
 import { BrandHeader } from '@/ds/patterns/brand-header';
-import { AppIcon } from './AppIcon';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { GlassDialogActions } from './GlassDialogActions';
 import { WtField } from './WtField';
 import { WtSwitchField } from './switch';
@@ -312,7 +312,7 @@ export function MasterListSection({
         header={
           <BrandHeader
             title={editing ? `Edit ${singular}` : `New ${singular}`}
-            icon={<AppIcon name={icon} className="fs-2" />}
+            icon={<DynamicIcon name={icon} />}
             onClose={saving ? undefined : close}
           />
         }

@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Box, CircularProgress, Stack } from '@mui/material';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import {
   GlassDialog,
   WtButton,
   WtStepper,
 } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { confirmDialog, toast } from '@app/modules/common/components/ui/feedback';
 import {
   useAnalyzeLegacyCsv,
@@ -209,7 +209,7 @@ export function LegacyMigrationWizard({
           ? `${migrationCode} · ${runData?.run.fileName ?? ''}`
           : 'Check this file against your existing leads'
       }
-      icon={<AppIcon name="data" className="fs-1" />}
+      icon={<DynamicIcon name="data" />}
       onClose={handleClose}
       onBack={reviewing ? () => setReviewing(null) : undefined}
       backLabel="Back to the record list"

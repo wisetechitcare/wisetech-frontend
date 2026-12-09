@@ -16,8 +16,8 @@ import {
 } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
 import { GlassDialog, WtButton, confirmDialog, toast } from '@app/modules/common/components/ui';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { formatDate, formatDateTime } from '@utils/dateFormats';
 import dayjs from 'dayjs';
 import { AssigneeAvatar } from '@app/pages/employee/tasks/components/primitives';
@@ -148,7 +148,7 @@ export const TimeLogDetailDialog = ({
         <>
             <GlassDialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
                 <BrandHeader
-                    icon={<AppIcon name="timer" className="fs-1" />}
+                    icon={<DynamicIcon name="timer" />}
                     title="Log Sheet"
                     subtitle={[subject?.name, log?.serialNo ? `Log #${log.serialNo}` : null].filter(Boolean).join(' · ')}
                     onClose={onClose}

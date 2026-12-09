@@ -3,7 +3,7 @@ import { Box, CircularProgress, Stack, TextField } from '@mui/material';
 // Same MUI glass kit as the Leave Policy / Sandwich Leave benchmark.
 import { WtButton, GlassDialog } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { FAQ_ANSWER_MAX, FAQ_QUESTION_MAX, type Faq } from './types';
 
 export interface FaqEditorDialogProps {
@@ -72,7 +72,7 @@ export function FaqEditorDialog({
                 <BrandHeader
                     title={isEdit ? 'Edit question' : 'Add a question'}
                     subtitle={sectionTitle}
-                    icon={<AppIcon name={sectionIcon} className="fs-1" />}
+                    icon={<DynamicIcon name={sectionIcon} />}
                     onClose={onClose}
                 />
             }

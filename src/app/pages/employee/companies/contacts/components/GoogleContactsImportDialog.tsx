@@ -15,8 +15,8 @@ import {
     disclosureSx,
     DISCLOSURE,
 } from '@app/modules/common/components/ui';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { CheckCircle2, Info } from 'lucide-react';
 import { tonePair, type SemanticTone } from '@app/theme/tokens';
@@ -580,7 +580,7 @@ export const GoogleContactsImportDialog = ({ open, onClose, onReview, onImported
                 <BrandHeader
                     title="Import from Google Contacts"
                     subtitle={account ? `Signed in as ${account}` : 'Add contacts to the company CRM'}
-                    icon={<AppIcon name="address-book" className="fs-1" />}
+                    icon={<DynamicIcon name="address-book" />}
                     onClose={dismiss}
                 />
             )}

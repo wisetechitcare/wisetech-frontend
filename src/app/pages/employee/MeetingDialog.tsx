@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box } from '@mui/material';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { AutoGrid, GlassDialog, GlassDialogActions, IconBox, OptionCard, TRIO } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { useDiscardConfirm } from '@app/modules/common/components/ui/useDiscardConfirm';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/ds/ui/button';
@@ -101,7 +101,7 @@ export default function MeetingDialog({ open, onClose, onSaved, ...bodyProps }: 
             header={
                 <BrandHeader
                     size="compact"
-                    icon={<AppIcon name="calendar-add" className="fs-1" />}
+                    icon={<DynamicIcon name="calendar-add" />}
                     // The header says which of the two things this is. A form pre-filled with
                     // somebody's meeting under a heading that says "New meeting" is the kind of
                     // detail that makes people close a dialog to check.

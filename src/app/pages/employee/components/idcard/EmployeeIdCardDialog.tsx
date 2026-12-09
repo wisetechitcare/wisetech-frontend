@@ -3,8 +3,8 @@ import { Box, CircularProgress, Stack, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { KTIcon } from "@metronic/helpers";
 import { GlassDialog, WhatsAppIcon, WtButton, toast } from "@app/modules/common/components/ui";
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { fetchEmployeeIdCard } from "@services/employee";
 import { downloadBlob, svgToPngBlob, toFileNameStem } from "@utils/svgExport";
 import { canShareFileType, shareFile, whatsAppShareUrl } from "@utils/webShare";
@@ -149,7 +149,7 @@ export default function EmployeeIdCardDialog({ open, onClose, employeeId, employ
         <BrandHeader
           title="Employee ID Card"
           subtitle={title}
-          icon={<AppIcon name="badge" className="fs-1" />}
+          icon={<DynamicIcon name="badge" />}
           onClose={onClose}
         />
       }

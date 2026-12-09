@@ -6,8 +6,8 @@ import { Badge } from "@/ds/ui/badge";
 import {
   GlassDialog, WtButton, WtField, toast,
 } from "@app/modules/common/components/ui";
-import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { createNewDepartment, updateDepartmentById, setDepartmentDesignations } from "@services/company";
 // `detail` carries the server's reason; `.message` is only the HTTP status name.
 import { apiErrorMessage } from "@utils/apiError";
@@ -144,7 +144,7 @@ const DepartmentConfigureForm: React.FC<DepartmentFormProps> = ({
         <BrandHeader
           title={isEditing ? "Edit department" : "New department"}
           subtitle={isEditing ? initialData?.name : "Add a department and the designations it offers"}
-          icon={<AppIcon name="abstract-26" className="fs-2" />}
+          icon={<DynamicIcon name="abstract-26" />}
           onClose={isSubmitting ? undefined : onClose}
         />
       }
