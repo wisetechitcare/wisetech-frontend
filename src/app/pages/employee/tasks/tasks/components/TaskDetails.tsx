@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Badge, Dropdown } from 'react-bootstrap';
+import { Dropdown } from 'react-bootstrap';
 import { KTIcon } from '@metronic/helpers';
 import { getTaskById, createTimeSheet, updateTimeSheetById, updateTaskStatusById, updateTask } from '@services/tasks'; // Add updateTaskStatus service
 import { warningNotification } from '@utils/modal';
@@ -17,7 +17,7 @@ import {
   selectCurrentTask
 } from '@redux/slices/timer';
 import { getAllTasksStatus } from '@services/tasks';
-import { Box, Chip } from '@mui/material';
+import { Box } from '@mui/material';
 // import CustomToastNotification from '../../components/notification/Notifications';
 import { miscellaneousIcons } from '@metronic/assets/miscellaneousicons';
 import ProjectTimeSheets from '@pages/employee/projects/project/components/ProjectTimeSheets';

@@ -15,12 +15,13 @@
  */
 import { useMemo, useState } from 'react';
 import {
-    Box, Chip, CircularProgress, Stack, TextField, Tooltip, Typography, alpha, useTheme,
+    Box, CircularProgress, Stack, TextField, Tooltip, Typography, alpha, useTheme,
 } from '@mui/material';
+import { Badge } from '@/ds/ui/badge';
 import { KTIcon } from '@metronic/helpers';
 import { GlassDialog, confirmDialog, toast } from '@app/modules/common/components/ui';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { useProjectTeam, useRemoveProjectTeamMember, usePromoteProjectManager } from '../useTaskQueries';
 import { employeeName, apiErrorMessage } from '../taskDomain';
 import { AssigneeAvatar, TaskStateBlock, type TeamMemberRef } from './primitives';
@@ -121,7 +122,6 @@ export interface ProjectTeamDialogProps {
 export const ProjectTeamDialog = ({
     open, onClose, projectId, projectTitle, seed = [], totalCount,
 }: ProjectTeamDialogProps) => {
-    const theme = useTheme();
     const [search, setSearch] = useState('');
     // Only while open: a dialog nobody has asked for should not be issuing requests.
     const teamQuery = useProjectTeam(projectId, open);
@@ -246,7 +246,7 @@ export const ProjectTeamDialog = ({
                         `${headcount} ${headcount === 1 ? 'person' : 'people'}`
                         + (projectTitle ? ` on ${projectTitle}` : '')
                     }
-                    icon={<AppIcon name="people" className="fs-1" />}
+                    icon={<DynamicIcon name="people" />}
                     onClose={onClose}
                 />
             }
@@ -295,17 +295,9 @@ export const ProjectTeamDialog = ({
                                         {employeeName(m)}
                                     </Typography>
                                     {m.isManager && (
-                                        <Chip
-                                            size="small"
-                                            label={m.isPrimaryManager ? 'PRIMARY PM' : 'PROJECT MANAGER'}
-                                            sx={{
-                                                height: 16, fontSize: 8.5, fontWeight: 700, letterSpacing: '.05em',
-                                                borderRadius: 0.5, flexShrink: 0,
-                                                bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.22 : 0.12),
-                                                color: theme.palette.primary.main,
-                                                '& .MuiChip-label': { px: 0.6 },
-                                            }}
-                                        />
+                                        <Badge variant="brand" className="shrink-0">
+                                            {m.isPrimaryManager ? 'PRIMARY PM' : 'PROJECT MANAGER'}
+                                        </Badge>
                                     )}
                                 </Stack>
                                 {/* Designation, then email — the second only when the first is
