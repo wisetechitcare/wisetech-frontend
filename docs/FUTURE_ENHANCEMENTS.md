@@ -1000,3 +1000,15 @@ current `BrandHeader` batch). Low risk — 2 call sites, no live `onBack`/`links
   endpoint `reimbursement-options`; move it to `ids=` lookups, then delete the old endpoint and its 10,000 cap.
 - **Still open:** no component test covers the cascade (type → company → project, and project → type/company/status
   autofill) against the new endpoints; it was verified by typecheck, lint and the kit stories only.
+
+## Partial Date Field (added 2026-12-09)
+
+- **`SearchSelect` appends typed text to a chosen value** — with a value set, the real input holds the chosen label
+  while focused, so typing "feb" into a select showing "January" searches "Januaryfeb" and finds nothing. Clicking
+  the box and picking from the list works, which is how the date field is used. — Select the text on focus (or clear
+  the query on first keystroke) in `src/ds/patterns/search-select.tsx`, with a story for it. Affects every
+  `SearchSelect` that already has a value.
+- **No inline error on `PartialDateField`** — the contacts form never showed one for these fields, so none was added.
+  — Add an `error` prop (the kit `FieldError`) when a form first needs to validate a date such as "anniversary not
+  before birth".
+- **Contact Summary panel lists no birthday or anniversary** — unrelated to the field, noticed while testing.
