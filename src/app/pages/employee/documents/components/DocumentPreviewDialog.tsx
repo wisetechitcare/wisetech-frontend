@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Box, Typography } from "@mui/material";
 import { Badge } from '@/ds/ui/badge';
-import { GlassDialog, GlassHeader, WtButton, toast, AppIcon } from "@app/modules/common/components/ui";
+import { GlassDialog, WtButton, toast, AppIcon } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import { downloadDocumentFile } from "@services/employee";
 import type { VaultDocument } from "@services/employee";
 import { DOCUMENT_KINDS, getFileKind, resolveFileName } from "../documentKinds";
@@ -60,7 +61,7 @@ const DocumentPreviewDialog: React.FC<DocumentPreviewDialogProps> = ({ employeeI
 
   return (
     <GlassDialog open onClose={onClose} maxWidth="md" fullWidth>
-      <GlassHeader
+      <BrandHeader
         title={doc.title}
         subtitle={doc.subtitle || kind.label}
         onClose={onClose}

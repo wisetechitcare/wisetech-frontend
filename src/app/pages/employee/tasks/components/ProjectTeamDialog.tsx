@@ -18,7 +18,9 @@ import {
     Box, Chip, CircularProgress, Stack, TextField, Tooltip, Typography, alpha, useTheme,
 } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
-import { GlassDialog, GlassHeader, confirmDialog, toast } from '@app/modules/common/components/ui';
+import { GlassDialog, confirmDialog, toast } from '@app/modules/common/components/ui';
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import { useProjectTeam, useRemoveProjectTeamMember, usePromoteProjectManager } from '../useTaskQueries';
 import { employeeName, apiErrorMessage } from '../taskDomain';
 import { AssigneeAvatar, TaskStateBlock, type TeamMemberRef } from './primitives';
@@ -238,13 +240,13 @@ export const ProjectTeamDialog = ({
             maxWidth="sm"
             fullWidth
             header={
-                <GlassHeader
+                <BrandHeader
                     title="Project team"
                     subtitle={
                         `${headcount} ${headcount === 1 ? 'person' : 'people'}`
                         + (projectTitle ? ` on ${projectTitle}` : '')
                     }
-                    icon={<KTIcon iconName="people" className="fs-1" />}
+                    icon={<AppIcon name="people" className="fs-1" />}
                     onClose={onClose}
                 />
             }

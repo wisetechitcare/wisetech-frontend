@@ -394,8 +394,10 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   the inbox sync and the socket event run per batch after the commit. Original note (2026-11-12): each month
   committed in its own transaction, so a failure between months left earlier months sent.
   **Carry over to the NestJS + PostgreSQL move:** keep this shape — one transaction for the writes, side effects
-  after commit. **Not yet covered by a DB test:** the rollback itself is Prisma/MySQL behaviour and needs a
-  disposable-DB integration test (`RUN_DB_INTEGRATION=1`); only the planning rules have unit tests.
+  after commit. **Covered by a DB test:** `reimbursementBatchSubmission.integration.test.ts` (guarded, in
+  `test:integration`, refuses any database whose name lacks "test") fails month 2 with a dangling client-company id
+  and asserts month 1 left nothing behind; on the pre-fix code it fails (October was sent), on the fix it passes. It
+  also pins the double-send race, which the old code lost (both sends won, same expenses promoted twice).
 
 ## Icon migration (Lucide)
 
@@ -962,3 +964,24 @@ current `BrandHeader` batch). Low risk — 2 call sites, no live `onBack`/`links
   `any`.
 - **Network failures now show the caller's fallback, not "Network Error"** — the helper does not read
   `error.message`. If a screen needs to tell "offline" from "refused", add that to the helper once.
+
+## BrandHeader migration used `AppIcon`, which `wisetech/no-legacy-icons` now bans in new code
+
+- **`AppIcon` is itself a legacy form** — discovered 2026-12-09 mid-migration: `eslint-rules/no-legacy-icons.cjs`
+  flags any **new** `AppIcon` import as a hard error (`.eslint-icon-baseline.cjs` only grandfathers files
+  that already had a legacy icon form before the rule landed). The ~30 files migrated from `GlassHeader`/
+  `PlainDialogHeader` to `BrandHeader` in this pass converted their header's `KTIcon` to `AppIcon`
+  (user-approved at the time) — every one of those files was already on the baseline (it already had
+  `KTIcon`), so none is a *new* regression; they keep warning, same as before. Two call sites that had
+  **no prior icon import** (`PickerDialog.tsx`, `AddToRoleDialog.tsx` — both previously passed a bare
+  `icon="name"` string to `GlassHeader`'s own auto-resolution) hard-errored on the new `AppIcon` import and
+  were fixed in place with `DynamicIcon` (`@/ds/ui/dynamic-icon`, exempt from the rule, same `iconFor`
+  registry) instead.
+- **Future change:** sweep the ~30 already-baselined `BrandHeader` call sites and swap their `AppIcon` →
+  `DynamicIcon`, which shrinks `.eslint-icon-baseline.cjs` (`pnpm run lint:icons:baseline` only lets the
+  list shrink). Not mechanical: `AppIcon` converts its Metronic `fs-*` className to a pixel size via
+  `iconPixelSize` and wraps the glyph in a centering `<span>`; `DynamicIcon` expects a literal Tailwind
+  `size-*` class and renders the bare glyph, so each site needs its className translated
+  (`fs-1` → `size-6` is the mapping used for the two fixed call sites here), not just its import swapped.
+- **When:** next icon-ratchet pass, not blocking — the baselined files already warn, not error, so there
+  is no new lint debt from this migration, only unconverted old debt that was already there.

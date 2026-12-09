@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DialogContent, Stack, Typography } from "@mui/material";
 import {
-  FORM_SPACE, GlassDialog, GlassDialogActions, GlassHeader, WtField, toast,
+  FORM_SPACE, GlassDialog, GlassDialogActions, WtField, toast,
 } from "@app/modules/common/components/ui";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
 import { Info } from "lucide-react";
 import { queryKeys } from "@/lib/queryKeys";
@@ -69,10 +71,10 @@ export function AddToRoleDialog({ open, onClose, applicantId, applicantName, com
             maxWidth="xs"
             preset="form"
             header={
-                <GlassHeader
+                <BrandHeader
                     title="Add to a Role"
                     subtitle={applicantName}
-                    icon="briefcase"
+                    icon={<DynamicIcon name="briefcase" className="size-6" />}
                     onClose={addMut.isPending ? undefined : onClose}
                 />
             }

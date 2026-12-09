@@ -3,9 +3,10 @@ import { Box, CircularProgress, DialogActions, DialogContent, FormHelperText, St
 import { KTIcon } from "@metronic/helpers";
 import ReorderableGroup, { DragHandle, type DragHandleProps } from "@app/modules/common/components/ReorderableGroup";
 import { Badge } from '@/ds/ui/badge';
+import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import {
   GlassDialog,
-  GlassHeader,
   WtButton,
   WtIconButton,
   WtSwitchField,
@@ -298,9 +299,9 @@ const StageDeliverableList: React.FC<Props> = ({ stageId, loaded, onCountChange 
         // focus back and nothing can be typed into it.
         disableEnforceFocus={creatingTask}
         header={
-          <GlassHeader
+          <BrandHeader
             title={editing ? "Edit Deliverable" : "New Deliverable"}
-            icon={<KTIcon iconName="check-square" className="fs-2" />}
+            icon={<AppIcon name="check-square" className="fs-2" />}
             onClose={close}
           />
         }

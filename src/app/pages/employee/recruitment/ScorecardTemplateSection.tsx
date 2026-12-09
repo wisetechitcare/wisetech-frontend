@@ -3,10 +3,12 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Box, Stack, Typography, DialogContent, DialogActions, CircularProgress } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
 import {
-    GlassDialog, GlassHeader, WtButton, WtSwitchField, ActionIconButton,
+    GlassDialog, WtButton, WtSwitchField, ActionIconButton,
     TRIO, WtEmptyState, toast, confirmDialog, WtField,
     ConfigColorChip, ConfigChipGrid, WeightSliderList,
 } from "@app/modules/common/components/ui";
+import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import { ConfigSectionCard } from "@app/modules/configuration";
 import { queryKeys } from "@/lib/queryKeys";
 import { apiErrorMessage } from "@utils/apiError";
@@ -249,10 +251,10 @@ const ScorecardTemplateSection = () => {
                 onClose={saveMut.isPending ? undefined : () => setOpen(false)}
                 maxWidth="sm"
                 header={
-                    <GlassHeader
+                    <BrandHeader
                         title={editing ? `Edit ${editing.name}` : "New Scorecard"}
                         subtitle="The criteria a panel rates, and the words they rate them in"
-                        icon={<KTIcon iconName="questionnaire-tablet" className="fs-2" />}
+                        icon={<AppIcon name="questionnaire-tablet" className="fs-2" />}
                         onClose={saveMut.isPending ? undefined : () => setOpen(false)}
                     />
                 }

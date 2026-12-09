@@ -9,10 +9,11 @@ import {
   FORM_SPACE,
   GlassDialog,
   GlassDialogActions,
-  GlassHeader,
   WtButton,
   WtField,
 } from "@app/modules/common/components/ui";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import { Button } from "@/ds/ui/button";
 import { Item } from "@/ds/ui/item";
 
@@ -155,10 +156,10 @@ export function PickerDialog({
       maxWidth="lg"
       preset="workspace"
       header={
-        <GlassHeader
+        <BrandHeader
           title={heading}
           subtitle={subtitle}
-          icon="pencil"
+          icon={<DynamicIcon name="pencil" className="size-6" />}
           onClose={onClose}
         />
       }

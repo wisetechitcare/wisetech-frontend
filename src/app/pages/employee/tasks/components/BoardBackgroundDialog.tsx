@@ -18,9 +18,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Slider, Stack, TextField, Theme, Tooltip, Typography, alpha, useTheme } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
 import {
-    GlassDialog, GlassHeader, SettingsSection, TRIO, WtButton, WtColorPicker, toast,
+    GlassDialog, SettingsSection, TRIO, WtButton, WtColorPicker, toast,
     type ColorSwatch,
 } from '@app/modules/common/components/ui';
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import {
     BOARD_PRESETS, BoardBackground, boardBackgroundCss, boardInk, fileToWallpaperDataUrl,
     hasWallpaper,
@@ -209,10 +211,10 @@ export const BoardBackgroundDialog = ({
             maxWidth="md"
             fullWidth
             header={
-                <GlassHeader
+                <BrandHeader
                     title="Board background"
                     subtitle="Choose a preset, a colour, or your own wallpaper — it applies to this board right away"
-                    icon={<KTIcon iconName="picture" className="fs-1" />}
+                    icon={<AppIcon name="picture" className="fs-1" />}
                     onClose={onClose}
                 />
             }

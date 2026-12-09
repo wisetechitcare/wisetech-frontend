@@ -1,26 +1,15 @@
 import { Children, cloneElement, forwardRef, isValidElement } from 'react';
-import { Box, BoxProps, Dialog, DialogActions, DialogContent, DialogProps, Fade, Grow, Stack, Typography, useMediaQuery } from '@mui/material';
+import { Box, BoxProps, Dialog, DialogActions, DialogContent, DialogProps, Fade, Grow, useMediaQuery } from '@mui/material';
 import type { TransitionProps } from '@mui/material/transitions';
 import { alpha } from '@mui/material/styles';
 import type { SxProps, Theme } from '@mui/material/styles';
-import { KTIcon } from '@metronic/helpers';
-import { T, GlassVariant, VividTone, ThemeMode, label } from './tokens';
+import { T, GlassVariant, VividTone, ThemeMode } from './tokens';
 import { isMaterial, useSurfaceStyle } from '@app/theme/appearance';
-import { toTitleCase, HEADING_CASE_SX } from './text';
 import { GH_DARK } from '@app/theme/githubDark';
 import { MRD_EASE } from './buttons';
-import { WtCloseButton } from './tw/WtCloseButton';
 import { useIsDark } from './tw/useIsDark';
 import { useDialogUnsavedChangesBoundary } from './useDialogUnsavedChangesBoundary';
 import { DialogCloseContext, DialogDirtyContext } from './UnsavedChangesContext';
-import { WtIconButton } from '@app/modules/common/components/ui/buttons';
-
-/** Resolve a keenicon name string or a ready-made node into the header glyph. */
-function resolveHeaderIcon(icon: React.ReactNode | string | undefined): React.ReactNode {
-  if (icon == null || icon === false) return null;
-  if (typeof icon === 'string') return <KTIcon iconName={icon} className="fs-1" />;
-  return icon;
-}
 
 /** Mode from the html class ColorModeProvider stamps — avoids MUI ThemeContext during HMR. */
 function useMode(): ThemeMode {
@@ -143,131 +132,6 @@ export const GlassSurface = forwardRef<HTMLDivElement, GlassSurfaceProps>(functi
   );
 });
 
-// ─── GlassHeader: generalized from the Sandwich modal's DialogHeader ──────────────────────────
-export interface GlassHeaderProps {
-  title: string;
-  subtitle?: string;
-  /**
-   * Header glyph. Prefer a keenicon **name string** (`"pencil"`, `"calendar-8"`) —
-   * the kit renders the KTIcon. A ready-made node still works for rare custom marks.
-   */
-  icon?: React.ReactNode | string;
-  onClose?: () => void;
-  /** Accessible label for the close action. */
-  closeLabel?: string;
-  action?: React.ReactNode;
-  /**
-   * Drill-in navigation: when set, a back control replaces the icon tile and the
-   * dialog reads as a second level rather than a different dialog. Prefer this over
-   * stacking a second GlassDialog — nested scrims are unusable on a phone, where
-   * both dialogs are full-screen.
-   */
-  onBack?: () => void;
-  /** Accessible name for the back control. */
-  backLabel?: string;
-  /** Custom back glyph; defaults to `‹`. */
-  backIcon?: React.ReactNode;
-  /** 'gradient' = the brand navy header band (default, needs nothing behind it);
-   *  'frost' = a regular glass surface header for lighter contexts;
-   *  'plain' = title + bare close on the Paper itself — no band, no accent rule,
-   *  no icon tile. For quiet single-purpose editors (Leads / Billing Configure). */
-  variant?: 'gradient' | 'frost' | 'plain';
-  /** Full-window workflows use a taller entity band than compact dialogs. */
-  size?: 'default' | 'workspace';
-  /** Rule under a gradient/frost band: the brand accent (default) or the neutral divider. */
-  rule?: 'accent' | 'divider';
-}
-
-export function GlassHeader({
-  title, subtitle, icon, onClose, action,
-  onBack, backLabel = 'Back', backIcon, closeLabel = 'Close', variant = 'gradient', size = 'default', rule = 'accent',
-}: GlassHeaderProps) {
-  const gradient = variant === 'gradient';
-  const plain = variant === 'plain';
-  const mode = useMode();
-  const frostSx = gradient || plain ? {} : glassSx('regular', { mode });
-  const iconNode = resolveHeaderIcon(icon);
-  return (
-    <Box sx={{
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5,
-      px: { xs: 2, sm: 3 },
-      py: plain ? { xs: 2, sm: 2.25 } : size === 'workspace' ? { xs: 1.75, sm: 2.25 } : { xs: 1.5, sm: 1.75 },
-      ...(gradient
-        ? { background: T.color.brandGradientLeftToRight, color: T.color.onBrand }
-        : plain
-          ? { color: label(mode, 'primary') }
-          : { ...frostSx, borderRadius: 0, color: label(mode, 'primary') }),
-      // The accent rule separates a coloured band from the body. A plain header
-      // sits ON the body, so a rule there would be drawing a line for nothing.
-      ...(plain
-        ? { borderBottom: 'none' }
-        : rule === 'divider'
-          ? { borderBottom: '1px solid', borderColor: 'divider' }
-          : { borderBottom: `3px solid ${T.color.accent}` }),
-      flexShrink: 0,
-    }}>
-      <Stack direction="row" spacing={1.5} alignItems="center" sx={{ minWidth: 0 }}>
-        {/* Back replaces the icon tile rather than sitting next to it: on a 360px header
-            a back control + icon + title + close leaves the title an ellipsis. */}
-        {onBack ? (
-          <WtIconButton size="medium" onClick={onBack} aria-label={backLabel} sx={{
-            width: { xs: 40, sm: 46 }, height: { xs: 40, sm: 46 }, borderRadius: 2.5, flexShrink: 0,
-            ...(gradient
-              ? { color: '#fff', bgcolor: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.22)', '&:hover': { bgcolor: 'rgba(255,255,255,0.24)' } }
-              : { color: T.color.brand, bgcolor: mode === 'dark' ? 'rgba(255,255,255,0.08)' : T.color.brandSoft, border: `1px solid ${mode === 'dark' ? 'rgba(255,255,255,0.12)' : T.color.line}`, '&:hover': { bgcolor: mode === 'dark' ? 'rgba(255,255,255,0.14)' : T.color.line } }),
-            transition: `background-color .15s, transform .12s ${MRD_EASE}`,
-            '&:active': { transform: 'scale(.92)' },
-          }}>
-            {backIcon ?? <Box component="span" sx={{ fontSize: 26, lineHeight: 1, fontWeight: 400, mt: '-2px' }}>&lsaquo;</Box>}
-          </WtIconButton>
-        ) : iconNode && !plain && (
-          <Box sx={{
-            width: { xs: 40, sm: 46 }, height: { xs: 40, sm: 46 }, borderRadius: 2.5,
-            display: 'grid', placeItems: 'center', flexShrink: 0,
-            ...(gradient
-              ? { bgcolor: 'rgba(255,255,255,0.14)', color: '#fff', border: '1px solid rgba(255,255,255,0.22)' }
-              : { bgcolor: mode === 'dark' ? 'rgba(255,255,255,0.08)' : T.color.brandSoft, color: T.color.brand, border: `1px solid ${mode === 'dark' ? 'rgba(255,255,255,0.12)' : T.color.line}` }),
-          }}>
-            {iconNode}
-          </Box>
-        )}
-        <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{
-            fontWeight: plain ? 600 : 700,
-            fontSize: plain ? 17 : { xs: 15.5, sm: 16.5 },
-            lineHeight: 1.25, color: gradient ? T.color.onBrand : label(mode, 'primary'),
-            ...HEADING_CASE_SX,
-          }}>
-            {toTitleCase(title)}
-          </Typography>
-          {subtitle && (
-            <Typography sx={{ fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: gradient ? 'rgba(255,255,255,0.72)' : label(mode, 'secondary'), mt: 0.15, lineHeight: 1.35 }}>
-              {subtitle}
-            </Typography>
-          )}
-        </Box>
-      </Stack>
-      <Stack direction="row" spacing={1} alignItems="center" sx={{ flexShrink: 0 }}>
-        {action}
-        {onClose && (
-          // SINGLE SOURCE OF TRUTH: this used to be a bespoke MUI IconButton
-          // rendering a `&times;` text glyph, while the Tailwind GlassHeader used
-          // WtCloseButton. Two dialog systems, two different close controls —
-          // which is why the × looked round on some dialogs and square on others.
-          //
-          // A `closeIcon` prop used to reopen that gap. It swapped in a bare
-          // IconButton carrying nothing but a width and a height — no chip, no
-          // hover, no press — so any dialog that passed one got a naked glyph where
-          // its neighbours got a button. All nine callers passed the SAME cross
-          // this component already draws, so the prop bought a regression and
-          // nothing else. It is gone; this is the close control, everywhere.
-          <WtCloseButton aria-label={closeLabel} variant={gradient ? 'dark' : plain ? 'plain' : 'light'} onClick={onClose} size={plain ? 34 : 38} />
-        )}
-      </Stack>
-    </Box>
-  );
-}
-
 // ─── GlassDialog: MUI Dialog with a frosted Paper + dimmed/blurred backdrop ───────────────────
 /**
  * Height behaviour for GlassDialog Paper.
@@ -284,7 +148,7 @@ const PRESET_MAX_HEIGHT: Record<GlassDialogPreset, SxProps<Theme>> = {
 };
 
 export interface GlassDialogProps extends Omit<DialogProps, 'title'> {
-  /** Rendered flush at the top of the Paper (typically a <GlassHeader/>). */
+  /** Rendered flush at the top of the Paper (typically the kit's <BrandHeader/>). */
   header?: React.ReactNode;
   /** Go full-screen on phones. Default true. */
   mobileFullScreen?: boolean;

@@ -21,7 +21,7 @@ import {
   InputAdornment,
   Typography,
 } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import { Button, buttonVariants } from "@/ds/ui/button";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
 import { DataTableExport } from "@/ds/patterns/data-table-export";
@@ -41,7 +41,6 @@ import { fetchAllEmployeesSelectedData } from "@services/employee";
 import { getClientContactById } from "@services/companies";
 import {
   GlassDialog,
-  GlassHeader,
   StatTile,
   TRIO,
   useConfirmDialog,
@@ -1662,8 +1661,8 @@ export default function DriveDetail() {
         maxWidth="md"
         plain
         header={
-          <GlassHeader
-            icon={<KTIcon iconName="people" className="fs-2" />}
+          <BrandHeader
+            icon={<AppIcon name="people" className="fs-2" />}
             title="Add people to this Gift Run"
             onClose={() => !addingPeople && setAddPeopleOpen(false)}
           />

@@ -5,9 +5,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Box, Stack, Typography, CircularProgress, LinearProgress, DialogContent, Link as MuiLink } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
 import { Badge } from '@/ds/ui/badge';
+import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import {
     GlassDialog,
-    GlassHeader,
     WtButton,
     WtField,
     ActionIconButton,
@@ -189,10 +190,10 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
             onClose={onClose}
             maxWidth="md"
             header={
-                <GlassHeader
+                <BrandHeader
                     title={fullName(a)}
                     subtitle={subtitle}
-                    icon={<KTIcon iconName="profile-circle" className="fs-2" />}
+                    icon={<AppIcon name="profile-circle" className="fs-2" />}
                     onClose={onClose}
                 />
             }

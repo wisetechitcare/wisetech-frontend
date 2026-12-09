@@ -23,7 +23,9 @@ import { useState } from 'react';
 import { Box, Stack, Typography, alpha, useTheme } from '@mui/material';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { KTIcon } from '@metronic/helpers';
-import { GlassDialog, GlassHeader, WtButton, WhatsAppIcon } from '@app/modules/common/components/ui';
+import { GlassDialog, WtButton, WhatsAppIcon } from '@app/modules/common/components/ui';
+import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import { getTaskWhatsAppNudge } from '@services/tasks';
 import { apiErrorMessage, employeeName } from '../taskDomain';
 
@@ -108,8 +110,8 @@ export const NotifyOnWhatsAppDialog = ({
 
     return (
         <GlassDialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-            <GlassHeader
-                icon={<KTIcon iconName="message-text-2" className="fs-1" />}
+            <BrandHeader
+                icon={<AppIcon name="message-text-2" className="fs-1" />}
                 title="Send a WhatsApp note"
                 subtitle={taskName}
                 onClose={onClose}
