@@ -876,3 +876,13 @@ What is NOT done: a Redis-based advisory lock on (month, year) to prevent two co
 generatePayroll calls for the same month. The existing LOCKED/APPROVED status gate is a
 practical guard; a full run-level mutex (similar to src/db/audit/lock.ts withEntityLock)
 would be the complete solution. Lock key: lock:payroll:generate:{month}:{year}; TTL 5 min.
+
+## Payroll: full config fingerprint in breakdown JSON (PAY-004 follow-up)
+
+PAY-004 (commit ebcfae01) adds generatedAt + stamp fields to _meta.
+What is NOT fingerprinted: PF/PT bracket version and attendance/leave record hash.
+Full fingerprint: before each generate, snapshot the current PF-bracket row ID,
+PT-slab row ID, and a lightweight hash of the attendance records consumed
+(e.g. SHA-1 of sorted punch-ids used). Stored as _meta.configVersion and
+_meta.attendanceHash. Useful for detecting "why did this DRAFT change after
+a config edit?" — today that question cannot be answered from the JSON alone.
