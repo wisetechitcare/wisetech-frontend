@@ -1,4 +1,3 @@
-import StatusBadge from "@app/modules/common/components/StatusBadge";
 import { getAllTasks, deleteTask, getTasksByProjectId, getAllTasksWithMetrics } from "@services/tasks";
 import React, { useEffect, useState, useCallback } from "react";
 import TaskFormDialog, { taskRowToDialogTask } from "@pages/employee/tasks/components/TaskFormDialog";
@@ -14,7 +13,9 @@ import { canDelete } from '@utils/can';
 import { Pencil, Trash2 } from "lucide-react";
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 import { RowAction } from '@/ds/patterns/row-action';
-import { WtButton } from '@app/modules/common/components/ui/buttons';
+import { Badge } from '@/ds/ui/badge';
+import Button from '@/components/common/button/Button';
+import { ButtonVariant } from '@/components/common/button/button-variants';
 
 interface Props {
     projectId?: string;
@@ -36,15 +37,15 @@ const TasksMainTable: React.FC<Props> = ({projectId}) => {
             setIsLoading(true);
             const response1 = await getAllTasksWithMetrics()
             // console.log("response1", response1);
-            
+
             setTasksMetrics(response1.tasks);
             if(projectId){
                 const response = await getTasksByProjectId(projectId)
-                
+
                 setTasks(response.data.tasks);
             }else{
                 const response = await getAllTasks();
-                
+
                 setTasks(response.data.tasks);
             }
         } catch (error) {
@@ -208,7 +209,14 @@ const TasksMainTable: React.FC<Props> = ({projectId}) => {
             cell: ({ row }) => {
                 const status = row?.original?.status;
                 if (!status || !status.name) return "N/A";
-                return <StatusBadge label={status.name} color={status.color || '#6c757d'} />;
+                return (
+                    <Badge
+                        variant="custom"
+                        style={{ '--tone': status.color || '#6c757d' } as React.CSSProperties}
+                    >
+                        {status.name}
+                    </Badge>
+                );
             },
         },
         {
@@ -217,7 +225,14 @@ const TasksMainTable: React.FC<Props> = ({projectId}) => {
             cell: ({ row }) => {
                 const priority = row?.original?.priority;
                 if (!priority || !priority.name) return "N/A";
-                return <StatusBadge label={priority.name} color={priority.color || '#6c757d'} />;
+                return (
+                    <Badge
+                        variant="custom"
+                        style={{ '--tone': priority.color || '#6c757d' } as React.CSSProperties}
+                    >
+                        {priority.name}
+                    </Badge>
+                );
             },
         },
         {
@@ -278,11 +293,11 @@ const TasksMainTable: React.FC<Props> = ({projectId}) => {
                 const billingType = row?.original?.billingType;
 
                 if (billingType === "BILLABLE") {
-                    return <StatusBadge label="Billable" color="#28a745" />;
+                    return <Badge variant="success">Billable</Badge>;
                 }
 
                 if (billingType === "NON_BILLABLE") {
-                    return <StatusBadge label="Non-Billable" color="#dc3545" />;
+                    return <Badge variant="danger">Non-Billable</Badge>;
                 }
 
                 // Return N/A for undefined/null values
@@ -326,7 +341,6 @@ const TasksMainTable: React.FC<Props> = ({projectId}) => {
             <div>
                 <div className="d-flex align-items-center justify-content-between mb-4">
                     <div
-                        // className="mb-4"
                         style={{
                             fontFamily: "Barlow",
                             fontSize: "24px",
@@ -336,38 +350,11 @@ const TasksMainTable: React.FC<Props> = ({projectId}) => {
                         Tasks
                     </div>
                     <div className="d-flex align-items-center gap-3">
-                        {/* <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-                            <path d="M10.5 6H20.25M10.5 6C10.5 6.39782 10.342 6.77936 10.0607 7.06066C9.77936 7.34196 9.39782 7.5 9 7.5C8.60218 7.5 8.22064 7.34196 7.93934 7.06066C7.65804 6.77936 7.5 6.39782 7.5 6M10.5 6C10.5 5.60218 10.342 5.22064 10.0607 4.93934C9.77936 4.65804 9.39782 4.5 9 4.5C8.60218 4.5 8.22064 4.65804 7.93934 4.93934C7.65804 5.22064 7.5 5.60218 7.5 6M7.5 6H3.75M10.5 18H20.25M10.5 18C10.5 18.3978 10.342 18.7794 10.0607 19.0607C9.77936 19.342 9.39782 19.5 9 19.5C8.60218 19.5 8.22064 19.342 7.93934 19.0607C7.65804 18.7794 7.5 18.3978 7.5 18M10.5 18C10.5 17.6022 10.342 17.2206 10.0607 16.9393C9.77936 16.658 9.39782 16.5 9 16.5C8.60218 16.5 8.22064 16.658 7.93934 16.9393C7.65804 17.2206 7.5 17.6022 7.5 18M7.5 18H3.75M16.5 12H20.25M16.5 12C16.5 12.3978 16.342 12.7794 16.0607 13.0607C15.7794 13.342 15.3978 13.5 15 13.5C14.6022 13.5 14.2206 13.342 13.9393 13.0607C13.658 12.7794 13.5 12.3978 13.5 12M16.5 12C16.5 11.6022 16.342 11.2206 16.0607 10.9393C15.7794 10.658 15.3978 10.5 15 10.5C14.6022 10.5 14.2206 10.658 13.9393 10.9393C13.658 11.2206 13.5 11.6022 13.5 12M13.5 12H3.75" stroke="#172554" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg> */}
-                        <WtButton
-                            variant="contained"
-                            color="primary"
-                            onClick={handleNewTaskClick}
-                            sx={{
-                                backgroundColor: '#1E3A8A',
-                                '&:hover': {
-                                    backgroundColor: '#7e3434'
-                                },
-                                textTransform: 'none',
-                                px: 3,
-                                py: 1,
-                                borderRadius: '8px',
-                                fontSize: '14px',
-                                fontWeight: 500
-                            }}
-                        >
+                        <Button variant={ButtonVariant.PRIMARY} onClick={handleNewTaskClick}>
                             New Task
-                        </WtButton>
+                        </Button>
                     </div>
                 </div>
-                 {/* <Notifications 
-                    open={open} 
-                    onClose={handleClose} 
-                    title="Task Deleted" 
-                    message="Task deleted." 
-                    icon={<PauseCircleIcon sx={{ color: "green", fontSize: 48, mr: 1 }} />} 
-                  
-                 /> */}
                     <DataTable
                         caption="Tasks"
                         columns={columns}
