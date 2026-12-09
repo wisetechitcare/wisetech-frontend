@@ -7,6 +7,8 @@ it ships (link the PR). Security findings do not go here.
 
 Format: **what** — evidence (file / screen) — suggested fix.
 
+Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
+
 ## Payroll — Unified Pay Type (Phase 2 / 3)
 
 - **Phase 2: Backend PayType column** — Phase 1 (2026-12-02, `payTypeMap.ts`) unified the FE UX into
@@ -20,30 +22,6 @@ Format: **what** — evidence (file / screen) — suggested fix.
 - **Phase 3: Turborepo shared PayType package** — Extract `payTypeMap.ts` and its types into a shared
   Turborepo package consumed by both frontend and NestJS backend, eliminating the dual-definition.
   Spec: `summary/architecture/PAY_TYPE_360_ARCHITECTURE.md` section 6.
-
-## Backend
-
-- **Prod `APP_URL` for email one-click unsubscribe** — digests/greetings already emit RFC 8058
-  `List-Unsubscribe` / `List-Unsubscribe-Post`; one-click needs `APP_URL` or `API_PUBLIC_BASE_URL`
-  pointing at the API so `POST /api/public/email-unsubscribe?token=…` is reachable. Until then the
-  HTTPS link falls back to in-app Preferences. (deferred 2026-11-24) — Set the env in each API
-  environment; smoke with a signed token from `signEmailUnsubToken`.
-
-- **Per-tenant Slack/Teams digest webhooks** — `FeatureConfigurations` module
-  `notificationIntegrations` (`slackWebhookUrl`, `teamsWebhookUrl`, `digestToSlack`,
-  `digestToTeams`) is read by manager leave digest fan-out; no tenant UI yet. (deferred
-  2026-11-24) — Seed JSON per org that wants chat digests, or add a Settings surface later.
-
-- **The reimbursement form downloads whole lists on every open** — `GET .../projects/reimbursement-options`
-  (up to 10,000 leads, ~1.5s in the dev log) and `GET .../client-companies?pageSize=9999` (~1.6s), now
-  family-scoped but still full. (found 2026-11-09) — A typeahead search endpoint for each, plus a Redis cache
-  keyed by org family and cleared on lead/company writes.
-
-- **Dashboard chart endpoint returns HTTP 500** — `/dashboard` console: "Error fetching chart data"
-  (seen 2026-10-27/28 on the local stack). — Find the endpoint from the network tab; fix the handler.
-- **Birthdays are computed in the browser from every user** — `BirthdayConfetti` fetches `GET api/users`
-  on every page load and filters by date client-side. — A `GET api/users/birthdays?date=` endpoint
-  (tenant-scoped) returning only today's people.
 
 ## Frontend: request fan-out (do with the backend work)
 
