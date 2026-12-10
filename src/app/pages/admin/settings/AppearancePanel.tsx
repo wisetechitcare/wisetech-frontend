@@ -12,6 +12,7 @@
  * cards, then accent-topped {@link SettingsSection}s for each axis.
  */
 import { Box, Stack, Typography, useTheme } from '@mui/material';
+import type { SxProps, Theme } from '@mui/material/styles';
 import { KTIcon } from '@metronic/helpers';
 import {
   GlassCard,
@@ -116,11 +117,11 @@ export function AppearancePanel() {
       {/* Live brand strip — contrast-safe preview of primary on current sheet */}
       <GlassCard
         preset="section"
-        sx={{
-          p: 2,
-          ...sheetSx(theme),
-          borderTop: `3.5px solid ${brand.primary}`,
-        }}
+        sx={[
+          { p: 2 },
+          sheetSx(theme),
+          { borderTop: `3.5px solid ${brand.primary}` },
+        ] as SxProps<Theme>}
       >
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
