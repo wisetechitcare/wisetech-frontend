@@ -2,7 +2,6 @@ import { safeJsonParse } from '@utils/safeJson';
 import { T as UiTokens } from '@app/modules/common/components/ui/tokens';
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { parseWorkingDays } from '@utils/workingDays';
-import { anniversaryDateOrNull } from '@utils/anniversary';
 import { FormDialog } from '@/ds/patterns/form-dialog';
 import { PartyPopper, Plus } from 'lucide-react';
 
@@ -55,6 +54,27 @@ import PeriodNavigator from '@app/modules/common/components/PeriodNavigator';
 import PeriodTabs from '@app/modules/common/components/PeriodTabs';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getTimeTokens } from '@utils/timeFormat';
+import {
+    ALL_DAY_EVENT_TYPES,
+    PERSON_EVENT_TYPES,
+    PersonAudience,
+    PersonDateKind,
+    WORKSPACE_LEGEND,
+    WORKSPACE_LEGEND_KEYS,
+} from '@/lib/constants/calendar/workspace-event-type';
+import {
+    buildWorkspaceEvents,
+    eventsOn,
+    evDateOf,
+    evMeta,
+    evTimeOf,
+    evType,
+    meetingOf,
+    relLabel,
+    type WorkspaceEvent,
+    type WorkspaceEventConfig,
+    type WorkspaceMeeting,
+} from './calendar/workspace/workspace-events';
 
 // ---- Premium outline icon set (consistent, no emoji) ----
 const ICONS: Record<string, JSX.Element> = {
@@ -80,90 +100,6 @@ const ICONS: Record<string, JSX.Element> = {
 const Ico = ({ n, cls = '' }: { n: string; cls?: string }) => (
     <svg className={`mrd-ico ${cls}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{ICONS[n]}</svg>
 );
-
-// Category → premium look (icon / accent / soft tint / label). Keeps the palette
-// consistent regardless of the arbitrary configured event colours.
-const CAT: Record<string, { color: string; tint: string; icon: string; label: string }> = {
-    holiday: { color: 'var(--mrd-primary)', tint: 'var(--mrd-primary-tint)', icon: 'sun', label: 'Public holiday' },
-    meeting: { color: 'var(--mrd-violet)', tint: 'var(--mrd-violet-tint)', icon: 'video', label: 'Meeting' },
-    birthday: { color: 'var(--mrd-rose)', tint: 'var(--mrd-rose-tint)', icon: 'cake', label: 'Birthday' },
-    'contact-birthday': { color: 'var(--mrd-rose)', tint: 'var(--mrd-rose-tint)', icon: 'cake', label: 'Birthday · contact' },
-    anniversary: { color: 'var(--mrd-blue)', tint: 'var(--mrd-blue-tint)', icon: 'award', label: 'Work anniversary' },
-    'contact-anniversary': { color: 'var(--mrd-blue)', tint: 'var(--mrd-blue-tint)', icon: 'award', label: 'Anniversary · contact' },
-    'marriage-anniversary': { color: 'var(--mrd-amber)', tint: 'var(--mrd-amber-tint)', icon: 'heart', label: 'Marriage anniversary' },
-    'contact-marriage-anniversary': { color: 'var(--mrd-amber)', tint: 'var(--mrd-amber-tint)', icon: 'heart', label: 'Marriage anniversary · contact' },
-    event: { color: 'var(--mrd-primary)', tint: 'var(--mrd-primary-tint)', icon: 'calendar', label: 'Event' },
-    weekend: { color: 'var(--mrd-amber)', tint: 'var(--mrd-amber-tint)', icon: 'sun', label: 'Weekly off' },
-};
-
-// Calendar legend groups → drive the visibility toggles in the right panel.
-//
-// Mirrors the granularity of Calendar → Configure: what an admin can colour there,
-// a viewer can switch off here. The three person categories each split internal
-// active / internal inactive / external, and Weekly Offs splits by day — previously
-// one "Birthdays" row hid inactive leavers and live colleagues together, with no way
-// to keep one and drop the other.
-//
-// A leaf `key` IS the value stored in `hiddenCats` and stamped on the event as
-// `extendedProps.filterKey`. A group holding a single leaf renders as one plain row.
-const LEGEND: {
-    key: string;
-    label: string;
-    color: string;
-    children: { key: string; label: string }[];
-}[] = [
-    {
-        key: 'meeting', label: 'Meetings', color: 'var(--mrd-violet)',
-        children: [{ key: 'meeting', label: 'Meetings' }],
-    },
-    {
-        key: 'birthday', label: 'Birthdays', color: 'var(--mrd-rose)',
-        children: [
-            { key: 'birthday:active', label: 'Current employees' },
-            { key: 'birthday:inactive', label: 'Former employees' },
-            { key: 'birthday:external', label: 'External contacts' },
-        ],
-    },
-    {
-        key: 'anniversary', label: 'Work Anniversaries', color: 'var(--mrd-blue)',
-        children: [
-            { key: 'anniversary:active', label: 'Current employees' },
-            { key: 'anniversary:inactive', label: 'Former employees' },
-            { key: 'anniversary:external', label: 'External contacts' },
-        ],
-    },
-    {
-        key: 'marriage', label: 'Marriage Anniversaries', color: 'var(--mrd-amber)',
-        children: [
-            { key: 'marriage:active', label: 'Current employees' },
-            { key: 'marriage:inactive', label: 'Former employees' },
-            { key: 'marriage:external', label: 'External contacts' },
-        ],
-    },
-    {
-        key: 'holiday', label: 'Public Holidays', color: 'var(--mrd-primary)',
-        children: [{ key: 'holiday', label: 'Public Holidays' }],
-    },
-    {
-        key: 'weekend', label: 'Weekly Offs', color: 'var(--mrd-amber)',
-        children: [
-            { key: 'weekend:saturday', label: 'Saturday' },
-            { key: 'weekend:sunday', label: 'Sunday' },
-        ],
-    },
-];
-
-/** Every leaf key the legend can toggle — used to drop stale persisted entries. */
-const LEGEND_KEYS = new Set(LEGEND.flatMap((group) => group.children.map((child) => child.key)));
-
-/** Birthday date on the year being viewed — this year if still ahead, otherwise `viewYear`. */
-const nextBirthdayOnCalendar = (from: string | Date, viewYear: number) => {
-    const birthDate = dayjs(from);
-    const today = dayjs().startOf('day');
-    let next = birthDate.year(today.year());
-    if (next.isBefore(today, 'day')) next = birthDate.year(viewYear);
-    return next.format('YYYY-MM-DD');
-};
 
 // View options shown in the shared PeriodTabs (same control used app-wide).
 const CALENDAR_VIEW_OPTIONS = [
@@ -205,11 +141,11 @@ function CustomCalendar() {
     const currentEmployee = useSelector((state: RootState) => state.employee.currentEmployee);
     const anniversaryDate = currentEmployee?.anniversary;
     const dateOfJoining = currentEmployee?.dateOfJoining;
-    const [holidays, setHolidays] = useState<any[]>([]);
+    const [holidays, setHolidays] = useState<WorkspaceEvent[]>([]);
     // console.log("hodlidays","holidays =>",holidays)
-    const [calendarEvents, setCalendarEvents] = useState<any[]>([]);
+    const [calendarEvents, setCalendarEvents] = useState<WorkspaceEvent[]>([]);
     // console.log("calendarEvents=>",calendarEvents)
-    const [meetings, setMeetings] = useState<any[]>([]);
+    const [meetings, setMeetings] = useState<WorkspaceMeeting[]>([]);
     /** The birthday event a card is open for, or null. */
     const [birthdayCardTarget, setBirthdayCardTarget] = useState<
         { kind: BirthdayCardKind; id: string; name: string } | null
@@ -222,7 +158,7 @@ function CustomCalendar() {
             // Keys the legend no longer has (it used to store bare event types) are
             // dropped: a stale entry hides nothing but keeps "Show All" permanently lit.
             const list: string[] = Array.isArray(saved) ? saved : [];
-            return new Set(list.filter((key) => LEGEND_KEYS.has(key)));
+            return new Set(list.filter((key) => WORKSPACE_LEGEND_KEYS.has(key)));
         } catch { return new Set(); }
     });
     const [showOptionsModal, setShowOptionsModal] = useState(false);
@@ -257,7 +193,7 @@ function CustomCalendar() {
     const [mobileFilters, setMobileFilters] = useState(false);
     // Set when a single event chip was clicked — the panel then shows just that
     // event instead of the whole day. Cleared by any day-level navigation.
-    const [focusedEvent, setFocusedEvent] = useState<any>(null);
+    const [focusedEvent, setFocusedEvent] = useState<WorkspaceEvent | null>(null);
     const location = useLocation();
     const navigate = useNavigate();
 
@@ -382,123 +318,56 @@ function CustomCalendar() {
               : Promise.resolve({ data: { employees: [] } }),
             getMeetings(employeeId).catch(() => [])
           ]);
-          const parsedBdayInt = safeJsonParse(showBirthdaysInternalRes?.data?.configuration?.configuration || '{}');
-          const parsedBdayIntInactive = safeJsonParse(showBirthdaysInternalInactiveRes?.data?.configuration?.configuration || '{}');
-          const parsedBdayExt = safeJsonParse(showBirthdaysExternalRes?.data?.configuration?.configuration || '{}');
-          const parsedAnnyInt = safeJsonParse(showAnniversariesInternalRes?.data?.configuration?.configuration || '{}');
-          const parsedAnnyIntInactive = safeJsonParse(showAnniversariesInternalInactiveRes?.data?.configuration?.configuration || '{}');
-          const parsedAnnyExt = safeJsonParse(showAnniversariesExternalRes?.data?.configuration?.configuration || '{}');
-          const parsedMarriageAnnyInt = safeJsonParse(showMarriageAnnyInternalRes?.data?.configuration?.configuration || '{}');
-          const parsedMarriageAnnyIntInactive = safeJsonParse(showMarriageAnnyInternalInactiveRes?.data?.configuration?.configuration || '{}');
-          const parsedMarriageAnnyExt = safeJsonParse(showMarriageAnnyExternalRes?.data?.configuration?.configuration || '{}');
-          const parsedSaturday = safeJsonParse(showSaturdayRes?.data?.configuration?.configuration || '{}');
-          const parsedSunday = safeJsonParse(showSundayRes?.data?.configuration?.configuration || '{}');
-          const parsedMeetings = safeJsonParse(showMeetingsRes?.data?.configuration?.configuration || '{}');
-          const parsedHolidaysCfg = safeJsonParse(showHolidaysRes?.data?.configuration?.configuration || '{}');
+          const parsedConfig = (res: any) => safeJsonParse(res?.data?.configuration?.configuration || '{}');
+          const bdayInt = parsedConfig(showBirthdaysInternalRes);
+          const bdayIntInactive = parsedConfig(showBirthdaysInternalInactiveRes);
+          const bdayExt = parsedConfig(showBirthdaysExternalRes);
+          const annyInt = parsedConfig(showAnniversariesInternalRes);
+          const annyIntInactive = parsedConfig(showAnniversariesInternalInactiveRes);
+          const annyExt = parsedConfig(showAnniversariesExternalRes);
+          const marriageInt = parsedConfig(showMarriageAnnyInternalRes);
+          const marriageIntInactive = parsedConfig(showMarriageAnnyInternalInactiveRes);
+          const marriageExt = parsedConfig(showMarriageAnnyExternalRes);
+          const saturdayCfg = parsedConfig(showSaturdayRes);
+          const sundayCfg = parsedConfig(showSundayRes);
+          const meetingsCfg = parsedConfig(showMeetingsRes);
+          const holidaysCfg = parsedConfig(showHolidaysRes);
 
-          const showBirthdaysInternalEnabled = parsedBdayInt.enabled ?? parsedBdayInt.showBirthdaysInternal ?? true;
-          const showBirthdaysInternalInactiveEnabled = parsedBdayIntInactive.enabled ?? false;
-          const showBirthdaysExternalEnabled = parsedBdayExt.enabled ?? parsedBdayExt.showBirthdaysExternal ?? false;
-          const showAnniversariesInternalEnabled = parsedAnnyInt.enabled ?? parsedAnnyInt.showAnniversariesInternal ?? true;
-          const showAnniversariesInternalInactiveEnabled = parsedAnnyIntInactive.enabled ?? false;
-          const showAnniversariesExternalEnabled = parsedAnnyExt.enabled ?? parsedAnnyExt.showAnniversariesExternal ?? false;
-          const showMarriageAnnyInternalEnabled = parsedMarriageAnnyInt.enabled ?? true;
-          const showMarriageAnnyInternalInactiveEnabled = parsedMarriageAnnyIntInactive.enabled ?? false;
-          const showMarriageAnnyExternalEnabled = parsedMarriageAnnyExt.enabled ?? false;
-          const showSaturdayEnabled = parsedSaturday.enabled ?? false;
-          const showSundayEnabled = parsedSunday.enabled ?? false;
-          const showMeetingsEnabled = parsedMeetings.enabled ?? true;
-          // Holidays default ON when never configured — they always showed historically.
-          const showHolidaysEnabled = parsedHolidaysCfg.enabled ?? true;
-
-          const parsedColorBdayInt = parsedBdayInt.color || birthdaysColor || '#E91E63';
-          const parsedColorBdayIntInactive = parsedBdayIntInactive.color || '#E91E63';
-          const parsedColorBdayExt = parsedBdayExt.color || '#0288d1';
-          const parsedColorAnnyInt = parsedAnnyInt.color || anniversariesColor || '#9C27B0';
-          const parsedColorAnnyIntInactive = parsedAnnyIntInactive.color || '#9C27B0';
-          const parsedColorAnnyExt = parsedAnnyExt.color || '#f57c00';
-          const parsedColorMarriageAnnyInt = parsedMarriageAnnyInt.color || '#E64980';
-          const parsedColorMarriageAnnyIntInactive = parsedMarriageAnnyIntInactive.color || '#E64980';
-          const parsedColorMarriageAnnyExt = parsedMarriageAnnyExt.color || '#AE3EC9';
-          const parsedColorSaturday = parsedSaturday.color || '#FFB300';
-          const parsedColorSunday = parsedSunday.color || '#F44336';
-          const parsedColorMeetings = parsedMeetings.color || '#2196F3';
+          const eventConfig: WorkspaceEventConfig = {
+            people: {
+              [PersonDateKind.BIRTHDAY]: {
+                [PersonAudience.ACTIVE]: { enabled: bdayInt.enabled ?? bdayInt.showBirthdaysInternal ?? true, color: bdayInt.color || birthdaysColor || '#E91E63', icon: bdayInt.icon },
+                [PersonAudience.INACTIVE]: { enabled: bdayIntInactive.enabled ?? false, color: bdayIntInactive.color || '#E91E63', icon: bdayIntInactive.icon },
+                [PersonAudience.EXTERNAL]: { enabled: bdayExt.enabled ?? bdayExt.showBirthdaysExternal ?? false, color: bdayExt.color || '#0288d1', icon: bdayExt.icon },
+              },
+              [PersonDateKind.ANNIVERSARY]: {
+                [PersonAudience.ACTIVE]: { enabled: annyInt.enabled ?? annyInt.showAnniversariesInternal ?? true, color: annyInt.color || anniversariesColor || '#9C27B0', icon: annyInt.icon },
+                [PersonAudience.INACTIVE]: { enabled: annyIntInactive.enabled ?? false, color: annyIntInactive.color || '#9C27B0', icon: annyIntInactive.icon },
+                [PersonAudience.EXTERNAL]: { enabled: annyExt.enabled ?? annyExt.showAnniversariesExternal ?? false, color: annyExt.color || '#f57c00', icon: annyExt.icon },
+              },
+              [PersonDateKind.MARRIAGE]: {
+                [PersonAudience.ACTIVE]: { enabled: marriageInt.enabled ?? true, color: marriageInt.color || '#E64980', icon: marriageInt.icon },
+                [PersonAudience.INACTIVE]: { enabled: marriageIntInactive.enabled ?? false, color: marriageIntInactive.color || '#E64980', icon: marriageIntInactive.icon },
+                [PersonAudience.EXTERNAL]: { enabled: marriageExt.enabled ?? false, color: marriageExt.color || '#AE3EC9', icon: marriageExt.icon },
+              },
+            },
+            saturday: { enabled: saturdayCfg.enabled ?? false, color: saturdayCfg.color || '#FFB300', icon: saturdayCfg.icon },
+            sunday: { enabled: sundayCfg.enabled ?? false, color: sundayCfg.color || '#F44336', icon: sundayCfg.icon },
+            meetings: { enabled: meetingsCfg.enabled ?? true, color: meetingsCfg.color || '#2196F3', icon: meetingsCfg.icon },
+            // Holidays default ON when never configured — they always showed historically.
+            holidays: { enabled: holidaysCfg.enabled ?? true, color: holidaysCfg.color, icon: holidaysCfg.icon },
+          };
+          const { people } = eventConfig;
 
           const meetingsData = meetingsRes?.data?.meetings || meetingsRes?.meetings || meetingsRes?.data || meetingsRes || [];
           const finalMeetingsData = Array.isArray(meetingsData) ? meetingsData : [];
           setMeetings(finalMeetingsData);
 
-          // Parity with the Holiday Schedule list: every non-deleted holiday of the
-          // year shows — fixed AND floating. The old `isActive && isFixed` ROW filter
-          // silently hid holidays the schedule listed (the add form defaulted
-          // Active=No, and Prisma booleans are never nullish so the row's `false`
-          // always beat the master record's value). Appearance comes from the
-          // "Public Holidays" card in Configure ({enabled, color, icon}); the
-          // per-holiday colorCode is the fallback when no config colour is set.
-          const holidaysFromAPI = !showHolidaysEnabled ? [] : publicHolidays
-          .map((holiday: any) => {
-            const holidayName = holiday?.holiday?.name || "Unnamed Holiday";
-            const timeFrom = holiday?.from;
-            const timeTo = holiday?.to;
-
-            let title = holidayName;
-            if (timeFrom && timeTo) {
-              title = `${holidayName} (${timeFrom} - ${timeTo})`;
-            } else if (timeFrom) {
-              title = `${holidayName} (from ${timeFrom})`;
-            } else if (timeTo) {
-              title = `${holidayName} (until ${timeTo})`;
-            }
-
-            // Holiday schedules often contain rows literally named "Saturday"/
-            // "Sunday" (weekend days saved as holidays). Bucket those under the
-            // "Weekly Offs" toggle — same as the branch-generated weekend rows —
-            // so switching Holidays on/off only affects real holidays.
-            const weekendDay = holidayName.trim().toLowerCase();
-            const isWeekendRow = ['saturday', 'sunday'].includes(weekendDay);
-
-            return {
-              title,
-              color: parsedHolidaysCfg.color || holiday?.colorCode || '#1E3A8A',
-              date: holiday?.date,
-              extendedProps: {
-                type: isWeekendRow ? 'weekend' : 'holiday',
-                // Follows the day it names, so it toggles with the matching
-                // Saturday/Sunday row rather than with real holidays.
-                filterKey: isWeekendRow ? `weekend:${weekendDay}` : 'holiday',
-                icon: parsedHolidaysCfg.icon
-              }
-            };
-          });
-          const workingAndOffDays = parseWorkingDays(branchRes?.data?.branch?.workingAndOffDays);
-      
-          const weekendHolidays: any[] = [];
-          const start = dayjs(`${currentYear}-01-01`);
-          const end = dayjs(`${currentYear}-12-31`);
-
-          // Users linked to an ACTIVE employee record. A user account can stay
-          // active after the employee is deactivated, so user.isActive alone is
-          // not enough — birthdays must be limited to current employees.
-          const activeEmployeeUserIds = new Set(
-            (allEmployeeDateOfjoining?.data?.employees || [])
-              .map((employee: any) => employee?.users?.id ?? employee?.userId)
-              .filter(Boolean)
-          );
-
-          const employeeMapByUserId = new Map(
-            (allEmployeeDateOfjoining?.data?.employees || [])
-              .map((employee: any) => {
-                const uid = employee?.users?.id ?? employee?.userId;
-                return uid ? [uid, employee] : null;
-              })
-              .filter(Boolean) as [any, any][]
-          );
-
           // External contacts are company-wide moments — same gate as colleagues.
           let allContacts: any[] = [];
           if (
             canSeeOthersMoments
-            && (showBirthdaysExternalEnabled || showAnniversariesExternalEnabled || showMarriageAnnyExternalEnabled)
+            && (people.birthday.external.enabled || people.anniversary.external.enabled || people.marriage.external.enabled)
           ) {
             try {
               const contactsRes = await getUpcomingContactsBirthdays(`${currentYear}-01-01`, `${currentYear}-12-31`);
@@ -508,382 +377,29 @@ function CustomCalendar() {
             }
           }
 
-          // 1. Process user birthdays (Internal Team) — only when People Read allows it.
-          let userBirthdays: any[] = [];
-
-          userBirthdays = !canSeeOthersMoments ? [] : allUsers?.data?.users
-            ?.filter((user: any) => user.dateOfBirth)
-            .map((user: any) => {
-              const birthDate = dayjs(user.dateOfBirth);
-              const today = dayjs().startOf('day');
-              let nextBirthday = dayjs(birthDate).year(today.year());
-              if (nextBirthday.isBefore(today, 'day')) {
-                nextBirthday = dayjs(birthDate).year(Number(currentYear));
-              }
-              const isInactive = !user.isActive || !activeEmployeeUserIds.has(user.id);
-              
-              if (isInactive && !showBirthdaysInternalInactiveEnabled) return null;
-              if (!isInactive && !showBirthdaysInternalEnabled) return null;
-
-              const bgColor = isInactive ? parsedColorBdayIntInactive : parsedColorBdayInt;
-              const iconToUse = isInactive ? parsedBdayIntInactive.icon : parsedBdayInt.icon;
-
-              const empRecord = employeeMapByUserId.get(user.id);
-              const resolvedAvatar = empRecord?.avatar || user.avatar || empRecord?.users?.avatar || null;
-
-              return {
-                title: `${user.firstName} ${user.lastName}'s Birthday${isInactive ? ' (Inactive Employee)' : ''}`,
-                start: nextBirthday.format('YYYY-MM-DD'),
-                allDay: true,
-                color: bgColor,
-                textColor: '#FFFFFF',
-                borderColor: bgColor,
-                className: 'birthday-event',
-                extendedProps: {
-                  type: 'birthday',
-                  filterKey: isInactive ? 'birthday:inactive' : 'birthday:active',
-                  icon: iconToUse,
-                  user: {
-                    id: user.id,
-                    name: `${user.firstName} ${user.lastName}`,
-                    avatar: resolvedAvatar
-                  }
-                }
-              };
-            }).filter(Boolean) || [];
-
-          // 2. Process contact birthdays (External Team)
-          let contactBirthdays: any[] = [];
-          if (showBirthdaysExternalEnabled) {
-            contactBirthdays = allContacts
-              .filter((c: any) => c.dateOfBirth)
-              .map((c: any) => {
-                const birthDate = dayjs(c.dateOfBirth);
-                const today = dayjs().startOf('day');
-                let nextBirthday = dayjs(birthDate).year(today.year());
-                if (nextBirthday.isBefore(today, 'day')) {
-                  nextBirthday = dayjs(birthDate).year(Number(currentYear));
-                }
-                return {
-                  title: `${c.name}'s Birthday`,
-                  start: nextBirthday.format('YYYY-MM-DD'),
-                  allDay: true,
-                  color: parsedColorBdayExt,
-                  textColor: '#FFFFFF',
-                  borderColor: parsedColorBdayExt,
-                  className: 'birthday-event-external',
-                  extendedProps: {
-                    type: 'contact-birthday',
-                    filterKey: 'birthday:external',
-                    icon: parsedBdayExt.icon,
-                    contact: c
-                  }
-                };
-              });
-          }
-
-          // 3. Process employee anniversaries (Internal Team)
-          let employeeAnniversaries: any[] = [];
-
-          employeeAnniversaries = !canSeeOthersMoments ? [] : allEmployeeDateOfjoining?.data?.employees
-            ?.filter((employee: any) => employee.dateOfJoining && employee?.users)
-            .map((employee: any) => {
-              const nextAnniversary = anniversaryDateOrNull(dayjs(employee.dateOfJoining), Number(currentYear));
-              // Joined less than a year ago: no anniversary to mark yet.
-              if (!nextAnniversary) return null;
-              const isInactive = employee.isActive === false || employee.users?.isActive === false;
-              
-              if (isInactive && !showAnniversariesInternalInactiveEnabled) return null;
-              if (!isInactive && !showAnniversariesInternalEnabled) return null;
-
-              const bgColor = isInactive ? parsedColorAnnyIntInactive : parsedColorAnnyInt;
-              const iconToUse = isInactive ? parsedAnnyIntInactive.icon : parsedAnnyInt.icon;
-
-              return {
-                title: `${employee.users.firstName} ${employee.users.lastName}'s Work Anniversary${isInactive ? ' (Inactive Employee)' : ''}`,
-                start: nextAnniversary.format('YYYY-MM-DD'),
-                allDay: true,
-                color: bgColor,
-                textColor: '#FFFFFF',
-                borderColor: bgColor,
-                className: 'anniversary-event',
-                extendedProps: {
-                  type: 'anniversary',
-                  filterKey: isInactive ? 'anniversary:inactive' : 'anniversary:active',
-                  icon: iconToUse,
-                  user: {
-                    id: employee.users.id,
-                    name: `${employee.users.firstName} ${employee.users.lastName}`,
-                    avatar: employee.avatar || employee.users?.avatar || null
-                  }
-                }
-              };
-            }).filter(Boolean) || [];
-
-          // 4. Process contact anniversaries (External Team)
-          let contactAnniversaries: any[] = [];
-          if (showAnniversariesExternalEnabled) {
-            contactAnniversaries = allContacts
-              .filter((c: any) => c.anniversary)
-              .map((c: any) => {
-                const nextAnniversary = anniversaryDateOrNull(dayjs(c.anniversary), Number(currentYear));
-                if (!nextAnniversary) return null;
-                return {
-                  title: `${c.name}'s Anniversary`,
-                  start: nextAnniversary.format('YYYY-MM-DD'),
-                  allDay: true,
-                  color: parsedColorAnnyExt,
-                  textColor: '#FFFFFF',
-                  borderColor: parsedColorAnnyExt,
-                  className: 'anniversary-event-external',
-                  extendedProps: {
-                    type: 'contact-anniversary',
-                    filterKey: 'anniversary:external',
-                    icon: parsedAnnyExt.icon,
-                    contact: c
-                  }
-                };
-              })
-              .filter(Boolean);
-          }
-
-          // 5. Process employee marriage anniversaries (Internal Team) — same
-          // recurrence math as Work Anniversary, driven by `employee.anniversary`
-          // (the marriage/wedding date captured on the employee profile) instead
-          // of `dateOfJoining`. Uses a distinct `marriage-anniversary` type so it
-          // doesn't collide with the Work Anniversary category/legend/filters.
-          let employeeMarriageAnniversaries: any[] = [];
-
-          employeeMarriageAnniversaries = !canSeeOthersMoments ? [] : allEmployeeDateOfjoining?.data?.employees
-            ?.filter((employee: any) => employee.anniversary && employee?.users)
-            .map((employee: any) => {
-              const nextMarriageAnniversary = anniversaryDateOrNull(dayjs(employee.anniversary), Number(currentYear));
-              if (!nextMarriageAnniversary) return null;
-              const isInactive = employee.isActive === false || employee.users?.isActive === false;
-
-              if (isInactive && !showMarriageAnnyInternalInactiveEnabled) return null;
-              if (!isInactive && !showMarriageAnnyInternalEnabled) return null;
-
-              const bgColor = isInactive ? parsedColorMarriageAnnyIntInactive : parsedColorMarriageAnnyInt;
-              const iconToUse = isInactive ? parsedMarriageAnnyIntInactive.icon : parsedMarriageAnnyInt.icon;
-
-              return {
-                title: `${employee.users.firstName} ${employee.users.lastName}'s Marriage Anniversary${isInactive ? ' (Inactive Employee)' : ''}`,
-                start: nextMarriageAnniversary.format('YYYY-MM-DD'),
-                allDay: true,
-                color: bgColor,
-                textColor: '#FFFFFF',
-                borderColor: bgColor,
-                className: 'marriage-anniversary-event',
-                extendedProps: {
-                  type: 'marriage-anniversary',
-                  filterKey: isInactive ? 'marriage:inactive' : 'marriage:active',
-                  icon: iconToUse,
-                  user: {
-                    id: employee.users.id,
-                    name: `${employee.users.firstName} ${employee.users.lastName}`,
-                    avatar: employee.avatar || employee.users?.avatar || null
-                  }
-                }
-              };
-            }).filter(Boolean) || [];
-
-          // 6. Process contact marriage anniversaries (External Team) — reuses the
-          // same `contact.anniversary` field as Work Anniversary's External Team
-          // (there's no separate "marriage" date on the Contact model), so a
-          // contact with both toggles enabled will surface on both. Kept
-          // consistent with the existing External Team convention rather than
-          // inventing a second contact field.
-          let contactMarriageAnniversaries: any[] = [];
-          if (showMarriageAnnyExternalEnabled) {
-            contactMarriageAnniversaries = allContacts
-              .filter((c: any) => c.anniversary)
-              .map((c: any) => {
-                const nextMarriageAnniversary = anniversaryDateOrNull(dayjs(c.anniversary), Number(currentYear));
-                if (!nextMarriageAnniversary) return null;
-                return {
-                  title: `${c.name}'s Marriage Anniversary`,
-                  start: nextMarriageAnniversary.format('YYYY-MM-DD'),
-                  allDay: true,
-                  color: parsedColorMarriageAnnyExt,
-                  textColor: '#FFFFFF',
-                  borderColor: parsedColorMarriageAnnyExt,
-                  className: 'marriage-anniversary-event-external',
-                  extendedProps: {
-                    type: 'contact-marriage-anniversary',
-                    filterKey: 'marriage:external',
-                    icon: parsedMarriageAnnyExt.icon,
-                    contact: c
-                  }
-                };
-              })
-              .filter(Boolean);
-          }
-
-          // Own birthday / anniversaries always come from the session profile when
-          // Calendar Read is enough — and also fill gaps if the roster call missed them.
-          const ownUserId = currentUser?.id;
-          const ownName = [currentUser?.firstName, currentUser?.lastName].filter(Boolean).join(' ').trim();
-          const ownAvatar = currentEmployee?.avatar || null;
-          if (ownUserId && ownName) {
-            const hasOwn = (events: any[]) => events.some((e: any) => e?.extendedProps?.user?.id === ownUserId);
-
-            if (showBirthdaysInternalEnabled && dateOfBirth && !hasOwn(userBirthdays)) {
-              userBirthdays = [
-                ...userBirthdays,
-                {
-                  title: `${ownName}'s Birthday`,
-                  start: nextBirthdayOnCalendar(dateOfBirth, Number(currentYear)),
-                  allDay: true,
-                  color: parsedColorBdayInt,
-                  textColor: '#FFFFFF',
-                  borderColor: parsedColorBdayInt,
-                  className: 'birthday-event',
-                  extendedProps: {
-                    type: 'birthday',
-                    filterKey: 'birthday:active',
-                    icon: parsedBdayInt.icon,
-                    user: { id: ownUserId, name: ownName, avatar: ownAvatar },
-                  },
-                },
-              ];
-            }
-
-            if (showAnniversariesInternalEnabled && dateOfJoining && !hasOwn(employeeAnniversaries)) {
-              const nextWork = anniversaryDateOrNull(dayjs(dateOfJoining), Number(currentYear));
-              if (nextWork) {
-                employeeAnniversaries = [
-                  ...employeeAnniversaries,
-                  {
-                    title: `${ownName}'s Work Anniversary`,
-                    start: nextWork.format('YYYY-MM-DD'),
-                    allDay: true,
-                    color: parsedColorAnnyInt,
-                    textColor: '#FFFFFF',
-                    borderColor: parsedColorAnnyInt,
-                    className: 'anniversary-event',
-                    extendedProps: {
-                      type: 'anniversary',
-                      filterKey: 'anniversary:active',
-                      icon: parsedAnnyInt.icon,
-                      user: { id: ownUserId, name: ownName, avatar: ownAvatar },
-                    },
-                  },
-                ];
-              }
-            }
-
-            if (showMarriageAnnyInternalEnabled && anniversaryDate && !hasOwn(employeeMarriageAnniversaries)) {
-              const nextMarriage = anniversaryDateOrNull(dayjs(anniversaryDate), Number(currentYear));
-              if (nextMarriage) {
-                employeeMarriageAnniversaries = [
-                  ...employeeMarriageAnniversaries,
-                  {
-                    title: `${ownName}'s Marriage Anniversary`,
-                    start: nextMarriage.format('YYYY-MM-DD'),
-                    allDay: true,
-                    color: parsedColorMarriageAnnyInt,
-                    textColor: '#FFFFFF',
-                    borderColor: parsedColorMarriageAnnyInt,
-                    className: 'marriage-anniversary-event',
-                    extendedProps: {
-                      type: 'marriage-anniversary',
-                      filterKey: 'marriage:active',
-                      icon: parsedMarriageAnnyInt.icon,
-                      user: { id: ownUserId, name: ownName, avatar: ownAvatar },
-                    },
-                  },
-                ];
-              }
-            }
-          }
-
-          for (let d = start; d.isBefore(end); d = d.add(1, 'day')) {
-            const dayIndex = d.day(); // 0: Sunday, 6: Saturday
-            const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-            const dayName = dayNames[dayIndex];
-            
-            if (dayName === "saturday" && workingAndOffDays[dayName] === "0" && showSaturdayEnabled) {
-              weekendHolidays.push({
-                title: `Saturday`,
-                color: parsedColorSaturday,
-                date: d.format('YYYY-MM-DD'),
-                fixed: true,
-                extendedProps: {
-                  type: 'weekend',
-                  filterKey: 'weekend:saturday',
-                  icon: parsedSaturday.icon
-                }
-              });
-            } else if (dayName === "sunday" && workingAndOffDays[dayName] === "0" && showSundayEnabled) {
-              weekendHolidays.push({
-                title: `Sunday`,
-                color: parsedColorSunday,
-                date: d.format('YYYY-MM-DD'),
-                fixed: true,
-                extendedProps: {
-                  type: 'weekend',
-                  filterKey: 'weekend:sunday',
-                  icon: parsedSunday.icon
-                }
-              });
-            }
-          }
-          
-          // 5. Process Meetings
-          let meetingEvents: any[] = [];
-          if (showMeetingsEnabled) {
-            meetingEvents = finalMeetingsData.map((meeting: any) => ({
-              title: meeting.title,
-              start: dayjs(meeting.startDate).format(),
-              end: dayjs(meeting.endDate).format(),
-              color: parsedColorMeetings,
-              className: 'meeting-event',
-              extendedProps: {
-                type: 'meeting',
-                icon: parsedMeetings.icon,
-                meeting: meeting
-              }
-            }));
-          }
-      
-          // Add user birthdays and meetings to calendar events
-          const calendarEventList = [
-            ...(calendarRes?.data?.calendarEvents?.map((event: any) => ({
-              title: event.eventName,
-              start: dayjs(event.startDate).format(),
-              end: dayjs(event.endDate).format(),
-              color: "#1E3A8A"
-            })) || []),
-            ...userBirthdays,
-            ...contactBirthdays,
-            ...employeeAnniversaries,
-            ...contactAnniversaries,
-            ...employeeMarriageAnniversaries,
-            ...contactMarriageAnniversaries,
-            ...meetingEvents
-          ];
-      
-        //   const specialDates = [];
-        //   if (dateOfBirth) {
-        //     specialDates.push({
-        //       title: "Your Birthday",
-        //       color: "#1E3A8A",
-        //       start: dayjs(dateOfBirth).format(),
-        //       end: dayjs(dateOfBirth).format()
-        //     });
-        //   }
-        //   if (anniversaryDate) {
-        //     specialDates.push({
-        //       title: "Your Anniversary",
-        //       color: "#1E3A8A",
-        //       start: dayjs(anniversaryDate).format(),
-        //       end: dayjs(anniversaryDate).format()
-        //     });
-        //   }
-      
-          setHolidays([...holidaysFromAPI, ...weekendHolidays]);
-          setCalendarEvents([...calendarEventList]);
+          const built = buildWorkspaceEvents(
+            {
+              year: Number(currentYear),
+              publicHolidays,
+              workingDays: parseWorkingDays(branchRes?.data?.branch?.workingAndOffDays),
+              calendarRows: calendarRes?.data?.calendarEvents || [],
+              users: allUsers?.data?.users || [],
+              employees: allEmployeeDateOfjoining?.data?.employees || [],
+              contacts: allContacts,
+              meetings: finalMeetingsData,
+              own: {
+                userId: currentUser?.id,
+                name: [currentUser?.firstName, currentUser?.lastName].filter(Boolean).join(' ').trim(),
+                avatar: currentEmployee?.avatar || null,
+                dateOfBirth,
+                dateOfJoining,
+                marriageDate: anniversaryDate,
+              },
+            },
+            eventConfig,
+          );
+          setHolidays(built.holidays);
+          setCalendarEvents(built.calendarEvents);
         }
       
         getData().catch((err) => {
@@ -950,11 +466,7 @@ function CustomCalendar() {
        already fetched above (holidays / calendarEvents / meetings), so the
        premium panel + cards stay perfectly in sync with the calendar.
        ----------------------------------------------------------------- */
-    const dkey = (d: any) => dayjs(d).format('YYYY-MM-DD');
     const mergedEvents = [...holidays, ...calendarEvents];
-    const evDateOf = (e: any) => e.date || e.start;
-    const evType = (e: any): string => e.extendedProps?.type || (e.date ? 'holiday' : 'event');
-    const evMeta = (e: any) => CAT[evType(e)] || CAT.event;
 
     /**
      * The card target for a birthday event, or null for anything that is not one.
@@ -985,9 +497,7 @@ function CustomCalendar() {
         useDotFallback: boolean = false
     ) => {
         const type = evType(e);
-        const isProfileEvent = ['birthday', 'anniversary', 'contact-birthday', 'contact-anniversary', 'marriage-anniversary', 'contact-marriage-anniversary'].includes(type);
-        
-        if (isProfileEvent) {
+        if (PERSON_EVENT_TYPES.includes(type)) {
             const user = e.extendedProps?.user;
             const contact = e.extendedProps?.contact;
             const name = user?.name || contact?.name || e.title || '';
@@ -1017,14 +527,6 @@ function CustomCalendar() {
             </span>
         );
     };
-    const allDayTypes = ['birthday', 'anniversary', 'contact-birthday', 'contact-anniversary', 'marriage-anniversary', 'contact-marriage-anniversary', 'holiday', 'weekend'];
-    const evTimeOf = (e: any) => {
-        const s = e.start;
-        if (!s || allDayTypes.includes(evType(e))) return '';
-        const d = dayjs(s);
-        if (!d.isValid() || d.format('HH:mm') === '00:00') return '';
-        return d.format(getTimeTokens().TIME);
-    };
     /**
      * The legend row an event belongs to.
      *
@@ -1047,12 +549,8 @@ function CustomCalendar() {
         setHiddenCats(new Set());
     };
 
-    const eventsOn = (d: Date) => visibleEvents
-        .filter((e) => dkey(evDateOf(e)) === dkey(d))
-        .sort((a, b) => (evTimeOf(a) || 'zz').localeCompare(evTimeOf(b) || 'zz'));
-
-    const panelEvents = eventsOn(panelDate);
-    const todayEvents = eventsOn(new Date());
+    const panelEvents = eventsOn(visibleEvents, panelDate);
+    const todayEvents = eventsOn(visibleEvents, new Date());
 
     /* Distinct configured category icons present on a given day. An event only
        carries an `icon` (in extendedProps) when that category has one selected
@@ -1062,7 +560,7 @@ function CustomCalendar() {
     const iconsOn = (d: Date): string[] => {
         const seen = new Set<string>();
         const out: string[] = [];
-        eventsOn(d).forEach((e: any) => {
+        eventsOn(visibleEvents, d).forEach((e) => {
             const ic: string | undefined = e?.extendedProps?.icon;
             if (ic && !seen.has(ic)) { seen.add(ic); out.push(ic); }
         });
@@ -1118,7 +616,7 @@ function CustomCalendar() {
     }).length;
 
     // Remaining working days: today through month end, minus weekends and holidays.
-    const holidayKeys = new Set(holidayList.map((h: any) => dkey(h.date)));
+    const holidayKeys = new Set(holidayList.map((h) => dayjs(h.date).format('YYYY-MM-DD')));
     const workingDaysLeft = (() => {
         const end = dayjs().endOf('month');
         let n = 0;
@@ -1133,13 +631,6 @@ function CustomCalendar() {
     const nextHoliday = holidayList.find((h: any) => !dayjs(h.date).startOf('day').isBefore(startOfToday));
     const daysToNextHoliday = nextHoliday ? dayjs(nextHoliday.date).startOf('day').diff(startOfToday, 'day') : null;
 
-    const relLabel = (d: any) => {
-        const diff = dayjs(d).startOf('day').diff(startOfToday, 'day');
-        if (diff === 0) return 'Today';
-        if (diff === 1) return 'Tomorrow';
-        if (diff > 1 && diff < 7) return dayjs(d).format('ddd');
-        return dayjs(d).format('MMM D');
-    };
     const panelLabel = relLabel(panelDate) === 'Today' || relLabel(panelDate) === 'Tomorrow'
         ? relLabel(panelDate)
         : dayjs(panelDate).startOf('day').diff(startOfToday, 'day') === -1 ? 'Yesterday' : 'Selected day';
@@ -1188,9 +679,6 @@ function CustomCalendar() {
         params.set('date', dayjs(startIso).format('YYYY-MM-DD'));
         navigate({ pathname: '/employees/calendar/meetings', search: params.toString() });
     };
-
-    /** The meeting behind an event, or null when the event is not one. */
-    const meetingOf = (e: any) => (e?.extendedProps?.type === 'meeting' ? e.extendedProps.meeting : null);
 
     const showEvent = (e: any) => {
         const meeting = meetingOf(e);
@@ -1579,7 +1067,7 @@ function CustomCalendar() {
                                         )}
                                     </div>
                                     <div className="mrd-leg">
-                                        {LEGEND.map((g) => {
+                                        {WORKSPACE_LEGEND.map((g) => {
                                             const keys = g.children.map((c) => c.key);
                                             // A group reads as off only when every row under it is —
                                             // one audience left on still means the category is showing.
@@ -1831,20 +1319,18 @@ function renderEventContent(eventInfo: any) {
     const ev = eventInfo.event;
     const type: string = ev.extendedProps?.type || (ev.allDay ? 'holiday' : 'event');
     const dotColor = ev.backgroundColor || eventInfo.backgroundColor || UiTokens.color.brand;
-    const allDayTypes = ['birthday', 'anniversary', 'contact-birthday', 'contact-anniversary', 'marriage-anniversary', 'contact-marriage-anniversary', 'holiday', 'weekend'];
-
     // Mobile Month/Week previously collapsed events to bare color dots; now every
     // viewport renders the same pill — the title wraps (.mrd-ev__t) and the cell
     // grows to fit (height:auto on the calendar), so the text stays readable even
     // in a narrow phone column.
 
     let time = '';
-    if (ev.start && !ev.allDay && !allDayTypes.includes(type)) {
+    if (ev.start && !ev.allDay && !ALL_DAY_EVENT_TYPES.includes(type)) {
         const d = dayjs(ev.start);
         if (d.isValid() && d.format('HH:mm') !== '00:00') time = d.format(getTimeTokens().TIME);
     }
 
-    const isProfileEvent = ['birthday', 'anniversary', 'contact-birthday', 'contact-anniversary', 'marriage-anniversary', 'contact-marriage-anniversary'].includes(type);
+    const isProfileEvent = PERSON_EVENT_TYPES.includes(type);
     let avatarNode = null;
     // Short mobile title: on a phone the pill tint already says birthday vs
     // anniversary, so just the person's name is what's actually relevant —
