@@ -665,18 +665,22 @@ const PrivateRoutes = () => {
           path='/leads/wizard-beta'
           element={
             <PackGuard pack="psa">
-              <SuspensedView>
-                <LeadWizardBetaPage />
-              </SuspensedView>
+              <SectionGuard module='crm.leads' level='write'>
+                <SuspensedView>
+                  <LeadWizardBetaPage />
+                </SuspensedView>
+              </SectionGuard>
             </PackGuard>}
         />
         <Route
           path='/leads/wizard-beta/:id'
           element={
             <PackGuard pack="psa">
-              <SuspensedView>
-                <LeadWizardBetaPage />
-              </SuspensedView>
+              <SectionGuard module='crm.leads' level='write'>
+                <SuspensedView>
+                  <LeadWizardBetaPage />
+                </SuspensedView>
+              </SectionGuard>
             </PackGuard>}
         />
         <Route

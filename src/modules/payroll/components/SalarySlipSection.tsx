@@ -11,6 +11,7 @@ import { errorConfirmation } from '@utils/modal';
 import { toast } from '@/ds/ui/sonner';
 import { RootState } from '@redux/store';
 import { isAdminRole } from '@utils/media.utils';
+import { canSection } from '@utils/can';
 import { payrollService } from '@modules/payroll/services/payrollService';
 import { downloadSalarySlipXlsx, downloadSalarySlipCsv } from '@modules/payroll/utils/salarySlipExport';
 import { downloadBlobFromFetch } from '@app/pages/employee/documents/saveBlob';
@@ -69,6 +70,8 @@ const SalarySlipSection: React.FC<SalarySlipSectionProps> = ({
 
     // Raw month data (Excel / CSV) is an admin tool — everyone else gets the PDF slip only.
     const isAdmin = isAdminRole(currentUser as any);
+    // Mailing your own slip is a read; sending someone else theirs needs Write on Salary.
+    const canEmailSlip = currentUser?.id === employeeId || canSection('finance.salary', 'write');
 
     // The flag lives on the employee record. The admin payroll dialog reads its
     // employee from `selectedEmployee`, which comes off the payroll list and does
@@ -367,7 +370,7 @@ const SalarySlipSection: React.FC<SalarySlipSectionProps> = ({
                 </Button>
             )}
 
-            {salarySlipProps && (
+            {salarySlipProps && canEmailSlip && (
                 <Button variant="outline" size="sm" type="submit"
                     onClick={handleEmailSalarySlip}
                     disabled={loading}
