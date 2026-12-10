@@ -297,13 +297,14 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
 
                 // Public holidays, fetched fresh with their configured names. Resolved via the
                 // active org id (same path the attendance overview uses). Kept local to this hook.
-                // observedIn is intentionally omitted so we receive the SAME full company set the
-                // server charges against (getPublicHolidaysByDateRange has no region filter). A
-                // region filter here would drop holidays the backend still books, diverging the
-                // preview's chargeable days from the actual booking.
+                // observedIn is intentionally omitted so we receive the SAME set the server charges
+                // against (getPublicHolidaysByDateRange has no region filter). A region filter here
+                // would drop holidays the backend still books, diverging the preview's chargeable
+                // days from the actual booking. branchId keeps it to this employee's branch, as the
+                // server does: another branch's holiday is a working day here.
                 const companyId = resolveActiveOrgId(coRes?.data?.companyOverview) ?? '';
                 if (companyId) {
-                    fetchAllPublicHolidays(undefined, companyId)
+                    fetchAllPublicHolidays(undefined, companyId, branchId)
                         .then((phRes: any) => {
                             if (!alive) return;
                             const list: any[] = phRes?.data?.publicHolidays ?? [];
