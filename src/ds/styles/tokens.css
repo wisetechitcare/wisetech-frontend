@@ -335,6 +335,12 @@
     to { background-position: -50% 0, 0 0; }
   }
 
+  /* Sortable engine placeholder shimmer (src/ds/lib/sortable.tsx). */
+  @keyframes wt-sortable-shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+
   /* StatCard (src/ds/patterns/stat-card.tsx). Defined here, not via tw-animate-css, because the app
      loads only this file (main.css), not globals.css. Transform-only: no opacity, so text never
      dips below contrast mid-animation. */

@@ -1,12 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSelector } from 'react-redux';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Eye, FilePlus2, FileText, ImagePlus, PencilLine, Trash2, X } from 'lucide-react';
+import { Check, Download, Eye, FilePlus2, FileText, ImagePlus, PencilLine, Trash2, X } from 'lucide-react';
+
 import type { RootState } from '@redux/store';
 import { Button } from '@/ds/ui/button';
 import { Badge } from '@/ds/ui/badge';
+import { Card, CardContent } from '@/ds/ui/card';
+import { Checkbox } from '@/ds/ui/checkbox';
+import { SortableProvider, mergeVisibleOrder, type SortableDrop } from '@/ds/lib/sortable';
 import { Skeleton } from '@/ds/ui/skeleton';
+import { IconBox } from '@/ds/patterns/icon-box';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { EntityCard } from '@/ds/patterns/entity-card';
 import { DocumentEditor } from '@modules/document-editor';
@@ -52,12 +58,22 @@ export function SiteReportPanel({ meetingId }: { meetingId: string }) {
       }
       : undefined,
   }), [meetingId, hasPublished, info.data?.visitNo]);
-  const [editing, setEditing] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const editing = params.get('edit') === '1';
+  const setEditing = useCallback((next: boolean) => {
+    setParams((prev) => {
+      const p = new URLSearchParams(prev);
+      if (next) p.set('edit', '1'); else p.delete('edit');
+      return p;
+    }, { replace: true });
+  }, [setParams]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
   const fileRef = useRef<HTMLInputElement | null>(null);
   const canEdit = !!info.data?.canEdit;
   const refresh = () => queryClient.invalidateQueries({ queryKey: infoKey });
-  const editorOpen = !!documentId && editing && canEdit;
+  // Only a draft is editable: opening on a saved version makes the editor close itself at once.
+  const editorOpen = !!documentId && editing && canEdit && isDraft;
   // The app behind the full-screen editor must not scroll along with it.
   useEffect(() => {
     if (!editorOpen) return;
@@ -93,49 +109,38 @@ export function SiteReportPanel({ meetingId }: { meetingId: string }) {
     setEditing(true);
   }, 'Could not open the report for editing');
 
-  // Self-healing: a working copy only exists while the editor is open. One left behind (a reload or a closed tab
-  // mid-edit) is thrown away, so the saved report always stands and there is no "unsaved changes" state to manage.
-  const healing = useRef(false);
+  // Self-healing, once per meeting when its report first loads: a working copy left behind by a closed tab or a
+  // navigation away (no ?edit=1 in the URL) is thrown away, so the saved report always stands. Never reactive —
+  // re-running on every state change raced Edit and discarded the copy it had just opened.
+  const healedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (editing || !canEdit || !isDraft || !hasPublished || !documentId || healing.current) return;
-    healing.current = true;
-    foldDocument(documentId, 'discard')
-      .then(() => refresh())
-      .catch(() => undefined)
-      .finally(() => { healing.current = false; });
-  }, [editing, canEdit, isDraft, hasPublished, documentId]);
+    if (!info.data || healedFor.current === meetingId) return;
+    healedFor.current = meetingId;
+    if (editing || !canEdit || !isDraft || !hasPublished || !documentId) return;
+    foldDocument(documentId, 'discard').then(() => refresh()).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a one-time check per meeting
+  }, [info.data, meetingId]);
 
   /**
    * Saved in the editor. `saveMode` is the answer to Save Revision / Update Only (asked before saving, see the
    * profile below): Update Only folds the save into the current revision — same R-number, no extra history.
    */
   const afterSave = async (saveMode?: string) => {
-    // Hold off self-healing until the fold lands, or it races this call (and could discard the save).
-    healing.current = true;
     setEditing(false);
-    try {
-      if (saveMode === 'updateOnly') {
-        await run('fold', () => foldDocument(documentId!, 'update'), 'Could not update the report');
-      }
-      await refresh();
-      await queryClient.invalidateQueries({ queryKey: ['site-report-doc', documentId] });
-    } finally {
-      healing.current = false;
+    if (saveMode === 'updateOnly') {
+      await run('fold', () => foldDocument(documentId!, 'update'), 'Could not update the report');
     }
+    await refresh();
+    await queryClient.invalidateQueries({ queryKey: ['site-report-doc', documentId] });
   };
 
   /** Left the editor without saving (after confirming): the working copy of a saved report is thrown away. */
   const afterLeave = async () => {
-    healing.current = true;
     setEditing(false);
-    try {
-      if (hasPublished && isDraft) {
-        await run('discard', () => foldDocument(documentId!, 'discard'), 'Could not discard the changes');
-      }
-      await refresh();
-    } finally {
-      healing.current = false;
+    if (hasPublished && isDraft) {
+      await run('discard', () => foldDocument(documentId!, 'discard'), 'Could not discard the changes');
     }
+    await refresh();
   };
 
   /** Always the newest saved version. */
@@ -173,6 +178,47 @@ export function SiteReportPanel({ meetingId }: { meetingId: string }) {
       await refresh();
     }, 'Could not remove the attachment');
   };
+
+  const removeSelected = async () => {
+    if (!selected.size) return;
+    const yes = await confirmDialog({
+      title: `Remove ${selected.size} attachment${selected.size === 1 ? '' : 's'}?`,
+      text: 'The selected photos will be removed from this site visit.',
+      confirmText: `Remove ${selected.size}`,
+      danger: true,
+    });
+    if (!yes) return;
+    await run('scans', async () => {
+      await saveSiteReportScans(meetingId, scans.filter((_, i) => !selected.has(i)));
+      setSelected(new Set());
+      await refresh();
+    }, 'Could not remove the attachments');
+  };
+
+  const toggleSelect = (index: number) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  };
+
+  const handleScanDrop = (drop: SortableDrop) => {
+    if (drop.unchanged) return;
+    const all = scansRef.current;
+    const fullIds = all.map((_, i) => String(i));
+    const merged = mergeVisibleOrder(fullIds, drop.order);
+    const arr = merged.map((id) => all[Number(id)]);
+    void run('scans', async () => {
+      await saveSiteReportScans(meetingId, arr);
+      setSelected(new Set());
+      await refresh();
+      refreshPageRef.current?.();
+    }, 'Could not reorder');
+  };
+  const scansRef = useRef<SiteReportScan[]>([]);
+  scansRef.current = info.data?.scans ?? [];
 
   const addScans = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -220,38 +266,68 @@ export function SiteReportPanel({ meetingId }: { meetingId: string }) {
   };
   const sidebarExtra = (refreshPage: () => void) => {
     refreshPageRef.current = refreshPage;
+    const imageScans = scans.filter((s) => s.mime?.startsWith('image/'));
     return (
-      <div className="rounded-2xl border border-border bg-card p-3">
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="flex items-center gap-2 text-xs font-semibold">
-            <ImagePlus className="size-4 text-muted-foreground" /> Attachments
-          </span>
-          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => editorFileRef.current?.click()}>
-            <ImagePlus className="size-3.5" /> Upload
-          </Button>
-        </div>
-        <input ref={editorFileRef} type="file" accept={DOCUMENT_ACCEPT} multiple hidden onChange={(e) => void addScansAndRefresh(e.target.files)} />
-        {scans.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground">No photos yet. Upload images to include them in the report.</p>
-        ) : (
-          <div className="flex flex-wrap gap-1.5">
-            {scans.filter((s) => s.mime?.startsWith('image/')).map((s, i) => (
-              <div key={`${s.url}-${i}`} className="group relative size-14 overflow-hidden rounded-md border border-border bg-muted">
-                <img src={s.url} alt={s.fileName} loading="lazy" className="size-full object-cover" />
-                <button
-                  type="button"
-                  className="absolute right-0.5 top-0.5 hidden rounded-full bg-background/80 p-0.5 group-hover:block"
-                  onClick={() => void removeScanAndRefresh(s)}
-                  aria-label={`Remove ${s.fileName}`}
-                >
-                  <X className="size-3" />
-                </button>
-              </div>
-            ))}
+      <Card variant="panel" className="gap-3 py-3 [--card-spacing:--spacing(3)]">
+        <CardContent className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <IconBox size="sm" tone="brand" className="size-6 rounded-md [&>svg]:size-3.5" icon={<ImagePlus />} />
+              <span className="truncate text-sm font-semibold">Attachments</span>
+              {imageScans.length > 0 && <Badge variant="secondary">{imageScans.length}</Badge>}
+            </div>
+            <div className="flex items-center gap-1.5">
+              {selected.size > 0 && (
+                <Button size="sm" variant="tinted" className="h-7 text-xs [--tint:var(--cta-danger)]" onClick={() => void removeSelected()} disabled={busy === 'scans'}>
+                  <Trash2 className="size-3.5" /> Remove {selected.size}
+                </Button>
+              )}
+              {imageScans.length > 1 && (
+                <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setSelected((prev) => prev.size === scans.length ? new Set<number>() : new Set(scans.map((_, i) => i)))}>
+                  {selected.size === scans.length ? <><X className="size-3.5" /> Deselect</> : <><Check className="size-3.5" /> Select all</>}
+                </Button>
+              )}
+              <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => editorFileRef.current?.click()}>
+                <ImagePlus className="size-3.5" /> Upload
+              </Button>
+            </div>
           </div>
-        )}
-        <p className="mt-1.5 text-[11px] text-muted-foreground">The page updates automatically after upload.</p>
-      </div>
+          <input ref={editorFileRef} type="file" accept={DOCUMENT_ACCEPT} multiple hidden onChange={(e) => void addScansAndRefresh(e.target.files)} />
+          {imageScans.length === 0 ? (
+            <p className="text-xs text-muted-foreground">No photos yet. Upload images to include them as attachment pages in the report.</p>
+          ) : (
+            <>
+              <p className="text-[11px] text-muted-foreground">Drag to reorder. Each photo appears on its own page in the report.</p>
+              <SortableProvider surface="scan-sidebar" axis="x" itemsByContainer={{ scans: imageScans.map((s) => String(scans.indexOf(s))) }} onDrop={handleScanDrop}>
+                {(sp) => (
+                  <div {...sp.listProps('scans')} className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
+                    {imageScans.map((s, i) => {
+                      const idx = scans.indexOf(s);
+                      const checked = selected.has(idx);
+                      return (
+                        <div
+                          key={`${s.url}-${i}`}
+                          {...(imageScans.length > 1 ? sp.itemProps(String(idx), 'scans') : {})}
+                          className={`group relative aspect-square cursor-pointer overflow-hidden rounded-lg border bg-muted transition-shadow ${checked ? 'ring-2 ring-primary border-primary' : 'border-border hover:shadow-md'}`}
+                          onClick={() => selected.size > 0 ? toggleSelect(idx) : setPreviewScan(s)}
+                        >
+                          <img src={s.url} alt={s.fileName} loading="lazy" draggable={false} className="size-full object-cover" />
+                          <div
+                            className={`absolute top-1.5 left-1.5 grid size-6 place-items-center rounded-md bg-background/90 shadow-sm transition-opacity ${checked || selected.size > 0 ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+                            onClick={(e) => { e.stopPropagation(); toggleSelect(idx); }}
+                          >
+                            <Checkbox checked={checked} aria-label={`Select ${s.fileName}`} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </SortableProvider>
+            </>
+          )}
+        </CardContent>
+      </Card>
     );
   };
   const profile = { ...baseProfile, sidebarExtra };
@@ -348,34 +424,68 @@ export function SiteReportPanel({ meetingId }: { meetingId: string }) {
           />
           {scans.length > 0 && (
             <div className="grid min-w-0 gap-2">
-              <p className="text-xs font-medium text-muted-foreground">
-                Uploaded photos — these appear in the report under Attachments. Save the report to update.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {scans.map((s, i) => (
-                  <div
-                    key={`${s.url}-${i}`}
-                    className="group relative h-24 w-24 cursor-pointer overflow-hidden rounded-lg border border-border bg-muted"
-                    onClick={() => setPreviewScan(s)}
-                  >
-                    {s.mime?.startsWith('image/') ? (
-                      <img src={s.url} alt={s.fileName} loading="lazy" className="size-full object-cover" />
-                    ) : (
-                      <div className="flex size-full items-center justify-center text-xs text-muted-foreground">PDF</div>
-                    )}
-                    {canEdit && (
-                      <button
-                        type="button"
-                        className="absolute right-1 top-1 hidden rounded-full bg-background/80 p-0.5 group-hover:block"
-                        onClick={(e) => { e.stopPropagation(); void removeScan(s); }}
-                        aria-label={`Remove ${s.fileName}`}
-                      >
-                        <X className="size-3.5" />
-                      </button>
-                    )}
-                  </div>
-                ))}
+              <div className="grid gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {scans.length} photo{scans.length === 1 ? '' : 's'}
+                  </p>
+                  {canEdit && (
+                    <div className="flex items-center gap-1.5">
+                      {selected.size > 0 && (
+                        <Button size="sm" variant="tinted" className="h-7 text-xs [--tint:var(--cta-danger)]" onClick={() => void removeSelected()} disabled={busy === 'scans'}>
+                          <Trash2 className="size-3.5" /> Remove {selected.size}
+                        </Button>
+                      )}
+                      {scans.length > 1 && (
+                        <Button
+                          size="sm" variant="outline" className="h-7 text-xs"
+                          onClick={() => setSelected((prev) => prev.size === scans.length ? new Set() : new Set(scans.map((_, i) => i)))}
+                        >
+                          {selected.size === scans.length ? (
+                            <><X className="size-3.5" /> Deselect</>
+                          ) : (
+                            <><Check className="size-3.5" /> Select all</>
+                          )}
+                        </Button>
+                      )}
+                      <Button size="sm" variant="outline" className="h-7 text-xs" loading={busy === 'upload'} onClick={pickFile}>
+                        <ImagePlus className="size-3.5" /> Upload
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </div>
+              <SortableProvider surface="scan-grid" axis="x" itemsByContainer={{ scans: scans.map((_, i) => String(i)) }} onDrop={handleScanDrop}>
+                {(sp) => (
+                  <div {...sp.listProps('scans')} className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(8rem,1fr))]">
+                    {scans.map((s, i) => {
+                      const checked = selected.has(i);
+                      return (
+                        <div
+                          key={`${s.url}-${i}`}
+                          {...(canEdit && scans.length > 1 ? sp.itemProps(String(i), 'scans') : {})}
+                          className={`group relative aspect-square cursor-pointer overflow-hidden rounded-lg border bg-muted transition-shadow ${checked ? 'ring-2 ring-primary border-primary' : 'border-border hover:shadow-md'}`}
+                          onClick={() => canEdit && selected.size > 0 ? toggleSelect(i) : setPreviewScan(s)}
+                        >
+                          {s.mime?.startsWith('image/') ? (
+                            <img src={s.url} alt={s.fileName} loading="lazy" draggable={false} className="size-full object-cover" />
+                          ) : (
+                            <div className="flex size-full items-center justify-center text-xs text-muted-foreground">PDF</div>
+                          )}
+                          {canEdit && (
+                            <div
+                              className={`absolute top-1.5 left-1.5 grid size-6 place-items-center rounded-md bg-background/90 shadow-sm transition-opacity ${checked || selected.size > 0 ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+                              onClick={(e) => { e.stopPropagation(); toggleSelect(i); }}
+                            >
+                              <Checkbox checked={checked} aria-label={`Select ${s.fileName}`} />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </SortableProvider>
             </div>
           )}
         </div>

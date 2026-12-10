@@ -102,6 +102,6 @@ export interface DocumentProfile {
    * Resolve null to cancel; any other value is handed to `onPublished` as `saveMode`.
    */
   confirmSave?: () => Promise<string | null>;
-  /** Extra content rendered at the bottom of the properties sidebar (e.g. an upload widget). A function receives a refresh callback to re-render the page from the record. */
-  sidebarExtra?: React.ReactNode | ((refresh: () => void) => React.ReactNode);
+  /** Extra content rendered at the bottom of the properties sidebar (e.g. an upload widget). A function receives a re-preview callback that re-renders the page while keeping the user's current edits. */
+  sidebarExtra?: React.ReactNode | ((repreview: () => void) => React.ReactNode);
 }

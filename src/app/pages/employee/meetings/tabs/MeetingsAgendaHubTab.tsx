@@ -287,10 +287,17 @@ export default function MeetingsAgendaHubTab() {
   };
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const panelParam = searchParams.get('panel');
-  const [detailTab, setDetailTab] = useState<'overview' | 'agenda' | 'mom' | 'report'>(
-    // A meeting opens on its Overview; an explicit ?panel=agenda|mom link still lands there.
-    panelParam === 'mom' ? 'mom' : panelParam === 'agenda' ? 'agenda' : panelParam === 'report' ? 'report' : 'overview',
-  );
+  const detailTabFromUrl: 'overview' | 'agenda' | 'mom' | 'report' =
+    panelParam === 'mom' ? 'mom' : panelParam === 'agenda' ? 'agenda' : panelParam === 'report' ? 'report' : 'overview';
+  const [detailTab, _setDetailTab] = useState(detailTabFromUrl);
+  const setDetailTab = useCallback((tab: 'overview' | 'agenda' | 'mom' | 'report') => {
+    _setDetailTab(tab);
+    setSearchParams((prev) => {
+      const p = new URLSearchParams(prev);
+      if (tab === 'overview') p.delete('panel'); else p.set('panel', tab);
+      return p;
+    }, { replace: true });
+  }, [setSearchParams]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [cache, setCache] = useState<Record<string, DetailCache>>({});
   const [showNew, setShowNew] = useState(false);
@@ -376,7 +383,7 @@ export default function MeetingsAgendaHubTab() {
       }
       const panel = searchParams.get('panel');
       if (panel === 'mom' || panel === 'agenda' || panel === 'overview' || panel === 'report') {
-        setDetailTab(panel);
+        _setDetailTab(panel);
       }
     })();
     return () => {
