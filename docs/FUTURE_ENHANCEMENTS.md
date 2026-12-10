@@ -780,15 +780,16 @@ them as screens move to the kit; the base rule makes them redundant.
 - `Patterns/Authenticator Enrolment` › Next Code fails axe colour-contrast (2.97:1): the QR panel's helper text is
   `text-muted-foreground` inside an `opacity-70` wrapper (`ds/patterns/mfa-enroll.tsx`). Already failing on `HEAD`.
   Dim the QR image only, not the text.
-- DONE 2026-12-07: MFA recovery codes use the kit `SecretField` (Forms/Input/Secret Field): dots via the
-  `text-masked` utility on a text input, paste allowed. Follow-up: confirm Firefox masks it (`-webkit-text-security`
-  was only checked in Chromium).
+- DONE 2026-12-07, updated 2026-12-10: MFA recovery codes use the kit `SecretField` (`ds/patterns/secret-field.tsx`,
+  no story of its own): a text input that only ever holds `*` (`lib/utils/common/mask.ts`), so it masks in every browser;
+  paste allowed. OTP / PIN slots draw the same `MASK_CHAR`. Password fields keep the browser's own dots: they must
+  stay `type="password"` for password managers and so mobile keyboards do not learn the password.
 - Never put `type="password"` on a PIN / OTP box: the browser password manager fills the saved login password into
   it and submits it as a wrong PIN, locking the account out (seen live 2026-12-07).
 ## Form fields on FieldShell (found 2026-12-07, updated 2026-12-10)
 
 The `@/components/form/*` fields keep their own controls and look. Their label, hint/error and `aria-describedby`
-come from the kit `FieldShell` (Forms/Field Shell); the error message replaces the hint (`resolveFieldHint`). Left over:
+come from the kit `FieldShell` (`ds/ui/field.tsx`, no story of its own; see Forms/Input/Input Field); the error message replaces the hint (`resolveFieldHint`). Left over:
 
 - **`CheckboxField` is not on `FieldShell`** — its label sits beside the box and `FieldShell` is a stacked frame, so
   `checkbox-field/CheckboxField.tsx` wires `aria-describedby` itself. Move it once `FieldShell` has a horizontal variant.

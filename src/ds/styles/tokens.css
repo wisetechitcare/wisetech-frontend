@@ -530,12 +530,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Dots on a TEXT input (SecretField). Never `type="password"` for a one-time secret: browsers fill the saved
-   login password into it, and the kit blocks paste there. */
-@utility text-masked {
-  -webkit-text-security: disc;
-}
-
 /* A horizontally scrolling strip with NO visible scrollbar (tab bars, segmented filters).
    `!important` on purpose: the app's unlayered `* { scrollbar-width: thin }` (src/main.css) outranks every
    layered utility, so a plain `[scrollbar-width:none]` computed to "thin" in the app (not in Storybook, which

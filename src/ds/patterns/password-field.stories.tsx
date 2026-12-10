@@ -36,6 +36,7 @@ export const Default: Story = {
 
     const toggle = canvas.getByRole('button', { name: 'Show password' })
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await expect(toggle).toHaveAttribute('aria-controls', 'password')
     await userEvent.click(toggle)
     await expect(input).toHaveAttribute('type', 'text')
     await expect(input.value).toBe('S3cret!pass')

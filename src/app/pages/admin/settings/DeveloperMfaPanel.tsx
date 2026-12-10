@@ -490,7 +490,7 @@ function DeveloperMfaPanelBody() {
                         <SecretField
                             id="system-pin-mfa-recovery-code"
                             value={code}
-                            onChange={(event) => setCode(event.target.value)}
+                            onValueChange={setCode}
                             autoFocus
                             placeholder="xxxx-xxxx-xxxx"
                             disabled={busy}

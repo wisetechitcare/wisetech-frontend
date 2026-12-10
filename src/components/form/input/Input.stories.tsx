@@ -64,6 +64,18 @@ export const InvalidWithHint: Story = {
   },
 };
 
+export const InvalidWithoutMessage: Story = {
+  args: {
+    label: "Work email",
+    hint: "Use your company address.",
+    error: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("alert")).toHaveTextContent("Use your company address.");
+    await expect(canvas.getByLabelText(/Work email/i)).toHaveAttribute("aria-invalid", "true");
+  },
+};
+
 export const Disabled: Story = {
   args: {
     label: "Employee ID",

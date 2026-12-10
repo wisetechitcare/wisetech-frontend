@@ -39,7 +39,7 @@ const mmss = (ms: number) => {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-const boxesFor = (n: number): OtpLength => (n === OtpLength.THREE ? OtpLength.THREE : OtpLength.SIX);
+const boxesFor = (n: number): OtpLength => (n === OtpLength.FOUR ? OtpLength.FOUR : OtpLength.SIX);
 
 export function SecurityPinPanel({ onUnlocked, onCancel, area }: SecurityPinPanelProps) {
     const firstName = useSelector((s: RootState) => s.auth.currentUser.firstName);
