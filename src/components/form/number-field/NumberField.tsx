@@ -1,13 +1,13 @@
-import { forwardRef, useState } from "react";
+import { forwardRef, useId, useState } from "react";
 import type { ChangeEvent, InputHTMLAttributes } from "react";
 import { Minus, Plus } from "lucide-react";
 import type { FieldError } from "react-hook-form";
 
-import { Field, FieldDescription, FieldError as FieldErrorMessage, FieldLabel } from "@/ds/ui/field";
-
+import { FieldShell } from "@/ds/ui/field";
 import IconButton from "@/components/common/button/IconButton";
-import { FIELD_CONTROL_RADIUS, hasFieldError, resolveFieldHint } from "@/components/form/common";
+
 import { ButtonSize } from "@/components/common/button/button-variants";
+import { FIELD_CONTROL_RADIUS, hasFieldError, resolveFieldHint } from "@/components/form/common";
 import { cn } from "@/lib/utils";
 
 export interface NumberFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
@@ -43,6 +43,7 @@ const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
     },
     ref
   ) => {
+    const generatedId = useId();
     const isControlled = value !== undefined;
     const [internalValue, setInternalValue] = useState<string>(
       defaultValue !== undefined ? String(defaultValue) : ""
@@ -51,7 +52,7 @@ const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
     const isError = hasFieldError(error);
     const resolvedHint = resolveFieldHint(hint, error);
     const numericStep = Number(step) || 1;
-    const controlId = id ?? name;
+    const controlId = id ?? name ?? generatedId;
 
     const emitChange = (nextValue: string) => {
       if (!isControlled) {
@@ -91,85 +92,77 @@ const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
     };
 
     return (
-      <Field
-        data-invalid={isError || undefined}
-        data-disabled={disabled || undefined}
-        className="w-full min-w-0"
+      <FieldShell
+        label={label}
+        htmlFor={controlId}
+        labelClassName={labelClassName}
+        hint={resolvedHint}
+        invalid={isError}
+        disabled={disabled}
       >
-        {label && (
-          <FieldLabel htmlFor={controlId} className={labelClassName}>
-            {label}
-          </FieldLabel>
-        )}
-
-        <div
-          data-slot="input"
-          className={cn(
-            "relative flex h-11 w-full items-center border shadow-theme-xs dark:bg-gray-900",
-            FIELD_CONTROL_RADIUS,
-            disabled &&
-              "cursor-not-allowed border-gray-300 bg-gray-100 opacity-40 dark:border-gray-700 dark:bg-gray-800",
-            !disabled &&
-              isError &&
-              "border-error-500 focus-within:border-error-300 focus-within:ring-3 focus-within:ring-error-500/20 dark:border-error-500",
-            !disabled &&
-              !isError &&
-              "border-gray-300 bg-transparent focus-within:border-brand-300 focus-within:ring-3 focus-within:ring-brand-500/20 dark:border-gray-700 dark:focus-within:border-brand-800",
-            className
-          )}
-        >
-          <input
-            ref={ref}
-            id={controlId}
-            type="number"
-            name={name}
-            placeholder={placeholder}
-            value={currentValue}
-            onChange={handleInputChange}
-            min={min}
-            max={max}
-            step={step}
-            disabled={disabled}
-            required={required}
-            aria-invalid={isError || undefined}
+        {(a11y) => (
+          <div
+            data-slot="input"
             className={cn(
-              "h-full w-full appearance-none border-0 bg-transparent px-4 py-2.5 text-sm text-gray-800 outline-none placeholder:text-gray-400 dark:text-white/90 dark:placeholder:text-white/30",
-              showSteppers && "pr-20",
-              disabled && "cursor-not-allowed text-gray-500 dark:text-gray-400",
-              !disabled && isError && "dark:text-error-400"
+              "relative flex h-11 w-full items-center border shadow-theme-xs dark:bg-gray-900",
+              FIELD_CONTROL_RADIUS,
+              disabled &&
+                "cursor-not-allowed border-gray-300 bg-gray-100 opacity-40 dark:border-gray-700 dark:bg-gray-800",
+              !disabled &&
+                isError &&
+                "border-error-500 focus-within:border-error-300 focus-within:ring-3 focus-within:ring-error-500/20 dark:border-error-500",
+              !disabled &&
+                !isError &&
+                "border-gray-300 bg-transparent focus-within:border-brand-300 focus-within:ring-3 focus-within:ring-brand-500/20 dark:border-gray-700 dark:focus-within:border-brand-800",
+              className
             )}
-            {...rest}
-          />
+          >
+            <input
+              ref={ref}
+              id={controlId}
+              type="number"
+              name={name}
+              placeholder={placeholder}
+              value={currentValue}
+              onChange={handleInputChange}
+              min={min}
+              max={max}
+              step={step}
+              disabled={disabled}
+              required={required}
+              {...a11y}
+              className={cn(
+                "h-full w-full appearance-none border-0 bg-transparent px-4 py-2.5 text-sm text-gray-800 outline-none placeholder:text-gray-400 dark:text-white/90 dark:placeholder:text-white/30",
+                showSteppers && "pr-20",
+                disabled && "cursor-not-allowed text-gray-500 dark:text-gray-400",
+                !disabled && isError && "dark:text-error-400"
+              )}
+              {...rest}
+            />
 
-          {showSteppers && (
-            <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
-              <IconButton
-                type="button"
-                size={ButtonSize.XS}
-                disabled={disabled}
-                label="Decrease value"
-                onClick={() => adjustValue(-1)}
-                icon={<Minus />}
-              />
-              <IconButton
-                type="button"
-                size={ButtonSize.XS}
-                disabled={disabled}
-                label="Increase value"
-                onClick={() => adjustValue(1)}
-                icon={<Plus />}
-              />
-            </div>
-          )}
-        </div>
-
-        {resolvedHint &&
-          (isError ? (
-            <FieldErrorMessage>{resolvedHint}</FieldErrorMessage>
-          ) : (
-            <FieldDescription>{resolvedHint}</FieldDescription>
-          ))}
-      </Field>
+            {showSteppers && (
+              <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
+                <IconButton
+                  type="button"
+                  size={ButtonSize.XS}
+                  disabled={disabled}
+                  label="Decrease value"
+                  onClick={() => adjustValue(-1)}
+                  icon={<Minus />}
+                />
+                <IconButton
+                  type="button"
+                  size={ButtonSize.XS}
+                  disabled={disabled}
+                  label="Increase value"
+                  onClick={() => adjustValue(1)}
+                  icon={<Plus />}
+                />
+              </div>
+            )}
+          </div>
+        )}
+      </FieldShell>
     );
   }
 );

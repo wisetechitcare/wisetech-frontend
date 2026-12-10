@@ -11,9 +11,11 @@ export const FIELD_TEXTAREA_RADIUS = "rounded-2xl";
 
 export function resolveFieldHint(
   hint?: string,
-  error?: boolean | FieldError
+  error?: boolean | FieldError,
 ): string | undefined {
-  return hint ?? (typeof error === "object" && error ? error.message : undefined);
+  const errorMessage =
+    typeof error === "object" && error ? error.message : undefined;
+  return errorMessage || hint;
 }
 
 export function hasFieldError(error?: boolean | FieldError): boolean {

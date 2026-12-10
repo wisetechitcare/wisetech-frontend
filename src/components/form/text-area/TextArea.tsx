@@ -1,9 +1,9 @@
-import { forwardRef } from "react";
+import { forwardRef, useId } from "react";
 import type { TextareaHTMLAttributes } from "react";
 import type { FieldError } from "react-hook-form";
 
 import { Textarea as KitTextarea } from "@/ds/ui/textarea";
-import { Field, FieldDescription, FieldError as FieldErrorMessage, FieldLabel } from "@/ds/ui/field";
+import { FieldShell } from "@/ds/ui/field";
 
 import { FIELD_TEXTAREA_RADIUS, hasFieldError, resolveFieldHint } from "@/components/form/common";
 import { cn } from "@/lib/utils";
@@ -36,44 +36,37 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
     },
     ref
   ) => {
+    const generatedId = useId();
     const isError = hasFieldError(error);
     const resolvedHint = resolveFieldHint(hint, error);
-    const controlId = id ?? name;
+    const controlId = id ?? name ?? generatedId;
 
     return (
-      <Field
-        data-invalid={isError || undefined}
-        data-disabled={disabled || undefined}
-        className="w-full min-w-0"
+      <FieldShell
+        label={label}
+        htmlFor={controlId}
+        labelClassName={labelClassName}
+        hint={resolvedHint}
+        invalid={isError}
+        disabled={disabled}
       >
-        {label && (
-          <FieldLabel htmlFor={controlId} className={labelClassName}>
-            {label}
-          </FieldLabel>
+        {(a11y) => (
+          <KitTextarea
+            ref={ref}
+            id={controlId}
+            name={name}
+            placeholder={placeholder}
+            rows={rows}
+            value={value}
+            onChange={onChange}
+            disabled={disabled}
+            required={required}
+            {...a11y}
+            className={cn("min-h-24 resize-y", FIELD_TEXTAREA_RADIUS, className)}
+            {...rest}
+          />
         )}
-
-        <KitTextarea
-          ref={ref}
-          id={controlId}
-          name={name}
-          placeholder={placeholder}
-          rows={rows}
-          value={value}
-          onChange={onChange}
-          disabled={disabled}
-          required={required}
-          aria-invalid={isError || undefined}
-          className={cn("min-h-24 resize-y", FIELD_TEXTAREA_RADIUS, className)}
-          {...rest}
-        />
-
-        {resolvedHint &&
-          (isError ? (
-            <FieldErrorMessage>{resolvedHint}</FieldErrorMessage>
-          ) : (
-            <FieldDescription>{resolvedHint}</FieldDescription>
-          ))}
-      </Field>
+      </FieldShell>
     );
   }
 );

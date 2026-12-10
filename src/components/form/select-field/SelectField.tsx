@@ -9,7 +9,7 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/ds/ui/combobox";
-import { Field, FieldDescription, FieldError as FieldErrorMessage, FieldLabel } from "@/ds/ui/field";
+import { FieldShell } from "@/ds/ui/field";
 import {
   Select,
   SelectContent,
@@ -53,7 +53,6 @@ export interface SelectFieldProps {
   disabled?: boolean;
   loading?: boolean;
   creatable?: boolean;
-  /** When true, type in the field to filter — no separate search box. */
   searchable?: boolean;
   className?: string;
   triggerClassName?: string;
@@ -76,6 +75,7 @@ interface SelectControlProps {
   required: boolean;
   triggerClassName?: string;
   ariaLabel?: string;
+  ariaDescribedBy?: string;
 }
 
 function SimpleSelectControl({
@@ -91,6 +91,7 @@ function SimpleSelectControl({
   required,
   triggerClassName,
   ariaLabel,
+  ariaDescribedBy,
 }: SelectControlProps) {
   const isDisabled = disabled || loading;
 
@@ -114,6 +115,7 @@ function SimpleSelectControl({
         id={controlId}
         disabled={isDisabled}
         aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
         aria-invalid={isError || undefined}
         aria-required={required || undefined}
         className={cn(
@@ -148,6 +150,7 @@ function SearchableSelectControl({
   required,
   triggerClassName,
   ariaLabel,
+  ariaDescribedBy,
 }: SelectControlProps) {
   const selected = useMemo(
     () => options.find((option) => option.value === value) ?? null,
@@ -177,6 +180,7 @@ function SearchableSelectControl({
         showClear={!!selected && !isDisabled}
         disabled={isDisabled}
         aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
         aria-invalid={isError || undefined}
         className={cn("h-11 w-full", FIELD_CONTROL_RADIUS, triggerClassName)}
       />
@@ -207,6 +211,7 @@ function CreatableSelectControl({
   required,
   triggerClassName,
   ariaLabel,
+  ariaDescribedBy,
 }: SelectControlProps) {
   const selected = useMemo(
     () => options.find((option) => option.label === value || option.value === value) ?? null,
@@ -240,6 +245,7 @@ function CreatableSelectControl({
         placeholder={loading ? SELECT_LOADING_PLACEHOLDER : placeholder}
         disabled={isDisabled}
         aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
         aria-invalid={isError || undefined}
         className={cn("h-11 w-full", FIELD_CONTROL_RADIUS, triggerClassName)}
       />
@@ -257,10 +263,6 @@ function CreatableSelectControl({
   );
 }
 
-/**
- * Common Select Field — same Field chrome as Input.
- * Searchable mode filters by typing in the field (no separate search box).
- */
 const SelectField = ({
   id,
   name,
@@ -305,36 +307,32 @@ const SelectField = ({
     ariaLabel: ariaLabel ?? label,
   };
 
+  const SelectControl = creatable
+    ? CreatableSelectControl
+    : searchable
+      ? SearchableSelectControl
+      : SimpleSelectControl;
+
   return (
-    <Field
-      data-invalid={isError || undefined}
-      data-disabled={disabled || loading || undefined}
-      data-filled={hasValue ? "true" : undefined}
-      className={cn("w-full min-w-0", className)}
+    <FieldShell
+      label={label}
+      labelId={labelId}
+      htmlFor={controlId}
+      labelClassName={labelClassName}
+      hint={resolvedHint}
+      invalid={isError}
+      disabled={disabled || loading}
+      filled={hasValue}
+      className={className}
     >
-      {label && (
-        <FieldLabel id={labelId} htmlFor={controlId} className={labelClassName}>
-          {label}
-        </FieldLabel>
+      {(a11y) => (
+        <>
+          {required && <span className="sr-only" aria-required="true" />}
+
+          <SelectControl {...controlProps} ariaDescribedBy={a11y["aria-describedby"]} />
+        </>
       )}
-
-      {required && <span className="sr-only" aria-required="true" />}
-
-      {creatable ? (
-        <CreatableSelectControl {...controlProps} />
-      ) : searchable ? (
-        <SearchableSelectControl {...controlProps} />
-      ) : (
-        <SimpleSelectControl {...controlProps} />
-      )}
-
-      {resolvedHint &&
-        (isError ? (
-          <FieldErrorMessage>{resolvedHint}</FieldErrorMessage>
-        ) : (
-          <FieldDescription>{resolvedHint}</FieldDescription>
-        ))}
-    </Field>
+    </FieldShell>
   );
 };
 

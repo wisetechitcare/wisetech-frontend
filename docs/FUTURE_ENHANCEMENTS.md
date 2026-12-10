@@ -785,18 +785,15 @@ them as screens move to the kit; the base rule makes them redundant.
   was only checked in Chromium).
 - Never put `type="password"` on a PIN / OTP box: the browser password manager fills the saved login password into
   it and submits it as a wrong PIN, locking the account out (seen live 2026-12-07).
-## Form fields on the kit (found 2026-12-07)
+## Form fields on FieldShell (found 2026-12-07, updated 2026-12-10)
 
-The `@/components/form/*` fields are now thin adapters over the kit: `FieldShell` (Forms/Field Shell) owns label,
-hint/error and their `aria-describedby`; `NumberField` forwards to the kit React Aria Number Field. Left over:
+The `@/components/form/*` fields keep their own controls and look. Their label, hint/error and `aria-describedby`
+come from the kit `FieldShell` (Forms/Field Shell); the error message replaces the hint (`resolveFieldHint`). Left over:
 
-- **`OtpField` and `CheckboxField` still draw their own chrome** — `components/form/otp-field/OtpField.tsx` (was being
-  edited in parallel, left untouched), `checkbox-field/CheckboxField.tsx` (horizontal layout). Move OTP onto
-  `FieldShell`; give Checkbox a horizontal FieldShell variant or keep the kit horizontal `Field`. Then delete
-  `resolveFieldHint` from `components/form/common`.
-- **Person Picker chips lost their avatars** — the old form copy drew an avatar in each selected chip; the kit
-  `PersonPicker` (`ds/patterns/person-picker.tsx`) shows the name only. Decide whether the kit chip shows the avatar
-  (a visual-spec change) — then add it there, never per screen.
+- **`CheckboxField` is not on `FieldShell`** — its label sits beside the box and `FieldShell` is a stacked frame, so
+  `checkbox-field/CheckboxField.tsx` wires `aria-describedby` itself. Move it once `FieldShell` has a horizontal variant.
+- **`required` is announced through an empty `<span aria-required>`** in the Combobox, Person Picker, Phone and Select
+  fields — `aria-required` is not allowed on a plain span. Put `required` on the control itself, then drop the span.
 - **Phone Field ignores `required`** — the kit `PhoneField` (`ds/patterns/phone-field.tsx`) takes no `required`, so
   neither the `*` nor native validation appear. Add `required` to the kit pattern and forward it.
 - **Pattern stories already failing on `HEAD`** — Choice Cards › Disabled, Fullscreen Wizard › Open And Close,
