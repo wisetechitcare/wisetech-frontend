@@ -142,3 +142,21 @@ export interface DynamicField {
     type: string;
     isNew?: boolean;
 }
+
+/** An employee a payroll run left out, and why. No salary row was written for them. */
+export interface PayrollRunExclusion {
+  employeeId: string;
+  employeeName: string;
+  employeeCode: string | null;
+  reason: string;
+}
+
+/** `meta` of POST /payroll (generate). */
+export interface GeneratePayrollMeta {
+  lockedCount: number;
+  regeneratedCount: number;
+  /** Their own set-up is invalid (working time, pay basis, no Professional Tax slab for their gender). */
+  configFailures: PayrollRunExclusion[];
+  /** An unexpected error; logged on the server. Absent from servers older than this field. */
+  failedEmployees?: PayrollRunExclusion[];
+}

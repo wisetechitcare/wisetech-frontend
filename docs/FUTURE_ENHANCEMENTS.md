@@ -1100,3 +1100,22 @@ current `BrandHeader` batch). Low risk — 2 call sites, no live `onBack`/`links
   (see `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`). Neither has a screen. — A "Payroll controls" switch in payroll
   settings (kit Switch, saved through `/feature/config`), a clear message on the lock button when the server answers 403
   "Four-eyes control is on", and an "Activity" tab on the payroll month once `GET /api/payroll/:id/audit` exists.
+
+## Payroll: employees left out of a run (found 2026-12-10, Wave 1 P0-3)
+
+Generate Payroll now opens **Employees Not Paid** (`salary/admin/PayrollRunExclusionsDialog.tsx`) listing each employee
+the run left out and why: their own set-up (working time, pay basis, no Professional Tax slab for their gender) or an
+unexpected error, which the server logs and never sends to the browser.
+
+- **The list lives only in the run's response.** Reload the page and it is gone; the audit event keeps only the ids. —
+  Show "not paid this month" on the payroll month itself: the employees active in the month with no salary row. It
+  can be derived on the server from the same employee query the run uses, so no new table is needed.
+- **The employee-details dialog in `MonthlySalary.tsx` is still MUI** (`Dialog`, `Box`, `CircularProgress`,
+  `WtCloseButton`). It sits below react-bootstrap's modal layer and turns off MUI's focus trap on purpose, so the
+  payment modals nested in `SalaryView` keep working. The kit dialog traps focus, so swapping it alone would break
+  paying from that view. — Move it together with the nested modals (see "salary breakdown kit migration" above).
+- **`MonthlySalary.tsx` is 860 lines** (the limit is 600). — Split the toolbar actions (generate / lock / unlock)
+  into a hook and the column definitions into their own file when the dialog above moves.
+- **The Professional Tax settings save Male and Female slabs only**, so an employee of another gender is blocked
+  until an "Other" slab exists, and the screen cannot create one yet. — In progress (Wave 1): render the genders
+  from one list (Male, Female, Other) in `DeductionRules.tsx` while moving that screen to the kit.
