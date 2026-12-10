@@ -131,6 +131,15 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   `IconButton` and Lucide icons in one pass, with a story for the refused-revoke state. Its delete path has no
   UI caller today, so check whether the service function is dead before keeping it.
 
+- **Convert Leaves still gets "available" from five fixed type keys and a client formula** —
+  `calculateTotalAvailableLeaves` (`utils/balanceProgressUtils.ts`) returns `annualLeaves` / `casualLeaves` / …
+  computed as total − taken − being-transferred, and `ConvertLeavesModal` / `EncashTransferLeavesModal` read those
+  keys. (found 2026-12-10, fixing LF-2: the balance card now renders the server's `leaveTaken` per type, from
+  `leavesSummary` + `unpaidSummary`, for every type the server returns, and the browser recount is deleted.) A
+  tenant's own paid type still cannot be converted, and the figure ignores pending days, which the server's
+  `availableBalance` nets out. — With LF-4 in `summary/audits/LEAVE_360_2026-12-10.md`: drive both modals from
+  `leavesSummary[].availableBalance`, keyed by type, and validate the amount on the server.
+
 - **Leave Policy modal (Auto-Allocation Policy) is still MUI + glass kit, and 684 lines** —
   `AttendanceConfig/component/LeavePolicyModal.tsx` (MUI `Grid`/`TextField`/`Popover`, `GlassDialog`, `WtButton`,
   `KTIcon`, `sx` font sizes). (found 2026-12-10, fixing LF-3: a failed load no longer opens the form with defaults

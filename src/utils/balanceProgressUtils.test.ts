@@ -2,6 +2,8 @@ import { describe, test, expect } from 'vitest';
 import {
     accrualWindowAsOf,
     accruedTillNow,
+    buildLeaveData,
+    takenByTypeFromSummary,
     fiscalMonthOfDay,
     fiscalStartYearOfDay,
     unlockedTillNow,
@@ -174,5 +176,43 @@ describe('accruedTillNow (mirror of the backend engine)', () => {
         expect(accruedTillNow(20, 5, 0)).toBe(0);
         expect(accruedTillNow(Number.NaN, 5, 12)).toBe(0);
         expect(accruedTillNow(-5, 5, 12)).toBe(0);
+    });
+});
+
+/**
+ * LF-2: the balance card shows what the SERVER counted, for every type the server returned.
+ * It used to re-count leave rows in the browser for five hardcoded names.
+ */
+describe('balance card reads the server (LF-2)', () => {
+    const leavesSummary = [
+        { leaveType: 'Annual Leaves', numberOfDays: 12, leaveTaken: 4.5 },
+        // A tenant's own type: the old card never showed it.
+        { leaveType: 'Wellness Days', numberOfDays: 3, leaveTaken: 1 },
+    ];
+    const unpaidSummary = [{ leaveType: 'Unpaid Leaves', leaveTaken: 2 }];
+
+    test('days taken are the server figures, unpaid included', () => {
+        expect(takenByTypeFromSummary(leavesSummary, unpaidSummary)).toEqual({
+            'Annual Leaves': 4.5,
+            'Wellness Days': 1,
+            'Unpaid Leaves': 2,
+        });
+    });
+
+    test('an older server without unpaidSummary, or junk values, count as zero, never NaN', () => {
+        expect(takenByTypeFromSummary([{ leaveType: 'Sick Leaves', leaveTaken: null }])).toEqual({ 'Sick Leaves': 0 });
+        expect(takenByTypeFromSummary()).toEqual({});
+    });
+
+    test('one paid row per server type, custom types included, none invented', () => {
+        const balances = { 'Annual Leaves': 12, 'Wellness Days': 3 };
+        const data = buildLeaveData(takenByTypeFromSummary(leavesSummary, unpaidSummary), balances, balances, { 'Annual Leaves': 2 });
+        expect(data.paidLeaves.map((r) => [r.label, r.used, r.total])).toEqual([
+            ['Annual Leaves', 4.5, 10],
+            ['Wellness Days', 1, 3],
+        ]);
+        expect(data.totalPaidUsed).toBe(5.5);
+        expect(data.unpaidLeaves[0].used).toBe(2);
+        expect(data.totalUnpaidAssigned).toBe(365 - 13);
     });
 });

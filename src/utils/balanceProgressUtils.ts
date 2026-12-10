@@ -1,4 +1,4 @@
-import { ANNUAL_LEAVES, CASUAL_LEAVES, FLOATER_LEAVES, MATERNAL_LEAVES, SICK_LEAVES, Status, UNPAID_LEAVES } from "@constants/statistics";
+import { ANNUAL_LEAVES, CASUAL_LEAVES, FLOATER_LEAVES, MATERNAL_LEAVES, SICK_LEAVES, UNPAID_LEAVES } from "@constants/statistics";
 import dayjs from "dayjs";
 import { generateFiscalYearFromGivenYear } from "@utils/file";
 import { calculateFiscalMonth } from "@utils/fiscalYearHelper";
@@ -194,106 +194,31 @@ export const getTotalWeekendsBetweenDates = (
     return weekendCount;
 };
 
-/**
- * Calculate total leave days for a leave record (excluding off-days and public holidays).
- * B5: Accepts publicHolidays to match the backend getWorkingDays logic.
- * Accepts workingAndOffDays (branch config) to honour branches where Saturday is a working day.
- * Falls back to hardcoded Sat-Sun exclusion when the config is absent.
- */
-export const calculateLeaveDays = (
-    leave: any,
-    publicHolidays: string[] = [],
-    workingAndOffDays: Record<string, string> = {}
-): number => {
-    // Handle both formats: {dateFrom, dateTo} and {date}
-    const startDate = leave.dateFrom || leave.date;
-    const endDate = leave.dateTo || leave.date;
-
-    if (!startDate || !endDate) {
-        return 0;
-    }
-
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    let dayCount = 0;
-
-    const dayNameMap: { [key: number]: string } = {
-        0: 'sunday', 1: 'monday', 2: 'tuesday', 3: 'wednesday',
-        4: 'thursday', 5: 'friday', 6: 'saturday',
-    };
-    const hasWorkingDaysConfig = Object.keys(workingAndOffDays).length > 0;
-
-    for (let date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
-        const dayOfWeek = date.getDay();
-        const dayName = dayNameMap[dayOfWeek];
-        const dateStr = date.toISOString().split('T')[0];
-
-        const isOffDay = hasWorkingDaysConfig
-            ? workingAndOffDays[dayName] === "0"
-            : (dayOfWeek === 0 || dayOfWeek === 6);
-
-        if (!isOffDay && !publicHolidays.includes(dateStr)) {
-            dayCount++;
-        }
-    }
-
-    // Half-day leaves always cost 0.5 of a working day (mirrors the backend's
-    // getChargeableLeaveDays). Only applies when the day is a working day (dayCount > 0).
-    if (leave.isHalfDay && dayCount > 0) {
-        return 0.5;
-    }
-
-    return dayCount;
-};
+/** One row of the leave-balance API's `leavesSummary` / `unpaidSummary`, as this file reads it. */
+export interface ServerLeaveSummaryRow {
+    leaveType: string;
+    leaveTaken?: number | string | null;
+}
 
 /**
- * Calculate leaves taken by type from filtered leaves - ONLY count approved leaves.
- * B5: Accepts publicHolidays so day counting is consistent with backend getWorkingDays.
- * Accepts workingAndOffDays to honour branches where Saturday is a working day.
+ * Days TAKEN per leave type, exactly as the server computed them (LF-2).
+ *
+ * The balance card used to re-count approved leave rows in the browser, for five hardcoded type
+ * names, bucketed by start date, with its own holiday and weekend rules. It drifted from the
+ * server (sandwich days, branch holidays, leaves that straddle the year end) and never showed a
+ * tenant's own leave types. `leaveTaken` is `leave_balance.usedDays`, maintained by
+ * recalculateBalance — the same figure every booking gate uses.
  */
-export const calculateLeavesTakenByType = (
-    fiscalYearFilteredLeaves: any[],
-    publicHolidays: string[] = [],
-    workingAndOffDays: Record<string, string> = {},
-    includePending: boolean = false
+export const takenByTypeFromSummary = (
+    leavesSummary: readonly ServerLeaveSummaryRow[] = [],
+    unpaidSummary: readonly ServerLeaveSummaryRow[] = [],
 ): Record<string, number> => {
-    const filterStatus = includePending ? [Status.Approved, Status.ApprovalNeeded] : [Status.Approved];
-
-    const casualLeavesTaken = fiscalYearFilteredLeaves.filter(
-        (leave: any) => leave.leaveOptions.leaveType === CASUAL_LEAVES && filterStatus.includes(leave.status)
-    );
-    const annualLeavesTaken = fiscalYearFilteredLeaves.filter(
-        (leave: any) => leave.leaveOptions.leaveType === ANNUAL_LEAVES && filterStatus.includes(leave.status)
-    );
-    const maternalLeavesTaken = fiscalYearFilteredLeaves.filter(
-        (leave: any) => leave.leaveOptions.leaveType === MATERNAL_LEAVES && filterStatus.includes(leave.status)
-    );
-    const sickLeavesTaken = fiscalYearFilteredLeaves.filter(
-        (leave: any) => leave.leaveOptions.leaveType === SICK_LEAVES && filterStatus.includes(leave.status)
-    );
-    const floaterLeavesTaken = fiscalYearFilteredLeaves.filter(
-        (leave: any) => leave.leaveOptions.leaveType === FLOATER_LEAVES && filterStatus.includes(leave.status)
-    );
-    const unpaidLeavesTaken = fiscalYearFilteredLeaves.filter(
-        (leave: any) => leave.leaveOptions.leaveType === UNPAID_LEAVES && filterStatus.includes(leave.status)
-    );
-
-    // Calculate total days for each leave type (not just count of records)
-    const casualDaysCount = casualLeavesTaken.reduce((total: any, leave: any) => total + calculateLeaveDays(leave, publicHolidays, workingAndOffDays), 0);
-    const annualDaysCount = annualLeavesTaken.reduce((total: any, leave: any) => total + calculateLeaveDays(leave, publicHolidays, workingAndOffDays), 0);
-    const maternalDaysCount = maternalLeavesTaken.reduce((total: any, leave: any) => total + calculateLeaveDays(leave, publicHolidays, workingAndOffDays), 0);
-    const sickDaysCount = sickLeavesTaken.reduce((total: any, leave: any) => total + calculateLeaveDays(leave, publicHolidays, workingAndOffDays), 0);
-    const floaterDaysCount = floaterLeavesTaken.reduce((total: any, leave: any) => total + calculateLeaveDays(leave, publicHolidays, workingAndOffDays), 0);
-    const unpaidDaysCount = unpaidLeavesTaken.reduce((total: any, leave: any) => total + calculateLeaveDays(leave, publicHolidays, workingAndOffDays), 0);
-
-    return {
-        [CASUAL_LEAVES]: casualDaysCount,
-        [ANNUAL_LEAVES]: annualDaysCount,
-        [MATERNAL_LEAVES]: maternalDaysCount,
-        [SICK_LEAVES]: sickDaysCount,
-        [FLOATER_LEAVES]: floaterDaysCount,
-        [UNPAID_LEAVES]: unpaidDaysCount,
-    };
+    const taken: Record<string, number> = {};
+    for (const row of [...leavesSummary, ...unpaidSummary]) {
+        const days = Number(row.leaveTaken);
+        taken[row.leaveType] = (taken[row.leaveType] || 0) + (Number.isFinite(days) ? days : 0);
+    }
+    return taken;
 };
 
 /**
@@ -459,39 +384,14 @@ export const buildLeaveData = (
     const entitlement = (type: string, allocated: number) =>
         Math.max(0, allocated - (encashedLeaves[type] || 0));
 
-    const allPaidLeaves = [
-        {
-            label: ANNUAL_LEAVES,
-            used: leavesTakenCount[ANNUAL_LEAVES] || 0,
-            total: entitlement(ANNUAL_LEAVES, proRatedBalances[ANNUAL_LEAVES] || leaveBalances[ANNUAL_LEAVES] || 0),
-            color: '#1E3A8A',
-        },
-        {
-            label: SICK_LEAVES,
-            used: leavesTakenCount[SICK_LEAVES] || 0,
-            total: entitlement(SICK_LEAVES, leaveBalances[SICK_LEAVES] || 0),
-            color: '#1E3A8A',
-        },
-        {
-            // label: 'Paid Leaves',  // Renamed from Floater Leaves
-            label: 'Floater Leaves',  // Renamed from Floater Leaves
-            used: leavesTakenCount[FLOATER_LEAVES] || 0,
-            total: entitlement(FLOATER_LEAVES, leaveBalances[FLOATER_LEAVES] || 0),
-            color: '#1E3A8A',
-        },
-        {
-            label: CASUAL_LEAVES,
-            used: leavesTakenCount[CASUAL_LEAVES] || 0,
-            total: entitlement(CASUAL_LEAVES, proRatedBalances[CASUAL_LEAVES] || leaveBalances[CASUAL_LEAVES] || 0),
-            color: '#1E3A8A',
-        },
-        {
-            label: MATERNAL_LEAVES,
-            used: leavesTakenCount[MATERNAL_LEAVES] || 0,
-            total: entitlement(MATERNAL_LEAVES, proRatedBalances[MATERNAL_LEAVES] || leaveBalances[MATERNAL_LEAVES] || 0),
-            color: '#1E3A8A',
-        },
-    ];
+    // One row per PAID type the server returned (leaveBalances is built from leavesSummary), so a
+    // tenant's own types appear and a type the branch does not offer does not.
+    const allPaidLeaves = Object.keys(leaveBalances).map((label) => ({
+        label,
+        used: leavesTakenCount[label] || 0,
+        total: entitlement(label, proRatedBalances[label] || leaveBalances[label] || 0),
+        color: '#1E3A8A',
+    }));
 
     const paidLeaves = [...allPaidLeaves].sort((a, b) => a.label.localeCompare(b.label));
 
