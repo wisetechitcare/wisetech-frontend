@@ -46,10 +46,8 @@ export const Disabled: Story = {
     disabled: true,
   },
   play: async ({ canvas }) => {
-    // Base UI renders <span role="radio" data-disabled> — not an HTML form element,
-    // so toBeDisabled() checks aria/data attribute instead of the native disabled attr.
     for (const radio of canvas.getAllByRole("radio")) {
-      await expect(radio).toHaveAttribute("data-disabled");
+      await expect(radio).toBeDisabled();
     }
   },
 };
@@ -86,6 +84,6 @@ export const WithDescriptions: Story = {
   ],
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/Added to the next payroll run/i)).toBeInTheDocument();
-    await expect(canvas.getByRole("radio", { name: /Cash/i })).toHaveAttribute("data-disabled");
+    await expect(canvas.getByRole("radio", { name: /Cash/i })).toBeDisabled();
   },
 };

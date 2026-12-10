@@ -5,5 +5,4 @@ export {
   FIELD_TEXTAREA_RADIUS,
   hasFieldError,
   resolveFieldHint,
-  shellErrorProps,
 } from "./field-control";

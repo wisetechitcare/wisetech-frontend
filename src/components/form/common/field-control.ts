@@ -11,24 +11,13 @@ export const FIELD_TEXTAREA_RADIUS = "rounded-2xl";
 
 export function resolveFieldHint(
   hint?: string,
-  error?: boolean | FieldError
+  error?: boolean | FieldError,
 ): string | undefined {
-  // Error message takes priority: when validation fires the error text replaces the hint.
-  // Falls back to hint when there is no error message (error=true, or no error at all).
-  if (typeof error === "object" && error?.message) {
-    return error.message;
-  }
-  return hint;
+  const errorMessage =
+    typeof error === "object" && error ? error.message : undefined;
+  return errorMessage || hint;
 }
 
 export function hasFieldError(error?: boolean | FieldError): boolean {
   return typeof error === "boolean" ? error : Boolean(error);
-}
-
-/** A React Hook Form error as kit FieldShell props: the invalid flag and its message, if it has one. */
-export function shellErrorProps(error?: boolean | FieldError): { invalid: boolean; error?: string } {
-  return {
-    invalid: hasFieldError(error),
-    error: typeof error === "object" && error ? error.message : undefined,
-  };
 }

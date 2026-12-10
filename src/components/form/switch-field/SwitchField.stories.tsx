@@ -43,8 +43,6 @@ export const Disabled: Story = {
     defaultChecked: true,
   },
   play: async ({ canvas }) => {
-    // Base UI Switch renders <span role="switch" data-disabled> — not a native form
-    // element, so check the data attribute Base UI sets when disabled.
-    await expect(canvas.getByRole("switch")).toHaveAttribute("data-disabled");
+    await expect(canvas.getByRole("switch")).toBeDisabled();
   },
 };

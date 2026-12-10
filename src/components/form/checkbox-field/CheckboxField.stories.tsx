@@ -64,6 +64,19 @@ export const Invalid: Story = {
   },
 };
 
+export const InvalidWithHint: Story = {
+  args: {
+    checked: false,
+    label: "I agree to the terms",
+    hint: "Read the terms before you agree.",
+    error: { type: "validate", message: "You must accept the terms." },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("checkbox")).toHaveAccessibleDescription("You must accept the terms.");
+    await expect(canvas.queryByText("Read the terms before you agree.")).not.toBeInTheDocument();
+  },
+};
+
 export const Disabled: Story = {
   args: {
     checked: true,

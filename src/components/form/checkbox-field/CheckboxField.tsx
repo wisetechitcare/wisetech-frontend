@@ -30,10 +30,6 @@ export interface CheckboxFieldProps {
   onBlur?: () => void;
 }
 
-/**
- * Common Checkbox Field — shadcn/kit Checkbox with the same Field chrome as Input.
- * Label sits beside the box (horizontal), never floating.
- */
 const CheckboxField = ({
   id,
   name,
@@ -54,6 +50,7 @@ const CheckboxField = ({
   const isError = hasFieldError(error);
   const resolvedHint = resolveFieldHint(hint, error);
   const controlId = id ?? name ?? generatedId;
+  const messageId = resolvedHint ? `${controlId}-message` : undefined;
   const isChecked = checked ?? defaultChecked ?? false;
 
   return (
@@ -75,6 +72,7 @@ const CheckboxField = ({
         required={required}
         aria-invalid={isError || undefined}
         aria-required={required || undefined}
+        aria-describedby={messageId}
         onCheckedChange={(next) => {
           onCheckedChange?.(next === true);
         }}
@@ -90,9 +88,9 @@ const CheckboxField = ({
 
           {resolvedHint &&
             (isError ? (
-              <FieldErrorMessage>{resolvedHint}</FieldErrorMessage>
+              <FieldErrorMessage id={messageId}>{resolvedHint}</FieldErrorMessage>
             ) : (
-              <FieldDescription>{resolvedHint}</FieldDescription>
+              <FieldDescription id={messageId}>{resolvedHint}</FieldDescription>
             ))}
         </FieldContent>
       )}
