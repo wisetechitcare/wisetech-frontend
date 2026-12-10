@@ -15,10 +15,6 @@ import {
   Badge,
   Box,
   Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   Fab,
   InputAdornment,
   Popover,
@@ -71,12 +67,9 @@ import { DatePickerField } from '@/ds/ui/date-picker-field';
 import { useEmployeeDirectory } from '@app/modules/common/components/EmployeePickerField';
 import MeetingDialog from '../../MeetingDialog';
 import MomAttendees, { type MomAttendee } from '../MomAttendees';
-import TaskPathSelect, { buildTaskPathOptions } from '../../tasks/components/TaskPathSelect';
-import { usePresetTasks } from '../../tasks/useTaskQueries';
-import { useProjectDeliverables } from '../../tasks/useProjectDeliverables';
-import { AgendaRowsEditor, agendaRowsPayload, blankAgendaRow, type AgendaRow } from '../AgendaRowsEditor';
-import { getPresetSubtreeIds } from '@utils/presetTaskHierarchy';
-import type { PresetTask } from '../../tasks/taskDomain';
+import TaskPathSelect from '../../tasks/components/TaskPathSelect';
+import { AddAgendaItemsDialog } from '../AddAgendaItemsDialog';
+import { useAgendaTaskOptions } from '../useAgendaTaskOptions';
 import { getProjectTeam } from '@services/tasks';
 import { getLeadById } from '@services/leadService';
 import { projectContactOptions, type ContactOption } from '@app/modules/common/components/ui/ContactPicker';
@@ -89,14 +82,12 @@ import {
   assignMomTasks,
   convertAgendaToMom,
   createAgendaItem,
-  createAgendaItemsBulk,
   createMeetingMinutesDraft,
   deleteAgendaItem,
   downloadMeetingMinutesPdf,
-  getAgendaItems,
-  getMeetingDetail,
-  getMeetingMinutes,
   getMeetingsAgendaHub,
+  getMeetingRecords,
+  type MeetingRecords,
   updateAgendaItem,
   reviseMeetingMinutes,
   finalizeMeetingMinutes,
@@ -132,13 +123,7 @@ type HubMeeting = {
   tasksPending: number;
 };
 
-type DetailCache = {
-  meeting: any;
-  permissions: any;
-  items: any[];
-  minutes: any | null;
-  purposeOptions: Array<{ code: string; label: string; requiresOther?: boolean }>;
-};
+type DetailCache = MeetingRecords;
 
 type MeetingStage = 'AGENDA_NEEDED' | 'SCHEDULED' | 'MOM_PENDING' | 'TASKS_PENDING' | 'COMPLETED';
 type WhenFilter = 'all' | 'month' | 'upcoming' | 'past';
@@ -467,19 +452,7 @@ export default function MeetingsAgendaHubTab() {
       setDetailLoading(true);
     }
     try {
-      const [d, agenda, mom] = await Promise.all([
-        getMeetingDetail(meetingId),
-        getAgendaItems(meetingId),
-        getMeetingMinutes(meetingId).catch(() => ({ minutes: null })),
-      ]);
-      // A superseded load still fetched good data — keep it, it is this meeting's detail.
-      const next: DetailCache = {
-        meeting: d.data?.meeting,
-        permissions: d.data?.permissions,
-        items: agenda.items || [],
-        minutes: mom?.minutes ?? null,
-        purposeOptions: d.purposeOptions || [],
-      };
+      const next: DetailCache = await getMeetingRecords(meetingId);
       setCache((prev) => ({ ...prev, [meetingId]: next }));
       return next;
     } catch (e: any) {
@@ -1886,7 +1859,7 @@ function InfoItem({ title, body, wide }: { title: string; body: string; wide?: b
   );
 }
 
-function MomPanel({
+export function MomPanel({
   meetingId,
   meeting,
   items,
@@ -1896,6 +1869,7 @@ function MomPanel({
   onRefresh,
   onPatchItem,
   onError,
+  startEditing = false,
 }: {
   meetingId: string;
   meeting: any;
@@ -1906,6 +1880,8 @@ function MomPanel({
   onRefresh: () => Promise<void>;
   onPatchItem: (meetingId: string, itemId: string, patch: Record<string, unknown>) => void;
   onError: (m: string) => void;
+  /** Open straight in edit mode (the calendar's ⋯ → MOM). */
+  startEditing?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [rowBusyId, setRowBusyId] = useState<string | null>(null);
@@ -1933,7 +1909,10 @@ function MomPanel({
   /** Editors stay off until Edit — view mode reads like the MoM document. */
   const [editing, setEditing] = useState(false);
   useEffect(() => {
-    setEditing(false);
+    const start = startEditing && rowsEditable;
+    setEditing(start);
+    if (start && minutes?.finalizedAt) setAutoRevised(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per meeting, like the reset it replaces
   }, [meetingId]);
   const interactive = rowsEditable && editing;
   const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'));
@@ -2783,23 +2762,6 @@ function MomPanel({
   );
 }
 
-/**
- * What an agenda item (or a MoM topic) can be: the project's deliverable tasks, or every
- * preset task when the meeting has no project / the project has no deliverables yet.
- */
-function useAgendaTaskOptions(projectId: string | null) {
-  const presetsQuery = usePresetTasks('PROJECT');
-  const deliverables = useProjectDeliverables(projectId);
-  const { deliverableTaskIds } = deliverables;
-  const options = useMemo(() => {
-    const presets = (presetsQuery.data?.presetTaskStatuses ?? []) as PresetTask[];
-    if (!projectId || deliverableTaskIds.length === 0) return buildTaskPathOptions(presets);
-    const only = new Set<string>();
-    deliverableTaskIds.forEach((id) => getPresetSubtreeIds(presets, id).forEach((n) => only.add(n)));
-    return buildTaskPathOptions(presets, only);
-  }, [presetsQuery.data, projectId, deliverableTaskIds]);
-  return { options, loading: presetsQuery.isLoading || (!!projectId && deliverables.isFetching) };
-}
 
 function AgendaPanel({
   meetingId,
@@ -2826,13 +2788,9 @@ function AgendaPanel({
   const [agendaSearch, setAgendaSearch] = useState('');
   const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'));
   const [open, setOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [converting, setConverting] = useState(false);
-  const [selectedAgenda, setSelectedAgenda] = useState<AgendaRow[]>([]);
   useEffect(() => {
-    if (!openAddSignal || !canEdit) return;
-    setSelectedAgenda([blankAgendaRow()]);
-    setOpen(true);
+    if (openAddSignal && canEdit) setOpen(true);
   }, [openAddSignal, canEdit]);
 
   // Ticks start from what is already in the MoM, so converting again never drops items silently.
@@ -2867,36 +2825,6 @@ function AgendaPanel({
       else next.add(id);
       return next;
     });
-  };
-
-  const projectId = meeting?.projectId || null;
-  const { options: agendaOptions, loading: agendaOptionsLoading } = useAgendaTaskOptions(projectId);
-
-  // Topics already on this meeting aren't offered again.
-  const agendaPickerOptions = useMemo(() => {
-    const onMeeting = new Set(items.map((i) => String(i.description || '')));
-    return agendaOptions.filter((o) => !onMeeting.has(o.name));
-  }, [agendaOptions, items]);
-
-  const payloads = agendaRowsPayload(selectedAgenda);
-
-  const submit = async () => {
-    if (!payloads.length) return;
-    setSaving(true);
-    try {
-      if (payloads.length === 1) {
-        await createAgendaItem(meetingId, payloads[0]);
-      } else {
-        await createAgendaItemsBulk(meetingId, payloads);
-      }
-      setOpen(false);
-      setSelectedAgenda([]);
-      await onRefresh();
-    } catch (e) {
-      onError(errMsg(e));
-    } finally {
-      setSaving(false);
-    }
   };
 
   const convert = async () => {
@@ -2969,10 +2897,7 @@ function AgendaPanel({
             <Button
               type="button"
               size="sm"
-              onClick={() => {
-                setSelectedAgenda([blankAgendaRow()]);
-                setOpen(true);
-              }}
+              onClick={() => setOpen(true)}
               aria-label="Add agenda items"
               className={items.length ? 'min-[600px]:whitespace-normal' : 'ml-auto min-[600px]:ml-0 min-[600px]:whitespace-normal'}
             >
@@ -3080,50 +3005,15 @@ function AgendaPanel({
         )}
       </Box>
 
-      <Dialog open={open} onClose={() => !saving && setOpen(false)} fullWidth maxWidth="md" fullScreen={isPhone}>
-        <DialogTitle>Add agenda items</DialogTitle>
-        <DialogContent>
-          <div className="mt-2">
-            <AgendaRowsEditor
-              rows={selectedAgenda}
-              onChange={setSelectedAgenda}
-              options={agendaPickerOptions}
-              loading={agendaOptionsLoading}
-              disabled={saving}
-            />
-          </div>
-        </DialogContent>
-        <DialogActions sx={{ gap: 1.5, px: 2, py: 1.5 }}>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="h-11 flex-1 sm:flex-none"
-            disabled={saving}
-            onClick={() => {
-              if (saving) return;
-              setOpen(false);
-              setSelectedAgenda([]);
-            }}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            size="lg"
-            className="h-11 flex-[2] sm:flex-none"
-            disabled={payloads.length === 0}
-            loading={saving}
-            onClick={submit}
-          >
-            {saving
-              ? 'Saving…'
-              : payloads.length > 1
-                ? `Add ${payloads.length}`
-                : 'Add'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <AddAgendaItemsDialog
+        open={open}
+        meetingId={meetingId}
+        projectId={meeting?.projectId || null}
+        existingItems={items}
+        onClose={() => setOpen(false)}
+        onSaved={onRefresh}
+        onError={onError}
+      />
     </Stack>
   );
 }

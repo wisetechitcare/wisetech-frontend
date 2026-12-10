@@ -126,7 +126,7 @@ export const buildProjectColumns = ({
         const name = typeof v === "object" ? JSON.stringify(v) : v || "N/A";
         return (
           <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
-            <ProjectAvatar src={row.original.coverImageUrl} label={initialsOf(name)} className="size-8 text-xs" />
+            <ProjectAvatar src={row.original.coverImageUrl} label={initialsOf(name)} className="size-11 text-sm" />
             {name}
           </span>
         );

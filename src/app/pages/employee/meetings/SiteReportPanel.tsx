@@ -32,7 +32,15 @@ import { siteVisitReportProfile } from './siteVisitReportProfile';
  * an uploaded photo/scan/PDF of the paper copy — or both. Each shows as a file tile; the sheet only opens in the
  * preview. Uploads are tagged with the report version they belong to (OCR training pairs — docs/ocr/OCR_ROADMAP.md).
  */
-export function SiteReportPanel({ meetingId }: { meetingId: string }) {
+interface SiteReportPanelProps {
+  meetingId: string;
+  /** Open the editor as soon as the report loads, creating it if needed (the calendar's ⋯ → Site Report). */
+  autoEdit?: boolean;
+  /** The editor closed, saved or not. */
+  onEditorClosed?: () => void;
+}
+
+export function SiteReportPanel({ meetingId, autoEdit = false, onEditorClosed }: SiteReportPanelProps) {
   const queryClient = useQueryClient();
   const userId = useSelector((s: RootState) => (s as any)?.auth?.currentUser?.id || (s as any)?.employee?.currentEmployee?.userId || '');
   const infoKey = ['site-report', meetingId];
@@ -116,10 +124,33 @@ export function SiteReportPanel({ meetingId }: { meetingId: string }) {
   useEffect(() => {
     if (!info.data || healedFor.current === meetingId) return;
     healedFor.current = meetingId;
-    if (editing || !canEdit || !isDraft || !hasPublished || !documentId) return;
+    if (autoEdit || editing || !canEdit || !isDraft || !hasPublished || !documentId) return;
     foldDocument(documentId, 'discard').then(() => refresh()).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a one-time check per meeting
   }, [info.data, meetingId]);
+
+  // autoEdit does the heal above itself, in order: drop a stale working copy, then open a fresh one.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!autoEdit || !info.data || autoStarted.current) return;
+    autoStarted.current = true;
+    if (!canEdit) {
+      void toast({ icon: 'warning', title: "You can't edit this site report", text: 'Only the organizer or a manager of its project can.' });
+      onEditorClosed?.();
+      return;
+    }
+    if (!documentId) {
+      void create();
+      return;
+    }
+    void run('edit', async () => {
+      if (isDraft && hasPublished) await foldDocument(documentId, 'discard');
+      if (!isDraft || hasPublished) await reviseDocument(documentId, 'Edited from the site visit');
+      await refresh();
+      setEditing(true);
+    }, 'Could not open the report for editing');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the report first loads
+  }, [autoEdit, info.data]);
 
   /**
    * Saved in the editor. `saveMode` is the answer to Save Revision / Update Only (asked before saving, see the
@@ -132,6 +163,7 @@ export function SiteReportPanel({ meetingId }: { meetingId: string }) {
     }
     await refresh();
     await queryClient.invalidateQueries({ queryKey: ['site-report-doc', documentId] });
+    onEditorClosed?.();
   };
 
   /** Left the editor without saving (after confirming): the working copy of a saved report is thrown away. */
@@ -141,6 +173,7 @@ export function SiteReportPanel({ meetingId }: { meetingId: string }) {
       await run('discard', () => foldDocument(documentId!, 'discard'), 'Could not discard the changes');
     }
     await refresh();
+    onEditorClosed?.();
   };
 
   /** Always the newest saved version. */

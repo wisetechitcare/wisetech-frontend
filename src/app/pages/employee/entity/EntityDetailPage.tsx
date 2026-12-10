@@ -382,7 +382,7 @@ const EntityDetailPage: React.FC = () => {
             onBack={() => navigate(-1)}
             avatar={
               isProject && !fromLeads ? (
-                <ProjectAvatar src={lead?.coverImageUrl} label={initialsOf(lead?.title || "")} className="size-11 text-sm" />
+                <ProjectAvatar src={lead?.coverImageUrl} label={initialsOf(lead?.title || "")} className="size-16 text-lg" />
               ) : undefined
             }
             meta={
