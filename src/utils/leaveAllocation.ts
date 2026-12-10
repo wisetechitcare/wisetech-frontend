@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
-import { unlockedTillNow } from '@utils/balanceProgressUtils';
+import { poolAllowanceTillNow } from '@utils/balanceProgressUtils';
 
 dayjs.extend(isSameOrBefore);
 
@@ -111,8 +111,10 @@ export interface TypeBalance {
 }
 
 export interface CumulativeContext {
-    /** Paid pool, already pro-rated to the employee's accrual window by the backend. */
+    /** Paid pool, already pro-rated to the employee's accrual window by the backend; carried-forward days included. */
     totalPaidAllocated: number;
+    /** Carried-forward part of the pool: open from day one, never paced (LE-2). */
+    carriedForwardPaid?: number;
     usedPlusPendingPaid: number;
     /** Eligible accrual months begun as of the request's dateTo, per the SERVER-resolved window. */
     elapsedMonths: number;
@@ -310,7 +312,7 @@ export function allocateLeave(input: AllocationInput): AllocationResult {
     if (input.cumulative && paidDays > 0) {
         const { totalPaidAllocated, usedPlusPendingPaid, overflow } = input.cumulative;
         if (totalPaidAllocated > 0) {
-            const allowedTillNow = unlockedTillNow(totalPaidAllocated, input.cumulative);
+            const allowedTillNow = poolAllowanceTillNow(input.cumulative, input.cumulative);
             const allowedRemaining = Math.max(0, allowedTillNow - usedPlusPendingPaid);
             if (paidDays > allowedRemaining + EPS) {
                 const excessDays = paidDays - allowedRemaining;

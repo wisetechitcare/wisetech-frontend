@@ -129,6 +129,27 @@ export function unlockedTillNow(entitlement: number, pacing: PacingMonths): numb
     return accruedTillNow(entitlement, pacing.elapsedMonths, pacing.eligibleMonths);
 }
 
+/** The cumulative pool as the server reports it (`cumulativeSummary`). */
+export interface PaidPool {
+    /** Spendable paid pool: base + carried forward, encashed days removed. */
+    totalPaidAllocated: number;
+    /** Carried-forward part of the pool. Absent (older backend) reads as 0. */
+    carriedForwardPaid?: number;
+}
+
+/**
+ * Paid days the pool allows by this point — mirror of
+ * wisetech-backend/src/utils/leaveCumulativePool.poolAllowanceTillNow (LE-2).
+ *
+ * Carried-forward days were earned last year, so they are open from the first day; only this
+ * year's base is paced. Never more than the spendable total.
+ */
+export function poolAllowanceTillNow(pool: PaidPool, pacing: PacingMonths): number {
+    const total = Math.max(0, Number(pool.totalPaidAllocated) || 0);
+    const carried = Math.min(total, Math.max(0, Number(pool.carriedForwardPaid) || 0));
+    return Math.round(Math.min(total, carried + unlockedTillNow(total - carried, pacing)) * 100) / 100;
+}
+
 /** Fiscal year (April start) a 'YYYY-MM-DD' day belongs to — Jan–Mar belong to the FY that began last April. */
 export const fiscalStartYearOfDay = (day: string): number => {
     const [y, m] = day.split('-').map(Number);

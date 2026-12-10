@@ -7,6 +7,7 @@ import {
     fiscalMonthOfDay,
     fiscalStartYearOfDay,
     unlockedTillNow,
+    poolAllowanceTillNow,
     ServerAccrualWindow,
 } from './balanceProgressUtils';
 
@@ -214,5 +215,25 @@ describe('balance card reads the server (LF-2)', () => {
         expect(data.totalPaidUsed).toBe(5.5);
         expect(data.unpaidLeaves[0].used).toBe(2);
         expect(data.totalUnpaidAssigned).toBe(365 - 13);
+    });
+});
+
+// LE-2: carried-forward days were earned last year — open from day one; only the base is paced.
+// Mirror of wisetech-backend/src/utils/leaveCumulativePool.poolAllowanceTillNow.
+describe('poolAllowanceTillNow', () => {
+    const april = { elapsedMonths: 1, eligibleMonths: 12, fiscalMonthIndex: 1 };
+    const march = { elapsedMonths: 12, eligibleMonths: 12, fiscalMonthIndex: 12 };
+
+    test('adds carried days on top of the paced base', () => {
+        expect(poolAllowanceTillNow({ totalPaidAllocated: 17, carriedForwardPaid: 5 }, april)).toBe(6);
+    });
+
+    test('without carry-forward it is exactly unlockedTillNow', () => {
+        expect(poolAllowanceTillNow({ totalPaidAllocated: 12 }, april)).toBe(unlockedTillNow(12, april));
+    });
+
+    test('never exceeds the spendable total', () => {
+        expect(poolAllowanceTillNow({ totalPaidAllocated: 17, carriedForwardPaid: 5 }, march)).toBe(17);
+        expect(poolAllowanceTillNow({ totalPaidAllocated: 5, carriedForwardPaid: 9 }, april)).toBe(5);
     });
 });

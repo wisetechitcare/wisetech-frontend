@@ -161,8 +161,8 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
     const [probation, setProbation] = useState({ enabled: false, durationDays: 90, allowUnpaid: true });
     // Cumulative monthly-pacing pool (paid, non-Maternal, non-Unpaid) — mirrors the BE pool in
     // leaveAllocationService so the live preview applies the same cap the server will book against.
-    const [cumulativePool, setCumulativePool] = useState<{ totalPaidAllocated: number; usedPlusPendingPaid: number }>(
-        { totalPaidAllocated: 0, usedPlusPendingPaid: 0 },
+    const [cumulativePool, setCumulativePool] = useState<{ totalPaidAllocated: number; carriedForwardPaid: number; usedPlusPendingPaid: number }>(
+        { totalPaidAllocated: 0, carriedForwardPaid: 0, usedPlusPendingPaid: 0 },
     );
     /**
      * The employee's accrual window as the SERVER resolved it (rejoin history included), shipped in
@@ -349,12 +349,14 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
                 if (serverCum && Number.isFinite(Number(serverCum.totalPaidAllocated))) {
                     setCumulativePool({
                         totalPaidAllocated: Number(serverCum.totalPaidAllocated) || 0,
+                        carriedForwardPaid: Number(serverCum.carriedForwardPaid) || 0,
                         usedPlusPendingPaid: Number(serverCum.used) || 0,
                     });
                 } else {
                     const cum = buildCumulativeInputs(balRes?.data?.leavesSummary ?? []);
                     setCumulativePool({
                         totalPaidAllocated: cum.totalNonMaternalPaidAllocated,
+                        carriedForwardPaid: 0,
                         usedPlusPendingPaid: Object.values(cum.takenIncludingPendingByType).reduce(
                             (s: number, v) => s + (Number(v) || 0),
                             0,
@@ -499,6 +501,7 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
                 halfDayByDate,
                 cumulative: {
                     totalPaidAllocated: cumulativePool.totalPaidAllocated,
+                    carriedForwardPaid: cumulativePool.carriedForwardPaid,
                     // Same credit-back as the per-type balances: the edited request's paid days are
                     // already inside usedPlusPendingPaid, and double-counting them would fire the
                     // cumulative cap against a leave that is merely being re-saved.
@@ -612,5 +615,5 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
         [],
     );
 
-    return { loading, submitting, refresh, loadLopEstimate, lopLoading, todayPunch, types, balances, priority, overflow, probation, probationActive, chain, myLeaves, holidayInfo, preview, submit, update, fetchStatus, lopPerDay, sameDayPenalty, accrualWindow, totalPaidAllocated: cumulativePool.totalPaidAllocated, usedPaidLeaves: cumulativePool.usedPlusPendingPaid };
+    return { loading, submitting, refresh, loadLopEstimate, lopLoading, todayPunch, types, balances, priority, overflow, probation, probationActive, chain, myLeaves, holidayInfo, preview, submit, update, fetchStatus, lopPerDay, sameDayPenalty, accrualWindow, totalPaidAllocated: cumulativePool.totalPaidAllocated, carriedForwardPaid: cumulativePool.carriedForwardPaid, usedPaidLeaves: cumulativePool.usedPlusPendingPaid };
 }

@@ -23,7 +23,7 @@ import { getSocket } from '@utils/socketClient';
 import { parseWorkingDays } from '@utils/workingDays';
 import { formatCurrencyDecimal, getCurrencyLocale, currencyPrefix } from '@utils/currency';
 import { rgba, tintOf, borderOf, resolveLeaveTypeColor } from '@utils/leaveTypeColors';
-import { accrualWindowAsOf, fiscalStartYearOfDay, unlockedTillNow } from '@utils/balanceProgressUtils';
+import { accrualWindowAsOf, fiscalStartYearOfDay, poolAllowanceTillNow } from '@utils/balanceProgressUtils';
 import ApprovalStatusTracker from '@pages/approvals/ApprovalStatusTracker';
 import { pressableProps } from '@app/modules/common/components/ui/a11y';
 // Shared tokens + primitives — ONE definition, also used by the extracted sub-components.
@@ -200,7 +200,7 @@ export default function ApplyLeave({ onClose, mode = 'apply', existing, onEdit, 
      * Only `background: P.surface` and the neutral inks/lines move.
      */
     const P = useLeavePalette();
-    const { loading, submitting, refresh, loadLopEstimate, lopLoading, todayPunch, types, balances, priority, chain, myLeaves, holidayInfo, preview, submit, update, fetchStatus, lopPerDay, sameDayPenalty, accrualWindow, totalPaidAllocated, usedPaidLeaves, probationActive } = useApplyLeave({
+    const { loading, submitting, refresh, loadLopEstimate, lopLoading, todayPunch, types, balances, priority, chain, myLeaves, holidayInfo, preview, submit, update, fetchStatus, lopPerDay, sameDayPenalty, accrualWindow, totalPaidAllocated, carriedForwardPaid, usedPaidLeaves, probationActive } = useApplyLeave({
         employeeId, branchId, dateOfJoining, workingAndOffDays, holidays,
     });
 
@@ -305,7 +305,8 @@ export default function ApplyLeave({ onClose, mode = 'apply', existing, onEdit, 
         // The month SET comes from the server (it owns the rejoin timeline); only "how many have
         // begun by this date" is counted here, so picking a later month still unlocks more.
         const accrual = accrualWindowAsOf(accrualWindow, fiscalStartYearOfDay(dayIso), dayIso);
-        const days = unlockedTillNow(totalPaidAllocated, accrual);
+        // Carried-forward days are open from day one; only this year's base is paced (LE-2).
+        const days = poolAllowanceTillNow({ totalPaidAllocated, carriedForwardPaid }, accrual);
         return {
             days,                                    // cumulative cap allowed through this month
             used: usedPaidLeaves,                    // paid days already used + pending
@@ -314,7 +315,7 @@ export default function ApplyLeave({ onClose, mode = 'apply', existing, onEdit, 
             monthLong: d.toLocaleString('en-US', { month: 'long', year: 'numeric' }),
             dated: !!effIso,
         };
-    }, [s.from, s.to, totalPaidAllocated, usedPaidLeaves, accrualWindow]);
+    }, [s.from, s.to, totalPaidAllocated, carriedForwardPaid, usedPaidLeaves, accrualWindow]);
     const today      = isoOf(new Date());
     const tomorrow   = isoOf(new Date(Date.now() + 864e5));
     /**

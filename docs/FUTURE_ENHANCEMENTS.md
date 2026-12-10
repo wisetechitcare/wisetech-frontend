@@ -111,6 +111,10 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
 
 ## Frontend: bugs found in passing
 
+- **`platformTowns()` has no caller** — `src/services/platformTenants.ts` fetches `/api/platform/tenants/towns`, but
+  the tenant wizard no longer asks for a town (branch `townId` is optional; locality lives in the address). The towns
+  master is retired (backend register, found 2026-12-10). — Remove it together with the backend towns cleanup.
+
 - **`.bg-slate-50 { … !important }` in `src/main.css`** — the `!important` beats every `dark:` override on an
   element that also carries `bg-slate-50`, so it stays light in dark mode. (found 2026-11-09) — Drop the
   `!important` (or the rule: it equals Tailwind's own slate-50) after checking its users.
