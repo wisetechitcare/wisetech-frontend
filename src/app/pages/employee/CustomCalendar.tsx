@@ -1,6 +1,6 @@
 import { safeJsonParse } from '@utils/safeJson';
 import { T as UiTokens } from '@app/modules/common/components/ui/tokens';
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { parseWorkingDays } from '@utils/workingDays';
 import { FormDialog } from '@/ds/patterns/form-dialog';
 import { PartyPopper, Plus } from 'lucide-react';
@@ -18,14 +18,13 @@ import { successConfirmation } from '@utils/modal';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
 import PublicHoliday from '@app/pages/company/PublicHoliday';
-import { KTIcon, toAbsoluteUrl } from '@metronic/helpers';
+import { KTIcon } from '@metronic/helpers';
 import ApplyLeave from './attendance/personal/views/my-leaves/ApplyLeave';
 import './CustomCalendar.premium.css';
 import MeetingDialog from './MeetingDialog';
 import SmartAvatar from '@app/modules/common/components/SmartAvatar';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
-import { Item } from '@/ds/ui/item';
 import { hasPermission } from '@utils/authAbac';
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from '@constants/statistics';
 import { fetchAllUsers } from '@services/users';
@@ -46,9 +45,7 @@ import {
   SHOW_HOLIDAYS_ON_CALENDAR
 } from '@constants/configurations-key';
 import { getUpcomingContactsBirthdays } from '@services/companies';
-import Tooltip from '@mui/material/Tooltip';
 import BirthdayCardDialog from '@pages/employee/components/birthdaycard/BirthdayCardDialog';
-import type { BirthdayCardKind } from '@services/employee';
 import { fetchColorAndStoreInSlice } from '@utils/file';
 import PeriodNavigator from '@app/modules/common/components/PeriodNavigator';
 import PeriodTabs from '@app/modules/common/components/PeriodTabs';
@@ -59,47 +56,20 @@ import {
     PERSON_EVENT_TYPES,
     PersonAudience,
     PersonDateKind,
-    WORKSPACE_LEGEND,
     WORKSPACE_LEGEND_KEYS,
 } from '@/lib/constants/calendar/workspace-event-type';
 import {
     buildWorkspaceEvents,
     eventsOn,
     evDateOf,
-    evMeta,
-    evTimeOf,
     evType,
     meetingOf,
-    relLabel,
     type WorkspaceEvent,
     type WorkspaceEventConfig,
     type WorkspaceMeeting,
 } from './calendar/workspace/workspace-events';
-
-// ---- Premium outline icon set (consistent, no emoji) ----
-const ICONS: Record<string, JSX.Element> = {
-    plus: <path d="M12 5v14M5 12h14" />,
-    x: <path d="M18 6L6 18M6 6l12 12" />,
-    chevL: <path d="M15 18l-6-6 6-6" />,
-    chevR: <path d="M9 18l6-6-6-6" />,
-    calendar: <><rect x="3" y="4.5" width="18" height="16" rx="3" /><path d="M3 9h18M8 2.5v4M16 2.5v4" /></>,
-    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7.5V12l3 2" /></>,
-    video: <><rect x="2" y="6" width="14" height="12" rx="2.5" /><path d="M22 8l-6 4 6 4V8z" /></>,
-    cake: <><path d="M4 21v-8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8" /><path d="M3 21h18" /><path d="M4 16.5s1-1 2.7-1 2.6 1.4 4 1.4 2.3-1.4 4-1.4 2.6 1 2.6 1" /><path d="M8 10.5V8M12 10.5V7.5M16 10.5V8" /></>,
-    award: <><circle cx="12" cy="9" r="6" /><path d="M8.5 14L7 22l5-3 5 3-1.5-8" /></>,
-    sun: <><circle cx="12" cy="12" r="4.5" /><path d="M12 1.5v2.5M12 20v2.5M3.5 12H1M23 12h-2.5M5 5l1.8 1.8M17.2 17.2L19 19M5 19l1.8-1.8M17.2 6.8L19 5" /></>,
-    users: <><path d="M16 20v-1.5A3.5 3.5 0 0 0 12.5 15h-6A3.5 3.5 0 0 0 3 18.5V20" /><circle cx="9.5" cy="8" r="3.5" /></>,
-    flag: <><path d="M4 15s1-.8 3.5-.8S12 15.8 15 15.8 19 15 19 15V4s-1 .8-4 .8S9.5 3 6.5 3 4 3.8 4 3.8z" /><path d="M4 21v-6" /></>,
-    spark: <path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16l-1.8-4.5L5 9.7l5.2-1.8z" />,
-    gift: <><rect x="3.5" y="8.5" width="17" height="12" rx="2" /><path d="M3.5 12.5h17M12 8.5v12" /><path d="M12 8.5S10.5 4 8 4a2 2 0 0 0 0 4h4zM12 8.5S13.5 4 16 4a2 2 0 0 1 0 4h-4z" /></>,
-    file: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></>,
-    eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></>,
-    filter: <path d="M3 5h18l-7 8.2V20l-4-2.2v-4.6z" />,
-    eyeOff: <><path d="M9.9 5.1A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6C3.7 8.2 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.2-.9M3 3l18 18M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>,
-};
-const Ico = ({ n, cls = '' }: { n: string; cls?: string }) => (
-    <svg className={`mrd-ico ${cls}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{ICONS[n]}</svg>
-);
+import WorkspaceDayPanel, { Ico, resolveAvatarUrl, type BirthdayCardTarget } from './calendar/workspace/WorkspaceDayPanel';
+import WorkspaceSummaryCards from './calendar/workspace/WorkspaceSummaryCards';
 
 // View options shown in the shared PeriodTabs (same control used app-wide).
 const CALENDAR_VIEW_OPTIONS = [
@@ -147,9 +117,7 @@ function CustomCalendar() {
     // console.log("calendarEvents=>",calendarEvents)
     const [meetings, setMeetings] = useState<WorkspaceMeeting[]>([]);
     /** The birthday event a card is open for, or null. */
-    const [birthdayCardTarget, setBirthdayCardTarget] = useState<
-        { kind: BirthdayCardKind; id: string; name: string } | null
-    >(null);
+    const [birthdayCardTarget, setBirthdayCardTarget] = useState<BirthdayCardTarget | null>(null);
     // Legend categories currently hidden from the calendar. Persisted so the
     // user's on/off choices survive reloads.
     const [hiddenCats, setHiddenCats] = useState<Set<string>>(() => {
@@ -469,65 +437,6 @@ function CustomCalendar() {
     const mergedEvents = [...holidays, ...calendarEvents];
 
     /**
-     * The card target for a birthday event, or null for anything that is not one.
-     *
-     * Employee events carry `extendedProps.user` (built from the users list, so the id
-     * is the USER's — which is what `/birthday-card/employee/:id` resolves on) and
-     * contact events carry `extendedProps.contact`. Anniversaries deliberately do NOT
-     * match: they are a different occasion and would want a different card.
-     */
-    const birthdayTargetOf = (e: any): { kind: BirthdayCardKind; id: string; name: string } | null => {
-        const type = evType(e);
-        if (type !== 'birthday' && type !== 'contact-birthday') return null;
-        const who = type === 'birthday' ? e.extendedProps?.user : e.extendedProps?.contact;
-        if (!who?.id) return null;
-        return {
-            kind: type === 'birthday' ? 'employee' : 'contact',
-            id: who.id,
-            name: who.name || e.title || '',
-        };
-    };
-    
-
-    const renderProfileOrIcon = (
-        e: any,
-        size: number,
-        shape: "circle" | "rounded" = "circle",
-        fallbackClass: string,
-        useDotFallback: boolean = false
-    ) => {
-        const type = evType(e);
-        if (PERSON_EVENT_TYPES.includes(type)) {
-            const user = e.extendedProps?.user;
-            const contact = e.extendedProps?.contact;
-            const name = user?.name || contact?.name || e.title || '';
-            const imageUrl = user?.avatar || contact?.profilePhoto || null;
-            const id = user?.id || contact?.id || null;
-            
-            return (
-                <SmartAvatar
-                    name={name}
-                    id={id}
-                    imageUrl={resolveAvatarUrl(imageUrl)}
-                    size={size}
-                    shape={shape}
-                    imageFit="cover"
-                />
-            );
-        }
-        
-        const m = evMeta(e);
-        if (useDotFallback) {
-            return <span className={fallbackClass} style={{ background: m.color }} />;
-        }
-        
-        return (
-            <span className={fallbackClass} style={{ background: m.tint, color: m.color }}>
-                <Ico n={m.icon} cls="sm" />
-            </span>
-        );
-    };
-    /**
      * The legend row an event belongs to.
      *
      * Person events carry an explicit `filterKey` because they split three ways
@@ -548,9 +457,6 @@ function CustomCalendar() {
         localStorage.setItem('wt_calendar_hidden_cats', '[]');
         setHiddenCats(new Set());
     };
-
-    const panelEvents = eventsOn(visibleEvents, panelDate);
-    const todayEvents = eventsOn(visibleEvents, new Date());
 
     /* Distinct configured category icons present on a given day. An event only
        carries an `icon` (in extendedProps) when that category has one selected
@@ -593,58 +499,6 @@ function CustomCalendar() {
         );
     };
 
-    const startOfToday = dayjs().startOf('day');
-    const upcomingMeetings = [...meetings]
-        .filter((m: any) => m?.startDate && dayjs(m.startDate).isValid() && !dayjs(m.startDate).startOf('day').isBefore(startOfToday))
-        .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
-        .slice(0, 5);
-
-    const holidayList = holidays
-        .filter((h: any) => { const t = (h.title || '').toLowerCase(); return t !== 'saturday' && t !== 'sunday'; })
-        .filter((h: any) => h.date && dayjs(h.date).format('YYYY') === currentYear)
-        .sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-    const thisMonthCount = mergedEvents.filter((e) => dayjs(evDateOf(e)).format('YYYY-MM') === dayjs().format('YYYY-MM')).length;
-
-    /* Overview tiles. Deliberately NOT a repeat of the counts already shown in the
-       other cards' headers — these are the numbers you can't read off the grid. */
-    const weekStart = dayjs().startOf('week');
-    const weekEnd = dayjs().endOf('week');
-    const thisWeekCount = mergedEvents.filter((e) => {
-        const d = dayjs(evDateOf(e));
-        return d.isValid() && !d.isBefore(weekStart) && !d.isAfter(weekEnd);
-    }).length;
-
-    // Remaining working days: today through month end, minus weekends and holidays.
-    const holidayKeys = new Set(holidayList.map((h) => dayjs(h.date).format('YYYY-MM-DD')));
-    const workingDaysLeft = (() => {
-        const end = dayjs().endOf('month');
-        let n = 0;
-        for (let d = startOfToday; !d.isAfter(end, 'day'); d = d.add(1, 'day')) {
-            if (d.day() === 0 || d.day() === 6) continue;
-            if (holidayKeys.has(d.format('YYYY-MM-DD'))) continue;
-            n++;
-        }
-        return n;
-    })();
-
-    const nextHoliday = holidayList.find((h: any) => !dayjs(h.date).startOf('day').isBefore(startOfToday));
-    const daysToNextHoliday = nextHoliday ? dayjs(nextHoliday.date).startOf('day').diff(startOfToday, 'day') : null;
-
-    const panelLabel = relLabel(panelDate) === 'Today' || relLabel(panelDate) === 'Tomorrow'
-        ? relLabel(panelDate)
-        : dayjs(panelDate).startOf('day').diff(startOfToday, 'day') === -1 ? 'Yesterday' : 'Selected day';
-
-    // Upcoming, forward-looking feed for the right panel — from today onward,
-    // respecting the legend visibility toggles.
-    const upcomingEvents = visibleEvents
-        .filter((e) => { const d = dayjs(evDateOf(e)); return d.isValid() && !d.startOf('day').isBefore(startOfToday); })
-        .sort((a, b) => new Date(evDateOf(a)).getTime() - new Date(evDateOf(b)).getTime())
-        .slice(0, 6);
-
-    const panelPrev = () => { setFocusedEvent(null); setPanelDate((d) => dayjs(d).subtract(1, 'day').toDate()); };
-    const panelNext = () => { setFocusedEvent(null); setPanelDate((d) => dayjs(d).add(1, 'day').toDate()); };
-    const panelToday = () => { setFocusedEvent(null); setPanelDate(new Date()); };
     // The sheet is one surface with two modes — every day entry point resets it
     // to the day view so the filters never show up where they weren't asked for.
     const openDaySheet = () => { setMobileFilters(false); setPanelSheetOpen(true); };
@@ -685,7 +539,6 @@ function CustomCalendar() {
         if (meeting) { openMeetingsTab(meeting.startDate); return; }
         setFocusedEvent(e); setPanelDate(new Date(evDateOf(e))); if (isMobile) openDaySheet();
     };
-    const panelItems = focusedEvent ? [focusedEvent] : panelEvents;
     const openFilters = () => { setShowOptionsModal(false); setMobileFilters(true); setPanelSheetOpen(true); };
     // Filters replace the day view on mobile; on tablet+ the rail shows both.
     const sheetFilters = isMobile && mobileFilters;
@@ -699,11 +552,6 @@ function CustomCalendar() {
         // static rail with no sheet state, so it never needed this).
         if (isMobile) openDaySheet();
     };
-
-    const canHoliday = hasPermission(resourceNameMapWithCamelCase.holiday, permissionConstToUseWithHasPermission.editOthers);
-    const canLeave = hasPermission(resourceNameMapWithCamelCase.leave, permissionConstToUseWithHasPermission.create);
-    const canMeeting = hasPermission(resourceNameMapWithCamelCase.meeting, permissionConstToUseWithHasPermission.create);
-    const emptyInline = (t: string) => (<div style={{ padding: '22px 6px', textAlign: 'center', color: 'var(--mrd-ink-3)', fontSize: 12.5 }}>{t}</div>);
 
     return (
         <>
@@ -843,280 +691,32 @@ function CustomCalendar() {
                             />
                         </section>
 
-                        {/* A compact day-summary bar used to sit here on mobile. It repeated the
-                            "Today's schedule" card further down the page — same date, same
-                            count — so the day sheet now opens from a date cell only. */}
-
-                        {/* Backdrop for the mobile bottom-sheet variant of the panel below —
-                            inert/invisible on tablet+ (CSS), tapping it closes the sheet. */}
-                        {isMobile && (
-                            <div data-wt-control="backdrop"
-                                className={`mrd-panel-backdrop${panelSheetOpen ? ' is-open' : ''}`}
-                                onClick={() => setPanelSheetOpen(false)}
-                                aria-hidden="true"
-                            />
-                        )}
-
-                        {/* ---- Day detail panel (Linear/Notion style) — a persistent side
-                            rail on tablet/laptop/desktop; an on-demand bottom sheet on mobile
-                            (opened by tapping a day, or the compact bar below) so its five
-                            sections don't dump a long scroll under the calendar on every phone. ---- */}
-                        <aside
-                            className={`mrd-card mrd-panel${isMobile ? ' mrd-panel--sheet' : ''}${panelSheetOpen ? ' is-open' : ''}`}
-                            // Only the open mobile sheet is modal; the tablet+ side rail is part of the page.
-                            {...(isMobile && panelSheetOpen ? { role: 'dialog', 'aria-modal': true } : {})}
-                        >
-                            <div className="mrd-panel__head">
-                                <div className="mrd-panel__top">
-                                    {isMobile && <span className="mrd-panel__grabber" aria-hidden="true" />}
-                                    <span className="mrd-eyebrow">{sheetFilters ? 'Filters' : panelLabel}</span>
-                                    <span className="mrd-spacer" />
-                                    {/* Day stepping is meaningless while the sheet is showing filters. */}
-                                    {/* max-[760px]:size-10 keeps the old touch-size growth (WCAG ~44px) on phones. */}
-                                    {!sheetFilters && <>
-                                        <Button variant="outline" size="icon-sm" className="max-[760px]:size-10" onClick={panelPrev} aria-label="Previous day"><Ico n="chevL" cls="sm" /></Button>
-                                        <Button variant="outline" size="icon-sm" className="max-[760px]:size-10" onClick={panelNext} aria-label="Next day"><Ico n="chevR" cls="sm" /></Button>
-                                    </>}
-                                    {isMobile && (
-                                        <Button variant="outline" size="icon-sm" className="max-[760px]:size-10" onClick={() => setPanelSheetOpen(false)} aria-label="Close">
-                                            <Ico n="x" cls="sm" />
-                                        </Button>
-                                    )}
-                                </div>
-                                <div className="mrd-panel__date">
-                                    {sheetFilters ? (
-                                        <h2>Show on calendar</h2>
-                                    ) : (<>
-                                        <h2>{dayjs(panelDate).format('MMM D')}</h2>
-                                        <span className="wd">{dayjs(panelDate).format('dddd, YYYY')}</span>
-                                    </>)}
-                                </div>
-                            </div>
-                            <div className="mrd-panel__body">
-                              {showOptionsModal ? (
-                                /* ---- Inline "Select Event Type" chooser (replaces the old modal) ---- */
-                                <div className="mrd-chooser">
-                                    <div className="mrd-chooser__head">
-                                        <span className="mrd-sect__t">Select Event Type</span>
-                                        <Button variant="outline" size="icon-sm" onClick={() => setShowOptionsModal(false)} aria-label="Close">
-                                            <Ico n="x" cls="sm" />
-                                        </Button>
-                                    </div>
-                                    {(() => {
-                                        let isPastDate = false;
-                                        if (selectedDateTimeInfo && selectedDateTimeInfo.startStr) {
-                                            isPastDate = dayjs(selectedDateTimeInfo.startStr).startOf('day').isBefore(dayjs().startOf('day'));
-                                        }
-                                        const Opt = ({ icon, tint, color, title, sub, onClick }: any) => (
-                                            <Item render={<button type="button" />} className="mrd-opt flex-nowrap" onClick={onClick}>
-                                                <span className="mrd-opt__ic" style={{ background: tint, color }}><Ico n={icon} /></span>
-                                                <span className="mrd-opt__txt">
-                                                    <span className="mrd-opt__t">{title}</span>
-                                                    <span className="mrd-opt__s">{sub}</span>
-                                                </span>
-                                            </Item>
-                                        );
-                                        if (isPastDate) {
-                                            return (<>
-                                                <div className="mrd-opt__note">
-                                                    You've selected a past date — events, holidays and meetings can't be created for past dates. You can still submit a leave request.
-                                                </div>
-                                                {canLeave && <Opt icon="file" tint="var(--mrd-blue-tint)" color="var(--mrd-blue)" title="Create a Leave Request" sub="Fill in the leave request form" onClick={handleShowLeaveRequestForm} />}
-                                            </>);
-                                        }
-                                        return (<>
-                                            {canHoliday && <Opt icon="gift" tint="var(--mrd-amber-tint)" color="var(--mrd-amber)" title="Create a Holiday" sub="Fill in the holiday form" onClick={() => { setShowOptionsModal(false); handleShowHolidayForm(); }} />}
-                                            {canLeave && <Opt icon="file" tint="var(--mrd-blue-tint)" color="var(--mrd-blue)" title="Create a Leave Request" sub="Fill in the leave request form" onClick={handleShowLeaveRequestForm} />}
-                                            {canMeeting && <Opt icon="users" tint="var(--mrd-violet-tint)" color="var(--mrd-violet)" title="Create Meetings" sub="Fill in the meetings form" onClick={handleshowMeetingForm} />}
-                                        </>);
-                                    })()}
-                                </div>
-                              ) : (
-                                <>
-                                {/* Day view. Hidden on mobile while the sheet is in filter
-                                    mode — tapping a day and tapping Filters are two different
-                                    intents and the sheet answers exactly one at a time. */}
-                                {!sheetFilters && (<>
-                                {/* One clicked event, or the whole day. */}
-                                {focusedEvent && panelEvents.length > 1 && (
-                                    <Button variant="ghost" size="sm" className="mb-2 -ml-1" onClick={() => setFocusedEvent(null)}>
-                                        <span data-icon="inline-start" className="inline-flex"><Ico n="chevL" cls="xs" /></span> All {panelEvents.length} events on this day
-                                    </Button>
-                                )}
-                                {/* Selected-day summary — timeline when busy, or a clean
-                                    "no events" card with a Create Event CTA when clear. */}
-                                {panelItems.length ? (
-                                    <div className="mrd-tl">
-                                        {panelItems.map((e: any, i: number) => {
-                                            const m = evMeta(e);
-                                            const meeting = meetingOf(e);
-                                            return (
-                                                <div className="mrd-tl__item" key={i}>
-                                                    <span className="mrd-tl__node" style={{ borderColor: m.color }} />
-                                                    <div className="mrd-tl__time">{evTimeOf(e) || 'All day'}</div>
-                                                    <div
-                                                        className="mrd-tl__card group/tl"
-                                                        // Only meetings become a control. The other kinds have nowhere
-                                                        // to go, and a cursor that changes over a birthday promises a
-                                                        // destination that does not exist.
-                                                        {...(meeting ? {
-                                                            role: 'button',
-                                                            tabIndex: 0,
-                                                            style: { cursor: 'pointer' },
-                                                            onClick: () => openMeetingsTab(meeting.startDate),
-                                                            onKeyDown: (ev: React.KeyboardEvent) => {
-                                                                if (ev.key === 'Enter' || ev.key === ' ') {
-                                                                    ev.preventDefault();
-                                                                    openMeetingsTab(meeting.startDate);
-                                                                }
-                                                            },
-                                                        } : {})}
-                                                    >
-                                                        {renderProfileOrIcon(e, 36, "circle", "mrd-tl__ic")}
-                                                        <div style={{ flex: 1, minWidth: 0 }}>
-                                                            <div className="mrd-tl__title">{e.title}</div>
-                                                            <div className="mrd-tl__sub">{m.label}</div>
-                                                        </div>
-                                                        {/* Birthday cards are issued from here because this is the one
-                                                            place BOTH audiences already meet: employee and contact
-                                                            birthdays are the same list on this panel. Admin only. */}
-                                                        {(() => {
-                                                            const target = isAdmin ? birthdayTargetOf(e) : null;
-                                                            if (!target) return null;
-                                                            return (
-                                                                <Tooltip title={`Birthday card for ${target.name}`} arrow>
-                                                                    {/* Quiet (55%) until the row is hovered or the button focused;
-                                                                        always full on touch, where there is no hover. */}
-                                                                    <Button
-                                                                        variant="tinted"
-                                                                        size="icon-sm"
-                                                                        className="opacity-55 group-hover/tl:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
-                                                                        style={{ '--tint': 'var(--mrd-rose)' } as React.CSSProperties}
-                                                                        aria-label={`Generate a birthday card for ${target.name}`}
-                                                                        onClick={() => setBirthdayCardTarget(target)}
-                                                                    >
-                                                                        <Ico n="gift" cls="sm" />
-                                                                    </Button>
-                                                                </Tooltip>
-                                                            );
-                                                        })()}
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                ) : (
-                                    <div className="mrd-noev">
-                                        <span className="mrd-noev__ic"><Ico n="calendar" /></span>
-                                        <div className="mrd-noev__txt">
-                                            <div className="mrd-noev__t">No events scheduled</div>
-                                            <div className="mrd-noev__s">Enjoy your free day!</div>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* The panel's one hero action, hence the glow. The chevron points
-                                    down (rotate-90): it opens the event-type chooser. */}
-                                <Button size="lg" glow className="mt-3 mb-1 w-full" onClick={() => openCreateFor(panelDate)}>
-                                    <span data-icon="inline-start" className="inline-flex"><Ico n="plus" cls="sm" /></span>
-                                    Create Event
-                                    <span data-icon="inline-end" className="inline-flex rotate-90"><Ico n="chevR" cls="xs" /></span>
-                                </Button>
-
-                                {/* ---- Upcoming Events ---- */}
-                                <div className="mrd-sect">
-                                    <div className="mrd-sect__head">
-                                        <span className="mrd-sect__t">Upcoming Events</span>
-                                        <Button variant="outline" size="xs" onClick={panelToday}>View All</Button>
-                                    </div>
-                                    {upcomingEvents.length ? (
-                                        <div className="mrd-up">
-                                            {upcomingEvents.map((e: any, i: number) => {
-                                                const m = evMeta(e);
-                                                return (
-                                                    <Item render={<button type="button" />} className="mrd-up__row flex-nowrap" key={i} onClick={() => showEvent(e)}>
-                                                        <span className="mrd-up__col">
-                                                            {renderProfileOrIcon(e, 32, "circle", "mrd-up__dot", true)}
-                                                        </span>
-                                                        <span className="mrd-up__main">
-                                                            <span className="mrd-up__t">{e.title}</span>
-                                                            <span className="mrd-up__s">{relLabel(evDateOf(e))}</span>
-                                                        </span>
-                                                        <Ico n="chevR" cls="xs" />
-                                                    </Item>
-                                                );
-                                            })}
-                                        </div>
-                                    ) : (
-                                        <div className="mrd-sect__empty">No upcoming events</div>
-                                    )}
-                                </div>
-                                </>)}
-
-                                {/* ---- Calendar filters (per-category visibility toggles).
-                                    Drives `hiddenCats`, which every rendered list — the
-                                    FullCalendar grid, the day timeline and Upcoming Events —
-                                    already filters through via `visibleEvents`. On mobile this
-                                    is the whole sheet, reached from the toolbar's filter button. ---- */}
-                                {(!isMobile || sheetFilters) && (
-                                <div className="mrd-sect">
-                                    <div className="mrd-sect__head">
-                                        <span className="mrd-sect__t">Show on Calendar</span>
-                                        {hiddenCats.size > 0 && (
-                                            <Button variant="outline" size="xs" onClick={showAllCats}>Show All</Button>
-                                        )}
-                                    </div>
-                                    <div className="mrd-leg">
-                                        {WORKSPACE_LEGEND.map((g) => {
-                                            const keys = g.children.map((c) => c.key);
-                                            // A group reads as off only when every row under it is —
-                                            // one audience left on still means the category is showing.
-                                            const groupOff = keys.every((k) => hiddenCats.has(k));
-                                            return (
-                                                <div className="mrd-leg__grp" key={g.key}>
-                                                    <button
-                                                        type="button"
-                                                        className={`mrd-leg__row${groupOff ? ' is-off' : ''}`}
-                                                        onClick={() => toggleCat(keys)}
-                                                        aria-pressed={!groupOff}
-                                                    >
-                                                        <span className="mrd-leg__dot" style={{ background: g.color }} />
-                                                        <span className="mrd-leg__t">{g.label}</span>
-                                                        <span className="mrd-leg__sw" />
-                                                    </button>
-
-                                                    {/* A single-row group is its own toggle — repeating it
-                                                        underneath would be the same switch drawn twice. */}
-                                                    {g.children.length > 1 && g.children.map((c) => {
-                                                        const off = hiddenCats.has(c.key);
-                                                        return (
-                                                            <button
-                                                                type="button"
-                                                                className={`mrd-leg__row mrd-leg__row--sub${off ? ' is-off' : ''}`}
-                                                                key={c.key}
-                                                                onClick={() => toggleCat([c.key])}
-                                                                aria-pressed={!off}
-                                                            >
-                                                                <span className="mrd-leg__t">{c.label}</span>
-                                                                <span className="mrd-leg__sw" />
-                                                            </button>
-                                                        );
-                                                    })}
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                                )}
-
-                                </>
-                              )}
-                            </div>
-                        </aside>
+                        <WorkspaceDayPanel
+                            isMobile={isMobile}
+                            sheetOpen={panelSheetOpen}
+                            onCloseSheet={() => setPanelSheetOpen(false)}
+                            showFilters={sheetFilters}
+                            panelDate={panelDate}
+                            onPanelDateChange={(d) => { setFocusedEvent(null); setPanelDate(d); }}
+                            focusedEvent={focusedEvent}
+                            onClearFocus={() => setFocusedEvent(null)}
+                            events={visibleEvents}
+                            chooserOpen={showOptionsModal}
+                            chooserDate={selectedDateTimeInfo?.startStr}
+                            onCloseChooser={() => setShowOptionsModal(false)}
+                            onCreateHoliday={() => { setShowOptionsModal(false); handleShowHolidayForm(); }}
+                            onCreateLeave={handleShowLeaveRequestForm}
+                            onCreateMeeting={handleshowMeetingForm}
+                            onCreateEvent={openCreateFor}
+                            onShowEvent={showEvent}
+                            onOpenMeeting={openMeetingsTab}
+                            hiddenCats={hiddenCats}
+                            onToggleCats={toggleCat}
+                            onShowAllCats={showAllCats}
+                            canIssueBirthdayCard={!!isAdmin}
+                            onBirthdayCard={setBirthdayCardTarget}
+                        />
                     </div>
-
-                    {/* "Select Event Type" is now rendered inline inside the right panel
-                        (see .mrd-chooser above) instead of a centered modal. */}
 
             {/* Holiday Form Modal */}
             <FormDialog
@@ -1162,131 +762,14 @@ function CustomCalendar() {
                         onClose={handleCloseMeetingForm}
                         selectedDateTimeInfo={selectedDateTimeInfo}
                     />
-                <div className="mrd-cards">
-                    {/* Today's schedule */}
-                    <section className="mrd-card mrd-card--hover mrd-col-6">
-                        <div className="mrd-card__head">
-                            <div className="mrd-card__title"><span className="mrd-thumb"><Ico n="clock" cls="sm" /></span>Today's schedule</div>
-                            <span className="mrd-spacer" />
-                            <span className="mrd-card__meta">{dayjs().format('MMM D')}</span>
-                        </div>
-                        <div className="mrd-card__body">
-                            {todayEvents.length ? todayEvents.map((e: any, i: number) => {
-                                const m = evMeta(e);
-                                const meeting = meetingOf(e);
-                                return (
-                                    <div
-                                        className="mrd-row"
-                                        key={i}
-                                        {...(meeting ? {
-                                            role: 'button',
-                                            tabIndex: 0,
-                                            style: { cursor: 'pointer' },
-                                            onClick: () => openMeetingsTab(meeting.startDate),
-                                            onKeyDown: (ev: React.KeyboardEvent) => {
-                                                if (ev.key === 'Enter' || ev.key === ' ') {
-                                                    ev.preventDefault();
-                                                    openMeetingsTab(meeting.startDate);
-                                                }
-                                            },
-                                        } : {})}
-                                    >
-                                        {renderProfileOrIcon(e, 34, "circle", "mrd-av")}
-                                        <div className="mrd-row__main"><div className="mrd-row__t">{e.title}</div><div className="mrd-row__s">{(evTimeOf(e) || 'All day')} · {m.label}</div></div>
-                                        <span className={`mrd-tag ${evTimeOf(e) ? 'mrd-tag--today' : 'mrd-tag--wk'}`}>{evTimeOf(e) || 'All day'}</span>
-                                    </div>
-                                );
-                            }) : emptyInline('No events scheduled today')}
-                        </div>
-                    </section>
-
-                    {/* Upcoming meetings */}
-                    <section className="mrd-card mrd-card--hover mrd-col-6">
-                        <div className="mrd-card__head">
-                            <div className="mrd-card__title"><span className="mrd-thumb" style={{ background: 'var(--mrd-violet-tint)', color: 'var(--mrd-violet)', borderColor: 'transparent' }}><Ico n="video" cls="sm" /></span>Upcoming meetings</div>
-                            <span className="mrd-spacer" />
-                            <span className="mrd-card__meta">{upcomingMeetings.length} scheduled</span>
-                        </div>
-                        <div className="mrd-card__body">
-                            {/* Every row here IS a meeting, so the whole list is navigable. */}
-                            {/* A real button: Enter / Space activate it natively. border-0 because a
-                                div row had no border (the divider is .mrd-row + .mrd-row's border-top);
-                                text-left because a button centres its text. */}
-                            {upcomingMeetings.length ? upcomingMeetings.map((mtg: any, i: number) => (
-                                <Item
-                                    render={<button type="button" />}
-                                    className="mrd-row flex-nowrap border-0 text-left"
-                                    key={i}
-                                    style={{ cursor: 'pointer' }}
-                                    onClick={() => openMeetingsTab(mtg.startDate)}
-                                >
-                                    <span className="mrd-av" style={{ background: 'var(--mrd-violet-tint)', color: 'var(--mrd-violet)' }}><Ico n="video" cls="sm" /></span>
-                                    <div className="mrd-row__main"><div className="mrd-row__t">{mtg.title || 'Meeting'}</div><div className="mrd-row__s">{dayjs(mtg.startDate).format(`MMM D · ${getTimeTokens().TIME}`)}</div></div>
-                                    <span className="mrd-tag mrd-tag--wk">{relLabel(mtg.startDate)}</span>
-                                </Item>
-                            )) : emptyInline('No upcoming meetings')}
-                        </div>
-                    </section>
-
-                    {/* Holidays list */}
-                    <section className="mrd-card mrd-card--hover mrd-col-7">
-                        <div className="mrd-card__head">
-                            <div className="mrd-card__title"><span className="mrd-thumb" style={{ background: 'var(--mrd-accent-tint)', color: 'var(--mrd-accent)', borderColor: 'transparent' }}><Ico n="sun" cls="sm" /></span>Public holidays</div>
-                            <span className="mrd-spacer" />
-                            <span className="mrd-card__meta">{currentYear} · {holidayList.length} days</span>
-                        </div>
-                        <div className="mrd-card__body">
-                            <div style={{ maxHeight: 296, overflowY: 'auto', scrollbarWidth: 'thin' }}>
-                                {holidayList.length ? holidayList.map((h: any, i: number) => (
-                                    <div className="mrd-row" key={i}>
-                                        <span className="mrd-av" style={{ background: 'var(--mrd-accent-tint)', color: 'var(--mrd-accent)' }}><Ico n="sun" cls="sm" /></span>
-                                        <div className="mrd-row__main"><div className="mrd-row__t">{h.title}</div><div className="mrd-row__s">{dayjs(h.date).format('dddd')}</div></div>
-                                        <span className="mrd-tag mrd-tag--soon">{dayjs(h.date).format('DD MMM')}</span>
-                                    </div>
-                                )) : emptyInline('No holidays found for this year')}
-                            </div>
-                        </div>
-                    </section>
-
-                    {/* Overview stats */}
-                    <section className="mrd-card mrd-card--hover mrd-col-5">
-                        <div className="mrd-card__head">
-                            <div className="mrd-card__title"><span className="mrd-thumb"><Ico n="spark" cls="sm" /></span>Overview</div>
-                            <span className="mrd-spacer" />
-                            <span className="mrd-card__meta">{dayjs().format('MMMM YYYY')}</span>
-                        </div>
-                        <div className="mrd-card__body">
-                            <div className="mrd-stats">
-                                <div className="mrd-stat">
-                                    <span className="mrd-stat__ic" style={{ background: 'var(--mrd-primary-tint)', color: 'var(--mrd-primary)' }}><Ico n="calendar" cls="sm" /></span>
-                                    <div className="mrd-stat__val tnum">{thisMonthCount}</div>
-                                    <div className="mrd-stat__lbl">Events this month</div>
-                                </div>
-                                <div className="mrd-stat">
-                                    <span className="mrd-stat__ic" style={{ background: 'var(--mrd-violet-tint)', color: 'var(--mrd-violet)' }}><Ico n="clock" cls="sm" /></span>
-                                    <div className="mrd-stat__val tnum">{thisWeekCount}</div>
-                                    <div className="mrd-stat__lbl">Events this week</div>
-                                </div>
-                                <div className="mrd-stat">
-                                    <span className="mrd-stat__ic" style={{ background: 'var(--mrd-emerald-tint)', color: 'var(--mrd-emerald)' }}><Ico n="flag" cls="sm" /></span>
-                                    <div className="mrd-stat__val tnum">{workingDaysLeft}</div>
-                                    <div className="mrd-stat__lbl">Working days left this month</div>
-                                </div>
-                                <div className="mrd-stat">
-                                    <span className="mrd-stat__ic" style={{ background: 'var(--mrd-accent-tint)', color: 'var(--mrd-accent)' }}><Ico n="sun" cls="sm" /></span>
-                                    <div className="mrd-stat__val tnum">
-                                        {nextHoliday ? (daysToNextHoliday === 0 ? 'Today' : daysToNextHoliday) : '—'}
-                                    </div>
-                                    <div className="mrd-stat__lbl">
-                                        {nextHoliday
-                                            ? `${daysToNextHoliday === 0 ? '' : `Days to `}${nextHoliday.title} · ${dayjs(nextHoliday.date).format('DD MMM')}`
-                                            : `No holidays left in ${currentYear}`}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-                </div>
+                <WorkspaceSummaryCards
+                    events={mergedEvents}
+                    visibleEvents={visibleEvents}
+                    meetings={meetings}
+                    holidays={holidays}
+                    year={currentYear}
+                    onOpenMeeting={openMeetingsTab}
+                />
             </div>
 
             {/* Mounted once for the whole calendar rather than per row: one open card at
@@ -1303,22 +786,12 @@ function CustomCalendar() {
         </>
     );
 }
-const resolveAvatarUrl = (url?: string | null) => {
-    if (!url) return null;
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
-        return url;
-    }
-    if (!url.startsWith('media/') && !url.startsWith('/media/')) {
-        const cleanUrl = url.startsWith('/') ? url.slice(1) : url;
-        return toAbsoluteUrl(`media/${cleanUrl}`);
-    }
-    return toAbsoluteUrl(url);
-};
 
 function renderEventContent(eventInfo: any) {
     const ev = eventInfo.event;
     const type: string = ev.extendedProps?.type || (ev.allDay ? 'holiday' : 'event');
     const dotColor = ev.backgroundColor || eventInfo.backgroundColor || UiTokens.color.brand;
+
     // Mobile Month/Week previously collapsed events to bare color dots; now every
     // viewport renders the same pill — the title wraps (.mrd-ev__t) and the cell
     // grows to fit (height:auto on the calendar), so the text stays readable even
