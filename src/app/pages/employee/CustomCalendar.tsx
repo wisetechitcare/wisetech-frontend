@@ -4,26 +4,23 @@ import { useEffect, useRef, useState, type JSX } from 'react';
 import { parseWorkingDays } from '@utils/workingDays';
 import { anniversaryDateOrNull } from '@utils/anniversary';
 import { FormDialog } from '@/ds/patterns/form-dialog';
-import { CalendarPlus, PartyPopper, Plus } from 'lucide-react';
+import { PartyPopper, Plus } from 'lucide-react';
 
 import dayjs from 'dayjs';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
-import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import bootstrapPlugin from '@fullcalendar/bootstrap';
 import multiMonthPlugin from '@fullcalendar/multimonth';
 import enGbLocale from '@fullcalendar/core/locales/en-gb';
 import { PageTitle } from '@metronic/layout/core';
 import { fetchBranchById, fetchConfiguration, fetchPublicHolidays } from '@services/company';
-import { archiveEvent, fetchCalendarEvents } from '@services/calendar';
-import { deleteConfirmation, successConfirmation } from '@utils/modal';
+import { fetchCalendarEvents } from '@services/calendar';
+import { successConfirmation } from '@utils/modal';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
 import PublicHoliday from '@app/pages/company/PublicHoliday';
 import { KTIcon, toAbsoluteUrl } from '@metronic/helpers';
 import ApplyLeave from './attendance/personal/views/my-leaves/ApplyLeave';
-import Holiday from '@pages/company/Holiday';
 import './CustomCalendar.premium.css';
 import MeetingDialog from './MeetingDialog';
 import SmartAvatar from '@app/modules/common/components/SmartAvatar';
@@ -32,7 +29,6 @@ import { Button } from '@/ds/ui/button';
 import { Item } from '@/ds/ui/item';
 import { hasPermission } from '@utils/authAbac';
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from '@constants/statistics';
-import { fetchAllColors } from '@services/options';
 import { fetchAllUsers } from '@services/users';
 import { fetchAllEmployees, getMeetings } from '@services/employee';
 import { 
@@ -218,16 +214,6 @@ function CustomCalendar() {
     const [birthdayCardTarget, setBirthdayCardTarget] = useState<
         { kind: BirthdayCardKind; id: string; name: string } | null
     >(null);
-    const [filterInternalBirthdays, setFilterInternalBirthdays] = useState(true);
-    const [filterExternalBirthdays, setFilterExternalBirthdays] = useState(true);
-    const [filterInternalAnniversaries, setFilterInternalAnniversaries] = useState(true);
-    const [filterExternalAnniversaries, setFilterExternalAnniversaries] = useState(true);
-    const [colorInternalBday, setColorInternalBday] = useState('#E91E63');
-    const [colorExternalBday, setColorExternalBday] = useState('#0288d1');
-    const [colorInternalAnny, setColorInternalAnny] = useState('#9C27B0');
-    const [colorExternalAnny, setColorExternalAnny] = useState('#f57c00');
-    const [colorSaturday, setColorSaturday] = useState('#FFB300');
-    const [colorSunday, setColorSunday] = useState('#F44336');
     // Legend categories currently hidden from the calendar. Persisted so the
     // user's on/off choices survive reloads.
     const [hiddenCats, setHiddenCats] = useState<Set<string>>(() => {
@@ -242,8 +228,6 @@ function CustomCalendar() {
     const [showOptionsModal, setShowOptionsModal] = useState(false);
     const [showHolidayForm, setShowHolidayForm] = useState(false);
     const [showMeetingsForm, setShowMeetingsForm] = useState(false);
-    const [showNewHolidayForm, setShowNewHolidayForm] = useState(false);
-    // console.log("ShowNewHodlidayForm => =>",showNewHolidayForm)
     const [showLeaveRequestForm, setShowLeaveRequestForm] = useState(false);
     const [holidayRefresh, setHolidayRefresh] = useState(false);
     const [selectedDateTimeInfo, setSelectedDateTimeInfo] = useState<{ startStr: string } | undefined>(undefined);
@@ -274,11 +258,8 @@ function CustomCalendar() {
     // Set when a single event chip was clicked — the panel then shows just that
     // event instead of the whole day. Cleared by any day-level navigation.
     const [focusedEvent, setFocusedEvent] = useState<any>(null);
-    const [branchWorkingAndOffDays, setBranchWorkingAndOffDays] = useState<any>({});
     const location = useLocation();
     const navigate = useNavigate();
-    // console.log("branchWorkingAndOffDays =>",branchWorkingAndOffDays)
-    const selectRef = useRef(null);
 
        useEffect(() => {
             fetchColorAndStoreInSlice();
@@ -313,11 +294,6 @@ function CustomCalendar() {
         setShowOptionsModal(false);
     };
 
-    const handleCloseNewHolidayForm = () => {
-        setShowNewHolidayForm(false);
-        setShowHolidayForm(true);
-    };
-
     const handleCloseMeetingForm = () => {
         setShowMeetingsForm(false);
     };
@@ -338,16 +314,6 @@ function CustomCalendar() {
         setSelectedViewForCalendar(e?.view?.type || calendarApi.view?.type || selectedViewForCalendar);
         setPeriodPickValue(dayjs(calendarApi.getDate()).format('YYYY-MM-DD'));
     };
-
-    // const handleEventClick = async (clickInfo: any) => {
-    //     const isPublicHoliday = holidays.filter((holiday: any) => holiday.title === clickInfo.event.title).length > 0;
-    //     if (isPublicHoliday) return;
-    //     const userRes = await deleteConfirmation('Your event has been deleted.');
-    //     if (userRes) {
-    //         clickInfo.event.remove();
-    //         await archiveEvent(clickInfo.event.title);
-    //     };
-    // };
 
     useEffect(() => {
         async function getData() {
@@ -373,7 +339,6 @@ function CustomCalendar() {
           const branchRes = await fetchBranchById(branchId).catch(() => null);
           const calendarRes = await fetchCalendarEvents(employeeId).catch(() => ({ data: { calendarEvents: [] } }));
           const [
-            colorsRes,
             allUsers,
             showBirthdaysInternalRes,
             showBirthdaysInternalInactiveRes,
@@ -391,7 +356,6 @@ function CustomCalendar() {
             allEmployeeDateOfjoining,
             meetingsRes
           ] = await Promise.all([
-            fetchAllColors().catch(() => null),
             // Company-wide roster for moments — skipped when this person may only see their own.
             canSeeOthersMoments
               ? fetchAllUsers().catch(() => ({ data: { users: [] } }))
@@ -418,7 +382,6 @@ function CustomCalendar() {
               : Promise.resolve({ data: { employees: [] } }),
             getMeetings(employeeId).catch(() => [])
           ]);
-          const colors = colorsRes?.data?.colors;
           const parsedBdayInt = safeJsonParse(showBirthdaysInternalRes?.data?.configuration?.configuration || '{}');
           const parsedBdayIntInactive = safeJsonParse(showBirthdaysInternalInactiveRes?.data?.configuration?.configuration || '{}');
           const parsedBdayExt = safeJsonParse(showBirthdaysExternalRes?.data?.configuration?.configuration || '{}');
@@ -461,27 +424,10 @@ function CustomCalendar() {
           const parsedColorSunday = parsedSunday.color || '#F44336';
           const parsedColorMeetings = parsedMeetings.color || '#2196F3';
 
-          setColorInternalBday(parsedColorBdayInt);
-          setColorExternalBday(parsedColorBdayExt);
-          setColorInternalAnny(parsedColorAnnyInt);
-          setColorExternalAnny(parsedColorAnnyExt);
-          setColorSaturday(parsedColorSaturday);
-          setColorSunday(parsedColorSunday);
-          
           const meetingsData = meetingsRes?.data?.meetings || meetingsRes?.meetings || meetingsRes?.data || meetingsRes || [];
           const finalMeetingsData = Array.isArray(meetingsData) ? meetingsData : [];
           setMeetings(finalMeetingsData);
-            
-          let weekendColor = null;
-          if (colors?.length) {
-            try {
-              const attendanceCalendar = JSON.parse(colors[0].attendanceCalendar || '{}');
-              weekendColor = attendanceCalendar.weekendColor;
-            } catch (e) {
-              console.error("Error parsing attendanceCalendar colors:", e);
-            }
-          }
-      
+
           // Parity with the Holiday Schedule list: every non-deleted holiday of the
           // year shows — fixed AND floating. The old `isActive && isFixed` ROW filter
           // silently hid holidays the schedule listed (the add form defaulted
@@ -525,7 +471,6 @@ function CustomCalendar() {
             };
           });
           const workingAndOffDays = parseWorkingDays(branchRes?.data?.branch?.workingAndOffDays);
-          setBranchWorkingAndOffDays(workingAndOffDays);
       
           const weekendHolidays: any[] = [];
           const start = dayjs(`${currentYear}-01-01`);
@@ -953,10 +898,6 @@ function CustomCalendar() {
         if (arg.date.toDateString() === new Date().toDateString()) {
             classNamesToAdd.push('today-highlight');
         }
-        const eventsOnDate: any = holidays.filter((event: any) => {
-            return new Date(event?.date)?.toISOString().split('T')[0] === new Date(new Date(arg.date).setDate(new Date(arg.date).getDate() + 1))
-                .toISOString().split('T')[0];
-        });
         return classNamesToAdd;
     }
 
@@ -1271,14 +1212,9 @@ function CustomCalendar() {
         if (isMobile) openDaySheet();
     };
 
-    // Quick-action shortcuts — open the same forms as the "Select Event Type"
-    // modal, pre-seeded with the currently selected panel day.
     const canHoliday = hasPermission(resourceNameMapWithCamelCase.holiday, permissionConstToUseWithHasPermission.editOthers);
     const canLeave = hasPermission(resourceNameMapWithCamelCase.leave, permissionConstToUseWithHasPermission.create);
     const canMeeting = hasPermission(resourceNameMapWithCamelCase.meeting, permissionConstToUseWithHasPermission.create);
-    const qaNewMeeting = () => setShowMeetingsForm(true);
-    const qaNewHoliday = () => setShowHolidayForm(true);
-    const qaLeave = () => setShowLeaveRequestForm(true);
     const emptyInline = (t: string) => (<div style={{ padding: '22px 6px', textAlign: 'center', color: 'var(--mrd-ink-3)', fontSize: 12.5 }}>{t}</div>);
 
     return (
@@ -1362,7 +1298,7 @@ function CustomCalendar() {
                                 locale={enGbLocale}
                                 // App standard: weeks start Monday (also set globally via configureWeekStart).
                                 firstDay={1}
-                                plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin, bootstrapPlugin, multiMonthPlugin]}
+                                plugins={[dayGridPlugin, interactionPlugin, multiMonthPlugin]}
                                 headerToolbar={false}
                                 // "July 2026" vs "Jul 2026" — a few px that matter when the title
                                 // sits in the same one-line row as the view tabs and the date
@@ -1728,23 +1664,6 @@ function CustomCalendar() {
                     <ApplyLeave mode="apply" initialDate={selectedDateTimeInfo?.startStr?.slice(0, 10)} onClose={handleCloseLeaveRequestForm} />
                 </div>
             )}
-
-            {/* Add New Holiday Form Modal */}
-            <FormDialog
-                open={showNewHolidayForm}
-                onOpenChange={(open) => {
-                    if (!open) handleCloseNewHolidayForm();
-                }}
-                title="Add New Holiday"
-                description="Create a holiday for the company calendar"
-                icon={<CalendarPlus aria-hidden />}
-                size="lg"
-            >
-                <Holiday
-                    onCloseHolidayForm={handleCloseNewHolidayForm}
-                    refreshHolidayList={() => setHolidayRefresh(prev => !prev)}
-                />
-            </FormDialog>
 
                     {/* The SAME form the task dialog's "Meeting" choice opens — one body, one
                         look, one set of rules. It was a react-bootstrap modal wrapping a
