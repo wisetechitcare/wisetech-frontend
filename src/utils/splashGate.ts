@@ -145,7 +145,8 @@ export const requestSplashHide = (): void => {
 
 /** Hold the splash while something is loading; call the returned function when it is done (a useEffect fits). */
 export const holdSplash = (kind: HoldKind = 'route'): (() => void) => {
-  if (released) return () => {};
+  // No splash in the page (a unit test without a DOM, a story): nothing to hold, and releasing must not need `window`.
+  if (released || !splashEl()) return () => {};
   pending[kind] += 1;
   if (kind === 'route') window.clearTimeout(settleTimer);
   const gen = generation;

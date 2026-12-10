@@ -14,4 +14,10 @@ describe("splashGate without a DOM", () => {
     expect(() => gate.hideSplash()).not.toThrow()
     expect(() => gate.showSplashAgain()).not.toThrow()
   })
+
+  test("a hold released without a DOM does not throw", async () => {
+    const gate = await import("./splashGate")
+    const release = gate.holdSplash("request")
+    expect(() => release()).not.toThrow()
+  })
 })
