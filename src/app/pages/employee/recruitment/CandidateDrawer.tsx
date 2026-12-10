@@ -4,9 +4,20 @@ import { useSelector } from "react-redux";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Box, Stack, Typography, CircularProgress, LinearProgress, DialogContent, Link as MuiLink } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
+import { Badge } from '@/ds/ui/badge';
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import {
-    GlassDialog, GlassHeader, WtButton, WtField, ToneChip, ActionIconButton, SettingsSection, TRIO,
-    toast, confirmDialog, WtEmptyState, WtTooltip,
+    GlassDialog,
+    WtButton,
+    WtField,
+    ActionIconButton,
+    SettingsSection,
+    TRIO,
+    toast,
+    confirmDialog,
+    WtEmptyState,
+    WtTooltip,
 } from "@app/modules/common/components/ui";
 import type { RootState } from "@redux/store";
 import { queryKeys } from "@/lib/queryKeys";
@@ -179,10 +190,10 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
             onClose={onClose}
             maxWidth="md"
             header={
-                <GlassHeader
+                <BrandHeader
                     title={fullName(a)}
                     subtitle={subtitle}
-                    icon={<KTIcon iconName="profile-circle" className="fs-2" />}
+                    icon={<DynamicIcon name="profile-circle" />}
                     onClose={onClose}
                 />
             }
@@ -193,9 +204,9 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                     <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ xs: "stretch", sm: "center" }}>
                         <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap sx={{ flex: 1, minWidth: 0 }}>
                             <ScoreChip application={a} />
-                            {a.prefix && <ToneChip tone="neutral" label={a.prefix} dense />}
-                            {a.requisition?.title && <ToneChip tone="neutral" label={a.requisition.title} dense />}
-                            {a.convertedEmployeeId && <ToneChip tone="success" label="Converted to Employee" dense />}
+                            {a.prefix && <Badge variant='neutral'>{a.prefix}</Badge>}
+                            {a.requisition?.title && <Badge variant='neutral'>{a.requisition.title}</Badge>}
+                            {a.convertedEmployeeId && <Badge variant='success'>Converted to Employee</Badge>}
                         </Stack>
                         {/* The same person can be considered for more than one role. */}
                         {canWrite && <ActionIconButton iconName="briefcase" tone="brand" title="Add to Another Role" onClick={() => setAddingToRole(true)} />}
@@ -243,7 +254,11 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                                 sx={{ width: { xs: "100%" }, flexShrink: 0 }}
                             />
                         ) : (
-                            currentStatus && <ToneChip tone="brand" color={currentStatus.color ?? undefined} label={currentStatus.name} dense />
+                            currentStatus && <Badge
+                                variant='custom'
+                                style={{
+                                    '--tone': currentStatus.color ?? undefined
+                                } as React.CSSProperties}>{currentStatus.name}</Badge>
                         )}
                     </Stack>
 
@@ -309,7 +324,7 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                         {/* Only while they are actually rejected: the reason stays on the record after a candidate is moved back. */}
                         {a.rejectionReason && currentStatus?.isRejectedOutcome && (
                             <Box sx={{ mt: 2 }}>
-                                <ToneChip tone="danger" label={`Rejected — ${a.rejectionReason.reason}`} dense />
+                                <Badge variant='danger'>{`Rejected — ${a.rejectionReason.reason}`}</Badge>
                                 {a.rejectionNote && <Typography sx={{ mt: 0.75, fontSize: 13, color: "text.secondary", overflowWrap: "anywhere" }}>{a.rejectionNote}</Typography>}
                             </Box>
                         )}
@@ -415,10 +430,10 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                                     return (
                                         <Box key={h.id} sx={{ minWidth: 0 }}>
                                             <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
-                                                {from && <ToneChip tone="neutral" dense label={from} />}
+                                                {from && <Badge variant='neutral'>{from}</Badge>}
                                                 {from && <KTIcon iconName="arrow-right" className="fs-7" />}
-                                                <ToneChip tone="brand" dense label={to} />
-                                                {h.isAutomated && <ToneChip tone="indigo" dense label="Automated" />}
+                                                <Badge variant='brand'>{to}</Badge>
+                                                {h.isAutomated && <Badge variant='indigo'>Automated</Badge>}
                                             </Stack>
                                             <Typography sx={{ mt: 0.5, fontSize: 12, color: "text.secondary", overflowWrap: "anywhere" }}>
                                                 {formatDateTime(h.changedAt)}

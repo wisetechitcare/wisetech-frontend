@@ -41,6 +41,7 @@ import {
 // this file, so the export surface stays while the behaviour comes from the one shared copy.
 // `export ... from` alone re-exports without binding locally, and this file uses both.
 import { fmtDate, fmtAmount, formatMoney, resolveStatusNum, STATUS, STATUS_LABEL, downloadBlob } from '../utils/reimbursementFormat';
+import { apiErrorMessage } from '@utils/apiError';
 export { fmtDate, fmtAmount };
 
 export function statusBadge(status: number) {
@@ -593,7 +594,7 @@ export function BatchDetailModal({ batchId, onClose, onBatchActionDone, approval
       loadBatch();
       onBatchActionDone();
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Action failed');
+      errorConfirmation(apiErrorMessage(err, 'Action failed'));
     } finally {
       setBulkProcessing(false);
     }
@@ -646,7 +647,7 @@ export function BatchDetailModal({ batchId, onClose, onBatchActionDone, approval
       await loadBatch();
       onBatchActionDone();
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Could not resolve the query');
+      errorConfirmation(apiErrorMessage(err, 'Could not resolve the query'));
     } finally {
       setProcessingId(null);
     }

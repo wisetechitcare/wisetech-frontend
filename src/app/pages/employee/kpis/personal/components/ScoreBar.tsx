@@ -1,5 +1,5 @@
 import React from "react";
-import { ToneChip } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
 
 interface ScoreBarProps {
   score: number;
@@ -68,13 +68,9 @@ const ScoreBar: React.FC<ScoreBarProps> = ({ score, maxScore }) => {
             zIndex: 11
           }}
         >
-          <ToneChip
-            dense
-            solid
-            tone="neutral"
-            label={String(parseFloat(score.toFixed(2)))}
-            sx={{ boxShadow: 1, border: '1px solid rgba(255,255,255,0.1)' }}
-          />
+          <Badge
+            variant='neutral'
+            className="shadow-sm border border-white/10">{String(parseFloat(score.toFixed(2)))}</Badge>
         </div>
       </div>
     </div>

@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import { Box, Typography } from "@mui/material";
 import type { ColumnDef } from '@/ds/patterns/data-table';
 
-import { ToneChip, type SemanticTone } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+
+import { type SemanticTone } from "@app/modules/common/components/ui";
 import { actionsColumn } from "@app/modules/common/components/table/columns";
 import type { JobRequisition } from "@services/recruitment";
 import { formatCurrencyCompact } from "@utils/currency";
@@ -86,8 +88,8 @@ export function requisitionColumns(
         const meta = stageOf(r);
         return (
           <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
-            {r.isActive === false ? <ToneChip tone="neutral" label="Archived" dense /> : null}
-            <ToneChip tone={meta.tone} label={meta.label} dense />
+            {r.isActive === false ? <Badge variant='neutral'>Archived</Badge> : null}
+            <Badge variant={meta.tone}>{meta.label}</Badge>
           </Box>
         );
       },
@@ -98,11 +100,7 @@ export function requisitionColumns(
       header: "Filled",
       size: 110,
       cell: ({ row }) => (
-        <ToneChip
-          dense
-          tone="brand"
-          label={`${row.original.filledCount}/${row.original.headcount} filled`}
-        />
+        <Badge variant='brand'>{`${row.original.filledCount}/${row.original.headcount} filled`}</Badge>
       ),
     },
     {
@@ -121,7 +119,7 @@ export function requisitionColumns(
       size: 140,
       cell: ({ row }) =>
         row.original.requisitionStage?.name ? (
-          <ToneChip dense tone="indigo" label={row.original.requisitionStage.name} />
+          <Badge variant='indigo'>{row.original.requisitionStage.name}</Badge>
         ) : (
           <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>—</Typography>
         ),

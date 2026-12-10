@@ -35,6 +35,7 @@ module.exports = {
     'wisetech/no-legacy-ui': 'error',
     /* The old kit Button and its wrappers are frozen in favour of components/common/button. Own rule + own baseline. */
     'wisetech/no-frozen-button': 'error',
+    'wisetech/no-mrt-cell-api': 'error',
     'no-unsafe-optional-chaining': 'error',
     '@typescript-eslint/no-non-null-asserted-optional-chain': 'error',
     'no-debugger': 'error',

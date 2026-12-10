@@ -59,7 +59,6 @@ import LeadBulkImport from "./LeadBulkImport";
 import { useOrgScope } from "@hooks/useOrgScope";
 import {
   ActionIconButton,
-  ToneChip,
   toast,
 } from "@app/modules/common/components/ui";
 import { Button } from "@/ds/ui/button";

@@ -200,7 +200,7 @@ export default function ApplyLeave({ onClose, mode = 'apply', existing, onEdit, 
      * Only `background: P.surface` and the neutral inks/lines move.
      */
     const P = useLeavePalette();
-    const { loading, submitting, refresh, todayPunch, types, balances, priority, chain, myLeaves, holidayInfo, preview, submit, update, fetchStatus, lopPerDay, sameDayPenalty, accrualWindow, totalPaidAllocated, usedPaidLeaves, probationActive } = useApplyLeave({
+    const { loading, submitting, refresh, loadLopEstimate, lopLoading, todayPunch, types, balances, priority, chain, myLeaves, holidayInfo, preview, submit, update, fetchStatus, lopPerDay, sameDayPenalty, accrualWindow, totalPaidAllocated, usedPaidLeaves, probationActive } = useApplyLeave({
         employeeId, branchId, dateOfJoining, workingAndOffDays, holidays,
     });
 
@@ -807,7 +807,7 @@ export default function ApplyLeave({ onClose, mode = 'apply', existing, onEdit, 
                     <>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                             <span style={{ fontSize: 12, fontWeight: 700, color: finColor }}>{hasUnpaid ? '⚠️' : '✓'} Financial impact</span>
-                            <span style={{ fontSize: 14, fontWeight: 800, color: deductColor, fontFamily: PJK }}>{lopEstimate}</span>
+                            <span style={{ fontSize: 14, fontWeight: 800, color: deductColor, fontFamily: PJK }}>{hasUnpaid && lopPerDay === 0 && N > 0 ? (<button type="button" onClick={loadLopEstimate} disabled={lopLoading} style={{ fontSize: 11.5, fontWeight: 600, color: '#c05', background: 'none', border: 'none', cursor: 'pointer', padding: 0, textDecoration: 'underline' }}>{lopLoading ? '…' : '🔒 View deduction'}</button>) : lopEstimate}</span>
                         </div>
                         <div style={{ fontSize: 11.5, color: P.inkBody, marginTop: 3 }}>
                             {N <= 0 ? 'Select dates to see impact' : hasUnpaid ? `${daysLabel(unpaidDays)} not covered` : 'Fully covered by paid leave'}
@@ -828,7 +828,7 @@ export default function ApplyLeave({ onClose, mode = 'apply', existing, onEdit, 
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, paddingTop: 11, borderTop: `1px solid ${hasUnpaid ? '#eccdd2' : '#ececed'}` }}>
                             <span style={{ fontSize: 12, fontWeight: 600, color: P.inkBody }}>Est. salary deduction</span>
-                            <span style={{ fontSize: 15, fontWeight: 800, color: deductColor, fontFamily: PJK }}>{lopEstimate}</span>
+                            <span style={{ fontSize: 15, fontWeight: 800, color: deductColor, fontFamily: PJK }}>{hasUnpaid && lopPerDay === 0 && N > 0 ? (<button type="button" onClick={loadLopEstimate} disabled={lopLoading} style={{ fontSize: 12, fontWeight: 600, color: '#c05', background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>{lopLoading ? '…' : (<><span style={{ textDecoration: 'underline' }}>🔒 View deduction amount</span><span style={{ fontSize: 9.5, fontWeight: 400, color: '#999', textDecoration: 'none', marginTop: 1 }}>Requires salary PIN</span></>)}</button>) : lopEstimate}</span>
                         </div>
                     </>
                 )}

@@ -41,7 +41,8 @@ let cancelPendingHide: (() => void) | undefined;
 // Bumped by showSplashAgain: a hold taken during an earlier showing must not count against the new one.
 let generation = 0;
 
-const splashEl = () => document.getElementById('splash-screen');
+// No DOM (a unit test in the node environment that reaches this through apiClient): there is no splash.
+const splashEl = () => (typeof document === 'undefined' ? null : document.getElementById('splash-screen'));
 
 let showing = !!splashEl();
 const listeners = new Set<() => void>();

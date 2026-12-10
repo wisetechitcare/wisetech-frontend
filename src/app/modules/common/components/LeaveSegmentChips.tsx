@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
 import { resolveLeaveTypeColor } from '@utils/leaveTypeColors';
-import { ToneChip } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
 
 /**
  * Leave-type colouring hook + the segment-chip visual. The colour LOGIC lives in the shared
@@ -31,12 +31,12 @@ export default function LeaveSegmentChips({ segments, singleType }: {
     return (
         <div className="d-flex flex-wrap gap-1">
             {items.map((seg, i) => (
-                <ToneChip
-                    key={`${seg.leaveType}-${i}`}
-                    dense
-                    color={colorOf(seg.leaveType ?? '')}
-                    label={`${seg.leaveType ?? 'Leave'}${typeof seg.days === 'number' ? ` (${seg.days}d)` : ''}`}
-                />
+                <Badge
+                    variant='custom'
+                    style={{
+                        '--tone': colorOf(seg.leaveType ?? '')
+                    } as React.CSSProperties}
+                    key={`${seg.leaveType}-${i}`}>{`${seg.leaveType ?? 'Leave'}${typeof seg.days === 'number' ? ` (${seg.days}d)` : ''}`}</Badge>
             ))}
         </div>
     );

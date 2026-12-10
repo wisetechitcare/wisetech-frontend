@@ -3,10 +3,10 @@ import { Box, Slider, Typography } from '@mui/material';
 import Cropper from 'react-easy-crop';
 import {
   GlassDialog,
-  GlassHeader,
   SegmentedControl,
   WtButton,
 } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 
 /**
  * Profile photo editor — crop, rotate, flip, filter and adjust.
@@ -425,7 +425,7 @@ const PhotoEditorModal: React.FC<PhotoEditorModalProps> = ({ src, onCancel, onAp
       onClose={onCancel}
       maxWidth="md"
       fullWidth
-      header={<GlassHeader title="Edit photo" subtitle="Crop, filter and adjust before saving" onClose={onCancel} />}
+      header={<BrandHeader title="Edit photo" subtitle="Crop, filter and adjust before saving" onClose={onCancel} />}
     >
       {/**
         * Fixed height, not intrinsic. Each tab holds a different amount — two sliders,

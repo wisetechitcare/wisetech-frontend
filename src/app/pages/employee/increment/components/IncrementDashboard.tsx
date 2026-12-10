@@ -28,6 +28,7 @@ import GrowthPerYearBreakdown from './GrowthPerYearBreakdown';
 import YearSummaryPanel from './YearSummaryPanel';
 import { EmptyState } from './widgets';
 import { useStoredState } from '@app/hooks/useStoredState';
+import { apiErrorMessage } from '@utils/apiError';
 
 interface IncrementDashboardProps {
     mode: IncrementMode;
@@ -207,7 +208,7 @@ const IncrementDashboard = ({
             alertDialog({
                 icon: 'error',
                 title: 'Failed to delete increment',
-                text: error?.response?.data?.message || error?.message || 'Something went wrong. Please try again.',
+                text: apiErrorMessage(error, 'Something went wrong. Please try again.'),
             });
         }
     };

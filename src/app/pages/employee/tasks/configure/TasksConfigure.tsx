@@ -77,6 +77,7 @@ import {
 // "list", which is the one thing an icon-only control has to get right.
 
 import BillingRateCard from './BillingRateCard';
+import { apiErrorMessage } from '@utils/apiError';
 
 const TasksConfigure = () => {
   // Deletes here must reach the React Query cache the board and the New Task dialog read from,
@@ -234,7 +235,7 @@ const TasksConfigure = () => {
       successConfirmation(`${label} deleted.`);
     } catch (err: any) {
       await errorConfirmation(
-        err?.response?.data?.detail || err?.response?.data?.message || `Failed to delete ${label.toLowerCase()}.`
+        apiErrorMessage(err, `Failed to delete ${label.toLowerCase()}.`)
       );
     }
   };
@@ -287,7 +288,7 @@ const TasksConfigure = () => {
     } catch (err: any) {
       // The server refuses when children appeared meanwhile — show its reason verbatim.
       await errorConfirmation(
-        err?.response?.data?.detail || err?.response?.data?.message || `Failed to delete ${label.toLowerCase()}.`
+        apiErrorMessage(err, `Failed to delete ${label.toLowerCase()}.`)
       );
     }
   };

@@ -24,8 +24,8 @@ export { ICON_BOX_CLASS, TILE_LABEL_CLASS } from '../classNames';
 export { Spinner } from './Spinner';
 export { ErrorState } from './ErrorState';
 export type { ErrorStateProps } from './ErrorState';
-export { GlassSurface, GlassCard, GlassHeader, GlassDialog } from './Glass';
-export type { GlassSurfaceProps, GlassCardProps, GlassHeaderProps, GlassDialogProps, GlassVariant, DialogMaxWidth } from './Glass';
+export { GlassSurface, GlassCard, GlassDialog } from './Glass';
+export type { GlassSurfaceProps, GlassCardProps, GlassDialogProps, GlassVariant, DialogMaxWidth } from './Glass';
 export { MonthGrid } from './MonthGrid';
 export type {
   MonthGridProps,

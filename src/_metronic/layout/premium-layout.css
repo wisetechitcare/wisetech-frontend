@@ -872,6 +872,17 @@ body {
   box-shadow: var(--gh-shadow-sm, 0 1px 0 rgba(1, 4, 9, 0.6)) !important;
 }
 
+/* Frosted chrome: the Glass interface style (Settings → Appearance) applies the kit's frost to
+   the header and sidebar — the one chrome exception to "data surfaces stay flat"
+   (src/storybook/docs/Introduction.mdx). Material (default) is unchanged in light or dark. */
+[data-surface="glass"] .header,
+[data-surface="glass"] .header .header-brand,
+[data-surface="glass"] .aside {
+  background: var(--chrome) !important;
+  backdrop-filter: blur(var(--chrome-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--chrome-blur)) saturate(140%);
+}
+
 /* Logo swap */
 .wt-brand-link {
   display: flex;

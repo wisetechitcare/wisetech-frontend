@@ -8,7 +8,8 @@ import { canSection } from '@utils/can';
 import { DetailCard, DetailRow, DetailMapLink } from "@app/modules/detail-page/DetailPageComponents";
 import { CardGrid } from "@app/pages/employee/entity/detail/sections/SummarySection";
 import { DASH } from "@app/pages/employee/entity/detail/entityViewModel";
-import { AppIcon, ToneChip, WtButton } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import { AppIcon, WtButton } from "@app/modules/common/components/ui";
 
 /** Valid, non-zero coordinates — a 0,0 pin is "never set", not the Gulf of Guinea. */
 export const coordsOf = (lat: any, lng: any) => {
@@ -29,11 +30,7 @@ export const webLink = (v?: string | null) =>
 /** ACTIVE / CLOSED as the kit's status chip. */
 export const companyStatusChip = (status?: string | null) =>
   status ? (
-    <ToneChip
-      dense
-      tone={status === "ACTIVE" ? "success" : "danger"}
-      label={status === "ACTIVE" ? "Active" : status === "CLOSED" ? "Inactive" : status}
-    />
+    <Badge variant={status === "ACTIVE" ? "success" : "danger"}>{status === "ACTIVE" ? "Active" : status === "CLOSED" ? "Inactive" : status}</Badge>
   ) : DASH;
 
 interface OverviewProps {
@@ -63,7 +60,7 @@ const Overview = ({ company }: OverviewProps) => {
       <CardGrid>
         <DetailCard title="Company Info" subtitle="Status and classification" icon="bi bi-building" accentColor="primary">
           <DetailRow label="Status" value={companyStatusChip(company.status)} />
-          <DetailRow label="Blacklisted" value={company.blacklisted ? <ToneChip dense tone="danger" label="Yes" /> : "No"} />
+          <DetailRow label="Blacklisted" value={company.blacklisted ? <Badge variant='danger'>Yes</Badge> : "No"} />
           <DetailRow label="Company" value={company.companyName || DASH} />
           <DetailRow label="Company Type" value={companyTypes.find((t) => t.id === company.companyTypeId)?.name || DASH} />
           <DetailRow label="Branches" value={branches.length} />

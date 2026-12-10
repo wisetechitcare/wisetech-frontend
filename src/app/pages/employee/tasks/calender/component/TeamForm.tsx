@@ -4,10 +4,11 @@ import { deleteConfirmation, removeConfirmation, successConfirmation } from '@ut
 import { canDelete, canSection } from '@utils/can'
 import React, { useState, useEffect } from 'react'
 import { Users } from 'lucide-react'
-import { ToneChip } from '@app/modules/common/components/ui'
+import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button'
 import { FormDialog } from '@/ds/patterns/form-dialog'
 import { SmartAvatar } from '@/ds/ui/smart-avatar'
+import { apiErrorMessage } from '@utils/apiError';
 
 // Types
 interface TeamMember {
@@ -193,7 +194,7 @@ const TeamForm: React.FC<TeamFormProps> = ({ show, onHide, team, onSave, onDelet
         } catch (error: any) {
             console.error("Error updating team leader:", error)
             console.error('Error details:', error?.response?.data)
-            const errorMessage = error?.response?.data?.message || error?.message || 'Failed to update team leader. Please try again.'
+            const errorMessage = apiErrorMessage(error, 'Failed to update team leader. Please try again.')
             alert(`Error: ${errorMessage}`)
         }
     }
@@ -232,7 +233,7 @@ const TeamForm: React.FC<TeamFormProps> = ({ show, onHide, team, onSave, onDelet
             } catch (error: any) {
                 console.error("Error deleting member:", error)
                 console.error('Error details:', error?.response?.data)
-                const errorMessage = error?.response?.data?.message || error?.message || 'Failed to delete member. Please try again.'
+                const errorMessage = apiErrorMessage(error, 'Failed to delete member. Please try again.')
                 alert(`Error: ${errorMessage}`)
             }
         }
@@ -296,7 +297,7 @@ const TeamForm: React.FC<TeamFormProps> = ({ show, onHide, team, onSave, onDelet
         } catch (error: any) {
             console.error('Error saving team:', error)
             console.error('Error details:', error?.response?.data)
-            const errorMessage = error?.response?.data?.message || error?.message || 'Failed to save team. Please try again.'
+            const errorMessage = apiErrorMessage(error, 'Failed to save team. Please try again.')
             alert(`Error: ${errorMessage}`)
         }
     }
@@ -322,7 +323,7 @@ const TeamForm: React.FC<TeamFormProps> = ({ show, onHide, team, onSave, onDelet
             } catch (error: any) {
                 console.error("Error deleting team:", error)
                 console.error('Error details:', error?.response?.data)
-                const errorMessage = error?.response?.data?.message || error?.message || 'Failed to delete team. Please try again.'
+                const errorMessage = apiErrorMessage(error, 'Failed to delete team. Please try again.')
                 alert(`Error: ${errorMessage}`)
             }
         }
@@ -431,7 +432,7 @@ const TeamForm: React.FC<TeamFormProps> = ({ show, onHide, team, onSave, onDelet
                 allEmployeesCount: allEmployees.length
             })
 
-            const errorMessage = error?.response?.data?.message || error?.message || 'Failed to add team members. Please try again.'
+            const errorMessage = apiErrorMessage(error, 'Failed to add team members. Please try again.')
             alert(`Error: ${errorMessage}`)
         }
     }
@@ -470,420 +471,500 @@ const TeamForm: React.FC<TeamFormProps> = ({ show, onHide, team, onSave, onDelet
                 </div>
             )}
         >
-                    <div className="d-flex flex-column gap-4">
-                        {/* Team Name */}
-                        <div>
-                            <label
-                                className="form-label mb-2"
-                                style={{
+            <div className="d-flex flex-column gap-4">
+                {/* Team Name */}
+                <div>
+                    <label
+                        className="form-label mb-2"
+                        style={{
+                            fontFamily: 'Inter',
+                            fontSize: '14px',
+                            fontWeight: '500',
+                            color: 'black'
+                        }}
+                    >
+                        Team Name
+                    </label>
+                    <input
+                        type="text"
+                        className="form-control"
+                        value={formData.name || ''}
+                        onChange={(e) => handleInputChange('name', e.target.value)}
+                        style={{
+                            backgroundColor: '#eef1f7',
+                            border: 'none',
+                            borderRadius: '6px',
+                            padding: '12px 16px',
+                            fontFamily: 'Inter',
+                            fontSize: '14px',
+                            fontWeight: '500'
+                        }}
+                        placeholder="Enter team name"
+                    />
+                </div>
+
+                {/* Team Color */}
+                <div>
+                    <label
+                        className="form-label mb-2"
+                        style={{
+                            fontFamily: 'Inter',
+                            fontSize: '14px',
+                            fontWeight: '500',
+                            color: 'black'
+                        }}
+                    >
+                        Team Color
+                    </label>
+                    <div
+                        className="form-control d-flex align-items-center gap-2"
+                        style={{
+                            backgroundColor: '#eef1f7',
+                            border: 'none',
+                            borderRadius: '6px',
+                            padding: '12px 16px'
+                        }}
+                    >
+                        <div
+                            className="rounded-circle"
+                            style={{
+                                backgroundColor: formData.color,
+                                width: '18px',
+                                height: '18px'
+                            }}
+                        />
+                        <input
+                            type="text"
+                            value={formData.color || ''}
+                            onChange={(e) => handleInputChange('color', e.target.value)}
+                            style={{
+                                border: 'none',
+                                background: 'transparent',
+                                outline: 'none',
+                                fontFamily: 'Inter',
+                                fontSize: '14px',
+                                fontWeight: '500',
+                                color: 'black',
+                                flex: 1
+                            }}
+                            placeholder="#565675"
+                        />
+                    </div>
+                </div>
+
+                {/* Team Members */}
+                <div>
+                    <div className="d-flex justify-content-between align-items-center mb-3">
+                        <label
+                            className="form-label mb-0"
+                            style={{
+                                fontFamily: 'Inter',
+                                fontSize: '14px',
+                                fontWeight: '500',
+                                color: 'black'
+                            }}
+                        >
+                            Team Members
+                        </label>
+                        {canWrite && <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowAddMemberModal(true)}
+                        >
+                            Add Member
+                        </Button>}
+                    </div>
+
+                    {/* Members Table */}
+                    <div
+                        style={{
+                            maxHeight: showMembersTable ? '500px' : '0px',
+                            overflow: 'hidden',
+                            transition: 'max-height 0.3s ease-in-out',
+                            opacity: showMembersTable ? 1 : 0,
+                            transitionProperty: 'max-height, opacity',
+                            transitionDuration: '0.3s',
+                            transitionTimingFunction: 'ease-in-out'
+                        }}
+                    >
+                        <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto', backgroundColor: '#0000' }}>
+                            <table className="table table-borderless mb-0">
+                                <thead>
+                                    <tr style={{
+                                        fontFamily: 'Inter',
+                                        fontSize: '13px',
+                                        fontWeight: '500',
+                                        color: '#70829a'
+                                    }}>
+                                        <th scope="col" style={{ width: '60px', border: 'none', padding: '0 16px 16px 0' }}>S.No</th>
+                                        <th scope="col" style={{ width: '200px', border: 'none', padding: '0 16px 16px 0' }}>Name</th>
+                                        <th scope="col" style={{ border: 'none', padding: '0 16px 16px 0' }}>Team Role</th>
+                                        <th scope="col" style={{ border: 'none', padding: '0 16px 16px 0' }}>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {formData.members && formData.members.length > 0 ?
+                                        formData.members.map((member, index) => (
+                                            <tr key={member.id} style={{ height: '40px' }}>
+                                                <td
+                                                    style={{
+                                                        border: 'none',
+                                                        padding: '8px 16px 8px 0',
+                                                        verticalAlign: 'middle',
+                                                        fontFamily: 'Inter',
+                                                        fontSize: '14px',
+                                                        fontWeight: '500',
+                                                        color: 'black',
+                                                        whiteSpace: "nowrap"
+                                                    }}
+                                                >
+                                                    {index + 1}.
+                                                </td>
+
+                                                <td
+                                                    style={{
+                                                        border: 'none',
+                                                        padding: '8px 16px 8px 0',
+                                                        verticalAlign: 'middle'
+                                                    }}
+                                                >
+                                                    <div className="d-flex align-items-center gap-3">
+                                                        <SmartAvatar
+                                                            name={`${member?.employee?.users?.firstName ?? ''} ${member?.employee?.users?.lastName ?? ''}`.trim()}
+                                                            src={member.avatar || member?.employee?.avatar}
+                                                            seed={member?.employee?.id ?? member.id}
+                                                            size="sm"
+                                                            decorative
+                                                        />
+                                                        <span
+                                                            style={{
+                                                                fontFamily: 'Inter',
+                                                                fontSize: '14px',
+                                                                fontWeight: '400',
+                                                                color: '#202020',
+                                                                whiteSpace: "nowrap"
+                                                            }}
+                                                        >
+                                                            {/* {member?.users?.firstName} {member?.users?.lastName} */}
+                                                            {/* {member.name} */}
+                                                            {member?.employee?.users?.firstName} {member?.employee?.users?.lastName}
+                                                        </span>
+                                                    </div>
+                                                </td>
+
+                                                <td
+                                                    style={{
+                                                        border: 'none',
+                                                        padding: '8px 16px 8px 0',
+                                                        verticalAlign: 'middle',
+                                                        whiteSpace: "nowrap"
+                                                    }}
+                                                >
+                                                    <Badge
+                                                        variant={member.role === 'TEAM_LEADER' ? 'warning' : 'brand'}
+                                                        className='min-w-[120px] whitespace-nowrap'>{member.role === 'TEAM_LEADER' ? 'Team Leader' : 'Member'}</Badge>
+                                                </td>
+
+                                                <td
+                                                    style={{
+                                                        border: 'none',
+                                                        padding: '8px 0',
+                                                        verticalAlign: 'middle'
+                                                    }}
+                                                >
+                                                    <div className="d-flex gap-3 align-items-center">
+                                                        {canWrite && member.role !== 'TEAM_LEADER' && (
+                                                            <Button
+                                                                type="button"
+                                                                variant="link"
+                                                                size="sm"
+                                                                className="d-flex"
+                                                                onClick={() => handleMakeTeamLeader(member.id)}
+                                                            >
+                                                                <svg
+                                                                    data-icon="inline-start"
+                                                                    width="16"
+                                                                    height="16"
+                                                                    fill="currentColor"
+                                                                    viewBox="0 0 24 24"
+                                                                >
+                                                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+                                                                </svg>
+                                                                Make Team Leader
+                                                            </Button>
+                                                        )}
+                                                        {canWrite && (!isEditMode || canRemove) && <Button
+                                                            type="button"
+                                                            variant="link"
+                                                            size="sm"
+                                                            className="d-flex"
+                                                            onClick={() => handleRemoveMember(member.id)}
+                                                        >
+                                                            <svg
+                                                                data-icon="inline-start"
+                                                                width="16"
+                                                                height="16"
+                                                                fill="currentColor"
+                                                                viewBox="0 0 24 24"
+                                                            >
+                                                                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                                                            </svg>
+                                                            Remove
+                                                        </Button>}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))
+                                        : (
+                                            <tr>
+                                                <td
+                                                    colSpan={4}
+                                                    style={{
+                                                        textAlign: 'center',
+                                                        padding: '20px',
+                                                        fontFamily: 'Inter',
+                                                        fontSize: '14px',
+                                                        color: '#8998ab',
+                                                        border: 'none'
+                                                    }}
+                                                >
+                                                    No team members added yet. Click "Add Member" to add team members.
+                                                </td>
+                                            </tr>
+                                        )}
+
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Add Member Modal */}
+                <FormDialog
+                    open={showAddMemberModal}
+                    onOpenChange={(open) => {
+                        if (!open) setShowAddMemberModal(false)
+                    }}
+                    title="Add Team Member"
+                    description="Select employees to add to this team"
+                    icon={<Users aria-hidden />}
+                    footer={(requestClose) => (
+                        <div className="flex w-full justify-end gap-2">
+                            <Button type="button" variant="outline" onClick={requestClose}>
+                                Close
+                            </Button>
+                            <Button
+                                type="button"
+                                onClick={handleAddSelectedEmployees}
+                                disabled={selectedEmployees.length === 0}
+                            >
+                                Add Members ({selectedEmployees.length})
+                            </Button>
+                        </div>
+                    )}
+                >
+                            <div className="mb-3">
+                                <label className="form-label mb-3" style={{
                                     fontFamily: 'Inter',
                                     fontSize: '14px',
                                     fontWeight: '500',
                                     color: 'black'
-                                }}
-                            >
-                                Team Name
-                            </label>
-                            <input
-                                type="text"
-                                className="form-control"
-                                value={formData.name || ''}
-                                onChange={(e) => handleInputChange('name', e.target.value)}
-                                style={{
-                                    backgroundColor: '#eef1f7',
-                                    border: 'none',
-                                    borderRadius: '6px',
-                                    padding: '12px 16px',
-                                    fontFamily: 'Inter',
-                                    fontSize: '14px',
-                                    fontWeight: '500'
-                                }}
-                                placeholder="Enter team name"
-                            />
-                        </div>
-
-                        {/* Team Color */}
-                        <div>
-                            <label
-                                className="form-label mb-2"
-                                style={{
-                                    fontFamily: 'Inter',
-                                    fontSize: '14px',
-                                    fontWeight: '500',
-                                    color: 'black'
-                                }}
-                            >
-                                Team Color
-                            </label>
-                            <div
-                                className="form-control d-flex align-items-center gap-2"
-                                style={{
-                                    backgroundColor: '#eef1f7',
-                                    border: 'none',
-                                    borderRadius: '6px',
-                                    padding: '12px 16px'
-                                }}
-                            >
-                                <div
-                                    className="rounded-circle"
-                                    style={{
-                                        backgroundColor: formData.color,
-                                        width: '18px',
-                                        height: '18px'
-                                    }}
-                                />
-                                <input
-                                    type="text"
-                                    value={formData.color || ''}
-                                    onChange={(e) => handleInputChange('color', e.target.value)}
-                                    style={{
-                                        border: 'none',
-                                        background: 'transparent',
-                                        outline: 'none',
-                                        fontFamily: 'Inter',
-                                        fontSize: '14px',
-                                        fontWeight: '500',
-                                        color: 'black',
-                                        flex: 1
-                                    }}
-                                    placeholder="#565675"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Team Members */}
-                        <div>
-                            <div className="d-flex justify-content-between align-items-center mb-3">
-                                <label
-                                    className="form-label mb-0"
-                                    style={{
-                                        fontFamily: 'Inter',
-                                        fontSize: '14px',
-                                        fontWeight: '500',
-                                        color: 'black'
-                                    }}
-                                >
-                                    Team Members
+                                }}>
+                                    Select Employees
                                 </label>
-                                {canWrite && <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setShowAddMemberModal(true)}
-                                >
-                                    Add Member
-                                </Button>}
-                            </div>
 
-                            {/* Members Table */}
-                            <div
-                                style={{
-                                    maxHeight: showMembersTable ? '500px' : '0px',
-                                    overflow: 'hidden',
-                                    transition: 'max-height 0.3s ease-in-out',
-                                    opacity: showMembersTable ? 1 : 0,
-                                    transitionProperty: 'max-height, opacity',
-                                    transitionDuration: '0.3s',
-                                    transitionTimingFunction: 'ease-in-out'
-                                }}
-                            >
-                                <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto', backgroundColor: '#0000' }}>
+                                {/* Search Bar */}
+                                <div className="mb-3">
+                                    <div className="position-relative">
+                                        <input
+                                            type="text"
+                                            className="form-control"
+                                            placeholder="Search employees by name, email, or department..."
+                                            value={searchTerm}
+                                            onChange={(e) => setSearchTerm(e.target.value)}
+                                            style={{
+                                                backgroundColor: '#eef1f7',
+                                                border: 'none',
+                                                borderRadius: '6px',
+                                                padding: '12px 16px 12px 45px',
+                                                fontFamily: 'Inter',
+                                                fontSize: '14px',
+                                                fontWeight: '400'
+                                            }}
+                                        />
+                                        <svg
+                                            className="position-absolute"
+                                            style={{
+                                                left: '15px',
+                                                top: '50%',
+                                                transform: 'translateY(-50%)',
+                                                color: '#8998ab'
+                                            }}
+                                            width="16"
+                                            height="16"
+                                            fill="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                                        </svg>
+                                        {searchTerm && (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon-xs"
+                                                aria-label="Clear search"
+                                                className="position-absolute"
+                                                style={{
+                                                    right: '10px',
+                                                    top: '50%',
+                                                    transform: 'translateY(-50%)',
+                                                }}
+                                                onClick={() => setSearchTerm('')}
+                                            >
+                                                <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
+                                                    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                                                </svg>
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
                                     <table className="table table-borderless mb-0">
-                                        <thead>
+                                        <thead style={{ position: 'sticky', top: 0, backgroundColor: 'white', zIndex: 1 }}>
                                             <tr style={{
                                                 fontFamily: 'Inter',
                                                 fontSize: '13px',
                                                 fontWeight: '500',
                                                 color: '#70829a'
                                             }}>
-                                                <th scope="col" style={{ width: '60px', border: 'none', padding: '0 16px 16px 0' }}>S.No</th>
+                                                <th scope="col" style={{ width: '40px', border: 'none', padding: '0 16px 16px 0' }}>
+                                                    <div style={{ position: 'relative', display: 'inline-block' }}>
+                                                        <input
+                                                            type="checkbox"
+                                                            onChange={(e) => {
+                                                                if (e.target.checked) {
+                                                                    // Add all filtered employees to selection
+                                                                    const newSelectedIds = [...selectedEmployees];
+                                                                    filteredEmployees.forEach(emp => {
+                                                                        if (!newSelectedIds.includes(emp.id)) {
+                                                                            newSelectedIds.push(emp.id);
+                                                                        }
+                                                                    });
+                                                                    setSelectedEmployees(newSelectedIds);
+                                                                } else {
+                                                                    // Remove all filtered employees from selection
+                                                                    const filteredIds = filteredEmployees.map(emp => emp.id);
+                                                                    setSelectedEmployees(prev => prev.filter(id => !filteredIds.includes(id)));
+                                                                }
+                                                            }}
+                                                            checked={filteredEmployees.length > 0 && filteredEmployees.every(emp => selectedEmployees.includes(emp.id))}
+
+                                                            style={{
+                                                                width: '20px',
+                                                                height: '20px',
+                                                                appearance: 'none',
+                                                                WebkitAppearance: 'none',
+                                                                MozAppearance: 'none',
+                                                                border: `2px solid ${filteredEmployees.length > 0 && filteredEmployees.every(emp => selectedEmployees.includes(emp.id)) ? '#1E3A8A' : '#d1d5db'}`,
+                                                                borderRadius: '4px',
+                                                                cursor: 'pointer',
+                                                                position: 'relative',
+                                                                display: 'inline-block',
+                                                                verticalAlign: 'middle',
+                                                                backgroundColor: filteredEmployees.length > 0 && filteredEmployees.every(emp => selectedEmployees.includes(emp.id)) ? '#1E3A8A' : '#ffffff',
+                                                                transition: 'all 0.2s ease-in-out'
+                                                            }}
+                                                        />
+                                                        {filteredEmployees.length > 0 && filteredEmployees.every(emp => selectedEmployees.includes(emp.id)) && (
+                                                            <svg
+                                                                width="12"
+                                                                height="12"
+                                                                viewBox="0 0 16 16"
+                                                                fill="none"
+                                                                style={{
+                                                                    position: 'absolute',
+                                                                    left: '50%',
+                                                                    top: '50%',
+                                                                    transform: 'translate(-50%, -50%)',
+                                                                    pointerEvents: 'none'
+                                                                }}
+                                                            >
+                                                                <path
+                                                                    d="M3 8L6.5 11.5L13 5"
+                                                                    stroke="white"
+                                                                    strokeWidth="2.5"
+                                                                    strokeLinecap="round"
+                                                                    strokeLinejoin="round"
+                                                                />
+                                                            </svg>
+                                                        )}
+                                                    </div>
+                                                </th>
                                                 <th scope="col" style={{ width: '200px', border: 'none', padding: '0 16px 16px 0' }}>Name</th>
-                                                <th scope="col" style={{ border: 'none', padding: '0 16px 16px 0' }}>Team Role</th>
-                                                <th scope="col" style={{ border: 'none', padding: '0 16px 16px 0' }}>Action</th>
+                                                <th scope="col" style={{ border: 'none', padding: '0 16px 16px 0' }}>Department</th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {formData.members && formData.members.length > 0 ?
-                                                formData.members.map((member, index) => (
-                                                    <tr key={member.id} style={{ height: '40px' }}>
-                                                        <td
-                                                            style={{
-                                                                border: 'none',
-                                                                padding: '8px 16px 8px 0',
-                                                                verticalAlign: 'middle',
-                                                                fontFamily: 'Inter',
-                                                                fontSize: '14px',
-                                                                fontWeight: '500',
-                                                                color: 'black',
-                                                                whiteSpace: "nowrap"
-                                                            }}
-                                                        >
-                                                            {index + 1}.
-                                                        </td>
-
-                                                        <td
-                                                            style={{
-                                                                border: 'none',
-                                                                padding: '8px 16px 8px 0',
-                                                                verticalAlign: 'middle'
-                                                            }}
-                                                        >
-                                                            <div className="d-flex align-items-center gap-3">
-                                                                <SmartAvatar
-                                                                    name={`${member?.employee?.users?.firstName ?? ''} ${member?.employee?.users?.lastName ?? ''}`.trim()}
-                                                                    src={member.avatar || member?.employee?.avatar}
-                                                                    seed={member?.employee?.id ?? member.id}
-                                                                    size="sm"
-                                                                    decorative
-                                                                />
-                                                                <span
-                                                                    style={{
-                                                                        fontFamily: 'Inter',
-                                                                        fontSize: '14px',
-                                                                        fontWeight: '400',
-                                                                        color: '#202020',
-                                                                        whiteSpace: "nowrap"
-                                                                    }}
-                                                                >
-                                                                    {/* {member?.users?.firstName} {member?.users?.lastName} */}
-                                                                    {/* {member.name} */}
-                                                                    {member?.employee?.users?.firstName} {member?.employee?.users?.lastName}
-                                                                </span>
-                                                            </div>
-                                                        </td>
-
-                                                        <td
-                                                            style={{
-                                                                border: 'none',
-                                                                padding: '8px 16px 8px 0',
-                                                                verticalAlign: 'middle',
-                                                                whiteSpace: "nowrap"
-                                                            }}
-                                                        >
-                                                            <ToneChip
-                                                                tone={member.role === 'TEAM_LEADER' ? 'warning' : 'brand'}
-                                                                label={member.role === 'TEAM_LEADER' ? 'Team Leader' : 'Member'}
-                                                                sx={{
-                                                                    minWidth: 120,
-                                                                    fontWeight: 400,
-                                                                    fontSize: '0.875rem',
-                                                                    '& .MuiChip-label': { whiteSpace: 'nowrap' },
-                                                                }}
-                                                            />
-                                                        </td>
-
-                                                        <td
-                                                            style={{
-                                                                border: 'none',
-                                                                padding: '8px 0',
-                                                                verticalAlign: 'middle'
-                                                            }}
-                                                        >
-                                                            <div className="d-flex gap-3 align-items-center">
-                                                                {canWrite && member.role !== 'TEAM_LEADER' && (
-                                                                    <Button
-                                                                        type="button"
-                                                                        variant="link"
-                                                                        size="sm"
-                                                                        className="d-flex"
-                                                                        onClick={() => handleMakeTeamLeader(member.id)}
-                                                                    >
-                                                                        <svg
-                                                                            data-icon="inline-start"
-                                                                            width="16"
-                                                                            height="16"
-                                                                            fill="currentColor"
-                                                                            viewBox="0 0 24 24"
-                                                                        >
-                                                                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
-                                                                        </svg>
-                                                                        Make Team Leader
-                                                                    </Button>
-                                                                )}
-                                                                {canWrite && (!isEditMode || canRemove) && <Button
-                                                                    type="button"
-                                                                    variant="link"
-                                                                    size="sm"
-                                                                    className="d-flex"
-                                                                    onClick={() => handleRemoveMember(member.id)}
-                                                                >
-                                                                    <svg
-                                                                        data-icon="inline-start"
-                                                                        width="16"
-                                                                        height="16"
-                                                                        fill="currentColor"
-                                                                        viewBox="0 0 24 24"
-                                                                    >
-                                                                        <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
-                                                                    </svg>
-                                                                    Remove
-                                                                </Button>}
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))
-                                                : (
-                                                    <tr>
-                                                        <td
-                                                            colSpan={4}
-                                                            style={{
-                                                                textAlign: 'center',
-                                                                padding: '20px',
-                                                                fontFamily: 'Inter',
-                                                                fontSize: '14px',
-                                                                color: '#8998ab',
-                                                                border: 'none'
-                                                            }}
-                                                        >
-                                                            No team members added yet. Click "Add Member" to add team members.
-                                                        </td>
-                                                    </tr>
-                                                )}
-
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Add Member Modal */}
-                        <FormDialog
-                            open={showAddMemberModal}
-                            onOpenChange={(open) => {
-                                if (!open) setShowAddMemberModal(false)
-                            }}
-                            title="Add Team Member"
-                            description="Select employees to add to this team"
-                            icon={<Users aria-hidden />}
-                            footer={(requestClose) => (
-                                <div className="flex w-full justify-end gap-2">
-                                    <Button type="button" variant="outline" onClick={requestClose}>
-                                        Close
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        onClick={handleAddSelectedEmployees}
-                                        disabled={selectedEmployees.length === 0}
-                                    >
-                                        Add Members ({selectedEmployees.length})
-                                    </Button>
-                                </div>
-                            )}
-                        >
-                                    <div className="mb-3">
-                                        <label className="form-label mb-3" style={{
-                                            fontFamily: 'Inter',
-                                            fontSize: '14px',
-                                            fontWeight: '500',
-                                            color: 'black'
-                                        }}>
-                                            Select Employees
-                                        </label>
-
-                                        {/* Search Bar */}
-                                        <div className="mb-3">
-                                            <div className="position-relative">
-                                                <input
-                                                    type="text"
-                                                    className="form-control"
-                                                    placeholder="Search employees by name, email, or department..."
-                                                    value={searchTerm}
-                                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                                    style={{
-                                                        backgroundColor: '#eef1f7',
+                                            {filteredEmployees.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan={3} className="text-center py-4" style={{
                                                         border: 'none',
-                                                        borderRadius: '6px',
-                                                        padding: '12px 16px 12px 45px',
                                                         fontFamily: 'Inter',
                                                         fontSize: '14px',
-                                                        fontWeight: '400'
-                                                    }}
-                                                />
-                                                <svg
-                                                    className="position-absolute"
-                                                    style={{
-                                                        left: '15px',
-                                                        top: '50%',
-                                                        transform: 'translateY(-50%)',
                                                         color: '#8998ab'
-                                                    }}
-                                                    width="16"
-                                                    height="16"
-                                                    fill="currentColor"
-                                                    viewBox="0 0 24 24"
-                                                >
-                                                    <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
-                                                </svg>
-                                                {searchTerm && (
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="icon-xs"
-                                                        aria-label="Clear search"
-                                                        className="position-absolute"
-                                                        style={{
-                                                            right: '10px',
-                                                            top: '50%',
-                                                            transform: 'translateY(-50%)',
-                                                        }}
-                                                        onClick={() => setSearchTerm('')}
-                                                    >
-                                                        <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
-                                                            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
-                                                        </svg>
-                                                    </Button>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                                            <table className="table table-borderless mb-0">
-                                                <thead style={{ position: 'sticky', top: 0, backgroundColor: 'white', zIndex: 1 }}>
-                                                    <tr style={{
-                                                        fontFamily: 'Inter',
-                                                        fontSize: '13px',
-                                                        fontWeight: '500',
-                                                        color: '#70829a'
                                                     }}>
-                                                        <th scope="col" style={{ width: '40px', border: 'none', padding: '0 16px 16px 0' }}>
+                                                        {searchTerm ? 'No employees found matching your search.' : 'No employees available.'}
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                filteredEmployees.map((employee) => (
+                                                    <tr key={employee.id} style={{ height: '40px' }}>
+                                                        <td style={{
+                                                            border: 'none',
+                                                            padding: '8px 16px 8px 0',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            {/* <input
+                                                            type="checkbox"
+                                                            checked={selectedEmployees.includes(employee.id)}
+                                                            onChange={(e) => {
+                                                                if (e.target.checked) {
+                                                                    setSelectedEmployees(prev => [...prev, employee.id]);
+                                                                } else {
+                                                                    setSelectedEmployees(prev => prev.filter(id => id !== employee.id));
+                                                                }
+                                                            }}
+                                                        /> */}
                                                             <div style={{ position: 'relative', display: 'inline-block' }}>
                                                                 <input
                                                                     type="checkbox"
+                                                                    checked={selectedEmployees.includes(employee.id)}
                                                                     onChange={(e) => {
                                                                         if (e.target.checked) {
-                                                                            // Add all filtered employees to selection
-                                                                            const newSelectedIds = [...selectedEmployees];
-                                                                            filteredEmployees.forEach(emp => {
-                                                                                if (!newSelectedIds.includes(emp.id)) {
-                                                                                    newSelectedIds.push(emp.id);
-                                                                                }
-                                                                            });
-                                                                            setSelectedEmployees(newSelectedIds);
+                                                                            setSelectedEmployees((prev) => [...prev, employee.id]);
                                                                         } else {
-                                                                            // Remove all filtered employees from selection
-                                                                            const filteredIds = filteredEmployees.map(emp => emp.id);
-                                                                            setSelectedEmployees(prev => prev.filter(id => !filteredIds.includes(id)));
+                                                                            setSelectedEmployees((prev) => prev.filter((id) => id !== employee.id));
                                                                         }
                                                                     }}
-                                                                    checked={filteredEmployees.length > 0 && filteredEmployees.every(emp => selectedEmployees.includes(emp.id))}
-
                                                                     style={{
                                                                         width: '20px',
                                                                         height: '20px',
                                                                         appearance: 'none',
                                                                         WebkitAppearance: 'none',
                                                                         MozAppearance: 'none',
-                                                                        border: `2px solid ${filteredEmployees.length > 0 && filteredEmployees.every(emp => selectedEmployees.includes(emp.id)) ? '#1E3A8A' : '#d1d5db'}`,
+                                                                        border: `2px solid ${selectedEmployees.includes(employee.id) ? '#1E3A8A' : '#d1d5db'}`,
                                                                         borderRadius: '4px',
                                                                         cursor: 'pointer',
                                                                         position: 'relative',
                                                                         display: 'inline-block',
                                                                         verticalAlign: 'middle',
-                                                                        backgroundColor: filteredEmployees.length > 0 && filteredEmployees.every(emp => selectedEmployees.includes(emp.id)) ? '#1E3A8A' : '#ffffff',
+                                                                        backgroundColor: selectedEmployees.includes(employee.id) ? '#1E3A8A' : '#ffffff',
                                                                         transition: 'all 0.2s ease-in-out'
                                                                     }}
                                                                 />
-                                                                {filteredEmployees.length > 0 && filteredEmployees.every(emp => selectedEmployees.includes(emp.id)) && (
+                                                                {selectedEmployees.includes(employee.id) && (
                                                                     <svg
                                                                         width="12"
                                                                         height="12"
@@ -907,140 +988,53 @@ const TeamForm: React.FC<TeamFormProps> = ({ show, onHide, team, onSave, onDelet
                                                                     </svg>
                                                                 )}
                                                             </div>
-                                                        </th>
-                                                        <th scope="col" style={{ width: '200px', border: 'none', padding: '0 16px 16px 0' }}>Name</th>
-                                                        <th scope="col" style={{ border: 'none', padding: '0 16px 16px 0' }}>Department</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {filteredEmployees.length === 0 ? (
-                                                        <tr>
-                                                            <td colSpan={3} className="text-center py-4" style={{
-                                                                border: 'none',
-                                                                fontFamily: 'Inter',
-                                                                fontSize: '14px',
-                                                                color: '#8998ab'
-                                                            }}>
-                                                                {searchTerm ? 'No employees found matching your search.' : 'No employees available.'}
-                                                            </td>
-                                                        </tr>
-                                                    ) : (
-                                                        filteredEmployees.map((employee) => (
-                                                            <tr key={employee.id} style={{ height: '40px' }}>
-                                                                <td style={{
-                                                                    border: 'none',
-                                                                    padding: '8px 16px 8px 0',
-                                                                    verticalAlign: 'middle'
-                                                                }}>
-                                                                    {/* <input
-                                                                    type="checkbox"
-                                                                    checked={selectedEmployees.includes(employee.id)}
-                                                                    onChange={(e) => {
-                                                                        if (e.target.checked) {
-                                                                            setSelectedEmployees(prev => [...prev, employee.id]);
-                                                                        } else {
-                                                                            setSelectedEmployees(prev => prev.filter(id => id !== employee.id));
-                                                                        }
-                                                                    }}
-                                                                /> */}
-                                                                    <div style={{ position: 'relative', display: 'inline-block' }}>
-                                                                        <input
-                                                                            type="checkbox"
-                                                                            checked={selectedEmployees.includes(employee.id)}
-                                                                            onChange={(e) => {
-                                                                                if (e.target.checked) {
-                                                                                    setSelectedEmployees((prev) => [...prev, employee.id]);
-                                                                                } else {
-                                                                                    setSelectedEmployees((prev) => prev.filter((id) => id !== employee.id));
-                                                                                }
-                                                                            }}
-                                                                            style={{
-                                                                                width: '20px',
-                                                                                height: '20px',
-                                                                                appearance: 'none',
-                                                                                WebkitAppearance: 'none',
-                                                                                MozAppearance: 'none',
-                                                                                border: `2px solid ${selectedEmployees.includes(employee.id) ? '#1E3A8A' : '#d1d5db'}`,
-                                                                                borderRadius: '4px',
-                                                                                cursor: 'pointer',
-                                                                                position: 'relative',
-                                                                                display: 'inline-block',
-                                                                                verticalAlign: 'middle',
-                                                                                backgroundColor: selectedEmployees.includes(employee.id) ? '#1E3A8A' : '#ffffff',
-                                                                                transition: 'all 0.2s ease-in-out'
-                                                                            }}
-                                                                        />
-                                                                        {selectedEmployees.includes(employee.id) && (
-                                                                            <svg
-                                                                                width="12"
-                                                                                height="12"
-                                                                                viewBox="0 0 16 16"
-                                                                                fill="none"
-                                                                                style={{
-                                                                                    position: 'absolute',
-                                                                                    left: '50%',
-                                                                                    top: '50%',
-                                                                                    transform: 'translate(-50%, -50%)',
-                                                                                    pointerEvents: 'none'
-                                                                                }}
-                                                                            >
-                                                                                <path
-                                                                                    d="M3 8L6.5 11.5L13 5"
-                                                                                    stroke="white"
-                                                                                    strokeWidth="2.5"
-                                                                                    strokeLinecap="round"
-                                                                                    strokeLinejoin="round"
-                                                                                />
-                                                                            </svg>
-                                                                        )}
-                                                                    </div>
 
-                                                                </td>
-                                                                <td style={{
-                                                                    border: 'none',
-                                                                    padding: '8px 16px 8px 0',
-                                                                    verticalAlign: 'middle'
-                                                                }}>
-                                                                    <div className="d-flex align-items-center gap-3">
-                                                                        <SmartAvatar
-                                                                            name={`${employee?.users?.firstName ?? ''} ${employee?.users?.lastName ?? ''}`.trim()}
-                                                                            src={employee.avatar}
-                                                                            seed={employee.id}
-                                                                            size="sm"
-                                                                            decorative
-                                                                        />
-                                                                        <span style={{
-                                                                            fontFamily: 'Inter',
-                                                                            fontSize: '14px',
-                                                                            fontWeight: '400',
-                                                                            color: '#202020'
-                                                                        }}>
-                                                                            {employee?.users?.firstName} {employee?.users?.lastName}
-                                                                        </span>
-                                                                    </div>
-                                                                </td>
-                                                                <td style={{
-                                                                    border: 'none',
-                                                                    padding: '8px 16px 8px 0',
-                                                                    verticalAlign: 'middle',
+                                                        </td>
+                                                        <td style={{
+                                                            border: 'none',
+                                                            padding: '8px 16px 8px 0',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <div className="d-flex align-items-center gap-3">
+                                                                <SmartAvatar
+                                                                    name={`${employee?.users?.firstName ?? ''} ${employee?.users?.lastName ?? ''}`.trim()}
+                                                                    src={employee.avatar}
+                                                                    seed={employee.id}
+                                                                    size="sm"
+                                                                    decorative
+                                                                />
+                                                                <span style={{
                                                                     fontFamily: 'Inter',
                                                                     fontSize: '14px',
-                                                                    color: '#70829a'
+                                                                    fontWeight: '400',
+                                                                    color: '#202020'
                                                                 }}>
-                                                                    {employee?.departments?.name || employee?.department || 'N/A'}
-                                                                </td>
-                                                            </tr>
-                                                        ))
-                                                    )}
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    </div>
+                                                                    {employee?.users?.firstName} {employee?.users?.lastName}
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                        <td style={{
+                                                            border: 'none',
+                                                            padding: '8px 16px 8px 0',
+                                                            verticalAlign: 'middle',
+                                                            fontFamily: 'Inter',
+                                                            fontSize: '14px',
+                                                            color: '#70829a'
+                                                        }}>
+                                                            {employee?.departments?.name || employee?.department || 'N/A'}
+                                                        </td>
+                                                    </tr>
+                                                ))
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
 
-                        </FormDialog>
-                    </div>
+                </FormDialog>
+            </div>
         </FormDialog>
-    )
+    );
     // one
 }
 

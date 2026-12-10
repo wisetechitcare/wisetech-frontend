@@ -16,7 +16,9 @@ import dayjs from "dayjs";
 import { KTIcon } from "@metronic/helpers";
 import { successConfirmation, rejectConfirmation, errorConfirmation } from "@utils/modal";
 // Tailwind UI kit (tw/) — the re-platformed glass design system, zero MUI.
-import { GlassDialog, GlassHeader, WtButton, WtIconButton, StatusBadge, IconBox, TRIO, type Trio, Spinner, CurrencySymbol } from "@app/modules/common/components/ui/tw";
+import { GlassDialog, WtButton, WtIconButton, StatusBadge, IconBox, TRIO, type Trio, Spinner, CurrencySymbol } from "@app/modules/common/components/ui/tw";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { useEventBus } from "@hooks/useEventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import eventBus from "@utils/EventBus";
@@ -24,6 +26,7 @@ import { LEAVE_MANAGEMENT_TYPE, LEAVE_MANAGEMENT_TYPE_NAMES, permissionConstToUs
 import { hasPermission } from "@utils/authAbac";
 import { getTimeTokens } from '@utils/timeFormat';
 import { currencyPrefix } from '@utils/currency';
+import { apiErrorMessage } from '@utils/apiError';
 
 interface LeaveManagementRequest {
   id: string;
@@ -127,7 +130,7 @@ function LeaveManagementRequests() {
       console.error("Error approving request:", error);
       // Carries the chain's own refusal ("Only the current approver … can act on this request",
       // "Self-approval is not permitted") — silence here left the button looking simply broken.
-      await errorConfirmation(error?.response?.data?.detail || error?.response?.data?.message || "Couldn’t approve the request. Please try again.");
+      await errorConfirmation(apiErrorMessage(error, "Couldn’t approve the request. Please try again."));
     } finally {
       setProcessingRowId(null);
       setProcessingAction(null);
@@ -152,7 +155,7 @@ function LeaveManagementRequests() {
       fetchRequests();
     } catch (error: any) {
       console.error("Error rejecting request:", error);
-      await errorConfirmation(error?.response?.data?.detail || error?.response?.data?.message || "Couldn’t reject the request. Please try again.");
+      await errorConfirmation(apiErrorMessage(error, "Couldn’t reject the request. Please try again."));
     } finally {
       setProcessingRowId(null);
       setProcessingAction(null);
@@ -373,9 +376,9 @@ function LeaveManagementRequests() {
 
       {/* Revoke Reason Modal */}
       <GlassDialog open={showRevokeModal} onClose={() => setShowRevokeModal(false)} maxWidth="sm" fullWidth>
-        <GlassHeader
+        <BrandHeader
           title="Revoke Leave Request"
-          icon={<KTIcon iconName="arrows-circle" className="fs-1 text-white" />}
+          icon={<DynamicIcon name="arrows-circle" />}
           onClose={() => setShowRevokeModal(false)}
         />
         <div className="p-4 sm:p-6">

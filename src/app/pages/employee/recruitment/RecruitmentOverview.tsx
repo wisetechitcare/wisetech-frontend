@@ -7,12 +7,12 @@ import {
   CircularProgress,
   LinearProgress,
 } from "@mui/material";
+import { Badge } from '@/ds/ui/badge';
 import {
   AutoGrid,
   ListHeader,
   GlassCard,
   StatTile,
-  ToneChip,
   Eyebrow,
   TRIO,
   SectionHead,
@@ -264,17 +264,14 @@ const StageRow = ({
                     thresholds. It used to be `days >= 14` here — the default `redDays` — so a
                     customer who moved the threshold was shown somebody else's policy, and the
                     same wait could be amber on a candidate card and red here. */}
-        <ToneChip
-          dense
-          tone={
+        <Badge
+          variant={
             oldestOpenBand === "stalled"
               ? "danger"
               : oldestOpenBand === "ageing"
                 ? "warning"
                 : "neutral"
-          }
-          label={`${openCount} waiting · longest ${dayWord(oldestOpenDays ?? 0)}`}
-        />
+          }>{`${openCount} waiting · longest ${dayWord(oldestOpenDays ?? 0)}`}</Badge>
       </WtTooltip>
     )}
   </Stack>
@@ -638,18 +635,9 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
             <Box>
               <Eyebrow sx={{ mb: 0.75 }}>Role Requests</Eyebrow>
               <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
-                <ToneChip
-                  tone="warning"
-                  label={`Waiting for Approval ${requisitionsByStatus.pending}`}
-                />
-                <ToneChip
-                  tone="success"
-                  label={`Open ${requisitionsByStatus.approved}`}
-                />
-                <ToneChip
-                  tone="danger"
-                  label={`Turned Down ${requisitionsByStatus.rejected}`}
-                />
+                <Badge variant='warning'>{`Waiting for Approval ${requisitionsByStatus.pending}`}</Badge>
+                <Badge variant='success'>{`Open ${requisitionsByStatus.approved}`}</Badge>
+                <Badge variant='danger'>{`Turned Down ${requisitionsByStatus.rejected}`}</Badge>
               </Stack>
             </Box>
             <Box>
@@ -666,11 +654,7 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
                   useFlexGap
                 >
                   {offersByAcceptance.map((o) => (
-                    <ToneChip
-                      key={o.status}
-                      tone={OFFER_TONE[o.status] ?? "brand"}
-                      label={`${titleCase(o.status)} ${o.count}`}
-                    />
+                    <Badge variant={OFFER_TONE[o.status] ?? "brand"} key={o.status}>{`${titleCase(o.status)} ${o.count}`}</Badge>
                   ))}
                 </Stack>
               )}

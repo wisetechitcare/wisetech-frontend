@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import type { AppDispatch } from "@redux/store";
 import { Alert, Box, Typography } from "@mui/material";
-import { AutoGrid, GlassDialog, GlassHeader, WtButton, WtSwitchField } from "@app/modules/common/components/ui";
+import { AutoGrid, GlassDialog, WtButton, WtSwitchField } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import { successConfirmation, errorConfirmation } from "@utils/modal";
 import eventBus from "@utils/EventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
@@ -210,8 +211,8 @@ export const ChartVisibilityDialog: React.FC<{ open: boolean; onClose: () => voi
     onClose={onClose}
     maxWidth="md"
     header={
-      <GlassHeader
-        variant="plain"
+      <BrandHeader
+        tone="plain"
         title="Customize cards visibility"
         subtitle="Choose which charts appear on this overview"
         onBack={onClose}

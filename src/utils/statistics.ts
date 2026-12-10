@@ -27,6 +27,7 @@ import { getAllWeekends } from "./leaveCount";
 import { errorConfirmation, successConfirmation } from "./modal";
 
 import axios from "axios";
+import { apiClient } from "@/lib/apiClient";
 import { EMPLOYEE } from "@constants/api-endpoint";
 import { getTimeTokens } from './timeFormat';
 import { formatCurrencyRounded, getCurrencyLocale, currencyPrefix } from '@utils/currency';
@@ -3489,16 +3490,9 @@ const fetchKpiBase = async (
     endDate: string,
     signal?: AbortSignal
 ) => {
-    const res = await axios.get(`${API_BASE_URL}/api/employee/kpi`, {
-        params: {
-            employeeId,
-            startDate,
-            endDate
-        },
-        headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`
-        },
-        signal
+    const res = await apiClient.get(`/api/employee/kpi`, {
+        params: { employeeId, startDate, endDate },
+        signal,
     });
 
     const data = res?.data?.data;

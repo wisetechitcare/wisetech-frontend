@@ -30,7 +30,8 @@ import { useEventBus } from "@hooks/useEventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import { Status } from "@constants/statistics";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { ToneChip, WtButton } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
+import { WtButton } from '@app/modules/common/components/ui';
 import { WtIconButton } from '@app/modules/common/components/ui/buttons';
 
 interface MarkAttendanceProps {
@@ -892,7 +893,7 @@ const getBlockingMessage = async () => {
                         </h4>
                         <p className="text-muted mb-0 fs-7">Let's record your hours for today.</p>
                     </div>
-                    <ToneChip dense tone="brand" label={formattedDate} />
+                    <Badge variant='brand'>{formattedDate}</Badge>
                 </div>
             ) : (
                 <div className="mb-3">
@@ -963,7 +964,6 @@ const getBlockingMessage = async () => {
                     return null;
                 })()}
             </div>
-
 
             <div className={isDashboard ? "py-1 rounded-3 mb-2" : "py-1 rounded-3 mb-4"}>
                 <WtButton

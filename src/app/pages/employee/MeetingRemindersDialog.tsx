@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import dayjs from 'dayjs';
 import { Autocomplete, Chip, Dialog, DialogContent, MenuItem, Stack, TextField, Typography, Box } from '@mui/material';
-import { KTIcon } from '@metronic/helpers';
-import { PlainDialogHeader } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { Button } from '@/ds/ui/button';
 import { getMyMeetingReminders, setMyMeetingReminders } from '@services/employee';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
@@ -205,8 +205,9 @@ const MeetingRemindersDialog: React.FC<MeetingRemindersDialogProps> = ({
     return (
         <Dialog open={open} onClose={saving ? undefined : onClose} maxWidth="xs" fullWidth
             PaperProps={{ sx: { borderRadius: 3, overflow: 'hidden' } }}>
-            <PlainDialogHeader
-                icon={<KTIcon iconName="notification-bing" className="fs-2" />}
+            <BrandHeader
+                size="compact"
+                icon={<DynamicIcon name="notification-bing" />}
                 title="Remind me"
                 subtitle={meeting
                     ? `${meeting.title} · ${dayjs(meeting.startDate).format('ddd DD MMM, h:mm A')}`

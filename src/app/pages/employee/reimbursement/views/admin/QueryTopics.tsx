@@ -19,6 +19,7 @@ import {
   type QueryTopic,
   type TopicScope,
 } from '@services/reimbursementQueries';
+import { apiErrorMessage } from '@utils/apiError';
 
 /**
  * The "What is this about?" master.
@@ -100,7 +101,7 @@ function QueryTopics() {
       reset();
       load();
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Could not save this topic');
+      errorConfirmation(apiErrorMessage(err, 'Could not save this topic'));
     } finally {
       setSaving(false);
     }
@@ -121,7 +122,7 @@ function QueryTopics() {
       load();
       await successConfirmation('Topic deleted');
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Could not delete this topic');
+      errorConfirmation(apiErrorMessage(err, 'Could not delete this topic'));
     }
   };
 

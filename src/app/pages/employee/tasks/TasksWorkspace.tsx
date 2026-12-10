@@ -36,8 +36,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-    Badge, Box, Chip, CircularProgress, Stack, Tooltip, Typography, alpha, useTheme,
+    Badge as MuiBadge, Box, CircularProgress, Stack, Tooltip, Typography, alpha, useTheme,
 } from '@mui/material';
+import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 import { KTIcon } from '@metronic/helpers';
 import { KanbanTableViewSwitch, type KanbanTableView } from '@app/modules/common/components/ui';
@@ -465,7 +466,7 @@ export const TasksWorkspace = () => {
                                     {headerTitle}
                                 </Typography>
                                 {activeGeneral && (
-                                    <Chip size="small" label="GENERAL" sx={{ height: 20, fontSize: 10, fontWeight: 700, borderRadius: 0.75, bgcolor: alpha(theme.palette.secondary.main, 0.16), color: theme.palette.secondary.main }} />
+                                    <Badge variant="neutral">GENERAL</Badge>
                                 )}
                             </Stack>
                             <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block' }}>
@@ -507,7 +508,7 @@ export const TasksWorkspace = () => {
                                 or not anyone was filtering. The badge is what makes a filtered
                                 board impossible to mistake for an empty one. */}
                             <Tooltip title="Filter tasks">
-                                <Badge
+                                <MuiBadge
                                     badgeContent={activeFilterCount(filters)}
                                     color="primary"
                                     overlap="circular"
@@ -521,7 +522,7 @@ export const TasksWorkspace = () => {
                                     >
                                         <KTIcon iconName="filter" className="fs-4" />
                                     </Button>
-                                </Badge>
+                                </MuiBadge>
                             </Tooltip>
 
                             {/* A BUTTON, not a swatch. It used to paint itself with the current

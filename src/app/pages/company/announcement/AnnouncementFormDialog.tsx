@@ -27,8 +27,10 @@ import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { apiErrorMessage } from '@utils/apiError';
 import { uploadUserAsset } from '@services/uploader';
 import {
-    GlassDialog, GlassHeader, SegmentedControl, WtButton, toast,
+    GlassDialog, SegmentedControl, WtButton, toast,
 } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { DatePickerField } from '@/ds/ui/date-picker-field';
 import {
     POSTER_ACCEPT, POSTER_ASPECT, POSTER_HINT, POSTER_SIZE_HINT, inspectPosterFile,
@@ -269,12 +271,12 @@ export const AnnouncementFormDialog = ({
             maxWidth="sm"
             fullWidth
             header={
-                <GlassHeader
+                <BrandHeader
                     title={isEdit ? 'Edit announcement' : 'New announcement'}
                     subtitle={isEdit
                         ? 'Changes show on every dashboard it reaches'
                         : 'Say it once, to everyone or to a chosen few'}
-                    icon={<KTIcon iconName="notification-status" className="fs-1" />}
+                    icon={<DynamicIcon name="notification-status" />}
                     onClose={busy ? undefined : onClose}
                 />
             }

@@ -115,7 +115,7 @@ interface MeetingRow {
      */
     attendees?: Array<{
         id: string; name: string; avatar?: string | null;
-        isOrganizer?: boolean; pendingTimesheet?: boolean;
+        isOrganizer?: boolean; pendingTimesheet?: boolean; absent?: boolean;
     }>;
     externalAttendees?: Array<{ id: string; name: string; avatar?: string | null }>;
     /** Whether the signed-in viewer may edit, cancel, or drag this meeting (server-derived). */
@@ -1946,14 +1946,15 @@ const AttendeeRoster: React.FC<{
      * where one person ends and the next begins, and a short name beside a long one reads as a
      * column that failed to align. A bordered surface per person gives the list its unit.
      */
-    const person = (name: string, avatar: string | null | undefined, tag?: string, owes?: boolean) => (
+    const person = (name: string, avatar: string | null | undefined, tag?: string, owes?: boolean, absent?: boolean) => (
         <div
             key={`${name}-${tag ?? ''}`}
             style={{
                 display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0,
                 padding: '4px 10px 4px 4px', borderRadius: 999,
-                background: owes ? toneAlpha('#B45309', 0.07) : '#FFFFFF',
-                border: `1px solid ${owes ? toneAlpha('#B45309', 0.28) : '#E2E8F0'}`,
+                background: absent ? toneAlpha('#7C3AED', 0.07) : owes ? toneAlpha('#B45309', 0.07) : '#FFFFFF',
+                border: `1px solid ${absent ? toneAlpha('#7C3AED', 0.28) : owes ? toneAlpha('#B45309', 0.28) : '#E2E8F0'}`,
+                opacity: absent ? 0.7 : 1,
             }}
         >
             {tag ? (
@@ -1978,10 +1979,15 @@ const AttendeeRoster: React.FC<{
                     {tag}
                 </span>
             )}
-            {owes && (
-                // A glyph, not a word: it marks one person in a grid of them, and the count
-                // underneath already says how many in total. Tooltip rather than a raw `title`
-                // so it is styled like the rest of the app and lint stays clean.
+            {absent && (
+                <span style={{
+                    flexShrink: 0, fontSize: 8.5, fontWeight: 800, letterSpacing: '.05em',
+                    padding: '2px 5px', borderRadius: 4, background: toneAlpha('#7C3AED', 0.12), color: '#7C3AED',
+                }}>
+                    ABSENT
+                </span>
+            )}
+            {owes && !absent && (
                 <Tooltip>
                     <TooltipTrigger render={<span className="shrink-0 leading-[0] text-amber-700" />}>
                         <AppIcon name="bi-stopwatch" className="fs-8" />
@@ -2009,7 +2015,7 @@ const AttendeeRoster: React.FC<{
             {/* Wrapped, not a grid: chips are their own width, and a fixed track left a short
                 name padded out to the length of the longest one beside it. */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {attendees.map((a) => person(a.name, a.avatar, a.isOrganizer ? 'ORGANIZER' : undefined, showPending && a.pendingTimesheet))}
+                {attendees.map((a) => person(a.name, a.avatar, a.isOrganizer ? 'ORGANIZER' : undefined, showPending && a.pendingTimesheet, a.absent))}
                 {external?.map((c) => person(c.name, c.avatar, 'CLIENT'))}
             </div>
             {showPending && pending.length > 0 && (
@@ -3216,6 +3222,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
 
                 </div>
             )}
+
         </div>
     );
 };

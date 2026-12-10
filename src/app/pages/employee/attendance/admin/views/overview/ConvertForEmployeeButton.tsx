@@ -12,6 +12,7 @@ import {
     ANNUAL_LEAVES, CASUAL_LEAVES, FLOATER_LEAVES, MATERNAL_LEAVES, SICK_LEAVES,
 } from '@constants/statistics';
 import ConvertLeavesModal from '@pages/employee/attendance/personal/views/my-leaves/ConvertLeavesModal';
+import { apiErrorMessage } from '@utils/apiError';
 
 /**
  * Convert (encash / transfer) leave for an ACTIVE employee, on their behalf.
@@ -108,7 +109,7 @@ export default function ConvertForEmployeeButton() {
             });
         } catch (err: any) {
             await errorConfirmation(
-                err?.response?.data?.detail || err?.response?.data?.message || 'Could not read that employee’s leave balance.',
+                apiErrorMessage(err, 'Could not read that employee’s leave balance.'),
             );
         } finally {
             setLoadingBalance(false);

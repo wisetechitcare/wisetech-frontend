@@ -13,7 +13,7 @@ import { apiErrorMessage } from '@utils/apiError';
 import type { IsoDateRange } from '@/ds/lib/iso-date';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
-import { ToneChip } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
 import { FormDialog } from '@/ds/patterns/form-dialog';
 import { Button } from '@/ds/ui/button';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/ds/ui/field';
@@ -58,6 +58,10 @@ function empName(emp: { users: { firstName: string; lastName: string } }): strin
 interface CreateModalProps {
   show: boolean;
   employees: EmployeeOption[];
+  /** The signed-in employee: the default — and for an ordinary approver the ONLY — original approver. */
+  currentEmployeeId: string;
+  /** Administrators (`approvals.manage.all`) may hand over someone else's approvals; everyone else only their own. */
+  canDelegateForOthers: boolean;
   onClose: () => void;
   onCreated: () => void;
 }
@@ -66,9 +70,9 @@ function empOptionLabel(e: EmployeeOption): string {
   return e.employeeCode ? `${e.name} (${e.employeeCode})` : e.name;
 }
 
-function CreateDelegationModal({ show, employees, onClose, onCreated }: CreateModalProps) {
+function CreateDelegationModal({ show, employees, currentEmployeeId, canDelegateForOthers, onClose, onCreated }: CreateModalProps) {
   const formId = useId();
-  const [originalId, setOriginalId] = useState('');
+  const [originalId, setOriginalId] = useState(currentEmployeeId);
   const [delegateId, setDelegateId] = useState('');
   const [dates, setDates] = useState<IsoDateRange | null>(null);
   const [reason, setReason] = useState('');
@@ -77,17 +81,20 @@ function CreateDelegationModal({ show, employees, onClose, onCreated }: CreateMo
 
   useEffect(() => {
     if (!show) {
-      setOriginalId('');
+      setOriginalId(currentEmployeeId);
       setDelegateId('');
       setDates(null);
       setReason('');
       setAttempted(false);
     }
-  }, [show]);
+  }, [show, currentEmployeeId]);
 
   const originalItems = useMemo(
-    () => employees.map((e) => ({ value: e.id, label: empOptionLabel(e) })),
-    [employees],
+    () =>
+      employees
+        .filter((e) => canDelegateForOthers || e.id === currentEmployeeId)
+        .map((e) => ({ value: e.id, label: empOptionLabel(e) })),
+    [employees, canDelegateForOthers, currentEmployeeId],
   );
   const delegateItems = useMemo(
     () =>
@@ -100,7 +107,7 @@ function CreateDelegationModal({ show, employees, onClose, onCreated }: CreateMo
   const samePerson = Boolean(originalId && delegateId && originalId === delegateId);
   const isValid = Boolean(originalId && delegateId && dates) && !samePerson;
 
-  const dirty = Boolean(originalId || delegateId || dates || reason.trim());
+  const dirty = Boolean(originalId !== currentEmployeeId || delegateId || dates || reason.trim());
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -155,7 +162,9 @@ function CreateDelegationModal({ show, employees, onClose, onCreated }: CreateMo
                 setOriginalId(next);
                 if (delegateId === next) setDelegateId('');
               }}
-              disabled={submitting}
+              // An ordinary approver can only hand over their own approvals — the server enforces it, so the
+              // field shows who it is rather than offering a choice that would be refused.
+              disabled={submitting || !canDelegateForOthers}
             >
               <SelectTrigger className="w-full" aria-labelledby={`${formId}-original-label`}>
                 <SelectValue placeholder="Select approver" />
@@ -233,7 +242,10 @@ type DelegationsTableProps = {
 };
 
 function DelegationsTable({ mode }: DelegationsTableProps) {
-  const canManage = usePermission('approvals.manage.all');
+  // Delegation is self-service: any approver manages their OWN cover. `approvals.manage.all` (administrators)
+  // widens that to anyone in the organization; the server narrows the list and refuses the rest either way.
+  const canDelegate = usePermission('approvals.approve.team');
+  const canManageAll = usePermission('approvals.manage.all');
   const currentEmployeeId = useSelector((state: RootState) => state.employee.currentEmployee.id);
   const [delegations, setDelegations] = useState<Delegation[]>([]);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
@@ -255,7 +267,7 @@ function DelegationsTable({ mode }: DelegationsTableProps) {
   };
 
   useEffect(() => {
-    if (!canManage) return;
+    if (!canDelegate) return;
     load();
     fetchAllEmployeesSelectedData()
       .then((res: any) => {
@@ -269,7 +281,7 @@ function DelegationsTable({ mode }: DelegationsTableProps) {
         );
       })
       .catch(() => setEmployees([]));
-  }, [canManage, mode, currentEmployeeId]);
+  }, [canDelegate, mode, currentEmployeeId]);
 
   const handleCancel = async (id: string) => {
     if (!window.confirm('Cancel this delegation?')) return;
@@ -281,7 +293,7 @@ function DelegationsTable({ mode }: DelegationsTableProps) {
       );
       successConfirmation('Delegation has been cancelled.', 'Cancelled');
     } catch (err: any) {
-      errorConfirmation(err?.response?.data?.message || 'Failed to cancel delegation.');
+      errorConfirmation(apiErrorMessage(err, 'Failed to cancel delegation.'));
     } finally {
       setCancellingId(null);
     }
@@ -333,15 +345,15 @@ function DelegationsTable({ mode }: DelegationsTableProps) {
         const now = new Date();
         const inWindow = new Date(d.startDate) <= now && now <= new Date(d.endDate);
         if (!d.isActive) {
-          return <ToneChip dense tone='danger' label='Cancelled' />;
+          return <Badge variant='danger'>Cancelled</Badge>;
         }
         if (inWindow) {
-          return <ToneChip dense tone='success' label='Active' />;
+          return <Badge variant='success'>Active</Badge>;
         }
         if (new Date(d.startDate) > now) {
-          return <ToneChip dense tone='cyan' label='Upcoming' />;
+          return <Badge variant='cyan'>Upcoming</Badge>;
         }
-        return <ToneChip dense tone='warning' label='Expired' />;
+        return <Badge variant='warning'>Expired</Badge>;
       },
     },
     {
@@ -368,12 +380,12 @@ function DelegationsTable({ mode }: DelegationsTableProps) {
     },
   ], [cancellingId]);
 
-  if (!canManage) {
+  if (!canDelegate) {
     return (
       <div className='card'>
         <div className='card-body d-flex flex-column align-items-center justify-content-center py-20'>
           <Lock className='mb-4 size-10 text-muted-foreground' aria-hidden />
-          <span className='text-muted fs-6'>You do not have permission to manage delegations.</span>
+          <span className='text-muted fs-6'>Delegations are available to people who approve requests.</span>
         </div>
       </div>
     );
@@ -409,6 +421,8 @@ function DelegationsTable({ mode }: DelegationsTableProps) {
       <CreateDelegationModal
         show={showCreate}
         employees={employees}
+        currentEmployeeId={currentEmployeeId}
+        canDelegateForOthers={canManageAll}
         onClose={() => setShowCreate(false)}
         onCreated={load}
       />

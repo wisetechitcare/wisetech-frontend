@@ -50,6 +50,7 @@ import {
 } from "@utils/currency";
 import { useStoredState } from "@app/hooks/useStoredState";
 import { MonthPickerField } from "@/ds/ui/month-picker-field";
+import { apiErrorMessage } from '@utils/apiError';
 
 /** The form keeps months as `YYYY-MM`; MonthPickerField speaks `YYYY-MM-01`. */
 const monthToIso = (month: string) => (month ? `${month}-01` : "");
@@ -589,7 +590,7 @@ function ComponentFormModal({
       });
       onClose();
     } catch (e: any) {
-      setErr(e?.response?.data?.message || "Failed to save");
+      setErr(apiErrorMessage(e, "Failed to save"));
     } finally {
       setSaving(false);
     }
@@ -1242,7 +1243,7 @@ function CloneModal({
       await onClone(newKey.trim(), newDisplayName.trim());
       onClose();
     } catch (e: any) {
-      setErr(e?.response?.data?.message || "Failed to clone");
+      setErr(apiErrorMessage(e, "Failed to clone"));
     } finally {
       setSaving(false);
     }
@@ -2139,7 +2140,7 @@ function ComponentPanel({
       );
       successConfirmation("Component deleted");
     } catch (e: any) {
-      errorConfirmation(e?.response?.data?.message || "Cannot delete");
+      errorConfirmation(apiErrorMessage(e, "Cannot delete"));
     }
   };
 
@@ -2151,7 +2152,7 @@ function ComponentPanel({
       );
       successConfirmation("Component restored");
     } catch (e: any) {
-      errorConfirmation(e?.response?.data?.message || "Cannot restore");
+      errorConfirmation(apiErrorMessage(e, "Cannot restore"));
     }
   };
 

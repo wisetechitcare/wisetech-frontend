@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Alert, Box, Divider, Stack, Typography } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
-import { GlassSurface, ToneChip, WtButton } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
+import { GlassSurface, WtButton } from '@app/modules/common/components/ui';
 import { formatMaybeDate } from '@utils/dateFormats';
 import { canSection } from '@utils/can';
 import FieldDifferenceRow from './FieldDifferenceRow';
@@ -90,13 +91,10 @@ export function ReconciliationPanel({
       {/* Why it matched — never just a bare percentage. */}
       <GlassSurface variant="thin" sx={{ p: 1.5, borderRadius: '14px', borderColor: 'divider' }}>
         <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-          <ToneChip
-            tone={(CONFIDENCE[record.confidence ?? 'NO_MATCH'] ?? CONFIDENCE.NO_MATCH).tone}
-            label={`${(CONFIDENCE[record.confidence ?? 'NO_MATCH'] ?? CONFIDENCE.NO_MATCH).label}${
+          <Badge
+            variant={(CONFIDENCE[record.confidence ?? 'NO_MATCH'] ?? CONFIDENCE.NO_MATCH).tone}>{`${(CONFIDENCE[record.confidence ?? 'NO_MATCH'] ?? CONFIDENCE.NO_MATCH).label}${
               record.matchScore !== null ? ` · ${record.matchScore}%` : ''
-            }`}
-            size="small"
-          />
+            }`}</Badge>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             Row {record.csvRowNumber} of your file
           </Typography>

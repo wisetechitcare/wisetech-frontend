@@ -2,7 +2,9 @@ import { useCallback, useRef, useState } from "react";
 import { Box, CircularProgress, Stack, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { KTIcon } from "@metronic/helpers";
-import { GlassDialog, GlassHeader, WhatsAppIcon, WtButton, toast } from "@app/modules/common/components/ui";
+import { GlassDialog, WhatsAppIcon, WtButton, toast } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { fetchEmployeeIdCard } from "@services/employee";
 import { downloadBlob, svgToPngBlob, toFileNameStem } from "@utils/svgExport";
 import { canShareFileType, shareFile, whatsAppShareUrl } from "@utils/webShare";
@@ -144,10 +146,10 @@ export default function EmployeeIdCardDialog({ open, onClose, employeeId, employ
       maxWidth="md"
       fullWidth
       header={
-        <GlassHeader
+        <BrandHeader
           title="Employee ID Card"
           subtitle={title}
-          icon={<KTIcon iconName="badge" className="fs-1" />}
+          icon={<DynamicIcon name="badge" />}
           onClose={onClose}
         />
       }

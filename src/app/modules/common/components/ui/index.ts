@@ -4,7 +4,8 @@
 //   - buttons: WtButton / WtIconButton + sx helpers (calendar-derived CTA physics)
 //     plus WT_CONTROL_HEIGHT (40) / WT_CONTROL_HEIGHT_MD (44) / controlHeightSx —
 //     the one height a control row shares (fields + buttons)
-//   - glass: reusable glassmorphism primitives (GlassSurface / GlassDialog / GlassHeader / GlassCard)
+//   - glass: reusable glassmorphism primitives (GlassSurface / GlassDialog / GlassCard) —
+//     the header band is the kit's BrandHeader (@/ds/patterns/brand-header)
 //   - feedback: toast (@/ds sonner bridge) + alertDialog / confirmDialog (ConfirmDialog via dialogService)
 //   - safeHtml: tagged template that escapes interpolations for any html: string
 export { T, tonePair, label, glassTokens } from './tokens';
@@ -28,9 +29,10 @@ export {
   installCheckboxBounce,
 } from './checkbox';
 export type { WtCheckboxProps, WtCheckboxFieldProps, WtCheckboxSize } from './checkbox';
+// ToneChip is @deprecated — use Badge from @/ds/ui/badge; StatusPill and toneAlpha are still live.
 export { ToneChip, toneAlpha, StatusPill } from './chips';
 export { ToneBadge } from './ToneBadge';
-// Collection entity card — Roles / Adverts / Candidates / Projects. Composes GlassCard + ToneChip.
+// Collection entity card — Roles / Adverts / Candidates / Projects. Composes GlassCard + Badge.
 export { EntityCard } from './EntityCard';
 export type { EntityCardProps, EntityCardTag } from './EntityCard';
 
@@ -102,10 +104,10 @@ export { BI_TO_KEENICON, keeniconFor } from './iconMap';
 export type { BrandIconProps } from './brandIcons';
 export type { ToneChipProps } from './chips';
 export {
-  glassSx, GlassSurface, GlassDialog, GlassHeader, PlainDialogHeader, GlassCard, GlassTransition,
+  glassSx, GlassSurface, GlassDialog, GlassCard, GlassTransition,
 } from './glass';
 export type {
-  GlassSurfaceProps, GlassDialogProps, GlassHeaderProps, GlassCardProps, GlassDialogPreset,
+  GlassSurfaceProps, GlassDialogProps, GlassCardProps, GlassDialogPreset,
 } from './glass';
 // Shared Cancel/Save footer for GlassDialog — prefer over hand-rolled DialogActions sx.
 export { GlassDialogActions, type GlassDialogActionsProps } from './GlassDialogActions';

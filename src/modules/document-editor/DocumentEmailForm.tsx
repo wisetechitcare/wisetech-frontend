@@ -9,6 +9,7 @@ import { Input } from "@/ds/ui/input";
 import { Textarea } from "@/ds/ui/textarea";
 import { toast } from "@app/modules/common/components/ui";
 import { emailDocument } from "@services/documents";
+import { apiErrorMessage } from '@utils/apiError';
 
 /**
  * Send a published document to its recipient, with the PDF attached. Lives where a published document is managed
@@ -60,7 +61,7 @@ const DocumentEmailForm: React.FC<DocumentEmailFormProps> = ({
       onSent?.();
     },
     onError: (error: any) =>
-      toast({ icon: "error", title: error?.response?.data?.detail ?? error?.response?.data?.message ?? "Could not send the email" }),
+      toast({ icon: "error", title: apiErrorMessage(error, "Could not send the email") }),
   });
 
   const toList = email.to.split(",").map((s) => s.trim()).filter(Boolean);

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box, CircularProgress, Stack, TextField, Tooltip, Typography } from '@mui/material';
-import { KTIcon } from '@metronic/helpers';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import {
-    GlassDialog, GlassHeader, WtButton, WtColorPicker, resolveSwatchHex, toast,
+    GlassDialog, WtButton, WtColorPicker, resolveSwatchHex, toast,
 } from '@app/modules/common/components/ui';
 import { Item } from '@/ds/ui/item';
 import { setMyLeadReminder } from '@services/leadService';
@@ -266,10 +267,10 @@ export default function LeadNoteDialog({ open, onClose, lead, onSaved }: LeadNot
             maxWidth="sm"
             fullWidth
             header={
-                <GlassHeader
+                <BrandHeader
                     title="Reminder"
                     subtitle={[lead?.prefix, lead?.projectName].filter(Boolean).join(' · ') || 'Lead'}
-                    icon={<KTIcon iconName="notepad-edit" className="fs-1" />}
+                    icon={<DynamicIcon name="notepad-edit" />}
                     onClose={saving ? undefined : onClose}
                 />
             }

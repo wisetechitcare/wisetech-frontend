@@ -19,6 +19,7 @@ import {
   WtField,
   WtFieldFormik,
 } from "@app/modules/common/components/ui";
+import { apiErrorMessage } from '@utils/apiError';
 
 export interface ConfigItem {
   id?: string;
@@ -146,7 +147,7 @@ const LeadsConfigForm: React.FC<ConfigFormProps> = ({
       onClose();
     } catch (err: any) {
       const action = isEditing ? "update" : "create";
-      setError(err.response?.data?.message || `Failed to ${action} ${title.toLowerCase()}`);
+      setError(apiErrorMessage(err, `Failed to ${action} ${title.toLowerCase()}`));
     }
   };
 

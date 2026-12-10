@@ -5,7 +5,8 @@ import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 import { UnsavedChangesProvider } from './UnsavedChangesProvider';
 import { createMemoryRouter, Link, RouterProvider, useLocation } from 'react-router-dom';
 import { ConfigureFormDialog } from './ConfigureFormDialog';
-import { GlassDialog, PlainDialogHeader } from './glass';
+import { GlassDialog } from './glass';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import { GlassDialogActions } from './GlassDialogActions';
 import { UnsavedChangesModal as BootstrapModal } from './UnsavedChangesModal';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -95,7 +96,7 @@ function FormikGlassDialog({ onClose }: { onClose: () => void }) {
         <GlassDialog
           open
           onClose={() => onClose()}
-          header={<PlainDialogHeader title="Edit details" onClose={onClose} />}
+          header={<BrandHeader size="compact" title="Edit details" onClose={onClose} />}
         >
           <Form>
             <TextInput isRequired={false} label="Name" formikField="name" />

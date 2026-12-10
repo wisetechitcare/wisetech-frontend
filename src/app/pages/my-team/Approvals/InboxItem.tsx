@@ -1,7 +1,8 @@
 import { Box, Stack, Typography, useTheme } from '@mui/material';
 import dayjs from 'dayjs';
 import { KTIcon } from '@metronic/helpers';
-import { ToneChip, WtButton, tonePair } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
+import { WtButton, tonePair } from '@app/modules/common/components/ui';
 import type { SemanticTone } from '@app/theme/tokens';
 import { formatDate, formatDateRange, formatTime } from '@utils/dateFormats';
 import EmployeeIdentityCell from '@app/modules/common/components/EmployeeIdentityCell';
@@ -499,7 +500,7 @@ export default function InboxItemCard({
                                 unless you know the code. */}
                             <Box sx={{ flex: 1 }} />
                             {outcome ? (
-                                <ToneChip dense tone={outcome.tone} label={outcome.label} />
+                                <Badge variant={outcome.tone}>{outcome.label}</Badge>
                             ) : (
                                 <Typography sx={{
                                     fontSize: '10px', fontWeight: 700, whiteSpace: 'nowrap',
@@ -565,7 +566,7 @@ export default function InboxItemCard({
                         {summary.chips && summary.chips.length > 0 && (
                             <Stack direction="row" gap={0.5} flexWrap="wrap" sx={{ mb: 1 }}>
                                 {summary.chips.slice(0, 3).map((c) => (
-                                    <ToneChip key={c.label} dense tone={c.tone} label={c.label} />
+                                    <Badge variant={c.tone} key={c.label}>{c.label}</Badge>
                                 ))}
                             </Stack>
                         )}
@@ -702,7 +703,7 @@ export default function InboxItemCard({
                             <Typography sx={{ fontSize: 14, fontWeight: 700, color: 'text.primary' }}>
                                 {requester}
                             </Typography>
-                            {step.delegatedFrom && <ToneChip dense tone="cyan" label={`via ${step.delegatedFrom}`} />}
+                            {step.delegatedFrom && <Badge variant='cyan'>{`via ${step.delegatedFrom}`}</Badge>}
                             <Box sx={{ flex: 1 }} />
                             {outcome ? (
                                 <Stack direction="row" alignItems="center" gap={1}>
@@ -711,7 +712,7 @@ export default function InboxItemCard({
                                             {formatDate(outcome.at)}
                                         </Typography>
                                     )}
-                                    <ToneChip dense tone={outcome.tone} label={outcome.label} />
+                                    <Badge variant={outcome.tone}>{outcome.label}</Badge>
                                 </Stack>
                             ) : (
                                 <Typography sx={{
@@ -764,7 +765,7 @@ export default function InboxItemCard({
                                 )}
                                 {!!summary.chips?.length && (
                                     <Stack direction="row" gap={0.75} flexWrap="wrap" sx={{ mt: 1.25 }}>
-                                        {summary.chips.map((c) => <ToneChip key={c.label} dense tone={c.tone} label={c.label} />)}
+                                        {summary.chips.map((c) => <Badge variant={c.tone} key={c.label}>{c.label}</Badge>)}
                                     </Stack>
                                 )}
                             </Box>

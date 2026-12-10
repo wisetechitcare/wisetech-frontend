@@ -23,8 +23,10 @@ describe('WtWizardDialog', () => {
 
   it('draws a neutral 1px rule under the header, not the 3px brand accent', () => {
     render(<WtWizardDialog open onClose={vi.fn()} title="Employee"><input aria-label="First name" /></WtWizardDialog>);
-    const header = screen.getByText('Employee').closest('div')?.parentElement?.parentElement as HTMLElement;
-    expect(getComputedStyle(header).borderBottomWidth).toBe('1px');
+    const header = screen.getByText('Employee').closest("[data-slot='brand-header']");
+    const className = header?.getAttribute('class') ?? '';
+    expect(className).not.toContain('brand-rule');
+    expect(className).toContain('white/15');
   });
 
   it('routes Escape through the dialog close boundary', async () => {

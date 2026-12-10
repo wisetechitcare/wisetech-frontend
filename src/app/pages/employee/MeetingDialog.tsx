@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box } from '@mui/material';
-import { KTIcon } from '@metronic/helpers';
-import { AutoGrid, GlassDialog, GlassDialogActions, IconBox, OptionCard, PlainDialogHeader, TRIO } from '@app/modules/common/components/ui';
+import { AutoGrid, GlassDialog, GlassDialogActions, IconBox, OptionCard, TRIO } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { useDiscardConfirm } from '@app/modules/common/components/ui/useDiscardConfirm';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/ds/ui/button';
@@ -98,8 +99,9 @@ export default function MeetingDialog({ open, onClose, onSaved, ...bodyProps }: 
             plain
             preset={choosing ? "form" : "default"}
             header={
-                <PlainDialogHeader
-                    icon={<KTIcon iconName="calendar-add" className="fs-1" />}
+                <BrandHeader
+                    size="compact"
+                    icon={<DynamicIcon name="calendar-add" />}
                     // The header says which of the two things this is. A form pre-filled with
                     // somebody's meeting under a heading that says "New meeting" is the kind of
                     // detail that makes people close a dialog to check.

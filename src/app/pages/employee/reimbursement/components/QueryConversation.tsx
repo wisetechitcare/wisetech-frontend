@@ -20,6 +20,7 @@ import {
 } from '@services/reimbursementQueries';
 import DocumentPreviewModal from './DocumentPreviewModal';
 import { Paperclip, MessageSquareText, X } from 'lucide-react';
+import { apiErrorMessage } from '@utils/apiError';
 
 /**
  * The conversation.
@@ -155,7 +156,7 @@ function Thread({
             setAttachments([]);
             onChanged();
         } catch (err: any) {
-            errorConfirmation(err?.response?.data?.message || 'Could not send the reply');
+            errorConfirmation(apiErrorMessage(err, 'Could not send the reply'));
         } finally {
             setSending(false);
         }
@@ -168,7 +169,7 @@ function Thread({
             setDraft('');
             onChanged();
         } catch (err: any) {
-            errorConfirmation(err?.response?.data?.message || 'Could not resolve the query');
+            errorConfirmation(apiErrorMessage(err, 'Could not resolve the query'));
         } finally { setSending(false); }
     };
 
@@ -184,7 +185,7 @@ function Thread({
             setDraft('');
             onChanged();
         } catch (err: any) {
-            errorConfirmation(err?.response?.data?.message || 'Could not reopen the query');
+            errorConfirmation(apiErrorMessage(err, 'Could not reopen the query'));
         } finally { setSending(false); }
     };
 

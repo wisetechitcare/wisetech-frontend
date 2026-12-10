@@ -5,7 +5,8 @@ import { Box, Typography } from "@mui/material";
 import { alpha, type Theme } from "@mui/material/styles";
 import { South } from "@mui/icons-material";
 import { KTIcon } from "@metronic/helpers";
-import { ToneChip, WtButton } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import { WtButton } from "@app/modules/common/components/ui";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
 import { toWireDate } from "@utils/dateFormats";
 import type { ContactCompanyStint, ContactFormValues } from "@models/companies";
@@ -61,7 +62,7 @@ export const CompanyMoveStage: React.FC<{
     <Box sx={{ display: "flex", flexDirection: "column" }}>
       <Box sx={panelSx((t) => t.palette.text.secondary, true)}>
         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 1.5 }}>
-          <ToneChip dense tone="warning" label={leftOn ? `Leaving · ${leftOn}` : "Leaving"} />
+          <Badge variant='warning'>{leftOn ? `Leaving · ${leftOn}` : "Leaving"}</Badge>
           <WtButton ghost size="small" onClick={onUndo} startIcon={<KTIcon iconName="arrow-left" className="fs-5" />}>
             Undo move
           </WtButton>
@@ -88,7 +89,7 @@ export const CompanyMoveStage: React.FC<{
 
       <Box sx={panelSx((t) => t.palette.success.main)}>
         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1.5, mb: 2 }}>
-          <ToneChip dense tone="success" label="Joining" />
+          <Badge variant='success'>Joining</Badge>
           <Box className="crm-date-field" sx={{ width: { xs: "100%", sm: 260 } }}>
             <DatePickerField
               label="Joined on"
