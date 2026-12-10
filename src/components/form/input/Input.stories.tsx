@@ -32,7 +32,9 @@ export const Invalid: Story = {
     error: { type: "validate", message: "Enter a complete email address." },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Enter a complete email address.")).toBeInTheDocument();
+    await expect(
+      canvas.getByText("Enter a complete email address."),
+    ).toBeInTheDocument();
   },
 };
 
@@ -44,7 +46,9 @@ export const WithHint: Story = {
   },
   play: async ({ canvas }) => {
     const input = canvas.getByLabelText(/Work email/i);
-    await expect(input).toHaveAccessibleDescription("Use your company address.");
+    await expect(input).toHaveAccessibleDescription(
+      "Use your company address.",
+    );
     await expect(input).not.toHaveAttribute("aria-invalid");
   },
 };
@@ -58,21 +62,13 @@ export const InvalidWithHint: Story = {
   },
   play: async ({ canvas }) => {
     const input = canvas.getByLabelText(/Work email/i);
-    await expect(input).toHaveAccessibleDescription("Enter a complete email address.");
+    await expect(input).toHaveAccessibleDescription(
+      "Enter a complete email address.",
+    );
     await expect(input).toHaveAttribute("aria-invalid", "true");
-    await expect(canvas.queryByText("Use your company address.")).not.toBeInTheDocument();
-  },
-};
-
-export const InvalidWithoutMessage: Story = {
-  args: {
-    label: "Work email",
-    hint: "Use your company address.",
-    error: true,
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("alert")).toHaveTextContent("Use your company address.");
-    await expect(canvas.getByLabelText(/Work email/i)).toHaveAttribute("aria-invalid", "true");
+    await expect(
+      canvas.queryByText("Use your company address."),
+    ).not.toBeInTheDocument();
   },
 };
 

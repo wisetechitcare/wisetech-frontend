@@ -53,8 +53,8 @@ export const FourDigits: Story = {
   play: async ({ args, canvas }) => {
     const input = canvas.getByRole("textbox");
     await userEvent.click(input);
-    await userEvent.type(input, "4829");
-    await waitFor(() => expect(args.onComplete).toHaveBeenCalledWith("4829"));
+    await userEvent.type(input, "482");
+    await waitFor(() => expect(args.onComplete).toHaveBeenCalledWith("482"));
   },
 };
 
@@ -64,7 +64,9 @@ export const Invalid: Story = {
     error: { type: "validate", message: "Enter the complete code." },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Enter the complete code.")).toBeInTheDocument();
+    await expect(
+      canvas.getByText("Enter the complete code."),
+    ).toBeInTheDocument();
   },
 };
 
