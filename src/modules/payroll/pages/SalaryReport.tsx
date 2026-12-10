@@ -29,6 +29,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
 import { getEmployeeStatus, wasEmployedDuring } from '@utils/employeeStatus';
 import { Button } from '@/ds/ui/button';
+import { canSection } from '@utils/can';
 
 const SalaryReport: React.FC<SalaryReportProps> = (props) => {
     const {
@@ -43,6 +44,7 @@ const SalaryReport: React.FC<SalaryReportProps> = (props) => {
         isApiDataLoading,
         onRefreshSalaryData
     } = props;
+    const canWriteSalary = canSection('finance.salary', 'write');
 
     const payrollData = usePayrollData(employee, year, month, isYearly, fromAdmin);
     const ui = useSalaryReport();
@@ -180,7 +182,7 @@ const SalaryReport: React.FC<SalaryReportProps> = (props) => {
                                 <h4 className="fw-bolder text-gray-800 mb-1">Financial Breakdown</h4>
                                 <p className="text-muted fs-7 mb-0">Detailed analysis of earnings and deductions for the selected period</p>
                             </div>
-                            {fromAdmin && !isYearly && (
+                            {fromAdmin && !isYearly && canWriteSalary && (
                                 <div className="d-flex flex-row gap-2 w-100 w-sm-auto mt-3 mt-sm-0">
                                     <Button variant="tinted" size="sm" className="w-50 w-sm-auto" onClick={() => grossDist.fetchGrossDistributionData().then(() => ui.setShowGrossModal(true))}>
                                         Modify Gross
@@ -277,7 +279,7 @@ const SalaryReport: React.FC<SalaryReportProps> = (props) => {
                         <PaymentDetailsTable
                             tableRows={tableRows as any}
                             showSensitiveData={showSensitiveData}
-                            fromAdmin={fromAdmin}
+                            fromAdmin={fromAdmin && canWriteSalary}
                             onAddPayment={() => ui.handlePaymentEdit()}
                             onEditPayment={ui.handlePaymentEdit}
                             onDeletePayment={(item) => ui.handleDeletePayment(item, onRefreshSalaryData)}

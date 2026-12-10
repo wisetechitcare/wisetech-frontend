@@ -26,6 +26,7 @@ import { toast, confirmDialog } from "@app/modules/common/components/ui/feedback
 import { showDialog } from "@app/modules/common/components/ui/dialogStore";
 import { Calculator, Lock, Unlock, Info } from "lucide-react";
 import { apiErrorMessage } from '@utils/apiError';
+import { canSection } from '@utils/can';
 
 interface MonthlySalaryProps {
   month: Dayjs;
@@ -75,6 +76,7 @@ const PHASE_BADGE: Record<PayrollPhase, { label: string; variant: 'neutral' | 'w
 };
 
 const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isLoading = false, onStatusFilterChange }) => {
+  const canWriteSalary = canSection("finance.salary", "write");
 
   const dispatch = useDispatch();
   const employeeIdCurrent = useSelector((state: RootState) => state.employee.currentEmployee.id);
@@ -428,7 +430,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
         </div>
 
         <div className="ml-auto flex items-center gap-2">
-          {phase !== 'LOCKED' && (
+          {canWriteSalary && phase !== 'LOCKED' && (
             <>
               <Button
                 variant="outline"
@@ -459,7 +461,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
               )}
             </>
           )}
-          {phase === 'LOCKED' && (
+          {canWriteSalary && phase === 'LOCKED' && (
             <Tooltip>
               <TooltipTrigger
                 render={
@@ -728,6 +730,13 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                 // until BOTH are settled (salary paid alone must not hide it).
                 // The label alone carries the state: "Pay Govt" = salary settled,
                 // only the statutory dues remain. Tooltip has the detail.
+                if (!canWriteSalary) {
+                  return (
+                    <Badge variant={salaryDue > 0 || govtDue > 0 ? 'warning' : 'success'}>
+                      {salaryDue > 0 || govtDue > 0 ? 'Pending' : 'Paid'}
+                    </Badge>
+                  );
+                }
                 if (salaryDue > 0 || govtDue > 0) {
                   const salarySettled = salaryDue <= 0;
                   const govtSettled = Math.round(Number(row.original.govtOwed) || 0) > 0 && govtDue <= 0;
