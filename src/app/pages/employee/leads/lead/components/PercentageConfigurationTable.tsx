@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Table, Form, Badge } from "react-bootstrap";
+import { Table, Form } from "react-bootstrap";
+import { Badge } from '@/ds/ui/badge';
 import { KTIcon } from "@metronic/helpers";
 import { getCurrencySymbol, getCurrencyLocale } from '@utils/currency';
 import { Button } from '@/ds/ui/button';
@@ -193,10 +194,7 @@ const PercentageConfigurationTable: React.FC<Props> = ({
               <KTIcon iconName="magic" className="fs-9 me-1" /> Auto-Fix
             </Button>
           )}
-          <Badge
-            bg={isValid ? "light-success" : "light-danger"}
-            className={isValid ? "text-success" : "text-danger"}
-          >
+          <Badge variant={isValid ? 'success' : 'danger'}>
             Total: {totalPercentage}%
           </Badge>
           <Button variant="tinted" size="icon-xs" aria-label="Add"

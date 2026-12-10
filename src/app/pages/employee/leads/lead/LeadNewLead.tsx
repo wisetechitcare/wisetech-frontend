@@ -59,7 +59,6 @@ import LeadBulkImport from "./LeadBulkImport";
 import { useOrgScope } from "@hooks/useOrgScope";
 import {
   ActionIconButton,
-  ToneChip,
   toast,
 } from "@app/modules/common/components/ui";
 import { Button } from "@/ds/ui/button";
@@ -78,6 +77,12 @@ import {
 import { getCurrencyLocale, currencyPrefix } from "@utils/currency";
 import { canSection, canViewCommercial } from "@utils/can";
 import { usePoStatusOptions } from "@hooks/usePoStatusOptions";
+import { poStatusColumn } from "@pages/employee/projects/table/ProjectColumns";
+import {
+  dateColumn,
+  NOT_AVAILABLE,
+  textColumn,
+} from "@app/modules/common/components/table/columns";
 
 /**
  * Leads created before organizations existed carry no organizationId. They are
@@ -85,6 +90,20 @@ import { usePoStatusOptions } from "@hooks/usePoStatusOptions";
  * filter value, never written to a lead.
  */
 const UNASSIGNED_ORG_VALUE = "__unassigned__";
+
+/**
+ * Columns the server cannot order by (LEAD_LIST_SPEC has no key for them). Sorting by one loads
+ * every matching lead and sorts in the browser — the same path a column filter takes.
+ */
+const BROWSER_SORT_COLUMNS = new Set([
+  "reminder",
+  "totalCost",
+  "duration",
+  "area",
+  "cost",
+  "fileLocation",
+]);
+
 
 dayjs.extend(isSameOrBefore);
 dayjs.extend(isSameOrAfter);
@@ -147,8 +166,6 @@ const NavigationButtons: React.FC<{
     </Button>
   </div>
 );
-
-// All selectable leads-table column keys (must match the `accessorKey`s below and the
 
 /**
  * One API lead → one table row. Pure, so a page of leads is shaped the same way whether it
@@ -244,6 +261,21 @@ const toLeadRow = (lead: any) => {
     fileLocationCompanyName: lead?.fileLocationCompanyName || "",
     fileLocationCompanyTypeName: lead?.fileLocationCompanyTypeName || "",
   };
+};
+
+/** A table row: the lead plus this viewer's extras (`withRowExtras`). */
+type LeadRow = ReturnType<typeof toLeadRow> & {
+  reminder: string;
+  reminderColor: string;
+  hasMeeting: boolean;
+};
+
+/** "Company (Type)", else the free-text path — what the File Location cell reads. */
+const fileLocationText = (r: LeadRow) => {
+  const company = r.fileLocationCompanyName || r.fileLocationCompany;
+  const type = r.fileLocationCompanyTypeName || r.fileLocationCompanyType;
+  if (company) return type ? `${company} (${type})` : company;
+  return r.fileLocation;
 };
 
 /** A stable "nothing yet", so a memo depending on a list does not rebuild every render. */
@@ -512,9 +544,10 @@ const LeadNewLead: React.FC = () => {
    */
   const sortBy = sorting[0]?.id;
   const sortDesc = sorting[0]?.desc;
+  const browserSort = !!sortBy && BROWSER_SORT_COLUMNS.has(sortBy);
   const listParams = useMemo(() => {
     const params: Record<string, string> = {};
-    if (sortBy) {
+    if (sortBy && !browserSort) {
       params.sortBy = sortBy;
       params.sortOrder = sortDesc ? "desc" : "asc";
     }
@@ -547,6 +580,7 @@ const LeadNewLead: React.FC = () => {
   }, [
     sortBy,
     sortDesc,
+    browserSort,
     search,
     alignment,
     day,
@@ -568,6 +602,7 @@ const LeadNewLead: React.FC = () => {
     totalValue: number;
     scopeTotal: number;
     assigneeIds: Array<string | null>;
+    organizationIds?: string[];
     hasUnassignedOrganization: boolean;
   } | null>(null);
   // Only the newest request may write the summary — two quick filter changes race otherwise.
@@ -669,10 +704,12 @@ const LeadNewLead: React.FC = () => {
       ? value.some((v) => v !== undefined && v !== null && v !== "")
       : value !== undefined && value !== null && value !== "",
   );
+  // Same for a sort the server cannot do: it only means something over the whole result set.
+  const needAllRows = columnFiltering || browserSort;
   const [allRows, setAllRows] = useState<any[] | null>(null);
   const [allRowsLoading, setAllRowsLoading] = useState(false);
   useEffect(() => {
-    if (!columnFiltering) {
+    if (!needAllRows) {
       setAllRows(null);
       return;
     }
@@ -691,8 +728,8 @@ const LeadNewLead: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [columnFiltering, fetchAllRows]);
-  const localMode = columnFiltering && allRows !== null;
+  }, [needAllRows, fetchAllRows]);
+  const localMode = needAllRows && allRows !== null;
 
   // Only the first ever load blanks the screen; later fetches keep the rows up.
   const loading = isInitialLoading;
@@ -728,6 +765,16 @@ const LeadNewLead: React.FC = () => {
         : assignedEmployeesFromLeads,
     [hasUnassignedLeads, assignedEmployeesFromLeads],
   );
+
+  // The Organization options: only organizations that own a lead in scope (server summary), so the
+  // filter never offers a choice that can only return nothing. "Unassigned" only when such leads exist.
+  const organizationIdsWithLeads = summary?.organizationIds;
+  const organizationsWithLeads = useMemo(() => {
+    if (!organizationIdsWithLeads) return leadOrganizations;
+    const held = new Set(organizationIdsWithLeads);
+    return leadOrganizations.filter((org) => held.has(org.id));
+  }, [leadOrganizations, organizationIdsWithLeads]);
+  const hasUnassignedOrganization = !!summary?.hasUnassignedOrganization;
 
   // ── Fiscal year init ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -889,13 +936,6 @@ const LeadNewLead: React.FC = () => {
   }, [projectSubcategories]);
 
   const poStatusOptions = usePoStatusOptions();
-  const poStatusColorMap = useMemo(() => {
-    const map = new Map<string, string>();
-    poStatusOptions.forEach((opt) => {
-      if (opt.value && opt.color) map.set(opt.value.toLowerCase(), opt.color);
-    });
-    return map;
-  }, [poStatusOptions]);
 
   // ── Columns ──────────────────────────────────────────────────────────────────
   // Memoized so the array keeps a stable identity across renders. An unstable identity
@@ -985,8 +1025,6 @@ const LeadNewLead: React.FC = () => {
         },
         {
           accessorKey: "reminder",
-          // Computed in the browser, so the server cannot order by it.
-          enableSorting: false,
           header: "Reminder",
           // One number, shared with the cell — which caps its own content to it. A column whose
           // width and whose content ceiling can disagree is a column that grows.
@@ -1010,15 +1048,11 @@ const LeadNewLead: React.FC = () => {
             />
           ),
         },
-        {
+        dateColumn({
           accessorKey: "inquiryDate",
           header: "Inquiry Date",
           size: 140,
-          cell: ({ cell }: { cell: any }) => {
-            const v = cell.getValue();
-            return v ? dayjs(v).format("DD-MM-YYYY") : "N/A";
-          },
-        },
+        }),
         {
           accessorKey: "prefix",
           header: "Inquiry Id",
@@ -1038,26 +1072,15 @@ const LeadNewLead: React.FC = () => {
             </span>
           ),
         },
-        {
-          accessorKey: "projectName",
+        textColumn<LeadRow>({
+          id: "projectName",
           header: "Project Name",
           size: 320,
           minSize: 240,
-          cell: ({ cell }: { cell: any }) => {
-            const v = cell.getValue();
-            return (
-              // Wraps inside the column: a nowrap span in a fixed-width cell spilled past the
-              // row's coloured background and over the next column.
-              <span>
-                {typeof v === "object" ? JSON.stringify(v) : v || "N/A"}
-              </span>
-            );
-          },
-        },
+          text: (r) => r.projectName,
+        }),
         {
           accessorKey: "totalCost",
-          // Computed in the browser, so the server cannot order by it.
-          enableSorting: false,
           header: "Total Cost",
           size: 130,
           meta: { defaultVisible: false },
@@ -1068,227 +1091,165 @@ const LeadNewLead: React.FC = () => {
               : `${currencyPrefix()}0`;
           },
         },
-        {
-          accessorKey: "client",
+        // No full client list is loaded here: a text filter over every lead, not a dropdown
+        // that could only offer the clients on the current page.
+        textColumn<LeadRow>({
+          id: "client",
           header: "Client",
           size: 150,
-          meta: {
-            defaultVisible: false,
-            filterText: (r: any) =>
-              (typeof r.client === "object" ? r.client?.name : r.client) || "",
-          },
-          cell: ({ cell }: { cell: any }) => {
-            const v = cell.getValue();
-            return typeof v === "object" ? v.name || "N/A" : v || "N/A";
-          },
-        },
-        {
-          accessorKey: "organization",
+          meta: { defaultVisible: false },
+          text: (r) => r.client,
+        }),
+        textColumn<LeadRow>({
+          id: "organization",
           header: "Organization",
-          // The filter dropdown lists what the cell shows (MaterialTable meta.filterText).
-          meta: {
-            filterText: (r: any) => r.organization || UNASSIGNED_ORG_LABEL,
-          },
           size: 170,
-          cell: ({ cell }: { cell: any }) => {
-            const name = cell.getValue() as string;
+          text: (r) => r.organization,
+          fallback: UNASSIGNED_ORG_LABEL,
+          options: [
+            ...organizationsWithLeads.map((o) => o.name),
+            ...(hasUnassignedOrganization ? [UNASSIGNED_ORG_LABEL] : []),
+          ],
+          cell: ({ row }) => {
+            const name = row.original.organization;
             const isUnassigned = !name || name === UNASSIGNED_ORG_LABEL;
             return (
-              <span
-                style={
-                  isUnassigned
-                    ? { color: "#98A2B3", fontStyle: "italic" }
-                    : undefined
-                }
-              >
+              <span className={isUnassigned ? "italic text-muted-foreground" : undefined}>
                 {isUnassigned ? UNASSIGNED_ORG_LABEL : name}
               </span>
             );
           },
-        },
-        {
-          accessorKey: "service",
+        }),
+        textColumn<LeadRow>({
+          id: "service",
           header: "Service",
           size: 150,
-          meta: {
-            defaultVisible: false,
-            filterText: (r: any) => serviceMap.get(r.service) || "",
-          },
-          cell: ({ cell }: { cell: any }) =>
-            serviceMap.get(cell.getValue()) || "N/A",
-        },
-        {
-          accessorKey: "category",
+          meta: { defaultVisible: false },
+          text: (r) => serviceMap.get(r.service),
+          options: serviceMap.values(),
+        }),
+        textColumn<LeadRow>({
+          id: "category",
           header: "Category",
           size: 150,
-          meta: {
-            defaultVisible: false,
-            filterText: (r: any) => categoryMap.get(r.category) || "",
-          },
-          cell: ({ cell }: { cell: any }) =>
-            categoryMap.get(cell.getValue()) || "N/A",
-        },
-        {
-          accessorKey: "subCategory",
+          meta: { defaultVisible: false },
+          text: (r) => categoryMap.get(r.category),
+          options: categoryMap.values(),
+        }),
+        textColumn<LeadRow>({
+          id: "subCategory",
           header: "Sub Category",
           size: 150,
-          meta: {
-            defaultVisible: false,
-            filterText: (r: any) => subCategoryMap.get(r.subCategory) || "",
-          },
-          cell: ({ cell }: { cell: any }) =>
-            subCategoryMap.get(cell.getValue()) || "N/A",
-        },
-        {
-          accessorKey: "status",
+          meta: { defaultVisible: false },
+          text: (r) => subCategoryMap.get(r.subCategory),
+          options: subCategoryMap.values(),
+        }),
+        textColumn<LeadRow>({
+          id: "status",
           header: "Lead Status",
-          // The filter dropdown lists what the cell shows (MaterialTable meta.filterText).
-          meta: { filterText: (r: any) => r.status?.name || "" },
           size: 150,
-          cell: ({ row }: any) => (
-            <LeadStatusPill status={row?.original?.status} />
-          ),
-        },
-        {
+          text: (r) => r.status?.name,
+          options: leadStatuses.map((s: any) => s.name),
+          cell: ({ row }) => <LeadStatusPill status={row.original.status} />,
+        }),
+        dateColumn({
           accessorKey: "receivedDate",
           header: "Received Date",
           size: 150,
           meta: { defaultVisible: false },
-          cell: ({ cell }: { cell: any }) => {
-            const v = cell.getValue();
-            return v ? dayjs(v).format("DD-MM-YYYY") : "N/A";
-          },
-        },
-        {
-          accessorKey: "poStatus",
-          header: "PO Status",
-          size: 130,
-          meta: {
-            defaultVisible: false,
-            filterText: (r: any) => r.poStatus || "",
-          },
-          cell: ({ row }: any) => {
-            const poStatus = row?.original?.poStatus;
-            if (!row?.original?.status?.isProjectTrigger || !poStatus)
-              return <span>N/A</span>;
-            const color =
-              poStatusColorMap.get(poStatus.toLowerCase()) ||
-              (poStatus === "Received" ? "#107e3e" : "#ffc107");
-            return <LeadStatusPill status={{ name: poStatus, color }} />;
-          },
-        },
-        {
-          accessorKey: "assignedTo",
+        }),
+        poStatusColumn<LeadRow>({
+          configured: poStatusOptions,
+          // A PO status shows only once the lead has triggered a project.
+          poStatus: (r) => (r.status?.isProjectTrigger ? r.poStatus : null),
+          // Server-paged: the page holds one page of rows, so offer every configured status.
+          options: poStatusOptions.map((o) => o.value),
+          meta: { defaultVisible: false },
+        }),
+        textColumn<LeadRow>({
+          id: "assignedTo",
           header: "Assigned To",
-          // The filter dropdown lists what the cell shows (MaterialTable meta.filterText).
-          meta: { filterText: (r: any) => employeeMap.get(r.assignedTo) || "" },
           size: 160,
-          cell: ({ cell }: { cell: any }) =>
-            employeeMap.get(cell.getValue()) || "N/A",
-        },
-        {
+          text: (r) => employeeMap.get(r.assignedTo),
+          // Everyone assigned a lead anywhere in scope (server summary), not just this page.
+          options: [
+            ...assignedEmployeesFromLeads.map((e: any) => e.employeeName),
+            NOT_AVAILABLE,
+          ],
+        }),
+        dateColumn({
           accessorKey: "startDate",
           header: "Date",
           size: 120,
           meta: { defaultVisible: false },
-          cell: ({ cell }: { cell: any }) => {
-            const v = cell.getValue();
-            return v ? dayjs(v).format("DD-MM-YYYY") : "N/A";
-          },
-        },
-        {
-          accessorKey: "duration",
-          // Computed in the browser, so the server cannot order by it.
-          enableSorting: false,
+        }),
+        textColumn<LeadRow>({
+          id: "duration",
           header: "Duration",
           size: 120,
           meta: { defaultVisible: false },
-          cell: ({ cell }: { cell: any }) => cell.getValue() || "N/A",
-        },
-        {
-          accessorKey: "contact",
+          text: (r) => r.duration,
+        }),
+        textColumn<LeadRow>({
+          id: "contact",
           header: "Contact",
           size: 160,
           meta: { defaultVisible: false },
-          cell: ({ cell }: { cell: any }) => {
-            const v = cell.getValue();
-            return typeof v === "object"
-              ? v.name || v.email || "N/A"
-              : v || "N/A";
-          },
-        },
-        {
+          text: (r) => r.contact,
+        }),
+        dateColumn({
           accessorKey: "createdAt",
           header: "Created Date",
           size: 150,
           meta: { defaultVisible: false },
-          cell: ({ cell }: { cell: any }) =>
-            cell.getValue()
-              ? dayjs(cell.getValue()).format("DD-MM-YYYY")
-              : "N/A",
-        },
-        {
-          accessorKey: "createdBy",
+        }),
+        textColumn<LeadRow>({
+          id: "createdBy",
           header: "Created By",
           size: 150,
-          meta: {
-            defaultVisible: false,
-            filterText: (r: any) => employeeMap.get(r.createdBy) || "",
-          },
-          cell: ({ cell }: { cell: any }) =>
-            employeeMap.get(cell.getValue()) || "N/A",
-        },
-        {
-          accessorKey: "updatedBy",
+          meta: { defaultVisible: false },
+          text: (r) => employeeMap.get(r.createdBy),
+          options: employeeMap.values(),
+        }),
+        textColumn<LeadRow>({
+          id: "updatedBy",
           header: "Edited By",
           size: 140,
-          meta: {
-            defaultVisible: false,
-            filterText: (r: any) => employeeMap.get(r.updatedBy) || "",
-          },
-          cell: ({ cell }: { cell: any }) =>
-            employeeMap.get(cell.getValue()) || "N/A",
-        },
-        {
-          accessorKey: "country",
+          meta: { defaultVisible: false },
+          text: (r) => employeeMap.get(r.updatedBy),
+          options: employeeMap.values(),
+        }),
+        // Country, city and state are free text on the lead: text filters over every lead.
+        textColumn<LeadRow>({
+          id: "country",
           header: "Country",
           size: 120,
-          meta: {
-            defaultVisible: false,
-            filterText: (r: any) => r.country || "",
-          },
-          cell: ({ cell }: { cell: any }) => cell.getValue() || "N/A",
-        },
-        {
-          accessorKey: "city",
+          meta: { defaultVisible: false },
+          text: (r) => r.country,
+        }),
+        textColumn<LeadRow>({
+          id: "city",
           header: "City",
           size: 110,
-          meta: { defaultVisible: false, filterText: (r: any) => r.city || "" },
-          cell: ({ row }: { row: any }) => row.original.city || "N/A",
-        },
-        {
-          accessorKey: "state",
+          meta: { defaultVisible: false },
+          text: (r) => r.city,
+        }),
+        textColumn<LeadRow>({
+          id: "state",
           header: "State",
           size: 110,
-          meta: {
-            defaultVisible: false,
-            filterText: (r: any) => r.state || "",
-          },
-          cell: ({ row }: { row: any }) => row.original.state || "N/A",
-        },
-        {
-          accessorKey: "area",
-          // Computed in the browser, so the server cannot order by it.
-          enableSorting: false,
+          meta: { defaultVisible: false },
+          text: (r) => r.state,
+        }),
+        textColumn<LeadRow>({
+          id: "area",
           header: "Area",
           size: 120,
           meta: { defaultVisible: false },
-          cell: ({ cell }: { cell: any }) => cell.getValue() || "N/A",
-        },
+          text: (r) => r.area,
+        }),
         {
           accessorKey: "cost",
-          // Computed in the browser, so the server cannot order by it.
-          enableSorting: false,
           header: "Cost",
           size: 120,
           meta: { defaultVisible: false },
@@ -1297,25 +1258,21 @@ const LeadNewLead: React.FC = () => {
               ? `${currencyPrefix()}${Number(cell.getValue()).toLocaleString()}`
               : `${currencyPrefix()}0`,
         },
-        {
-          accessorKey: "fileLocation",
-          // Computed in the browser, so the server cannot order by it.
-          enableSorting: false,
+        // "File Location in Computer" in the form = Company Type + Company. The lead stores
+        // those as IDs, resolved to names by the server; else the free-text path.
+        textColumn<LeadRow>({
+          id: "fileLocation",
           header: "File Location",
           size: 200,
-          // "File Location in Computer" in the form = Company Type + Company. The lead stores
-          // those as IDs, so resolve them to names; fall back to the free-text path.
-          cell: ({ row }: { row: any }) => {
-            const path = row?.original?.fileLocation;
-            // Names resolved by the server; the raw value when it is already a name / unmapped.
+          text: fileLocationText,
+          cell: ({ row }) => {
+            const path = row.original.fileLocation;
             const company =
-              row?.original?.fileLocationCompanyName ||
-              row?.original?.fileLocationCompany ||
-              "";
+              row.original.fileLocationCompanyName ||
+              row.original.fileLocationCompany;
             const type =
-              row?.original?.fileLocationCompanyTypeName ||
-              row?.original?.fileLocationCompanyType ||
-              "";
+              row.original.fileLocationCompanyTypeName ||
+              row.original.fileLocationCompanyType;
             if (company) {
               return (
                 <span>
@@ -1346,9 +1303,9 @@ const LeadNewLead: React.FC = () => {
                 <span>{String(path)}</span>
               );
             }
-            return "N/A";
+            return NOT_AVAILABLE;
           },
-        },
+        }),
       ].filter(
         (c: any) =>
           canViewCommercial("crm.leads") ||
@@ -1359,7 +1316,12 @@ const LeadNewLead: React.FC = () => {
       categoryMap,
       subCategoryMap,
       employeeMap,
-      poStatusColorMap,
+      // The column-filter dropdowns are built from these lists, which arrive after first render.
+      leadStatuses,
+      poStatusOptions,
+      organizationsWithLeads,
+      hasUnassignedOrganization,
+      assignedEmployeesFromLeads,
       // Stable via useCallback, so listing it never rebuilds the column model — it only stops
       // the reminder cell closing over a stale writer if that ever changes.
       patchCachedRow,
@@ -1427,17 +1389,17 @@ const LeadNewLead: React.FC = () => {
   // "Unassigned" entry only when legacy leads without one are actually present —
   // no point offering a filter that can only ever return nothing.
   const organizationFilterOptions = useMemo(() => {
-    const options = leadOrganizations.map((org) => ({
+    const options = organizationsWithLeads.map((org) => ({
       value: org.id,
       label: org.name,
     }));
-    return summary?.hasUnassignedOrganization
+    return hasUnassignedOrganization
       ? [
           ...options,
           { value: UNASSIGNED_ORG_VALUE, label: UNASSIGNED_ORG_LABEL },
         ]
       : options;
-  }, [leadOrganizations, summary?.hasUnassignedOrganization]);
+  }, [organizationsWithLeads, hasUnassignedOrganization]);
 
   // Only show the full-page loader on the INITIAL load (no data yet). Placed AFTER all
   // hooks so the hook order is identical on every render (React requires this — an early

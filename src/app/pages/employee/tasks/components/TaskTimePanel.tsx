@@ -21,6 +21,7 @@ import {
     Alert, Box, Chip, CircularProgress, Collapse, Divider, Stack, Table, TableBody,
     TableCell, TableHead, TableRow, Tooltip, Typography, alpha, useTheme,
 } from '@mui/material';
+import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 import { KTIcon } from '@metronic/helpers';
 import { AppDispatch, RootState } from '@redux/store';
@@ -669,15 +670,9 @@ export const TaskTimePanel = ({ task, data, isLoading, isError, error }: TaskTim
                                     </Box>
 
                                     <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexWrap: 'wrap', rowGap: 0.75 }}>
-                                        <Chip
-                                            size="small"
-                                            label={row.billable ? 'Billable' : 'Non-billable'}
-                                            sx={{
-                                                height: 18, fontSize: 9.5, fontWeight: 700, borderRadius: 0.75,
-                                                bgcolor: alpha(row.billable ? theme.palette.success.main : theme.palette.text.primary, 0.12),
-                                                color: row.billable ? theme.palette.success.main : 'text.secondary',
-                                            }}
-                                        />
+                                        <Badge variant={row.billable ? 'success' : 'neutral'}>
+                                            {row.billable ? 'Billable' : 'Non-billable'}
+                                        </Badge>
                                         {!!row.attachments?.length && (
                                             <Chip
                                                 size="small"

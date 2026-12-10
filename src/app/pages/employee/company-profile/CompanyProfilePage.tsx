@@ -1,7 +1,8 @@
 import { useRef, useState } from "react"
 import { Download, PaintBucket, Presentation, RotateCcw } from "lucide-react"
 import { Box } from "@mui/material"
-import { ListHeader, ToneChip, WtButton, confirmDialog, toast } from "@app/modules/common/components/ui"
+import { Badge } from '@/ds/ui/badge';
+import { ListHeader, WtButton, confirmDialog, toast } from "@app/modules/common/components/ui";
 import { DeckStage } from "@app/modules/company-profile/DeckStage"
 import { ProfileSlide } from "@app/modules/company-profile/ProfileSlide"
 import { SectionList } from "@app/modules/company-profile/SectionList"
@@ -12,6 +13,7 @@ import { sectionMeta, sectionSlides, takenElsewhere, type EditableSection, type 
 import { useProfileBuilder } from "@app/modules/company-profile/useProfileBuilder"
 import { AboutSlide } from "@app/modules/company-profile/slides"
 import { useHomeRootOrg } from "@hooks/useRootOrgNames"
+import { ownsShowcase } from "@app/modules/company-profile/showcase-owner"
 import { CoverSlide } from "./CoverSlide"
 import { DeckExport } from "./DeckExport"
 import { ListPicker, type ListItem } from "./ListPicker"
@@ -41,11 +43,20 @@ const notify = (text: string) => void toast({ icon: "warning", title: "Slide lim
  */
 export default function CompanyProfilePage() {
   const data = DEMO_DATA
-  const { logo } = useHomeRootOrg()
+  const { id: rootOrgId, logo } = useHomeRootOrg()
   const b = useProfileBuilder(data, SECTIONS, notify)
   const [editing, setEditing] = useState<EditableSection | null>(null)
   const [exporting, setExporting] = useState(false)
   const stage = useRef<HTMLElement>(null)
+
+  if (!ownsShowcase(rootOrgId)) {
+    return (
+      <Box className="mx-auto w-full max-w-[1600px] flex items-center justify-center min-h-[400px]" sx={{ p: { xs: 2, md: 3 } }}>
+        <p className="text-muted-foreground">Company Showcase is not available for your account.</p>
+      </Box>
+    )
+  }
+
   const save = (s: Section) => b.save(s) && setEditing(null)
   const render = (spec: SlideSpec) => (
     <ProfileSlide
@@ -68,7 +79,9 @@ export default function CompanyProfilePage() {
         subtitle={`Built from ${data.projects.length} projects, ${data.companies.length} companies and ${data.services.length} CRM services (sample data) · ${b.generated} slides generated`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <ToneChip tone={b.slides.length >= MAX_SLIDES ? "warning" : "neutral"} label={`${b.slides.length} of ${MAX_SLIDES} slides selected`} data-testid="slide-budget" />
+            <Badge
+              variant={b.slides.length >= MAX_SLIDES ? "warning" : "neutral"}
+              data-testid="slide-budget">{`${b.slides.length} of ${MAX_SLIDES} slides selected`}</Badge>
             <WtButton ghost startIcon={<RotateCcw />} disabled={!b.changed} onClick={reset}>
               Reset
             </WtButton>
@@ -119,5 +132,5 @@ export default function CompanyProfilePage() {
       )}
       {exporting && <DeckExport slides={b.slides} render={render} onDone={() => setExporting(false)} />}
     </Box>
-  )
+  );
 }

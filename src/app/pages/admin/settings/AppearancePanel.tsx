@@ -11,8 +11,6 @@
  * Layout follows the Billing entity pattern: a “now” summary strip of glass
  * cards, then accent-topped {@link SettingsSection}s for each axis.
  */
-import { useCallback, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
 import { Box, Stack, Typography, useTheme } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
 import {
@@ -22,13 +20,8 @@ import {
   SettingsSection,
   WtButton,
   WtColorPicker,
-  toast,
   type ColorSwatch,
 } from '@app/modules/common/components/ui';
-import { usePermission } from '@hooks/usePermission';
-import { saveCurrentCompanyInfo } from '@redux/slices/company';
-import type { RootState } from '@redux/store';
-import { updateCompanyOverview } from '@services/company';
 import { TRIO } from '@app/modules/common/components/ui/tw/tokens';
 import { sheetSx, accentWash, onAccent as contrastOn } from '@app/theme/surfaces';
 import { useAppearance } from '@app/theme/ColorMode';
@@ -39,84 +32,15 @@ import {
   readableOn,
   type BrandPalette,
   type ColorPreference,
-  type SurfacePreference,
-  type SurfaceStyle,
 } from '@app/theme/appearance';
 import { SettingsNowTile } from './SettingsNowTile';
+import { SurfaceStyleSection } from './SurfaceStyleSection';
 
 const MODE_OPTIONS = [
   { value: 'light' as const, label: 'Light' },
   { value: 'dark' as const, label: 'Dark' },
   { value: 'system' as const, label: 'System' },
 ];
-
-const ORG_SURFACE_OPTIONS = [
-  { value: 'glass' as const, label: 'Glass' },
-  { value: 'material' as const, label: 'Material' },
-];
-
-const SURFACE_OPTIONS = [{ value: 'inherit' as const, label: 'Org default' }, ...ORG_SURFACE_OPTIONS];
-
-/**
- * The organization's Interface Style default — what everyone on "Org default" sees.
- * Same save path and permission as the organization time format (DateTimePanel).
- */
-function OrgSurfaceDefault() {
-  const dispatch = useDispatch();
-  const canManageOrg = usePermission('settings.manage.all');
-  const { orgSurface } = useAppearance();
-  // The whole record: saveCurrentCompanyInfo REPLACES currentCompany rather than merging.
-  const currentCompany = useSelector((s: RootState) => (s as any)?.company?.currentCompany);
-  const companyId: string | undefined = currentCompany?.id;
-  const [saving, setSaving] = useState(false);
-
-  const save = useCallback(async (next: SurfaceStyle) => {
-    if (!companyId) {
-      toast({ icon: 'error', title: 'Could not load your organization', text: 'Reload the page and try again.' });
-      return;
-    }
-    setSaving(true);
-    try {
-      const res = await updateCompanyOverview(companyId, { interfaceStyle: next } as any);
-      if (!res || res.hasError) throw new Error('Update rejected');
-      dispatch(saveCurrentCompanyInfo({ ...currentCompany, interfaceStyle: next }) as any);
-      toast({ icon: 'success', title: `Organization default is now ${next === 'glass' ? 'Glass' : 'Material'}` });
-    } catch {
-      toast({ icon: 'error', title: 'Could not save the organization interface style' });
-    } finally {
-      setSaving(false);
-    }
-  }, [companyId, currentCompany, dispatch]);
-
-  if (!canManageOrg) return null;
-
-  return (
-    <Stack
-      direction={{ xs: 'column', sm: 'row' }}
-      spacing={1.5}
-      alignItems={{ xs: 'flex-start', sm: 'center' }}
-      justifyContent="space-between"
-      sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}
-    >
-      <Box sx={{ minWidth: 0 }}>
-        <Typography variant="body2" sx={{ fontWeight: 700 }}>Organization default</Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {orgSurface ? 'Applies to everyone on “Org default”.' : 'Not set — everyone on “Org default” sees Material.'}
-        </Typography>
-      </Box>
-      <SegmentedControl<SurfaceStyle>
-        options={ORG_SURFACE_OPTIONS.map((o) => ({
-          ...o,
-          disabled: saving || !companyId,
-          disabledReason: saving ? 'Saving…' : 'Organization not loaded yet',
-        }))}
-        value={orgSurface ?? 'material'}
-        onChange={save}
-        ariaLabel="Organization interface style"
-      />
-    </Stack>
-  );
-}
 
 /** The four roles, named for what they DO rather than for where they sit in the logo. */
 const BRAND_ROLES: ReadonlyArray<{ key: keyof BrandPalette; label: string; hint: string }> = [
@@ -147,7 +71,7 @@ export function AppearanceHeaderActions() {
 
 export function AppearancePanel() {
   const theme = useTheme();
-  const { mode, preference, setPreference, brand, setBrand, surface, surfacePreference, setSurface } = useAppearance();
+  const { mode, preference, setPreference, brand, setBrand, surface, surfacePreference } = useAppearance();
 
   const isDefaultBrand = BRAND_ROLES.every(
     ({ key }) => brand[key].toLowerCase() === DEFAULT_BRAND[key].toLowerCase(),
@@ -287,28 +211,8 @@ export function AppearancePanel() {
           </Typography>
         </SettingsSection>
 
-        <SettingsSection
-          tone={TRIO.cyan}
-          icon="element-11"
-          title="interface style"
-          description="Frosted translucent surfaces, or opaque ones with flat elevation."
-          action={
-            <SegmentedControl<SurfacePreference>
-              options={SURFACE_OPTIONS}
-              value={surfacePreference}
-              onChange={setSurface}
-              ariaLabel="Your interface style"
-            />
-          }
-        >
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {surfacePreference === 'inherit' && `Following your organization: ${surface === 'glass' ? 'Glass' : 'Material'}. `}
-            {surface === 'glass'
-              ? 'Glass: surfaces are translucent and blur what is behind them, the way macOS and iOS panels do.'
-              : 'Material: surfaces are opaque and separated by elevation instead of blur — steadier on low-powered devices and easier to read over busy backgrounds.'}
-          </Typography>
-          <OrgSurfaceDefault />
-        </SettingsSection>
+        {/* Kit-native (src/ds): the one section of this panel already off MUI. */}
+        <SurfaceStyleSection />
       </Box>
 
       <SettingsSection

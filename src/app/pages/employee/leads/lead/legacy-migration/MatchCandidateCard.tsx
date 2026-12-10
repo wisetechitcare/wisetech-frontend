@@ -1,6 +1,7 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
-import { GlassCard, ToneChip, toneAlpha } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
+import { GlassCard, toneAlpha } from '@app/modules/common/components/ui';
 import { tonePair } from '@app/theme/tokens';
 import type { MatchCandidate } from '@/types/legacyMigration';
 
@@ -76,12 +77,8 @@ export function MatchCandidateCard({
             <Typography sx={{ fontSize: 14.5, fontWeight: 700, minWidth: 0 }}>
               {lead.title || 'Untitled lead'}
             </Typography>
-            <ToneChip
-              tone={candidate.score >= 80 ? 'success' : candidate.score >= 60 ? 'warning' : 'neutral'}
-              label={`${candidate.score}% match`}
-              dense
-              size="small"
-            />
+            <Badge
+              variant={candidate.score >= 80 ? 'success' : candidate.score >= 60 ? 'warning' : 'neutral'}>{`${candidate.score}% match`}</Badge>
           </Stack>
 
           {identifiers.length > 0 && (
@@ -93,7 +90,7 @@ export function MatchCandidateCard({
           {candidate.reasons.length > 0 && (
             <Stack direction="row" spacing={0.75} sx={{ mt: 0.75, flexWrap: 'wrap', gap: 0.5 }}>
               {candidate.reasons.map((reason) => (
-                <ToneChip key={reason} tone="cyan" label={reason} dense size="small" />
+                <Badge variant='cyan' key={reason}>{reason}</Badge>
               ))}
             </Stack>
           )}

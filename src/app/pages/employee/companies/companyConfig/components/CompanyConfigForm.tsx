@@ -32,6 +32,7 @@ import {
 import { sortOptionsAlphabetically } from "@utils/sortUtils";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import eventBus from "@utils/EventBus";
+import { apiErrorMessage } from '@utils/apiError';
 
 export interface ConfigItem {
   id?: string;
@@ -166,7 +167,7 @@ const CompanyConfigForm: React.FC<ConfigFormProps> = ({
       onClose();
     } catch (err: any) {
       const action = isEditing ? "update" : "create";
-      setError(err.response?.data?.message || `Failed to ${action} ${title.toLowerCase()}`);
+      setError(apiErrorMessage(err, `Failed to ${action} ${title.toLowerCase()}`));
     } finally {
       setIsSubmitting(false);
     }

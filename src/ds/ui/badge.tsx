@@ -41,6 +41,8 @@ const badgeVariants = cva(
         cyan: "bg-tone-cyan-strong text-white",
         slate: "bg-tone-slate-strong text-white",
         // An admin-configured colour (e.g. a leave type's): pass it as style={{ "--tone": hex }}.
+        // Rendered exactly as given (tokens.css: --color-tone-strong = var(--tone)) — no
+        // auto-darkening/tinting. Legibility of the white label against it is the admin's call.
         custom: "bg-tone-strong text-white",
       },
       dot: {

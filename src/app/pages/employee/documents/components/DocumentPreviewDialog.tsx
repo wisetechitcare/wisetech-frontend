@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Box, Typography } from "@mui/material";
-import { GlassDialog, GlassHeader, WtButton, ToneChip, toast, AppIcon } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import { GlassDialog, WtButton, toast, AppIcon } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 import { downloadDocumentFile } from "@services/employee";
 import type { VaultDocument } from "@services/employee";
 import { DOCUMENT_KINDS, getFileKind, resolveFileName } from "../documentKinds";
@@ -59,7 +61,7 @@ const DocumentPreviewDialog: React.FC<DocumentPreviewDialogProps> = ({ employeeI
 
   return (
     <GlassDialog open onClose={onClose} maxWidth="md" fullWidth>
-      <GlassHeader
+      <BrandHeader
         title={doc.title}
         subtitle={doc.subtitle || kind.label}
         onClose={onClose}
@@ -67,8 +69,12 @@ const DocumentPreviewDialog: React.FC<DocumentPreviewDialogProps> = ({ employeeI
 
       <Box sx={{ p: { xs: 1.5, sm: 2 }, display: "flex", flexDirection: "column", gap: 1.5 }}>
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
-          <ToneChip label={kind.label} color={kind.color} dense />
-          {doc.identityNumber && <ToneChip label={`No. ${doc.identityNumber}`} tone="neutral" dense />}
+          <Badge
+            variant='custom'
+            style={{
+              '--tone': kind.color
+            } as React.CSSProperties}>{kind.label}</Badge>
+          {doc.identityNumber && <Badge variant='neutral'>{`No. ${doc.identityNumber}`}</Badge>}
           <Box sx={{ flex: 1 }} />
           <WtButton
             ghost

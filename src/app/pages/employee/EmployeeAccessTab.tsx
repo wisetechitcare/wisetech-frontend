@@ -26,6 +26,7 @@ import { useSelector } from "react-redux";
 import type { RootState } from "@redux/store";
 import { enrollAttendancePasskey, getAttendanceIdentityStatus, type AttendanceIdentityStatus } from '@services/attendanceIdentity';
 import { AttendanceFaceEnrollmentButton } from './components/AttendanceFaceEnrollmentButton';
+import { apiErrorMessage } from '@utils/apiError';
 
 interface Props {
   employeeId: string;
@@ -138,7 +139,7 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
       setIdentity(await enrollAttendancePasskey(employeeId));
       toast.success('Attendance passkey enrolled');
     } catch (error: any) {
-      toast.error(error?.response?.data?.detail || error?.message || 'Could not enroll attendance passkey');
+      toast.error(apiErrorMessage(error, 'Could not enroll attendance passkey'));
     } finally {
       setEnrollingIdentity(false);
     }
@@ -247,7 +248,7 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
       toast.success("Access updated");
       await load();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || "Couldn't save changes");
+      toast.error(apiErrorMessage(err, "Couldn't save changes"));
       await load();
     } finally {
       setSaving(false);

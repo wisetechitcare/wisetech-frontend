@@ -1,5 +1,5 @@
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { ToneChip } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
 import React from "react";
 import { useFormikContext } from "formik";
 import dayjs from "dayjs";
@@ -143,11 +143,7 @@ export const LeadWorkspace: React.FC<LeadWorkspaceProps> = (props) => {
       title: "Overview & Assignment",
       subtitle: "Basic lead information and assignment details",
       titleAdornment: props.currLeadData?.revisionCount != null && (
-        <ToneChip
-          tone="brand"
-          label={`Revision No. R${props.currLeadData.revisionCount}`}
-          title="Revision number is managed automatically by the audit system"
-        />
+        <Badge variant='brand'>{`Revision No. R${props.currLeadData.revisionCount}`}</Badge>
       ),
       fields: [
         "projectName",
@@ -333,30 +329,22 @@ export const LeadWorkspace: React.FC<LeadWorkspaceProps> = (props) => {
       {
         label: "Lead Status",
         value: (
-          <ToneChip
-            dense
-            tone={
+          <Badge
+            variant={
               props.leadStatuses.find((x) => x.id === values.statusId)?.isProjectTrigger
                 ? "success"
                 : currentStatusName === "Canceled"
                   ? "danger"
                   : "brand"
             }
-            label={statusObj?.name || "Pending"}
-            sx={{ textTransform: "capitalize" }}
-          />
+            className="capitalize">{statusObj?.name || "Pending"}</Badge>
         ),
         stepId: "lead-status",
       },
       ...(isReceivedStatus ? [{
         label: "Project Status",
         value: (
-          <ToneChip
-            dense
-            tone="brand"
-            label={projectStatusObj?.name || "—"}
-            sx={{ textTransform: "capitalize" }}
-          />
+          <Badge variant='brand' className="capitalize">{projectStatusObj?.name || "—"}</Badge>
         ),
         stepId: "lead-status",
       }] : []),

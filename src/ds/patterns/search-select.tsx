@@ -96,6 +96,9 @@ export function SearchSelect({
   limit = 100,
   onCreate,
   createLabel = (q: string) => `Add “${q}”`,
+  onSearch,
+  loading,
+  hasMore,
   className,
 }: {
   id: string;
@@ -129,6 +132,20 @@ export function SearchSelect({
   onCreate?: (label: string) => void | Promise<void>;
   /** Text of the create button. Default: Add “…”. */
   createLabel?: (query: string) => string;
+  /**
+   * Server-driven search: for lists too large to send whole (every project of a large tenant). The caller owns
+   * `options` — it replaces them with the matches for what was typed, debounced and de-staled on its side. The
+   * field then stops filtering locally (the server already did) and shows every option it is given. Called with
+   * "" when the text is cleared, so the caller can restore its default page. Not called when the text merely
+   * equals the chosen label (picking an option writes its label into the input).
+   *
+   * A chosen option that falls out of `options` after a new search stays displayed.
+   */
+  onSearch?: (query: string) => void;
+  /** With `onSearch`: a request is in flight — the empty state reads "Searching…" instead of "Nothing matches". */
+  loading?: boolean;
+  /** With `onSearch`: the server holds more matches than it sent — says so under the list. */
+  hasMore?: boolean;
   className?: string;
 }) {
   const hintId = hint ? `${id}-hint` : undefined;
@@ -152,9 +169,22 @@ export function SearchSelect({
       }),
     [options],
   );
+  // The last option the user picked. In server-search mode a new search can drop it from `options`; the field
+  // must not go blank (and look unselected) just because the typed text no longer matches it.
+  const [picked, setPicked] = React.useState<SearchSelectOption | null>(null);
   const selected = React.useMemo(
-    () => safeOptions.find((o) => o.value === value) ?? null,
-    [safeOptions, value],
+    () =>
+      safeOptions.find((o) => o.value === value) ??
+      (value && picked?.value === value ? picked : null),
+    [safeOptions, value, picked],
+  );
+  // Base UI only lists items it was given, so the kept selection must be among them to be shown as chosen.
+  const items = React.useMemo(
+    () =>
+      selected && !safeOptions.some((o) => o.value === selected.value)
+        ? [selected, ...safeOptions]
+        : safeOptions,
+    [safeOptions, selected],
   );
   // The same match Base UI applies (case-insensitive "contains" on the label), so the note's count is true.
   const [query, setQuery] = React.useState("");
@@ -190,18 +220,23 @@ export function SearchSelect({
     >
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Combobox
-        items={safeOptions}
+        items={items}
         value={selected}
-        onValueChange={(next: SearchSelectOption | null) =>
-          onValueChange(next?.value ?? null, next ?? null)
-        }
+        onValueChange={(next: SearchSelectOption | null) => {
+          setPicked(next);
+          onValueChange(next?.value ?? null, next ?? null);
+        }}
+        filter={onSearch ? null : undefined}
         itemToStringLabel={(o: SearchSelectOption) => coerceOptionText(o.label)}
         itemToStringValue={(o: SearchSelectOption) => coerceOptionValue(o.value)}
         isItemEqualToValue={byValue}
         disabled={disabled}
         required={required}
-        limit={limit}
-        onInputValueChange={(q: string) => setQuery(q)}
+        limit={onSearch ? -1 : limit}
+        onInputValueChange={(q: string) => {
+          setQuery(q);
+          if (onSearch && q.trim() !== (selected?.label ?? "")) onSearch(q.trim());
+        }}
       >
         <ComboboxInput
           id={id}
@@ -250,6 +285,8 @@ export function SearchSelect({
               >
                 + {createLabel(typed)}
               </Button>
+            ) : loading ? (
+              "Searching…"
             ) : (
               emptyText
             )}
@@ -265,7 +302,12 @@ export function SearchSelect({
               </ComboboxItem>
             )}
           </ComboboxList>
-          {matches > limit && (
+          {onSearch && hasMore && (
+            <p className="border-t px-3 py-2 text-xs text-muted-foreground">
+              More matches exist — keep typing to narrow the list.
+            </p>
+          )}
+          {!onSearch && matches > limit && (
             <p className="border-t px-3 py-2 text-xs text-muted-foreground">
               Showing {limit} of {matches} — type to narrow the list.
             </p>

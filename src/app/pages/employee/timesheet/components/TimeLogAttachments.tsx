@@ -34,6 +34,7 @@ import {
 } from '@utils/fileValidation';
 import { uploadUserAsset } from '@services/uploader';
 import DocumentPreviewModal from '@pages/employee/reimbursement/components/DocumentPreviewModal';
+import { apiErrorMessage } from '@utils/apiError';
 
 /** An attachment as the API stores and returns it. */
 export interface TimeLogAttachment {
@@ -138,7 +139,7 @@ export const TimeLogAttachments = ({
             void toast({
                 icon: 'error',
                 title: 'Could not attach that',
-                text: error?.response?.data?.message || error?.message || 'The file was not uploaded.',
+                text: apiErrorMessage(error, 'The file was not uploaded.'),
                 timer: 4200,
             });
         } finally {

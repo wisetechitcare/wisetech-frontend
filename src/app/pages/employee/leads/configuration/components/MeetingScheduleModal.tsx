@@ -24,6 +24,7 @@ import type {
   MeetingScheduleBracket,
   MeetingScheduleItem,
 } from "@models/leads";
+import { apiErrorMessage } from '@utils/apiError';
 
 interface MeetingScheduleModalProps {
   show: boolean;
@@ -214,8 +215,7 @@ const MeetingScheduleModal: React.FC<MeetingScheduleModalProps> = ({
       onClose();
     } catch (e: any) {
       setError(
-        e?.response?.data?.message ||
-          `Failed to ${isEditing ? "update" : "create"} the meeting schedule.`,
+        apiErrorMessage(e, `Failed to ${isEditing ? "update" : "create"} the meeting schedule.`),
       );
     } finally {
       setIsSubmitting(false);

@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { IfCanDelete } from '@app/modules/common/components/ui/DeleteSection';
 import { Box, MenuItem, TextField, Tooltip, Typography } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
-import { WtButton, WtIconButton, ToneChip, confirmDialog, toast } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import { WtButton, WtIconButton, confirmDialog, toast } from "@app/modules/common/components/ui";
 import { useStageNumberingFormats } from "@hooks/useStageNumberingFormats";
 import {
   createStageNumberingFormat,
@@ -207,7 +208,7 @@ const StageNumberingFormatsEditor: React.FC = () => {
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 0.75, gridColumn: { xs: "1 / -1", md: "auto" } }}>
             {f.isDefault ? (
               <Tooltip title="New plans use this format">
-                <span><ToneChip tone="brand" label="Default" /></span>
+                <span><Badge variant='brand'>Default</Badge></span>
               </Tooltip>
             ) : (
               <>

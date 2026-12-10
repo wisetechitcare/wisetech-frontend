@@ -14,7 +14,7 @@ import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { Badge, type badgeVariants } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 import { Field, FieldLabel } from '@/ds/ui/field';
-import { Input } from '@/ds/ui/input';
+import { SecretField } from '@/ds/patterns/secret-field';
 import { toast } from '@/ds/ui/sonner';
 import type { VariantProps } from 'class-variance-authority';
 
@@ -487,12 +487,11 @@ function DeveloperMfaPanelBody() {
                     ) : null}
                     <Field>
                         <FieldLabel htmlFor="system-pin-mfa-recovery-code">Recovery code</FieldLabel>
-                        <Input
+                        <SecretField
                             id="system-pin-mfa-recovery-code"
                             value={code}
                             onChange={(event) => setCode(event.target.value)}
                             autoFocus
-                            autoComplete="off"
                             placeholder="xxxx-xxxx-xxxx"
                             disabled={busy}
                         />

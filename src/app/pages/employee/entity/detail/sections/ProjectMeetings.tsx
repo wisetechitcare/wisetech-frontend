@@ -16,6 +16,7 @@ import { deleteMeeting, setMeetingCancelled, updateMeeting } from '@services/emp
 import { errorConfirmation, successConfirmation } from '@utils/modal';
 import { confirmDialog, showDialog } from '@app/modules/common/components/ui';
 import { apiErrorMessage } from '@app/pages/employee/tasks/taskDomain';
+import { confirmMeetingDeletion } from '@app/pages/employee/confirmMeetingDeletion';
 import { hasPermission } from '@utils/authAbac';
 import { canSection } from '@utils/can';
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from '@constants/statistics';
@@ -131,15 +132,10 @@ const ProjectMeetings: React.FC<Props> = ({ leadId, leadName, contact }) => {
     const handleDelete = async (meetingId: string, seriesId?: string | null) => {
         const scope = seriesId ? await seriesScope.ask({ title: 'Delete recurring event' }) : undefined;
         if (scope === null) return;
-        const confirmed = await confirmDialog({
-            title: 'Delete this meeting?',
-            text: 'It is removed for good. A deleted site visit no longer counts towards the visit numbers.',
-            confirmText: 'Delete',
-            danger: true,
-        });
-        if (!confirmed) return;
+        const choice = await confirmMeetingDeletion(meetingId);
+        if (!choice) return;
         try {
-            await deleteMeeting(meetingId, currentEmployeeId, scope);
+            await deleteMeeting(meetingId, currentEmployeeId, scope, choice);
             successConfirmation('Meeting deleted.');
             reload();
         } catch (error) {

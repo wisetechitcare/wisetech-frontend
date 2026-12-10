@@ -17,6 +17,7 @@ import dayjs from 'dayjs'
 // The app's own relative-time helper — it registers the dayjs plugin once, centrally.
 import { fromNow } from '@modules/audit/time'
 import { errorConfirmation, successConfirmation } from '@utils/modal'
+import { apiErrorMessage } from '@utils/apiError';
 
 /**
  * Greetings — the automated birthday card, and who gets it.
@@ -187,8 +188,7 @@ function GreetingsSettings() {
     } catch (error: any) {
       console.error('Error sending test card:', error)
       errorConfirmation(
-        error?.response?.data?.message
-        || 'Could not send the test card. Check that your account has an email address on file.',
+        apiErrorMessage(error, 'Could not send the test card. Check that your account has an email address on file.'),
       )
     } finally {
       setTesting(false)
@@ -215,7 +215,7 @@ function GreetingsSettings() {
       setRuns(await fetchGreetingRuns().catch(() => []))
     } catch (error: any) {
       console.error('Error running greetings:', error)
-      errorConfirmation(error?.response?.data?.message || 'The run could not be started.')
+      errorConfirmation(apiErrorMessage(error, 'The run could not be started.'))
     } finally {
       setRunning(false)
     }

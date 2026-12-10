@@ -6,7 +6,9 @@ import { canSection } from "@utils/can";
 import { CountUp } from "@/ds/effects/count-up";
 import Loader from "@app/modules/common/utils/Loader";
 import { DetailCard } from "@app/modules/detail-page/DetailPageComponents";
-import { AppIcon, GlassDialog, PlainDialogHeader, ToneChip, WtButton, WtEmptyState } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import { AppIcon, GlassDialog, WtButton, WtEmptyState } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
 
 export const MAX_RATING = 10;
 
@@ -199,7 +201,7 @@ const CompaniesRating = ({ companyId, companyName, onRatingChange }: { companyId
           <Box key={revision} sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "auto 1fr" }, gap: { xs: 3, md: 5 }, alignItems: "center", py: 2.5 }}>
             <Stack alignItems="center" gap={1.25} sx={{ px: { md: 2 } }}>
               <ScoreRing score={score} />
-              <ToneChip tone={band.tone} label={band.label} />
+              <Badge variant={band.tone}>{band.label}</Badge>
               <Typography sx={{ fontSize: 12, color: "text.secondary" }}>
                 {rated} of {factors.length} factors rated
               </Typography>
@@ -216,7 +218,8 @@ const CompaniesRating = ({ companyId, companyName, onRatingChange }: { companyId
         onClose={() => !submitting && setEditing(null)}
         maxWidth="sm"
         header={
-          <PlainDialogHeader
+          <BrandHeader
+            size="compact"
             title={`Rate ${companyName || "company"}`}
             subtitle="Score each factor out of 10. The total is weighted."
             onClose={() => !submitting && setEditing(null)}
@@ -251,7 +254,7 @@ const CompaniesRating = ({ companyId, companyName, onRatingChange }: { companyId
                   {weightedRating(factors, editing).toFixed(1)}
                   <Box component="span" sx={{ fontSize: 13, color: "text.secondary", fontWeight: 600 }}> / {MAX_RATING}</Box>
                 </Typography>
-                <ToneChip dense tone={ratingBand(weightedRating(factors, editing)).tone} label={ratingBand(weightedRating(factors, editing)).label} />
+                <Badge variant={ratingBand(weightedRating(factors, editing)).tone}>{ratingBand(weightedRating(factors, editing)).label}</Badge>
               </Stack>
               <Stack direction="row" gap={1}>
                 <WtButton inverted onClick={() => setEditing(null)} disabled={submitting}>Cancel</WtButton>

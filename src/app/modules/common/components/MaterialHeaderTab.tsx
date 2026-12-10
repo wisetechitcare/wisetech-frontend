@@ -31,7 +31,7 @@ interface MaterialTabProps {
      * `scrollable` (swipeable) either way; this only hides the arrow affordance. */
     hideScrollButtons?: boolean;
     /** Optional node rendered on the RIGHT of the tab bar, on the gradient — e.g.
-     * a <PremiumButton> primary action ("New", "Create", "Add"). It stays put
+     * a kit <Button> primary action ("New", "Create", "Add"). It stays put
      * while the tab strip scrolls, and is vertically centred in the bar. */
     headerAction?: React.ReactNode;
     /** The access section this page belongs to (e.g. "attendance.personal"): tabs turned off for

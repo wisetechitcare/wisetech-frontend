@@ -3,10 +3,19 @@ import { useNavigate } from "react-router-dom";
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { Box, Stack, Typography, CircularProgress, LinearProgress } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
+import { Badge } from '@/ds/ui/badge';
 import {
-    AutoGrid, ListHeader, GlassCard, WtButton, ActionIconButton, ToneChip,
-    toast, confirmDialog, WtEmptyState, WtField,
-    CardsListViewSwitch, type CardsListView,
+    AutoGrid,
+    ListHeader,
+    GlassCard,
+    WtButton,
+    ActionIconButton,
+    toast,
+    confirmDialog,
+    WtEmptyState,
+    WtField,
+    CardsListViewSwitch,
+    type CardsListView,
 } from "@app/modules/common/components/ui";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
 import { DataTable } from '@/ds/patterns/data-table';
@@ -489,7 +498,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                                             </Typography>
                                         )}
                                     </Box>
-                                    {a.isBlacklisted && <ToneChip tone="danger" label="Blacklisted" dense />}
+                                    {a.isBlacklisted && <Badge variant='danger'>Blacklisted</Badge>}
                                 </Stack>
 
                                 {(a.currentTitle || a.currentEmployer) && (
@@ -499,18 +508,14 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                                 )}
 
                                 <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mt: 0.25 }}>
-                                    {exp && <ToneChip dense tone="neutral" label={exp} />}
+                                    {exp && <Badge variant='neutral'>{exp}</Badge>}
                                     {a.expectedCtc != null && (
-                                        <ToneChip dense tone="brand" label={`${formatCurrencyCompact(Number(a.expectedCtc))} expected`} />
+                                        <Badge variant='brand'>{`${formatCurrencyCompact(Number(a.expectedCtc))} expected`}</Badge>
                                     )}
                                     {a.noticePeriodDays != null && (
-                                        <ToneChip
-                                            dense
-                                            tone={a.noticePeriodDays === 0 ? "success" : "neutral"}
-                                            label={a.noticePeriodDays === 0 ? "Immediate joiner" : `${a.noticePeriodDays} days notice`}
-                                        />
+                                        <Badge variant={a.noticePeriodDays === 0 ? "success" : "neutral"}>{a.noticePeriodDays === 0 ? "Immediate joiner" : `${a.noticePeriodDays} days notice`}</Badge>
                                     )}
-                                    {src && <ToneChip dense tone="indigo" label={src} />}
+                                    {src && <Badge variant='indigo'>{src}</Badge>}
                                 </Stack>
 
                                 <Box sx={{ flex: 1 }} />

@@ -8,6 +8,7 @@ import { Spinner } from '@/ds/ui/spinner';
 import { beginAttendanceFace, finishAttendanceFace, type AttendanceIdentityStatus } from '@services/attendanceIdentity';
 import '@aws-amplify/ui-react-liveness/styles.css';
 import { WtButton } from '@app/modules/common/components/ui';
+import { apiErrorMessage } from '@utils/apiError';
 
 const FaceLivenessDetector = lazy(async () => {
   const module = await import('@aws-amplify/ui-react-liveness');
@@ -34,7 +35,7 @@ export function AttendanceFaceEnrollmentButton({ employeeId, onEnrolled }: {
       setSession(await beginAttendanceFace('ENROLL_FACE', employeeId));
     } catch (error: unknown) {
       const err = error as { response?: { data?: { detail?: string } }; message?: string };
-      toast.error(err?.response?.data?.detail || err?.message || 'Could not start face enrollment');
+      toast.error(apiErrorMessage(err, 'Could not start face enrollment'));
     } finally {
       setBusy(false);
     }
@@ -49,7 +50,7 @@ export function AttendanceFaceEnrollmentButton({ employeeId, onEnrolled }: {
       toast.success('Attendance face enrolled');
     } catch (error: unknown) {
       const err = error as { response?: { data?: { detail?: string } }; message?: string };
-      toast.error(err?.response?.data?.detail || err?.message || 'Face enrollment failed');
+      toast.error(apiErrorMessage(err, 'Face enrollment failed'));
       setSession(null);
     } finally {
       setBusy(false);

@@ -54,6 +54,7 @@ import {
   resolveSequencePad,
   type FiscalYearFormat,
 } from "@utils/fiscalYearSegment";
+import { apiErrorMessage } from '@utils/apiError';
 
 interface PerOrgPrefixSettingsProps {
   /** Human label, e.g. 'Lead'. */
@@ -110,15 +111,11 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
   typeValue,
   singleSeries = false,
 }) => {
-  const { organizations: allOrganizations, isLoading: orgsLoading } = useOrgScope({
+  const { organizations, isLoading: orgsLoading } = useOrgScope({
     includeAll: false,
     initialScopeId: "",
+    subOrgsOnly: true,
   });
-
-  const organizations = useMemo(
-    () => allOrganizations.filter((org) => !org.isRoot),
-    [allOrganizations],
-  );
 
   const [rows, setRows] = useState<RowState[]>([]);
   const [fiscalYear, setFiscalYear] = useState("");
@@ -350,7 +347,7 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
       );
       reload();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Could not change the numbering link.");
+      toast.error(apiErrorMessage(err, "Could not change the numbering link."));
     } finally {
       setLinkingOrgId(null);
     }
@@ -392,7 +389,7 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
       toast.success("Prefix settings saved.");
       reload();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Could not save prefix settings.");
+      toast.error(apiErrorMessage(err, "Could not save prefix settings."));
     } finally {
       setSaving(false);
     }

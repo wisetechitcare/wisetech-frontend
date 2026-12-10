@@ -241,6 +241,144 @@ export const ComboboxColumnFilter: Story = {
     const filter = canvas.getByRole('combobox', { name: 'Filter Status' })
     await expect(filter).toBeInTheDocument()
     await expect(filter).toHaveAttribute('placeholder', 'All')
+    // Open the dropdown and verify all three options are shown.
+    await userEvent.click(filter)
+    await waitFor(() => expect(document.querySelector('[data-slot="combobox-content"]')).not.toBeNull())
+    const popup = document.querySelector('[data-slot="combobox-content"]')!
+    await expect(within(popup as HTMLElement).getByText('Active')).toBeInTheDocument()
+    await expect(within(popup as HTMLElement).getByText('On Leave')).toBeInTheDocument()
+    await expect(within(popup as HTMLElement).getByText('Probation')).toBeInTheDocument()
+    // Select "On Leave" and verify the row count changes.
+    await userEvent.click(within(popup as HTMLElement).getByText('On Leave'))
+    await animationsSettled()
+    await waitFor(() => expect(canvas.getAllByRole('row').length).toBeGreaterThan(1))
+  },
+}
+
+/**
+ * Typing in a column-filter combobox narrows its list; it never grows or repeats items — even when the
+ * supplied options repeat a value (one status list per company in scope).
+ */
+export const ComboboxColumnFilterTyping: Story = {
+  args: {
+    columns: COMBOBOX_FILTER_COLUMNS.map((c) =>
+      'accessorKey' in c && c.accessorKey === 'status'
+        ? {
+            ...c,
+            meta: {
+              label: 'Status',
+              facet: {
+                options: ['Active', 'On Leave', 'Probation', 'Active', 'Probation', 'On Leave'].map((value) => ({ value, label: value })),
+              },
+            },
+          }
+        : c,
+    ),
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Show column filters' }))
+    const filter = canvas.getByRole('combobox', { name: 'Filter Status' })
+    const items = () =>
+      [...document.querySelectorAll('[data-slot="combobox-content"] [data-slot="combobox-item"]')].map(
+        (el) => el.textContent?.trim(),
+      )
+    await userEvent.click(filter)
+    await waitFor(() => expect(items()).toEqual(['Active', 'On Leave', 'Probation']))
+    await userEvent.type(filter, 'prob')
+    await waitFor(() => expect(items()).toEqual(['Probation']))
+    await userEvent.clear(filter)
+    await userEvent.type(filter, 'on l')
+    await waitFor(() => expect(items()).toEqual(['On Leave']))
+    await userEvent.keyboard('{Escape}')
+    await animationsSettled()
+  },
+}
+
+type Located = Employee & { location?: string }
+const NOT_SET = 'N/A'
+const shownLocation = (r: Employee) => (r as Located).location || NOT_SET
+
+/**
+ * A column declares the text it shows once (`meta.exportValue`): with no `cell`, that text is the cell, and the
+ * column filter matches it, not the raw value — "N/A" finds the rows whose cell reads N/A even though their
+ * value is empty. An explicit option list that is still loading (empty) stays a dropdown: it never turns into
+ * chips derived from the rows on screen.
+ */
+export const ColumnFilterMatchesShownText: Story = {
+  args: {
+    data: EMPLOYEES.map((e, i) => ({ ...e, location: i % 3 === 0 ? undefined : `${e.branch} office` })),
+    columns: [
+      COLUMNS[0]!,
+      {
+        id: 'location',
+        accessorFn: (r) => (r as Located).location,
+        header: 'Location',
+        // No `cell`: the shown text is the cell.
+        meta: { label: 'Location', exportValue: shownLocation },
+      },
+      {
+        accessorKey: 'status',
+        header: 'Status',
+        meta: { label: 'Status', facet: { options: [] } },
+      },
+    ],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const table = canvas.getByRole('table', { name: 'Employees' })
+    await expect(bodyRows(table)[0]!.querySelectorAll('td')[1]?.textContent).toBe(NOT_SET)
+    await userEvent.click(canvas.getByRole('button', { name: 'Show column filters' }))
+    await expect(canvas.getByRole('combobox', { name: 'Filter Status' })).toBeInTheDocument()
+    await expect(canvasElement.querySelector('[data-slot="data-table-facets"]')).toBeNull()
+
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Filter Location' }), NOT_SET)
+    await waitFor(() => {
+      const rows = bodyRows(table)
+      expect(rows.length).toBeGreaterThan(0)
+      expect(rows.every((r) => r.querySelectorAll('td')[1]?.textContent === NOT_SET)).toBe(true)
+    })
+  },
+}
+
+const SKILLS = ['Audit', 'Billing', 'CAD', 'Drafting', 'Estimation', 'Fire NOC', 'GIS', 'HVAC', 'Interiors', 'Landscape']
+type Skilled = Employee & { skills: string[] }
+const skillsOf = (r: Employee) => (r as Skilled).skills
+
+/**
+ * A client table derives each dropdown from its rows (`facet: { chips: false }`): every value is listed (no
+ * 8-chip cut-off) and no chip strip is drawn. A cell holding several values (`meta.facetValues`) offers each
+ * one, and picking one keeps every row that holds it.
+ */
+export const DerivedDropdownMultiValue: Story = {
+  args: {
+    data: EMPLOYEES.map((e, i) => ({ ...e, skills: [SKILLS[i % 10]!, SKILLS[(i * 3 + 1) % 10]!] })),
+    columns: [
+      COLUMNS[0]!,
+      {
+        id: 'skills',
+        accessorFn: (r) => skillsOf(r).join(', '),
+        header: 'Skills',
+        meta: { label: 'Skills', facet: { chips: false }, facetValues: skillsOf },
+      },
+    ],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const table = canvas.getByRole('table', { name: 'Employees' })
+    await expect(canvasElement.querySelector('[data-slot="data-table-facets"]')).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: 'Show column filters' }))
+    const filter = canvas.getByRole('combobox', { name: 'Filter Skills' })
+    await userEvent.click(filter)
+    const items = () =>
+      [...document.querySelectorAll('[data-slot="combobox-content"] [data-slot="combobox-item"]')].map(
+        (el) => el.textContent?.trim(),
+      )
+    await waitFor(() => expect(items()).toEqual([...SKILLS].sort((a, b) => a.localeCompare(b))))
+    await userEvent.click(within(document.querySelector('[data-slot="combobox-content"]') as HTMLElement).getByText('GIS'))
+    await animationsSettled()
+    await waitFor(() => {
+      const rows = bodyRows(table)
+      expect(rows.length).toBeGreaterThan(0)
+      expect(rows.every((r) => r.querySelectorAll('td')[1]?.textContent?.split(', ').includes('GIS'))).toBe(true)
+    })
   },
 }
 
@@ -476,6 +614,40 @@ export const TonedRows: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll('tbody tr[data-tone]').length).toBeGreaterThan(0)
+  },
+}
+
+type Configured = Employee & { statusColor?: string }
+const STATUS_COLOUR: Record<string, string> = { Active: '#16A34A', Probation: '#D97706' }
+
+/**
+ * A status column declares the row colour once with `meta.tone` as a function of the row — an admin-configured
+ * hex here — and every table using that column tints its rows; the page passes no `rowTone`.
+ */
+export const ColumnToneFromRow: Story = {
+  args: {
+    data: EMPLOYEES.map((e) => ({ ...e, statusColor: STATUS_COLOUR[e.status] })),
+    columns: [
+      COLUMNS[0]!,
+      {
+        accessorKey: 'status',
+        header: 'Status',
+        meta: { label: 'Status', tone: (r) => (r as Configured).statusColor },
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    const rows = bodyRows(canvas.getByRole('table', { name: 'Employees' }))
+    const statusOf = (row: HTMLElement) => row.querySelectorAll('td')[1]?.textContent
+    const coloured = rows.filter((r) => statusOf(r) === 'Active')
+    const plain = rows.filter((r) => !STATUS_COLOUR[statusOf(r) ?? ''])
+    await expect(coloured.length).toBeGreaterThan(0)
+    await expect(plain.length).toBeGreaterThan(0)
+    for (const row of coloured) {
+      await expect(row).toHaveAttribute('data-tone')
+      await expect(row.style.getPropertyValue('--tone')).toBe(STATUS_COLOUR.Active)
+    }
+    for (const row of plain) await expect(row).not.toHaveAttribute('data-tone')
   },
 }
 
@@ -897,6 +1069,35 @@ export const GroupRowsOnPhone: Story = {
     await waitFor(() => expect(cards.getAllByRole('listitem')).toHaveLength(3))
     await userEvent.click(cards.getByRole('button', { name: 'Expand Status: Probation, 6 records' }))
     await waitFor(() => expect(cards.getAllByRole('listitem').length).toBeGreaterThan(3))
+    await animationsSettled()
+  },
+}
+
+/**
+ * The table spaces itself from whatever sits above it (a filter bar, a page title), so no screen has to remember to.
+ * First in its container it adds nothing, and a larger margin above wins rather than adding up.
+ */
+export const UnderAFilterBar: Story = {
+  render: (args) => (
+    <>
+      <Card size="sm">
+        <CardContent>Period filters</CardContent>
+      </Card>
+      <DataTable {...args} />
+    </>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const root = canvasElement.querySelector('[data-slot="data-table"]') as HTMLElement
+    const above = root.previousElementSibling!
+    const gap = () => root.getBoundingClientRect().top - above.getBoundingClientRect().bottom
+    await expect(gap()).toBe(12)
+
+    // Full screen covers the viewport edge to edge: the spacing must not push it down.
+    await userEvent.click(canvas.getByRole('button', { name: 'Full screen' }))
+    await expect(root.getBoundingClientRect().top).toBe(0)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(gap()).toBe(12))
+    ;(document.activeElement as HTMLElement | null)?.blur()
     await animationsSettled()
   },
 }

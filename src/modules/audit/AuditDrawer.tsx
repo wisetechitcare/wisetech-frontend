@@ -3,7 +3,8 @@ import dayjs from "dayjs";
 import { useSelector } from "react-redux";
 import { Box, Typography } from "@mui/material";
 import type { RootState } from "@redux/store";
-import { ShadcnDrawer, ShadcnDrawerButton, ShadcnDrawerCard, ToneChip } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
+import { ShadcnDrawer, ShadcnDrawerButton, ShadcnDrawerCard } from "@app/modules/common/components/ui";
 import { fetchConfiguration } from "@services/company";
 import { getTimeTokens } from "@utils/timeFormat";
 import type { AuditChangeSet, AuditEntityType } from "./audit.service";
@@ -14,6 +15,7 @@ import { displayActor } from "./tokens";
 export const AUDIT_WINDOW_MODULE: Partial<Record<AuditEntityType, string>> = {
   CONTACT: "crm.contacts.audit",
   COMPANY: "crm.companies.audit",
+  MEETING: "meetings.audit",
 };
 export const DEFAULT_AUDIT_DAYS = 30;
 
@@ -78,7 +80,8 @@ const visibleChangeSets = (sets: AuditChangeSet[]) =>
  * revision from a later edit (adding a note is an addition too), and that is an edit.
  */
 export const isCreate = (cs: AuditChangeSet, createdAt?: string | null) =>
-  !!createdAt && Math.abs(dayjs(cs.changedAt).diff(dayjs(createdAt), "second")) <= 60;
+  (!!createdAt && Math.abs(dayjs(cs.changedAt).diff(dayjs(createdAt), "second")) <= 60) ||
+  (cs.changes.length > 3 && cs.changes.every((c) => c.changeType === "ADDED"));
 
 /** Which part of a company an entry belongs to — its own colour, so the section reads at a glance. */
 const SECTION: Record<string, { label: string; color: string }> = {
@@ -100,7 +103,11 @@ const ChangeCard: React.FC<{ cs: AuditChangeSet; createdAt?: string | null }> = 
     <ShadcnDrawerCard sx={section ? { borderLeft: `3px solid ${section.color}` } : undefined}>
       {section && (
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.75, minWidth: 0 }}>
-          <ToneChip dense color={section.color} label={section.label} />
+          <Badge
+            variant='custom'
+            style={{
+              '--tone': section.color
+            } as React.CSSProperties}>{section.label}</Badge>
           {isChild && cs.entityLabel && (
             <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: section.color, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {cs.entityLabel}
@@ -112,11 +119,7 @@ const ChangeCard: React.FC<{ cs: AuditChangeSet; createdAt?: string | null }> = 
         <Typography sx={{ fontSize: 14.5, fontWeight: 700, color: "text.primary" }}>
           {displayActor(cs.changedByFirstName, cs.changedByLastName)}
         </Typography>
-        <ToneChip
-          dense
-          tone={created ? "success" : "neutral"}
-          label={created ? (isChild ? "Added" : "Created") : `${cs.changes.length} change${cs.changes.length === 1 ? "" : "s"}`}
-        />
+        <Badge variant={created ? "success" : "neutral"}>{created ? (isChild ? "Added" : "Created") : `${cs.changes.length} change${cs.changes.length === 1 ? "" : "s"}`}</Badge>
       </Box>
       <Typography sx={{ fontSize: 12.5, color: "text.secondary", mt: 0.25, fontVariantNumeric: "tabular-nums" }}>
         {stamp(cs.changedAt)}
@@ -156,10 +159,12 @@ interface Props {
   recordName?: string;
   /** Created / last edited — always shown, whatever the audit window. */
   record?: AuditRecordStamps;
+  /** Extra content rendered between the stamps card and the change timeline. */
+  header?: React.ReactNode;
 }
 
 /** Edit history of one company / contact in the shadcn-layout drawer. */
-export const AuditDrawer: React.FC<Props> = ({ open, onClose, type, id, recordName, record }) => {
+export const AuditDrawer: React.FC<Props> = ({ open, onClose, type, id, recordName, record, header }) => {
   const days = useAuditWindowDays(AUDIT_WINDOW_MODULE[type], open);
   const fresh = useRef(false);
   const timeline = useAuditTimeline(type, open ? id : undefined, 15, fresh);
@@ -193,6 +198,8 @@ export const AuditDrawer: React.FC<Props> = ({ open, onClose, type, id, recordNa
           <StampRow label="Last edited" who={personName(record.updatedBy)} when={stamp(record.updatedAt)} />
         </ShadcnDrawerCard>
       )}
+
+      {header}
 
       {timeline.isLoading ? (
         [0, 1, 2].map((i) => <ShadcnDrawerCard key={i} sx={{ height: 84, opacity: 0.5 }}><span /></ShadcnDrawerCard>)

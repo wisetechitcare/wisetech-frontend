@@ -4,7 +4,7 @@ import { RootState } from "@redux/store";
 import { Card, CardContent } from "@/ds/ui/card";
 import { SmartAvatar } from "@/ds/ui/smart-avatar";
 import ScoreBar from "./ScoreBar";
-import { ToneChip } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
 
 // Helper to add ordinal suffix to rank number
 function getOrdinalSuffix(rank: number): string {
@@ -221,24 +221,14 @@ const PerformanceBadge: React.FC<PerformanceBadgeProps> = ({
                 </h5>
                 <div className="flex flex-wrap items-center gap-2">
                   {employee?.employeeCode ? (
-                    <ToneChip dense tone="neutral" label={employee.employeeCode} />
+                    <Badge variant='neutral'>{employee.employeeCode}</Badge>
                   ) : null}
                   <span className="text-[10px] font-bold text-muted-foreground">Active</span>
                   {policyFlag === "custom-deadline" && (
-                    <ToneChip
-                      dense
-                      tone="brand"
-                      label="Custom Deadline"
-                      title="Has a personal on-time cutoff"
-                    />
+                    <Badge variant='brand'>Custom Deadline</Badge>
                   )}
                   {policyFlag === "late-exempt" && (
-                    <ToneChip
-                      dense
-                      tone="warning"
-                      label="Late-Exempt"
-                      title="Exempt from late-attendance deduction"
-                    />
+                    <Badge variant='warning'>Late-Exempt</Badge>
                   )}
                 </div>
               </div>

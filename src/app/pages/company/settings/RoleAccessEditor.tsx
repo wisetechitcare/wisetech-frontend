@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { Button } from '@/ds/ui/button';
 import { Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Checkbox } from "@/ds/ui/checkbox";
+import { apiErrorMessage } from '@utils/apiError';
 
 interface Props {
   roleId: string;
@@ -160,7 +161,7 @@ const RoleAccessEditor: React.FC<Props> = ({ roleId, roleName, setRefetch }) => 
       await load();
       setRefetch?.(true);
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || "Couldn't save role access");
+      toast.error(apiErrorMessage(err, "Couldn't save role access"));
       await load();
     } finally {
       setSaving(false);

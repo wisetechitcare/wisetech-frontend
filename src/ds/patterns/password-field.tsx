@@ -1,8 +1,7 @@
 import * as React from "react"
-import { Eye, EyeOff } from "lucide-react"
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/ds/ui/input-group"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ds/ui/input-group"
 import type { InputSize } from "@/ds/ui/input"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip"
+import { RevealToggle } from "@/ds/patterns/reveal-toggle"
 /**
  * A password. The control only — wrap it in `Field` + `FieldLabel` like every field (the label floats).
  *
@@ -59,7 +58,6 @@ export function PasswordField({
     if (typeof e.getModifierState === "function") setCapsLock(e.getModifierState("CapsLock"))
   }
 
-  const label = revealed ? "Hide password" : "Show password"
   const describedByIds = [describedBy, capsLock ? capsId : undefined].filter(Boolean).join(" ") || undefined
 
   return (
@@ -96,23 +94,7 @@ export function PasswordField({
             Caps Lock is on
           </span>
         )}
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <InputGroupButton
-                size="icon-sm"
-                aria-label={label}
-                aria-pressed={revealed}
-                aria-controls={id}
-                disabled={disabled}
-                onClick={() => setRevealed((r) => !r)}
-              />
-            }
-          >
-            {revealed ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-          </TooltipTrigger>
-          <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
+        <RevealToggle controls={id} revealed={revealed} onRevealedChange={setRevealed} noun="password" disabled={disabled} />
       </InputGroupAddon>
     </InputGroup>
   )

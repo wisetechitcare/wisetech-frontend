@@ -7,9 +7,9 @@ import * as Yup from 'yup';
 import { Box, Stack } from '@mui/material';
 import {
   GlassDialog,
-  PlainDialogHeader,
   WtButton,
 } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
 import { useUnsavedChangesGuard } from './ui/useUnsavedChangesGuard';
 import TextInput from '../inputs/TextInput';
 
@@ -44,7 +44,7 @@ function CommonModalForm({
         maxWidth="sm"
         plain
         header={
-          <PlainDialogHeader title="Add New Item" onClose={requestClose} />
+          <BrandHeader size="compact" title="Add New Item" onClose={requestClose} />
         }
       >
         <Box sx={{ px: { xs: 2, sm: 3 }, py: 2 }}>

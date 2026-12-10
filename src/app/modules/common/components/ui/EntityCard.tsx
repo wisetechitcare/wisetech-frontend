@@ -11,7 +11,7 @@
 import type { ReactNode, MouseEvent } from 'react';
 import { Box, Stack, Typography, type SxProps, type Theme } from '@mui/material';
 import { GlassCard, type GlassCardProps } from './glass';
-import { ToneChip } from './chips';
+import { Badge } from '@/ds/ui/badge';
 import type { SemanticTone } from './tokens';
 import { IconBox, TRIO, type Trio } from './patterns';
 
@@ -140,7 +140,12 @@ export function EntityCard({
         {statusTags.length > 0 && (
           <Stack direction="row" spacing={0.5} alignItems="center" flexShrink={0} flexWrap="wrap" useFlexGap>
             {statusTags.map((t) => (
-              <ToneChip key={t.label} dense tone={t.tone} color={t.color} label={t.label} />
+              <Badge
+                variant='custom'
+                style={{
+                  '--tone': t.color
+                } as React.CSSProperties}
+                key={t.label}>{t.label}</Badge>
             ))}
           </Stack>
         )}
@@ -166,7 +171,12 @@ export function EntityCard({
       {metaTags.length > 0 && (
         <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mt: 0.25 }}>
           {metaTags.map((t) => (
-            <ToneChip key={t.label} dense tone={t.tone ?? 'neutral'} color={t.color} label={t.label} />
+            <Badge
+              variant='custom'
+              style={{
+                '--tone': t.color
+              } as React.CSSProperties}
+              key={t.label}>{t.label}</Badge>
           ))}
         </Stack>
       )}

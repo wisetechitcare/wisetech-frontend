@@ -9,17 +9,17 @@ import {
   Typography,
   useTheme,
 } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
 import { toast } from '@/ds/ui/sonner';
 import { apiErrorMessage } from "@utils/apiError";
 import { formatCurrencyDecimal } from "@utils/currency";
-import PremiumButton from "@app/modules/common/components/PremiumButton";
+import Button from "@/components/common/button/Button";
 import {
   ConfirmDialog,
   GlassDialog,
-  GlassHeader,
   WtButton,
 } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
 import type { PersonRef } from "../types";
 import { driveGroupIds, groupMembersOf, uniquePeopleCount } from "../types";
@@ -219,8 +219,8 @@ export function DriveCreateModal({
 
   return (
     <GlassDialog open={open} onClose={close} maxWidth="sm" fullWidth>
-      <GlassHeader
-        icon={<KTIcon iconName="gift" className="fs-1" />}
+      <BrandHeader
+        icon={<DynamicIcon name="gift" />}
         title={`New ${GIFT_RUN_LABEL}`}
         subtitle={
           fromRun
@@ -238,14 +238,14 @@ export function DriveCreateModal({
           <Alert severity="info" sx={{ mb: 2 }}>
             Create a People Group first, then start a {GIFT_RUN_LABEL}.
             <Box sx={{ mt: 1 }}>
-              <PremiumButton
+              <Button
                 onClick={() => {
                   close();
                   navigate(`${GIFT_MANAGEMENT_BASE}/groups/new`);
                 }}
               >
                 New People Group
-              </PremiumButton>
+              </Button>
             </Box>
           </Alert>
         ) : fromRun && !fromRunPeopleCount ? (
@@ -405,7 +405,7 @@ function IndividualsDialog({
       onClose={onClose}
       maxWidth="md"
       fullWidth
-      header={<GlassHeader icon={<KTIcon iconName="people" className="fs-2" />} title="Individual people" onClose={onClose} />}
+      header={<BrandHeader icon={<DynamicIcon name="people" />} title="Individual people" onClose={onClose} />}
     >
       <Box sx={{ px: 3, py: 2 }}>
         <PersonPicker
@@ -565,8 +565,8 @@ export function DriveEditModal({ open, drive, onClose }: DriveEditModalProps) {
   return (
     <>
       <GlassDialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-        <GlassHeader
-          icon={<KTIcon iconName="pencil" className="fs-1" />}
+        <BrandHeader
+          icon={<DynamicIcon name="pencil" />}
           title={`Edit ${GIFT_RUN_LABEL}`}
           subtitle="Update group, title, gift, occasion, or date."
           onClose={onClose}

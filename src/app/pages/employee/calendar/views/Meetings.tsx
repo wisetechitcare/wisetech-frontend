@@ -19,6 +19,7 @@ import MeetingsList, { toEditableMeeting } from '@app/modules/common/components/
 import { apiErrorMessage } from '@app/pages/employee/tasks/taskDomain';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
 import { confirmDialog, showDialog } from '@app/modules/common/components/ui';
+import { confirmMeetingDeletion } from '../../confirmMeetingDeletion';
 
 /**
  * The Calendar module's Meetings tab.
@@ -139,22 +140,15 @@ const Meetings = () => {
   const handleDelete = async (meetingId: string, seriesId?: string | null) => {
     const scope = seriesId ? await seriesScope.ask({ title: 'Delete recurring event' }) : undefined;
     if (scope === null) return;
-    const confirmed = await confirmDialog({
-      title: 'Are you sure?',
-      text: 'You will not be able to recover this meeting!',
-      confirmText: 'Yes, delete it!',
-      danger: true,
-    });
-
-    if (confirmed) {
-      try {
-        await deleteMeeting(meetingId, currentEmployeeId, scope);
-        successConfirmation('Meeting deleted.');
-        reload();
-      } catch (error) {
-        console.error('Error deleting meeting', error);
-        errorConfirmation('Failed to delete meeting');
-      }
+    const choice = await confirmMeetingDeletion(meetingId);
+    if (!choice) return;
+    try {
+      await deleteMeeting(meetingId, currentEmployeeId, scope, choice);
+      successConfirmation('Meeting deleted.');
+      reload();
+    } catch (error) {
+      console.error('Error deleting meeting', error);
+      errorConfirmation(apiErrorMessage(error, 'Failed to delete meeting'));
     }
   };
 

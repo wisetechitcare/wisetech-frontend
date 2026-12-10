@@ -13,6 +13,7 @@ import { uploadUserAsset } from "@services/uploader";
 import ObFileUpload from "../components/ObFileUpload";
 import ObUploadStatus from "../components/ObUploadStatus";
 import { getEducationDisplayTitle, getQualificationConfig, resetEducationFieldsForQualification } from "../../../../../utils/educationUtils";
+import { apiErrorMessage } from '@utils/apiError';
 
 const ADD_NEW_QUALIFICATION = "__ADD_NEW__";
 const ADD_NEW_STREAM = "__ADD_NEW_STREAM__";
@@ -190,7 +191,7 @@ function EducationalInfo({
       setNewQualificationName("");
       setShowNewQualification(false);
     } catch (error: any) {
-      setQualificationError(error?.response?.data?.message || "Unable to save qualification");
+      setQualificationError(apiErrorMessage(error, "Unable to save qualification"));
     } finally {
       setIsSavingQualification(false);
     }

@@ -69,7 +69,7 @@ are built from.
 **Migrating a legacy select?** Use-case → reference file table: [`docs/bootstrap-to-kit-migration.md` §3](../../../../../../docs/bootstrap-to-kit-migration.md) (Dropdown benchmarks).
 | Toggle | `WtSwitch` / `WtSwitchField` | raw `<Switch>`, `.form-switch` |
 | Checkbox | `WtCheckbox` / `WtCheckboxField` (`WtControlLabel` for switch+label rows). Look is also themed on `MuiCheckbox` app-wide. | inventing a second checkbox style per screen |
-| Dialog | `GlassDialog` + `GlassHeader` (`preset="form"` / `"workspace"` for height) | react-bootstrap `<Modal>`; hand-rolled `maxHeight` vh |
+| Dialog | `GlassDialog` + the kit's **`BrandHeader`** (`preset="form"` / `"workspace"` for height) | react-bootstrap `<Modal>`; hand-rolled `maxHeight` vh |
 | Unsaved form exits | `ConfigureFormDialog` / `WtFormDialog` with explicit `dirty`; `useUnsavedChangesGuard` for custom shells; `UnsavedChangesModal` only as a compatibility wrapper for legacy Bootstrap forms | Calling `onClose` directly for a dirty form |
 | Dialog footer (Cancel + Submit) | **`GlassDialogActions`** (SSOT; or leave `ConfigureFormDialog` / `WtFormDialog`) | hand-rolled `DialogActions sx={{ px, py, borderTop }}`; Bootstrap Cancel/`btn-light` pairs |
 | Dialog form card | `FormSection` + `FORM_SPACE` | local `GlassSurface` + `SectionHead` stacks with magic gaps |
@@ -83,7 +83,7 @@ are built from.
 | Row action tone from Trio | `trioToActionTone(TRIO.rose)` → `ActionIconButton` | mapping accents per screen |
 | Summary stat | `StatTile` | a bespoke number-in-a-box |
 | Entity detail / Review card (identity, header band, label/value rows) | `EntityIdentityHeader`, `DetailCard`, `KeyValueRow`/`KeyValueList`, `SectionDivider`, `DetailGrid` — see Entity detail below | `DetailPageComponents.tsx` in new work; a second identity header row |
-| Chip / badge (status **and** meta) | **`ToneChip`** / `StatusBadge` — see chip recipe below | Private `MetaPill`, Bootstrap `badge`, hand-rolled muted pills |
+| Chip / badge (status **and** meta) | `Badge` from `@/ds/ui/badge` — see chip recipe below | Private `MetaPill`, Bootstrap `badge`, hand-rolled muted pills |
 | Exclusive 2–5 way **named** choice (status, period) | `SegmentedControl` | a row of outlined pills / `ToggleButtonGroup` |
 | Boolean setting | `WtChoiceField variant="switch"` | Yes/No segmented controls |
 | Short exclusive choice | `WtChoiceField variant="segmented"` | bespoke radio/pill groups |
@@ -195,24 +195,29 @@ Migrate remaining screens one surface per PR — see
 Do **not** expand `ui/tw/Buttons.tsx` — narrow twin for surfaces already on TW;
 new forms stay on this MUI kit.
 
-## Chips — one primitive (`ToneChip`)
+## Chips / badges — `Badge` from `@/ds/ui/badge` (**`ToneChip` deprecated**)
 
-**Status and meta share `ToneChip`.** Soft tint alphas (fill 18% / border 40%) are
-the readable default on glass cards. Do **not** invent a private `MetaPill`, muted
-`<Box>`, or Bootstrap `badge` for card identity/metrics.
+> **Migration complete (2026-12-09).** All app pages now import `Badge` from `@/ds/ui/badge`.
+> `ToneChip` carries a `@deprecated` JSDoc — your IDE will show a strikethrough; no new imports.
+
+**Use `Badge` for every status, identity and count label.** Do **not** invent a private `MetaPill`,
+muted `<Box>`, or Bootstrap `badge`.
 
 | Need | Use |
 |------|-----|
-| Status (Approved / Draft / Blacklisted) | `ToneChip tone="success\|warning\|danger\|…" dense` |
-| Meta (location, CTC, notice, source) | `ToneChip tone="neutral\|brand\|cyan\|…" dense` |
-| Dot + label live status | `StatusBadge` (trio + optional pulse) |
-| Solid fill (rare) | `ToneChip solid` |
-| **Design-system v2 status chip** (screens migrated to `src/ds`) | `ToneBadge tone="success\|warning\|…"` — the kit tone names, rendered by the v2 `Badge`. Moving a `ToneChip` is `<ToneChip dense tone="x" label="Y" />` → `<ToneBadge tone="x">Y</ToneBadge>` |
+| Semantic status (Approved / Draft / Absent) | `<Badge variant="success\|warning\|danger\|info\|brand\|neutral">` |
+| Category / identity (leave type, department) | `<Badge variant="blue\|rose\|amber\|cyan\|purple\|indigo\|green\|slate">` |
+| Admin-configured colour | `<Badge variant="custom" style={{ '--tone': hex } as React.CSSProperties}>` |
+| With dot indicator | add `dot` prop |
+| With icon child | add Lucide icon as first child + `className="gap-1.5"` |
+| Interactive / clickable | `render={<button type="button" disabled={x} onClick={fn} />}` + `className="cursor-pointer disabled:opacity-50"` |
+| Dot + label live status | `StatusBadge` (payroll) or kit `Badge` directly |
 
 ```tsx
-<ToneChip tone="success" label="Published" dense />
-<ToneChip tone="neutral" label="Bengaluru" dense />
-<ToneChip tone="cyan" label="Remote" dense />
+<Badge variant="success">Published</Badge>
+<Badge variant="neutral">Mumbai</Badge>
+<Badge variant="cyan">Remote</Badge>
+<Badge variant="custom" style={{ '--tone': '#7C3AED' } as React.CSSProperties}>Casual Leave</Badge>
 ```
 
 ## Cards + grids — capped `AutoGrid`
@@ -278,7 +283,7 @@ it from new files, and do not confuse its `DetailCard` with the barrel's.
 | Settings / multi-block config | `GlassDialog` + `SettingsSection` / `FormSection` + `FORM_SPACE` |
 | Height preset | `GlassDialog preset="form"` \| `"workspace"` |
 | Cancel + Submit footer | **`GlassDialogActions`** (SSOT) |
-| Header | `GlassHeader` / `PlainDialogHeader` |
+| Header | the kit's **`BrandHeader`** (`@/ds/patterns/brand-header`) |
 
 **Never:** Bootstrap `Modal`, hand-rolled `DialogActions`/`maxHeight` vh, a private modal layout per feature.
 
@@ -457,7 +462,7 @@ They live in `@app/modules/common/components/` (one level up from `ui/`).
 | Chart drill-down modal | `DrillDownDialog` | a raw `<Dialog>` (fixes z-index against fullscreen charts) |
 | Lazy-mounted section | `LazySection` | rendering an expensive panel eagerly |
 | Org filter data | `useOrgScope` (+ `toCompanyIdParam`) | re-deriving an org list / inventing company IDs |
-| Hex filled status pill (legacy) | **`ToneChip solid`** (or thin alias `common/StatusBadge`) | a second pill component; Bootstrap `badge` |
+| Hex filled status pill | `Badge variant="custom" style={{ '--tone': hex } as CSSProperties}` | a second pill component; Bootstrap `badge` |
 | Employee directory search (legacy) | **`EmployeePickerField`** — **freeze** `AllEmployeesSearchDropdown` (do not expand) | new call sites of `AllEmployeesSearchDropdown` |
 
 **Kit `DataTable` is the one to remember** (`@/ds/patterns/data-table`). Sorting, search,
@@ -488,7 +493,7 @@ The benchmark is `LeavePolicyModal.tsx` and `SandwhichLeave.tsx`. Follow it:
 
 ```tsx
 <GlassDialog open={open} onClose={onClose} maxWidth="md" fullWidth
-  header={<GlassHeader title="…" subtitle="…" icon={<KTIcon iconName="…" className="fs-1" />} onClose={onClose} />}>
+  header={<BrandHeader title="…" subtitle="…" icon={<DynamicIcon name="…" />} onClose={onClose} />}>
   <Box sx={{ p: { xs: 2, sm: 2.75 }, display: 'flex', flexDirection: 'column', gap: 2 }}>
 
     <Grid container spacing={{ xs: 1.25, sm: 2 }}>   {/* summary row */}
@@ -578,13 +583,15 @@ unsaved-changes status and Cancel / Save. It is a real `<form>`.
 ## Capitalisation
 
 Headlines and button labels are title-cased by the KIT, not by call sites:
-`GlassHeader`, `SettingsSection`, `SectionHead`, `ListHeader` and `WtButton`
-(both twins) all run their text through `toTitleCase`. Write labels naturally —
-`"add question"` renders as "Add Question".
+the kit's **`BrandHeader`**, `SettingsSection`, `SectionHead`, `ListHeader` and
+`WtButton` (both twins) all run their text through `toTitleCase` (or the kit's
+own title-case class). Write labels naturally — `"add question"` renders as
+"Add Question".
 
-**A structural heading then renders UPPERCASE.** `GlassHeader`, `ListHeader`,
-`SectionHead`, `SettingsSection` and `ConfigSectionCard` spread `HEADING_CASE_SX`
-over the title, so a dialog header, page header or section lead-in reads as
+**A structural heading then renders UPPERCASE.** `BrandHeader` applies its
+`heading-case` Tailwind class, and `ListHeader`, `SectionHead`,
+`SettingsSection` and `ConfigSectionCard` spread `HEADING_CASE_SX` over the
+title, so a dialog header, page header or section lead-in reads as
 "BIOMETRIC DEVICES". Stat captions, eyebrows and column headers were already
 uppercase and stay that way.
 

@@ -130,81 +130,6 @@ const renderApp = () => {
 // apart — the serialized thunk error carries no response/status to inspect.
 const BOOTSTRAP_RETRIES = 3
 
-// ── Shared inline styles injected once ────────────────────────────────────────
-// eslint-disable-next-line no-restricted-syntax -- legacy raw blur, migrate to glassSx
-const SPLASH_STYLES = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{overflow:hidden}
-  @keyframes wt-spin   { to{transform:rotate(360deg)} }
-  @keyframes wt-fadein { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
-  @keyframes wt-dot    { 0%,80%,100%{transform:scale(0);opacity:.3} 40%{transform:scale(1);opacity:1} }
-  @keyframes wt-bar    { from{width:0%} to{width:var(--bar-w)} }
-  @keyframes wt-float  { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
-  @keyframes wt-glow   { 0%,100%{box-shadow:0 0 0 0 rgba(59,79,216,.4)} 50%{box-shadow:0 0 0 18px rgba(59,79,216,0)} }
-  @keyframes wt-shimmer{ 0%{background-position:-400px 0} 100%{background-position:400px 0} }
-  .wt-root{
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    min-height:100vh;width:100%;
-    background:radial-gradient(ellipse 80% 60% at 50% 30%,#dde3ff 0%,#f0f2ff 50%,#eef0f8 100%);
-    font-family:'Inter',system-ui,sans-serif;
-    animation:wt-fadein .6s cubic-bezier(.22,1,.36,1) both;
-    position:relative;overflow:hidden;
-  }
-  /* decorative blobs */
-  .wt-blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:.35;pointer-events:none}
-  .wt-blob-a{width:480px;height:480px;background:#c7d2fe;top:-100px;right:-120px}
-  .wt-blob-b{width:360px;height:360px;background:#a5b4fc;bottom:-80px;left:-100px}
-
-  /* logo card */
-  .wt-logo{
-    width:88px;height:88px;border-radius:26px;
-    background:linear-gradient(145deg,#2238c8 0%,#4f63e8 60%,#7a8ff7 100%);
-    display:flex;align-items:center;justify-content:center;
-    box-shadow:0 20px 60px rgba(34,56,200,.45),0 4px 16px rgba(34,56,200,.3);
-    animation:wt-float 3s ease-in-out infinite,wt-glow 3s ease-in-out infinite;
-    margin-bottom:36px;flex-shrink:0;
-  }
-  /* spinner */
-  .wt-spinner{
-    width:64px;height:64px;border-radius:50%;
-    border:5px solid rgba(79,99,232,.15);
-    border-top-color:#4f63e8;
-    animation:wt-spin .85s linear infinite;
-    margin-bottom:32px;
-  }
-  /* dots */
-  .wt-dots{display:flex;gap:6px;align-items:center;margin-bottom:10px}
-  .wt-dot{width:8px;height:8px;border-radius:50%;background:#4f63e8;animation:wt-dot 1.4s ease-in-out infinite}
-  .wt-dot:nth-child(1){animation-delay:0s}
-  .wt-dot:nth-child(2){animation-delay:.16s}
-  .wt-dot:nth-child(3){animation-delay:.32s}
-  /* progress */
-  .wt-track{width:320px;height:7px;background:rgba(79,99,232,.15);border-radius:999px;overflow:hidden;margin-top:28px}
-  .wt-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#3246e0,#7a8ff7,#3246e0);background-size:200% 100%;animation:wt-bar .7s cubic-bezier(.22,1,.36,1) both,wt-shimmer 2s linear infinite}
-
-  /* ── Failure page extras ── */
-  .wt-card{
-    background:rgba(255,255,255,.82);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
-    border:1px solid rgba(255,255,255,.7);border-radius:24px;
-    padding:28px 32px;width:320px;
-    box-shadow:0 8px 32px rgba(34,56,200,.1);
-  }
-  .wt-contact-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(79,99,232,.1)}
-  .wt-contact-row:last-child{border-bottom:none}
-  .wt-icon-wrap{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#eef0fd,#dde3ff);
-                display:flex;align-items:center;justify-content:center;flex-shrink:0}
-  .wt-retry{
-    display:inline-flex;align-items:center;gap:8px;padding:12px 32px;
-    background:linear-gradient(135deg,#2238c8,#4f63e8);color:#fff;
-    border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;
-    box-shadow:0 6px 24px rgba(34,56,200,.35);transition:all .2s;margin-top:24px;
-    font-family:'Inter',system-ui,sans-serif;
-  }
-  .wt-retry:hover{transform:translateY(-2px);box-shadow:0 10px 32px rgba(34,56,200,.45)}
-  .wt-retry:active{transform:translateY(0)}
-`;
-
 const showConnectingSplash = (attempt: number) => {
   if (!container) return;
   const pct = Math.round((attempt / BOOTSTRAP_RETRIES) * 100);
@@ -216,15 +141,15 @@ const showConnectingSplash = (attempt: number) => {
       @keyframes wt-spin   { to{transform:rotate(360deg)} }
       @keyframes wt-fadein { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
       @keyframes wt-float  { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
-      @keyframes wt-glow   { 0%,100%{box-shadow:0 20px 60px rgba(34,56,200,.45),0 4px 16px rgba(34,56,200,.3)}
-                              50%{box-shadow:0 24px 70px rgba(34,56,200,.6),0 4px 16px rgba(34,56,200,.4)} }
+      @keyframes wt-glow   { 0%,100%{box-shadow:0 20px 60px color-mix(in oklch, var(--brand) 45%, transparent),0 4px 16px color-mix(in oklch, var(--brand) 30%, transparent)}
+                              50%{box-shadow:0 24px 70px color-mix(in oklch, var(--brand) 60%, transparent),0 4px 16px color-mix(in oklch, var(--brand) 40%, transparent)} }
       @keyframes wt-dot    { 0%,80%,100%{transform:scale(0);opacity:.3} 40%{transform:scale(1);opacity:1} }
       @keyframes wt-bar    { from{width:0%} to{width:${pct}%} }
       @keyframes wt-shimmer{ 0%{background-position:-400px 0} 100%{background-position:400px 0} }
 
       .wt-conn-bg{
         min-height:100vh;width:100%;display:flex;align-items:center;justify-content:center;
-        background:#e8eaf6;font-family:'Inter',system-ui,sans-serif;padding:24px;
+        background:color-mix(in oklch, var(--brand) 9%, white);font-family:'Inter',system-ui,sans-serif;padding:24px;
       }
       .wt-conn-card{
         background:#fff;border-radius:32px;
@@ -238,10 +163,10 @@ const showConnectingSplash = (attempt: number) => {
         display:flex;align-items:center;justify-content:center;
         margin-bottom:12px;
       }
-      /* floating blue logo icon */
+      /* floating brand icon */
       .wt-conn-icon{
         width:88px;height:88px;border-radius:26px;
-        background:linear-gradient(145deg,#2238c8 0%,#4f63e8 60%,#7a8ff7 100%);
+        background:linear-gradient(145deg, var(--brand-deep) 0%, var(--brand) 60%, var(--brand-bright) 100%);
         display:flex;align-items:center;justify-content:center;
         animation:wt-float 3s ease-in-out infinite, wt-glow 3s ease-in-out infinite;
         margin:24px 0 26px;flex-shrink:0;
@@ -249,21 +174,21 @@ const showConnectingSplash = (attempt: number) => {
       /* spinner ring */
       .wt-conn-spin{
         width:64px;height:64px;border-radius:50%;
-        border:5px solid rgba(79,99,232,.15);
-        border-top-color:#4f63e8;
+        border:5px solid color-mix(in oklch, var(--brand) 15%, transparent);
+        border-top-color:var(--brand);
         animation:wt-spin .85s linear infinite;
         margin-bottom:28px;
       }
       /* dots */
       .wt-dots{display:flex;gap:7px;align-items:center;margin:14px 0 4px}
-      .wt-dot{width:8px;height:8px;border-radius:50%;background:#4f63e8;animation:wt-dot 1.4s ease-in-out infinite}
+      .wt-dot{width:8px;height:8px;border-radius:50%;background:var(--brand);animation:wt-dot 1.4s ease-in-out infinite}
       .wt-dot:nth-child(1){animation-delay:0s}
       .wt-dot:nth-child(2){animation-delay:.16s}
       .wt-dot:nth-child(3){animation-delay:.32s}
       /* progress */
-      .wt-conn-track{width:100%;height:7px;background:rgba(79,99,232,.12);border-radius:999px;overflow:hidden;margin-top:22px}
+      .wt-conn-track{width:100%;height:7px;background:color-mix(in oklch, var(--brand) 12%, transparent);border-radius:999px;overflow:hidden;margin-top:22px}
       .wt-conn-fill{height:100%;border-radius:999px;
-        background:linear-gradient(90deg,#3246e0,#7a8ff7,#3246e0);
+        background:linear-gradient(90deg, var(--brand-deep), var(--brand-bright), var(--brand-deep));
         background-size:200% 100%;
         animation:wt-bar .7s cubic-bezier(.22,1,.36,1) both, wt-shimmer 2s linear infinite;
         width:${pct}%}
@@ -280,10 +205,10 @@ const showConnectingSplash = (attempt: number) => {
 
         <!-- Brand Logo -->
         <div class="wt-conn-brand">
-          <img src="${splashLogoSrc('/WT-logo.ico')}" alt="Organization logo" style="width:72px;height:72px;object-fit:contain" onerror="this.style.display='none'"/>
+          <img src="${splashLogoSrc('/media/brand/kaiznova-icon.png')}" alt="Organization logo" style="width:72px;height:72px;object-fit:contain" onerror="this.style.display='none'"/>
         </div>
         <p style="font-size:11px;font-weight:800;letter-spacing:2px;color:#546e7a;text-transform:uppercase;margin-bottom:0">
-          MEP CONSULTANTS PVT. LTD.
+          KAIZNOVA
         </p>
 
         <!-- Floating app icon -->
@@ -301,18 +226,18 @@ const showConnectingSplash = (attempt: number) => {
             <div class="wt-conn-fill"></div>
           </div>
           <div class="wt-steps">
-            <div class="wt-step" style="background:${attempt >= 1 ? '#4f63e8' : '#e2e8f0'}"></div>
-            <div class="wt-step" style="background:${attempt >= 2 ? '#4f63e8' : '#e2e8f0'}"></div>
-            <div class="wt-step" style="background:${attempt >= 3 ? '#4f63e8' : '#e2e8f0'}"></div>
+            <div class="wt-step" style="background:${attempt >= 1 ? 'var(--brand)' : '#e2e8f0'}"></div>
+            <div class="wt-step" style="background:${attempt >= 2 ? 'var(--brand)' : '#e2e8f0'}"></div>
+            <div class="wt-step" style="background:${attempt >= 3 ? 'var(--brand)' : '#e2e8f0'}"></div>
           </div>
-          <p style="font-size:12px;font-weight:700;color:#4f63e8;margin-top:12px;letter-spacing:0.5px">
+          <p style="font-size:12px;font-weight:700;color:var(--brand);margin-top:12px;letter-spacing:0.5px">
             Connection Attempt ${attempt} of ${BOOTSTRAP_RETRIES}
           </p>
         </div>
 
         <!-- Title -->
-        <h1 style="font-size:24px;font-weight:800;color:#1a237e;letter-spacing:-.4px;margin-bottom:10px">
-          Reconnecting to WiseTech
+        <h1 style="font-size:24px;font-weight:800;color:var(--brand-deep);letter-spacing:-.4px;margin-bottom:10px">
+          Reconnecting to KAIZNOVA
         </h1>
         <p style="font-size:15px;color:#6b7280;line-height:1.65;max-width:340px;margin-bottom:12px">
           The server is starting up. Please wait…
@@ -335,7 +260,7 @@ const showFailedSplash = () => {
       @keyframes wt-pulse-ring{0%{transform:scale(.95);opacity:.8}70%{transform:scale(1.05);opacity:.4}100%{transform:scale(.95);opacity:.8}}
       .wt-failed-bg{
         min-height:100vh;width:100%;display:flex;align-items:center;justify-content:center;
-        background:#e8eaf6;font-family:'Inter',system-ui,sans-serif;padding:24px;
+        background:color-mix(in oklch, var(--brand) 9%, white);font-family:'Inter',system-ui,sans-serif;padding:24px;
       }
       .wt-failed-card{
         background:#fff;border-radius:32px;
@@ -349,24 +274,24 @@ const showFailedSplash = () => {
         display:flex;align-items:center;justify-content:center;
         margin-bottom:12px;
       }
-      /* red/pink icon circle */
+      /* danger icon circle */
       .wt-err-ring{
         width:86px;height:86px;border-radius:50%;
-        background:rgba(239,83,80,.08);
+        background:color-mix(in oklch, var(--cta-danger) 8%, transparent);
         display:flex;align-items:center;justify-content:center;
         margin-bottom:22px;position:relative;
         animation:wt-float 3s ease-in-out infinite;
       }
       .wt-err-ring::before{
         content:'';position:absolute;inset:-6px;border-radius:50%;
-        border:2px dashed rgba(239,83,80,.25);
+        border:2px dashed color-mix(in oklch, var(--cta-danger) 25%, transparent);
         animation:wt-pulse-ring 2.5s ease-in-out infinite;
       }
       .wt-err-inner{
         width:60px;height:60px;border-radius:50%;
-        background:linear-gradient(135deg,#ef5350,#e53935);
+        background:linear-gradient(135deg, var(--cta-danger), var(--cta-danger-deep));
         display:flex;align-items:center;justify-content:center;
-        box-shadow:0 6px 20px rgba(229,57,53,.4);
+        box-shadow:0 6px 20px color-mix(in oklch, var(--cta-danger-deep) 40%, transparent);
       }
       /* next steps box */
       .wt-steps-box{
@@ -384,19 +309,19 @@ const showFailedSplash = () => {
       .wt-crow{display:flex;align-items:center;gap:10px;margin-top:12px;width:100%}
       .wt-cicon{
         width:34px;height:34px;border-radius:9px;
-        background:linear-gradient(135deg,#eef0fd,#dde3ff);
+        background:linear-gradient(135deg, color-mix(in oklch, var(--brand) 6%, white), color-mix(in oklch, var(--brand) 14%, white));
         display:flex;align-items:center;justify-content:center;flex-shrink:0;
       }
       /* try again button */
       .wt-btn{
         width:100%;padding:14px;margin-top:28px;
-        background:#1a237e;color:#fff;border:none;border-radius:14px;
+        background:var(--brand-deep);color:#fff;border:none;border-radius:14px;
         font-size:15px;font-weight:700;cursor:pointer;
         display:flex;align-items:center;justify-content:center;gap:8px;
-        box-shadow:0 4px 16px rgba(26,35,126,.35);transition:all .2s;
+        box-shadow:0 4px 16px color-mix(in oklch, var(--brand-deep) 35%, transparent);transition:all .2s;
         font-family:'Inter',system-ui,sans-serif;letter-spacing:.2px;
       }
-      .wt-btn:hover{background:#283593;box-shadow:0 8px 24px rgba(26,35,126,.45);transform:translateY(-1px)}
+      .wt-btn:hover{background:var(--brand);box-shadow:0 8px 24px color-mix(in oklch, var(--brand-deep) 45%, transparent);transform:translateY(-1px)}
       .wt-btn:active{transform:translateY(0)}
       .wt-divider{width:100%;height:1px;background:#f0f1f5;margin:18px 0 0}
     </style>
@@ -406,10 +331,10 @@ const showFailedSplash = () => {
 
         <!-- Brand Logo -->
         <div class="wt-brand-logo">
-          <img src="${splashLogoSrc('/WT-logo.ico')}" alt="Organization logo" style="width:72px;height:72px;object-fit:contain" onerror="this.style.display='none'"/>
+          <img src="${splashLogoSrc('/media/brand/kaiznova-icon.png')}" alt="Organization logo" style="width:72px;height:72px;object-fit:contain" onerror="this.style.display='none'"/>
         </div>
         <p style="font-size:10px;font-weight:800;letter-spacing:2px;color:#37474f;text-transform:uppercase;margin-top:4px;margin-bottom:28px">
-          WISETECH &nbsp;·&nbsp; MEP CONSULTANTS
+          KAIZNOVA
         </p>
 
         <!-- Red error icon -->
@@ -423,7 +348,7 @@ const showFailedSplash = () => {
         </div>
 
         <!-- Title & description -->
-        <h1 style="font-size:24px;font-weight:800;color:#1a1a2e;letter-spacing:-.4px;margin-bottom:10px">
+        <h1 style="font-size:24px;font-weight:800;color:var(--brand-deep);letter-spacing:-.4px;margin-bottom:10px">
           Server Unreachable
         </h1>
         <p style="font-size:14px;color:#6b7280;line-height:1.65;max-width:280px">
@@ -441,14 +366,14 @@ const showFailedSplash = () => {
           <div class="wt-crow">
             <div class="wt-cicon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke="#4f63e8" stroke-width="2" stroke-linecap="round"/>
-                <polyline points="22,6 12,13 2,6" stroke="#4f63e8" stroke-width="2" stroke-linecap="round"/>
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke="var(--brand)" stroke-width="2" stroke-linecap="round"/>
+                <polyline points="22,6 12,13 2,6" stroke="var(--brand)" stroke-width="2" stroke-linecap="round"/>
               </svg>
             </div>
             <div style="text-align:left">
               <p style="font-size:10px;color:#9ca3af;font-weight:600;text-transform:uppercase;letter-spacing:.8px">Email</p>
-              <a href="mailto:support@wisetech.com" style="font-size:14px;font-weight:700;color:#1a237e;text-decoration:none">
-                support@wisetech.com
+              <a href="mailto:official@kaiznova.com" style="font-size:14px;font-weight:700;color:var(--brand-deep);text-decoration:none">
+                official@kaiznova.com
               </a>
             </div>
           </div>
@@ -459,12 +384,12 @@ const showFailedSplash = () => {
           <div class="wt-crow" style="margin-top:14px">
             <div class="wt-cicon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01 0 1.18 2 2 0 012 1h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z" stroke="#4f63e8" stroke-width="2" stroke-linecap="round"/>
+                <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01 0 1.18 2 2 0 012 1h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z" stroke="var(--brand)" stroke-width="2" stroke-linecap="round"/>
               </svg>
             </div>
             <div style="text-align:left">
               <p style="font-size:10px;color:#9ca3af;font-weight:600;text-transform:uppercase;letter-spacing:.8px">Phone</p>
-              <a href="tel:+911234567890" style="font-size:14px;font-weight:700;color:#1a237e;text-decoration:none">
+              <a href="tel:+911234567890" style="font-size:14px;font-weight:700;color:var(--brand-deep);text-decoration:none">
                 +91 123 456 7890
               </a>
             </div>
@@ -476,8 +401,8 @@ const showFailedSplash = () => {
           <div class="wt-crow" style="margin-top:14px">
             <div class="wt-cicon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="10" stroke="#4f63e8" stroke-width="2"/>
-                <polyline points="12 6 12 12 16 14" stroke="#4f63e8" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="12" cy="12" r="10" stroke="var(--brand)" stroke-width="2"/>
+                <polyline points="12 6 12 12 16 14" stroke="var(--brand)" stroke-width="2" stroke-linecap="round"/>
               </svg>
             </div>
             <div style="text-align:left">

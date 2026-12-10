@@ -83,3 +83,17 @@ Hover, focus, active and disabled for every variant, in light and dark.
 
 <Canvas of={ButtonStories.States} />
 <Canvas of={ButtonStories.StatesDark} />
+
+## As a link
+
+For navigation, render the Button as the link itself with `render` + `nativeButton={false}` — never
+nest a `<button>` inside an `<a>`, and never apply the Button's classes to a plain link by hand (that
+silently drops the component's own behaviour, including title-casing).
+
+```tsx
+<Button nativeButton={false} render={<Link to="/employees/notifications" />}>
+  View all notifications
+</Button>
+```
+
+<Canvas of={ButtonStories.AsLink} />

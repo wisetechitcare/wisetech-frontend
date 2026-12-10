@@ -1,8 +1,18 @@
 import { Box } from '@mui/material';
 import { Close } from '@mui/icons-material';
 import type { ReactNode, Ref } from 'react';
-import { GlassDialog, GlassHeader } from './glass';
+import { GlassDialog } from './glass';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { AppIcon } from './AppIcon';
 import { WtIconButton } from './buttons';
+
+/** `BrandHeader`'s `icon` is a node only. Legacy callers still pass a keenicon name here, so
+ * resolve it at this app-level edge — through `AppIcon` (Lucide via the registry), never `KTIcon`. */
+function resolveHeaderIcon(icon: ReactNode | string | undefined): ReactNode {
+  if (icon == null || icon === false) return null;
+  if (typeof icon === 'string') return <AppIcon name={icon} className="fs-1" />;
+  return icon;
+}
 
 export interface WtWizardDialogProps {
   open: boolean;
@@ -48,7 +58,20 @@ export function WtWizardDialog({
     <GlassDialog open={open} onClose={onClose} fullScreen fullWidth maxWidth={false} preset="workspace" plain
       disableEnforceFocus={disableEnforceFocus} disableUnsavedChangesGuard={closeGuard === 'host'} className={className} PaperProps={{ 'aria-label': title }}
       header={showHeader
-        ? <GlassHeader title={title} subtitle={subtitle} icon={icon} variant={headerVariant} size="workspace" rule="divider" onClose={onClose} closeLabel={closeLabel} />
+        ? (
+          <BrandHeader
+            title={title}
+            subtitle={subtitle}
+            icon={resolveHeaderIcon(icon)}
+            // No live caller passes `headerVariant` — 'frost' has no BrandHeader equivalent
+            // (the kit never ships a frosted dialog chrome) and falls back to the brand gradient.
+            tone={headerVariant === 'plain' ? 'plain' : 'brand'}
+            size="workspace"
+            rule="divider"
+            onClose={onClose}
+            closeLabel={closeLabel}
+          />
+        )
         : <WizardClose onClose={onClose} label={closeLabel} />}>
       <Box ref={bodyRef} sx={{ height: '100%', minHeight: 0, overflow: 'hidden', p: 0, '& > form': { height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column' } }}>
         {children}

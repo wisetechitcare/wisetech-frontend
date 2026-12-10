@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Box, Stack, Typography, DialogContent, DialogActions } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { Plus } from "lucide-react";
+import { Badge } from "@/ds/ui/badge";
 import {
-  GlassDialog, GlassHeader, WtButton, WtField, ToneChip, toast,
+  GlassDialog, WtButton, WtField, toast,
 } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { createNewDepartment, updateDepartmentById, setDepartmentDesignations } from "@services/company";
 // `detail` carries the server's reason; `.message` is only the HTTP status name.
 import { apiErrorMessage } from "@utils/apiError";
@@ -138,10 +141,10 @@ const DepartmentConfigureForm: React.FC<DepartmentFormProps> = ({
       onClose={isSubmitting ? undefined : onClose}
       maxWidth="sm"
       header={
-        <GlassHeader
+        <BrandHeader
           title={isEditing ? "Edit department" : "New department"}
           subtitle={isEditing ? initialData?.name : "Add a department and the designations it offers"}
-          icon={<KTIcon iconName="abstract-26" className="fs-2" />}
+          icon={<DynamicIcon name="abstract-26" />}
           onClose={isSubmitting ? undefined : onClose}
         />
       }
@@ -191,16 +194,21 @@ const DepartmentConfigureForm: React.FC<DepartmentFormProps> = ({
               </Stack>
               <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
                 {suggestions.map((s) => (
-                  <ToneChip
+                  <Badge
                     key={s.designationId}
-                    tone="brand"
-                    dense
-                    clickable
-                    disabled={isSubmitting}
-                    icon={<KTIcon iconName="plus" className="fs-7" />}
-                    label={`${roleById.get(s.designationId) ?? "Designation"} · ${s.employees} ${s.employees === 1 ? "person" : "people"}`}
-                    onClick={() => setDesignationIds((ids) => [...ids, s.designationId])}
-                  />
+                    variant="brand"
+                    render={
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => setDesignationIds((ids) => [...ids, s.designationId])}
+                      />
+                    }
+                    className="cursor-pointer gap-1.5 disabled:cursor-default disabled:opacity-50"
+                  >
+                    <Plus aria-hidden />
+                    {`${roleById.get(s.designationId) ?? "Designation"} · ${s.employees} ${s.employees === 1 ? "person" : "people"}`}
+                  </Badge>
                 ))}
               </Stack>
               <Typography sx={{ mt: 1, fontSize: 11.5, color: "text.secondary" }}>

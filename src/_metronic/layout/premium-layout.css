@@ -24,6 +24,9 @@
   --wt-aside-collapsed: 84px;
   --wt-aside-eff: var(--wt-aside-w);
   --wt-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Desktop footer (_footer.scss): fixed to the viewport bottom, so content below needs
+     the same amount of space reserved or its last bit would render underneath it. */
+  --wt-footer-h: 36px;
 }
 
 /* Dark Mode Variables Override.
@@ -106,6 +109,7 @@ body {
 
   .wrapper {
     padding-left: var(--wt-aside-eff) !important;
+    padding-bottom: var(--wt-footer-h) !important;
     transition: padding-left 0.28s var(--wt-ease) !important;
   }
 }
@@ -866,6 +870,17 @@ body {
   border-right: 1px solid var(--wt-line) !important;
   border-bottom: 1px solid var(--wt-line) !important;
   box-shadow: var(--gh-shadow-sm, 0 1px 0 rgba(1, 4, 9, 0.6)) !important;
+}
+
+/* Frosted chrome: the Glass interface style (Settings → Appearance) applies the kit's frost to
+   the header and sidebar — the one chrome exception to "data surfaces stay flat"
+   (src/storybook/docs/Introduction.mdx). Material (default) is unchanged in light or dark. */
+[data-surface="glass"] .header,
+[data-surface="glass"] .header .header-brand,
+[data-surface="glass"] .aside {
+  background: var(--chrome) !important;
+  backdrop-filter: blur(var(--chrome-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--chrome-blur)) saturate(140%);
 }
 
 /* Logo swap */

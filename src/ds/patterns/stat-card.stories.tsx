@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect } from 'storybook/test'
+import { expect, userEvent } from 'storybook/test'
 import { Briefcase, CalendarCheck, FolderKanban, Users } from 'lucide-react'
+import { Card } from '@/ds/ui/card'
 import { StatCard } from './stat-card'
 
 /** KPI tile. Trend direction is shown with an arrow and text, not colour alone. `tone` sets the accent; `sparkline` adds a mini trend chart. */
@@ -105,5 +106,37 @@ export const CompactTiles: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Overdue Approvals')).toBeInTheDocument()
+  },
+}
+
+/**
+ * Regression: a `Card variant="panel"` summary frame (e.g. "Attendance Summary") wrapping `size="sm"`
+ * tiles. Hovering the panel's own empty space must NOT light up the tiles' glow/accent bar — only
+ * hovering a tile itself should. `panel` has no `group-hover/card:` effect of its own and must not carry
+ * the `group/card` name, or its hover state leaks into every nested tile (`card.tsx`).
+ */
+export const InPanel: Story = {
+  decorators: [(Story) => <div className="w-[min(900px,calc(100vw-2rem))]"><Story /></div>],
+  render: () => (
+    <Card variant="panel" className="p-4">
+      <div data-testid="panel-empty-area" className="h-6" />
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <StatCard size="sm" label="Working days" value="188/216" tone="success" icon={<CalendarCheck aria-hidden />} />
+        <StatCard size="sm" label="Working time" value="1705h 53m" tone="info" icon={<Briefcase aria-hidden />} />
+        <StatCard size="sm" label="Late check-ins" value="0 Days" tone="danger" icon={<Users aria-hidden />} />
+      </div>
+    </Card>
+  ),
+  play: async ({ canvasElement }) => {
+    const panelEmptyArea = canvasElement.querySelector('[data-testid="panel-empty-area"]') as HTMLElement
+    const accentBars = canvasElement.querySelectorAll('[data-slot="card-accent"]')
+    expect(accentBars.length).toBeGreaterThan(0)
+
+    await userEvent.hover(panelEmptyArea)
+
+    // Resting accent bar is `scale-x-0`; it must stay collapsed while only the panel (not a tile) is hovered.
+    accentBars.forEach((accent) => {
+      expect(getComputedStyle(accent).transform).toMatch(/matrix\(0, 0, 0, 1, 0, 0\)|none/)
+    })
   },
 }

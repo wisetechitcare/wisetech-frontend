@@ -10,7 +10,6 @@ import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } f
 import { KTIcon } from "@metronic/helpers";
 // Tailwind UI kit (tw/) — the re-platformed glass design system, zero MUI.
 import { WtIconButton, Spinner, TRIO } from "@app/modules/common/components/ui/tw";
-import { ToneChip } from "@app/modules/common/components/ui";
 import { Badge } from "@/ds/ui/badge";
 import { IAttendanceRequests } from "@models/employee";
 import { RootState } from "@redux/store";
@@ -162,7 +161,7 @@ function HRPendingAttendanceRequests() {
             header: 'Stage',
             size: 170,
             cell: () => (
-                <ToneChip dense tone="warning" label="⏳ Pending HR Approval" />
+                <Badge variant='warning'>⏳ Pending HR Approval</Badge>
             ),
         },
         {

@@ -36,6 +36,7 @@ import {
 } from "@services/options";
 import { errorConfirmation, successConfirmation } from "@utils/modal";
 import eventBus from "@utils/EventBus";
+import { apiErrorMessage } from '@utils/apiError';
 
 // Default empty form values
 const defaultValues = {
@@ -226,7 +227,7 @@ const CompaniesBranchForm: React.FC<CompaniesBranchFormProps> = ({
         error?.response?.data || error.message || error
       );
       // Say why: a silent failure reads as "Save does nothing".
-      errorConfirmation(error?.response?.data?.message || "Failed to save the branch. Please try again.");
+      errorConfirmation(apiErrorMessage(error, "Failed to save the branch. Please try again."));
     } finally {
       setSubmitting(false);
     }

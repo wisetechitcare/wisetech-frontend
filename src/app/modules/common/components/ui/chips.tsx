@@ -17,7 +17,9 @@
  * status + meta chips stay readable on glass cards without a second MetaPill primitive.
  */
 import React from 'react';
-import { Box, Chip, type ChipProps } from '@mui/material';
+import { Chip, type ChipProps } from '@mui/material';
+import { Badge } from '@/ds/ui/badge';
+import { cn } from '@/ds/lib/utils';
 // Canonical module, not the ./tokens shim — that file's own docblock says new consumers must
 // import from @app/theme/tokens directly (DESIGN_SYSTEM.md Phase 1).
 import { tonePair, type SemanticTone } from '@app/theme/tokens';
@@ -39,6 +41,30 @@ export const toneAlpha = (hex: string, a: number): string => {
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
 
+/**
+ * @deprecated All app code imports `Badge` from `@/ds/ui/badge` directly.
+ * `ToneChip` stays compiled so the remaining adapters link, but no new imports.
+ *
+ * Migration quick-ref:
+ * ```tsx
+ * // semantic tone
+ * <ToneChip tone="success" dense label="Approved" />
+ * → <Badge variant="success">Approved</Badge>
+ *
+ * // admin-configured colour
+ * <ToneChip color={hex} label="Leave type" />
+ * → <Badge variant="custom" style={{ '--tone': hex } as React.CSSProperties}>Leave type</Badge>
+ *
+ * // icon child
+ * <ToneChip tone="warning" icon={<Star />} label="Primary" />
+ * → <Badge variant="warning" className="gap-1.5"><Star aria-hidden />Primary</Badge>
+ *
+ * // interactive (clickable / disabled)
+ * <ToneChip tone="brand" clickable disabled={x} onClick={fn} label="…" />
+ * → <Badge variant="brand" render={<button type="button" disabled={x} onClick={fn} />}
+ *           className="cursor-pointer disabled:opacity-50">…</Badge>
+ * ```
+ */
 export interface ToneChipProps extends Omit<ChipProps, 'color' | 'variant'> {
     /** Semantic meaning. Ignored when `color` is given. */
     tone?: SemanticTone;
@@ -50,6 +76,7 @@ export interface ToneChipProps extends Omit<ChipProps, 'color' | 'variant'> {
     dense?: boolean;
 }
 
+/** @deprecated Use `Badge` from `@/ds/ui/badge`. See the `ToneChipProps` comment for migration examples. */
 export function ToneChip({ tone = 'neutral', color, solid = false, dense = false, sx, ...rest }: ToneChipProps) {
     const fg = color ?? tonePair(tone)?.fg ?? '#2563eb';
     return (
@@ -75,12 +102,13 @@ export function ToneChip({ tone = 'neutral', color, solid = false, dense = false
 }
 
 /**
- * StatusPill — the Leads table's status badge: solid admin-configured colour, 6px corners,
- * white dot + white label. For CONFIGURED statuses (lead/project/agenda statuses carry their own
- * colour); semantic states still use ToneChip.
- *
- * Pass `onClick` and it becomes a real button (keyboard-operable, focus ring) — e.g. a status you
- * can change in place; `endIcon` then carries the affordance (a chevron).
+ * StatusPill — legacy adapter over the kit Badge (`variant="custom"`, Storybook "Components/Badge → Custom
+ * Colour"): an admin-configured status colour (lead / project / agenda statuses), solid fill, white dot and
+ * label, rendered exactly as configured (no auto-contrast darkening — WYSIWYG with the colour picker and
+ * with `ConfigColorChip`'s dot on the same status's Configure screen). No colour falls back to the kit's
+ * slate. Pass `onClick` and it renders a real button (keyboard-operable, focus ring) — e.g. a status you
+ * change in place; `endIcon` carries the affordance (a chevron).
+ * New code: use the kit Badge directly.
  */
 export function StatusPill({
     label,
@@ -99,40 +127,25 @@ export function StatusPill({
     'aria-haspopup'?: 'menu' | 'listbox';
     'aria-expanded'?: boolean;
 }) {
-    const interactive = !!onClick;
     return (
-        <Box
-            component={interactive ? 'button' : 'span'}
-            type={interactive ? 'button' : undefined}
-            onClick={interactive && !disabled ? onClick : undefined}
-            disabled={interactive ? disabled : undefined}
+        <Badge
+            variant={color ? 'custom' : 'slate'}
+            dot
+            style={color ? ({ '--tone': color } as React.CSSProperties) : undefined}
+            render={onClick ? <button type="button" disabled={disabled} onClick={onClick} /> : undefined}
+            className={cn(
+                'max-w-full',
+                onClick &&
+                    'cursor-pointer hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-60',
+            )}
             {...aria}
-            sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                maxWidth: '100%',
-                bgcolor: color || '#64748B',
-                color: '#fff',
-                borderRadius: '6px',
-                border: 0,
-                p: '4px 10px 4px 8px',
-                font: 'inherit',
-                fontSize: 12,
-                fontWeight: 600,
-                lineHeight: 1.4,
-                whiteSpace: 'nowrap',
-                cursor: interactive && !disabled ? 'pointer' : 'default',
-                opacity: disabled ? 0.6 : 1,
-                ...(interactive && {
-                    '&:hover': { filter: 'brightness(0.93)' },
-                    '&:focus-visible': { outline: '2px solid', outlineColor: color || '#64748B', outlineOffset: 2 },
-                }),
-            }}
         >
-            <Box component="span" aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#fff', flexShrink: 0 }} />
-            <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</Box>
-            {endIcon && <Box component="span" aria-hidden sx={{ display: 'inline-flex', ml: '-2px' }}>{endIcon}</Box>}
-        </Box>
+            <span className="truncate">{label}</span>
+            {endIcon && (
+                <span aria-hidden className="-ml-0.5 inline-flex">
+                    {endIcon}
+                </span>
+            )}
+        </Badge>
     );
 }

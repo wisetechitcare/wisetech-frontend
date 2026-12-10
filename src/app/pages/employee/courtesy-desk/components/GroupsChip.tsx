@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { ListItemText, Menu, MenuItem, Tooltip } from "@mui/material";
-import { ToneChip } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
 import { GIFT_MANAGEMENT_BASE } from "../giftPaths";
 import { listGroups } from "../store/courtesyDeskStore";
 import type { CourtesyDrive } from "../types";
@@ -22,14 +22,7 @@ export default function GroupsChip({ drive }: { drive: CourtesyDrive }) {
   return (
     <>
       <Tooltip title={linked.map((g) => g.name).join(", ")}>
-        <ToneChip
-          tone="indigo"
-          label={label}
-          onClick={(e) => {
-            e.stopPropagation();
-            setAnchor(e.currentTarget);
-          }}
-        />
+        <Badge variant='indigo'>{label}</Badge>
       </Tooltip>
       <Menu
         anchorEl={anchor}

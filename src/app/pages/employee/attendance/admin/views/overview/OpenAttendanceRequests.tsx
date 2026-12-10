@@ -7,8 +7,10 @@ import Loader from "@app/modules/common/utils/Loader";
 import ApprovalStatusTracker from "@app/pages/approvals/ApprovalStatusTracker";
 import { fetchApprovalInstanceByRequest } from "@services/employee";
 // Tailwind UI kit (tw/) — the re-platformed glass design system, zero MUI.
-import { GlassDialog, GlassHeader, WtIconButton, StatusBadge, IconBox, TRIO, type Trio, Spinner } from "@app/modules/common/components/ui/tw";
-import { ToneChip } from "@app/modules/common/components/ui";
+import { GlassDialog, WtIconButton, StatusBadge, IconBox, TRIO, type Trio, Spinner } from "@app/modules/common/components/ui/tw";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import { Badge } from '@/ds/ui/badge';
 import { LEAVE_STATUS, LeaveStatus, WORKING_METHOD_TYPE } from "@constants/attendance";
 import { LEAVE_MANAGEMENT } from "@constants/configurations-key";
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from "@constants/statistics";
@@ -270,7 +272,7 @@ const OpenAttendanceRequests = ({ range = null, activeOnly = false }: OpenAttend
                 <div className="d-flex flex-column">
                     <span className="fw-semibold text-gray-800">{row.original.date}</span>
                     {row.original.day ? (
-                        <ToneChip tone="brand" dense label={row.original.day} sx={{ alignSelf: 'flex-start', mt: 0.5 }} />
+                        <Badge variant='brand' className='self-start mt-1'>{row.original.day}</Badge>
                     ) : null}
                 </div>
             ),
@@ -566,9 +568,9 @@ const OpenAttendanceRequests = ({ range = null, activeOnly = false }: OpenAttend
                 maxWidth="md"
                 fullWidth
             >
-                <GlassHeader
+                <BrandHeader
                     title="Approval Status"
-                    icon={<KTIcon iconName="map" className="fs-1 text-white" />}
+                    icon={<DynamicIcon name="map" />}
                     onClose={() => { setTrackingRequestId(null); setTrackInstanceId(null); }}
                 />
                 <div className="p-4 sm:p-6">

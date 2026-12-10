@@ -793,8 +793,10 @@ const ClientContactsForm: React.FC<ClientContactsFormProps> = ({
                               />
                             </aside>
 
-                            <div className="crm-profile-fields">
-                              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                            <div className="crm-profile-fields @container">
+                              {/* Columns follow THIS container's width, not the screen's: the side
+                                  panels change how much room the form gets at any viewport. */}
+                              <div className="grid grid-cols-1 items-end gap-x-3 gap-y-5 @2xl:grid-cols-2">
                                 <div>
                                   <TextInput
                                     label="Full Name"
@@ -802,10 +804,6 @@ const ClientContactsForm: React.FC<ClientContactsFormProps> = ({
                                     isRequired={true}
                                     formikField="fullName"
                                   />
-                                </div>
-                                <div className="crm-date-field">
-                                  {/* Day + month; the year is optional — often not known. */}
-                                  <BirthdayField name="dob" />
                                 </div>
                                 <div>
                                   <Field>
@@ -826,10 +824,10 @@ const ClientContactsForm: React.FC<ClientContactsFormProps> = ({
                                     </ToggleGroup>
                                   </Field>
                                 </div>
-                                <div className="crm-date-field">
-                                  {/* Same control as the birthday: day + month, year optional. */}
-                                  <BirthdayField name="anniversary" label="Anniversary" />
-                                </div>
+                                {/* Day + month; the year is optional — often not known. */}
+                                <BirthdayField name="dob" />
+                                <BirthdayField name="anniversary" label="Anniversary" />
+
                               </div>
                             </div>
                           </div>

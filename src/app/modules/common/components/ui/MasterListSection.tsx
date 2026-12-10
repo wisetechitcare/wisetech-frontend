@@ -7,10 +7,11 @@ import {
 } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Stack, CircularProgress, DialogContent, Typography } from '@mui/material';
-import { KTIcon } from '@metronic/helpers';
 // Deep import — avoid ui ↔ configuration barrel cycle (ConfigSectionCard pulls ui/text only).
 import ConfigSectionCard from '@app/modules/configuration/ConfigSectionCard';
-import { GlassDialog, GlassHeader } from './glass';
+import { GlassDialog } from './glass';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { GlassDialogActions } from './GlassDialogActions';
 import { WtField } from './WtField';
 import { WtSwitchField } from './switch';
@@ -309,9 +310,9 @@ export function MasterListSection({
         onClose={saving ? undefined : close}
         maxWidth="xs"
         header={
-          <GlassHeader
+          <BrandHeader
             title={editing ? `Edit ${singular}` : `New ${singular}`}
-            icon={<KTIcon iconName={icon} className="fs-2" />}
+            icon={<DynamicIcon name={icon} />}
             onClose={saving ? undefined : close}
           />
         }

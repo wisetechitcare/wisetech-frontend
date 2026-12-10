@@ -1,7 +1,8 @@
 import { resolveActiveOrgId } from '@utils/activeOrg';
-import { GlassDialog, GlassHeader, WtButton } from '@app/modules/common/components/ui';
+import { GlassDialog, WtButton } from '@app/modules/common/components/ui';
+import { BrandHeader } from '@/ds/patterns/brand-header';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { Box, Stack, CircularProgress } from '@mui/material';
-import { KTIcon } from '@metronic/helpers';
 import { useEffect, useMemo, useState } from "react";
 import * as Yup from 'yup';
 import { Form, Formik, FormikValues, useFormikContext } from "formik";
@@ -240,9 +241,9 @@ function Departments() {
             <GlassDialog
                 open={show} onClose={handleClose} maxWidth="sm" fullWidth
                 header={
-                    <GlassHeader
+                    <BrandHeader
                         title={editMode ? 'Edit Department' : 'Create New Department'}
-                        icon={<KTIcon iconName="briefcase" className="fs-1" />}
+                        icon={<DynamicIcon name="briefcase" />}
                         onClose={handleClose}
                     />
                 }

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Alert, DialogActions, DialogContent, Stack } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import {
   GlassDialog,
-  GlassHeader,
   KIT_HEX_SWATCHES,
   SegmentedControl,
   WtButton,
@@ -114,9 +114,9 @@ export default function GiftConfigOptionModal({
       onClose={onClose}
       maxWidth="xs"
       header={
-        <GlassHeader
+        <BrandHeader
           title={`${isEditing ? "Edit" : "New"} ${title}`}
-          icon={<KTIcon iconName="bi-palette" className="fs-2" />}
+          icon={<DynamicIcon name="bi-palette" />}
           onClose={onClose}
         />
       }

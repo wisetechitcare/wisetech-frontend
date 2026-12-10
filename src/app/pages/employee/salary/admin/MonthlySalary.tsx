@@ -25,6 +25,7 @@ import { usePayrollStatus, type PayrollPhase } from "@modules/payroll/hooks/useP
 import { toast, confirmDialog } from "@app/modules/common/components/ui/feedback";
 import { showDialog } from "@app/modules/common/components/ui/dialogStore";
 import { Calculator, Lock, Unlock, Info } from "lucide-react";
+import { apiErrorMessage } from '@utils/apiError';
 
 interface MonthlySalaryProps {
   month: Dayjs;
@@ -117,7 +118,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
           : 'Salary records saved as draft.',
       });
     } catch (err: any) {
-      toast({ icon: 'error', title: 'Generation Failed', text: err?.response?.data?.message || err?.message || 'An error occurred.' });
+      toast({ icon: 'error', title: 'Generation Failed', text: apiErrorMessage(err, 'An error occurred.') });
     } finally {
       setActionLoading(false);
     }
@@ -144,7 +145,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
         text: `${result?.data?.lockedCount ?? ''} salary records locked for ${month.format('MMMM YYYY')}.`,
       });
     } catch (err: any) {
-      toast({ icon: 'error', title: 'Lock Failed', text: err?.response?.data?.message || err?.message || 'An error occurred.' });
+      toast({ icon: 'error', title: 'Lock Failed', text: apiErrorMessage(err, 'An error occurred.') });
     } finally {
       setActionLoading(false);
     }
@@ -173,7 +174,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
         text: `${res?.data?.unlockedCount ?? ''} salary records unlocked. You can now regenerate.`,
       });
     } catch (err: any) {
-      toast({ icon: 'error', title: 'Unlock Failed', text: err?.response?.data?.message || err?.message || 'An error occurred.' });
+      toast({ icon: 'error', title: 'Unlock Failed', text: apiErrorMessage(err, 'An error occurred.') });
     } finally {
       setActionLoading(false);
     }

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { DataTable } from '@/ds/patterns/data-table';
 
 import AnalyticsTab from "@app/modules/common/components/AnalyticsTab";
-import { ToneChip } from "@app/modules/common/components/ui";
+import { Badge } from '@/ds/ui/badge';
 
 // A row = a company this company referred (this company is their referral company).
 interface ReferredCompanyReference {
@@ -43,11 +43,7 @@ const CompanyReferences: React.FC<{ referredCompanies?: ReferredCompanyReference
       accessorKey: "referenceType",
       header: "Type",
       cell: ({ row }: any) => (
-        <ToneChip
-          dense
-          tone={row.original.referenceType === "INTERNAL" ? "brand" : "success"}
-          label={row.original.referenceType === "INTERNAL" ? "Internal" : "External"}
-        />
+        <Badge variant={row.original.referenceType === "INTERNAL" ? "brand" : "success"}>{row.original.referenceType === "INTERNAL" ? "Internal" : "External"}</Badge>
       ),
     },
     {
@@ -97,13 +93,7 @@ const CompanyReferences: React.FC<{ referredCompanies?: ReferredCompanyReference
       cell: ({ row }: any) => {
         const status = (row.original as ReferredCompanyReference).company?.status;
         const active = status === "ACTIVE";
-        return (
-          <ToneChip
-            dense
-            tone={active ? "success" : "danger"}
-            label={active ? "Active" : status === "CLOSED" ? "Inactive" : (status || "—")}
-          />
-        );
+        return <Badge variant={active ? "success" : "danger"}>{active ? "Active" : status === "CLOSED" ? "Inactive" : (status || "—")}</Badge>;
       },
     },
   ];

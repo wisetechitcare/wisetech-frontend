@@ -2,7 +2,7 @@
 import { titleCaseChildren } from "@/ds/lib/text"
 import { useFloatingNotchRef } from "@/ds/lib/floating-notch"
 
-import { useMemo } from "react"
+import { useId, useMemo } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
@@ -240,8 +240,87 @@ function FieldError({
   )
 }
 
+
+/** What a FieldShell hands its control so the hint/error is announced with it. */
+type FieldShellControlProps = {
+  "aria-describedby"?: string
+  "aria-invalid"?: true
+}
+
+type FieldShellProps = Omit<React.ComponentProps<"div">, "children"> & {
+  label?: React.ReactNode
+  /** The control's id, for the label's `for`. Omit for a multi-part control and pass `labelId` instead. */
+  htmlFor?: string
+  labelId?: string
+  labelClassName?: string
+  /** Guidance under the control. Replaced by `error` while the field is invalid. */
+  hint?: React.ReactNode
+  /** The error message. Its presence marks the field invalid. */
+  error?: React.ReactNode
+  /** Invalid with no message of its own (the hint is then shown in the error style). */
+  invalid?: boolean
+  disabled?: boolean
+  /** Holds a value the control's own CSS cannot see (chips, a picked option) — floats the label. */
+  filled?: boolean
+  children: React.ReactNode | ((control: FieldShellControlProps) => React.ReactNode)
+}
+
+/**
+ * The one frame every single-control form field shares: floating label, the control, then its hint or error.
+ * Wires the hint/error to the control (`aria-describedby`) and the invalid state, so a field never repeats this.
+ * Pass the control as a function to receive those props: `{(a11y) => <Input {...a11y} />}`.
+ */
+function FieldShell({
+  label,
+  htmlFor,
+  labelId,
+  labelClassName,
+  hint,
+  error,
+  invalid,
+  disabled,
+  filled,
+  className,
+  children,
+  ...props
+}: FieldShellProps) {
+  const generatedId = useId()
+  const isInvalid = Boolean(invalid || error)
+  const message = error || hint
+  const messageId = message ? `${htmlFor ?? generatedId}-message` : undefined
+  const control: FieldShellControlProps = {
+    "aria-describedby": messageId,
+    "aria-invalid": isInvalid || undefined,
+  }
+
+  return (
+    <Field
+      data-invalid={isInvalid || undefined}
+      data-disabled={disabled || undefined}
+      data-filled={filled ? "true" : undefined}
+      className={cn("w-full min-w-0", className)}
+      {...props}
+    >
+      {label && (
+        // aria-disabled: the label belongs to an inactive control (WCAG 1.4.3 exempts its dimmed contrast).
+        <FieldLabel id={labelId} htmlFor={htmlFor} className={labelClassName} aria-disabled={disabled || undefined}>
+          {label}
+        </FieldLabel>
+      )}
+      {typeof children === "function" ? children(control) : children}
+      {message &&
+        (isInvalid ? (
+          <FieldError id={messageId}>{message}</FieldError>
+        ) : (
+          <FieldDescription id={messageId}>{message}</FieldDescription>
+        ))}
+    </Field>
+  )
+}
+
 export {
   Field,
+  FieldShell,
   FieldLabel,
   FieldDescription,
   FieldError,
@@ -253,3 +332,4 @@ export {
   FieldTitle,
   fieldVariants,
 }
+export type { FieldShellControlProps, FieldShellProps }

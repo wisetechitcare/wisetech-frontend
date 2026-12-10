@@ -185,7 +185,8 @@ function ReimbursementFields({
     reimbursementOptions, companyTypeOptions, filteredCompanies, projectOptions, projectsLoading,
     projectStatusOptions, selectedReimbursementFor, selectedProjectStatus,
     handleCategoryChange, handleClientTypeChange, handleClientCompanyChange, handleProjectChange,
-    handleProjectStatusChange,
+    handleProjectStatusChange, searchProjects, projectsSearching, projectsHasMore,
+    searchCompanies, companiesSearching, companiesHasMore,
   } = lookups;
   const setField = (field: string, value: unknown) => {
     // The cascade handlers speak Formik's setFieldValue; route them through the same validated path.
@@ -196,8 +197,7 @@ function ReimbursementFields({
   };
 
   const companyOptions: SearchSelectOption[] = useMemo(
-    () => [...filteredCompanies]
-      .sort((a: any, b: any) => a.companyName.localeCompare(b.companyName))
+    () => filteredCompanies
       .map((c: any) => ({ value: c.id, label: c.companyName })),
     [filteredCompanies],
   );
@@ -276,6 +276,9 @@ function ReimbursementFields({
         label="Company name"
         placeholder="Search companies"
         options={companyOptions}
+        onSearch={searchCompanies}
+        loading={companiesSearching}
+        hasMore={companiesHasMore}
         value={clientCompany.value}
         onBlur={clientCompany.onBlur}
         disabled={!clientType.value}
@@ -290,14 +293,17 @@ function ReimbursementFields({
         className="sm:col-span-2"
         label="Project"
         placeholder={projectsLoading ? 'Loading projects…' : 'Search projects'}
-        // Options keep the hook's order (ongoing first), so no sort here.
+        // The server returns the matches for what was typed, already ordered; nothing is filtered or sorted here.
         options={asOptions(projectOptions)}
+        onSearch={searchProjects}
+        loading={projectsSearching}
+        hasMore={projectsHasMore}
         value={project.value}
         onBlur={project.onBlur}
         disabled={projectsLoading}
         required={!isEditing}
         error={project.error}
-        emptyText="No ongoing projects found."
+        emptyText="No projects found."
         onValueChange={(v, o) => handleProjectChange(v ? { value: v, label: o?.label ?? v } : null, setField)}
       />
 

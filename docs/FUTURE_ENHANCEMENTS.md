@@ -7,6 +7,8 @@ it ships (link the PR). Security findings do not go here.
 
 Format: **what** — evidence (file / screen) — suggested fix.
 
+Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
+
 ## Payroll — Unified Pay Type (Phase 2 / 3)
 
 - **Phase 2: Backend PayType column** — Phase 1 (2026-12-02, `payTypeMap.ts`) unified the FE UX into
@@ -21,30 +23,6 @@ Format: **what** — evidence (file / screen) — suggested fix.
   Turborepo package consumed by both frontend and NestJS backend, eliminating the dual-definition.
   Spec: `summary/architecture/PAY_TYPE_360_ARCHITECTURE.md` section 6.
 
-## Backend
-
-- **Prod `APP_URL` for email one-click unsubscribe** — digests/greetings already emit RFC 8058
-  `List-Unsubscribe` / `List-Unsubscribe-Post`; one-click needs `APP_URL` or `API_PUBLIC_BASE_URL`
-  pointing at the API so `POST /api/public/email-unsubscribe?token=…` is reachable. Until then the
-  HTTPS link falls back to in-app Preferences. (deferred 2026-11-24) — Set the env in each API
-  environment; smoke with a signed token from `signEmailUnsubToken`.
-
-- **Per-tenant Slack/Teams digest webhooks** — `FeatureConfigurations` module
-  `notificationIntegrations` (`slackWebhookUrl`, `teamsWebhookUrl`, `digestToSlack`,
-  `digestToTeams`) is read by manager leave digest fan-out; no tenant UI yet. (deferred
-  2026-11-24) — Seed JSON per org that wants chat digests, or add a Settings surface later.
-
-- **The reimbursement form downloads whole lists on every open** — `GET .../projects/reimbursement-options`
-  (up to 10,000 leads, ~1.5s in the dev log) and `GET .../client-companies?pageSize=9999` (~1.6s), now
-  family-scoped but still full. (found 2026-11-09) — A typeahead search endpoint for each, plus a Redis cache
-  keyed by org family and cleared on lead/company writes.
-
-- **Dashboard chart endpoint returns HTTP 500** — `/dashboard` console: "Error fetching chart data"
-  (seen 2026-10-27/28 on the local stack). — Find the endpoint from the network tab; fix the handler.
-- **Birthdays are computed in the browser from every user** — `BirthdayConfetti` fetches `GET api/users`
-  on every page load and filters by date client-side. — A `GET api/users/birthdays?date=` endpoint
-  (tenant-scoped) returning only today's people.
-
 ## Frontend: request fan-out (do with the backend work)
 
 - **`GET api/company/overview` runs 5 times per page load**, not deduped — ColorModeProvider, useHomeBrand,
@@ -54,6 +32,82 @@ Format: **what** — evidence (file / screen) — suggested fix.
   `newNotification`. — Fetch once, update from the socket.
 - **The routed tree remounts** when time format or currency resolves after first render (App keys the
   Outlet on `${timeFormat}:${currency}`), re-firing every shell request. — Resolve both before mounting.
+
+## DataTable kit: deferred UX improvements (2026-12-07)
+
+- **Horizontal scrollbar not visible for tall tables** — `src/ds/patterns/data-table.tsx`. The Card
+  scroll container has no `max-height`, so for tables with many rows the horizontal scrollbar sits
+  below the last row — off-screen until the user scrolls to the very bottom of the table. Fixed:
+  single scroll container (Card owns horizontal, inner `div.table-container` is now `overflow-visible`);
+  column sizing seeds from column def `size` on first render (hidden-container / tab tables no longer
+  stay squished). **Still deferred**: add a non-virtual `maxHeight` prop so the table area scrolls
+  vertically and keeps the horizontal scrollbar always in the viewport. Reference: Linear / Jira pattern
+  (table area is bounded, pagination sits below the viewport scrollport).
+
+- **Column filter: `ColumnFilterCombobox` is single-select only** — `data-table.tsx:133–185`. The
+  combobox reads only `filterValue[0]` and sends `string[] | undefined`. Multi-select in the filter row
+  (like the facet chip strip) would require a `ComboboxChips` variant. Deferred pending UX spec.
+
+- **Sticky header breaks inside hidden-container tables** — `overflow-x: auto` on `div.table-container`
+  coerces `overflow-y` to `auto` per CSS spec, making the div the containing block for
+  `position: sticky`. Move to `overflow-visible` (done above) on the inner div fixes this — the Card's
+  scroll context is correct for sticky.
+
+- **Column filter row shows `DebouncedFilterInput` (text box) for facet columns on empty data** — when
+  `data=[]`, `facetColumns()` returns no options for `meta.facet: true` columns → `comboOptions = null`
+  → text input renders instead of combobox. Add a loading/skeleton state or fall back to explicit
+  options when available even on empty data. (Explicit `meta.facet.options` now always render the
+  combobox, even while the list is still loading — 2026-12-07.)
+
+- **Per-screen column sweep (110 DataTable screens besides Leads)** — IN PROGRESS. Move columns onto the
+  shared factories in `src/app/modules/common/components/table/columns.tsx`: `dateColumn` (company date
+  SSOT, chronological sort, filters by the shown date) and `textColumn` (one `text(row)` drives cell, sort,
+  filter, search, export; `options` = the FULL lookup → dropdown filter). Never hand-write `exportValue` +
+  `facet` + "N/A" per column again. Leads (`LeadNewLead.tsx`) is the reference. Server-paged screens also
+  need the Leads pattern for columns the server cannot sort or filter (load every matching row, then
+  sort/filter in the browser). The factories import app formatters (`@utils/dateFormats`) and
+  `EmployeeIdentityCell`, so they live in the app layer for now; promote them into `src/ds` once the kit
+  owns a date formatter and Person Cell is the identity cell.
+  Done: Leads; Projects (`buildProjectColumns` — Projects page + Company/Contact → Projects tabs); Entity.
+  Project column factories (`lookupNamesColumn`, `projectStatusColumn`, `projectEndDateColumn`,
+  `managerNamesLookup`) live in `pages/employee/projects/table/ProjectColumns.tsx` — reuse them on any
+  table listing projects. Multi-valued cells (categories, managers): return a list from `text`; client
+  tables pass `options: "rows"`.
+- ~~**Configuration changes are not live for other users**~~ — DONE 2026-12-07. A backend Prisma middleware
+  (`db/configChangeNotifier.ts`, registry `utils/configSync.ts`) sends `config:changed { kind, action }` after
+  every successful configuration write; `useRealtimeSync` drops the cached list, invalidates React Query,
+  re-emits the existing `EVENT_KEYS` and refetches lead / project tables (`src/utils/configSync.ts`). A new
+  configuration table needs one entry on each side.
+- ~~**Configuration tables are global, not per tenant**~~ — DONE 2026-12-07 (backend). The lists have an
+  owner, the tenant guard always filters them, and live sync goes to the owning family only. Existing rows stay
+  shared until `pnpm run config:split` runs in that environment (backend `docs/multi-tenancy.md`). A write
+  carrying another tenant's list id is refused (403), nested writes included. Still open: nested `include` and
+  raw SQL are not filtered; `Service` / `SubService` are separate; before PostgreSQL RLS the lists need
+  `organization_id NOT NULL` and their child tables their own tenant column.
+- **Leads and Entity toolbars still MUI** (`Box`, `useMediaQuery`, inline styles, hex colours). Projects was
+  rebuilt from FilterToolbar + Toggle Group + Period Navigator + Stat Card; the three toolbars also each carry
+  their own copy of the period state (day/week/month/fiscal-year navigation) — fold them onto `PeriodFilter`
+  (the shared period control) and the same kit toolbar.
+- **`ToneChip` still renders an MUI Chip** (`ui/chips.tsx`). KitMap maps it to the kit Badge; convert it to a
+  thin adapter like `StatusPill` (many callers — check soft/solid tints against the Badge variants first).
+- **`PeriodTabs` draws kit Tabs; KitMap says Toggle Group** ("Period" recipe). ~20 screens change look at once.
+- **MUI removal, whole codebase** (user, 2026-12-07: "I don't want these anymore"): 391 files / 619 imports /
+  ~4,150 `sx` props at the start. Sequence: legacy shared components → thin kit adapters (largest reach per
+  change), then screens module by module, then theme/shell, then uninstall (ADR-001 Phases 2–5). The
+  legacy-ui ESLint ratchet keeps the count from growing; remove a file from `.eslint-legacy-ui-baseline.cjs`
+  when it is migrated (do not regenerate the whole baseline from a working tree holding others' uncommitted edits).
+- **Projects "Timeline" sorts as text** (`"10 days"` before `"9 days"`). The row stores the formatted string;
+  store the day count and format in the cell so it sorts numerically.
+
+- **Org-level Date Format setting** (decided 2026-12-07: later, separate decision). Tables now render dates
+  through `formatDate` (`YYYY.MM.DD`). An org/branch/personal Date Format preference would be the second
+  consumer of the deferred preference cascade (the 12/24h time setting is the first). Default must stay
+  unambiguous (never `DD/MM` vs `MM/DD` numerics); `DD MMM YYYY` is the most readable candidate.
+
+- **Backend: `lead_po_statuses.name` has no uniqueness** (`LeadPoStatusRepository.getAllLeadPoStatuses`
+  returns every active row, and `ensureBuiltins` seeds on read). Duplicate names reached the PO Status
+  filter as repeated options; the kit combobox now de-duplicates by value, but the master itself should
+  not hold duplicates (unique index + cleanup of existing duplicates).
 
 ## Frontend: bugs found in passing
 
@@ -69,6 +123,10 @@ Format: **what** — evidence (file / screen) — suggested fix.
   designations") and `InterviewsPanel` ("a booked interview can be opened for edit") pass alone but time out in the
   full parallel run on a busy machine: both wait with the default 1s `waitFor` / `findBy*`. — Give those waits an
   explicit timeout, or mock the slow fetch they wait on.
+
+- **Custom repeat panel cannot be reopened by keyboard** — in `MeetingRepeatField.tsx` the summary line that
+  reopens it is a `<p onClick>`: no focus stop, no button role. (found 2026-12-07) — Make it the shared `Button`
+  with `ButtonVariant.LINK`, after checking its title-casing leaves the sentence readable.
 
 ## Design system (ADR-001)
 
@@ -186,10 +244,66 @@ Format: **what** — evidence (file / screen) — suggested fix.
   off-days, sandwich preview, booked, tooltips, legend) become a generic day-decorations API while the
   leave rules stay in Apply Leave. Remaining rollout: `LeaveCalendar` behind its existing props, checked with `pnpm visual:check`.
 - **Retire `src/_metronic` (ADR-001 Phase 5)** — the Metronic template: theme SCSS (loaded in `main.tsx`), app shell
-  (header, aside, toolbar, MasterLayout), helpers (`KTIcon`, `toAbsoluteUrl`), i18n and demo widgets/modals. 404 app files
-  import it (342 from `helpers`); 168 of its 199 code files are reachable from `main.tsx`, ~31 are not (more demo partials
-  are reachable only through barrel re-exports). — Delete it in pieces as the kit replaces each part: first the
-  unreachable files (list them for sign-off), then demo partials once barrels are trimmed, then the shell, icons and SCSS.
+  (header, aside, toolbar, MasterLayout), helpers (`KTIcon`, `toAbsoluteUrl`), i18n and demo widgets/modals.
+  **First increment done 2026-12-09:** built a repo-relative import-graph BFS from `src/main.tsx` (tsconfig-alias-aware,
+  barrel-following, follows `import()`/`lazy()`) and found 23 of 199 `_metronic` code files genuinely unreached —
+  an orphaned old aside/header layout shell (`Sidebar.tsx`, `AsideFooter/AsideTabs/AsideToolbar`, the whole `aside/Tabs/`
+  set, `header/{Header,MegaMenu,MenuInner*,MenuItem,Topbar}.tsx`), `Dropdown3.tsx`, `Languages.tsx`, `HelpDrawer.tsx`,
+  a dead `assets/ts/index.ts` barrel, and `helpers/icons-config/icons.ts` (the old per-glyph duotone path-count table;
+  dead since `KTIcon` was rewritten this session to proxy through `AppIcon`/Lucide instead of reading it — see the
+  icon migration entry above). Caught and fixed a path-separator bug in the analysis script itself (Windows mixed
+  `/`+`\` broke string-equality checks against barrel `index.ts` resolutions, producing ~8 false positives) before
+  trusting its output; cross-verified every candidate with a plain-text grep for its export name across the rest of
+  `src` (zero real importers for any of the 23) and confirmed no `import.meta.glob` exists anywhere that could pull
+  them in dynamically. Re-ran the same BFS after deleting them: **0 unreached files remain** — no cascading orphans
+  left behind. `tsc --noEmit` clean before and after (0 new errors). — **Next increment:** the remaining 176 reached
+  files are reached because the app shell (`AsideDefault`, `MasterLayout`, `HeaderWrapper`, etc.) still actively
+  renders them; retiring those needs the kit's own app-shell equivalent first (not yet built), then demo
+  widgets/modals once their barrels are trimmed, then the SCSS/icon fonts, then the `_metronic` folder itself. The
+  import-graph script is saved — ask to re-run it after any further deletion pass to re-check for new orphans.
+  **Second increment done 2026-12-09:** per-name verification (not just per-file reach) of every `partials/`
+  barrel export surfaced several components reached only because `export *` keeps everything in the same barrel
+  "alive" even when a specific export has zero real importers. Deleted 23 more dead files: the whole
+  `modals/{create-app-stepper,invite-users,select-location,upgrade-plan}` tree, `layout/{quick-links,SearchModal,
+  InboxCompose,activity-drawer,user-menu,create-app}`, `layout/header-menus/HeaderNotificationsMenu.tsx`
+  (superseded by the live `NotificationBell` in `HeaderToolbar.tsx`), `content/{dropdown/Dropdown3,editor,
+  code-highlight,portal}` — then found via `tsc` that `HeaderUserMenu`, `ThemeModeSwitcher` and `Dropdown2` were
+  still live (imported by the real `HeaderToolbar.tsx` and the still-routed demo widget `FeedsWidget3.tsx`),
+  restored exactly those three from git, and cleaned the barrel to re-export only what's truly consumed. Also
+  deleted the resulting cascading orphans, `content/activity/Item1-8.tsx` (only ever imported by the now-deleted
+  `ActivityDrawer.tsx`). Confirmed `Dropdown1` and `chat/ChatInner.tsx` are genuinely live (the real, routed
+  `app/modules/apps/chat` feature uses them) — not demo code despite living under `_metronic/partials`. Trimmed
+  two fully-dead exports from otherwise-live files: `AlertModel`/`defaultAlerts`/`LogModel`/`defaultLogs` from
+  `helpers/dataExamples.ts` (the chat demo-data models `MessageModel`/`UserInfoModel`/`defaultMessages`/
+  `defaultUserInfos`/`messageFromClient` stay — real chat uses them), and un-exported `getCurrentUrl` in
+  `helpers/RouterHelpers.ts` (still used internally by `checkIsActive`, which the live `AsideMenuItem(WithSub)`
+  uses). Confirmed `helpers/crud-helper/*` and `i18n/*` are fully live (`ID`, `QUERIES`, `initialQueryState`, etc.
+  all have real external consumers) — not cleanup targets, left alone. **Hazard discovered and worked around:**
+  while verifying, a `git stash` taken to get a clean `tsc` baseline scooped up ~140 files of a *different*,
+  unrelated, concurrently in-flight change (another session's `TasksMainTable.tsx`/`primitives.tsx`/
+  `TaskDetailPage.tsx` Button+Badge migration and a separate birthday/`PartialDateField` feature) because they
+  were sitting uncommitted in the same working tree; recovered by a three-way compare (stash vs. the stash's base
+  commit vs. current `HEAD`) per path, restoring only files where the base was unchanged since and leaving alone
+  the one file (`TasksMainTable.tsx`) the other session had since committed — zero work lost on either side.
+  `tsc --noEmit` and `eslint --quiet` clean on every file touched both increments; the reachability script
+  reports 0 unreached / 0 orphans after each.
+  **Third increment done 2026-12-09:** per-name check of the `assets/ts/components` barrel (same blind spot as
+  `partials/index.ts` — `export *` hides a dead specific export behind a live barrel) found `FeedbackComponent`,
+  `ImageInputComponent` and `PasswordMeterComponent` each used only inside their own file, nowhere else in the
+  whole tree (not even dynamically via `createInstances`-style self-bootstrap calls elsewhere). Deleted all 3 and
+  removed their barrel lines; confirmed the barrel's other exports (`DrawerComponent`, `ScrollComponent`,
+  `ScrollTopComponent`, `StepperComponent`, `StickyComponent`, `ToggleComponent`, `SwapperComponent`,
+  `MenuComponent`, `SearchComponent`) are genuinely live — real call sites in `MasterInit.tsx`, `ScrollTop.tsx`,
+  `AsideMenu.tsx`, `Search.tsx`, and `app/modules/wizards/components/{Horizontal,Vertical}.tsx` — and left them.
+  `assets/ts/_utils/*` left untouched: tightly-coupled internals of those live components, not worth the risk for
+  the size of the win. `tsc --noEmit` clean (the one error present, `PercentageConfigurationTable.tsx`, is a
+  live uncommitted edit by a different, concurrent session, unrelated to this file). `eslint --quiet` clean.
+  Reachability script: 128 files, 0 unreached. — **Remaining safe surface is now thin**: `helpers/`,
+  `crud-helper/`, `i18n/`, and the rest of `assets/ts` are confirmed live. What's left needing a decision rather
+  than more static analysis: the live app shell (needs the kit's own shell built first), the demo
+  `widgets/`+`WidgetsPage` route (a product call, not dead code), and `assets/{sass,keenicons,
+  miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated on the icon migration's Phase 2
+  design sign-off — see that entry above).
 - **WtIconButton `size={34}` call sites now render at 34px** (`LeavesAndBlance.tsx`, `Leaves.tsx`) — the prop was
   silently ignored before (they rendered 44px). Check those rows still align; drop the prop if 44px was intended.
 - **Two Motion versions in the bundle** — the app's `framer-motion` 12 (43 files) and `motion` 14 (brought by
@@ -328,10 +442,18 @@ Format: **what** — evidence (file / screen) — suggested fix.
   `server` paging it only sees the current page, so a keyboard move cannot cross a page boundary (2026-11-09). —
   When a server-paged list needs ordering, pass a `position` offset or a move-relative callback
   (`onMove(id, beforeId)`) so the server applies the move to the full list.
-- **"Send for Approval" is all-or-nothing only for the approver check** — the backend now resolves the approval
-  chain before writing (no more batch-with-no-approver), but each month's batch commits in its own transaction and
-  `createApprovalInstanceForApprovers` opens its own, so a database failure between months leaves earlier months
-  sent (2026-11-12). — Let the approval engine accept a Prisma transaction client, then wrap the whole send in one.
+- ~~**"Send for Approval" is all-or-nothing only for the approver check**~~ **DONE 2026-12-09 (backend):** the whole
+  send — every month's batch, reimbursements, draft deletes, approval instances and their audit rows — is ONE
+  Prisma transaction (`reimbursementBatchSubmission.ts` → `writeSend`); a failure in any month rolls everything back
+  and the drafts stay drafts. `createApprovalInstanceForApprovers` and `startRequestApprovals` take an optional `tx`.
+  Drafts are claimed first, so a double click is refused (409) rather than creating a second batch. Notifications,
+  the inbox sync and the socket event run per batch after the commit. Original note (2026-11-12): each month
+  committed in its own transaction, so a failure between months left earlier months sent.
+  **Carry over to the NestJS + PostgreSQL move:** keep this shape — one transaction for the writes, side effects
+  after commit. **Covered by a DB test:** `reimbursementBatchSubmission.integration.test.ts` (guarded, in
+  `test:integration`, refuses any database whose name lacks "test") fails month 2 with a dangling client-company id
+  and asserts month 1 left nothing behind; on the pre-fix code it fails (October was sent), on the fix it passes. It
+  also pins the double-send race, which the old code lost (both sends won, same expenses promoted twice).
 
 ## Icon migration (Lucide)
 
@@ -652,3 +774,329 @@ The user chose the hand cursor on everything clickable (Tailwind v4 / shadcn def
 own `cursor-default` on options, menu items and calendar days became `cursor-pointer` (disabled / unavailable days keep
 the arrow). Follow-up: legacy screens still set their own cursors (`.cursor-pointer` helpers, inline styles) — remove
 them as screens move to the kit; the base rule makes them redundant.
+
+## Secrets in the UI: masking (found 2026-12-07)
+
+- `Patterns/Authenticator Enrolment` › Next Code fails axe colour-contrast (2.97:1): the QR panel's helper text is
+  `text-muted-foreground` inside an `opacity-70` wrapper (`ds/patterns/mfa-enroll.tsx`). Already failing on `HEAD`.
+  Dim the QR image only, not the text.
+- DONE 2026-12-07: MFA recovery codes use the kit `SecretField` (Forms/Input/Secret Field): dots via the
+  `text-masked` utility on a text input, paste allowed. Follow-up: confirm Firefox masks it (`-webkit-text-security`
+  was only checked in Chromium).
+- Never put `type="password"` on a PIN / OTP box: the browser password manager fills the saved login password into
+  it and submits it as a wrong PIN, locking the account out (seen live 2026-12-07).
+## Form fields on the kit (found 2026-12-07)
+
+The `@/components/form/*` fields are now thin adapters over the kit: `FieldShell` (Forms/Field Shell) owns label,
+hint/error and their `aria-describedby`; `NumberField` forwards to the kit React Aria Number Field. Left over:
+
+- **`OtpField` and `CheckboxField` still draw their own chrome** — `components/form/otp-field/OtpField.tsx` (was being
+  edited in parallel, left untouched), `checkbox-field/CheckboxField.tsx` (horizontal layout). Move OTP onto
+  `FieldShell`; give Checkbox a horizontal FieldShell variant or keep the kit horizontal `Field`. Then delete
+  `resolveFieldHint` from `components/form/common`.
+- **Person Picker chips lost their avatars** — the old form copy drew an avatar in each selected chip; the kit
+  `PersonPicker` (`ds/patterns/person-picker.tsx`) shows the name only. Decide whether the kit chip shows the avatar
+  (a visual-spec change) — then add it there, never per screen.
+- **Phone Field ignores `required`** — the kit `PhoneField` (`ds/patterns/phone-field.tsx`) takes no `required`, so
+  neither the `*` nor native validation appear. Add `required` to the kit pattern and forward it.
+- **Pattern stories already failing on `HEAD`** — Choice Cards › Disabled, Fullscreen Wizard › Open And Close,
+  Location Fields › Create Tenant Recipe / Interactive / Registered Address Only (`aria-allowed-attr`).
+
+## List page headers (found 2026-12-07)
+
+- **Leads, Projects and Contacts each hand-roll the block above their table** — `LeadNewLead.tsx` (white MUI `Box` with
+  inline styles), `ProjectTablePage.tsx` (`FilterToolbar`, no title row), `ClientContactsMain.tsx` (Bootstrap `d-flex`
+  title row). Move all three to the kit `PageHeader` + `FilterToolbar` so title, filters and actions sit the same way.
+  The space above a `DataTable` is already owned by the table.
+
+## Moving to the shared Button (found 2026-12-07)
+
+Needed before the remaining batches (`components/common/button`):
+
+- **Icons are props** — a call site with an icon inside the button must use `startIcon` / `endIcon`; left as a child
+  it sits low and loses the gap.
+- **White tint on coloured headers** — the shared `TINTED` variant mixes in `oklch`; the old Button's code notes
+  that this paints a white tint solid and hides the icon. Reproduce, then fix, before header close buttons move.
+- **No `glow`, no `render`/link support, no on-brand header classes** — add them to the shared Button before moving
+  the call sites that use them. `render`/`nativeButton` support done (2026-12-08, `ButtonProps` now extends
+  `ButtonPrimitive.Props` — see `Button.stories.tsx` › "Rendered as a link"); `glow` and the on-brand header classes
+  (`onBrandBarButtonClass` etc. in `ds/ui/button.tsx`) are still only on the frozen kit.
+- **The design system imports the old Button** — dialogs, tables and calendar in `src/ds` must end up importing from
+  `components/common`; decide whether the shared Button moves into `src/ds` before those batches.
+
+## Frozen-button ratchet's `src/_metronic` blind spot — closed with a second, separate baseline (2026-12-08)
+
+`.eslintrc.cjs:27` ignores `src/_metronic/**` entirely ("vendored Metronic theme — treat as third-party"), so
+`wisetech/no-frozen-button` and its baseline (`.eslint-frozen-button-baseline.cjs`, 565 files) never saw that
+directory. A grep found **73 files / 94 frozen-button import sites** there, on top of (not included in) the 565
+tracked elsewhere — `NotificationsBell.tsx` (migrated to `components/common/button` 2026-12-08, one `WtCloseButton`
+left on purpose) was one of them, found only by manual grep.
+
+**Fix:** rather than lifting the blanket `_metronic` ignore (that would also resurrect every other design-system
+rule — `no-restricted-syntax`, `no-legacy-ui`, `no-legacy-icons`, etc. — against vendored theme code nobody intends
+to otherwise touch, trading one blind spot for a flood of unrelated noise), added a standalone, second lint track
+scoped to this one rule:
+- `.eslintrc.metronic-frozen-button.cjs` — a minimal config (no `extends`, registers but doesn't enable the other
+  plugins so their inline disable-comments still resolve) that turns on only `wisetech/no-frozen-button`.
+- `.eslint-frozen-button-baseline.metronic.cjs` — its own 73-file ratchet baseline, same shrink-only semantics as
+  the main one.
+- `pnpm run lint:button:metronic` — runs it (`eslint src/_metronic --no-eslintrc -c .eslintrc.metronic-frozen-button.cjs`).
+- `pnpm run lint:button:metronic:baseline` — regenerates the baseline (`gen-rule-baseline.cjs` gained `--path` /
+  `--config` flags for this).
+
+The main `pnpm run lint` / `lint:button:baseline` are untouched — `_metronic` still doesn't exist for them. Not
+wired into CI yet (not requested); `lint:button:metronic` would need adding to a workflow for it to run
+automatically. The real total across both tracks is **565 + 73 = 638 files** still on the frozen Button.
+
+## Company Showcase: build it from each company's own data (2026-12-07)
+
+The page still runs on WiseTech's brochure (`modules/company-profile/fixtures.ts`), so only WiseTech's organization
+sees it (`showcase-owner.ts`). To open it to every company: build `ProfileData` from that company's projects, clients
+and services, add stored fields for About / Vision / Milestones, then delete the owner check.
+
+## S3: dedicated private bucket with Block Public Access (found 2026-12-08, fixing SEC-009)
+
+`wise-tech-asset-store-2` holds both deliberately-public assets (career pages, catalogues) and private documents for
+several modules (recruitment, reimbursement, invoices, salary slips). Fixing SEC-009 (public salary-slip ACL) only
+needed an ACL change (`uploadToS3` → `uploadToS3Private`) — not a new bucket — because the correct control is per-object
+ACL discipline, which the bucket already supports (every other private-document type was already using it correctly).
+
+A dedicated bucket's only real added value over that is bucket-level **Block Public Access**, which would make a future
+`uploadToS3`-on-a-sensitive-key mistake fail loudly at upload time instead of silently succeeding — but that protection
+only pays off if *every* private-document call site (13 across recruitment, employees, documents, reimbursement, plus
+salary slips) moves together; moving just one module's writes to an isolated bucket while the rest stay on the shared
+one is false security. Treat this as a deliberate infra-hardening project — inventory every `uploadToS3`/`uploadToS3Private`
+call site, decide the new bucket layout (likely: one public bucket for career/catalogue assets, one BPA-enabled private
+bucket for everything else), migrate module-by-module, verify presigned-URL/CORS config on the new bucket, retire the
+old private-object paths — rather than bundling it into a point fix.
+
+## Legacy `className="badge"` sweep (found 2026-12-08, status-badge colour audit)
+
+Fixing the lead-status badge colour mismatch (kit `Badge` `variant="custom"` now renders the admin's hex exactly —
+`src/ds/styles/tokens.css` `--color-tone-strong: var(--tone)`) turned up a wider `className="badge"` grep across
+`src/app`. Classified all 12 hits (2026-12-08):
+
+**Fixed:**
+- `LeaveSegmentChips.tsx` → `ToneChip` (admin leave-type colour, same WYSIWYG class of bug as the original fix).
+- `ProjectConfigure.tsx`'s duplicate hand-rolled `ColorChip` → shared `ConfigColorChip` (same migration
+  `LeadsConfigurationMain.tsx` already proved).
+- `entity/detail/sections/TeamsSection.tsx` — `managerBadge()` inline-style pill (hardcoded hex, fixed semantic
+  roles: Primary Manager / Manager / Past Manager, not admin-configured) → kit `Badge` (`amber`/`indigo`/`slate`).
+- `modules/common/components/Graphs.tsx` — leave-status table cell (hardcoded `#FFA500`/`#28a745`/`#dc3545`/`#F39C12`
+  per `LeaveStatus` enum) → reused the already-imported, already-used-elsewhere-in-this-file
+  `AttendanceStatusBadge` instead of introducing another primitive.
+- `user-management/.../UserTwoStepsCell.tsx`, `UserLastLoginCell.tsx` — this module **is** routed
+  (`apps/user-management/*` in `PrivateRoutes.tsx`), so these were live, not dead → kit `Badge` (`success`,
+  `secondary`).
+- `leads/lead/components/LeadOverview.tsx`, `attendance/.../SmartInsightsPanel.tsx` — dead code only (commented-out
+  `badge` markup, live code already correct or file fully orphaned). Deleted the dead comment / the whole orphaned
+  file (`SmartInsightsPanel.tsx` had zero importers).
+
+**False positives, no action** (matched the `badge` substring, not the Bootstrap class or an identity colour):
+`CustomCalendar.tsx` (`mrd-daybadge`), `companies/.../Map.tsx` (`error-badge-container`, `mobile-filter-badge`),
+`GlobalSearch.tsx` (`search-shortcut-badge`), `kpis/common/LeaderBoardCore.tsx` (Bootstrap position classes around a
+rank-star icon — no background/text colour involved at all).
+
+**Deliberately NOT touched — caught mid-sweep:** `modules/apps/chat/components/Group.tsx` / `Private.tsx` use
+real Bootstrap `badge-light-success`/`badge-light-warning` pills, and the module **is** routed (`apps/chat/*`) — an
+earlier pass misjudged these as dead/unimported because its importer-grep didn't match the relative
+`import {Group} from './components/Group'` syntax (no "chat" substring in that line). The actual, bigger problem:
+`ChatPage.tsx` renders entirely hardcoded demo data (fake emails, static unread counts), not wired to any real chat
+backend. Fixing the two `.badge` classes there is trivial, but doing it would dress up a non-functional screen as if
+it worked — decide first whether this is a real feature to build out or dead Metronic scaffolding to remove, then
+revisit the badge classes as part of that call, not before it.
+
+Separately, lower priority: `ToneChip` (`src/app/modules/common/components/ui/chips.tsx`) already renders admin
+colours exactly (no colour bug) but is a second, MUI-based chip primitive parallel to the kit `Badge`, used at ~79
+call sites (~13 with admin-configured `color=`, the rest semantic `tone=`). Consolidating it into the kit `Badge`
+directly is a real DS cleanup, not a bugfix — track as its own initiative, don't fold it into a point fix.
+
+## Payroll: per-run Redis advisory lock for generatePayroll (PAY-013 follow-up)
+
+PAY-013 (commit d7c8bacd) caps per-employee concurrency and gates the upsert on status.
+What is NOT done: a Redis-based advisory lock on (month, year) to prevent two concurrent
+generatePayroll calls for the same month. The existing LOCKED/APPROVED status gate is a
+practical guard; a full run-level mutex (similar to src/db/audit/lock.ts withEntityLock)
+would be the complete solution. Lock key: lock:payroll:generate:{month}:{year}; TTL 5 min.
+
+## Payroll: full config fingerprint in breakdown JSON (PAY-004 follow-up)
+
+PAY-004 (commit ebcfae01) adds generatedAt + stamp fields to _meta.
+What is NOT fingerprinted: PF/PT bracket version and attendance/leave record hash.
+Full fingerprint: before each generate, snapshot the current PF-bracket row ID,
+PT-slab row ID, and a lightweight hash of the attendance records consumed
+(e.g. SHA-1 of sorted punch-ids used). Stored as _meta.configVersion and
+_meta.attendanceHash. Useful for detecting "why did this DRAFT change after
+a config edit?" — today that question cannot be answered from the JSON alone.
+
+## PAY-008 — Dedicated salary payment table
+
+**Context:** `paymentHistoryJson` on `Salaries` is a JSON array maintained via read-modify-write. The lost-update race was fixed with `SERIALIZABLE` isolation (commit `7929ca9b`), but the root cause is structural: payment history is an append-only log and belongs in its own table, not a JSON blob.
+
+**Future change:** Create a `salary_payment_records` table (`id PK, salaryId FK, amount, paidAt, paymentMethod, transactionId, referenceNumber, remarks, createdBy, createdAt`) with no JSON merging. `recordSalaryPayment` becomes an `INSERT` + `SUM` aggregate, eliminating both the race and the parse/serialize overhead. `paymentHistoryJson` can be migrated and then dropped.
+
+**When:** Before any high-concurrency payment-recording feature (bulk pay, batch payroll processing). Not urgent while payments are low-frequency per employee.
+
+## PAY-009 — TDS2 "Effective from" date picker in employee form
+
+**Context:** `tds2_enabled_from` was added to `employees` table (backend commit `e08a7fab`, migration `20261209120000_tds2_enabled_from`). The backend API now accepts `tds2EnabledFrom` on employee create/update. The payroll engine gates TDS2 application to months on or after that date; NULL = no gate (backward-compatible).
+
+**Future change:** In the employee salary/deductions form, add an "Effective from" date-picker on the TDS2 row (shown when TDS2 is enabled). Pre-fill to today. Send `tds2EnabledFrom` on save. HR can backdate explicitly if needed.
+
+**When:** Next TDS2-related UI sprint. Low risk — the backend is already wired; this is a pure UI addition.
+
+## Dashboard Pending Requests Table (found + fixed 2026-12-09)
+
+- ~~**Employee Name + Code were two separate columns**~~ — **Done 2026-12-09.** Merged into one `Employee` column using `EmployeeIdentityCell` (SmartAvatar + name + code chip), consistent with every other DataTable in the codebase. `accessorFn` drives search/sort; cell renderer shows the visual. Avatar was not shown because the backend's employee `select` omitted `avatar: true` — fixed in both `getAllPendingLeavesWithStage` and `getApproverQueueLeaves`.
+
+- ~~**Redundant "Waiting On" column**~~ — **Done 2026-12-09.** The Track Approval button in Actions already shows the pipeline; the separate text column duplicated that at the cost of table width.
+
+- ~~**`renderedCellValue` (Material React Table) is dead on the kit DataTable**~~ — **SHIPPED 2026-12-09**: it made every Pending Requests leave type show `—` and blanked 7 cells in `LoanDetails.tsx`. All now use `getValue()`, and lint rule `wisetech/no-mrt-cell-api` (error, with tests) blocks it coming back.
+
+- **Blank Actions for leaves with no approval instance** — `PendingRequestsTable.tsx:619`. Cell returns `null` when `!canAct && !hasApprovalInstance`. HR admins see empty cells with no explanation; a stuck leave looks identical to a just-submitted one. — Show a muted `Badge variant="secondary"` reading "No approver" when `isHrAdmin && !hasApprovalInstance`, so HR knows these need a backfill or resubmission.
+
+## `EntityIdentityHeader` duplicates the kit's `PersonHeader` (found 2026-12-09, BrandHeader migration)
+
+**Context:** While migrating `PlainDialogHeader`/`GlassHeader`'s `onBack` usages to `BrandHeader`
+(`src/ds/patterns/brand-header.tsx`), checked whether `RecordHeader` and `EntityIdentityHeader` were
+also duplicates. `RecordHeader` (`src/ds/patterns/record-header.tsx`) is not — it's a full-page record
+header (avatar + reference-with-copy + title + actions on a plain Card), a different job from
+`BrandHeader`'s dialog chrome. `EntityIdentityHeader` (`src/app/modules/common/components/ui/
+EntityIdentityHeader.tsx`, MUI + `GlassSurface`) *is* a duplicate — but of `PersonHeader`
+(`src/ds/patterns/person.tsx`), whose own doc comment already says "Replaces the live kit's
+`EntityIdentityHeader`." Its 4 live callers (`OnboardingWorkspace.tsx`, `CandidateWizardHost.tsx`, plus
+`src/ds/patterns/person.tsx` and `GroupedWizard.tsx` in comments only) all use `variant="compact"`
+with `title`/`avatar`/`meta` — none pass `onBack`, `links`, or `chips`, so there's no live behaviour
+blocking a migration.
+
+**Future change:** Give `PersonHeader` a `compact` layout (two-line: name+badges on line 1, muted meta
+on line 2, 36px avatar) to match `EntityIdentityHeader`'s `variant="compact"`, migrate the 2 real
+callers, then delete `EntityIdentityHeader` and its barrel export. `PersonHeader` already covers
+`links` and `onBack`; only the compact layout and a `links`-in-compact decision are open.
+
+**When:** Next pass on the `glass.tsx`-family migration (person/record headers are not blocking the
+current `BrandHeader` batch). Low risk — 2 call sites, no live `onBack`/`links` usage to preserve.
+
+## Frontend: remaining authorization gaps (audit 2026-12-09)
+
+- **Ownerless settings endpoints are readable cross-tenant** — `GET /api/settings/global` and
+  `GET /api/settings/company-profile-settings` have no `companyId` guard (`src/services/settingsService.ts`,
+  `src/services/companyProfileSettingsService.ts`); any authenticated user can read another org's settings.
+  — Add `companyId = req.user.companyId` on the backend; on the FE, treat these responses as
+  tenant-scoped (never cache under a shared key).
+
+- **Frontend write sweep: guard every mutating request** — `src/app/utils/search.tsx` (global search),
+  `src/hooks/usePushSubscription.ts` (push-subscription), `src/utils/statistics.ts` (KPI base), and
+  `src/services/employee.ts` (KPI scores, star employees) used `localStorage.getItem('token')` with the
+  wrong key (`'token'` instead of `'wise_tech_login'`), sending `Authorization: Bearer null` on every
+  call. Fixed 2026-12-09 — all five now go through `apiClient` / `api` from `@/lib/apiClient`. Run the
+  same grep before each major release: `grep -r "localStorage.getItem" src --include="*.ts" --include="*.tsx"`.
+
+- **Company Showcase DEMO_DATA shown to all tenants** — `CompanyProfilePage` rendered hardcoded
+  `DEMO_DATA` and `DeckStage` to every authenticated user regardless of org. Fixed 2026-12-09:
+  `ownsShowcase(rootOrgId)` gates the page; non-owners see a "not available" message.
+  Outstanding: the page still renders DEMO_DATA for the showcase owner — replace with a live API
+  when the backend Company Showcase endpoint is built.
+
+- **Backend P0s (require wisetech-backend)** — see `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`:
+  P0-1 `forgotPassword` mints a full session JWT (should be a one-time-use reset token); P0-2 PIN token
+  accepted as a session credential; ~220 unguarded API routes with no RBAC check; RBAC fail-open
+  (unmapped write operations default ALLOW instead of DENY); `TENANT_GUARD` defaults to `log` mode
+  instead of enforcing. These are on the `auth` branch (unpushed) — push Wave 0 hotfixes before the
+  next production deploy.
+
+## Frontend: one API-error extractor (`@utils/apiError`)
+
+- **Finish moving error-message extraction onto `apiErrorMessage`** — 2026-12-09 swept 88 single-expression
+  sites (`err?.response?.data?.(detail|message) || 'fallback'`) in 50 files onto the shared helper, which
+  prefers `validationError` / `detail` and never shows a bare HTTP status name ("Bad request"). Left on
+  purpose because each does something the helper does not: the platform console pages and
+  `SupportApprovalsPage` (`platformApiErrorInfo` also returns a `field`); `AuthHelpers` / `apiClient`
+  interceptors; `InlineCreateHelpers`, `useApplyLeave`, `services/employee.ts` and `LeadImportService`
+  (rethrow `new Error(message)`); `redux/slices/timer.ts`; and the sites with no literal fallback
+  (`InvoiceTrackerPage`, `DocumentEditor`, `ProjectBillingWorkspace`, `MeetingFormBody`, `DeductionRules`,
+  `RolesAndPermissions.serverMessage`). — Give each a `fallback`-aware call, or extend `apiErrorMessage`
+  (e.g. a `field` variant) so `platformApiErrorInfo` can sit on top of it. Also type `apiError.ts` without
+  `any`.
+- **Network failures now show the caller's fallback, not "Network Error"** — the helper does not read
+  `error.message`. If a screen needs to tell "offline" from "refused", add that to the helper once.
+
+## BrandHeader migration used `AppIcon`, which `wisetech/no-legacy-icons` now bans in new code (DONE 2026-12-09)
+
+- **`AppIcon` is itself a legacy form** — discovered 2026-12-09 mid-migration: `eslint-rules/no-legacy-icons.cjs`
+  flags any **new** `AppIcon` import as a hard error (`.eslint-icon-baseline.cjs` only grandfathers files
+  that already had a legacy icon form before the rule landed). The files migrated from `GlassHeader`/
+  `PlainDialogHeader` to `BrandHeader` converted their header's `KTIcon` to `AppIcon` first (user-approved
+  at the time); two call sites with **no prior icon import** (`PickerDialog.tsx`, `AddToRoleDialog.tsx`)
+  hard-errored and were fixed in place with `DynamicIcon` instead.
+- **Swept 2026-12-09:** every `BrandHeader` `icon=` prop across the app (63 occurrences / 52 files, plus
+  the 2 already on `DynamicIcon`) now uses `DynamicIcon`, not `AppIcon`. While doing the sweep, found that
+  `BrandHeader`'s icon tile (`src/ds/patterns/brand-header.tsx`) already carries `[&>svg]:size-5` on its
+  wrapping `<span>` — by CSS specificity this forces any **direct-child** `<svg>` to render at a fixed 20px
+  regardless of its own className, which is exactly how the Storybook-canonical usage (`icon={<Lock />}`,
+  no className at all) gets sized. `AppIcon` escaped that normalizer because it wraps its glyph in its own
+  `<span>` (making the `<svg>` a grandchild, not a direct child), so every `AppIcon`-based header was
+  actually rendering at its own `fs-*`-derived size (23/20/18px…) instead of the kit's intended uniform
+  20px — a real, silent visual inconsistency, not just a lint technicality. The fix was therefore simpler
+  than first estimated: `<DynamicIcon name="…" />` with **no** className (not a `fs-*`→`size-*`
+  translation) — the parent governs size, and `text-white` on the old `AppIcon` className was redundant
+  too (Lucide strokes `currentColor`, which the header band's own `text-white` already supplies). The two
+  earlier `DynamicIcon` fixes (`PickerDialog.tsx`, `AddToRoleDialog.tsx`) had their now-pointless
+  `className="size-6"` removed for the same reason. `AppIcon`'s import was dropped from files where the
+  header icon was its only use, kept where other (non-header) icons in the same file still need its
+  `fs-*`/Metronic-className API. Verified clean: `tsc --noEmit` (project-wide, 0 new errors) and
+  `eslint --quiet` on all touched files (0 errors/warnings).
+
+## Pre-mount error splash (`src/main.tsx`) hardcoded one tenant's branding and old colours
+
+- **Fixed 2026-12-09 — tenancy leak:** `showConnectingSplash`/`showFailedSplash` (the "Server
+  Unreachable" screen, drawn by raw DOM/`innerHTML` before React mounts, so it cannot render kit
+  components) hardcoded "MEP CONSULTANTS PVT. LTD." / "WISETECH · MEP CONSULTANTS" / "Reconnecting
+  to WiseTech" — one specific tenant's name, shown to every tenant's browser on any bootstrap
+  failure. Replaced with "KAIZNOVA" (the platform brand, matching the sign-in screen's own
+  pre-auth-brand convention). The org's own logo (`splashLogoSrc`) was already tenant-aware; only
+  the caption text was not.
+- **Fixed — stale palette:** both splashes hardcoded the pre-revamp indigo/purple palette
+  (`#2238c8`/`#4f63e8`/`#1a237e`…) instead of the live `--brand`/`--brand-deep`/`--brand-bright`
+  tokens (`src/ds/styles/tokens.css`, loaded via `main.css` before this code runs) and the
+  `--cta-danger`/`--cta-danger-deep` error tokens. Now reads the tokens via `var()`, so it also
+  follows a tenant's configured Appearance brand colour once that lands before a failure.
+  Also deleted the unused dead `SPLASH_STYLES` constant (defined, never injected).
+- **Still open:** the support email is now `official@kaiznova.com` (reused from
+  `OrganizationProfileForm.DEFAULT_SUPER_ADMIN_EMAIL`, the one other place this address is used),
+  but the phone number (`+91 123 456 7890`) is a placeholder with no real canonical number to
+  substitute — replace it once the platform has a real support line.
+- **When:** the phone placeholder is low risk (a dead fallback screen, not a live support channel);
+  swap it when KAIZNOVA's support line is decided.
+
+## Reimbursement form: projects and companies are searched, not downloaded (DONE 2026-12-09)
+
+- **Done:** the expense form no longer fetches every project and File Location company on open. It loads categories,
+  company types and statuses once, plus "facets" (which types/statuses are in use, cached on the server per org
+  family for 60s), and fetches projects and companies one typed-ahead page at a time through
+  `GET …/projects/reimbursement-options/{search,companies,facets}`. `SearchSelect` gained server-search mode
+  (`onSearch` / `loading` / `hasMore`, stories in *Forms / Select / Search Select*) and `useServerSearch`
+  (`src/ds/hooks`) holds the debounce and stale-response handling.
+- **Behaviour change:** the project list is ordered by title, no longer "ongoing first" (a stable order is needed to
+  page). Restore it with a status-aware sort on the server if users miss it.
+- **Still open:** `src/hooks/useReimbursementLookups.ts` (drafts inbox name lookups) still reads the old full-list
+  endpoint `reimbursement-options`; move it to `ids=` lookups, then delete the old endpoint and its 10,000 cap.
+- **Still open:** no component test covers the cascade (type → company → project, and project → type/company/status
+  autofill) against the new endpoints; it was verified by typecheck, lint and the kit stories only.
+
+## Partial Date Field (added 2026-12-09)
+
+- **`SearchSelect` appends typed text to a chosen value** — with a value set, the real input holds the chosen label
+  while focused, so typing "feb" into a select showing "January" searches "Januaryfeb" and finds nothing. Clicking
+  the box and picking from the list works, which is how the date field is used. — Select the text on focus (or clear
+  the query on first keystroke) in `src/ds/patterns/search-select.tsx`, with a story for it. Affects every
+  `SearchSelect` that already has a value.
+- **No inline error on `PartialDateField`** — the contacts form never showed one for these fields, so none was added.
+  — Add an `error` prop (the kit `FieldError`) when a form first needs to validate a date such as "anniversary not
+  before birth".
+- **Contact Summary panel lists no birthday or anniversary** — unrelated to the field, noticed while testing.
+- **Payroll four-eyes toggle and audit history screen** — the backend now supports a per-tenant `payrollControls`
+  feature-config (`requireSeparateLocker`) and records every payroll money change in the audit log
+  (see `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`). Neither has a screen. — A "Payroll controls" switch in payroll
+  settings (kit Switch, saved through `/feature/config`), a clear message on the lock button when the server answers 403
+  "Four-eyes control is on", and an "Activity" tab on the payroll month once `GET /api/payroll/:id/audit` exists.

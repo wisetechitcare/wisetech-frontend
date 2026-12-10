@@ -100,6 +100,7 @@ import { getAllLeadCancellationReasons } from "@services/lead";
 import { LeadWorkspace } from "@app/pages/employee/forms/lead/LeadWorkspace";
 import { fromLeadStages, toLeadStages, stageTotal } from "@app/pages/employee/leads/configuration/components/paymentPlanStages";
 import { useCompanyHierarchy } from "@/shared/form-engine";
+import { apiErrorMessage } from '@utils/apiError';
 interface LeadFormModalProps {
   leadTemplateId: string;
   open: boolean;
@@ -1232,8 +1233,7 @@ const LeadWizardModal = ({
           // number — the create would be rejected anyway.
           setPrefix("");
           setPrefixError(
-            error?.response?.data?.detail ||
-            "Could not generate an inquiry number for this organization.",
+            apiErrorMessage(error, "Could not generate an inquiry number for this organization."),
           );
         }
       })();
@@ -1277,8 +1277,7 @@ const LeadWizardModal = ({
     } catch (error: any) {
       setPrefix("");
       setPrefixError(
-        error?.response?.data?.detail ||
-        "Could not generate an inquiry number for this organization.",
+        apiErrorMessage(error, "Could not generate an inquiry number for this organization."),
       );
     }
   };

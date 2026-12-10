@@ -7,7 +7,9 @@ import { formatCurrencyCompact } from "@utils/currency";
 import { formatDate } from "@utils/dateFormats";
 import { PeriodMode } from "@/constants/common";
 import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
-import { GlassDialog, GlassHeader } from "@app/modules/common/components/ui";
+import { GlassDialog } from "@app/modules/common/components/ui";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import type { ChartMetric } from "@pages/dashboard/leadAnalytics/leadAnalyticsUtils";
 
 /**
@@ -654,10 +656,10 @@ const LeadReferralAnalytics: React.FC<Props> = ({
         maxWidth="sm"
         fullWidth
         header={
-          <GlassHeader
+          <BrandHeader
             title={openBucket !== null ? categories[openBucket] : ""}
             subtitle={drill.subtitle}
-            icon={<AppIcon name={icon} className="fs-1" />}
+            icon={<DynamicIcon name={icon} />}
             onClose={() => setOpenBucket(null)}
           />
         }

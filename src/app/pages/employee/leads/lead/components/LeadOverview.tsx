@@ -16,7 +16,7 @@ import type { AppDispatch, RootState } from "@redux/store";
 // Audit (change history)
 import { VersionHistory } from "@modules/audit/VersionHistory";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { ToneChip } from '@app/modules/common/components/ui';
+import { Badge } from '@/ds/ui/badge';
 import { getTimeTokens } from '@utils/timeFormat';
 import { currencyPrefix } from '@utils/currency';
 import { Button } from '@/ds/ui/button';
@@ -451,12 +451,8 @@ const LeadOverview = ({ lead }: { lead: any }) => {
         loadLocationData();
       }, [countries, projectData]);
 
-  // const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
-  //   const badgeClass = status === 'Ongoing' ? 'bg-[#F9F4D7] text-dark' : 'bg-[#F9F4D9]';
-  //   return <span className={`badge ${badgeClass} px-3 py-2 font-inter`}>{status}</span>;
-  // };
   const StatusBadge: React.FC<{ status: string }> = ({ status }) => (
-    <ToneChip dense tone="warning" label={status} />
+    <Badge variant='warning'>{status}</Badge>
   );
 
 

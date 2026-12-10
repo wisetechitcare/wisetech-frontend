@@ -4,6 +4,7 @@ import { RootState, store } from '@redux/store';
 import { Field, Form, Formik, FormikValues } from 'formik';
 import { useDispatch, useSelector } from 'react-redux';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
+import { apiErrorMessage } from '@utils/apiError';
 import { parseWorkingDays } from '@utils/workingDays';
 import { fetchPublicHolidays, fetchConfiguration } from "@services/company";
 import eventBus from "@utils/EventBus";
@@ -521,7 +522,7 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
             dispatch(toggleOpenModal(false));
         }
         catch (err: any) {
-            errorConfirmation(err.data.detail);
+            errorConfirmation(apiErrorMessage(err, 'We could not record your attendance. Please try again.'));
         }
     }
 
@@ -803,8 +804,8 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
             dispatch(toggleOpenModal(false));
         }
         catch (err: any) {
-            console.error('CHECK-OUT ERROR:', err?.data?.detail || err?.message || 'Unknown error');
-            errorConfirmation(err.data.detail)
+            console.error('CHECK-OUT ERROR:', apiErrorMessage(err, 'We could not record your attendance. Please try again.'));
+            errorConfirmation(apiErrorMessage(err, 'We could not record your attendance. Please try again.'));
         }
     }
 
@@ -824,7 +825,7 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
             if (isCheckIn) await handleCheckIn(values, verificationId);
             else if (btnText.toLowerCase() === 'check out') await handleCheckOut(values, verificationId);
         } catch (err: any) {
-            errorConfirmation(err?.response?.data?.detail || err?.message || 'Identity verification failed. Please raise an attendance request.');
+            errorConfirmation(apiErrorMessage(err, 'Identity verification failed. Please raise an attendance request.'));
         } finally {
             setIsSubmitting(false);
         }

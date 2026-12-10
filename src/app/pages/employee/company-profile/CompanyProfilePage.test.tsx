@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, test, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { cleanup, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { DEMO_DATA } from "@app/modules/company-profile/fixtures"
+import { SHOWCASE_ROOT_ORG_ID } from "@app/modules/company-profile/showcase-owner"
 import CompanyProfilePage from "./CompanyProfilePage"
 
 // CRM → Company Profile on sample data. The organization's logo is the one thing read from the app, so it is
@@ -10,8 +11,14 @@ import CompanyProfilePage from "./CompanyProfilePage"
 const toast = vi.hoisted(() => vi.fn())
 const confirmDialog = vi.hoisted(() => vi.fn(async () => true))
 vi.mock("@redux/store", () => ({ store: { getState: () => ({ appSettings: {} }), dispatch: () => {}, subscribe: () => () => {} } }))
-vi.mock("@hooks/useRootOrgNames", () => ({ useHomeRootOrg: () => ({ id: "org-1", name: "WISETECH", logo: "https://cdn.example/org-logo.png" }) }))
+// The page is gated to the organization that owns the Showcase (showcase-owner.ts), so the mock presents that one.
+const home = vi.hoisted(() => ({ id: "" as string | null }))
+vi.mock("@hooks/useRootOrgNames", () => ({ useHomeRootOrg: () => ({ id: home.id, name: "WISETECH", logo: "https://cdn.example/org-logo.png" }) }))
 vi.mock("@app/modules/common/components/ui", async (real) => ({ ...(await real<object>()), toast, confirmDialog }))
+
+beforeEach(() => {
+  home.id = SHOWCASE_ROOT_ORG_ID
+})
 
 afterEach(() => {
   cleanup()
@@ -47,6 +54,13 @@ const DECK = [
 ]
 
 describe("Company Profile page", () => {
+  test("is refused to any organization that does not own the Showcase", () => {
+    home.id = "another-tenant-root"
+    render(<CompanyProfilePage />)
+    expect(screen.getByText("Company Showcase is not available for your account.")).toBeTruthy()
+    expect(screen.queryByRole("navigation", { name: "Slides" })).toBeNull()
+  })
+
   test("generates the Storybook deck (categories, client wall, repeat clients, both maps, contact) and opens on the cover with the organization's logo", () => {
     render(<CompanyProfilePage />)
     expect(filmstrip()).toEqual(DECK)

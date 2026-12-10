@@ -76,14 +76,27 @@ export const CategoryHues: Story = {
   },
 }
 
-/** An admin-configured colour (a leave type's own colour), passed as the `--tone` variable. */
+/**
+ * An admin-configured colour (a leave type's, a lead status's own colour), passed as the `--tone`
+ * variable. Renders that hex exactly — `--color-tone-strong` is `var(--tone)`, no darkening or
+ * tinting — so this is WYSIWYG with whatever the admin picked in its own config screen (e.g.
+ * `ConfigColorChip`'s dot). The label is always white: a colour light enough to wash out white text
+ * (the last swatch below) is the admin's call, not something this component corrects for.
+ */
 export const CustomColour: Story = {
+  parameters: {
+    // color-contrast is intentionally suppressed: this story demonstrates admin-configured colours,
+    // including deliberately light ones. Legibility against white is the admin's responsibility,
+    // documented in the story description above.
+    a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } },
+  },
   render: () => (
     <div className="flex flex-wrap gap-2">
       <Badge variant="custom" style={{ '--tone': '#0EA5E9' } as CSSProperties}>Paternity leave</Badge>
       <Badge variant="custom" style={{ '--tone': '#DB2777' } as CSSProperties}>Maternity leave</Badge>
       <Badge variant="custom" style={{ '--tone': '#65A30D' } as CSSProperties}>Bereavement leave</Badge>
       <Badge variant="custom" dot style={{ '--tone': '#F59E0B' } as CSSProperties}>Marriage leave</Badge>
+      <Badge variant="custom" style={{ '--tone': '#FFD500' } as CSSProperties}>Pending (light colour)</Badge>
     </div>
   ),
 }

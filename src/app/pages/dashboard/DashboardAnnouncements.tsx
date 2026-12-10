@@ -236,11 +236,8 @@ const DashboardAnnouncements = () => {
           ...hoverLiftSx("subtle"),
           position: "relative",
           overflow: "hidden",
-          // A stable shape for the dashboard row. The poster inside is fitted, not cropped to it
-          // (see PosterFrame), so this ratio costs the artwork nothing. `minHeight` takes over on
-          // a phone, where the ratio alone would leave a 120px-tall letterbox.
-          aspectRatio: POSTER_ASPECT,
-          minHeight: 320,
+          aspectRatio: { xs: "unset", md: POSTER_ASPECT },
+          minHeight: { xs: 280, md: 320 },
           borderRadius: 2,
           boxShadow: "12px 12px 44px 0px rgba(0,0,0,0.08)",
           cursor: hasPoster ? "pointer" : "default",

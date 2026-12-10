@@ -561,8 +561,6 @@ module.exports = [
   "src/app/pages/employee/projects/project/components/ProjectReimbursements.tsx",
   "src/app/pages/employee/projects/project/components/ProjectTimeSheets.tsx",
   "src/app/pages/employee/projects/project/components/ProjectsOverviewById.tsx",
-  "src/app/pages/employee/projects/table/ProjectListTable.tsx",
-  "src/app/pages/employee/projects/table/ProjectTablePage.tsx",
   "src/app/pages/employee/recruitment/AddToRoleDialog.tsx",
   "src/app/pages/employee/recruitment/ApplicationsDrillDown.tsx",
   "src/app/pages/employee/recruitment/ApplyFormConfigBuilder.tsx",

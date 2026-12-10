@@ -1,11 +1,12 @@
 import { Alert, Box, Chip, DialogActions, DialogContent, Paper, Stack, TextField, Typography, alpha, useTheme } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
-import PremiumButton from "@app/modules/common/components/PremiumButton";
+import { Check } from "lucide-react";
+import Button from "@/components/common/button/Button";
 import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import {
   ConfirmDialog,
   GlassDialog,
-  GlassHeader,
 } from "@app/modules/common/components/ui";
 import { TRIO } from "@app/modules/common/components/ui/patterns";
 import { FormSectionHead } from "@app/pages/employee/tasks/components/primitives";
@@ -146,13 +147,13 @@ export default function PeopleGroupUpdateView({
                 Cancel
               </WtButton>
             )}
-            <PremiumButton
-              icon="bi-check-lg"
+            <Button
+              startIcon={<Check aria-hidden />}
               onClick={onSave}
               disabled={saveDisabled}
             >
               {isNew ? "Save Group" : "Update Group"}
-            </PremiumButton>
+            </Button>
           </Stack>
         }
       />
@@ -316,8 +317,8 @@ export default function PeopleGroupUpdateView({
         maxWidth="md"
         plain
         header={
-          <GlassHeader
-            icon={<KTIcon iconName="people" className="fs-2" />}
+          <BrandHeader
+            icon={<DynamicIcon name="people" />}
             title="Add people"
             onClose={onCloseAddPeople}
           />
@@ -336,7 +337,7 @@ export default function PeopleGroupUpdateView({
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <PremiumButton onClick={onCloseAddPeople}>Done</PremiumButton>
+          <Button onClick={onCloseAddPeople}>Done</Button>
         </DialogActions>
       </GlassDialog>
 

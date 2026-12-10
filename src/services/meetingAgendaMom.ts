@@ -190,6 +190,16 @@ export const reviseMeetingMinutes = async (meetingId: string) => {
   return data;
 };
 
+export const finalizeMeetingMinutes = async (meetingId: string) => {
+  const { data } = await axios.post(`${base(meetingId)}/minutes/finalize`);
+  return data;
+};
+
+export const getMeetingMinutesHistory = async (meetingId: string) => {
+  const { data } = await axios.get(`${base(meetingId)}/minutes/history`);
+  return data;
+};
+
 export const updateMeetingMinutesDraft = async (
   meetingId: string,
   payload: Record<string, unknown>,

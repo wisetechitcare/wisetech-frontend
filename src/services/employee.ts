@@ -1,4 +1,5 @@
 import axios from "axios";
+import { api } from "@/lib/apiClient";
 import { EMPLOYEE } from "@constants/api-endpoint";
 import { ICheckInPayload, ICheckOutPayload, IValidateTokenInOut, ILeaveRequest, IReimbursementsCreate, IGrossPayDeductions, IPayment, AttendanceRequest, Attendance, ApprovedAttendanceRequest, IGrossPayConfiguration, IGrossPayConfigurationResponse, IGrossPayConfigurationHistoryResponse, IValidationResult, DynamicFieldConfig, IDeductionConfiguration, IDeductionConfigurationResponse, IDeductionConfigurationHistoryResponse, LeaveDocument } from "@models/employee";
 import dayjs, { Dayjs } from "dayjs";
@@ -17,16 +18,7 @@ export const fetchLeaveAllocations = async (employeeId?: string) => {
 };
 
 export const fetchAllKpiScores = async (startDate: string, endDate: string) => {
-  const endpoint = `${API_BASE_URL}/api/employee/kpi/score/all`;
-
-  const { data } = await axios.get(endpoint, {
-    params: { startDate, endDate },
-    headers: {
-      Authorization: `Bearer ${localStorage.getItem("token")}`
-    }
-  });
-
-  return data;
+  return api.get('/api/employee/kpi/score/all', { startDate, endDate });
 };
 
 /** Filters the employee list understands server-side. All optional. */
@@ -226,11 +218,11 @@ export const getMeetingAttendance = async (meetingId: string, employeeId?: strin
 
 /** Record whether somebody attended. Returns the refreshed roster. */
 export const setMeetingAttendance = async (
-    meetingId: string, employeeId: string, attended: boolean, actorId: string,
+    meetingId: string, employeeId: string, attended: boolean, actorId: string, reason?: string,
 ) => {
     try {
         const endpoint = `${API_BASE_URL}/api/employee/meetings/attendance`;
-        const response = await axios.put(endpoint, { meetingId, employeeId, attended, actorId });
+        const response = await axios.put(endpoint, { meetingId, employeeId, attended, actorId, ...(reason ? { reason } : {}) });
         return response.data;
     } catch (error) {
         throw error;
@@ -356,10 +348,27 @@ export const updateMeeting = async (meetingId: string, employeeId: string, updat
     }
 };
 
-export const deleteMeeting = async (meetingId: string, employeeId: string, scope?: string) => {
+export const getMeetingDeletionImpact = async (meetingId: string) => {
+    const endpoint = `${API_BASE_URL}/api/employee/meetings/deletion-impact?meetingId=${meetingId}`;
+    const response = await axios.get(endpoint);
+    return response.data?.data as {
+        meetingTitle: string;
+        timesheetCount: number;
+        attendanceCount: number;
+        agendaItemCount: number;
+        minutesCount: number;
+    };
+};
+
+export const deleteMeeting = async (
+    meetingId: string,
+    employeeId: string,
+    scope?: string,
+    opts?: { deleteTimesheets?: boolean; reason?: string },
+) => {
     try {
         const endpoint = `${API_BASE_URL}/api/employee/meetings?meetingId=${meetingId}&employeeId=${employeeId}${scope ? `&scope=${scope}` : ''}`;
-        const response = await axios.delete(endpoint);
+        const response = await axios.delete(endpoint, { data: opts });
         return response.data;
     } catch (error) {
         throw error;
@@ -1641,6 +1650,10 @@ export const fetchLeaveRequest = async (
      *  searching a long queue returns "no results" for rows that exist on page 2.
      *  Columns searched are fixed server-side (see EMPLOYEE_SEARCH_PATHS). */
     search?: string,
+    /** Team filter: narrow to this exact set of employee IDs. Server-side for the same
+     *  reason as sort/search — a client-side IN-filter on a paginated page would only
+     *  match the rows on that page, leaving every other page unfiltered. */
+    employeeIds?: string[] | null,
 ) => {
     try {
         let endpoint = `${API_BASE_URL}/${EMPLOYEE.GET_EMPLOYEE_LEAVE_REQUEST}`;
@@ -1662,6 +1675,7 @@ export const fetchLeaveRequest = async (
         // Trimmed, and omitted when empty: a blank `search=` would be a filter the API has
         // to decide to ignore, rather than one that was never requested.
         if (search?.trim()) params.append('search', search.trim());
+        if (employeeIds?.length) params.append('employeeIds', employeeIds.join(','));
 
         if (params.toString()) {
             endpoint += `?${params.toString()}`;
@@ -1674,6 +1688,18 @@ export const fetchLeaveRequest = async (
         throw err;
     }
 }
+
+/** HR/admin: all company-wide pending leaves with approval pipeline stage info. */
+export const fetchTeamLeaveApprovals = async () => {
+    const { data } = await axios.get(`${API_BASE_URL}/${EMPLOYEE.TEAM_LEAVE_REQUESTS}`);
+    return data;
+};
+
+/** Personal approver queue: leaves where the current user is the active approver. */
+export const fetchMyLeaveApprovals = async () => {
+    const { data } = await axios.get(`${API_BASE_URL}/${EMPLOYEE.MY_LEAVE_APPROVALS}`);
+    return data;
+};
 
 export const updateLeaveStatus = async (payload: any) => {
     try {
@@ -2612,25 +2638,13 @@ export const fetchAllStarEmployeeByStartAndEndDate = async (
   endDate?: string
 ) => {
   try {
-    const endpoint = `${API_BASE_URL}/api/employee/kpi/star-employees-all`;
-
-    const token = localStorage.getItem("token");
-
     const params: any = {};
     if (startDate && endDate) {
       params.startDate = startDate;
       params.endDate = endDate;
     }
 
-    const { data } = await axios.get(endpoint, {
-      params,
-      headers: token
-        ? { Authorization: `Bearer ${token}` }
-        : {}
-    });
-
-    console.log("🔥 STAR EMPLOYEE API HIT:", endpoint);
-    console.log("🔥 STAR EMPLOYEE RESPONSE:", data);
+    const data = await api.get('/api/employee/kpi/star-employees-all', params);
 
     return data;
   } catch (err) {

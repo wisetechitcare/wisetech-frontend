@@ -21,7 +21,9 @@ import { useFocusTrap } from "@hooks/useFocusTrap";
 import Loader from "@app/modules/common/utils/Loader";
 import { fetchColorAndStoreInSlice, generateFiscalYearFromGivenYear } from "@utils/file";
 // Tailwind UI kit (tw/) — the re-platformed glass design system, zero MUI.
-import { GlassDialog, GlassHeader, WtIconButton, IconBox, TRIO, StatusBadge, Spinner, type Trio } from "@app/modules/common/components/ui/tw";
+import { GlassDialog, WtIconButton, IconBox, TRIO, StatusBadge, Spinner, type Trio } from "@app/modules/common/components/ui/tw";
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { LeaveStatus } from "@constants/attendance";
 
 /**
@@ -163,16 +165,15 @@ function AllLeaveRequest({ fromAdmin = false, range = null, activeOnly = false }
 
     // Fetch function for server pagination
     const fetchLeaves = useCallback(async (page: number, limit: number) => {
-        // activeOnly is server-side for the same reason the period is: filtering a
-        // ten-row page in the browser would leave the total count claiming rows the
-        // table refuses to show.
-        const { data: { leaveRequest, pagination } } = await fetchLeaveRequest(undefined, undefined, page, limit, periodParams, activeOnly, sorting[0], search);
+        // activeOnly, filterIds and the period are all server-side: filtering a ten-row
+        // page in the browser leaves the count and unloaded pages untouched.
+        const { data: { leaveRequest, pagination } } = await fetchLeaveRequest(undefined, undefined, page, limit, periodParams, activeOnly, sorting[0], search, filterIds);
 
         return {
             data: leaveRequest || [],
             totalRecords: pagination?.totalRecords || leaveRequest?.length || 0,
         };
-    }, [periodParams, activeOnly, sorting, search]);
+    }, [periodParams, activeOnly, sorting, search, filterIds]);
 
     // Use the server pagination hook
     const {
@@ -187,11 +188,8 @@ function AllLeaveRequest({ fromAdmin = false, range = null, activeOnly = false }
         fetchFunction: fetchLeaves,
         initialPageSize: pageSize,
         transformData: transformLeaveRequests,
-        // Changing the period OR the sort OR the search must snap back to page 1 — see the
-        // hook's docs. Re-sorting while on page 5 would otherwise ask for page 5 of a
-        // reordered set, which is a different ten rows than the user expects to land on;
-        // searching from page 5 is worse still, since the match set is usually one page.
-        resetKey: `${rangeKey}|${sortKey}|${search}`,
+        // Changing the period, sort, search, OR team filter must snap back to page 1.
+        resetKey: `${rangeKey}|${sortKey}|${search}|${filterIds ? filterIds.join(',') : ''}`,
     });
 
     const deleteLeaveRequest = async (id: string) => {
@@ -374,10 +372,6 @@ function AllLeaveRequest({ fromAdmin = false, range = null, activeOnly = false }
         );
     }
 
-    const visibleLeaveRequests = filterIds
-        ? leaveRequests.filter((l: any) => filterIds.includes(l.employeeId))
-        : leaveRequests;
-
     return (
         <>
             <div className="pt-6 mb-2.5 flex items-center gap-3">
@@ -386,7 +380,7 @@ function AllLeaveRequest({ fromAdmin = false, range = null, activeOnly = false }
             </div>
             <DataTable
                 caption="All Leave Requests"
-                data={visibleLeaveRequests}
+                data={leaveRequests}
                 columns={columns}
                 getRowId={(r: any) => String(r.id)}
                 loading={isLoading}
@@ -409,9 +403,9 @@ function AllLeaveRequest({ fromAdmin = false, range = null, activeOnly = false }
                 maxWidth="md"
                 fullWidth
             >
-                <GlassHeader
+                <BrandHeader
                     title="Approval Status"
-                    icon={<KTIcon iconName="map" className="fs-1 text-white" />}
+                    icon={<DynamicIcon name="map" />}
                     onClose={() => { setTrackingLeaveId(null); setTrackInstanceId(null); }}
                 />
                 <div className="p-4 sm:p-6">

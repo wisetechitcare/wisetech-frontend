@@ -27,6 +27,24 @@ import {
 } from "@tanstack/react-table"
 import type { Tone } from "@/ds/lib/tone"
 
+export type FacetOption = { value: string; label?: string }
+
+/**
+ * - `true` — derive the values from client `data`: a multi-select chip strip above the table (first `limit`)
+ *   plus the filter-row dropdown.
+ * - `{ options }` — the authoritative list (server-paged tables, or a full lookup), even while still loading
+ *   (empty): filter-row dropdown only, never chips.
+ * - `{ chips: false }` — derive from client `data` like `true`, but filter-row dropdown only, every value
+ *   listed. The default for client tables with many filterable columns, where a strip per column is noise.
+ */
+export type FacetMeta = boolean | {
+  options?: FacetOption[]
+  /** Chips shown before truncation when deriving from data. Default 8. */
+  limit?: number
+  /** `false`: no chip strip for this column — its derived values go to the filter-row dropdown only. */
+  chips?: boolean
+}
+
 /**
  * What every column may carry in `meta` — read by the kit DataTable (Columns menu, pinning) and by the app's
  * DataTableExport (file column names and values). Typed through the features' `columnMeta` slot, so a typo in
@@ -41,7 +59,11 @@ export interface DataTableColumnMeta<TData = any> {
    * table scrolls sideways (row actions); `"start"` at the left (the record's name).
    */
   pin?: "start" | "end"
-  /** The plain value an export writes when the cell decorates it (a badge, a chip). */
+  /**
+   * The text the column SHOWS for a row. The export writes it, the column filter and search match it, derived
+   * facet options list it, and — when the column has no `cell` — it IS the cell. Decorated cells (a badge, a
+   * chip) keep their own `cell` and still filter by this text.
+   */
   exportValue?: (row: TData) => unknown
   /** `false` keeps the column out of exports (a thumbnail, a button). */
   export?: boolean
@@ -72,23 +94,21 @@ export interface DataTableColumnMeta<TData = any> {
    * When `false`, the column starts hidden (Columns menu can show it). MaterialTable used the same flag on CRM lists.
    */
   defaultVisible?: boolean
+  /** Dropdown filtering for enum-like columns (status, branch, type, manager). See {@link FacetMeta}. */
+  facet?: FacetMeta
   /**
-   * Facet filtering for enum-like columns (status, branch, type, manager).
-   * - `true` — derive unique values from client `data` and show the multi-select chip strip.
-   * - `{ options }` — authoritative list (server-paged tables): filter-row Combobox with placeholder "All";
-   *   those columns are skipped from the chip strip so chips and dropdown never duplicate.
+   * The separate values a row holds for dropdown filtering, when its cell lists several ("MOEF, CRZ"): options
+   * are derived from them and picking one matches every row that holds it. Default: the one shown text.
    */
-  facet?: boolean | {
-    options?: { value: string; label?: string }[]
-    /** Cap chips before truncation when deriving from data. Default 8. Ignored when `options` is set. */
-    limit?: number
-  }
+  facetValues?: (row: TData) => string[]
   /**
-   * Row tinting by this column's value: maps raw cell values to tones. The first column with `tone`
-   * drives the row's background colour automatically — no `rowTone` prop needed. Use status tones
-   * (`success`, `warning`, `danger`, `info`, `neutral`) for semantic states.
+   * Row tinting by this column — the status column declares it once and every table using that column
+   * colours its rows; no `rowTone` prop needed (a table's own `rowTone` still wins). Either a map from raw
+   * cell values to tones (status tones `success`, `warning`, `danger`, `info`, `neutral` for semantic
+   * states), or a function of the row for admin-configured colours (a lead / project status's own hex).
+   * The first column with `tone` drives the row.
    */
-  tone?: Record<string, Tone | (string & {})>
+  tone?: Record<string, Tone | (string & {})> | ((row: TData) => Tone | (string & {}) | null | undefined)
 }
 
 /** Resolve horizontal align from column meta (SSOT for DataTable head / body / footer). */
