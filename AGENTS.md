@@ -20,28 +20,6 @@ Follow these guidelines when generating or modifying code for this project.
 
 ## Naming Conventions
 
-# Overview
-
-Follow these guidelines when generating or modifying code for this project.
-
-## Directory Structure
-
-1. Routes are stored in `app`.
-2. Application components are stored in `components`. Design-system components are stored in `ds`.
-3. Shadcn UI components are stored in `ds/ui`, and reusable design-system patterns in `ds/patterns`. Application-level shared components are stored in `components/common`.
-4. Custom hooks are stored in `hooks`.
-5. Shared utilities are stored in `lib`.
-6. `lib/constants` — store application-wide constants (strings, keys, feature flags).
-7. `lib/utils` — pure utility functions and helpers (no side effects).
-8. `lib/api` — API clients, request builders, and network utilities.
-9. Store common constants, utils, api in `common/<name>.ts` file inside the respective directory.
-10. Store feature-specific constants in `<feature>/<name>.ts` file inside the respective directory.
-11. Static assets are stored in `public`.
-12. Global styles and SCSS modules are stored in `styles`.
-13. Add index files only when they improve imports or discoverability. Avoid unnecessary barrel files.
-
-## Naming Conventions
-
 1. Use `PascalCase` for component, interface, type, and enum names.
 2. Use `camelCase` for variables, functions, hooks, and props.
 3. Use `PascalCase` for `.tsx` files. Exception: everything in `ds/` follows shadcn's `kebab-case`, including stories and tests (`date-picker-field.tsx`, `date-picker-field.stories.tsx`).
