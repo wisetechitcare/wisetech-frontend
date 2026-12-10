@@ -35,6 +35,7 @@
     "visual:baseline": "playwright test --project=light --project=dark --update-snapshots",
     "visual:check": "playwright test --project=light --project=dark",
     "visual:report": "playwright show-report e2e/.visual/report",
+    "measure:routes": "node scripts/measure-route-chunks.mjs",
     "lint:icons:baseline": "node scripts/gen-icon-baseline.cjs",
     "lint:button:baseline": "node scripts/gen-rule-baseline.cjs wisetech/no-frozen-button .eslint-frozen-button-baseline.cjs frozen-button --script=lint:button:baseline --what=\"imported the frozen kit Button or one of its wrappers\" --note=\"Burn it down by moving the file to components/common/button.\" --fixed=\"the file is migrated\"",
     "lint:legacy-ui:baseline": "node scripts/gen-rule-baseline.cjs wisetech/no-legacy-ui .eslint-legacy-ui-baseline.cjs legacy-ui --script=lint:legacy-ui:baseline --what=\"used MUI, emotion, react-bootstrap, material-react-table or a Bootstrap-only class\" --note=\"Burn it down by migrating the file to src/ds.\" --fixed=\"the file is migrated\"",
