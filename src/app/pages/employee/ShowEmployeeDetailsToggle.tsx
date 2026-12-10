@@ -239,7 +239,7 @@ Location: ${branches?.address || "N/A"}`;
         value={activeTab}
         onChange={setActiveTab}
         ariaLabel="Employee sections"
-        actions={canWrite && activeTab === "projects" ? (
+        actions={canWrite && canSection("projects", "write") && activeTab === "projects" ? (
           <WtButton size="small" startIcon={<AppIcon name="plus" className="fs-5" />} onClick={() => setAssignOpen(true)} sx={{ whiteSpace: "nowrap" }}>
             Add to projects
           </WtButton>

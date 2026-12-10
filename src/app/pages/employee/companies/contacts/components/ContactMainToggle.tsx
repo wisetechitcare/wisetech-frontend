@@ -157,7 +157,7 @@ const ContactMainToggle = () => {
             sx={{ mb: 0 }}
           />
         </div>
-        {canWrite && activeTab === "projects" && (
+        {canWrite && canSection("projects", "write") && activeTab === "projects" && (
           <WtButton className="shrink-0" startIcon={<KTIcon iconName="plus" className="fs-4 text-white" />} onClick={() => setAssignOpen(true)}>
             Add to projects
           </WtButton>
