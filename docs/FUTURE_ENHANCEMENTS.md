@@ -1139,6 +1139,27 @@ unexpected error, which the server logs and never sends to the browser.
   paying from that view. — Move it together with the nested modals (see "salary breakdown kit migration" above).
 - **`MonthlySalary.tsx` is 860 lines** (the limit is 600). — Split the toolbar actions (generate / lock / unlock)
   into a hook and the column definitions into their own file when the dialog above moves.
-- **The Professional Tax settings save Male and Female slabs only**, so an employee of another gender is blocked
-  until an "Other" slab exists, and the screen cannot create one yet. — In progress (Wave 1): render the genders
-  from one list (Male, Female, Other) in `DeductionRules.tsx` while moving that screen to the kit.
+- ~~**The Professional Tax settings save Male and Female slabs only.**~~ Done 2026-12-10: Deduction Rules renders
+  the genders from one list (Male, Female, Other Genders), warns while the Other slab is missing, and adds it as a
+  copy of the Male slab. See the next section.
+
+## Payroll: Deduction Rules settings (moved to the kit 2026-12-10, Wave 1 P0-1 / P0-3)
+
+`salary-configuration/DeductionRules.tsx` loads and saves; `deduction-rules/` holds the Professional Tax and Provident
+Fund sections, their dialogs and the config types (Storybook: *Screens / Payroll / Deduction Rules*). The PF section
+has the wage-cap switch (`providentFund.applyWageCeiling`, absent = on), which payroll reads from the next run.
+
+- **The server accepts any DEDUCTIONS payload.** `featureConfigValidation.ts` has no validator for this module, so a
+  direct request can save a PF rate of 500% or a negative slab; only the screen checks. — Add
+  `assertValidDeductionsConfig` (PF rate 0–100, `applyWageCeiling` boolean, slab amounts ≥ 0), lenient about keys it
+  does not know so an old row can still be saved.
+- **Professional Tax is one set of slabs per company.** It is a state tax: rates and slab counts differ by state
+  (some have five or more slabs, some none), and an employee is taxed by the state they work in. Three fixed rows
+  (up to / between / above) cannot express most states. — Slabs per state as a list of rows, picked by the branch's
+  state, with the statutory tables seeded.
+- **Rows saved with the old key spellings** (`monthlytax`, `MonthlyTax`) show an empty tax field until it is entered
+  again; payroll already ignores those keys. — Count them with a read-only query, then rewrite them
+  once (auditable, current month onward).
+- **Gross Pay Distribution and Custom Rules still draw the legacy frame** (`sc-container`, inline styles, frozen
+  Button, `KTIcon`/`AppIcon`). Their CSS is the only rule left in `SalaryConfiguration.tsx`. — Move them the same way,
+  then delete `SALARY_CONFIG_CSS`.
