@@ -64,23 +64,20 @@ const PhoneField = ({
       onBlur={onBlur}
     >
       {(a11y) => (
-        <>
-          {required && <span className="sr-only" aria-required="true" />}
-
-          <KitPhoneField
-            id={controlId}
-            value={value}
-            defaultCountry={defaultCountry}
-            disabled={disabled}
-            invalid={isError}
-            aria-describedby={a11y["aria-describedby"]}
-            onChange={onChange}
-            className={cn(
-              FIELD_CONTROL_RADIUS,
-              isError && "border-destructive focus-within:border-destructive focus-within:ring-destructive/20"
-            )}
-          />
-        </>
+        <KitPhoneField
+          id={controlId}
+          value={value}
+          defaultCountry={defaultCountry}
+          disabled={disabled}
+          required={required}
+          invalid={isError}
+          aria-describedby={a11y["aria-describedby"]}
+          onChange={onChange}
+          className={cn(
+            FIELD_CONTROL_RADIUS,
+            isError && "border-destructive focus-within:border-destructive focus-within:ring-destructive/20"
+          )}
+        />
       )}
     </FieldShell>
   );

@@ -326,11 +326,7 @@ const SelectField = ({
       className={className}
     >
       {(a11y) => (
-        <>
-          {required && <span className="sr-only" aria-required="true" />}
-
-          <SelectControl {...controlProps} ariaDescribedBy={a11y["aria-describedby"]} />
-        </>
+        <SelectControl {...controlProps} ariaDescribedBy={a11y["aria-describedby"]} />
       )}
     </FieldShell>
   );

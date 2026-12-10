@@ -792,10 +792,6 @@ come from the kit `FieldShell` (Forms/Field Shell); the error message replaces t
 
 - **`CheckboxField` is not on `FieldShell`** — its label sits beside the box and `FieldShell` is a stacked frame, so
   `checkbox-field/CheckboxField.tsx` wires `aria-describedby` itself. Move it once `FieldShell` has a horizontal variant.
-- **`required` is announced through an empty `<span aria-required>`** in the Combobox, Person Picker, Phone and Select
-  fields — `aria-required` is not allowed on a plain span. Put `required` on the control itself, then drop the span.
-- **Phone Field ignores `required`** — the kit `PhoneField` (`ds/patterns/phone-field.tsx`) takes no `required`, so
-  neither the `*` nor native validation appear. Add `required` to the kit pattern and forward it.
 - **Pattern stories already failing on `HEAD`** — Choice Cards › Disabled, Fullscreen Wizard › Open And Close,
   Location Fields › Create Tenant Recipe / Interactive / Registered Address Only (`aria-allowed-attr`).
 

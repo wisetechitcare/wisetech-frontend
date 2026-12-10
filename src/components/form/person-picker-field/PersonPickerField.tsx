@@ -151,70 +151,68 @@ const PersonPickerField = ({
       onBlur={onBlur}
     >
       {(a11y) => (
-        <>
-          {required && <span className="sr-only" aria-required="true" />}
-
-          {multiple ? (
-            <Combobox
-              multiple
-              items={people}
-              value={selected}
-              onValueChange={(next: PersonOption[]) => onChange?.(next.map((person) => person.id))}
-              itemToStringLabel={(person: PersonOption | null) => person?.name ?? ""}
-              isItemEqualToValue={(a: PersonOption, b: PersonOption) => a.id === b.id}
-              filter={filter}
-              disabled={disabled}
+        multiple ? (
+          <Combobox
+            multiple
+            items={people}
+            value={selected}
+            onValueChange={(next: PersonOption[]) => onChange?.(next.map((person) => person.id))}
+            itemToStringLabel={(person: PersonOption | null) => person?.name ?? ""}
+            isItemEqualToValue={(a: PersonOption, b: PersonOption) => a.id === b.id}
+            filter={filter}
+            disabled={disabled}
+            required={required}
+          >
+            <ComboboxChips
+              ref={anchor}
+              aria-invalid={isError || undefined}
+              className={cn("min-h-11", FIELD_CONTROL_RADIUS)}
             >
-              <ComboboxChips
-                ref={anchor}
-                aria-invalid={isError || undefined}
-                className={cn("min-h-11", FIELD_CONTROL_RADIUS)}
-              >
-                <ComboboxValue>
-                  {(values: PersonOption[]) => (
-                    <>
-                      {values.map((person) => (
-                        <ComboboxChip key={person.id} className={FIELD_CHIP_RADIUS}>
-                          <PersonAvatar person={person} size={AvatarSize.SM} />
-                          {person.name}
-                        </ComboboxChip>
-                      ))}
-                      <ComboboxChipsInput
-                        id={controlId}
-                        aria-labelledby={label ? labelId : undefined}
-                        aria-describedby={a11y["aria-describedby"]}
-                        placeholder={values.length ? "" : placeholder}
-                      />
-                    </>
-                  )}
-                </ComboboxValue>
-              </ComboboxChips>
-              <ComboboxContent anchor={anchor} className={FIELD_MENU_RADIUS}>
-                {list}
-              </ComboboxContent>
-            </Combobox>
-          ) : (
-            <Combobox
-              items={people}
-              value={selected[0] ?? null}
-              onValueChange={(next: PersonOption | null) => onChange?.(next ? [next.id] : [])}
-              itemToStringLabel={(person: PersonOption | null) => person?.name ?? ""}
-              isItemEqualToValue={(a: PersonOption, b: PersonOption) => a.id === b.id}
-              filter={filter}
+              <ComboboxValue>
+                {(values: PersonOption[]) => (
+                  <>
+                    {values.map((person) => (
+                      <ComboboxChip key={person.id} className={FIELD_CHIP_RADIUS}>
+                        <PersonAvatar person={person} size={AvatarSize.SM} />
+                        {person.name}
+                      </ComboboxChip>
+                    ))}
+                    <ComboboxChipsInput
+                      id={controlId}
+                      aria-labelledby={label ? labelId : undefined}
+                      aria-describedby={a11y["aria-describedby"]}
+                      placeholder={values.length ? "" : placeholder}
+                    />
+                  </>
+                )}
+              </ComboboxValue>
+            </ComboboxChips>
+            <ComboboxContent anchor={anchor} className={FIELD_MENU_RADIUS}>
+              {list}
+            </ComboboxContent>
+          </Combobox>
+        ) : (
+          <Combobox
+            items={people}
+            value={selected[0] ?? null}
+            onValueChange={(next: PersonOption | null) => onChange?.(next ? [next.id] : [])}
+            itemToStringLabel={(person: PersonOption | null) => person?.name ?? ""}
+            isItemEqualToValue={(a: PersonOption, b: PersonOption) => a.id === b.id}
+            filter={filter}
+            disabled={disabled}
+            required={required}
+          >
+            <ComboboxInput
+              id={controlId}
+              placeholder={placeholder}
+              showClear
               disabled={disabled}
-            >
-              <ComboboxInput
-                id={controlId}
-                placeholder={placeholder}
-                showClear
-                disabled={disabled}
-                {...a11y}
-                className={cn("h-11 w-full", FIELD_CONTROL_RADIUS)}
-              />
-              <ComboboxContent className={FIELD_MENU_RADIUS}>{list}</ComboboxContent>
-            </Combobox>
-          )}
-        </>
+              {...a11y}
+              className={cn("h-11 w-full", FIELD_CONTROL_RADIUS)}
+            />
+            <ComboboxContent className={FIELD_MENU_RADIUS}>{list}</ComboboxContent>
+          </Combobox>
+        )
       )}
     </FieldShell>
   );
