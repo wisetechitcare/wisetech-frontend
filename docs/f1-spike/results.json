@@ -1,0 +1,714 @@
+{
+  "a2WorkspaceOptions": {
+    "afterClick": [
+      "select 2026-12-09..2026-12-10",
+      "dateClick 2026-12-09"
+    ],
+    "afterSelect": [
+      "select 2026-12-07..2026-12-11"
+    ],
+    "yearColumnsAt1280": 2
+  },
+  "a4Palette": {
+    "workspace": {
+      "card": "oklch(1 0 0)",
+      "fcBackground": "oklch(1 0 0)",
+      "allowed": [
+        "rgb(30, 58, 138)",
+        "oklab(0.357561 -0.0113073 -0.126559)",
+        "oklab(0.336076 -0.0118724 -0.115785)",
+        "oklch(0.985 0.002 250)",
+        "oklab(0.379047 -0.0107423 -0.137332 / 0.35)",
+        "oklch(1 0 0)",
+        "oklab(0.2 -0.0154509 -0.0475528 / 0.03)",
+        "oklch(0.965 0.006 250)",
+        "oklab(0.2 -0.0154509 -0.0475528 / 0.12)",
+        "oklab(0.2 -0.0154509 -0.0475528 / 0.16)",
+        "oklab(0.2 -0.0154509 -0.0475528 / 0.2)",
+        "oklch(0.2 0.05 252)",
+        "oklch(0.51 0.02 250)",
+        "oklch(0.915 0.008 250)",
+        "oklch(0.885 0.01 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(233, 30, 99)",
+        "rgb(33, 150, 243)",
+        "rgb(245, 158, 11)",
+        "rgb(34, 197, 94)",
+        "rgb(59, 130, 246)"
+      ],
+      "foreign": {
+        "background-color: oklab(0.881851 0.0679683 0.0115346)": {
+          "count": 1,
+          "sample": "2026-12-14 button Asha's Birthday"
+        },
+        "background-color: oklab(0.897442 -0.0183113 -0.0472575)": {
+          "count": 7,
+          "sample": "2026-12-14 button Design review"
+        },
+        "background-color: oklab(0.813714 -0.00322269 -0.0411997)": {
+          "count": 1,
+          "sample": "2026-12-25 button Christmas"
+        }
+      }
+    },
+    "workspace-dark": {
+      "card": "oklch(0.225 0.045 255)",
+      "fcBackground": "oklch(0.225 0.045 255)",
+      "allowed": [
+        "oklch(0.72 0.137752 265.527)",
+        "oklab(0.7476 -0.00965847 -0.121416)",
+        "oklab(0.7752 -0.0085746 -0.1055)",
+        "oklch(0.17 0.03 265.527)",
+        "oklab(0.72 -0.0107423 -0.137332 / 0.35)",
+        "oklch(0.225 0.045 255)",
+        "oklab(0.95 -0.0017101 -0.00469846 / 0.03)",
+        "oklch(0.265 0.04 255)",
+        "oklab(0.95 -0.0017101 -0.00469846 / 0.12)",
+        "oklab(0.95 -0.0017101 -0.00469846 / 0.16)",
+        "oklab(0.95 -0.0017101 -0.00469846 / 0.2)",
+        "oklch(0.95 0.005 250)",
+        "oklch(0.75 0.03 252)",
+        "oklch(1 0 0 / 0.09)",
+        "oklch(1 0 0 / 0.13)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(30, 58, 138)",
+        "rgb(233, 30, 99)",
+        "rgb(33, 150, 243)",
+        "rgb(245, 158, 11)",
+        "rgb(34, 197, 94)",
+        "rgb(59, 130, 246)"
+      ],
+      "foreign": {
+        "background-color: oklab(0.339351 0.0598155 -0.0188921)": {
+          "count": 1,
+          "sample": "2026-12-14 button Asha's Birthday"
+        },
+        "background-color: oklab(0.354942 -0.0264641 -0.0776842)": {
+          "count": 7,
+          "sample": "2026-12-14 button Design review"
+        },
+        "background-color: oklab(0.271214 -0.0113755 -0.0716264)": {
+          "count": 1,
+          "sample": "2026-12-25 button Christmas"
+        }
+      }
+    },
+    "meetings-month-drag": {
+      "card": "oklch(1 0 0)",
+      "fcBackground": "oklch(1 0 0)",
+      "allowed": [
+        "rgb(30, 58, 138)",
+        "oklab(0.357561 -0.0113073 -0.126559)",
+        "oklab(0.336076 -0.0118724 -0.115785)",
+        "oklch(0.985 0.002 250)",
+        "oklab(0.379047 -0.0107423 -0.137332 / 0.35)",
+        "oklch(1 0 0)",
+        "oklab(0.2 -0.0154509 -0.0475528 / 0.03)",
+        "oklch(0.965 0.006 250)",
+        "oklab(0.2 -0.0154509 -0.0475528 / 0.12)",
+        "oklab(0.2 -0.0154509 -0.0475528 / 0.16)",
+        "oklab(0.2 -0.0154509 -0.0475528 / 0.2)",
+        "oklch(0.2 0.05 252)",
+        "oklch(0.51 0.02 250)",
+        "oklch(0.915 0.008 250)",
+        "oklch(0.885 0.01 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(233, 30, 99)",
+        "rgb(33, 150, 243)",
+        "rgb(245, 158, 11)",
+        "rgb(34, 197, 94)",
+        "rgb(59, 130, 246)"
+      ],
+      "foreign": {
+        "background-color: oklab(0.768595 0.0561344 0.154817 / 0.15)": {
+          "count": 1,
+          "sample": "2026-12-03 div "
+        },
+        "background-color: oklab(0.722741 -0.165537 0.0972287 / 0.15)": {
+          "count": 1,
+          "sample": "2026-12-04 div "
+        },
+        "background-color: oklab(0.623066 -0.0332245 -0.185038 / 0.15)": {
+          "count": 1,
+          "sample": "2026-12-08 div "
+        },
+        "background-color: oklab(0.813714 -0.00322269 -0.0411997)": {
+          "count": 1,
+          "sample": "2026-12-10 button Release"
+        }
+      }
+    },
+    "meetings-month-dark": {
+      "card": "oklch(0.225 0.045 255)",
+      "fcBackground": "oklch(0.225 0.045 255)",
+      "allowed": [
+        "oklch(0.72 0.137752 265.527)",
+        "oklab(0.7476 -0.00965847 -0.121416)",
+        "oklab(0.7752 -0.0085746 -0.1055)",
+        "oklch(0.17 0.03 265.527)",
+        "oklab(0.72 -0.0107423 -0.137332 / 0.35)",
+        "oklch(0.225 0.045 255)",
+        "oklab(0.95 -0.0017101 -0.00469846 / 0.03)",
+        "oklch(0.265 0.04 255)",
+        "oklab(0.95 -0.0017101 -0.00469846 / 0.12)",
+        "oklab(0.95 -0.0017101 -0.00469846 / 0.16)",
+        "oklab(0.95 -0.0017101 -0.00469846 / 0.2)",
+        "oklch(0.95 0.005 250)",
+        "oklch(0.75 0.03 252)",
+        "oklch(1 0 0 / 0.09)",
+        "oklch(1 0 0 / 0.13)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(30, 58, 138)",
+        "rgb(233, 30, 99)",
+        "rgb(33, 150, 243)",
+        "rgb(245, 158, 11)",
+        "rgb(34, 197, 94)",
+        "rgb(59, 130, 246)"
+      ],
+      "foreign": {
+        "background-color: oklab(0.768595 0.0561344 0.154817 / 0.15)": {
+          "count": 1,
+          "sample": "2026-12-03 div "
+        },
+        "background-color: oklab(0.722741 -0.165537 0.0972287 / 0.15)": {
+          "count": 1,
+          "sample": "2026-12-04 div "
+        },
+        "background-color: oklab(0.623066 -0.0332245 -0.185038 / 0.15)": {
+          "count": 1,
+          "sample": "2026-12-08 div "
+        },
+        "background-color: oklab(0.3735 -0.0113755 -0.0716264)": {
+          "count": 1,
+          "sample": "2026-12-10 button Release"
+        }
+      }
+    },
+    "meetings-today-with-pills": {
+      "card": "oklch(1 0 0)",
+      "fcBackground": "oklch(1 0 0)",
+      "allowed": [
+        "rgb(30, 58, 138)",
+        "oklab(0.357561 -0.0113073 -0.126559)",
+        "oklab(0.336076 -0.0118724 -0.115785)",
+        "oklch(0.985 0.002 250)",
+        "oklab(0.379047 -0.0107423 -0.137332 / 0.35)",
+        "oklch(1 0 0)",
+        "oklab(0.2 -0.0154509 -0.0475528 / 0.03)",
+        "oklch(0.965 0.006 250)",
+        "oklab(0.2 -0.0154509 -0.0475528 / 0.12)",
+        "oklab(0.2 -0.0154509 -0.0475528 / 0.16)",
+        "oklab(0.2 -0.0154509 -0.0475528 / 0.2)",
+        "oklch(0.2 0.05 252)",
+        "oklch(0.51 0.02 250)",
+        "oklch(0.915 0.008 250)",
+        "oklch(0.885 0.01 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(233, 30, 99)",
+        "rgb(33, 150, 243)",
+        "rgb(245, 158, 11)",
+        "rgb(34, 197, 94)",
+        "rgb(59, 130, 246)"
+      ],
+      "foreign": {
+        "background-color: oklab(0.768595 0.0561344 0.154817 / 0.15)": {
+          "count": 1,
+          "sample": "2026-12-03 div "
+        },
+        "background-color: oklab(0.722741 -0.165537 0.0972287 / 0.15)": {
+          "count": 1,
+          "sample": "2026-12-04 div "
+        },
+        "background-color: oklab(0.623066 -0.0332245 -0.185038 / 0.15)": {
+          "count": 1,
+          "sample": "2026-12-08 div "
+        },
+        "background-color: oklab(0.813714 -0.00322269 -0.0411997)": {
+          "count": 1,
+          "sample": "2026-12-10 button Release"
+        }
+      }
+    }
+  },
+  "a7Drags": [
+    {
+      "story": "meetings-month-drag",
+      "id": "morning",
+      "to": "2026-12-22",
+      "local": "2026-12-22 09:00→2026-12-22 10:00",
+      "segments": 1,
+      "logged": {
+        "id": "morning",
+        "dropDay": "2026-12-22",
+        "payload": {
+          "startDate": "2026-12-22T09:00:00.000Z",
+          "endDate": "2026-12-22T10:00:00.000Z"
+        },
+        "local": "2026-12-22 09:00→2026-12-22 10:00"
+      },
+      "pass": true,
+      "revertedInPlace": true
+    },
+    {
+      "story": "meetings-month-drag",
+      "id": "afternoon",
+      "to": "2026-12-23",
+      "local": "2026-12-23 15:30→2026-12-23 16:15",
+      "segments": 1,
+      "logged": {
+        "id": "afternoon",
+        "dropDay": "2026-12-23",
+        "payload": {
+          "startDate": "2026-12-23T15:30:00.000Z",
+          "endDate": "2026-12-23T16:15:00.000Z"
+        },
+        "local": "2026-12-23 15:30→2026-12-23 16:15"
+      },
+      "pass": true,
+      "revertedInPlace": true
+    },
+    {
+      "story": "meetings-month-drag",
+      "id": "multi-hour",
+      "to": "2026-12-24",
+      "local": "2026-12-24 10:00→2026-12-24 14:00",
+      "segments": 1,
+      "logged": {
+        "id": "multi-hour",
+        "dropDay": "2026-12-24",
+        "payload": {
+          "startDate": "2026-12-24T10:00:00.000Z",
+          "endDate": "2026-12-24T14:00:00.000Z"
+        },
+        "local": "2026-12-24 10:00→2026-12-24 14:00"
+      },
+      "pass": true,
+      "revertedInPlace": true
+    },
+    {
+      "story": "meetings-month-drag",
+      "id": "overnight",
+      "to": "2026-12-29",
+      "local": "2026-12-29 22:00→2026-12-30 01:00",
+      "segments": 1,
+      "logged": {
+        "id": "overnight",
+        "dropDay": "2026-12-29",
+        "payload": {
+          "startDate": "2026-12-29T22:00:00.000Z",
+          "endDate": "2026-12-30T01:00:00.000Z"
+        },
+        "local": "2026-12-29 22:00→2026-12-30 01:00"
+      },
+      "pass": true,
+      "revertedInPlace": true
+    },
+    {
+      "story": "meetings-dst",
+      "id": "dst",
+      "to": "2027-03-29",
+      "local": "2027-03-29 09:00→2027-03-29 10:00",
+      "segments": 1,
+      "logged": {
+        "id": "dst",
+        "dropDay": "2027-03-29",
+        "payload": {
+          "startDate": "2027-03-29T08:00:00.000Z",
+          "endDate": "2027-03-29T09:00:00.000Z"
+        },
+        "local": "2027-03-29 09:00→2027-03-29 10:00"
+      },
+      "pass": true,
+      "revertedInPlace": true
+    }
+  ],
+  "a8DragRules": [
+    {
+      "story": "meetings-month-drag",
+      "width": 1280,
+      "draggable": {
+        "morning": "true",
+        "cancelled": "false",
+        "not-mine": "false"
+      },
+      "dropsLogged": [
+        "morning"
+      ]
+    },
+    {
+      "story": "meetings-month-drag",
+      "width": 768,
+      "draggable": {
+        "morning": "true",
+        "cancelled": "false",
+        "not-mine": "false"
+      },
+      "dropsLogged": [
+        "morning"
+      ]
+    },
+    {
+      "story": "meetings-month-drag",
+      "width": 600,
+      "draggable": {
+        "morning": "false",
+        "cancelled": "false",
+        "not-mine": "false"
+      },
+      "dropsLogged": []
+    },
+    {
+      "story": "meetings-month-drag",
+      "width": 390,
+      "draggable": {
+        "morning": "false",
+        "cancelled": "false",
+        "not-mine": "false"
+      },
+      "dropsLogged": []
+    },
+    {
+      "story": "meetings-project-write",
+      "width": 1280,
+      "draggable": {
+        "morning": "true",
+        "cancelled": "false",
+        "not-mine": "false"
+      },
+      "dropsLogged": [
+        "morning"
+      ]
+    },
+    {
+      "story": "meetings-project-read",
+      "width": 1280,
+      "draggable": {
+        "morning": "false",
+        "cancelled": "false",
+        "not-mine": "false"
+      },
+      "dropsLogged": []
+    },
+    {
+      "story": "meetings-employee",
+      "width": 1280,
+      "draggable": {
+        "morning": "false",
+        "cancelled": "false",
+        "not-mine": "false"
+      },
+      "dropsLogged": []
+    }
+  ],
+  "a8MoreLinks": {
+    "inMonth": {
+      "dialog": true,
+      "fcPopover": 0,
+      "title": "December 2026"
+    },
+    "adjacent": {
+      "dialog": true,
+      "title": "January 2027"
+    }
+  },
+  "a9Coverage": [
+    {
+      "story": "day-buttons",
+      "width": 360,
+      "cell": "47×39",
+      "control": "46×22",
+      "coverage": 0.55,
+      "hits": "3/5",
+      "horizontalScroll": false
+    },
+    {
+      "story": "day-buttons",
+      "width": 390,
+      "cell": "51×43",
+      "control": "50×22",
+      "coverage": 0.5,
+      "hits": "3/5",
+      "horizontalScroll": false
+    },
+    {
+      "story": "day-buttons",
+      "width": 768,
+      "cell": "105×90",
+      "control": "104×32",
+      "coverage": 0.35,
+      "hits": "2/5",
+      "horizontalScroll": false
+    },
+    {
+      "story": "day-buttons",
+      "width": 1024,
+      "cell": "142×121",
+      "control": "141×32",
+      "coverage": 0.26,
+      "hits": "2/5",
+      "horizontalScroll": false
+    },
+    {
+      "story": "day-buttons",
+      "width": 1440,
+      "cell": "201×173",
+      "control": "200×32",
+      "coverage": 0.18,
+      "hits": "2/5",
+      "horizontalScroll": false
+    },
+    {
+      "story": "day-links",
+      "width": 360,
+      "cell": "47×39",
+      "control": "46×20",
+      "coverage": 0.5,
+      "hits": "3/5",
+      "horizontalScroll": false
+    },
+    {
+      "story": "day-links",
+      "width": 390,
+      "cell": "51×43",
+      "control": "50×20",
+      "coverage": 0.46,
+      "hits": "2/5",
+      "horizontalScroll": false
+    },
+    {
+      "story": "day-links",
+      "width": 768,
+      "cell": "105×90",
+      "control": "104×24",
+      "coverage": 0.27,
+      "hits": "2/5",
+      "horizontalScroll": false
+    },
+    {
+      "story": "day-links",
+      "width": 1024,
+      "cell": "142×121",
+      "control": "141×24",
+      "coverage": 0.2,
+      "hits": "2/5",
+      "horizontalScroll": false
+    },
+    {
+      "story": "day-links",
+      "width": 1440,
+      "cell": "201×173",
+      "control": "200×24",
+      "coverage": 0.14,
+      "hits": "2/5",
+      "horizontalScroll": false
+    },
+    {
+      "story": "day-buttons-in-modal",
+      "width": 360,
+      "cell": "40×33",
+      "control": "39×22",
+      "coverage": 0.64,
+      "hits": "3/5",
+      "horizontalScroll": false
+    },
+    {
+      "story": "day-buttons-in-modal",
+      "width": 390,
+      "cell": "44×37",
+      "control": "43×22",
+      "coverage": 0.58,
+      "hits": "3/5",
+      "horizontalScroll": false
+    },
+    {
+      "story": "day-buttons-in-modal",
+      "width": 768,
+      "cell": "66×56",
+      "control": "65×22",
+      "coverage": 0.39,
+      "hits": "2/5",
+      "horizontalScroll": false
+    },
+    {
+      "story": "day-buttons-in-modal",
+      "width": 1024,
+      "cell": "66×56",
+      "control": "65×22",
+      "coverage": 0.39,
+      "hits": "2/5",
+      "horizontalScroll": false
+    },
+    {
+      "story": "day-buttons-in-modal",
+      "width": 1440,
+      "cell": "66×56",
+      "control": "65×22",
+      "coverage": 0.39,
+      "hits": "2/5",
+      "horizontalScroll": false
+    }
+  ],
+  "a10Keyboard": {
+    "workspace": {
+      "calendarTabStops": 8,
+      "first": [
+        "div[role=button][tabindex=0] Asha's Birthday",
+        "div[role=button][tabindex=0] Design review",
+        "div[role=button][tabindex=0] Standup A"
+      ],
+      "chain": [
+        {
+          "tag": "div",
+          "role": "cell",
+          "tabindex": null,
+          "ariaHidden": null,
+          "ariaLabel": null
+        },
+        {
+          "tag": "div",
+          "role": "presentation",
+          "tabindex": null,
+          "ariaHidden": null,
+          "ariaLabel": null
+        },
+        {
+          "tag": "div",
+          "role": null,
+          "tabindex": null,
+          "ariaHidden": "true",
+          "ariaLabel": null
+        }
+      ]
+    },
+    "meetings-month-drag": {
+      "calendarTabStops": 54,
+      "first": [
+        "div[role=link][tabindex=0] 30, 30 November 2026",
+        "div[role=link][tabindex=0] 1, 1 December 2026",
+        "div[role=link][tabindex=0] 2, 2 December 2026"
+      ],
+      "chain": [
+        {
+          "tag": "div",
+          "role": "cell",
+          "tabindex": null,
+          "ariaHidden": null,
+          "ariaLabel": null
+        },
+        {
+          "tag": "div",
+          "role": "presentation",
+          "tabindex": null,
+          "ariaHidden": null,
+          "ariaLabel": null
+        },
+        {
+          "tag": "div",
+          "role": "link",
+          "tabindex": "0",
+          "ariaHidden": null,
+          "ariaLabel": "16 AM 1 PM 0, 16 December 2026"
+        }
+      ]
+    },
+    "day-links": {
+      "calendarTabStops": 42,
+      "first": [
+        "div[role=link][tabindex=0] Choose 30 November 2026",
+        "div[role=link][tabindex=0] Choose 1 December 2026",
+        "div[role=link][tabindex=0] Choose 2 December 2026"
+      ],
+      "chain": [
+        {
+          "tag": "div",
+          "role": "cell",
+          "tabindex": null,
+          "ariaHidden": null,
+          "ariaLabel": null
+        },
+        {
+          "tag": "div",
+          "role": "presentation",
+          "tabindex": null,
+          "ariaHidden": null,
+          "ariaLabel": null
+        },
+        {
+          "tag": "div",
+          "role": "link",
+          "tabindex": "0",
+          "ariaHidden": null,
+          "ariaLabel": "Choose 16 December 2026"
+        }
+      ]
+    },
+    "day-buttons": {
+      "calendarTabStops": 42,
+      "first": [
+        "button[role=null][tabindex=null] Monday 30 November 2026",
+        "button[role=null][tabindex=null] Tuesday 1 December 2026",
+        "button[role=null][tabindex=null] Wednesday 2 December 2026"
+      ],
+      "chain": [
+        {
+          "tag": "div",
+          "role": "cell",
+          "tabindex": null,
+          "ariaHidden": null,
+          "ariaLabel": null
+        },
+        {
+          "tag": "div",
+          "role": "presentation",
+          "tabindex": null,
+          "ariaHidden": null,
+          "ariaLabel": null
+        },
+        {
+          "tag": "div",
+          "role": null,
+          "tabindex": null,
+          "ariaHidden": "true",
+          "ariaLabel": null
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "tabindex": null,
+          "ariaHidden": null,
+          "ariaLabel": "Wednesday 16 December 2026"
+        }
+      ]
+    },
+    "dayLinksArrowRight": {
+      "from": "2026-12-09",
+      "focusAfter": "2026-12-09",
+      "pickedOnEnter": "2026-12-09"
+    }
+  },
+  "axe": {
+    "workspace": [],
+    "workspace-dark": [],
+    "meetings-month-drag": [],
+    "meetings-month-dark": [],
+    "meetings-today-with-pills": [],
+    "day-links": [],
+    "day-buttons": [
+      "aria-hidden-focus ×42",
+      "color-contrast ×1"
+    ],
+    "day-buttons-in-modal": []
+  },
+  "a12Render": {
+    "monthChangeMs": [
+      261,
+      105,
+      98,
+      98,
+      108,
+      104
+    ],
+    "medianMs": 105
+  },
+  "pageErrors": {}
+}

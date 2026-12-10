@@ -621,7 +621,7 @@ exercised in jsdom. A **new** file must pass every lint rule; baselines are neve
 - **Packages:** installed on the spike branch only.
 - **Output:** a matrix with evidence per ID, the §5.3 numbers, and a go/no-go per downstream chunk.
 - **Status (2026-12-10):** spike branch `spike/f1-fullcalendar-v7` at `68d0eb0f` (on B0; not pushed, not merged). Report
-  `docs/F1_SPIKE_REPORT.md`, evidence `docs/f1-spike/results.json` + 11 screenshots (on the spike branch). **Proven:** A1, A2 (renames:
+  `docs/F1_SPIKE_REPORT.md`, evidence `docs/f1-spike/results.json` + 11 screenshots (copied to this branch; the v7 code, stories and matrix script stay on the spike branch only, so this branch remains on v6). **Proven:** A1, A2 (renames:
   `dayCellClassNames` → `dayCellClass` returning one string; event `textColor`/`borderColor` ignored), A3, A6, A7 (5 drags incl. DST), A8
   (one deviation, below), A12, A13 (build, build-storybook, type-check, unit 202/1,779), A4 Storybook half. **Failed:** A9 (our day button
   sits under FullCalendar's `aria-hidden`: axe `aria-hidden-focus` ×42; covers 35–55 % of the cell; `navLinks` adds 42 tab stops) and A10
