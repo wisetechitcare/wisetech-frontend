@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useRef, type ReactNode } from 'react';
+import { RotateCw } from 'lucide-react';
 import { KTIcon } from '@metronic/helpers';
 import { Box, ButtonBase, CircularProgress, Grid, MenuItem, Popover, Stack, TextField, Typography, useTheme } from '@mui/material';
 import { alpha } from '@mui/material/styles';
@@ -15,6 +16,10 @@ import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { TimePickerField } from '@/ds/ui/time-picker-field';
 import { CurrencySymbol } from '@app/modules/common/components/ui';
 import { getCurrencySymbol } from '@utils/currency';
+import { apiErrorMessage } from '@utils/apiError';
+import { EmptyState } from '@/ds/patterns/empty-state';
+import Button from '@/components/common/button/Button';
+import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
 
 interface LeavePolicyModalProps {
   open: boolean;
@@ -96,12 +101,25 @@ export function LeavePolicyModal({ open, onClose, readOnly, scope }: LeavePolicy
   const [state, setState] = useState<PolicyState>(DEFAULTS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  /**
+   * Set when the policy could not be READ. A missing policy is not an error (the server answers
+   * `configuration: null`); this is a failed request or an unreadable row. The form must not be
+   * shown then: Save would write the defaults over the real policy, and the blocks this screen
+   * does not edit (leaveInLieu, eligibleTypes) with it.
+   */
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState<number>(0);
 
   useEffect(() => {
     if (!open) return;
     (async () => {
+      // Start every read clean, so a previous scope's row or a failed read never leaks into a save.
+      setLoading(true);
+      setLoadError(null);
+      setConfigId(null);
+      rawCfgRef.current = {};
+      setState(DEFAULTS);
       try {
-        setLoading(true);
         const { data: { configuration } } = await fetchConfiguration(LEAVE_POLICY_KEY, undefined, undefined, scope);
         if (configuration?.id) setConfigId(configuration.id);
         const raw = configuration?.configuration;
@@ -141,13 +159,14 @@ export function LeavePolicyModal({ open, onClose, readOnly, scope }: LeavePolicy
           onBehalfMaxDays: nonNeg(ob.maxDays),
           settlementWindowDays: nonNeg(ob.settlementWindowDays),
         });
-      } catch {
-        // No config yet — defaults stay
+      } catch (err) {
+        rawCfgRef.current = {};
+        setLoadError(apiErrorMessage(err, 'The policy could not be read, so it cannot be edited right now.'));
       } finally {
         setLoading(false);
       }
     })();
-  }, [open, scope?.companyId, scope?.branchId]);
+  }, [open, scope?.companyId, scope?.branchId, reloadKey]);
 
   const movePriority = (index: number, dir: -1 | 1) => {
     setState((s) => {
@@ -160,6 +179,7 @@ export function LeavePolicyModal({ open, onClose, readOnly, scope }: LeavePolicy
   };
 
   const handleSave = async () => {
+    if (loading || loadError) return;
     setSaving(true);
     try {
       const configuration = {
@@ -216,8 +236,7 @@ export function LeavePolicyModal({ open, onClose, readOnly, scope }: LeavePolicy
       await successConfirmation('Auto-allocation policy saved.');
       onClose();
     } catch (err) {
-      console.error('Error saving auto-allocation policy:', err);
-      await errorConfirmation('Failed to save auto-allocation policy');
+      await errorConfirmation(apiErrorMessage(err, 'Failed to save auto-allocation policy'));
     } finally {
       setSaving(false);
     }
@@ -307,6 +326,22 @@ export function LeavePolicyModal({ open, onClose, readOnly, scope }: LeavePolicy
           <Box sx={{ display: 'grid', placeItems: 'center', minHeight: 220 }}>
             <CircularProgress size={36} sx={{ color: T.color.brand }} />
           </Box>
+        ) : loadError ? (
+          <EmptyState
+            variant="error"
+            title="Couldn't load the leave policy"
+            description={loadError}
+            action={(
+              <Button
+                variant={ButtonVariant.OUTLINE}
+                size={ButtonSize.SM}
+                startIcon={<RotateCw aria-hidden />}
+                onClick={() => setReloadKey((k) => k + 1)}
+              >
+                Retry
+              </Button>
+            )}
+          />
         ) : (
           <Stack spacing={2}>
             {/* Section 1: New-Joiner Probation */}
@@ -630,7 +665,7 @@ export function LeavePolicyModal({ open, onClose, readOnly, scope }: LeavePolicy
         <WtButton ghost onClick={onClose} disabled={saving} sx={{ width: { xs: '100%', sm: 'auto' } }}>
           Cancel
         </WtButton>
-        {!readOnly && (
+        {!readOnly && !loading && !loadError && (
           <WtButton onClick={handleSave} disabled={saving}
             startIcon={saving ? <CircularProgress size={18} color="inherit" /> : <KTIcon iconName="check-circle" className="fs-4" />}
             sx={{

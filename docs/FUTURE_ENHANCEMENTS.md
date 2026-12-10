@@ -124,6 +124,20 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   full parallel run on a busy machine: both wait with the default 1s `waitFor` / `findBy*`. — Give those waits an
   explicit timeout, or mock the slow fetch they wait on.
 
+- **Leave Management Requests (Convert Leaves admin list) is still on the legacy look** —
+  `admin/views/overview/LeaveManagementRequests.tsx` imports `GlassDialog`, `WtButton`, `WtIconButton` (frozen),
+  `IconBox`, `TRIO` and `KTIcon`. (found 2026-12-10, while making a refused revoke show the server's reason —
+  LE-7 in `summary/audits/LEAVE_360_2026-12-10.md`.) — Move it to the kit Dialog, the shared `Button` /
+  `IconButton` and Lucide icons in one pass, with a story for the refused-revoke state. Its delete path has no
+  UI caller today, so check whether the service function is dead before keeping it.
+
+- **Leave Policy modal (Auto-Allocation Policy) is still MUI + glass kit, and 684 lines** —
+  `AttendanceConfig/component/LeavePolicyModal.tsx` (MUI `Grid`/`TextField`/`Popover`, `GlassDialog`, `WtButton`,
+  `KTIcon`, `sx` font sizes). (found 2026-12-10, fixing LF-3: a failed load no longer opens the form with defaults
+  that Save would write over the real policy; the load-failed state is the kit `EmptyState` error recipe with the
+  shared `Button`.) — Move it to the kit `FormDialog` + `SettingsSection` in one pass and split it under 600 lines
+  (one file per section); keep `LeavePolicyModal.test.tsx` green, and add a story for the load-failed state.
+
 - **Custom repeat panel cannot be reopened by keyboard** — in `MeetingRepeatField.tsx` the summary line that
   reopens it is a `<p onClick>`: no focus stop, no button role. (found 2026-12-07) — Make it the shared `Button`
   with `ButtonVariant.LINK`, after checking its title-casing leaves the sentence readable.
