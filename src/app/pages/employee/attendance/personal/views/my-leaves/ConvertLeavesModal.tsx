@@ -14,6 +14,7 @@ import { EVENT_KEYS } from '@constants/eventKeys';
 import { ANNUAL_LEAVES, CASUAL_LEAVES, FLOATER_LEAVES, MATERNAL_LEAVES, SICK_LEAVES, LEAVE_MANAGEMENT_TYPE } from '@constants/statistics';
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { currencyPrefix } from '@utils/currency';
+import apiErrorMessage from '@utils/apiError';
 import { Button } from '@/ds/ui/button';
 
 interface EncashTransferLeavesModalProps {
@@ -303,28 +304,36 @@ const EncashTransferLeavesModal: React.FC<EncashTransferLeavesModalProps> = ({
                 payload.leaveTypeId = leaveTypeId;
             }
 
-            if (selectedOption === 'encash' && transferableAmount) {
-                payload.totalAmount = transferableAmount;
-            }
-
-            // Call the API
+            // No totalAmount: the server derives the payout and freezes it at create (LF-4).
             const response = await createLeaveManagement(payload);
 
-            // Emit event to notify other components
+            // A matching request already exists: nothing was created, so say so rather than "submitted".
+            if (response?.data?.isDuplicate) {
+                toast.warning(response?.message || 'A similar request already exists for this period.');
+                return;
+            }
+
+            const created = response?.data?.leaveManagement;
             eventBus.emit(EVENT_KEYS.leaveManagementRequestCreated, {
-                requestId: response?.data?.id || ''
+                requestId: created?.id || ''
             });
 
             onHide();
-            await successConfirmation(selectedOption === 'encash' ? 'Leave encashment request submitted.' : 'Leave transfer request submitted.');
+            const frozenAmount = Number(created?.totalAmount ?? 0);
+            await successConfirmation(selectedOption === 'encash'
+                ? (frozenAmount > 0
+                    ? `Leave encashment request submitted for ${currencyPrefix()}${frozenAmount.toLocaleString()}.`
+                    : 'Leave encashment request submitted. HR will confirm the amount.')
+                : 'Leave transfer request submitted.');
 
             // Call onSuccess callback if provided
             if (onSuccess) {
                 onSuccess();
             }
 
-        } catch (error: any) {
-            console.error('Error submitting leave management:', error);
+        } catch (error: unknown) {
+            // The server refuses with a reason (balance, cut-off, window): show it, never fail silently.
+            toast.error(apiErrorMessage(error, 'Could not submit the request. Please try again.'));
         } finally {
             setLoading(false);
         }
@@ -832,7 +841,7 @@ const EncashTransferLeavesModal: React.FC<EncashTransferLeavesModalProps> = ({
                                 marginBottom: '4px',
                                 fontFamily: 'Inter, sans-serif',
                             }}>
-                                Transferable Amount
+                                Estimated Amount
                             </div>
                             <div style={{
                                 fontSize: '14px',
@@ -866,7 +875,7 @@ const EncashTransferLeavesModal: React.FC<EncashTransferLeavesModalProps> = ({
                                 }}>
                                     <strong>Important:</strong> {selectedOption === 'encash' ? (
                                         <>
-                                            Once submitted, <strong>{getTotalEncashLeaves()} {getTotalEncashLeaves() === 1 ? 'leave' : 'leaves'}</strong> will be deducted from your available balance. You will receive <strong>{currencyPrefix()}{transferableAmount.toLocaleString()}</strong> for these leaves after admin approval. If rejected or revoked, the leaves will be restored to your balance.
+                                            Once submitted, <strong>{getTotalEncashLeaves()} {getTotalEncashLeaves() === 1 ? 'leave' : 'leaves'}</strong> will be deducted from your available balance. You will receive about <strong>{currencyPrefix()}{transferableAmount.toLocaleString()}</strong> for these leaves after admin approval; the exact amount is fixed when you submit. If rejected or revoked, the leaves will be restored to your balance.
                                         </>
                                     ) : (
                                         <>

@@ -149,8 +149,13 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   silently using zero (LF-8), My Leaves shows a retry state instead of an empty table (LF-18) and its deletes report
   failures (LF-1).) LF-5 done: bulk reject opens the queue's reason dialog (`Approvals/RejectModal.tsx`, moved out
   of `DomainApprovalQueue.tsx` with a story, *Screens / Approvals / Reject Modal*) and sends the one reason with
-  every decision; the server now refuses a reason-less bulk reject too. Open: LF-4, `ConvertLeavesModal.tsx`
-  swallows encash errors and shows a client-computed amount that can differ from the server's. "Approve selected"
+  every decision; the server now refuses a reason-less bulk reject too. LF-4 done: `ConvertLeavesModal.tsx` showed
+  nothing when the server refused (now a toast with its reason), reported a duplicate as "submitted", and
+  confirmed the browser's estimate; both it and `EncashTransferLeavesModal.tsx` now confirm the amount the server
+  froze, label the in-dialog figure as an estimate, stop sending the ignored `totalAmount`, and emit the created
+  id (they read `data.id`, which does not exist). Still open: the two modals are near-duplicates (salary fetch,
+  counts, submit) on the legacy `GlassDialog` look with inline styles and no story; merge them into one kit
+  `FormDialog` with a story when Convert Leaves moves to the kit. "Approve selected"
   still runs without a confirmation step (not destructive, but not reversible either: decide with the product
   owner). `DomainApprovalQueue.tsx` is still ~1,050 lines (over the 600 rule); `ExpandedDetail` and the columns are
   the next pieces to move out.
