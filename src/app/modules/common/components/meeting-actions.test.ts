@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { meetingActionBlocks, type MeetingActionTarget } from './meeting-actions';
+import { ViewerAttendance, meetingActionBlocks, viewerAttendanceOf, type MeetingActionTarget } from './meeting-actions';
 
 const NOW = Date.parse('2026-12-10T12:00:00Z');
 const ME = 'emp-1';
@@ -48,5 +48,31 @@ describe('meetingActionBlocks', () => {
     test('no delete permission on the page', () => {
         const { onDelete: _skip, ...rest } = all;
         expect(meetingActionBlocks(meeting(), ME, rest, NOW).delete).toBe("You don't have permission to delete meetings.");
+    });
+});
+
+describe('attendance', () => {
+    const withAttendance = { ...all, onAttendance: () => {} };
+    const ended = (attendee: NonNullable<MeetingActionTarget['attendees']>[number]) =>
+        meeting({ lifecycle: 'COMPLETED', attendees: [attendee] });
+
+    test('viewer state: absent, logged, unanswered, not on it', () => {
+        expect(viewerAttendanceOf(ended({ id: ME, absent: true, pendingTimesheet: false }), ME)).toBe(ViewerAttendance.ABSENT);
+        expect(viewerAttendanceOf(ended({ id: ME, pendingTimesheet: false }), ME)).toBe(ViewerAttendance.LOGGED);
+        expect(viewerAttendanceOf(ended({ id: ME, pendingTimesheet: true }), ME)).toBe(ViewerAttendance.UNANSWERED);
+        expect(viewerAttendanceOf(ended({ id: 'someone-else' }), ME)).toBeNull();
+    });
+
+    test('answerable once ended, including changing an absent answer', () => {
+        expect(meetingActionBlocks(ended({ id: ME, pendingTimesheet: true }), ME, withAttendance, NOW).attendance).toBeNull();
+        expect(meetingActionBlocks(ended({ id: ME, absent: true }), ME, withAttendance, NOW).attendance).toBeNull();
+    });
+
+    test('refused: not ended, logged time, not on it, not on this page', () => {
+        const upcoming = meeting({ attendees: [{ id: ME, pendingTimesheet: true }] });
+        expect(meetingActionBlocks(upcoming, ME, withAttendance, NOW).attendance).toMatch(/once the meeting has ended/);
+        expect(meetingActionBlocks(ended({ id: ME, pendingTimesheet: false }), ME, withAttendance, NOW).attendance).toMatch(/time is logged/);
+        expect(meetingActionBlocks(ended({ id: 'someone-else' }), ME, withAttendance, NOW).attendance).toMatch(/aren't on this meeting/);
+        expect(meetingActionBlocks(ended({ id: ME, pendingTimesheet: true }), ME, all, NOW).attendance).not.toBeNull();
     });
 });

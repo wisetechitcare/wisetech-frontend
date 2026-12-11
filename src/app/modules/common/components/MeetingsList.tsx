@@ -150,7 +150,7 @@ const namesCell = (names: string[] | undefined) => {
 const FETCHERS = {
     project: getMeetingsByProject,
     contact: getMeetingsByContact,
-    employee: getMeetingsByEmployee,
+    employee: (employeeId: string) => getMeetingsByEmployee(employeeId, { includeAbsent: true }),
 } as const;
 
 const EMPTY_HINTS: Record<keyof typeof FETCHERS, string> = {
@@ -1609,10 +1609,11 @@ const DayDetail: React.FC<{
     stateColors: LifecycleColors;
     viewerEmployeeId?: string;
     onRecords?: (meeting: MeetingRow, kind: MeetingRecordKind) => void;
+    onAttendance?: (meeting: MeetingRow, attended: boolean) => void;
 }> = ({
     dayKeyValue, halves, open, onClose, timeRange, modeCell, onDelete, onEdit, onCancel,
     onLogTime, onRemind, onCreate, colors = DEFAULT_HALF_COLORS, labels = DEFAULT_HALF_LABELS,
-    stateColors, viewerEmployeeId, onRecords,
+    stateColors, viewerEmployeeId, onRecords, onAttendance,
 }) => {
     const openProject = useOpenProject();
     const isPhone = useMediaQuery(PHONE);
@@ -1733,6 +1734,7 @@ const DayDetail: React.FC<{
                                         <MeetingActionsMenu
                                             meeting={m} viewerEmployeeId={viewerEmployeeId}
                                             onRemind={onRemind} onLogTime={onLogTime} onEdit={onEdit} onCancel={onCancel} onDelete={onDelete}
+                                            onAttendance={onAttendance}
                                             onRecords={onRecords}
                                         />
                                     </span>
@@ -1959,6 +1961,7 @@ const MobileDayAgenda = ({
     onRemind,
     viewerEmployeeId,
     onRecords,
+    onAttendance,
 }: {
     dayKeyValue: string;
     meetings: MeetingRow[];
@@ -1975,6 +1978,7 @@ const MobileDayAgenda = ({
     onRemind?: (m: MeetingRow) => void;
     viewerEmployeeId?: string;
     onRecords?: (m: MeetingRow, kind: MeetingRecordKind) => void;
+    onAttendance?: (m: MeetingRow, attended: boolean) => void;
 }) => {
     const openProject = useOpenProject();
     const sorted = useMemo(
@@ -2046,6 +2050,7 @@ const MobileDayAgenda = ({
                                             <MeetingActionsMenu
                                                 meeting={m} viewerEmployeeId={viewerEmployeeId}
                                                 onRemind={onRemind} onLogTime={onLogTime} onEdit={onEdit} onCancel={onCancel} onDelete={onDelete}
+                                                onAttendance={onAttendance}
                                             onRecords={onRecords}
                                             />
                                         </span>
@@ -2123,6 +2128,11 @@ export interface MeetingsListProps {
      * setting, not a change to the meeting, so it is not the organizer's to gate.
      */
     onRemind?: (meeting: MeetingRow) => void;
+    /**
+     * The reader answers "did you attend?" for themselves from the ⋯ menu's slider. Omitted → no
+     * slider. A meeting they were absent from stays listed only where the list asks for it.
+     */
+    onAttendance?: (meeting: MeetingRow, attended: boolean) => void;
     /** Bump to refetch after the parent creates or deletes a meeting. */
     reloadToken?: number;
     /**
@@ -2139,7 +2149,7 @@ export interface MeetingsListProps {
 }
 
 const MeetingsList: React.FC<MeetingsListProps> = ({
-    mode, targetId, onCreate, onDelete, onCancel, onEdit, onReschedule, onLogTime, onRemind,
+    mode, targetId, onCreate, onDelete, onCancel, onEdit, onReschedule, onLogTime, onRemind, onAttendance,
     reloadToken, focusDate, viewerEmployeeId,
 }) => {
     const [meetings, setMeetings] = useState<MeetingRow[]>([]);
@@ -2537,11 +2547,12 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                 <MeetingActionsMenu
                     meeting={row.original} viewerEmployeeId={viewerEmployeeId}
                     onRemind={onRemind} onLogTime={onLogTime} onEdit={onEdit} onCancel={onCancel} onDelete={onDelete}
+                    onAttendance={onAttendance}
                                             onRecords={openRecords}
                 />
             ),
         },
-    ], [onDelete, onCancel, onEdit, onLogTime, onRemind, mode, openProject, viewerEmployeeId, stateColors, openRecords]);
+    ], [onDelete, onCancel, onEdit, onLogTime, onRemind, onAttendance, mode, openProject, viewerEmployeeId, stateColors, openRecords]);
 
     const pickedList = byDay.get(picked) ?? [];
     const pickedHalves = splitHalves(pickedList);
@@ -2910,6 +2921,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                             onDelete={onDelete}
                             onLogTime={onLogTime}
                             onRemind={onRemind}
+                            onAttendance={onAttendance}
                         />
                     )}
 
@@ -2924,6 +2936,10 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                         onDelete={onDelete}
                         onLogTime={onLogTime ? (m) => { setDayOpen(false); onLogTime(m); } : undefined}
                         onRemind={onRemind ? (m) => { setDayOpen(false); onRemind(m); } : undefined}
+                        // Present opens the time log, a dialog of its own — close the day first, as Log Time does.
+                        onAttendance={onAttendance
+                            ? (m, attended) => { if (attended) setDayOpen(false); onAttendance(m, attended); }
+                            : undefined}
                         onEdit={onEdit ? (m) => { setDayOpen(false); onEdit(m); } : undefined}
                         onCancel={onCancel}
                         viewerEmployeeId={viewerEmployeeId}

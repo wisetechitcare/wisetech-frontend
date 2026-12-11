@@ -1,7 +1,8 @@
 import { useSeriesScope } from '@app/pages/employee/meetingSeriesScope';
 import React, { useState } from 'react';
+import { isAxiosError } from 'axios';
 import { useSearchParams } from 'react-router-dom';
-import { deleteMeeting, setMeetingCancelled, updateMeeting } from '@services/employee';
+import { deleteMeeting, setMeetingAttendance, setMeetingCancelled, updateMeeting } from '@services/employee';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
 import { hasPermission } from '@utils/authAbac';
@@ -20,6 +21,7 @@ import { apiErrorMessage } from '@app/pages/employee/tasks/taskDomain';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
 import { confirmDialog, showDialog } from '@app/modules/common/components/ui';
 import { confirmMeetingDeletion } from '../../confirmMeetingDeletion';
+import { ViewerAttendance, viewerAttendanceOf, type MeetingActionTarget } from '@app/modules/common/components/meeting-actions';
 
 /**
  * The Calendar module's Meetings tab.
@@ -137,6 +139,39 @@ const Meetings = () => {
     }
   };
 
+  /**
+   * The ⋯ menu's "Did you attend?" slider. Absent is recorded at once and the meeting stays on the
+   * calendar; present opens the time log, since logging time is what records that you were there.
+   * Coming back from absent clears that answer first.
+   */
+  const handleAttendance = async (m: MeetingActionTarget, attended: boolean) => {
+    if (attended && viewerAttendanceOf(m, currentEmployeeId) !== ViewerAttendance.ABSENT) {
+      setLogging(m);
+      return;
+    }
+    let message = attended ? 'Could not mark you present.' : 'Could not mark you absent.';
+    let isError = true;
+    try {
+      const response = await setMeetingAttendance(m.id, currentEmployeeId, attended, currentEmployeeId);
+      message = response?.message || message;
+      if (response && !response.hasError) {
+        isError = false;
+        if (attended) setLogging(m);
+      }
+    } catch (error) {
+      if (isAxiosError(error)) {
+        message = error.response?.data?.message || message;
+      }
+    } finally {
+      if (isError) {
+        errorConfirmation(message);
+      } else {
+        successConfirmation(message);
+      }
+      reload();
+    }
+  };
+
   const handleDelete = async (meetingId: string, seriesId?: string | null) => {
     const scope = seriesId ? await seriesScope.ask({ title: 'Delete recurring event' }) : undefined;
     if (scope === null) return;
@@ -167,6 +202,7 @@ const Meetings = () => {
         onReschedule={handleReschedule}
         onLogTime={(m) => setLogging(m)}
         onRemind={(m) => setReminding(m)}
+        onAttendance={handleAttendance}
         onCancel={handleCancel}
         onDelete={canDelete ? handleDelete : undefined}
       />

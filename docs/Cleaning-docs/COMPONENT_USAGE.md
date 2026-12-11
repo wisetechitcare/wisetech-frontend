@@ -479,3 +479,34 @@ const [month, setMonth] = useState<IsoDate>("")
 - `minValue` / `maxValue`: any day inside the first / last allowed month.
 - A form that keeps `"YYYY-MM"`: pass `` `${month}-01` `` in and `iso.slice(0, 7)` out.
 - `label`, `description`, `errorMessage`, `isInvalid`, `isDisabled`, `isRequired`, `aria-label`: same as `DatePickerField`.
+
+## Slide Choice
+
+A two-way answer that should not be given by a stray tap ("Did you attend?"). A glass pill rests in the middle; drag it towards the negative answer (left, red) or the positive one (right, green) and that word fades onto the pill. A release short of 60% glides back. ← / Home and → / End answer from the keyboard.
+
+### SlideChoice — slide to answer
+
+File: `src/ds/ui/slide-choice.tsx`
+
+```tsx
+import { Check, X } from "lucide-react"
+import { SlideChoice, SlideChoiceSide } from "@/ds/ui/slide-choice"
+
+const [answer, setAnswer] = useState<SlideChoiceSide | null>(null)
+
+<SlideChoice
+  aria-label="Did you attend?"
+  value={answer}
+  onValueChange={setAnswer}
+  negative={{ label: "Absent", icon: <X aria-hidden /> }}
+  positive={{ label: "Present", icon: <Check aria-hidden /> }}
+/>
+
+// Not answerable yet: say why beside it
+<SlideChoice aria-label="Did you attend?" value={null} onValueChange={setAnswer} negative={...} positive={...} disabled />
+```
+
+- `value`: `SlideChoiceSide.NEGATIVE`, `SlideChoiceSide.POSITIVE`, or `null` while unanswered (pill in the middle).
+- `onValueChange`: once per completed slide or arrow key onto the other side. Controlled: the pill rests where `value` says, so an answer that fails to save glides back.
+- Fills its container's width in thirds (label, middle, label), so it fits any width. Touch screens get a 36px track, mouse screens 32px; label icons show from 16rem up.
+- In use: the meeting ⋯ menu (`MeetingActionsMenu`), "Did you attend?".

@@ -315,10 +315,12 @@ export const getMeetingsByProject = async (projectId: string) => {
     }
 };
 
-// Meetings an employee organized or participates in (full history)
-export const getMeetingsByEmployee = async (targetEmployeeId: string) => {
+// Meetings an employee organized or participates in (full history). Meetings they were marked
+// absent from are left out unless `includeAbsent` asks for them (the calendar does).
+export const getMeetingsByEmployee = async (targetEmployeeId: string, { includeAbsent = false }: { includeAbsent?: boolean } = {}) => {
     try {
-        const endpoint = `${API_BASE_URL}/api/employee/meetings/by-employee?targetEmployeeId=${targetEmployeeId}`;
+        const endpoint = `${API_BASE_URL}/api/employee/meetings/by-employee?targetEmployeeId=${targetEmployeeId}`
+            + (includeAbsent ? '&includeAbsent=true' : '');
         const response = await axios.get(endpoint);
         return response.data;
     } catch (error) {
