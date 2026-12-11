@@ -207,7 +207,7 @@ export const buildProjectColumns = ({
         const name = row.original.projectName || NOT_AVAILABLE;
         return (
           <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
-            <ProjectAvatar src={row.original.coverImageUrl} label={initialsOf(name)} className="size-8 text-xs" />
+            <ProjectAvatar src={row.original.coverImageUrl} label={initialsOf(name)} className="size-11 text-sm" />
             {name}
           </span>
         );
