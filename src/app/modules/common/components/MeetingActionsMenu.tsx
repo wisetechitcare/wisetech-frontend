@@ -51,6 +51,8 @@ export function MeetingActionsMenu<T extends MeetingActionTarget>({
     const siteVisit = isSiteVisit(m);
     // Only people on the meeting answer for themselves, and only where the page handles it.
     const attendance = onAttendance ? viewerAttendanceOf(m, viewerEmployeeId) : null;
+    // With the slider, "Present" logs time, so the item is always "Edit Time" — greyed until there is some.
+    const logTimeLabel = attendance || m.loggedMinutes ? 'Edit Time' : 'Log Time';
 
     const groups: { label: string; items: MenuEntry[] }[] = [
         {
@@ -64,7 +66,7 @@ export function MeetingActionsMenu<T extends MeetingActionTarget>({
                     icon: siteVisit ? ClipboardCheck : FileText,
                     run: () => onRecords?.(m, siteVisit ? 'report' : 'mom'),
                 },
-                { key: 'logTime', label: m.loggedMinutes ? 'Edit Time' : 'Log Time', icon: Timer, run: () => onLogTime?.(m) },
+                { key: 'logTime', label: logTimeLabel, icon: Timer, run: () => onLogTime?.(m) },
             ],
         },
         {

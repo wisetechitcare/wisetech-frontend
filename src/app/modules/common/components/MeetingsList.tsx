@@ -2269,16 +2269,22 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
         });
     };
     const openProject = useOpenProject();
+    // Whose meetings are on screen. A reload of the same list refreshes in place — the loader
+    // would unmount the grid and any open day dialog mid-read.
+    const loadedFor = useRef<string | null>(null);
 
     useEffect(() => {
         if (!targetId) return;
         let cancelled = false;
-        setLoading(true);
+        const key = `${mode}:${targetId}`;
+        if (loadedFor.current !== key) setLoading(true);
 
         const fetch = FETCHERS[mode](targetId);
         fetch
             .then((res: any) => {
-                if (!cancelled) setMeetings(res?.data || []);
+                if (cancelled) return;
+                setMeetings(res?.data || []);
+                loadedFor.current = key;
             })
             .catch((err: any) => {
                 console.error('Failed to load meetings', err);

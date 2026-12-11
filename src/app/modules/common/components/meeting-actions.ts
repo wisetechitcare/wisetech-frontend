@@ -79,6 +79,8 @@ export const meetingActionBlocks = <T extends MeetingActionTarget>(
     const ended = m.lifecycle === 'COMPLETED';
     const started = dayjs(m.startDate).valueOf() <= now;
     const manage = canManageMeetingRow(m, viewerEmployeeId);
+    // Where the slider is offered, it is how time gets logged; the menu item only edits it.
+    const viewer = h.onAttendance ? viewerAttendanceOf(m, viewerEmployeeId) : null;
 
     const edit = !h.onEdit ? "You don't have permission to edit meetings here."
         : cancelled ? 'Restore this meeting before changing it.'
@@ -99,6 +101,8 @@ export const meetingActionBlocks = <T extends MeetingActionTarget>(
         logTime: !h.onLogTime ? NOT_ON_THIS_PAGE
             : cancelled ? "Time can't be logged against a cancelled meeting."
             : !ended ? 'You can log time once the meeting has ended.'
+            : viewer === ViewerAttendance.UNANSWERED ? 'No time logged yet. Slide to Present below to log it.'
+            : viewer === ViewerAttendance.ABSENT ? "You're marked absent. Slide to Present below to log your time."
             : null,
         remind: !h.onRemind ? NOT_ON_THIS_PAGE
             : cancelled ? 'This meeting is cancelled.'
@@ -111,10 +115,10 @@ export const meetingActionBlocks = <T extends MeetingActionTarget>(
                 ? 'Time has been logged against this meeting, so it cannot be cancelled. Remove the timesheets first.'
             : null,
         attendance: !h.onAttendance ? NOT_ON_THIS_PAGE
-            : !viewerAttendanceOf(m, viewerEmployeeId) ? "You aren't on this meeting."
+            : !viewer ? "You aren't on this meeting."
             : cancelled ? 'This meeting is cancelled.'
             : !ended ? 'You can answer once the meeting has ended.'
-            : viewerAttendanceOf(m, viewerEmployeeId) === ViewerAttendance.LOGGED
+            : viewer === ViewerAttendance.LOGGED
                 ? 'Your time is logged, so you were there. Remove it from your timesheet to mark yourself absent.'
             : null,
         // Organizer only — the server's delete refuses everyone else, managers included.

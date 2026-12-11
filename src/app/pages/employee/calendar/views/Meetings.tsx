@@ -21,6 +21,7 @@ import { apiErrorMessage } from '@app/pages/employee/tasks/taskDomain';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
 import { confirmDialog, showDialog } from '@app/modules/common/components/ui';
 import { confirmMeetingDeletion } from '../../confirmMeetingDeletion';
+import { toast } from '@/ds/ui/sonner';
 import { ViewerAttendance, viewerAttendanceOf, type MeetingActionTarget } from '@app/modules/common/components/meeting-actions';
 
 /**
@@ -141,8 +142,9 @@ const Meetings = () => {
 
   /**
    * The ⋯ menu's "Did you attend?" slider. Absent is recorded at once and the meeting stays on the
-   * calendar; present opens the time log, since logging time is what records that you were there.
-   * Coming back from absent clears that answer first.
+   * calendar; present opens the time log, since logging time is what records that you were there —
+   * the log's own "Time log created" is the confirmation. Coming back from absent clears that answer
+   * first, quietly. Feedback is a toast, not a dialog, so the day being read stays in front.
    */
   const handleAttendance = async (m: MeetingActionTarget, attended: boolean) => {
     if (attended && viewerAttendanceOf(m, currentEmployeeId) !== ViewerAttendance.ABSENT) {
@@ -153,9 +155,9 @@ const Meetings = () => {
     let isError = true;
     try {
       const response = await setMeetingAttendance(m.id, currentEmployeeId, attended, currentEmployeeId);
-      message = response?.message || message;
       if (response && !response.hasError) {
         isError = false;
+        message = 'Marked absent';
         if (attended) setLogging(m);
       }
     } catch (error) {
@@ -164,9 +166,9 @@ const Meetings = () => {
       }
     } finally {
       if (isError) {
-        errorConfirmation(message);
-      } else {
-        successConfirmation(message);
+        toast.error(message);
+      } else if (!attended) {
+        toast.success(message);
       }
       reload();
     }
