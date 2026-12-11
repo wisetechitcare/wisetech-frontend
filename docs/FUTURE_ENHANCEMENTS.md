@@ -139,8 +139,17 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   `admin/views/overview/AllLeaveRequest.tsx` renders its row actions with `WtIconButton` (frozen), `KTIcon` and
   `TRIO`. (found 2026-12-11, leave GTM wave 1: "Track Approval" now opens a grouped request's approval, keyed by
   its request group, and the backend flags grouped rows; edits now send new attachments into the owner's folder.)
-  — Move the row actions to the shared `IconButton` (`TINTED`, Lucide, kit Tooltip) with a story; LF-7's revoke
-  dialog is in the same file.
+  — Move the row actions to the shared `IconButton` (`TINTED`, Lucide, kit Tooltip) with a story. LF-7 is done
+  (wave 3): Revoke opens the kit `ConfirmDialog` with a required reason (story *Feedback & Overlays / Modal /
+  Confirm Dialog With Reason*), the reason reaches the audit row and the employee's bell, and the double success
+  alert is gone.
+
+- **Leave GTM wave 3 leftovers: bulk reject and Convert Leaves errors** — (found 2026-12-11, leave GTM wave 3:
+  apply/update show the server's reason instead of "Bad request" (LF-6), a failed preview lookup warns instead of
+  silently using zero (LF-8), My Leaves shows a retry state instead of an empty table (LF-18) and its deletes report
+  failures (LF-1).) Open: LF-5, bulk reject in `DomainApprovalQueue.tsx` takes no reason and no confirmation; LF-4,
+  `ConvertLeavesModal.tsx` swallows encash errors and shows a client-computed amount that can differ from the
+  server's. Both need a reason/confirm recipe already in the kit (`ConfirmDialog` with children).
 
 - **Convert Leaves still gets "available" from five fixed type keys and a client formula** —
   `calculateTotalAvailableLeaves` (`utils/balanceProgressUtils.ts`) returns `annualLeaves` / `casualLeaves` / …

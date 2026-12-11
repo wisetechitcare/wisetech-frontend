@@ -7,7 +7,11 @@ import { RootState } from "@redux/store";
 import { useEffect, useMemo, useCallback, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { KTIcon } from "@metronic/helpers";
-import { deleteConfirmation, successConfirmation } from "@utils/modal";
+import { ConfirmDialog } from "@/ds/patterns/confirm-dialog";
+import { Field, FieldDescription, FieldLabel } from "@/ds/ui/field";
+import { Textarea } from "@/ds/ui/textarea";
+import { toast } from "@/ds/ui/sonner";
+import { apiErrorMessage } from "@utils/apiError";
 import { deleteLeaveRequestById, fetchApprovalInstanceByRequest } from "@services/employee";
 import { saveLeaveRequests } from "@redux/slices/attendance";
 import { transformLeaveRequests } from "@pages/employee/attendance/admin/OverviewView";
@@ -198,11 +202,21 @@ function AllLeaveRequest({ fromAdmin = false, range = null, activeOnly = false }
         resetKey: `${rangeKey}|${sortKey}|${search}|${filterIds ? filterIds.join(',') : ''}`,
     });
 
-    const deleteLeaveRequest = async (id: string) => {
-        const confirmed = await deleteConfirmation("Leave request deleted.");
-        if (!confirmed) return;
-        await deleteLeaveRequestById(id);
-        successConfirmation("Leave Request Deleted Successfully");
+    // LF-7: revoking someone's approved leave asks why; the reason is kept on the audit trail and
+    // sent to the employee. LF-1: success is reported after the server answers (it used to be
+    // announced on confirm AND again after, with no failure path); a refusal keeps the dialog open.
+    const [revokeId, setRevokeId] = useState<string | null>(null);
+    const [revokeReason, setRevokeReason] = useState('');
+    const openRevoke = (id: string) => { setRevokeReason(''); setRevokeId(id); };
+    const revokeLeave = async () => {
+        if (!revokeId) return;
+        try {
+            await deleteLeaveRequestById(revokeId, revokeReason.trim());
+        } catch (err) {
+            toast.error(apiErrorMessage(err, 'The leave could not be revoked.'));
+            throw err; // keeps the dialog open so the admin can retry
+        }
+        toast.success('Leave revoked. The employee has been notified.');
         refetch();
     };
 
@@ -355,7 +369,7 @@ function AllLeaveRequest({ fromAdmin = false, range = null, activeOnly = false }
                             </WtIconButton>
                         )}
                         {deleteRes && isApproved && isFutureOrToday && (
-                            <WtIconButton title="Revoke Leave" color={TRIO.rose.c} onClick={() => deleteLeaveRequest(row.original.id)} size={34}>
+                            <WtIconButton title="Revoke Leave" color={TRIO.rose.c} onClick={() => openRevoke(row.original.id)} size={34}>
                                 <KTIcon iconName="trash" className="fs-4" />
                             </WtIconButton>
                         )}
@@ -430,6 +444,28 @@ function AllLeaveRequest({ fromAdmin = false, range = null, activeOnly = false }
                     )}
                 </div>
             </GlassDialog>
+
+            <ConfirmDialog
+                open={!!revokeId}
+                onOpenChange={(open) => { if (!open) setRevokeId(null); }}
+                variant="delete"
+                title="Revoke this leave?"
+                description="The leave is cancelled and its days return to the employee's balance."
+                confirmLabel="Revoke leave"
+                confirmDisabled={!revokeReason.trim()}
+                onConfirm={revokeLeave}
+            >
+                <Field>
+                    <FieldLabel htmlFor="revoke-leave-reason">Reason</FieldLabel>
+                    <Textarea
+                        id="revoke-leave-reason"
+                        value={revokeReason}
+                        maxLength={500}
+                        onChange={(e) => setRevokeReason(e.target.value)}
+                    />
+                    <FieldDescription>The employee sees this in their notification.</FieldDescription>
+                </Field>
+            </ConfirmDialog>
 
             {/* Admin edit — the shared canonical ApplyLeave modal (edit mode) on behalf of the
                 employee via `target`. Owns its own card chrome, so we provide the backdrop. */}

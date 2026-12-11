@@ -1281,10 +1281,12 @@ export const updateEmployeeRequestById = async (id: string, payload: ILeaveReque
     }
 }
 
-export const deleteLeaveRequestById = async (leaveRequestId: string) => {
+/** Withdraw (own) or revoke (Admin / HR) a leave request. `reason` is kept on its audit trail and
+ *  sent to the employee when someone else cancels it. */
+export const deleteLeaveRequestById = async (leaveRequestId: string, reason?: string) => {
     try {
         const endpoint = `${API_BASE_URL}/${EMPLOYEE.DELETE_EMPLOYEE_LEAVE_REQUEST}/${leaveRequestId}`;
-        const { data } = await axios.delete(endpoint);
+        const { data } = await axios.delete(endpoint, reason ? { data: { reason } } : undefined);
         return data;
     }
     catch (err) {
