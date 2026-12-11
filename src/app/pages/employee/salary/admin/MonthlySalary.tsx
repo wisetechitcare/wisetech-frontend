@@ -27,6 +27,7 @@ import { toast, confirmDialog } from "@app/modules/common/components/ui/feedback
 import { showDialog } from "@app/modules/common/components/ui/dialogStore";
 import { Calculator, Lock, Unlock, Info } from "lucide-react";
 import { apiErrorMessage } from '@utils/apiError';
+import { canSection } from '@utils/can';
 import type { PayrollRunExclusion } from '@modules/payroll/types/payroll.types';
 
 interface MonthlySalaryProps {
