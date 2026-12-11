@@ -14,7 +14,25 @@ export interface MeetingActionTarget {
     canManage?: boolean;
     meetingType?: string | null;
     seriesId?: string | null;
+    /** Internal attendees, each with their own timesheet / absence state. */
+    attendees?: { id: string; pendingTimesheet?: boolean; absent?: boolean }[];
 }
+
+/** Where the viewer stands on a meeting they are invited to. */
+export enum ViewerAttendance {
+    ABSENT = 'absent',
+    /** Time logged, so they were there. */
+    LOGGED = 'logged',
+    UNANSWERED = 'unanswered',
+}
+
+/** The viewer's own attendance; null when they aren't on the meeting (or the server sends no roster). */
+export const viewerAttendanceOf = (m: MeetingActionTarget, viewerEmployeeId?: string): ViewerAttendance | null => {
+    const me = viewerEmployeeId ? m.attendees?.find((a) => a.id === viewerEmployeeId) : undefined;
+    if (!me) return null;
+    if (me.absent) return ViewerAttendance.ABSENT;
+    return me.pendingTimesheet === false ? ViewerAttendance.LOGGED : ViewerAttendance.UNANSWERED;
+};
 
 /** The meeting records the ⋯ menu opens in place: agenda items, minutes, a site visit's report. */
 export type MeetingRecordKind = 'agenda' | 'mom' | 'report';
@@ -26,9 +44,12 @@ export interface MeetingActionHandlers<T extends MeetingActionTarget> {
     onCancel?: (payload: { id: string; cancelled: boolean; seriesId?: string | null }) => void;
     onDelete?: (id: string, seriesId?: string | null) => void;
     onRecords?: (m: T, kind: MeetingRecordKind) => void;
+    /** The viewer answers for themselves: present (log time) or absent. */
+    onAttendance?: (m: T, attended: boolean) => void;
 }
 
-export type MeetingActionKey = 'detail' | 'agenda' | 'mom' | 'logTime' | 'remind' | 'edit' | 'cancel' | 'delete';
+export type MeetingActionKey =
+    'detail' | 'agenda' | 'mom' | 'logTime' | 'remind' | 'edit' | 'cancel' | 'delete' | 'attendance';
 
 /** Matches the API refusal from `canManageMeeting`. */
 export const MEETING_MANAGE_DENIED =
@@ -58,6 +79,8 @@ export const meetingActionBlocks = <T extends MeetingActionTarget>(
     const ended = m.lifecycle === 'COMPLETED';
     const started = dayjs(m.startDate).valueOf() <= now;
     const manage = canManageMeetingRow(m, viewerEmployeeId);
+    // Where the slider is offered, it is how time gets logged; the menu item only edits it.
+    const viewer = h.onAttendance ? viewerAttendanceOf(m, viewerEmployeeId) : null;
 
     const edit = !h.onEdit ? "You don't have permission to edit meetings here."
         : cancelled ? 'Restore this meeting before changing it.'
@@ -78,6 +101,8 @@ export const meetingActionBlocks = <T extends MeetingActionTarget>(
         logTime: !h.onLogTime ? NOT_ON_THIS_PAGE
             : cancelled ? "Time can't be logged against a cancelled meeting."
             : !ended ? 'You can log time once the meeting has ended.'
+            : viewer === ViewerAttendance.UNANSWERED ? 'No time logged yet. Slide to Present below to log it.'
+            : viewer === ViewerAttendance.ABSENT ? "You're marked absent. Slide to Present below to log your time."
             : null,
         remind: !h.onRemind ? NOT_ON_THIS_PAGE
             : cancelled ? 'This meeting is cancelled.'
@@ -88,6 +113,13 @@ export const meetingActionBlocks = <T extends MeetingActionTarget>(
             : !manage ? MEETING_MANAGE_DENIED
             : !cancelled && (m.loggedMinutes ?? 0) > 0
                 ? 'Time has been logged against this meeting, so it cannot be cancelled. Remove the timesheets first.'
+            : null,
+        attendance: !h.onAttendance ? NOT_ON_THIS_PAGE
+            : !viewer ? "You aren't on this meeting."
+            : cancelled ? 'This meeting is cancelled.'
+            : !ended ? 'You can answer once the meeting has ended.'
+            : viewer === ViewerAttendance.LOGGED
+                ? 'Your time is logged, so you were there. Remove it from your timesheet to mark yourself absent.'
             : null,
         // Organizer only — the server's delete refuses everyone else, managers included.
         delete: !h.onDelete ? "You don't have permission to delete meetings."
