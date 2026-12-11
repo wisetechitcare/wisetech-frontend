@@ -375,6 +375,9 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   `FormSchemaManager` are locked in `MUI_FREE_ROOTS`.** Still legacy elsewhere:
   - `MaterialHeaderTab` should become a thin adapter over the kit `PageTabs` (affects every screen using it).
   - `PerOrgPrefixSettings` (inside the New Organization dialog) still renders MUI fields.
+  - `PrefixSettingsForm` (Companies → Configure → Company prefix) still lays out with Bootstrap `col-md-*`
+    classes, the legacy `TextInput` and the frozen `@/ds/ui/button` Button. — Move it to kit fields, a Tailwind
+    grid and the shared Button (`components/common/button`). (found 2026-12-11)
   - ~~`UnsavedChangesModal` (~47 screens)~~ **Cleared 2026-11-30** — live screens are on FormDialog /
     `FullscreenWizardModal` + `useDiscardConfirm`; adapter remains for unit tests only. Legacy
     `ui/ConfirmDialog` (MUI) still remains → kit Confirm Dialog.
