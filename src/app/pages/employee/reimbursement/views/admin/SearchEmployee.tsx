@@ -8,7 +8,8 @@ import ReimbursementWorkspace, { kpiProps } from "../ReimbursementWorkspace";
  * Admin view of one employee's reimbursements. Identical to the employee's own screen below the
  * header — same period, charts and tables — because both render ReimbursementWorkspace.
  */
-function SearchEmployee() {
+/** `showPicker={false}` when the employee is already chosen (the employee page's popup). */
+function SearchEmployee({ showPicker = true }: { showPicker?: boolean }) {
   const selectedEmployee = useSelector((state: RootState) => state.employee.selectedEmployee);
   const selectedEmployeeId = selectedEmployee?.id;
 
@@ -26,9 +27,11 @@ function SearchEmployee() {
       checkOwnWithOthers={true}
       renderHeader={({ summary, loading, periodBar }) => (
         <>
-          <div className="mb-6">
-            <AllEmployeesSearchDropdown />
-          </div>
+          {showPicker && (
+            <div className="mb-6">
+              <AllEmployeesSearchDropdown />
+            </div>
+          )}
           <EmployeeDetailsSection
             {...kpiProps(summary)}
             overviewLoading={loading}
