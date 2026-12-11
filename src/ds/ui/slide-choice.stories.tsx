@@ -7,9 +7,9 @@ import { SlideChoice, SlideChoiceSide } from './slide-choice'
 
 /**
  * Slide to answer a two-way question that shouldn't be answered by a stray tap: "Did you attend?",
- * "Approve this?". A glass pill rests in the middle; drag it towards the negative answer (left, red)
- * or the positive one (right, green) and that word fades onto the pill. A release short of 60% glides
- * back. ← / Home and → / End answer from the keyboard.
+ * "Approve this?". A glass pill rests in the middle with chevrons rippling outward; drag it towards
+ * the negative answer (left, red) or the positive one (right, green) and that word fades onto the
+ * pill. A release short of 60% glides back. ← / Home and → / End answer from the keyboard.
  *
  * It fills its container in thirds, so it fits any width. Touch screens get a 36px track, mouse
  * screens 32px; label icons show from 16rem up.

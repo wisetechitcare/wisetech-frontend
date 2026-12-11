@@ -1,4 +1,5 @@
 import * as React from "react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { cn } from "@/ds/lib/utils"
 
@@ -31,6 +32,10 @@ const COMMIT_SHARE = 0.6
 
 /** The hint and the end's own label are gone by this share of the way; only then does the word fade onto the pill. */
 const HANDOVER_SHARE = 0.4
+
+/** Chevrons per side in the resting pill, and the gap between each one lighting up. */
+const CUE_COUNT = 3
+const CUE_STAGGER_MS = 150
 
 /** 0 → 1 as `towards` goes from the handover point to the end, so hint and word never overlap. */
 const wordIn = (towards: number) => Math.max(0, (towards - HANDOVER_SHARE) / (1 - HANDOVER_SHARE))
@@ -126,6 +131,27 @@ function SlideChoice({
     </>
   )
   const layer = "pointer-events-none flex min-w-0 items-center justify-center gap-1 px-1"
+  // Only an unanswered, usable pill invites a slide; the nudge stops the moment it's touched.
+  const nudge = value === null && !disabled && !dragging
+  // A row of chevrons lighting up outward, innermost first. `order` runs left to right, so the left
+  // row starts from its right-most chevron.
+  const cue = (direction: "left" | "right") => (
+    <span className="flex -space-x-2">
+      {Array.from({ length: CUE_COUNT }, (_, order) => {
+        const step = direction === "left" ? CUE_COUNT - 1 - order : order
+        const Chevron = direction === "left" ? ChevronLeft : ChevronRight
+        return (
+          <Chevron
+            key={order}
+            className={cn(
+              nudge && (direction === "left" ? "motion-safe:animate-slide-cue-left" : "motion-safe:animate-slide-cue-right")
+            )}
+            style={{ animationDelay: `${step * CUE_STAGGER_MS}ms` }}
+          />
+        )
+      })}
+    </span>
+  )
   const tones = {
     negative: disabled ? "text-muted-foreground" : "text-destructive-foreground",
     positive: disabled ? "text-muted-foreground" : "text-success-foreground",
@@ -182,7 +208,9 @@ function SlideChoice({
               className={cn(layer, "absolute inset-0 text-muted-foreground", glide)}
               style={{ opacity: Math.max(0, 1 - Math.abs(pull) / HANDOVER_SHARE) }}
             >
+              {cue("left")}
               Slide
+              {cue("right")}
             </span>
             <span
               aria-hidden

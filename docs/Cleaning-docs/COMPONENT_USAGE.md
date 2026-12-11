@@ -482,7 +482,7 @@ const [month, setMonth] = useState<IsoDate>("")
 
 ## Slide Choice
 
-A two-way answer that should not be given by a stray tap ("Did you attend?"). A glass pill rests in the middle; drag it towards the negative answer (left, red) or the positive one (right, green) and that word fades onto the pill. A release short of 60% glides back. ← / Home and → / End answer from the keyboard.
+A two-way answer that should not be given by a stray tap ("Did you attend?"). A glass pill rests in the middle, with chevrons rippling outward on both sides while unanswered (off under reduced motion); drag it towards the negative answer (left, red) or the positive one (right, green) and that word fades onto the pill. A release short of 60% glides back. ← / Home and → / End answer from the keyboard.
 
 ### SlideChoice — slide to answer
 
