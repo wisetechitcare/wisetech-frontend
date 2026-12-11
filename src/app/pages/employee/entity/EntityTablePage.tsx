@@ -68,7 +68,7 @@ import {
   projectNumberOf,
 } from "./entityUtils";
 import { currencyPrefix } from "@utils/currency";
-import { canViewCommercial } from "@utils/can";
+import { canSection, canViewCommercial } from "@utils/can";
 import { StatusPill } from "@app/modules/common/components/ui";
 
 // Money columns and the section whose commercial flag lets them show.
@@ -1660,7 +1660,8 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
     <>
       <Box
         sx={{
-          p: isDrillDown ? "16px" : { xs: 2, md: 3 },
+          // Drill-down: right padding clears the dialog's absolute close button.
+          p: isDrillDown ? "16px 56px 14px 20px" : { xs: 2, md: 3 },
           background: "#fff",
           borderBottom: isDrillDown ? "1px solid #E5E7EB" : "1px solid #F1F5F9",
         }}
@@ -1739,24 +1740,28 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
                 marginLeft: isMobile ? "0" : "auto",
               }}
             >
-              <Button
-                variant="outline"
-                size="sm"
-                className={isMobile ? "flex-1" : undefined}
-                onClick={() => setShowBulkImport(true)}
-              >
-                <span data-icon="inline-start" className="inline-flex">
-                  <KTIcon iconName="cloud-download" className="fs-6" />
-                </span>
-                Bulk Import
-              </Button>
-              <Button
-                size="sm"
-                className={isMobile ? "flex-1" : undefined}
-                onClick={() => setFormValues({ leadTemplateId: "blank" })}
-              >
-                + New Lead
-              </Button>
+              {canSection("crm.leads", "write") && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={isMobile ? "flex-1" : undefined}
+                    onClick={() => setShowBulkImport(true)}
+                  >
+                    <span data-icon="inline-start" className="inline-flex">
+                      <KTIcon iconName="cloud-download" className="fs-6" />
+                    </span>
+                    Bulk Import
+                  </Button>
+                  <Button
+                    size="sm"
+                    className={isMobile ? "flex-1" : undefined}
+                    onClick={() => setFormValues({ leadTemplateId: "blank" })}
+                  >
+                    + New Lead
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -2059,6 +2064,9 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
         )}
       </Box>
 
+      {/* Drill-down: the dialog body is unpadded, so the table's toolbar, grid and
+          footer get their own inset instead of running into the modal edges. */}
+      <div className={isDrillDown ? "px-5 pt-3 pb-4" : undefined}>
       <DataTable
         caption={projectColumnsActive ? "Projects" : "Leads & Projects"}
         columns={columns}
@@ -2098,6 +2106,7 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
           />
         )}
       />
+      </div>
 
       {formValues && (
         <LeadWizardModal

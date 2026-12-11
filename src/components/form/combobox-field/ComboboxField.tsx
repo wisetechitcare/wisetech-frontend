@@ -19,7 +19,8 @@ import {
   FIELD_CHIP_RADIUS,
   FIELD_CONTROL_RADIUS,
   FIELD_MENU_RADIUS,
-  shellErrorProps,
+  hasFieldError,
+  resolveFieldHint,
 } from "@/components/form/common";
 import { SELECT_EMPTY_MESSAGE, SELECT_LOADING_PLACEHOLDER } from "@/lib/constants/common";
 import { cn } from "@/lib/utils";
@@ -47,10 +48,6 @@ export interface ComboboxFieldProps {
 
 const byValue = (a: ComboboxOption, b: ComboboxOption) => a.value === b.value;
 
-/**
- * Common ComboBox — searchable multi-select with chips.
- * Same Field chrome as Input / Select Field. Replaces legacy MultiSelect.
- */
 const ComboboxField = ({
   id,
   name,
@@ -67,7 +64,8 @@ const ComboboxField = ({
   className,
 }: ComboboxFieldProps) => {
   const generatedId = useId();
-  const shellError = shellErrorProps(error);
+  const isError = hasFieldError(error);
+  const resolvedHint = resolveFieldHint(hint, error);
   const controlId = id ?? name ?? generatedId;
   const labelId = `${controlId}-label`;
   const anchor = useComboboxAnchor();
@@ -85,11 +83,11 @@ const ComboboxField = ({
     <FieldShell
       label={label}
       labelId={labelId}
-      hint={hint}
+      hint={resolvedHint}
+      invalid={isError}
       disabled={isDisabled}
       filled={selectedOptions.length > 0}
       className={className}
-      {...shellError}
     >
       {(a11y) => (
         <Combobox
@@ -107,7 +105,7 @@ const ComboboxField = ({
         >
           <ComboboxChips
             ref={anchor}
-            aria-invalid={a11y["aria-invalid"]}
+            aria-invalid={isError || undefined}
             className={cn("min-h-11", FIELD_CONTROL_RADIUS)}
           >
             <ComboboxValue>

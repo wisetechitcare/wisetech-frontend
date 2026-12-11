@@ -41,6 +41,7 @@ export function PhoneField({
   defaultCountry = "in",
   onChange,
   disabled,
+  required,
   invalid,
   "aria-describedby": describedBy,
   className,
@@ -51,6 +52,7 @@ export function PhoneField({
   defaultCountry?: CountryIso2
   onChange?: (phone: string, country: { iso2: string; dialCode: string; name: string }) => void
   disabled?: boolean
+  required?: boolean
   invalid?: boolean
   "aria-describedby"?: string
   className?: string
@@ -128,6 +130,7 @@ export function PhoneField({
         value={inputValue}
         onChange={handlePhoneValueChange}
         disabled={disabled}
+        required={required}
         placeholder={example(country.format)}
         className="pl-2!"
         aria-invalid={invalid || undefined}

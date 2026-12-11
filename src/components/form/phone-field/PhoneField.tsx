@@ -5,7 +5,8 @@ import type { CountryIso2 } from "react-international-phone";
 import { PhoneField as KitPhoneField } from "@/ds/patterns/phone-field";
 import { FieldShell } from "@/ds/ui/field";
 
-import { shellErrorProps } from "@/components/form/common";
+import { FIELD_CONTROL_RADIUS, hasFieldError, resolveFieldHint } from "@/components/form/common";
+import { cn } from "@/lib/utils";
 
 export enum DefaultPhoneCountry {
   IN = "in",
@@ -30,15 +31,15 @@ export interface PhoneFieldProps {
   onBlur?: () => void;
 }
 
-/** Form adapter over the kit: FieldShell + kit PhoneField. `onChange` receives E.164 (`+919800000210`). */
 const PhoneField = ({
   id,
   name,
   label,
+  required = false,
   labelClassName,
   error,
   hint,
-  disabled,
+  disabled = false,
   className,
   value,
   defaultCountry = DefaultPhoneCountry.IN,
@@ -46,6 +47,8 @@ const PhoneField = ({
   onBlur,
 }: PhoneFieldProps) => {
   const generatedId = useId();
+  const isError = hasFieldError(error);
+  const resolvedHint = resolveFieldHint(hint, error);
   const controlId = id ?? name ?? generatedId;
 
   return (
@@ -53,13 +56,12 @@ const PhoneField = ({
       label={label}
       htmlFor={controlId}
       labelClassName={labelClassName}
-      hint={hint}
+      hint={resolvedHint}
+      invalid={isError}
       disabled={disabled}
-      // The country code always fills the start of the field, so the label stays floated.
       filled
       className={className}
       onBlur={onBlur}
-      {...shellErrorProps(error)}
     >
       {(a11y) => (
         <KitPhoneField
@@ -67,9 +69,14 @@ const PhoneField = ({
           value={value}
           defaultCountry={defaultCountry}
           disabled={disabled}
-          invalid={a11y["aria-invalid"]}
+          required={required}
+          invalid={isError}
           aria-describedby={a11y["aria-describedby"]}
           onChange={onChange}
+          className={cn(
+            FIELD_CONTROL_RADIUS,
+            isError && "border-destructive focus-within:border-destructive focus-within:ring-destructive/20"
+          )}
         />
       )}
     </FieldShell>

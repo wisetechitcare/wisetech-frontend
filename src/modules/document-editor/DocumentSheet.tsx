@@ -190,6 +190,10 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
   // would take the caret away) and the layout is redone when it leaves.
   const laidOut = useRef<{ html: string; paper: string; paginate: unknown; enabled: boolean; relayout: number } | null>(null);
   const rebuilding = useRef(false);
+  // A rebuild while the mouse is held on the page would replace the field under it mid-click: the click then finishes
+  // on a detached node and needs repeating. It waits for the release instead (`held` / `heldRebuild`).
+  const held = useRef(false);
+  const heldRebuild = useRef(false);
   // The parent passes a fresh array each render; compare by content so a re-render alone never rebuilds the page.
   const requiredKey = requiredFields.join("|");
   useLayoutEffect(() => {
@@ -200,6 +204,8 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
       && last.enabled === enabled && last.relayout === relayout;
     if (sameShape && root.contains(document.activeElement)) {
       patchValues(root);
+    } else if (held.current && last) {
+      heldRebuild.current = true;
     } else {
       // Typing: remember which field (and which copy of it) holds the caret and where, so the rebuilt page gives it back.
       const active = document.activeElement as HTMLElement | null;
@@ -298,13 +304,42 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
       // leaving the page altogether is the moment to lay it out again, now that the text may have grown.
       if (!(event.relatedTarget instanceof Node && root.contains(event.relatedTarget))) setRelayout((n) => n + 1);
     };
+    // A click on an empty field lands on its "Click to add" hint, which is drawn by CSS and is not text: the browser
+    // focuses the field but leaves the caret wherever it was (another field), so typing went nowhere until a second
+    // click. Once the click settles, a focused field without the caret gets it.
+    const onFocusIn = (event: FocusEvent) => {
+      const node = fieldOf(event.target);
+      if (!node) return;
+      requestAnimationFrame(() => {
+        const anchor = window.getSelection()?.anchorNode ?? null;
+        if (document.activeElement === node && !node.contains(anchor)) placeCaret(node, node.textContent?.length ?? 0);
+      });
+    };
+    const onPress = () => { held.current = true; };
+    // After the release the click has landed on the field it started on; a rebuild held back meanwhile runs now
+    // (on the next task, after mouseup and click) and hands the caret back to that field.
+    const onRelease = () => {
+      if (!held.current) return;
+      held.current = false;
+      if (!heldRebuild.current) return;
+      heldRebuild.current = false;
+      setTimeout(() => setRelayout((n) => n + 1), 0);
+    };
     root.addEventListener("input", onInput);
     root.addEventListener("keydown", onKeyDown);
+    root.addEventListener("focusin", onFocusIn);
     root.addEventListener("focusout", onFocusOut);
+    root.addEventListener("pointerdown", onPress);
+    window.addEventListener("pointerup", onRelease);
+    window.addEventListener("pointercancel", onRelease);
     return () => {
       root.removeEventListener("input", onInput);
       root.removeEventListener("keydown", onKeyDown);
+      root.removeEventListener("focusin", onFocusIn);
       root.removeEventListener("focusout", onFocusOut);
+      root.removeEventListener("pointerdown", onPress);
+      window.removeEventListener("pointerup", onRelease);
+      window.removeEventListener("pointercancel", onRelease);
       clearTimeout(pause);
     };
   }, [enabled, multilineFields]);
@@ -352,7 +387,8 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
               "[&_.ed:focus]:bg-white [&_.ed:focus]:text-[#1D2530] [&_.ed:focus]:outline-2 [&_.ed:focus]:outline-(--edit-blue)",
               // An empty field still needs something to click: a grey hint — its own placeholder, else "Click to add" —
               // that goes away once the field is clicked, so typing starts on a clean field.
-              "[&_.ed:empty]:inline-block [&_.ed:empty]:min-w-[4em]",
+              // min-h-lh: once focused the hint is gone, and an empty box would collapse to nothing — no caret.
+              "[&_.ed:empty]:inline-block [&_.ed:empty]:min-w-[4em] [&_.ed:empty]:min-h-lh",
               "[&_.ed:empty]:before:font-normal [&_.ed:empty]:before:text-[#9AA7B5] [&_.ed:empty]:before:content-['Click_to_add']",
               "[&_.ed[data-placeholder]:empty]:before:content-[attr(data-placeholder)]",
               "[&_.ed:empty:focus]:before:content-none!",

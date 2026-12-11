@@ -16,7 +16,7 @@ import { Badge } from '@/ds/ui/badge';
 import { ActionIconButton } from "@app/modules/common/components/ui";
 
 const ClientContacts = ({ companyId }: { companyId: string }) => {
-  const canWrite = canSection("crm.companies", "write");
+  const canWrite = canSection("crm.contacts", "write");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingContactId, setEditingContactId] = useState<string | null>(null);

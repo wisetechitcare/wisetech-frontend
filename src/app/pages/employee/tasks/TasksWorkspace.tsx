@@ -59,6 +59,7 @@ import TaskFilterDrawer from './components/TaskFilterDrawer';
 import TaskFormDialog from './components/TaskFormDialog';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
+import { canSection } from '@utils/can';
 import MeetingDialog from '../MeetingDialog';
 // The SAME form the timesheet uses. There were two, writing the same Timesheet row
 // through different endpoints, so what logging an hour asked you depended on which
@@ -156,6 +157,7 @@ export const TasksWorkspace = () => {
     const [filtersOpen, setFiltersOpen] = useState(false);
     // The meeting a board card was clicked on. null → the dialog is closed.
     const currentEmployeeId = useSelector((s: RootState) => s.employee?.currentEmployee?.id);
+    const canWriteTasks = canSection('tasks', 'write');
     const [editingMeeting, setEditingMeeting] = useState<any>(null);
     /**
      * The meeting whose time is being logged, if any.
@@ -654,13 +656,16 @@ export const TasksWorkspace = () => {
                                         })}
                                         cardOrder={filters.cardOrder}
                                         onMoveTask={(taskId, statusId) => moveStage.mutateAsync({ taskId, statusId })}
+                                        // Read on Tasks reports on your own work only: your own cards move,
+                                        // everyone else's stay put (the server refuses them too).
+                                        canMoveTask={canWriteTasks ? undefined : (t) => !!currentEmployeeId && t.assignedToId === currentEmployeeId}
                                         // Hand-arranging a lane only means something when the lane
                                         // is READ in hand-arranged order. With a date sort on, the
                                         // saved position would be overridden the moment the refetch
                                         // landed and the card would snap back — so the gesture is
                                         // withdrawn rather than allowed to lie. Moving a card to
                                         // another stage still works either way.
-                                        onReorder={(filters.cardOrder ?? 'earliest') === 'manual'
+                                        onReorder={canWriteTasks && (filters.cardOrder ?? 'earliest') === 'manual'
                                             ? ((statusId, taskIds) => reorderTasks.mutateAsync({ statusId, taskIds }))
                                             : undefined}
                                         // The per-lane "+" files a task too, so it answers to the

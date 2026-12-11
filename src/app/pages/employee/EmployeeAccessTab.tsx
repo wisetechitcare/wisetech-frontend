@@ -25,6 +25,7 @@ import { Button } from '@/ds/ui/button';
 import { useSelector } from "react-redux";
 import type { RootState } from "@redux/store";
 import { enrollAttendancePasskey, getAttendanceIdentityStatus, type AttendanceIdentityStatus } from '@services/attendanceIdentity';
+import { canSection } from '@utils/can';
 import { AttendanceFaceEnrollmentButton } from './components/AttendanceFaceEnrollmentButton';
 import { apiErrorMessage } from '@utils/apiError';
 
@@ -296,7 +297,7 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
                   {identity?.faceEnrolled ? ' · Face enrolled' : ''}. Enrollment must be completed with HR present.
                 </div>
               </div>
-              <div className="d-flex gap-2">
+              {canSection('attendance.employees', 'write') && <div className="d-flex gap-2">
                 <WtButton
                   disabled={enrollingIdentity}
                   onClick={enrollPasskey}
@@ -305,7 +306,7 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
                   {enrollingIdentity ? 'Enrolling…' : 'Enroll passkey'}
                 </WtButton>
                 <AttendanceFaceEnrollmentButton employeeId={employeeId} onEnrolled={setIdentity} />
-              </div>
+              </div>}
             </div>
           </div>
           <div className="text-muted fw-bold fs-7 mb-3" style={{ letterSpacing: 1 }}>MODULE SPECIFIC ACCESS</div>

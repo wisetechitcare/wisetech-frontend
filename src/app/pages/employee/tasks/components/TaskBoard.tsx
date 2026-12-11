@@ -58,6 +58,8 @@ export interface TaskBoardProps {
     /** Open the attendee list for a meeting card. */
     onOpenMeetingAttendees?: (task: TaskRow) => void;
     onMoveTask: (taskId: string, statusId: string) => Promise<unknown>;
+    /** May this card be moved (dragged, or from its stage menu)? Omitted: every card may. */
+    canMoveTask?: (task: TaskRow) => boolean;
     /** "+" on a column header — creates a task already in that stage. */
     onAddInStage?: (statusId: string) => void;
     /**
@@ -140,7 +142,7 @@ const CARD_SURFACE = 'board-cards';
 const LANE_SURFACE = 'board-lanes';
 
 export const TaskBoard = ({
-    columns, now, onOpenTask, onLogMeetingTime, onOpenMeetingAttendees, onMoveTask, onAddInStage, onCreateList, onDeleteList, onReorder,
+    columns, now, onOpenTask, onLogMeetingTime, onOpenMeetingAttendees, onMoveTask, canMoveTask, onAddInStage, onCreateList, onDeleteList, onReorder,
     onReorderLanes, cardOrder = DEFAULT_CARD_ORDER, canCreateGlobalList = false, isLoading, ink = 'light',
 }: TaskBoardProps) => {
     const theme = useTheme();
@@ -654,7 +656,7 @@ export const TaskBoard = ({
                                         surface={CARD_SURFACE}
                                         id={task.id}
                                         containerId={column.status.id}
-                                        disabled={!droppable}
+                                        disabled={!droppable || (canMoveTask ? !canMoveTask(task) : false)}
                                         sx={{ mb: 1 }}
                                         preview={(
                                             <Box sx={{ width: 'clamp(15.5rem,22vw,20rem)' }}>
@@ -675,7 +677,7 @@ export const TaskBoard = ({
                                             onOpenAttendees={onOpenMeetingAttendees}
                                             // No stage menu in a lane nothing can be moved out
                                             // of — it offered a move the API has no row for.
-                                            onRequestMove={droppable
+                                            onRequestMove={droppable && (!canMoveTask || canMoveTask(task))
                                                 ? (t, anchor) => setMenu({ task: t, anchor })
                                                 : undefined}
                                         />
