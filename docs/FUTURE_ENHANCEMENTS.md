@@ -135,6 +135,13 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   `IconButton` and Lucide icons in one pass, with a story for the refused-revoke state. Its delete path has no
   UI caller today, so check whether the service function is dead before keeping it.
 
+- **All Leave Requests (admin list) is still on the legacy look** —
+  `admin/views/overview/AllLeaveRequest.tsx` renders its row actions with `WtIconButton` (frozen), `KTIcon` and
+  `TRIO`. (found 2026-12-11, leave GTM wave 1: "Track Approval" now opens a grouped request's approval, keyed by
+  its request group, and the backend flags grouped rows; edits now send new attachments into the owner's folder.)
+  — Move the row actions to the shared `IconButton` (`TINTED`, Lucide, kit Tooltip) with a story; LF-7's revoke
+  dialog is in the same file.
+
 - **Convert Leaves still gets "available" from five fixed type keys and a client formula** —
   `calculateTotalAvailableLeaves` (`utils/balanceProgressUtils.ts`) returns `annualLeaves` / `casualLeaves` / …
   computed as total − taken − being-transferred, and `ConvertLeavesModal` / `EncashTransferLeavesModal` read those

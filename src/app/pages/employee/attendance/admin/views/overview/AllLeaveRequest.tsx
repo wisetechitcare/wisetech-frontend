@@ -79,13 +79,19 @@ function AllLeaveRequest({ fromAdmin = false, range = null, activeOnly = false }
 
     const [trackInstanceLoading, setTrackInstanceLoading] = useState(false);
 
-    const openTracker = async (leaveId: string) => {
+    // A single-type leave's approval is keyed by its row; an auto-allocated or split leave has ONE
+    // approval for the whole request, keyed by its group. The list flags both (rowIdsWithApproval).
+    const openTracker = async (leaveId: string, requestGroupId?: string | null) => {
         setTrackingLeaveId(leaveId);
         setTrackInstanceId(null);
         setTrackInstanceLoading(true);
         try {
-            const res = await fetchApprovalInstanceByRequest('LeaveTracker', leaveId);
-            const instance = res?.data ?? res;
+            const byRow = await fetchApprovalInstanceByRequest('LeaveTracker', leaveId);
+            let instance = byRow?.data ?? byRow;
+            if (!instance?.id && requestGroupId) {
+                const byGroup = await fetchApprovalInstanceByRequest('LeaveRequestGroup', requestGroupId);
+                instance = byGroup?.data ?? byGroup;
+            }
             setTrackInstanceId(instance?.id ?? null);
         } catch {
             setTrackInstanceId(null);
@@ -354,7 +360,7 @@ function AllLeaveRequest({ fromAdmin = false, range = null, activeOnly = false }
                             </WtIconButton>
                         )}
                         {pending && row.original.hasApprovalInstance && (
-                            <WtIconButton title="Track Approval" color={TRIO.cyan.c} onClick={() => openTracker(row.original.id)} size={34}>
+                            <WtIconButton title="Track Approval" color={TRIO.cyan.c} onClick={() => openTracker(row.original.id, (row.original as { requestGroupId?: string | null }).requestGroupId)} size={34}>
                                 <KTIcon iconName="map" className="fs-4" />
                             </WtIconButton>
                         )}

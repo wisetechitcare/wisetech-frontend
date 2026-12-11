@@ -521,7 +521,7 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
             setSubmitting(true);
             try {
                 let documents: LeaveDocument[] = [];
-                if (s.files.length) documents = await uploadLeaveDocuments(s.files);
+                if (s.files.length) documents = await uploadLeaveDocuments(s.files, employeeId);
                 const autoAllocate = !s.leaveTypeId;
                 const isSingleDay = s.from === s.to;
                 const isHalfDayValid = isSingleDay && s.isHalfDay && !!s.halfDaySession;
@@ -566,7 +566,7 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
             setSubmitting(true);
             try {
                 let documents: LeaveDocument[] = [];
-                if (s.files.length) documents = await uploadLeaveDocuments(s.files);
+                if (s.files.length) documents = await uploadLeaveDocuments(s.files, employeeId);
                 const autoAllocate = !s.leaveTypeId;
                 const isSingleDay = s.from === s.to;
                 const isHalfDayValid = isSingleDay && s.isHalfDay && !!s.halfDaySession;
