@@ -1198,3 +1198,17 @@ has the wage-cap switch (`providentFund.applyWageCeiling`, absent = on), which p
 - **Gross Pay Distribution and Custom Rules still draw the legacy frame** (`sc-container`, inline styles, frozen
   Button, `KTIcon`/`AppIcon`). Their CSS is the only rule left in `SalaryConfiguration.tsx`. — Move them the same way,
   then delete `SALARY_CONFIG_CSS`.
+
+## Biometric devices: Push Link panel (added 2026-12-11)
+
+`BiometricDevicesModal/PushLinkPanel.tsx` lets an admin create the tenant's own biometric push link (shown once, copied
+from the new kit pattern *Forms / Input / Copy Field*, `src/ds/patterns/copy-field.tsx`).
+
+- **`BiometricDevicesModal/index.tsx` is 809 lines** (limit 600) and loads its devices and branches with `useEffect`
+  fetches into local state rather than React Query. — Split the device table, the add/edit form and the stat cards into
+  their own files, and move the two loads to `useQuery` so the panel and the table share one cache pattern.
+- **Ten screens hand-roll copy-to-clipboard** (`navigator.clipboard` + their own button and feedback): Platform home,
+  media card, document detail, invoice and proforma trackers, meeting view, recruitment postings, audit diff viewer,
+  and inside the kit `mfa-enroll` and `record-header`. — Where the value sits in a field, render `CopyField`; where it is
+  an icon action, add a copy helper to the kit once and reuse it.
+
