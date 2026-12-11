@@ -110,7 +110,7 @@ export function MfaEnrollScreen({
       ) : null}
 
       {isNext && acceptedCode ? (
-        <p className="text-sm text-muted-foreground">First code accepted · {acceptedCode.slice(0, 3)}···</p>
+        <p className="text-sm text-muted-foreground">First code accepted.</p>
       ) : null}
       {!isNext ? (
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -173,6 +173,7 @@ export function MfaCodeField({
       label={label}
       length={OtpLength.SIX}
       value={value}
+      masked
       onChange={(next) => onChange(next.replace(/\D/g, "").slice(0, 6))}
       disabled={disabled}
       autoFocus={autoFocus}

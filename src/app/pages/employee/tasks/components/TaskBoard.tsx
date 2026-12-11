@@ -33,6 +33,7 @@ import { KTIcon } from '@metronic/helpers';
 import { confirmDialog, toast } from '@app/modules/common/components/ui';
 import {
     TaskRow, TaskStatusRef, apiErrorMessage, orderCards, DEFAULT_CARD_ORDER, type CardOrder,
+    canMoveLane,
 } from '../taskDomain';
 import {
     SortableProvider, SortableContainer, SortableItem, type SortableDrop,
@@ -493,7 +494,7 @@ export const TaskBoard = ({
                     // so no card may be dropped into its lane — but the LANE is a column like
                     // any other and there is no reason it should be nailed to the left edge.
                     const droppable = column.status.id !== UNASSIGNED && column.status.id !== MEETINGS;
-                    const laneMovable = column.status.id !== UNASSIGNED;
+                    const laneMovable = canMoveLane(column.status.id, canCreateGlobalList);
                     return (
                         // TWO roles on one lane: a sortable ITEM on the lane surface (so the
                         // whole column can be carried), and a sortable CONTAINER on the card

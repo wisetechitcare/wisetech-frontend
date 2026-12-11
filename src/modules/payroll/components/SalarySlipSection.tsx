@@ -13,6 +13,7 @@ import { RootState } from '@redux/store';
 import { isAdminRole } from '@utils/media.utils';
 import { payrollService } from '@modules/payroll/services/payrollService';
 import { downloadSalarySlipXlsx, downloadSalarySlipCsv } from '@modules/payroll/utils/salarySlipExport';
+import { downloadBlobFromFetch } from '@app/pages/employee/documents/saveBlob';
 import { Button } from '@/ds/ui/button';
 
 interface SalarySlipSectionProps {
@@ -94,15 +95,7 @@ const SalarySlipSection: React.FC<SalarySlipSectionProps> = ({
         setLoading(true);
         setIsDownloading(true);
         try {
-            const blob = await fetchSlipBlob();
-            const url = window.URL.createObjectURL(new Blob([blob]));
-            const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', slipFileName);
-            document.body.appendChild(link);
-            link.click();
-            link.parentNode?.removeChild(link);
-            window.URL.revokeObjectURL(url);
+            await downloadBlobFromFetch(async () => ({ blob: await fetchSlipBlob(), fileName: slipFileName }));
         } catch (e) {
             console.error(e);
             errorConfirmation("Failed to download PDF");
@@ -202,19 +195,15 @@ const SalarySlipSection: React.FC<SalarySlipSectionProps> = ({
         setLoading(true);
         setIsDownloadingBill(true);
         try {
-            const blob = await payrollService.downloadContractBill(salaryId);
-            const url = window.URL.createObjectURL(new Blob([blob]));
-            const link = document.createElement('a');
-            link.href = url;
-            const empName = `${employee?.users?.firstName || ''} ${employee?.users?.lastName || ''}`.trim();
-            const monthYear = new Date().toLocaleDateString('en-IN', {
-                month: 'short',
-                year: 'numeric'
+            await downloadBlobFromFetch(async () => {
+                const blob = await payrollService.downloadContractBill(salaryId);
+                const empName = `${employee?.users?.firstName || ''} ${employee?.users?.lastName || ''}`.trim();
+                const monthYear = new Date().toLocaleDateString('en-IN', {
+                    month: 'short',
+                    year: 'numeric'
+                });
+                return { blob, fileName: `Contract_Bill_${empName}_${monthYear}.pdf`.trim() };
             });
-            link.setAttribute('download', `Contract_Bill_${empName}_${monthYear}.pdf`.trim());
-            document.body.appendChild(link);
-            link.click();
-            link.parentNode?.removeChild(link);
         } catch (e) {
             console.error(e);
             errorConfirmation('Failed to download contract bill PDF');

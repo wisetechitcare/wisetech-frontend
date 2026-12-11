@@ -2182,24 +2182,7 @@ export const ReportsTable = ({
                         return renderedCellValue as string | number | null | undefined;
                 }
 
-                return (
-                    <span
-                        className="badge"
-                        style={{
-                            backgroundColor: backgroundColor,
-                            color: 'white',
-                            fontWeight: '500',
-                            fontSize: '11px',
-                            padding: '5px 8px',
-                            borderRadius: '12px',
-                            display: 'inline-block',
-                            minWidth: '60px',
-                            textAlign: 'center'
-                        }}
-                    >
-                        {statusText}
-                    </span>
-                );
+                return <AttendanceStatusBadge status={statusText} color={backgroundColor} />;
             }
         },
         {

@@ -162,3 +162,23 @@ export const States: Story = {
 };
 
 export const StatesDark: Story = { ...States, globals: { mode: "dark" } };
+
+export const AsLink: Story = {
+  name: "Rendered as a link",
+  render: () => (
+    // `render` + `nativeButton={false}` merges the button's look and behaviour (including
+    // title-casing) onto another element — here a plain anchor; a router Link works the same way.
+    // Base UI keeps the accessible role as "button" regardless of the host tag, so this is still
+    // found by role "button"; the underlying node is a real `<a href>`, so browser link affordances
+    // (open in new tab, copy link, etc.) keep working.
+    <Button nativeButton={false} render={<a href="/employees/notifications" />}>
+      View All Notifications
+    </Button>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const button = canvas.getByRole("button", { name: "View All Notifications" });
+    await expect(button.tagName).toBe("A");
+    await expect(button).toHaveAttribute("href", "/employees/notifications");
+    await expect(canvasElement.querySelector("a[href]")).not.toBeNull();
+  },
+};

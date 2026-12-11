@@ -4,11 +4,12 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-import { Button } from '@/ds/ui/button';
+import IconButton from '@/components/common/button/IconButton';
 import {
     DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger,
 } from '@/ds/ui/dropdown-menu';
 
+import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
 import { cn } from '@/ds/lib/utils';
 import { toast } from '@/ds/ui/sonner';
 import {
@@ -74,9 +75,16 @@ export function MeetingActionsMenu<T extends MeetingActionTarget>({
         // Portal clicks still bubble through React — keep them off the card/row underneath.
         <span className="inline-flex shrink-0" onClick={(e) => e.stopPropagation()}>
             <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="tinted" size="icon-sm" aria-label={`Actions for ${m.title}`} />}>
-                    <MoreHorizontal />
-                </DropdownMenuTrigger>
+                <DropdownMenuTrigger
+                    render={
+                        <IconButton
+                            icon={<MoreHorizontal />}
+                            label={`Actions for ${m.title}`}
+                            variant={ButtonVariant.TINTED}
+                            size={ButtonSize.SM}
+                        />
+                    }
+                />
                 <DropdownMenuContent align="end" className="flex w-auto gap-1">
                     {groups.map((group) => (
                         <DropdownMenuGroup key={group.label} className="flex min-w-36 flex-col">

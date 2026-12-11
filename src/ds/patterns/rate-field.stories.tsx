@@ -58,6 +58,28 @@ export const Annual: Story = {
   },
 }
 
+/**
+ * Editing behaves like any text box: Home/End move the caret (they never jump the amount to its minimum),
+ * and every character — the first digit included — can be deleted and retyped.
+ */
+export const EditAmount: Story = {
+  play: async ({ canvas }) => {
+    const amount = canvas.getByRole('textbox', { name: /^Annual CTC$/i }) as HTMLInputElement
+    await userEvent.click(amount)
+    await userEvent.keyboard('{Home}')
+    await expect(amount).toHaveValue('₹6,00,000.00')
+    await expect(amount.selectionStart).toBe(0)
+    await userEvent.keyboard('{End}')
+    await expect(amount.selectionStart).toBe(amount.value.length)
+    await userEvent.keyboard('{Backspace>12/}')
+    await expect(amount).toHaveValue('')
+    await userEvent.keyboard('750000')
+    await userEvent.tab()
+    await expect(amount).toHaveValue('₹7,50,000.00')
+    await expect(onChange).toHaveBeenLastCalledWith({ unit: 'ANNUAL', amount: 750000 })
+  },
+}
+
 /** Picking another unit relabels the amount field. */
 export const Hourly: Story = {
   args: { amount: 150, hint: '≈ ₹31,200 / month at 8 h × 26 days' },

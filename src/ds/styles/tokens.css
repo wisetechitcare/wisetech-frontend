@@ -445,8 +445,10 @@
   --color-tone-indigo-strong: var(--tone-indigo-strong);
   --color-tone-cyan-strong: var(--tone-cyan-strong);
   --color-tone-slate-strong: var(--tone-slate-strong);
-  /* Badge `custom`: the element's own --tone (an admin colour), mixed toward black so white text reads for any hue. */
-  --color-tone-strong: color-mix(in oklch, var(--tone) 55%, black);
+  /* Badge `custom`: renders the element's own --tone (an admin-configured colour) exactly as
+     picked, with no darkening — WYSIWYG with the colour shown in its own config screen. Legibility
+     of the white label against it is the admin's responsibility when they pick the colour. */
+  --color-tone-strong: var(--tone);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -532,6 +534,12 @@
 
 @utility tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Dots on a TEXT input (SecretField). Never `type="password"` for a one-time secret: browsers fill the saved
+   login password into it, and the kit blocks paste there. */
+@utility text-masked {
+  -webkit-text-security: disc;
 }
 
 /* A horizontally scrolling strip with NO visible scrollbar (tab bars, segmented filters).

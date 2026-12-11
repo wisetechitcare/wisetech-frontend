@@ -35,10 +35,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ args, canvas }) => {
+    // input-otp intercepts paste events natively — paste is more reliable than
+    // typing char-by-char which can outpace the library's internal state machine.
     const input = canvas.getByRole("textbox");
     await userEvent.click(input);
-    await userEvent.type(input, "482913");
-    await waitFor(() => expect(args.onComplete).toHaveBeenCalledWith("482913"));
+    await userEvent.paste("482913");
+    await waitFor(() => expect(args.onComplete).toHaveBeenCalledWith("482913"), { timeout: 5000 });
   },
 };
 
@@ -51,8 +53,8 @@ export const ThreeDigits: Story = {
   play: async ({ args, canvas }) => {
     const input = canvas.getByRole("textbox");
     await userEvent.click(input);
-    await userEvent.type(input, "482");
-    await waitFor(() => expect(args.onComplete).toHaveBeenCalledWith("482"));
+    await userEvent.paste("482");
+    await waitFor(() => expect(args.onComplete).toHaveBeenCalledWith("482"), { timeout: 5000 });
   },
 };
 
@@ -77,6 +79,28 @@ export const SecurityPin: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getAllByText("•")).toHaveLength(6);
     await expect(canvas.queryByText("482913")).not.toBeInTheDocument();
+  },
+};
+
+/** No digit is ever painted while a PIN is typed or deleted, not even for an animation frame. */
+export const SecurityPinTyping: Story = {
+  args: {
+    label: "Security PIN",
+    hint: "Enter your 6-digit security PIN.",
+    masked: true,
+  },
+  play: async ({ args, canvas, canvasElement }) => {
+    const painted: string[] = [];
+    const observer = new MutationObserver(() => painted.push(canvasElement.innerText));
+    observer.observe(canvasElement, { childList: true, subtree: true, characterData: true });
+    await userEvent.click(canvas.getByRole("textbox"));
+    await userEvent.keyboard("48291");
+    await userEvent.keyboard("{Backspace}");
+    await userEvent.keyboard("13");
+    await waitFor(() => expect(args.onComplete).toHaveBeenCalledWith("482913"), { timeout: 5000 });
+    observer.disconnect();
+    await expect(painted.length).toBeGreaterThan(0);
+    await expect(painted.filter((text) => /\d/.test(text.replace(/6-digit/g, "")))).toEqual([]);
   },
 };
 

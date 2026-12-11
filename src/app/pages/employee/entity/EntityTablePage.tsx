@@ -12,11 +12,18 @@ import {
   saveLeadPeriodPreference,
   getLeadPeriodPreference,
 } from "@services/users";
-import { useCallback, useEffect, useMemo, useState, useRef, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { projectManagerIds } from "@app/pages/employee/entity/detail/entityViewModel";
 import { useNavigate } from "react-router-dom";
 import { getAllLeadStatus } from "@services/lead";
-import { dateSortingFn } from "@app/modules/common/components/table/dateSort";
+import { dateColumn, NOT_AVAILABLE, textColumn } from "@app/modules/common/components/table/columns";
+import {
+  lookupNamesColumn,
+  managerNamesLookup,
+  poStatusColumn,
+  projectEndDateColumn,
+  projectStatusColumn,
+} from "@pages/employee/projects/table/ProjectColumns";
 import Loader from "@app/modules/common/utils/Loader";
 import LeadWizardModal from "@pages/employee/leads/lead/LeadWizardModal";
 import dayjs, { Dayjs } from "dayjs";
@@ -36,6 +43,7 @@ import {
 import { AppDispatch, RootState } from "@redux/store";
 import { useDispatch, useSelector } from "react-redux";
 import { useEventBus } from "@hooks/useEventBus";
+import { usePoStatusOptions } from "@hooks/usePoStatusOptions";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import { fetchAllEmployeesAsync } from "@redux/slices/allEmployees";
 import { KTIcon, toAbsoluteUrl } from "@metronic/helpers";
@@ -61,7 +69,7 @@ import {
 } from "./entityUtils";
 import { currencyPrefix } from "@utils/currency";
 import { canViewCommercial } from "@utils/can";
-import { StatusPill, ToneChip } from "@app/modules/common/components/ui";
+import { StatusPill } from "@app/modules/common/components/ui";
 
 // Money columns and the section whose commercial flag lets them show.
 const MONEY_COLUMN_SECTION: Record<string, "crm.leads" | "projects"> = {
@@ -393,17 +401,11 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
     [],
   );
 
-  // All manager names for a row, primary first, comma-separated for display.
-  const pmNames = useCallback(
-    (row: any): string =>
-      rowManagerIds(row)
-        .map(
-          (id: string) =>
-            allemployees?.find((e: any) => e.employeeId === id)?.employeeName,
-        )
-        .filter(Boolean)
-        .join(", "),
-    [allemployees, rowManagerIds],
+  const pmNames = useMemo(() => managerNamesLookup(allemployees), [allemployees]);
+  const poStatuses = usePoStatusOptions();
+  const employeeNameById = useMemo(
+    () => new Map((allemployees ?? []).map((e: any) => [e.employeeId, e.employeeName as string])),
+    [allemployees],
   );
 
   const projectManagerOptions = useMemo(() => {
@@ -914,44 +916,25 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
   // ── Columns ──────────────────────────────────────────────────────────────────
   const columns = useMemo((): ColumnDef<any, any>[] => {
     const base: ColumnDef<any, any>[] = [
-      {
-        accessorKey: "inquiryDate",
-        header: "Inquiry Date",
-        meta: { label: "Inquiry Date" },
-        size: 150,
-        sortFn: dateSortingFn,
-        cell: ({ cell }) => {
-          const v = cell.getValue();
-          return v ? dayjs(v as string).format("DD-MM-YYYY") : "N/A";
-        },
-      },
-      {
-        accessorKey: "prefix",
+      dateColumn({ accessorKey: "inquiryDate", header: "Inquiry Date", size: 150, meta: { label: "Inquiry Date" } }),
+      textColumn<any>({
+        id: "prefix",
         header: "Inquiry Id",
-        meta: { label: "Inquiry Id" },
         size: 220,
         minSize: 220,
+        text: (r) => r.prefix,
         cell: ({ row }) => (
-          <span className="cursor-pointer whitespace-nowrap text-[14.5px] font-semibold">
-            {row?.original?.prefix || "N/A"}
-          </span>
+          <span className="whitespace-nowrap font-semibold">{row.original.prefix || NOT_AVAILABLE}</span>
         ),
-      },
-      {
-        accessorKey: "projectName",
+      }),
+      textColumn<any>({
+        id: "projectName",
         header: "Name",
-        meta: { label: "Name" },
         size: 360,
         minSize: 360,
-        cell: ({ cell }) => {
-          const v = cell.getValue();
-          return (
-            <span className="whitespace-nowrap">
-              {typeof v === "object" ? JSON.stringify(v) : (v as string) || "N/A"}
-            </span>
-          );
-        },
-      },
+        text: (r) => r.projectName,
+        cell: ({ row }) => <span className="whitespace-nowrap">{row.original.projectName || NOT_AVAILABLE}</span>,
+      }),
       // Stage badge only in mixed views — project views are 100% projects and
       // lead view is 100% leads, so the column would be noise there. A drill-down is
       // always single-scope too, so it's excluded there as well.
@@ -978,158 +961,59 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
             : `${currencyPrefix()}0`;
         },
       },
-      {
-        accessorKey: "client",
-        header: "Client",
-        meta: { label: "Client" },
-        size: 150,
-        cell: ({ cell }) => {
-          const v = cell.getValue() as any;
-          return typeof v === "object" ? v.name || "N/A" : v || "N/A";
-        },
-      },
-      {
-        accessorKey: "contact",
-        header: "Contact",
-        meta: { label: "Contact" },
-        size: 150,
-        cell: ({ cell }) => {
-          const v = cell.getValue() as any;
-          return typeof v === "object"
-            ? v.name || v.email || "N/A"
-            : v || "N/A";
-        },
-      },
-      {
-        accessorKey: "service",
+      textColumn<any>({ id: "client", header: "Client", size: 150, text: (r) => r.client, options: "rows" }),
+      textColumn<any>({ id: "contact", header: "Contact", size: 150, text: (r) => r.contact, options: "rows" }),
+      lookupNamesColumn<any>({
+        id: "service",
         header: "Service",
-        meta: { label: "Service" },
         size: 150,
-        accessorFn: (row: any) => {
-          const ids: string[] = row.serviceIds?.length
-            ? row.serviceIds
-            : row.service
-              ? [row.service]
-              : [];
-          return ids
-            .map((id) => projectServices?.find((s: any) => s.id === id)?.name)
-            .filter(Boolean)
-            .join(", ");
-        },
-        cell: ({ row }) => {
-          const ids: string[] = row.original?.serviceIds?.length
-            ? row.original.serviceIds
-            : row.original?.service
-              ? [row.original.service]
-              : [];
-          const names = ids
-            .map((id) => projectServices?.find((s: any) => s.id === id)?.name)
-            .filter(Boolean);
-          return names.length ? names.join(", ") : "N/A";
-        },
-      },
-      {
-        accessorKey: "category",
+        list: projectServices ?? [],
+        ids: (r) => r.serviceIds,
+        fallbackId: (r) => r.service,
+      }),
+      lookupNamesColumn<any>({
+        id: "category",
         header: "Category",
-        meta: { label: "Category" },
         size: 150,
-        // All-Columns / Category search must match display names (e.g. "MOEF"), not UUIDs.
-        accessorFn: (row: any) => {
-          const ids: string[] = row.categoryIds?.length
-            ? row.categoryIds
-            : row.category
-              ? [row.category]
-              : [];
-          return ids
-            .map((id) => projectCategories?.find((c: any) => c.id === id)?.name)
-            .filter(Boolean)
-            .join(", ");
-        },
-        cell: ({ row }) => {
-          const ids: string[] = row.original?.categoryIds?.length
-            ? row.original.categoryIds
-            : row.original?.category
-              ? [row.original.category]
-              : [];
-          const names = ids
-            .map((id) => projectCategories?.find((c: any) => c.id === id)?.name)
-            .filter(Boolean);
-          return names.length ? names.join(", ") : "N/A";
-        },
-      },
-      {
-        accessorKey: "subCategory",
+        list: projectCategories ?? [],
+        ids: (r) => r.categoryIds,
+        fallbackId: (r) => r.category,
+      }),
+      lookupNamesColumn<any>({
+        id: "subCategory",
         header: "Sub Category",
-        meta: { label: "Sub Category" },
         size: 150,
-        accessorFn: (row: any) => {
-          const ids: string[] = row.subCategoryIds?.length
-            ? row.subCategoryIds
-            : row.subCategory
-              ? [row.subCategory]
-              : [];
-          return ids
-            .map(
-              (id) => projectSubcategories?.find((s: any) => s.id === id)?.name,
-            )
-            .filter(Boolean)
-            .join(", ");
-        },
-        cell: ({ row }) => {
-          const ids: string[] = row.original?.subCategoryIds?.length
-            ? row.original.subCategoryIds
-            : row.original?.subCategory
-              ? [row.original.subCategory]
-              : [];
-          const names = ids
-            .map(
-              (id) => projectSubcategories?.find((s: any) => s.id === id)?.name,
-            )
-            .filter(Boolean);
-          return names.length ? names.join(", ") : "N/A";
-        },
-      },
+        list: projectSubcategories ?? [],
+        ids: (r) => r.subCategoryIds,
+        fallbackId: (r) => r.subCategory,
+      }),
       // Hide Lead Status column when viewing team projects (only show project details)
       ...(teamId
         ? []
         : ([
-            {
-              accessorKey: "status",
+            textColumn<any>({
+              id: "status",
               header: "Lead Status",
-              meta: {
-                label: "Lead Status",
-                exportValue: (row: any) => row?.status?.name || "",
-              },
               size: 130,
-              accessorFn: (row: any) => row?.status?.name || "",
+              text: (r) => r.status?.name,
+              options: "rows",
               cell: ({ row }) => {
-                const st = row?.original?.status;
-                return st?.name ? (
-                  <StatusPill label={st.name} color={st.color} />
-                ) : (
-                  "N/A"
-                );
+                const st = row.original.status;
+                return st?.name ? <StatusPill label={st.name} color={st.color} /> : NOT_AVAILABLE;
               },
-            },
+            }),
           ] as ColumnDef<any, any>[])),
       // Hide Assigned To when viewing team projects (only show project details)
       ...(teamId
         ? []
         : ([
-            {
-              accessorKey: "assignedTo",
+            textColumn<any>({
+              id: "assignedTo",
               header: "Assigned To",
-              meta: {
-                label: "Assigned To",
-                exportValue: (row: any) =>
-                  allemployees?.find((e: any) => e.employeeId === row.assignedTo)
-                    ?.employeeName || "",
-              },
               size: 150,
-              cell: ({ cell }) =>
-                allemployees?.find((e: any) => e.employeeId === cell.getValue())
-                  ?.employeeName || "N/A",
-            },
+              text: (r) => employeeNameById.get(r.assignedTo),
+              options: "rows",
+            }),
           ] as ColumnDef<any, any>[])),
     ];
 
@@ -1137,143 +1021,39 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
     const leadOnly: ColumnDef<any, any>[] = projectColumnsActive
       ? []
       : [
-          {
-            accessorKey: "receivedDate",
-            header: "Received Date",
-            meta: { label: "Received Date" },
-            size: 150,
-            sortFn: dateSortingFn,
-            cell: ({ cell }) => {
-              const v = cell.getValue();
-              return v ? dayjs(v as string).format("DD-MM-YYYY") : "N/A";
-            },
-          },
-          {
-            accessorKey: "poStatus",
-            header: "PO Status",
-            meta: { label: "PO Status" },
-            size: 130,
-            cell: ({ row }) => {
-              const poStatus = row?.original?.poStatus;
-              if (!row?.original?.isProject || !poStatus)
-                return <span>N/A</span>;
-              return (
-                <ToneChip
-                  dense
-                  tone={poStatus === "Received" ? "success" : "warning"}
-                  label={poStatus}
-                  solid={poStatus === "Received"}
-                />
-              );
-            },
-          },
-          {
-            accessorKey: "leadSource",
-            header: "Source",
-            meta: { label: "Source" },
-            size: 140,
-            cell: ({ cell }) => (cell.getValue() as string) || "N/A",
-          },
+          dateColumn({ accessorKey: "receivedDate", header: "Received Date", size: 150, meta: { label: "Received Date" } }),
+          // A PO only exists once the lead is a project.
+          poStatusColumn<any>({ configured: poStatuses, poStatus: (r) => (r.isProject ? r.poStatus : null) }),
+          textColumn<any>({ id: "leadSource", header: "Source", size: 140, text: (r) => r.leadSource, options: "rows" }),
         ];
 
     // Project columns: revealed only when the active view contains projects.
     const projectCols: ColumnDef<any, any>[] = projectColumnsActive
       ? [
-          {
-            accessorKey: "projectPrefix",
+          textColumn<any>({
+            id: "projectPrefix",
             header: "Project Number",
-            meta: { label: "Project Number" },
             size: 220,
+            text: (r) => r.projectPrefix,
             cell: ({ row }) => (
-              <span className="whitespace-nowrap font-semibold">
-                {row.original.projectPrefix || "N/A"}
-              </span>
+              <span className="whitespace-nowrap font-semibold">{row.original.projectPrefix || NOT_AVAILABLE}</span>
             ),
-          },
-          {
-            accessorKey: "projectStatus",
-            header: "Project Status",
-            meta: {
-              label: "Project Status",
-              exportValue: (row: any) => row?.projectStatus?.name || "",
-            },
-            size: 150,
-            accessorFn: (row: any) => row?.projectStatus?.name || "",
-            cell: ({ row }) => {
-              const st = row?.original?.projectStatus;
-              return st?.name ? (
-                <Badge
-                  variant="custom"
-                  dot
-                  style={
-                    { "--tone": st.color || "#64748B" } as CSSProperties
-                  }
-                >
-                  {st.name}
-                </Badge>
-              ) : (
-                "N/A"
-              );
-            },
-          },
-          {
-            accessorKey: "projectStartDate",
-            header: "Start Date",
-            meta: { label: "Start Date" },
-            size: 140,
-            sortFn: dateSortingFn,
-            cell: ({ cell }) => {
-              const v = cell.getValue();
-              return v ? dayjs(v as string).format("DD-MM-YYYY") : "N/A";
-            },
-          },
-          {
-            accessorKey: "projectEndDate",
-            header: "Expected Closure",
-            meta: { label: "Expected Closure" },
-            size: 150,
-            sortFn: dateSortingFn,
-            cell: ({ row }) => {
-              const v = row.original.projectEndDate;
-              if (!v) return "N/A";
-              return (
-                <span
-                  className={
-                    row.original.isDelayed
-                      ? "font-semibold text-destructive"
-                      : undefined
-                  }
-                >
-                  {dayjs(v).format("DD-MM-YYYY")}
-                  {row.original.isDelayed ? " ⚠" : ""}
-                </span>
-              );
-            },
-          },
-          {
-            accessorKey: "projectManagerId",
-            header: "Project Manager",
-            meta: {
-              label: "Project Manager",
-              exportValue: (row: any) => pmNames(row) || "",
-            },
-            size: 160,
-            // Sort/group on the resolved names so the column orders alphabetically
-            // rather than by the raw manager UUIDs.
-            accessorFn: (row: any) => pmNames(row) || "",
-            cell: ({ row }) => pmNames(row.original) || "N/A",
-          },
+          }),
+          projectStatusColumn<any>(),
+          dateColumn({ accessorKey: "projectStartDate", header: "Start Date", size: 140, meta: { label: "Start Date" } }),
+          projectEndDateColumn<any>({ header: "Expected Closure" }),
+          textColumn<any>({ id: "projectManagerId", header: "Project Manager", size: 160, text: pmNames, options: "rows" }),
           // Hide Team column when viewing team projects
           ...(teamId
             ? []
             : ([
-                {
-                  accessorKey: "projectTeamName",
+                textColumn<any>({
+                  id: "projectTeamName",
                   header: "Team",
-                  meta: { label: "Team" },
                   size: 140,
-                  cell: ({ cell }) => (cell.getValue() as string) || "N/A",
-                },
+                  text: (r) => r.projectTeamName,
+                  options: "rows",
+                }),
               ] as ColumnDef<any, any>[])),
           // Hide Project Cost column when viewing team projects
           ...(teamId
@@ -1304,65 +1084,22 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
                 ? `${currencyPrefix()}${Number(cell.getValue()).toLocaleString()}`
                 : "N/A",
           },
-          {
-            accessorKey: "duration",
-            header: "Timeline",
-            meta: { label: "Timeline" },
-            size: 120,
-            cell: ({ cell }) => (cell.getValue() as string) || "N/A",
-          },
+          textColumn<any>({ id: "duration", header: "Timeline", size: 120, text: (r) => r.duration }),
         ]
       : [];
 
     const tail: ColumnDef<any, any>[] = [
-      {
-        accessorKey: "createdAt",
-        header: "Created Date",
-        meta: { label: "Created Date" },
-        size: 150,
-        cell: ({ cell }) =>
-          cell.getValue()
-            ? dayjs(cell.getValue() as string).format("DD-MM-YYYY")
-            : "N/A",
-      },
-      {
-        accessorKey: "updatedAt",
-        header: "Updated Date",
-        meta: { label: "Updated Date" },
-        size: 150,
-        cell: ({ cell }) =>
-          cell.getValue()
-            ? dayjs(cell.getValue() as string).format("DD-MM-YYYY")
-            : "N/A",
-      },
-      {
-        accessorKey: "country",
-        header: "Country",
-        meta: { label: "Country" },
-        size: 120,
-        cell: ({ cell }) => (cell.getValue() as string) || "N/A",
-      },
-      {
-        accessorKey: "state",
-        header: "State",
-        meta: { label: "State" },
-        size: 120,
-        cell: ({ row }) => row.original.state || "N/A",
-      },
-      {
-        accessorKey: "city",
-        header: "City",
-        meta: { label: "City" },
-        size: 120,
-        cell: ({ row }) => row.original.city || "N/A",
-      },
-      {
-        accessorKey: "area",
+      dateColumn({ accessorKey: "createdAt", header: "Created Date", size: 150, meta: { label: "Created Date" } }),
+      dateColumn({ accessorKey: "updatedAt", header: "Updated Date", size: 150, meta: { label: "Updated Date" } }),
+      textColumn<any>({ id: "country", header: "Country", size: 120, text: (r) => r.country, options: "rows" }),
+      textColumn<any>({ id: "state", header: "State", size: 120, text: (r) => r.state, options: "rows" }),
+      textColumn<any>({ id: "city", header: "City", size: 120, text: (r) => r.city, options: "rows" }),
+      textColumn<any>({
+        id: "area",
         header: "Area",
-        meta: { label: "Area" },
         size: 120,
-        cell: ({ cell }) => (cell.getValue() as string | number) || "N/A",
-      },
+        text: (r) => (r.area == null || r.area === "" ? null : String(r.area)),
+      }),
     ];
 
     const assembled = [...base, ...leadOnly, ...projectCols, ...tail].filter(
@@ -1410,9 +1147,10 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
     projectServices,
     projectCategories,
     projectSubcategories,
-    allemployees,
+    employeeNameById,
     teamId,
     pmNames,
+    poStatuses,
   ]);
 
   // Full-page loader only for the very first load; background refetches keep
@@ -1760,7 +1498,7 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
       const employeeName =
         allemployees?.find((e: any) => e.employeeId === item.assignedTo)
           ?.employeeName || "";
-      const pmName = pmNames(item);
+      const pmName = pmNames(item).join(" ");
       const serviceName = (
         item.serviceIds?.length ? item.serviceIds : [item.service]
       )

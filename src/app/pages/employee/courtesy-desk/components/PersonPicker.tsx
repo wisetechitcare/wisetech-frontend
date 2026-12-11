@@ -4,6 +4,7 @@ import { Box, Checkbox, Chip, CircularProgress, InputAdornment, Link, Stack, Tab
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import { useDispatch, useSelector } from "react-redux";
+import { useRootOrgName } from "@hooks/useRootOrgNames";
 import type { AppDispatch, RootState } from "@redux/store";
 import { loadAllEmployeesIfNeeded } from "@redux/slices/allEmployees";
 import { getAllClientContacts } from "@services/companies";
@@ -638,20 +639,21 @@ export default function PersonPicker({
       .finally(() => setLoadingMore(false));
   };
 
+  const orgName = useRootOrgName();
   const employeePeople: PersonRef[] = useMemo(
     () =>
       courtesyDeskAssigneeOptions(employees).map((e) => ({
         memberType: "EMPLOYEE" as MemberType,
         personId: e.id,
         fullName: e.name,
-        companyName: "Wisetech",
+        companyName: orgName,
         area: e.area,
         address: e.address,
         phone: e.phone,
         email: e.email,
         avatarUrl: e.avatarUrl,
       })),
-    [employees],
+    [employees, orgName],
   );
 
   const selectedKeys = useMemo(

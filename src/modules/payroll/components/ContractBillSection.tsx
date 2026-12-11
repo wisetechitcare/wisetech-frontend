@@ -5,6 +5,7 @@ import { uploadUserAsset } from '@services/uploader';
 import { sendContractBillToEmployee } from '@services/employee';
 import { errorConfirmation } from '@utils/modal';
 import { toast } from '@/ds/ui/sonner';
+import { downloadBlobFromFetch } from '@app/pages/employee/documents/saveBlob';
 import { Employee } from '@redux/slices/employee';
 import { Button } from '@/ds/ui/button';
 
@@ -66,28 +67,20 @@ const ContractBillSection: React.FC<ContractBillSectionProps> = ({
     setDropdownOpen(false);
 
     try {
-      const [blob, salaryRecord] = await Promise.all([
-        payrollService.downloadContractBill(salaryId),
-        payrollService.getSalaryById(salaryId)
-      ]);
+      await downloadBlobFromFetch(async () => {
+        const [blob, salaryRecord] = await Promise.all([
+          payrollService.downloadContractBill(salaryId),
+          payrollService.getSalaryById(salaryId)
+        ]);
 
-      const url = window.URL.createObjectURL(new Blob([blob]));
-      const link = document.createElement('a');
-      link.href = url;
+        const firstName = (employee?.users?.firstName || '').replace(/\s+/g, '_');
+        const lastName = (employee?.users?.lastName || '').replace(/\s+/g, '_');
+        const month = salaryRecord?.month || new Date().getMonth() + 1;
+        const year = salaryRecord?.year || new Date().getFullYear();
+        const invoiceNumber = generateInvoiceNumber(salaryId, month, year);
 
-      const firstName = (employee?.users?.firstName || '').replace(/\s+/g, '_');
-      const lastName = (employee?.users?.lastName || '').replace(/\s+/g, '_');
-      const month = salaryRecord?.month || new Date().getMonth() + 1;
-      const year = salaryRecord?.year || new Date().getFullYear();
-      const invoiceNumber = generateInvoiceNumber(salaryId, month, year);
-
-      link.setAttribute(
-        'download',
-        `${firstName}_${lastName}_Invoice_${invoiceNumber}.pdf`.trim()
-      );
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode?.removeChild(link);
+        return { blob, fileName: `${firstName}_${lastName}_Invoice_${invoiceNumber}.pdf`.trim() };
+      });
     } catch (e) {
       console.error(e);
       errorConfirmation('Failed to download contract bill PDF');
