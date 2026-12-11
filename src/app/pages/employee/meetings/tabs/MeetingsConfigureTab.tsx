@@ -1,6 +1,7 @@
 import { apiErrorMessage } from '@utils/apiError';
 import { withDeleteSection } from '@app/modules/common/components/ui/DeleteSection';
 import { useEffect, useMemo, useState } from 'react';
+import { usePermission } from '@hooks/usePermission';
 import {
   Alert,
   Box,
@@ -75,6 +76,9 @@ function MeetingsConfigureTab() {
   const [createKind, setCreateKind] = useState<CreateKind | null>(null);
   const [createName, setCreateName] = useState('');
   const [createColor, setCreateColor] = useState('#3B82F6');
+  // Statuses and purposes are company configuration: the server lets only an organization admin
+  // change them. A purpose create stays open to everyone (the meeting form adds one inline).
+  const canManage = usePermission('settings.manage.all');
 
   const sortedStatuses = useMemo(() => byNameAz(statuses), [statuses]);
   const sortedPurposes = useMemo(() => byNameAz(purposes), [purposes]);
@@ -224,12 +228,17 @@ function MeetingsConfigureTab() {
         </Stack>
       ) : (
         <Stack spacing={2.5}>
+          {!canManage && (
+            <Typography variant="body2" color="text.secondary">
+              Only an organization admin can change agenda statuses or edit and remove purposes. You can still add a purpose.
+            </Typography>
+          )}
           <ConfigSectionCard
             title="Agenda statuses"
             description="Labels and colours for agenda item status chips (Open, Closed, Information, or your own)."
             icon="bi-flag"
             iconColor="amber"
-            primaryAction={{
+            primaryAction={canManage ? {
               label: 'New status',
               icon: 'bi-plus-lg',
               onClick: () => {
@@ -239,7 +248,7 @@ function MeetingsConfigureTab() {
               },
               variant: 'primary',
               disabled: busy,
-            }}
+            } : undefined}
           >
             {sortedStatuses.length === 0 ? (
               <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
@@ -255,7 +264,7 @@ function MeetingsConfigureTab() {
                     caption={status.code}
                     badge={status.isActive ? undefined : 'Inactive'}
                     disabled={busy}
-                    onEdit={() =>
+                    onEdit={canManage ? () =>
                       openEdit({
                         kind: 'status',
                         id: status.id,
@@ -263,9 +272,9 @@ function MeetingsConfigureTab() {
                         color: status.color || '#64748B',
                         isActive: !!status.isActive,
                         builtin: isBuiltinStatus(status.code),
-                      })
+                      }) : undefined
                     }
-                    action={isBuiltinStatus(status.code)
+                    action={!canManage ? undefined : isBuiltinStatus(status.code)
                       ? {
                         icon: 'bi-arrow-counterclockwise',
                         title: `Built in — restore ${status.name} to its default name and colour`,
@@ -314,21 +323,21 @@ function MeetingsConfigureTab() {
                     caption={purpose.requiresOther ? 'Needs details' : undefined}
                     badge={purpose.isActive ? undefined : 'Inactive'}
                     disabled={busy}
-                    onEdit={() =>
+                    onEdit={canManage ? () =>
                       openEdit({
                         kind: 'purpose',
                         id: purpose.id,
                         name: purpose.name,
                         isActive: !!purpose.isActive,
                         requiresOther: !!purpose.requiresOther,
-                      })
+                      }) : undefined
                     }
-                    action={{
+                    action={canManage ? {
                       icon: 'bi-trash',
                       title: `Delete ${purpose.name}`,
                       danger: true,
                       onClick: () => removePurpose(purpose),
-                    }}
+                    } : undefined}
                   />
                 ))}
               </ConfigChipGrid>

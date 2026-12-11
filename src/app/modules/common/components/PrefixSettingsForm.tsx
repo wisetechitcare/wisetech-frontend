@@ -48,7 +48,7 @@ export interface PrefixSetting {
    * DIFFERS per identifier (see `DEFAULT_SEQUENCE_PAD`). Display only.
    */
   numberPad?: number | null;
-  /** null on the global/default row; set on an organization's own row. */
+  /** The organization that owns this row. Every row has one. */
   organizationId?: string | null;
   /**
    * Sequence sharing. null = this organization runs its own counter. When set,
@@ -67,6 +67,16 @@ export interface PrefixSettingsFormValues {
   organizationId?: string | null;
   id?: string;
 }
+
+/** One organization's row for an identifier; null when it has none, or when no organization is given. */
+export const prefixRowFor = (
+  settings: PrefixSetting[],
+  identifier: string,
+  organizationId: string | undefined,
+): PrefixSetting | null =>
+  (organizationId &&
+    settings.find((setting) => setting.identifier === identifier && setting.organizationId === organizationId)) ||
+  null;
 
 /**
  * The short year segment for a stored fiscal-year string.
@@ -164,17 +174,10 @@ const PrefixSettingsForm: React.FC<PrefixSettingsFormProps> = ({
           fetchAllPrefixSettings(),
           fetchCompanyOverview()
         ]);
-        // Match on organization too, so switching organizations shows that
-        // organization's own row and never edits another's by mistake. A missing
+        // Without a picker, the form edits the tenant root's own row. A missing
         // row is a real state here (nothing configured yet), not an error.
-        const prefixForType = prefixResponse.data?.prefixSettings.find(
-          (prefix: PrefixSetting) =>
-            prefix.identifier === typeValue &&
-            (perOrganization
-              ? prefix.organizationId === selectedOrgId
-              : !prefix.organizationId)
-        );
-        setCurrentPrefix(prefixForType || null);
+        const organizationId = perOrganization ? selectedOrgId : prefixResponse.data?.tenantRootId;
+        setCurrentPrefix(prefixRowFor(prefixResponse.data?.prefixSettings ?? [], typeValue, organizationId));
         // Set company fiscal year (keep in full date format)
         if (companyResponse.data?.companyOverview?.fiscalYear) {
           setCompanyFiscalYear(companyResponse.data.companyOverview.fiscalYear);

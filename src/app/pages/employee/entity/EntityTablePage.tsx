@@ -1340,20 +1340,15 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
           (item.projectId &&
             topLeadsId.includes(String(item.projectId).trim())),
       );
-    // Geographic Distribution drill-down. countryId/stateId/cityId are resolved
-    // server-side (name -> master-table id, or "__NA__" when the name is empty or
-    // unmapped — see LeadRepository.getAllLeads) using the EXACT same lookup the
-    // location chart's own N/A bucketing uses, so comparing the id directly (rather
-    // than re-deriving null-ness from the raw name here) keeps chart count and
-    // drill-down row count in lockstep even for legacy/unmapped location names.
-    // Location drill-downs. The chart (getLeadsByLocationAnalytics) groups by
-    // master-table IDs, but every table row only carries the RAW location NAMES
-    // (additionalDetails.country/state/city/locality — stored on the row as
-    // countryId/stateId/cityId/locality despite the *Id naming). So we match on
-    // the raw NAME the chart passes alongside each id (locationXName), and treat
-    // the "__NA__" id as the reliable null signal (empty value on that dimension).
-    // This is identical for leads and projects — both are leads whose location
-    // lives on additionalDetails — so there is no entityScope branch here.
+    // Geographic Distribution drill-down. Leads store their location as plain NAMES
+    // (additionalDetails.country/state/city/locality), and every table row carries
+    // those names in countryId/stateId/cityId/locality despite the *Id naming. The
+    // chart (getLeadsByLocationAnalytics) groups by the same names: a bucket's id IS
+    // the name, or "__NA__" when that dimension is empty. So a row matches on the
+    // name the chart passes (locationXName, its label; the id is the same name) and
+    // "__NA__" selects the rows with no value on that dimension. Leads and projects
+    // are both leads with location on additionalDetails, so there is no entityScope
+    // branch here.
     const NA_ID = "__NA__";
     if (locationCountryId) {
       rows = rows?.filter((item: any) =>

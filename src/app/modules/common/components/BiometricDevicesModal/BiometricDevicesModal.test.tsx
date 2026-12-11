@@ -11,6 +11,8 @@ vi.mock("@services/biometric", () => ({
   toggleDeviceById: vi.fn(), syncDeviceById: vi.fn(), fetchDeviceSyncLogs: vi.fn(),
 }));
 vi.mock("@services/company", () => ({ fetchAllBranches: vi.fn(async () => ({ data: { branches: [] } })) }));
+// The push-link panel has its own test (PushLinkPanel.test.tsx) and needs React Query; not this one's concern.
+vi.mock("./PushLinkPanel", () => ({ PushLinkPanel: () => null }));
 vi.mock("@hooks/useEventBus", () => ({ useEventBus: () => {} }));
 vi.mock("@utils/can", () => ({ canDelete: () => false }));
 vi.mock("@app/modules/common/components/ui/feedback", () => ({

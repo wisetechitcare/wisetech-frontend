@@ -9,6 +9,7 @@ import ExportButton from "@app/modules/common/components/ExportButton";
 import { useSalaryFilters, SalaryFilterToolbar, StatusFilter } from "./SalaryTableFilters";
 import { useSalaryMaster } from "@modules/payroll/hooks/useSalaryComponentNames";
 import QuickPayModal from "@modules/payroll/components/modals/QuickPayModal";
+import PayrollRunExclusionsDialog from "./PayrollRunExclusionsDialog";
 import { saveSelectedEmployee } from "@redux/slices/employee";
 import { saveToggleChange } from "@redux/slices/attendanceStats";
 import { Dialog, DialogTitle, DialogContent, Box, CircularProgress } from "@mui/material";
@@ -27,6 +28,7 @@ import { showDialog } from "@app/modules/common/components/ui/dialogStore";
 import { Calculator, Lock, Unlock, Info } from "lucide-react";
 import { apiErrorMessage } from '@utils/apiError';
 import { canSection } from '@utils/can';
+import type { PayrollRunExclusion } from '@modules/payroll/types/payroll.types';
 
 interface MonthlySalaryProps {
   month: Dayjs;
@@ -88,6 +90,8 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
   const [selectedEmpForDetail, setSelectedEmpForDetail] = useState<any | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  // Employees the last payroll run left out, with the reason; opens the list after a run.
+  const [runExclusions, setRunExclusions] = useState<{ configFailures: PayrollRunExclusion[]; failedEmployees: PayrollRunExclusion[] } | null>(null);
 
   const { payroll, phase, refetch: refetchPayrollStatus } = usePayrollStatus(month.month() + 1, month.year());
 
@@ -110,15 +114,19 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
     try {
       const result = await payrollService.generatePayroll(month.month() + 1, month.year());
       const meta = result?.data?.meta;
+      const configFailures = meta?.configFailures ?? [];
+      const failedEmployees = meta?.failedEmployees ?? [];
+      const excluded = configFailures.length + failedEmployees.length;
       await refetchPayrollStatus();
       triggerSalaryRefetch();
       toast({
-        icon: 'success',
-        title: 'Payroll Generated',
+        icon: excluded ? 'warning' : 'success',
+        title: excluded ? 'Payroll Generated, Some Employees Not Paid' : 'Payroll Generated',
         text: meta
-          ? `${meta.regeneratedCount} records calculated${meta.lockedCount ? `, ${meta.lockedCount} locked (unchanged)` : ''}${meta.configFailures?.length ? `, ${meta.configFailures.length} skipped (config issues)` : ''}`
+          ? `${meta.regeneratedCount} records calculated${meta.lockedCount ? `, ${meta.lockedCount} locked (unchanged)` : ''}${excluded ? `, ${excluded} not paid (see the list)` : ''}`
           : 'Salary records saved as draft.',
       });
+      if (excluded) setRunExclusions({ configFailures, failedEmployees });
     } catch (err: any) {
       toast({ icon: 'error', title: 'Generation Failed', text: apiErrorMessage(err, 'An error occurred.') });
     } finally {
@@ -801,6 +809,14 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
           onClose={() => setPayTarget(null)}
         />
       )}
+
+      <PayrollRunExclusionsDialog
+        open={!!runExclusions}
+        onOpenChange={(open) => { if (!open) setRunExclusions(null); }}
+        periodLabel={month.format('MMMM YYYY')}
+        configFailures={runExclusions?.configFailures ?? []}
+        failedEmployees={runExclusions?.failedEmployees ?? []}
+      />
 
       {/* Employee Salary Details Modal */}
       <Dialog

@@ -1,962 +1,120 @@
-import { safeJsonParse } from '@utils/safeJson';
-import React, { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { isAxiosError } from "axios";
+import { RotateCw } from "lucide-react";
 
-import { Form, Formik } from "formik";
-import * as Yup from "yup";
-import { Landmark, Percent } from "lucide-react";
-import { fetchConfiguration, updateConfigurationById } from "@services/company";
-import { successConfirmation } from "@utils/modal";
+import Button from "@/components/common/button/Button";
+import { EmptyState } from "@/ds/patterns/empty-state";
+import { toast } from "@/ds/ui/sonner";
+import ProfessionalTaxSection from "./deduction-rules/ProfessionalTaxSection";
+import ProvidentFundSection from "./deduction-rules/ProvidentFundSection";
+
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { DEDUCTIONS } from "@constants/configurations-key";
-import { hasPermission } from "@utils/authAbac";
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from "@constants/statistics";
-import TextInput from "@app/modules/common/inputs/TextInput";
-import { WtFieldFormik, WtSwitch } from "@app/modules/common/components/ui";
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { Button } from '@/ds/ui/button';
-import { FormDialog } from "@/ds/patterns/form-dialog";
-import { currencyPrefix } from '@utils/currency';
+import { createNewConfiguration, fetchConfiguration, updateConfigurationById } from "@services/company";
+import { hasPermission } from "@utils/authAbac";
+import { safeJsonParse } from "@utils/safeJson";
+import type { DeductionConfig, ProfessionalTaxConfig, ProvidentFundConfig } from "./deduction-rules/deduction-rules";
 
-// Interfaces matching the specific JSON structure
-interface IRuleTill {
-  minValue: number;
-  maxValue: number;
-  monthlyTax: number;
-  isActive: boolean;
+enum LoadState {
+  LOADING = "loading",
+  READY = "ready",
+  FAILED = "failed",
 }
 
-interface IRuleRange {
-  minValue: number;
-  maxValue: number;
-  monthlyTax: number; // Note: lowercase 't' in monthlytax
-  isActive: boolean;
-}
-
-interface IRuleMoreThan {
-  minValue: number;
-  monthlyTax: number;
-  isActive: boolean;
-}
-
-interface IRuleLastMonth {
-  month: number;
-  monthlyTax: number; // Note: Capital 'M' in MonthlyTax
-  isActive: boolean;
-}
-
-interface IGenderRules {
-  till: IRuleTill;
-  range: IRuleRange;
-  moreThan: IRuleMoreThan;
-  lastMonth: IRuleLastMonth;
-}
-
-interface IProfessionalTax {
-  male: IGenderRules;
-  female: IGenderRules;
-}
-
-interface IProvidentFund {
-  name: string;
-  type: string;
-  deduction: number;
-}
-
-interface IProfessionalFees {
-  name: string;
-  type: string;
-  deduction: number;
-}
-
-interface IDeductionConfig {
-  professionalTax?: IProfessionalTax;
-  providentFund?: IProvidentFund;
-  professionalFees?: IProfessionalFees;
-}
-
-// Default values for empty backend response
-const defaultProfessionalTax: IProfessionalTax = {
-  male: {
-    till: { minValue: 0, maxValue: 7500, monthlyTax: 0, isActive: true },
-    range: { minValue: 7501, maxValue: 10000, monthlyTax: 175, isActive: true },
-    moreThan: { minValue: 10000, monthlyTax: 175, isActive: true },
-    lastMonth: { month: 0, monthlyTax: 300, isActive: true }
-  },
-  female: {
-    till: { minValue: 0, maxValue: 7500, monthlyTax: 0, isActive: true },
-    range: { minValue: 7501, maxValue: 10000, monthlyTax: 175, isActive: true },
-    moreThan: { minValue: 10000, monthlyTax: 175, isActive: true },
-    lastMonth: { month: 0, monthlyTax: 300, isActive: true }
-  }
-};
-
-const defaultProvidentFund: IProvidentFund = {
-  name: "Provident Fund",
-  type: "percentage",
-  deduction: 0
-};
-
-const defaultProfessionalFees: IProfessionalFees = {
-  name: "Tax Deducted at Source (TDS)",
-  type: "number",
-  deduction: 0
-};
-
-// Validation Schemas
-const providentFundSchema = Yup.object({
-  name: Yup.string().required("Name is required"),
-  type: Yup.string().required("Type is required"),
-  deduction: Yup.number().required("Deduction percentage is required").min(0).max(100),
-});
-
-const genderRuleSchema = Yup.object({
-  till: Yup.object({
-    minValue: Yup.number().required(),
-    maxValue: Yup.number().required(),
-    monthlyTax: Yup.number().required(),
-    isActive: Yup.boolean()
-  }),
-  range: Yup.object({
-    minValue: Yup.number().required(),
-    maxValue: Yup.number().required(),
-    monthlyTax: Yup.number().required(),
-    isActive: Yup.boolean()
-  }),
-  moreThan: Yup.object({
-    minValue: Yup.number().required(),
-    monthlyTax: Yup.number().required(),
-    isActive: Yup.boolean()
-  }),
-  lastMonth: Yup.object({
-    month: Yup.number().required(),
-    monthlyTax: Yup.number().required(),
-    isActive: Yup.boolean()
-  }),
-});
-
-const professionalTaxSchema = Yup.object({
-  male: genderRuleSchema,
-  female: genderRuleSchema,
-});
-
-const monthOptions = Array.from({ length: 12 }, (_, i) => ({
-  label: new Date(0, i).toLocaleString('default', { month: 'long' }),
-  value: i
-}));
-
-const numberParser = (value: string) => value === "" ? "" : Number(value);
-
+/** Salary Configuration → Deduction Rules: Professional Tax slabs and the employee PF share. */
 function DeductionRules() {
-  const [configurationId, setConfigurationId] = useState('');
-  const [config, setConfig] = useState<IDeductionConfig>({});
-  const [loading, setLoading] = useState(false);
-  const [showPFModal, setShowPFModal] = useState(false);
-  const [showPTModal, setShowPTModal] = useState(false);
-  const ptFormId = useId();
-  const pfFormId = useId();
-
-  // const defaultConfig = { "providentFund": { "name": "Employee Provident Fund (EPF)", "type": "percentage", "deduction": 12 }, "professionalTax": { "male": { "till": { "isActive": true, "maxValue": 7500, "minValue": 0, "monthlyTax": 100 }, "range": { "isActive": true, "maxValue": 10000, "minValue": 7501, "monthlytax": 175 }, "moreThan": { "isActive": true, "minValue": 10000, "monthlyTax": 175 }, "lastMonth": { "month": 0, "isActive": true, "MonthlyTax": 300 } }, "female": { "till": { "isActive": true, "maxValue": 7500, "minValue": 0, "monthlyTax": 0 }, "range": { "isActive": true, "maxValue": 10000, "minValue": 7501, "monthlytax": 175 }, "moreThan": { "isActive": true, "minValue": 10000, "monthlyTax": 175 }, "lastMonth": { "month": 0, "isActive": true, "MonthlyTax": 300 } } } }
+  const [configurationId, setConfigurationId] = useState<string>("");
+  const [config, setConfig] = useState<DeductionConfig>({});
+  const [loadState, setLoadState] = useState<LoadState>(LoadState.LOADING);
+  const [saving, setSaving] = useState<boolean>(false);
 
   const canEdit = hasPermission(resourceNameMapWithCamelCase.salary, permissionConstToUseWithHasPermission.editOthers);
 
-  async function fetchPayrollConfiguration() {
+  const load = useCallback(async () => {
+    setLoadState(LoadState.LOADING);
     try {
       const { data: { configuration } } = await fetchConfiguration(DEDUCTIONS);
-      const configurationComplete = safeJsonParse(configuration?.configuration || '{}');
-      console.log("configurationComplete:: ", configurationComplete);
-      console.log("typeofconfigurationComplete:: ", typeof(configurationComplete));
-
-      setConfig(configurationComplete);
-      setConfigurationId(configuration?.id);
-    } catch (error) {
-      console.error("Error fetching configuration:", error);
-      setConfig({});
+      setConfig(safeJsonParse(configuration?.configuration || "{}") as DeductionConfig);
+      setConfigurationId(configuration?.id ?? "");
+      setLoadState(LoadState.READY);
+    } catch {
+      setLoadState(LoadState.FAILED);
     }
-  }
-
-  useEffect(() => {
-    fetchPayrollConfiguration();
   }, []);
 
-  const handleSavePF = async (values: IProvidentFund) => {
-    const updatedConfig = {
-      ...config,
-      providentFund: values
-    };
-    try {
-      await saveConfiguration(updatedConfig, "Provident Fund updated.");
-      setShowPFModal(false);
-    } catch (error) {
-      // Error handled in saveConfiguration
-    }
-  };
+  useEffect(() => {
+    void load();
+  }, [load]);
 
-  const handleSavePT = async (values: IProfessionalTax) => {
-    const updatedConfig = {
-      ...config,
-      professionalTax: values
-    };
+  /** Writes the whole DEDUCTIONS row, keeping every key this screen does not edit. */
+  const save = async (next: DeductionConfig, successText: string): Promise<boolean> => {
+    let message = "Could not save the deduction rules. Please try again.";
+    let isError = true;
+    setSaving(true);
     try {
-      await saveConfiguration(updatedConfig, "Professional Tax rules updated.");
-      setShowPTModal(false);
+      const payload = { module: DEDUCTIONS, configuration: next };
+      // A company with no DEDUCTIONS row yet gets one; afterwards the row is edited in place.
+      const response = configurationId
+        ? await updateConfigurationById(configurationId, payload)
+        : await createNewConfiguration(payload);
+      if (response && !response.hasError) {
+        isError = false;
+        message = successText;
+        setConfig(next);
+        if (!configurationId) void load();
+      } else {
+        message = response?.message || message;
+      }
     } catch (error) {
-      // Error handled in saveConfiguration
-    }
-  };
-
-  const saveConfiguration = async (newConfig: IDeductionConfig, successMessage: string) => {
-    setLoading(true);
-    try {
-      const payload = {
-        module: DEDUCTIONS,
-        configuration: newConfig
-      };
-      await updateConfigurationById(configurationId, payload);
-      successConfirmation(successMessage);
-      fetchPayrollConfiguration();
-    } catch (err) {
-      console.error(err);
-      throw err;
+      if (isAxiosError(error)) message = error.response?.data?.message || message;
     } finally {
-      setLoading(false);
+      if (isError) toast.error(message);
+      else toast.success(message);
+      setSaving(false);
     }
+    return !isError;
   };
 
-  const getMonthName = (monthIndex?: number) => {
-    if (monthIndex === undefined || monthIndex === null) return "";
-    const date = new Date();
-    date.setMonth(monthIndex);
-    return date.toLocaleString('default', { month: 'long' });
-  };
+  const saveProfessionalTax = (professionalTax: ProfessionalTaxConfig) =>
+    save({ ...config, professionalTax }, "Professional Tax slabs saved.");
 
-  // Get data with defaults
-  const professionalTax = config.professionalTax || null;
-  const providentFund = config.providentFund || null;
+  const saveProvidentFund = (providentFund: ProvidentFundConfig) =>
+    save({ ...config, providentFund: { ...config.providentFund, ...providentFund } }, "Provident Fund saved.");
 
-  const styles = {
-    container: {
-      backgroundColor: '#f8f9fa',
-      borderRadius: '16px',
-      padding: '28px',
-      display: 'flex',
-      flexDirection: 'column' as const,
-      gap: '24px',
-    },
-    headerTitle: {
-      fontFamily: 'Barlow, sans-serif',
-      fontWeight: 700,
-      fontSize: '24px',
-      color: '#181C32',
-      marginBottom: '8px',
-      letterSpacing: '-0.5px',
-    },
-    card: {
-      backgroundColor: '#ffffff',
-      border: '1px solid #E8EAF0',
-      borderRadius: '16px',
-      display: 'flex',
-      flexDirection: 'column' as const,
-      overflow: 'hidden',
-      boxShadow: '0 2px 12px rgba(24,28,50,0.05)',
-      transition: 'box-shadow 0.2s ease',
-    },
-    cardHeader: {
-      display: 'flex',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      flexWrap: 'wrap' as const,
-      gap: '10px',
-      padding: '18px 22px',
-      background: 'linear-gradient(135deg, #ffffff 0%, #fdf9f9 100%)',
-      borderBottom: '1px solid #f0f2f7',
-    },
-    cardHeaderLeft: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '14px',
-    },
-    cardIcon: {
-      width: '44px',
-      height: '44px',
-      borderRadius: '12px',
-      background: 'linear-gradient(135deg, #EEF3FC 0%, #fce8e8 100%)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      color: '#1E3A8A',
-      fontSize: '20px',
-      boxShadow: '0 3px 10px rgba(30, 58, 138,0.12)',
-      border: '1px solid rgba(30, 58, 138,0.08)',
-      flexShrink: 0 as const,
-    },
-    cardIconBlue: {
-      width: '44px',
-      height: '44px',
-      borderRadius: '12px',
-      background: 'linear-gradient(135deg, #e1f0fa 0%, #cce4f6 100%)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      color: '#0085db',
-      fontSize: '20px',
-      boxShadow: '0 3px 10px rgba(0,133,219,0.12)',
-      border: '1px solid rgba(0,133,219,0.08)',
-      flexShrink: 0 as const,
-    },
-    cardTitle: {
-      fontFamily: 'Inter, sans-serif',
-      fontWeight: 700,
-      fontSize: '16px',
-      color: '#181C32',
-      margin: 0,
-    },
-    cardSubtitle: {
-      fontFamily: 'Inter, sans-serif',
-      fontWeight: 400,
-      fontSize: '12px',
-      color: '#A1A5B7',
-      margin: '2px 0 0 0',
-    },
-    configureBtn: {
-      backgroundColor: '#ffffff',
-      border: '1px solid #E1E3EA',
-      borderRadius: '9px',
-      color: '#3F4254',
-      padding: '8px 18px',
-      fontFamily: 'Inter, sans-serif',
-      fontWeight: 600,
-      fontSize: '13px',
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: '7px',
-      cursor: 'pointer',
-      transition: 'all 0.2s ease',
-      boxShadow: '0 1px 4px rgba(24,28,50,0.06)',
-      whiteSpace: 'nowrap' as const,
-    },
-    cardBody: {
-      padding: '20px 22px',
-    },
-    sectionLabel: {
-      fontFamily: 'Inter, sans-serif',
-      fontWeight: 700,
-      fontSize: '10.5px',
-      color: '#A1A5B7',
-      letterSpacing: '1.2px',
-      textTransform: 'uppercase' as const,
-      marginBottom: '14px',
-    },
-    genderGroupHeader: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '10px',
-      marginBottom: '10px',
-    },
-    genderLine: {
-      flex: 1,
-      height: '1px',
-      backgroundColor: '#eef0f5',
-    },
-    ruleRow: {
-      display: 'flex',
-      alignItems: 'center',
-      flexWrap: 'nowrap' as const,
-      gap: '12px',
-    },
-    ruleCondition: {
-      fontFamily: 'Inter, sans-serif',
-      fontWeight: 600,
-      fontSize: '13.5px',
-      color: '#3F4254',
-      flex: 1,
-      minWidth: 0,
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap' as const,
-    },
-    noData: {
-      fontFamily: 'Inter, sans-serif',
-      fontWeight: 500,
-      fontSize: '14px',
-      color: '#A1A5B7',
-      fontStyle: 'italic',
-      textAlign: 'center' as const,
-      padding: '32px 0',
-      backgroundColor: '#f9f9f9',
-      borderRadius: '12px',
-      border: '1px dashed #E1E3EA',
-    },
-    epfRow: {
-      display: 'flex',
-      flexDirection: 'column' as const,
-      gap: '3px',
-    },
-    epfLabel: {
-      fontFamily: 'Inter, sans-serif',
-      fontWeight: 600,
-      fontSize: '10.5px',
-      color: '#A1A5B7',
-      letterSpacing: '1px',
-      textTransform: 'uppercase' as const,
-    },
-    epfValue: {
-      fontFamily: 'Inter, sans-serif',
-      fontWeight: 600,
-      fontSize: '15px',
-      color: '#181C32',
-    },
-    sectionHeader: {
-      display: 'flex',
-      alignItems: 'center',
-      marginBottom: '16px',
-      marginTop: '32px',
-      gap: '12px'
-    },
-    sectionLine: {
-      width: '26px',
-      height: '1px',
-      backgroundColor: '#1E3A8A'
-    },
-    sectionTitle: {
-      fontFamily: 'Inter, sans-serif',
-      fontWeight: 600,
-      fontSize: '15px',
-      color: '#1E3A8A',
-      letterSpacing: '0.75px',
-      textTransform: 'uppercase' as const,
-    },
-    sectionDivider: {
-      flexGrow: 1,
-      height: '1px',
-      backgroundColor: '#e0e0e0'
-    },
-    labelCol: {
-      fontFamily: 'Inter, sans-serif',
-      fontSize: '14px',
-      color: '#2f2f2f',
-    }
-  };
+  if (loadState === LoadState.FAILED) {
+    return (
+      <EmptyState
+        variant="error"
+        title="Couldn't Load the Deduction Rules"
+        description="Nothing was changed. Try again in a moment."
+        action={
+          <Button variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} startIcon={<RotateCw />} onClick={() => void load()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
+
+  const loading = loadState === LoadState.LOADING;
 
   return (
-    <div className="sc-container" style={styles.container}>
-      {/* ── Gradient section header (matches General Settings pattern) ── */}
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        flexWrap: 'wrap' as const, gap: '10px',
-        padding: '14px 16px',
-        background: 'linear-gradient(135deg, #EEF3FC 0%, #fff8f8 100%)',
-        borderRadius: '12px',
-        border: '1px solid rgba(30, 58, 138,0.1)',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <div style={{
-            width: '34px', height: '34px', borderRadius: '9px',
-            background: 'linear-gradient(135deg, #1E3A8A 0%, #3B5BA9 100%)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 3px 10px rgba(30, 58, 138,0.25)', flexShrink: 0,
-          }}>
-            <AppIcon name="bi-dash-square-fill" className="fs-5" color="#fff" />
-          </div>
-          <div>
-            <h2 style={{ fontFamily: 'Barlow, sans-serif', fontWeight: 700, fontSize: '16px', color: '#181C32', margin: 0, letterSpacing: '-0.2px' }}>
-              Deductions Rules
-            </h2>
-            <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '12px', color: '#A1A5B7', margin: 0, fontWeight: 400 }}>
-              Professional tax slabs, provident fund &amp; deduction rules
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Professional Tax Card ─────────────────────────────── */}
-      <div
-        style={styles.card}
-        onMouseOver={(e) => (e.currentTarget as HTMLDivElement).style.boxShadow = '0 8px 28px rgba(24,28,50,0.08)'}
-        onMouseOut={(e)  => (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 12px rgba(24,28,50,0.05)'}
-      >
-        {/* Card header */}
-        <div className="sc-card-header" style={styles.cardHeader}>
-          <div style={styles.cardHeaderLeft}>
-            <div style={styles.cardIcon}><AppIcon name="bi-bank" /></div>
-            <div>
-              <h3 style={styles.cardTitle}>Professional Tax</h3>
-              <p style={styles.cardSubtitle}>Monthly salary-based tax deductions per gender</p>
-            </div>
-          </div>
-          {canEdit && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="sc-configure-btn"
-              onClick={() => setShowPTModal(true)}
-            >
-              <AppIcon name="bi-pencil-square" className="fs-7" data-icon="inline-start" /> Configure
-            </Button>
-          )}
-        </div>
-
-        {/* Card body */}
-        <div className="sc-card-body" style={styles.cardBody}>
-          {professionalTax ? (
-            <>
-              <div style={styles.sectionLabel}>Configured Rules</div>
-
-              {/* ── Male group ──────────────────────────────────── */}
-              <div style={{ marginBottom: '18px' }}>
-                <div style={styles.genderGroupHeader}>
-                  <span style={{
-                    display: 'inline-flex', alignItems: 'center', gap: '5px',
-                    backgroundColor: '#e1f0fa', color: '#0085db',
-                    border: '1px solid rgba(0,133,219,0.18)',
-                    borderRadius: '99px', padding: '4px 12px',
-                    fontFamily: 'Inter, sans-serif', fontSize: '11px', fontWeight: 700,
-                    letterSpacing: '0.5px', textTransform: 'uppercase' as const, flexShrink: 0,
-                  }}>
-                    <AppIcon name="bi-gender-male" className="fs-7" /> Male
-                  </span>
-                  <div style={styles.genderLine}></div>
-                  <span style={{ fontFamily: 'Inter, sans-serif', fontSize: '11px', color: '#A1A5B7', flexShrink: 0 }}>
-                    {[professionalTax.male.till, professionalTax.male.range, professionalTax.male.moreThan].filter(r => r.isActive).length} rules
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-                  {professionalTax.male.till.isActive && (
-                    <div className="sc-rule-row sc-rule-male" style={styles.ruleRow}>
-                      <span className="sc-rule-condition" style={styles.ruleCondition}>
-                        Till {currencyPrefix()}{professionalTax.male.till.maxValue}
-                      </span>
-                      <span className={`sc-rule-value ${professionalTax.male.till.monthlyTax === 0 ? 'sc-val-nil' : 'sc-val-amount'}`}>
-                        {professionalTax.male.till.monthlyTax === 0 ? 'NIL' : `${currencyPrefix()}${professionalTax.male.till.monthlyTax} / month`}
-                      </span>
-                    </div>
-                  )}
-                  {professionalTax.male.range.isActive && (
-                    <div className="sc-rule-row sc-rule-male" style={styles.ruleRow}>
-                      <span className="sc-rule-condition" style={styles.ruleCondition}>
-                        {currencyPrefix()}{professionalTax.male.range.minValue} – {currencyPrefix()}{professionalTax.male.range.maxValue}
-                      </span>
-                      <span className="sc-rule-value sc-val-amount">
-                        {currencyPrefix()}{professionalTax.male.range.monthlyTax} / month
-                      </span>
-                    </div>
-                  )}
-                  {professionalTax.male.moreThan.isActive && (
-                    <div className="sc-rule-row sc-rule-male" style={styles.ruleRow}>
-                      <span className="sc-rule-condition" style={styles.ruleCondition}>
-                        Above {currencyPrefix()}{professionalTax.male.moreThan.minValue}
-                      </span>
-                      <span className="sc-val-group">
-                        <span className="sc-rule-value sc-val-amount">
-                          {currencyPrefix()}{professionalTax.male.moreThan.monthlyTax} / month
-                        </span>
-                        <span className="sc-except-text">
-                          Except {getMonthName(professionalTax.male.lastMonth.month)}: {currencyPrefix()}{professionalTax.male.lastMonth.monthlyTax}
-                        </span>
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Gender divider */}
-              <div style={{ height: '1px', background: 'linear-gradient(to right, #f0f2f7, #e8eaf0, #f0f2f7)', margin: '4px 0 18px' }}></div>
-
-              {/* ── Female group ─────────────────────────────────── */}
-              <div>
-                <div style={styles.genderGroupHeader}>
-                  <span style={{
-                    display: 'inline-flex', alignItems: 'center', gap: '5px',
-                    backgroundColor: '#fff0f6', color: '#e91e8c',
-                    border: '1px solid rgba(233,30,140,0.18)',
-                    borderRadius: '99px', padding: '4px 12px',
-                    fontFamily: 'Inter, sans-serif', fontSize: '11px', fontWeight: 700,
-                    letterSpacing: '0.5px', textTransform: 'uppercase' as const, flexShrink: 0,
-                  }}>
-                    <AppIcon name="bi-gender-female" className="fs-7" /> Female
-                  </span>
-                  <div style={styles.genderLine}></div>
-                  <span style={{ fontFamily: 'Inter, sans-serif', fontSize: '11px', color: '#A1A5B7', flexShrink: 0 }}>
-                    {[professionalTax.female.till, professionalTax.female.range, professionalTax.female.moreThan].filter(r => r.isActive).length} rules
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-                  {professionalTax.female.till.isActive && (
-                    <div className="sc-rule-row sc-rule-female" style={styles.ruleRow}>
-                      <span className="sc-rule-condition" style={styles.ruleCondition}>
-                        Till {currencyPrefix()}{professionalTax.female.till.maxValue}
-                      </span>
-                      <span className={`sc-rule-value ${professionalTax.female.till.monthlyTax === 0 ? 'sc-val-nil' : 'sc-val-amount'}`}>
-                        {professionalTax.female.till.monthlyTax === 0 ? 'NIL' : `${currencyPrefix()}${professionalTax.female.till.monthlyTax} / month`}
-                      </span>
-                    </div>
-                  )}
-                  {professionalTax.female.range.isActive && (
-                    <div className="sc-rule-row sc-rule-female" style={styles.ruleRow}>
-                      <span className="sc-rule-condition" style={styles.ruleCondition}>
-                        {currencyPrefix()}{professionalTax.female.range.minValue} – {currencyPrefix()}{professionalTax.female.range.maxValue}
-                      </span>
-                      <span className={`sc-rule-value ${professionalTax.female.range.monthlyTax === 0 ? 'sc-val-nil' : 'sc-val-amount'}`}>
-                        {professionalTax.female.range.monthlyTax === 0 ? 'NIL' : `${currencyPrefix()}${professionalTax.female.range.monthlyTax} / month`}
-                      </span>
-                    </div>
-                  )}
-                  {professionalTax.female.moreThan.isActive && (
-                    <div className="sc-rule-row sc-rule-female" style={styles.ruleRow}>
-                      <span className="sc-rule-condition" style={styles.ruleCondition}>
-                        Above {currencyPrefix()}{professionalTax.female.moreThan.minValue}
-                      </span>
-                      <span className="sc-val-group">
-                        <span className="sc-rule-value sc-val-amount">
-                          {currencyPrefix()}{professionalTax.female.moreThan.monthlyTax} / month
-                        </span>
-                        <span className="sc-except-text">
-                          Except {getMonthName(professionalTax.female.lastMonth.month)}: {currencyPrefix()}{professionalTax.female.lastMonth.monthlyTax}
-                        </span>
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </>
-          ) : (
-            <div style={styles.noData}><AppIcon name="bi-info-circle" className="me-2" />No Professional Tax rules configured</div>
-          )}
-        </div>
-      </div>
-
-      {/* ── Employee Provident Fund Card ──────────────────────── */}
-      <div
-        style={styles.card}
-        onMouseOver={(e) => (e.currentTarget as HTMLDivElement).style.boxShadow = '0 8px 28px rgba(24,28,50,0.08)'}
-        onMouseOut={(e)  => (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 12px rgba(24,28,50,0.05)'}
-      >
-        {/* Card header */}
-        <div className="sc-card-header" style={{ ...styles.cardHeader, background: 'linear-gradient(135deg, #ffffff 0%, #f7fbff 100%)' }}>
-          <div style={styles.cardHeaderLeft}>
-            <div style={styles.cardIconBlue}><AppIcon name="bi-shield-check" /></div>
-            <div>
-              <h3 style={styles.cardTitle}>Employee Provident Fund (EPF)</h3>
-              <p style={styles.cardSubtitle}>Percentage-based retirement savings deduction</p>
-            </div>
-          </div>
-          {canEdit && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="sc-configure-btn"
-              onClick={() => setShowPFModal(true)}
-            >
-              <AppIcon name="bi-pencil-square" className="fs-7" data-icon="inline-start" /> Configure
-            </Button>
-          )}
-        </div>
-
-        {/* Card body */}
-        <div className="sc-card-body" style={styles.cardBody}>
-          {providentFund ? (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              flexWrap: 'wrap' as const,
-              gap: '16px',
-              padding: '14px 18px',
-              background: 'linear-gradient(135deg, #f7fbff 0%, #eef6fd 100%)',
-              borderRadius: '12px',
-              border: '1px solid rgba(0,133,219,0.1)',
-            }}>
-              {/* Fund name */}
-              <div style={{ flex: 1, minWidth: '180px' }}>
-                <div className="sc-epf-label" style={styles.epfLabel}>Fund Name</div>
-                <div className="sc-epf-name" style={styles.epfValue}>{providentFund.name}</div>
-              </div>
-
-              {/* Divider */}
-              <div style={{ width: '1px', height: '36px', backgroundColor: 'rgba(0,133,219,0.15)', flexShrink: 0 }}
-                className="d-none d-sm-block"
-              ></div>
-
-              {/* Deduction rate */}
-              <div style={{ flexShrink: 0 }}>
-                <div className="sc-epf-label" style={styles.epfLabel}>Deduction Rate</div>
-                <div style={{ marginTop: '4px' }}>
-                  <span className="sc-deduction-tag" style={{
-                    display: 'inline-flex', alignItems: 'center', gap: '5px',
-                    backgroundColor: '#e1f0fa', color: '#0085db',
-                    border: '1px solid rgba(0,133,219,0.2)',
-                    borderRadius: '9px', padding: '6px 14px',
-                    fontFamily: 'Inter, sans-serif', fontSize: '14px', fontWeight: 700,
-                  }}>
-                    <AppIcon name="bi-percent" className="fs-7" />
-                    {providentFund.deduction}% of Basic
-                  </span>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div style={styles.noData}><AppIcon name="bi-info-circle" className="me-2" />No EPF configured</div>
-          )}
-        </div>
-      </div>
-
-
-
-      {/* Professional Tax Modal */}
-      <Formik
-        initialValues={professionalTax || defaultProfessionalTax}
-        validationSchema={professionalTaxSchema}
-        onSubmit={handleSavePT}
-        enableReinitialize
-      >
-        {({ values, setFieldValue, dirty }) => (
-          <FormDialog
-            open={showPTModal}
-            onOpenChange={(open) => {
-              if (!open) setShowPTModal(false);
-            }}
-            title="Edit Professional Tax Rule"
-            description="Configure male and female professional tax brackets"
-            icon={<Landmark aria-hidden />}
-            size="xl"
-            formId={ptFormId}
-            submitLabel={loading ? "Saving…" : "Save Configuration"}
-            submitting={loading}
-            dirty={dirty}
-          >
-              <Form id={ptFormId} className="space-y-4">
-                {/* Male Section */}
-                <div style={{ ...styles.sectionHeader, marginTop: '10px' }}>
-                  <div style={styles.sectionLine}></div>
-                  <div style={styles.sectionTitle}>FOR MALE</div>
-                  <div style={styles.sectionDivider}></div>
-                </div>
-                <div className="sc-section-panel" style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  padding: '24px 20px',
-                  border: '1px solid #E1E3EA',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.02)',
-                  marginBottom: '20px'
-                }}>
-
-                  {/* Header Row */}
-                  <div className="pt-header-row row mb-4" style={{ fontFamily: 'Inter, sans-serif', fontWeight: 600, fontSize: '12px', color: '#B5B5C3', textTransform: 'uppercase', letterSpacing: '0.8px'}}>
-                    <div className="col-2"></div>
-                    <div className="col-4">Monthly Gross Salary</div>
-                    <div className="col-4">Monthly Tax</div>
-                    <div className="col-2 text-end">Enable</div>
-                  </div>
-
-                  {/* Male Till */}
-                  <div className="row mb-3 align-items-center">
-                    <div className="col-2" style={styles.labelCol}>Till</div>
-                    <div className="col-4">
-                      <TextInput formikField="male.till.maxValue" type="number" placeholder="Max Value" isRequired={true} parser={numberParser} />
-                    </div>
-                    <div className="col-4">
-                      <TextInput formikField="male.till.monthlyTax" type="number" placeholder="Tax" isRequired={true} parser={numberParser} />
-                    </div>
-                    <div className="col-2 text-end">
-                      <WtSwitch size="sm" checked={values.male.till.isActive} onChange={(e) => setFieldValue("male.till.isActive", e.target.checked)} />
-                    </div>
-                  </div>
-
-                  {/* Male Range */}
-                  <div className="row mb-3 align-items-center">
-                    <div className="col-2" style={styles.labelCol}></div>
-                    <div className="col-4">
-                      <div className="d-flex align-items-center gap-2">
-                        <div className="flex-grow-1">
-                          <TextInput formikField="male.range.minValue" type="number" placeholder="Min" isRequired={true} parser={numberParser} />
-                        </div>
-                        <div className="text-muted">-</div>
-                        <div className="flex-grow-1">
-                          <TextInput formikField="male.range.maxValue" type="number" placeholder="Max" isRequired={true} parser={numberParser} />
-                        </div>
-                      </div>
-                    </div>
-                    <div className="col-4">
-                      <TextInput formikField="male.range.monthlyTax" type="number" placeholder="Tax" isRequired={true} parser={numberParser} />
-                    </div>
-                    <div className="col-2 text-end">
-                      <WtSwitch size="sm" checked={values.male.range.isActive} onChange={(e) => setFieldValue("male.range.isActive", e.target.checked)} />
-                    </div>
-                  </div>
-
-                  {/* Male More Than */}
-                  <div className="row mb-3 align-items-center">
-                    <div className="col-2" style={styles.labelCol}>More than</div>
-                    <div className="col-4">
-                      <TextInput formikField="male.moreThan.minValue" type="number" placeholder="Value" isRequired={true} parser={numberParser} />
-                    </div>
-                    <div className="col-4">
-                      <TextInput formikField="male.moreThan.monthlyTax" type="number" placeholder="Tax" isRequired={true} parser={numberParser} />
-                    </div>
-                    <div className="col-2 text-end">
-                      <WtSwitch size="sm" checked={values.male.moreThan.isActive} onChange={(e) => setFieldValue("male.moreThan.isActive", e.target.checked)} />
-                    </div>
-                  </div>
-
-                  {/* Male Last Month */}
-                  <div className="row mb-4 align-items-center">
-                    <div className="col-2" style={styles.labelCol}>Last Month</div>
-                    <div className="col-4">
-                      <WtFieldFormik
-                        name="male.lastMonth.month"
-                        ariaLabel="Male last month"
-                        options={monthOptions.map((o) => ({ label: o.label, value: String(o.value) }))}
-                        required
-                        placeholder="Select Month"
-                        disableAlphabeticalSort
-                        onValueChange={(v) => setFieldValue('male.lastMonth.month', v === '' ? '' : Number(v))}
-                      />
-                    </div>
-                    <div className="col-4">
-                      <TextInput formikField="male.lastMonth.monthlyTax" type="number" placeholder="Tax" isRequired={true} parser={numberParser} />
-                    </div>
-                    <div className="col-2 text-end">
-                      <WtSwitch size="sm" checked={values.male.lastMonth.isActive} onChange={(e) => setFieldValue("male.lastMonth.isActive", e.target.checked)} />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Female Section */}
-                <div style={styles.sectionHeader}>
-                  <div style={styles.sectionLine}></div>
-                  <div style={styles.sectionTitle}>FOR FEMALE</div>
-                  <div style={styles.sectionDivider}></div>
-                </div>
-
-                <div className="sc-section-panel" style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  padding: '24px 20px',
-                  border: '1px solid #E1E3EA',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.02)'
-                }}>
-                  {/* Header Row */}
-                  <div className="pt-header-row row mb-4" style={{ fontFamily: 'Inter, sans-serif', fontWeight: 600, fontSize: '12px', color: '#B5B5C3', textTransform: 'uppercase', letterSpacing: '0.8px'}}>
-                    <div className="col-2"></div>
-                    <div className="col-4">Monthly Gross Salary</div>
-                    <div className="col-4">Monthly Tax</div>
-                    <div className="col-2 text-end">Enable</div>
-                  </div>
-
-                  {/* Female Till */}
-                  <div className="row mb-3 align-items-center">
-                    <div className="col-2" style={styles.labelCol}>Till</div>
-                    <div className="col-4">
-                      <TextInput formikField="female.till.maxValue" type="number" placeholder="Max Value" isRequired={true} parser={numberParser} />
-                    </div>
-                    <div className="col-4">
-                      <TextInput formikField="female.till.monthlyTax" type="number" placeholder="Tax" isRequired={true} parser={numberParser} />
-                    </div>
-                    <div className="col-2 text-end">
-                      <WtSwitch size="sm" checked={values.female.till.isActive} onChange={(e) => setFieldValue("female.till.isActive", e.target.checked)} />
-                    </div>
-                  </div>
-
-                  {/* Female Range */}
-                  <div className="row mb-3 align-items-center">
-                    <div className="col-2" style={styles.labelCol}></div>
-                    <div className="col-4">
-                      <div className="d-flex align-items-center gap-2">
-                        <div className="flex-grow-1">
-                          <TextInput formikField="female.range.minValue" type="number" placeholder="Min" isRequired={true} parser={numberParser} />
-                        </div>
-                        <div className="text-muted">-</div>
-                        <div className="flex-grow-1">
-                          <TextInput formikField="female.range.maxValue" type="number" placeholder="Max" isRequired={true} parser={numberParser} />
-                        </div>
-                      </div>
-                    </div>
-                    <div className="col-4">
-                      <TextInput formikField="female.range.monthlyTax" type="number" placeholder="Tax" isRequired={true} parser={numberParser} />
-                    </div>
-                    <div className="col-2 text-end">
-                      <WtSwitch size="sm" checked={values.female.range.isActive} onChange={(e) => setFieldValue("female.range.isActive", e.target.checked)} />
-                    </div>
-                  </div>
-
-                  {/* Female More Than */}
-                  <div className="row mb-3 align-items-center">
-                    <div className="col-2" style={styles.labelCol}>More than</div>
-                    <div className="col-4">
-                      <TextInput formikField="female.moreThan.minValue" type="number" placeholder="Value" isRequired={true} parser={numberParser} />
-                    </div>
-                    <div className="col-4">
-                      <TextInput formikField="female.moreThan.monthlyTax" type="number" placeholder="Tax" isRequired={true} parser={numberParser} />
-                    </div>
-                    <div className="col-2 text-end">
-                      <WtSwitch size="sm" checked={values.female.moreThan.isActive} onChange={(e) => setFieldValue("female.moreThan.isActive", e.target.checked)} />
-                    </div>
-                  </div>
-
-                  {/* Female Last Month */}
-                  <div className="row mb-4 align-items-center">
-                    <div className="col-2" style={styles.labelCol}>Last Month</div>
-                    <div className="col-4">
-                      <WtFieldFormik
-                        name="female.lastMonth.month"
-                        ariaLabel="Female last month"
-                        options={monthOptions.map((o) => ({ label: o.label, value: String(o.value) }))}
-                        required
-                        placeholder="Select Month"
-                        disableAlphabeticalSort
-                        onValueChange={(v) => setFieldValue('female.lastMonth.month', v === '' ? '' : Number(v))}
-                      />
-                    </div>
-                    <div className="col-4">
-                      <TextInput formikField="female.lastMonth.monthlyTax" type="number" placeholder="Tax" isRequired={true} parser={numberParser} />
-                    </div>
-                    <div className="col-2 text-end">
-                      <WtSwitch size="sm" checked={values.female.lastMonth.isActive} onChange={(e) => setFieldValue("female.lastMonth.isActive", e.target.checked)} />
-                    </div>
-                  </div>
-                </div>
-
-              </Form>
-          </FormDialog>
-        )}
-      </Formik>
-
-      {/* Provident Fund Modal */}
-      <Formik
-        initialValues={providentFund || defaultProvidentFund}
-        validationSchema={providentFundSchema}
-        onSubmit={handleSavePF}
-        enableReinitialize
-      >
-        {({ isValid, dirty }) => (
-          <FormDialog
-            open={showPFModal}
-            onOpenChange={(open) => {
-              if (!open) setShowPFModal(false);
-            }}
-            title="Edit Provident Fund Rule"
-            description="Set the employee provident fund deduction percentage"
-            icon={<Percent aria-hidden />}
-            formId={pfFormId}
-            submitLabel={loading ? "Saving…" : "Save"}
-            submitting={loading}
-            submitDisabled={!isValid}
-            dirty={dirty}
-          >
-            <Form id={pfFormId} className="space-y-4">
-              <TextInput
-                formikField="deduction"
-                type="number"
-                isRequired={true}
-                parser={numberParser}
-                label="Deduction (%)"
-                placeholder="Enter deduction percentage"
-              />
-            </Form>
-          </FormDialog>
-        )}
-      </Formik>
-
+    <div className="flex flex-col gap-5">
+      <ProfessionalTaxSection
+        professionalTax={config.professionalTax}
+        canEdit={canEdit}
+        loading={loading}
+        saving={saving}
+        onSave={saveProfessionalTax}
+      />
+      <ProvidentFundSection
+        providentFund={config.providentFund}
+        canEdit={canEdit}
+        loading={loading}
+        saving={saving}
+        onSave={saveProvidentFund}
+      />
     </div>
   );
 }

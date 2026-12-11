@@ -1212,12 +1212,17 @@ export interface ApprovalChainLevel {
  * Upload one or more leave attachments (multipart). Returns persisted document metadata
  * ({ key, name, size, contentType, url }) to attach to the leave-request payload.
  */
-export const uploadLeaveDocuments = async (files: File[]): Promise<LeaveDocument[]> => {
+export const uploadLeaveDocuments = async (files: File[], ownerEmployeeId?: string): Promise<LeaveDocument[]> => {
     if (!files || files.length === 0) return [];
     const form = new FormData();
     files.forEach((f) => form.append('files', f, f.name));
     const endpoint = `${API_BASE_URL}/${EMPLOYEE.UPLOAD_LEAVE_DOCUMENTS}`;
-    const { data } = await axios.post(endpoint, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+    // The files are stored in the leave OWNER's folder, which is the only folder the leave accepts.
+    // Admin / HR editing someone else's leave must name them, or the attachments are dropped.
+    const { data } = await axios.post(endpoint, form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        ...(ownerEmployeeId ? { params: { employeeId: ownerEmployeeId } } : {}),
+    });
     return data?.data?.documents ?? [];
 };
 
@@ -1278,10 +1283,12 @@ export const updateEmployeeRequestById = async (id: string, payload: ILeaveReque
     }
 }
 
-export const deleteLeaveRequestById = async (leaveRequestId: string) => {
+/** Withdraw (own) or revoke (Admin / HR) a leave request. `reason` is kept on its audit trail and
+ *  sent to the employee when someone else cancels it. */
+export const deleteLeaveRequestById = async (leaveRequestId: string, reason?: string) => {
     try {
         const endpoint = `${API_BASE_URL}/${EMPLOYEE.DELETE_EMPLOYEE_LEAVE_REQUEST}/${leaveRequestId}`;
-        const { data } = await axios.delete(endpoint);
+        const { data } = await axios.delete(endpoint, reason ? { data: { reason } } : undefined);
         return data;
     }
     catch (err) {
