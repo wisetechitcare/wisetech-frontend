@@ -147,9 +147,13 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
 - **Leave GTM wave 3 leftovers: bulk reject and Convert Leaves errors** — (found 2026-12-11, leave GTM wave 3:
   apply/update show the server's reason instead of "Bad request" (LF-6), a failed preview lookup warns instead of
   silently using zero (LF-8), My Leaves shows a retry state instead of an empty table (LF-18) and its deletes report
-  failures (LF-1).) Open: LF-5, bulk reject in `DomainApprovalQueue.tsx` takes no reason and no confirmation; LF-4,
-  `ConvertLeavesModal.tsx` swallows encash errors and shows a client-computed amount that can differ from the
-  server's. Both need a reason/confirm recipe already in the kit (`ConfirmDialog` with children).
+  failures (LF-1).) LF-5 done: bulk reject opens the queue's reason dialog (`Approvals/RejectModal.tsx`, moved out
+  of `DomainApprovalQueue.tsx` with a story, *Screens / Approvals / Reject Modal*) and sends the one reason with
+  every decision; the server now refuses a reason-less bulk reject too. Open: LF-4, `ConvertLeavesModal.tsx`
+  swallows encash errors and shows a client-computed amount that can differ from the server's. "Approve selected"
+  still runs without a confirmation step (not destructive, but not reversible either: decide with the product
+  owner). `DomainApprovalQueue.tsx` is still ~1,050 lines (over the 600 rule); `ExpandedDetail` and the columns are
+  the next pieces to move out.
 
 - **Convert Leaves still gets "available" from five fixed type keys and a client formula** —
   `calculateTotalAvailableLeaves` (`utils/balanceProgressUtils.ts`) returns `annualLeaves` / `casualLeaves` / …
