@@ -12,7 +12,7 @@ import { BrandHeader } from "@/ds/patterns/brand-header";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { RootState } from "@redux/store";
 import { createTimeSheet, getAllTasks, updateTask } from "@services/tasks";
-import { getMeetingsByEmployee } from "@services/employee";
+import { getMeetingsByEmployee, setMeetingAttendance } from "@services/employee";
 import { successConfirmation } from "@utils/modal";
 import { toast } from "@app/modules/common/components/ui/feedback";
 import { apiErrorMessage } from "@utils/apiError";
@@ -229,6 +229,7 @@ const NewTimeLogForm = ({
   // has not occurred.
   const [meetings, setMeetings] = useState<any[]>([]);
   const [editTimeSheetData, setEditTimeSheetData] = useState<any>(null);
+  const [markingAbsent, setMarkingAbsent] = useState(false);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   // Opened from a meeting the person already logged: edit THAT entry, not a fresh one seeded from the meeting.
   const [existingMeetingLogId, setExistingMeetingLogId] = useState<string | null>(null);
@@ -852,24 +853,49 @@ const NewTimeLogForm = ({
                   <Stack
                     direction={{ xs: "column-reverse", sm: "row" }}
                     spacing={1}
-                    justifyContent="flex-end"
+                    justifyContent="space-between"
+                    alignItems="center"
                     sx={{ pt: 2, mt: 1, borderTop: "1px solid", borderColor: "divider" }}
                   >
-                    <WtButton ghost onClick={() => onClose()} disabled={isSubmitting} sx={{ width: { xs: "100%", sm: "auto" } }}>
-                      cancel
-                    </WtButton>
-                    <WtButton
-                      type="submit"
-                      disabled={isSubmitting}
-                      startIcon={
-                        isSubmitting
-                          ? <CircularProgress size={14} color="inherit" />
-                          : <KTIcon iconName={timeSheetId ? "check" : "plus"} className="fs-6" />
-                      }
-                      sx={{ width: { xs: "100%", sm: "auto" }, minWidth: 150 }}
-                    >
-                      {isSubmitting ? "saving…" : timeSheetId ? "update log" : "add log"}
-                    </WtButton>
+                    {prefilledMeetingId && !timeSheetId && (
+                      <WtButton
+                        ghost
+                        disabled={isSubmitting || markingAbsent}
+                        onClick={async () => {
+                          if (!employeeId || !prefilledMeetingId) return;
+                          setMarkingAbsent(true);
+                          try {
+                            await setMeetingAttendance(prefilledMeetingId, employeeId, false, employeeId);
+                            toast({ icon: "success", title: "Marked as absent" });
+                            onClose();
+                          } catch (e) {
+                            toast({ icon: "error", title: apiErrorMessage(e, "Could not mark absent") });
+                          } finally {
+                            setMarkingAbsent(false);
+                          }
+                        }}
+                        sx={{ width: { xs: "100%", sm: "auto" }, color: "#7C3AED" }}
+                      >
+                        {markingAbsent ? "marking…" : "I was absent"}
+                      </WtButton>
+                    )}
+                    <Stack direction={{ xs: "column-reverse", sm: "row" }} spacing={1} sx={{ ml: "auto" }}>
+                      <WtButton ghost onClick={() => onClose()} disabled={isSubmitting} sx={{ width: { xs: "100%", sm: "auto" } }}>
+                        cancel
+                      </WtButton>
+                      <WtButton
+                        type="submit"
+                        disabled={isSubmitting}
+                        startIcon={
+                          isSubmitting
+                            ? <CircularProgress size={14} color="inherit" />
+                            : <KTIcon iconName={timeSheetId ? "check" : "plus"} className="fs-6" />
+                        }
+                        sx={{ width: { xs: "100%", sm: "auto" }, minWidth: 150 }}
+                      >
+                        {isSubmitting ? "saving…" : timeSheetId ? "update log" : "add log"}
+                      </WtButton>
+                    </Stack>
                   </Stack>
                 </FormikForm>
               );
