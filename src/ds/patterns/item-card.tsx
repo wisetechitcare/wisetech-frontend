@@ -18,7 +18,7 @@ export interface ItemCardProps {
   trailing?: React.ReactNode
   href?: string
   /** Makes the whole row one button; with `href`, runs when the link is followed. */
-  onClick?: () => void
+  onClick?: (event: React.MouseEvent<HTMLElement>) => void
   /** Hover tint. Defaults to on for a clickable row, off for a static one. */
   hoverable?: boolean
   className?: string

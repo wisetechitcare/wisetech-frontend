@@ -243,9 +243,8 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   toggle and Apr–Mar preset become a kit `FiscalYearRangePicker`; ~~Apply Leave's day markers (holidays,
   off-days, sandwich preview, booked, tooltips, legend) become a generic day-decorations API while the
   leave rules stay in Apply Leave. Remaining rollout: `LeaveCalendar` behind its existing props, checked with `pnpm visual:check`.~~
-  **Superseded 2026-12-10 for calendar interfaces** (`docs/CALENDAR_IMPLEMENTATION_PLAN.md`, Revision 4): FullCalendar is the engine
-  for the workspace, meetings, attendance and Apply Leave calendars, each migration gated on parity; Apply Leave's rules stay in
-  Apply Leave. The date-entry part of this entry is unchanged.
+  **Superseded 2026-12-10 for calendar interfaces, revised 2026-12-11:** see `docs/CALENDAR_ARCHITECTURE_AUDIT.md` and
+  `docs/CALENDAR_IMPLEMENTATION_PLAN.md`. The date-entry part of this entry is unchanged.
 - **Retire `src/_metronic` (ADR-001 Phase 5)** — the Metronic template: theme SCSS (loaded in `main.tsx`), app shell
   (header, aside, toolbar, MasterLayout), helpers (`KTIcon`, `toAbsoluteUrl`), i18n and demo widgets/modals.
   **First increment done 2026-12-09:** built a repo-relative import-graph BFS from `src/main.tsx` (tsconfig-alias-aware,
@@ -426,9 +425,8 @@ miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated o
   `getDayState` / `rangeStyle` / `size`; guarded in `src/ds/consistency.test.ts`). Date / time inputs are done (2026-12-03): MUI X, Flatpickr, their wrappers and the native inputs are gone. ~~Left:
   Apply Leave's own `LeaveCalendar` (Storybook Screens/Apply Leave is the target) and FullCalendar (`CustomCalendar`,
   `tw/MonthGrid`). FullCalendar is an event scheduler, not a date picker: keep it until a v2 scheduler is designed, but
-  give it the engine's tones.~~ **Superseded 2026-12-10 for calendar interfaces** (`docs/CALENDAR_IMPLEMENTATION_PLAN.md`,
-  Revision 4): FullCalendar is the engine for the workspace, meetings, attendance and Apply Leave calendars, each migration gated
-  on parity; `LeaveCalendar` and `tw/MonthGrid` stay until their gate passes. The kit engine stays the date-entry engine.
+  give it the engine's tones.~~ **Superseded 2026-12-10 for calendar interfaces, revised 2026-12-11:** see
+  `docs/CALENDAR_ARCHITECTURE_AUDIT.md` and `docs/CALENDAR_IMPLEMENTATION_PLAN.md`. The kit engine stays the date-entry engine.
 - **A generic File Field for attachments** — the kit has `ImageField` (one image) only; Apply Leave's "Attach
   Document" is a plain button in Storybook. — Build a kit `FileField` (several files, any type, preview, remove,
   type/size checks) from `ImageField`'s logic and use it in Apply Leave, documents and claims.

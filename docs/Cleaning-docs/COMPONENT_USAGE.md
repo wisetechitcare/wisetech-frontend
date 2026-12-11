@@ -2,7 +2,7 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar** and **Forms / Date & Time**.
 
 ---
 
@@ -315,6 +315,38 @@ import { ButtonSize, ButtonVariant } from "@/components/common/button/button-var
 - Long title on one line: `<ItemTitle className="truncate">`. Do not add `min-w-0` to `ItemContent`: it stops the actions wrapping under the text on phones.
 - No buttons inside a row that is itself a button or a link — use a static row with `ItemActions` instead.
 - Card, tile, drop zone or expand / collapse header? Not `Item`: see `docs/BUTTONS.md` ("Not a button?") and **Accordion** above.
+
+---
+
+## Event Calendar
+
+### EventCalendar — events on a Day, Week, Month or Year calendar
+
+File: `src/ds/patterns/event-calendar.tsx`
+
+Use it for any calendar that shows events: meetings, holidays, birthdays, deadlines. It brings the view tabs, the period navigator and the "+more" day dialog, so pass only your page's buttons as `actions`. Never render `FullCalendar` yourself. Any FullCalendar option passes through and wins over the defaults.
+
+```tsx
+import { Plus, TentTree } from "lucide-react"
+
+import Button from "@/components/common/button/Button"
+import { EventCalendar } from "@/ds/patterns/event-calendar"
+import { SmartAvatar } from "@/ds/ui/smart-avatar"
+
+import { EventCalendarView } from "@/ds/lib/event-calendar-view"
+
+<EventCalendar
+  events={events} // FullCalendar event objects; `color` is the event's Badge colour
+  initialView={EventCalendarView.MONTH}
+  eventClick={({ event }) => openEvent(event.id)}
+  eventIcon={(event, size) => <SmartAvatar name={event.extendedProps.person} size={size} decorative />}
+  dayIcons={(date) => (isWeeklyOff(date) ? [<TentTree key="weekly-off" />] : [])}
+  actions={<Button startIcon={<Plus aria-hidden />}>New</Button>}
+/>
+```
+
+- `dayIcons` are decorative: never put a button or link in a day cell. Use `dateClick` or `select` for day actions.
+- To pick a date in a form, use the Date Pickers below. Attendance's month grid and Apply Leave's calendar keep their own components.
 
 ---
 

@@ -2,6 +2,9 @@
 
 Throw-away branch `spike/f1-fullcalendar-v7`, cut from B0 (`eee010e3`). Never merged. Run on 2026-12-10.
 
+> **Historical record.** Current decisions and phases are in `docs/CALENDAR_ARCHITECTURE_AUDIT.md` (§0) and
+> `docs/CALENDAR_IMPLEMENTATION_PLAN.md` (§11 maps the Revision 4 names used below).
+
 - **Installed (spike only):** `@fullcalendar/react@7.1.5` (brings `@fullcalendar/core` and `@full-ui/headless-calendar` 7.1.5) and
   `temporal-polyfill@1.0.9`. All seven v6 packages were removed. The pnpm supply-chain policy refused nothing.
 - **Ported:** `src/app/pages/employee/CustomCalendar.tsx` (the workspace grid).

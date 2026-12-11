@@ -6,7 +6,7 @@ import { FormDialog } from '@/ds/patterns/form-dialog';
 import { PartyPopper, Plus } from 'lucide-react';
 
 import dayjs from 'dayjs';
-import FullCalendar from '@fullcalendar/react';
+import FullCalendar from '@fullcalendar/react-v6';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import multiMonthPlugin from '@fullcalendar/multimonth';

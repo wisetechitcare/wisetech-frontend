@@ -243,3 +243,37 @@
   -webkit-text-fill-color: var(--foreground);
   caret-color: var(--foreground);
 }
+
+/* ── Event calendar (ds/patterns/event-calendar.tsx: FullCalendar v7, the registry's Monarch flavor) ───────────
+ * Named stand-ins for the views file's arbitrary values (AGENTS.md), same results. --fc-event-color and
+ * --fc-event-contrast-color are set by FullCalendar on each event element. `text-2xs` is px for the same reason as
+ * the rest of this file: the app's root is 13px. */
+@utility text-2xs {
+  font-size: 11px;
+  line-height: 12px;
+}
+/* Black or white text, whichever the event's own fill needs: at CIE L* 49.5 (≈18 % luminance) both clear 4.5:1, so
+   any admin-picked colour stays readable. FullCalendar's single --fc-event-contrast-color cannot do that;
+   it stays as the fallback where relative colour syntax (`lab(from …)`) is unsupported, e.g. Chrome < 119. */
+@utility text-event-contrast {
+  color: var(--fc-event-contrast-color);
+  @supports (color: lab(from red l a b)) {
+    color: lab(from var(--fc-event-color) clamp(0, (49.5 - l) * 1000, 100) 0 0);
+  }
+}
+@utility bg-event-hover {
+  background-color: color-mix(in oklab, var(--fc-event-color) 92%, var(--fc-event-contrast-color));
+}
+@utility bg-event-active {
+  background-color: color-mix(in oklab, var(--fc-event-color) 85%, var(--fc-event-contrast-color));
+}
+@utility bg-foreground-tint {
+  background-color: color-mix(in oklab, var(--foreground) 10%, var(--background));
+}
+@utility bg-foreground-tint-strong {
+  background-color: color-mix(in oklab, var(--foreground) 13%, var(--background));
+}
+/* Room beside timed events in a day column, so the empty slot stays clickable. */
+@utility me-lane-gap {
+  margin-inline-end: 2.5%;
+}

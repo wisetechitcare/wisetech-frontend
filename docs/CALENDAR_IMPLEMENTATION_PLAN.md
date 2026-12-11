@@ -1,456 +1,139 @@
 # Calendar Implementation Plan
 
-**Date:** 2026-12-10 · **Revision 4 (for approval)** · **Builds on:** `docs/CALENDAR_ARCHITECTURE_AUDIT.md` (_Audit §n_), partly superseded (§1) ·
-**Status:** plan only. Revision 4 edited documents only (this plan, the audit, `docs/FUTURE_ENHANCEMENTS.md`). No source code, packages or config changed.
+**Date:** 2026-12-11 · **Revision 5, corrected 2026-12-11 (for approval): Core Calendar first** · **Status:** Phase 1 in progress on the working
+branch (uncommitted); the workspace is unchanged. Revision 4, with its full evidence tables, is this file at commit `1f2565dc`.
 
-**Tags.** **[V]** verified in code or the backend · **[M]** measured in a production build · **[E]** stated in official FullCalendar docs, npm, CDN
-files or installed package types · **[A]** assumption, **must be proven in F1** · **[PD]** product/design decision. Paths are relative to `src/`
-unless they start with `docs/`, `scripts/` or `e2e/`, or name a root file. Code is referred to by function or component name. A line number,
-where one is given, refers to HEAD `7a1e056a` (`codebase-revamp`, 2026-12-10).
+**The two official calendar documents:**
 
-**Direction (settled 2026-12-10):** the latest stable FullCalendar is the common engine for the four calendar interfaces: Workspace,
-Meetings, Attendance and Apply Leave. Each feature keeps its own data, rules, permissions and interactions. Each migration is gated on proven
-parity and accessibility (§7). A calendar whose gate fails keeps its current implementation; no migration is forced.
+- **This plan** holds the execution: phases, requirements, responsibilities, acceptance criteria, dependencies and progress.
+- **`docs/CALENDAR_ARCHITECTURE_AUDIT.md`** (_Audit §n_) holds the architecture: what exists, the findings, the decisions with their
+  rationale (_Audit AD1–AD12_), the scope, and the F1 evidence (`docs/F1_SPIKE_REPORT.md`).
 
-**Out of scope, untouched by every chunk and every doc edit:** `DatePickerField`, `DateRangePickerField`, `FiscalYearRangeField`,
-`MonthPickerField`, `TimePickerField`, the kit date-entry engine (`ds/ui/calendar.tsx`, `date-picker.tsx`, `date-field.tsx`) and every other
-date-entry implementation, with their stories, inventory entries and usage-doc entries. The only adjacent edit is one comment line in
-`ds/consistency.test.ts`, made in L1 and only if L1 ships (§8 L1).
+Neither repeats the other. Supporting documents, such as `COMPONENT_USAGE.md`, `KitMap.mdx`, `PROJECT-INVENTORY.md`,
+`FUTURE_ENHANCEMENTS.md` and the Storybook docs, are updated by the phases below when the work requires it. They keep their own purpose
+and carry no calendar planning.
 
-### Revision 4 changes
+**Tags.** **[V]** verified in code · **[M]** measured in a production build · **[E]** official FullCalendar docs, npm or package types ·
+**[PD]** product/design decision. Paths are relative to `src/` unless they start with `docs/` or `scripts/`, or name a root file. Code is
+referred to by name; sizes are as of `1f2565dc`.
 
-| #   | Change                                                                                                                                                                                                                                     | Where              |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| 1   | **Settled:** FullCalendar for all four calendar interfaces. This supersedes the 2026-10-28 and 2026-11-03 React Aria engine decisions **for calendar interfaces only**; date entry is unchanged. `FUTURE_ENHANCEMENTS.md` updated to match | Direction, §1      |
-| 2   | The audit sections this plan supersedes, and the audit recommendations dropped on purpose, are listed with reasons                                                                                                                         | §1                 |
-| 3   | `ProjectMeetings` is **not** read-only: users with Write can drag. Corrected here and in the audit. M1 keeps today's drag rules, denied dialog and payload exactly                                                                         | §0.3, §2.2, §8 M1  |
-| 4   | Keyboard rule clarified: moving focus between our own day buttons is allowed; duplicating FullCalendar's visible range, grid or navigation is not                                                                                          | §3, §7.1 A10, §7.2 |
-| 5   | CustomCalendar is split into four files with one responsibility each (AGENTS.md 600-line rule). The reason and the lint-ratchet consequence are recorded                                                                                   | §3, §8 W2          |
-| 6   | Tablet touch check **A14** added to F1 (768 and 1024 px, real devices). W0 records today's tablet behaviour as its reference                                                                                                               | §7.1, §8 W0        |
-| 7   | B0 investigates and measures before changing anything. The documented rolldown behaviour behind the problem is recorded, and the candidate fixes are ordered                                                                               | §0.3, §8 B0        |
-| 8   | The route-measurement script is committed in W0, so every size criterion can be reproduced                                                                                                                                                 | §5, §8 W0          |
-| 9   | W2 runs in parallel with B0 and F1                                                                                                                                                                                                         | §8 Order           |
-| 10  | W1 corrected: the **Add New Holiday** modal is unreachable (Revision 3 said it was reachable). The remaining dead code was re-verified and is listed by name                                                                               | §8 W1              |
-| 11  | Stale line references replaced by names; file sizes refreshed                                                                                                                                                                              | Throughout         |
+**Direction (2026-12-11):** first build one shared FullCalendar v7 component, the **Core Calendar**. Prove it in Storybook, then move the
+workspace calendar onto it. After that, decide with evidence which other calendars should use it. FullCalendar stays the engine. Each
+feature keeps its own data, rules, permissions and interactions.
+
+**Date entry is never edited by any phase** (scope: Audit §0.1, AD12). That covers:
+
+- the date-entry fields and the kit engine (`ds/ui/calendar.tsx`, `date-picker.tsx`, `date-field.tsx`);
+- their stories, usage-doc entries and inventory entries;
+- the date-entry guard `ds/consistency.test.ts`, which `EventCalendar` passes unchanged.
+
+The toolbar's `PeriodNavigator` embeds the date-entry `Calendar` and is used as is, so if `EventCalendar` seems to need a change to it, stop and ask.
 
 ---
 
-## 0. Facts
+## 1. Why Revision 5
 
-### 0.1 FullCalendar v7, documented **[E]**
+Revision 4 put 13 chunks, a 14-item proof matrix, a separate approval round and gated migrations of all four calendars around the shared
+component, and that component was an 80-line wrapper of defaults. Revision 5 keeps the engine and changes the order of work:
 
-| Topic                     | Fact                                                                                                                                                                                                                                                                                            | Source                                                     |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Version                   | npm `latest` = **7.1.5** (`legacy` = 6.1.22), re-checked 2026-12-10. Peer `temporal-polyfill@^1.0.7` (required). Supports React 17–19                                                                                                                                                           | registry.npmjs.org; docs/react                             |
-| Packages                  | Plugins are sub-paths of `@fullcalendar/react` (`/daygrid`, `/timegrid`, `/multimonth`, `/interaction`, `/list`). `@fullcalendar/daygrid` and the other separate packages are removed; the bootstrap 4 theme and `themeSystem` are removed                                                      | docs/upgrading-from-v6                                     |
-| React                     | "written in React itself"; render hooks return JSX; `ref` + `getApi()` documented; `useCalendarController()` documented; "memoize them with useMemo and useCallback"                                                                                                                            | docs/react, docs/CalendarController                        |
-| Renames that hit our code | `dayCellClassNames`→`dayCellClass`, `dayCellContent`→`dayCellTopContent`, `multiMonthMinWidth`→`singleMonthMinWidth`, event `backgroundColor`/`borderColor`→`color`, `textColor`→`contrastColor`; `headerToolbar` off by default; FullCalendar no longer bundles CSS                            | docs/upgrading-from-v6                                     |
-| Day cells                 | Hooks: `dayCellClass`, `dayCellTopClass`, `dayCellTopInnerClass`, `dayCellTopContent`, `dayCellInnerClass`, `dayCellBottomClass`, `dayCellDidMount`, `dayCellWillUnmount`. Content goes "inside the inner-most wrapper"; there is no whole-cell content hook; the hook info has no `isDisabled` | docs/day-cell-render-hooks                                 |
-| Keyboard / ARIA           | "any interactive element can be focused with the tab key"; `eventInteractive` makes events focusable. Day-cell focus, Enter on cells and arrow keys are **not mentioned**. DayGrid "is now a `table` (cells `role="cell"`)"                                                                     | docs/accessibility, docs/eventInteractive, CHANGELOG 7.1.2 |
-| Selection                 | `selectable` = "clicking and dragging"; `selectAllow` sees whole spans; `dateClick` needs the interaction plugin; no hover callback                                                                                                                                                             | docs/selectable, selectAllow, dateClick                    |
-| Background events, drag   | Background events, `editable`, `eventDrop`, `eventResize` and `revert` exist                                                                                                                                                                                                                    | docs/background-events, eventDrop                          |
-| Touch                     | v6 documents `longPressDelay` / `eventLongPressDelay`: on touch devices a drag starts only after a long press. The v7 names are to be confirmed (A14)                                                                                                                                           | docs/longPressDelay (v6)                                   |
-| Theme                     | `themes/forma` = a JS plugin (adds opaque `.fc-forma-*` classes and icons) + a plain-CSS `theme.css`. Colours come from about 20 `--fc-forma-*` variables that a palette defines; the palette's dark mode keys on `[data-color-scheme=dark]`. `skeleton.css` uses opaque `.fc-*` classes        | jsDelivr files `themes/forma/*`, `skeleton.css`            |
-| Temporal                  | The polyfill is used internally and "DOES NOT INSTALL IT GLOBALLY"                                                                                                                                                                                                                              | docs/temporal-polyfill                                     |
-| Headless                  | `@full-ui/headless-calendar`: beta, "not yet thoroughly documented", offered to Premium users; exports date utilities only. **Not used**                                                                                                                                                        | npm README, `index.d.ts`                                   |
-| Sizes                     | Bundlephobia: `@fullcalendar/react@7.1.5` 31.7 KB gzip (main entry), `temporal-polyfill@1.0.7` 19.5 KB gzip                                                                                                                                                                                     | bundlephobia.com                                           |
-
-### 0.2 Assumptions, each proven or disproven in F1 **[A]**
-
-A1 locale path `@fullcalendar/react/locales/en-gb` · A2 `multiMonthMaxColumns`, `titleFormat`, `eventDisplay` and `dayMaxEvents` behave as
-in v6 · A3 `getApi()` drives `PeriodNavigator` · A4 Forma + our token palette re-colours everything, light and dark · A5 the app shell's
-global CSS does not break v7 · A6 background events can paint per-day washes **under** top-content pills · A7 a `dayGridMonth` drop keeps
-the meeting's clock time and duration · A8 per-event `editable` and `moreLinkClick` → our dialog · A9 a full-cell button fits inside a day
-cell using documented hooks only · A10 the real keyboard behaviour of day cells · A11 the screen-reader experience of `table`/`cell` + our
-buttons · A12 bundle and render performance within the §5 rule · A13 v7 builds under Vite 8 / rolldown, Storybook and vitest · A14 tablet
-touch (long press, drag, scroll, tap) behaves as today's W0 record.
-
-### 0.3 Local facts **[V]/[M]/[E]**
-
-- **Bundle [M] (W0, 10 Dec):** the calendar chunk is still preloaded on every page; see §5.1 (`pnpm measure:routes`).
-- **`MeetingsList` is already startup code [M]:** `MeetingViewModal.tsx` is in the entry chunk and imports `MeetingsList` statically, so
-  `MeetingsList` is in the entry's static closure on every page (W0). M1 must therefore import FullCalendar **lazily inside** `MeetingsList`;
-  a static import would put the calendar chunk back into startup.
-- **Chunking [E]:** the installed rolldown 1.2.19 types document that `manualChunks` is deprecated and converted into one `codeSplitting`
-  group, and that a group includes its captured modules' dependencies by default (`includeDependenciesRecursively: true`). This is the
-  likely reason `react` and `preact` end up in `vendor-calendar` **[A]**; B0 confirms it.
-- **Bootstrap [V]:** `scripts/postcss-kit-exemption.ts` exempts only `[data-slot]` elements from Bootstrap's unlayered `!important` utilities.
-  The shadcn registry's Tailwind class-hook theme (`border`, `p-*`, `m-*` on FullCalendar elements) would lose to Bootstrap, so **we do not use
-  the registry file**. The packaged CSS theme uses opaque classes.
-- **Meetings consumers [V]:**
-  - `calendar/views/Meetings.tsx` (2 routes) always passes `onReschedule`.
-  - `ProjectMeetings.tsx` (project and contact detail) passes `onReschedule` **only when `canWrite`**. It is **not** read-only.
-  - `ShowEmployeeDetailsToggle.tsx` renders `<MeetingsList mode="employee">` without `onReschedule`: **read-only**.
-  - Helpers only (no calendar rendered): `CalendarConfigure.tsx`, `MeetingsOverviewTab.tsx`. The Table layout is the kit `DataTable`.
-- **Meetings drag today [V]**, in `MeetingsList`:
-  - grid level: `dragEnabled = !!onReschedule && !isPhone`, where `PHONE` = `(max-width:600px)`;
-  - per chip: `draggable = dragEnabled && !isCancelled(m) && viewerCanManage(m)`, so chips the viewer cannot manage never start a drag;
-  - on drop: `rescheduleTo(m, dayIso)` checks `viewerCanManage` again and shows the `MEETING_MANAGE_DENIED` dialog if it fails. It then
-    shifts start and end by whole days and calls `onReschedule(m, { startDate, endDate })`;
-  - native HTML5 drag and drop; the grid moves only when the parent's data changes (no optimistic move).
-- **ApplyLeave reach [V]:** statically reachable from My Leaves (`PersonalAttendanceView`), the admin `EmployeesAttendanceView` **[M]**,
-  approvals (`domains/registry.ts` → `LeaveDetail`) and the workspace calendar.
-- **Keyboard today [V]:** `MonthGrid` and `LeaveCalendar` both use `role="grid"` with one tab stop. Arrows move ±1 day / ±1 week, Home/End
-  go to the ends of the week, PageUp/PageDown change month (Shift for year).
-- **v6 overrides [M]/[A]:** `CustomCalendar.premium.css` has 66 `.fc` selectors, and Metronic `_fullcalendar.scss` / `_full-calendar.scss`
-  target v6 classes. v7 uses opaque classes **[E]**, so these are expected to stop matching **[A]**. The workspace restyle therefore happens in
-  the upgrade.
-- **Workspace [V]:**
-  - 21 requests per mount and per year change;
-  - dead and unreachable code, listed by name in W1;
-  - former-employee anniversaries never load;
-  - date/data bugs (Audit §7.1; holidays = PD4);
-  - the mobile sheet has no focus trap.
-- **Sizes [V]:** `CustomCalendar.tsx` 1,903 lines after W1 (1,984 before) · `MeetingsList.tsx` 3,244 · `ApplyLeave.tsx` 1,225 · `LeaveCalendar.tsx` 499 ·
-  `MonthGrid.tsx` 357 · `DayCell.tsx` 239.
-- **Lint ratchet [V]:**
-  - `CustomCalendar`, `MeetingsList`, `MonthGrid` and `LeaveCalendar` are on the frozen-button baseline.
-  - `CustomCalendar` and `MeetingsList` are also on the icon, legacy-UI and UI baselines; `MonthGrid` is also on icon and legacy-UI.
-  - A file **not** listed fails hard on the same rule. Baselines only shrink (growing one needs an explicit `--grow`).
-  - `AttendanceCalendarPanel` and `DayCell` are on none.
-- **Tests:** none on `CustomCalendar`, `MonthGrid` or `LeaveCalendar`. `MeetingsList` has pure-helper tests (`meetingHalves`, `meetingToday`)
-  and no dark mode (163 hex literals, 0 dark references, 2 Dec).
+- **The shared component comes first, and it is complete.** It owns what every FullCalendar screen needs: engine, theme, toolbar,
+  responsive views and accessibility. Defaults alone are not enough.
+- **No more spikes and no proof stage.** F1 (2026-12-10) already answered the technical questions. Its open items (app shell, tablets,
+  screen readers) become checks in the phase that naturally exercises them.
+- **Only the workspace is planned in detail.** The other calendars are evaluated once the workspace runs on the Core Calendar. F1 already
+  showed that Attendance and Apply Leave cannot use FullCalendar without breaking accessibility rules, so they are not scheduled (§8).
+- **v6 and v7 side by side (Audit AD7, revised 2026-12-11).** v6 and v7 share the npm name `@fullcalendar/react`, but an npm alias
+  installs both: v7 is `@fullcalendar/react`, used only by `EventCalendar`, and the workspace keeps v6 as `@fullcalendar/react-v6`
+  (6.1.20) with its v6 CSS until Phase 3 ports it. Phase 1 therefore leaves the workspace look and behaviour unchanged; its only
+  workspace edit is that import line. **Phases 1–3 are still reviewed as separate PRs and released together** (§2).
 
 ---
 
-## 1. Relation to the audit
+## 2. Sequence
 
-The audit (2026-12-01) recommended FullCalendar for event calendars only. On 2026-12-10 the product direction made it the engine for all four
-calendar interfaces, so parts of the audit are superseded. Its findings about bugs, dead code, data waste and duplication still stand. A note at
-the top of the audit points here.
+```
+Done:    W0 baselines · W1 dead code · B0 chunk fix · W2 split + builder · F1 spike      (kept, §11)
+Phase 1  Core Calendar on v7 (workspace stays on v6, aliased)   ─┐
+Phase 2  Storybook validation, design and a11y sign-off          ├─ released together
+Phase 3  Workspace integration (finish, UI, data, checks)       ─┘
+Phase 4  Evaluate Meetings, Attendance, Apply Leave → one decision each
+Phase 5  Cleanup of replaced and dead code
+```
 
-### 1.1 Superseded audit sections
+**Release model (settled 2026-12-11):**
 
-| Audit section                                                | What it said                                                                                                                                                                                 | Now                                                                                                                                                                                                                                                                                |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| §1, Recommendation row                                       | FullCalendar for event calendars only; not for attendance, Apply Leave or pickers                                                                                                            | FullCalendar for all four calendar interfaces, each gated (§7). Pickers unchanged                                                                                                                                                                                                  |
-| §5 row B + "B — answers"                                     | Meetings calendar on FullCalendar only once Week/Day is confirmed                                                                                                                            | Month migrates now (M1); Week/Day stays PD2 (M2)                                                                                                                                                                                                                                   |
-| §5 row C + "C — answers"                                     | Attendance: keep as is                                                                                                                                                                       | Migrate only if gate G passes (A1); otherwise keep `MonthGrid`. Attendance paint and logic are kept either way                                                                                                                                                                     |
-| §5 row D + "D — answers"                                     | Apply Leave → kit `RangeCalendar`                                                                                                                                                            | FullCalendar if gate G passes (L1); otherwise keep `LeaveCalendar`. The `RangeCalendar` route for Apply Leave is closed                                                                                                                                                            |
-| §6.2 "Which files to take"                                   | Adapt the registry `event-calendar-views.tsx` (Tailwind class hooks)                                                                                                                         | Packaged Forma `theme.css` + our token palette; no registry file and no `components.json` registry entry (Bootstrap reason, §0.3)                                                                                                                                                  |
-| §8 rule of thumb, file tree, Q3, Q4 (Apply Leave clause), Q6 | Day-state calendars → kit engine; `ds/ui/event-calendar.tsx`; `WorkspaceCalendar.tsx` rename; base defaults incl. `fixedWeekCount={false}`, `dayMaxEvents`, `longPressDelay`, `eventDisplay` | `components/common/calendar/FullCalendarBase.tsx` with fewer defaults (§3; Attendance needs fixed six-week months); `CustomCalendar.tsx` keeps its name and path; split as in W2                                                                                                   |
-| §9 Phase 1                                                   | Clean, extract, fix, split in four files                                                                                                                                                     | Reshaped as W1 (dead code), W2 (builder + split), W3 (bugs; #3 and #4 become PD4 and PD3)                                                                                                                                                                                          |
-| §9 Phase 2                                                   | v7 + registry theme                                                                                                                                                                          | F2, with Forma CSS instead of the registry file                                                                                                                                                                                                                                    |
-| §9 Phase 3                                                   | Meetings only with Week/Day; split `MeetingsList`                                                                                                                                            | M1 (Month) without that condition; the split is dropped (§1.2)                                                                                                                                                                                                                     |
-| §9 Phase 4                                                   | Apply Leave on the kit engine                                                                                                                                                                | Replaced by L1                                                                                                                                                                                                                                                                     |
-| §9 Phase 5                                                   | Date entry on the common pickers                                                                                                                                                             | Done 2026-12-03; out of scope                                                                                                                                                                                                                                                      |
-| §9 Phase 6                                                   | Widen the guard; fix inventory and `FUTURE_ENHANCEMENTS.md`                                                                                                                                  | Guard dropped (§1.2); docs in D1 and in this revision                                                                                                                                                                                                                              |
-| §10 rows E2 (layout), `timegrid`, D1, D2, D3, D6             | Conditional / keep / consolidate onto `RangeCalendar` / Storybook target                                                                                                                     | E2 → M1. `timegrid` package removed in F2 (v7 folds plugins into `@fullcalendar/react`). D1/D2 → A1 if gate G passes. D3 → L1 if gate G passes. D6 (Storybook _Screens/Apply Leave_, kit `RangeCalendar`) is no longer L1's target; it stays untouched as a date-entry engine demo |
-| §11 Unknowns                                                 | Bundle cost, v7 names, tablet drag                                                                                                                                                           | Proven in F1 (A1–A3, A12, A14)                                                                                                                                                                                                                                                     |
+- Phases 1, 2 and 3 are separate PRs. Each is reviewed on its own and passes the standard gate (§10).
+- They merge into the calendar working branch, not into a branch that releases to users.
+- That branch is released once, after Phase 3 is accepted.
 
-### 1.2 Audit recommendations dropped on purpose
+Phase 1 changes no screen users see (nothing in the app renders `EventCalendar` yet); Phase 3 does, so the release waits for its
+checks and the design approval. The working
+branch today is `revamp/mustafa/fullcalendar-revamp-all` (to confirm, §13).
 
-| Recommendation                                                                                                             | Why dropped                                                                                                                                                                                                      |
-| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rename `CustomCalendar` to `WorkspaceCalendar` and move it into `calendar/workspace/`                                      | File churn with no user or code benefit; importers and the CSS import stay valid                                                                                                                                 |
-| Take the registry `event-calendar.tsx` composition with `useCalendarController`                                            | `getApi()` already drives `PeriodNavigator` (A3); one layer fewer                                                                                                                                                |
-| Split `MeetingsList` (Phase 3) as part of the migration                                                                    | M1 replaces only the month grid. The file is a temporary exception; its responsibility-based split is planned before M1 (PD15)                                                                                   |
-| Widen `ds/consistency.test.ts` to `src/app` (Phase 6)                                                                      | Its rule detects React Aria calendar grids. Under this plan FullCalendar is imported only by `FullCalendarBase`, and hand-built grids retire only through gates. Revisit if a second FullCalendar import appears |
-| Shared defaults `fixedWeekCount={false}`, `dayMaxEvents`, `longPressDelay`, `eventDisplay="block"` in the shared component | Consumers set them; Attendance needs fixed six-week months                                                                                                                                                       |
-| Align the dashboard `UpcomingThings` "next birthday" rule (§7.2)                                                           | Outside the four calendar modules                                                                                                                                                                                |
+**Prerequisite (a person; does not block starting Phase 1):** `pnpm visual:login`, then `pnpm visual:baseline` on the current v6 build.
+These baselines are the "before" image for every visual check below. They are W0's unfinished part.
 
-### 1.3 Corrected in the audit (2026-12-10)
-
-- `ProjectMeetings` is not read-only (E2 row, §4 map); `ShowEmployeeDetailsToggle` is the read-only consumer.
-- Its line numbers are as of 2026-12-01.
-
-### 1.4 History
-
-- **Rev. 1 → 2 (product direction):** v6 → v7; one thin shared wrapper; Meetings Month, Attendance and Apply Leave evaluated for
-  FullCalendar; theme from the packaged Forma CSS plus our palette.
-- **Rev. 2 → 3:** no pre-migration keyboard refactor (K1 removed); measured bundle with a budget rule instead of 100 KB; stronger gates; W1
-  kept clear of F1; inventory edits limited to calendar entries; F1 as a proof matrix; thinner (no new CSS file, no meetings component).
-- **Rev. 3 → 4:** the table at the top.
+| Phase | Delivers                                                                                   | Exit                                                                                                 |
+| ----- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| 1     | `EventCalendar` (registry Monarch) on v7; the workspace unchanged on v6 via the `@fullcalendar/react-v6` alias | Standard gate; budget rules 1–2; workspace unchanged                                 |
+| 2     | Stories with play tests; usage docs                                                        | Design sign-off (look, PD6); a11y addon 0 violations (including `aria-hidden-focus`); screen-reader pass |
+| 3     | Workspace complete on the Core Calendar                                                    | Parity checklist; real-page and tablet checks; visual diff approved; `CustomCalendar.tsx` ≤ 600 lines → **release** |
+| 4     | A decision per calendar; a Meetings chunk only if it is a go                               | Decision recorded in Audit §0.2 (AD9–AD11)                                                           |
+| 5     | Dead and replaced code removed                                                             | No importers; gate green                                                                             |
 
 ---
 
-## 2. Per-calendar evaluation
+## 3. The Core Calendar
 
-### 2.1 Workspace (`CustomCalendar.tsx`, 1,903 lines after W1, FullCalendar v6 today)
+**What and where:** `EventCalendar` in `src/ds/patterns/event-calendar.tsx`, with `event-calendar.stories.tsx` beside it (Storybook
+`Components/Calendar/Event Calendar`, the only entry under `Components/Calendar`; the date-entry pickers keep their
+`Forms/Date & Time` stories). The location, responsibilities and theme are architecture
+decisions with their rationale in Audit AD1–AD6.
+This section lists what the component must do.
 
-| Dimension     | Assessment                                                                                                                                                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Native        | `dayGridDay/Week/Month`, `multiMonthYear`, `dayMaxEvents` + popover, `select`, `dateClick`, `eventClick`, focusable events, `datesSet`, `getApi()` **[E]**                                                                      |
-| Custom        | `renderEventContent` (avatar/dot, time, short/full title); `renderDayCellContent` category icons → `dayCellTopContent`; today marker (PD6)                                                                                      |
-| Preserved     | Filters (localStorage), right panel, chooser (Holiday / Leave / Meeting), cards, admin birthday card, meeting chip → Meetings tab with date, mobile sheet, year columns 2→1 under 768 px, long-press (`longPressDelay` 1000 ms) |
-| Redesigned    | Visual layer (Forma + token palette replaces the v6 `.fc` overrides); v7 renames (§0.1)                                                                                                                                         |
-| Structure     | Split into four files (W2); main file ≤ 600 lines by W4 (§8 W2)                                                                                                                                                                 |
-| Gaps / risks  | Visible restyle (design sign-off); A1–A3; A14 (long press on tablets)                                                                                                                                                           |
-| Performance   | Today FullCalendar is in every page's startup load (§5.1). After B0 and F2 it loads only with calendars                                                                                                                         |
-| A11y / mobile | Events focusable; keyboard day path through the panel's day stepper (verify, W5); focus trap (W5)                                                                                                                               |
-| Compatibility | APIs unchanged; React 19 ✓ **[E]**; dark mode via kit tokens (A4)                                                                                                                                                               |
+**Owns** (what every FullCalendar screen needs):
 
-**Verdict: migrate (F2).**
+| Area                       | Detail                                                                                                                                                                                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Engine                     | FullCalendar v7 with the plugins its views need: `dayGrid` (Month), `timeGrid` (Week and Day, with a time axis; PD7), `multiMonth` (Year), `interaction` (click, select, drag) |
+| Defaults (each overridable) | `locale` en-gb; `firstDay` Monday (= `APP_WEEK_START`; ds keeps its own constant, as `ds/ui/calendar.tsx` does); `height="auto"`; `dayMaxEvents` ("+N more", which opens the day dialog); `fixedWeekCount={false}`, except Year, where every month keeps six rows so the months line up; times follow the user's hour cycle |
+| Toolbar                    | The registry toolbar (`ds/patterns/event-calendar-toolbar.tsx`) built from kit parts, as the live workspace toolbar: kit `ToggleList` tabs for the views at the start (Day, Week, Month, Year; shown when there is more than one; Month opens first); at the end the kit `PeriodNavigator`, used as is (‹ › step by the view's unit; the label is the view title, "7 – 13 Dec 2026" for a week, and opens the kit picker at day / month / year granularity), then the `actions` slot (+ New). No Today button |
+| "+more"                    | Opens `ds/patterns/event-calendar-day-dialog.tsx`: the kit `FormDialog` (read-only, one Close button) listing the day's events as kit `ItemCard` rows (its `onClick` now also passes the click event, a type-only widening). A row closes the dialog and calls the page's `eventClick`. Each row leads with the page's `eventIcon`, else a dot in the event's colour |
+| Icons                      | `eventIcon(event, size)`: an event's leading visual (a person's photo as the kit `SmartAvatar` at `size` px, a category icon), 16 px in its Badge (not in a phone-width cell, where the title gets the room) and 32 px in the "+more" dialog; inside an event it takes the label's colour. `dayIcons(date)`: decorative icons at the end of a day cell's top row, with the date at its start (24 px, 16 px on narrow cells; several icons wrap onto a second line), e.g. a cake on a birthday and a tent (`TentTree`) on a weekly off; not in Year. They sit in FullCalendar's `aria-hidden` top content, so they stay decorative (AD5) |
+| Theme                      | The official FullCalendar shadcn registry, **Monarch** flavor, on our tokens (Audit AD4): `ds/patterns/event-calendar-views.tsx` sets FullCalendar's class-name options on shadcn tokens, plus `skeleton.css`. The root carries `data-slot="event-calendar"`, so the kit's Bootstrap exemption covers the whole grid; nothing renders outside it. The views file's arbitrary values are named utilities in `ds/styles/components.css`; time-axis event text is black or white by the fill's lightness (`text-event-contrast`). Radii follow Maia: the frame and Year-view months are `rounded-2xl` (as Card), events are pills, time-grid blocks `rounded-lg`. Light and dark follow `.dark`. Today: a solid primary circle on the date, and a primary border with a `bg-primary/5` tint on its cell (Month) or column (Week, Day) (PD6). A day-row event (Month, Year, the all-day row) is the kit `Badge` as its docs show it (Custom Colour): the event's colour, a white label, its own width (a multi-day event spans its days), inset from the cell edges; a timed event shows a dot, not its time. Times show only on the Week and Day time axis, whose events stay `rounded-lg` blocks. On phones Month rows are taller (`aspectRatio` 0.7, against FullCalendar's 1.35) so a day keeps an event and its "+N" inside the cell |
+| Responsive                 | Uses the existing `useIsMobile` (`ds/hooks/use-mobile.ts`, below 768 px): Year view goes from 2 columns to 1, `singleMonthMinWidth` narrows, the toolbar wraps. This code moves out of `CustomCalendar.tsx` |
+| Accessibility              | Events are focusable where they are clickable (FullCalendar does this when `eventClick` is set); toolbar controls are labelled; focus is visible in kit tokens. **`dayCellTopContent` is decorative only: no buttons, links or other focusable elements, because FullCalendar renders it inside `aria-hidden` (Audit AD5, F1 A9).** No `.fc-*` overrides, no `!important`, no DOM mutation of FullCalendar elements (AD6) |
+| Access                     | `ref` to FullCalendar for `getApi()`                                                                                                                                                                                                         |
 
-### 2.2 Meetings Month (`MeetingsList.tsx`, 3,244 lines; the calendar branch of the `layout` switch, fed by `byDay`)
+**Props:** every FullCalendar option passes through and wins over the defaults. The component adds only `availableViews` (which tabs
+show) and `actions`. A consumer's `datesSet` runs after the internal handler that sets the title. Exact names are settled in the PR; the
+shape stays this small.
 
-| Dimension     | Assessment                                                                                                                                                                                                                                                                               |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Native        | Meetings as events; `dayMaxEvents` per breakpoint + "+N more"; drag between days (`editable`, `eventDrop`, `revert`) **[E]**; drop highlight                                                                                                                                             |
-| Custom        | `dayCellTopContent`: a day button (date + AM/PM `HalfPill`s) that opens the day dialog. Day washes (today / timesheet pending / filled) as one background event per day with the configured colour (A6). `eventContent` = today's chip look                                              |
-| Preserved     | AM/PM rule (`splitHalves`); lifecycle and timesheet colours; stats (Meetings, Upcoming, Clear days, Part-free days); legend; create on a half; phone agenda; `focusDate`; **drag rules exactly as §0.3** for all three rendering consumers; Calendar/Table switch; `DataTable`           |
-| Redesigned    | Month bar → `PeriodNavigator` + Today. "+N more" uses `moreLinkClick` → **our** day dialog (A8). Drag becomes FullCalendar's: per-event `editable` with today's chip rule; a drop calls `info.revert()` and then `rescheduleTo` (A7), so the grid still moves only when the data changes |
-| Gaps / risks  | A6, A7, A8. A14: FullCalendar starts a touch drag after a long press; today's tablet behaviour is recorded in W0. Phone chip caps become numeric `dayMaxEvents` (count may differ: design check)                                                                                         |
-| Performance   | Lazy-import `FullCalendarBase` inside `MeetingsList`, so helper importers never pull the calendar chunk                                                                                                                                                                                  |
-| A11y / mobile | Today: 42 day `<button>`s. After: one day button per cell (same) + focusable chips (improvement). Phone: narrow mode + agenda                                                                                                                                                            |
-| Compatibility | `onReschedule(m, { startDate, endDate })` and the parents' `handleReschedule` → `updateMeeting` payload unchanged                                                                                                                                                                        |
+**Feature-owned, never in the Core Calendar:**
 
-**Verdict: migrate Month (M1); keep Table.** Week/Day is optional (PD2).
-
-### 2.3 Attendance (`AttendanceCalendarPanel` + `MonthGrid` 357 lines + `DayCell` 239)
-
-| Dimension     | Assessment                                                                                                                                                                                                                                                                  |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Native        | Month layout, fixed six weeks, `firstDay`, today flag, adjacent-month days, navigation **[E]**                                                                                                                                                                              |
-| Custom        | Everything inside the cell: a full-cell `<button>` in `dayCellTopContent` wrapping today's `DayCell` paint (status tone, modifier dots, today halo, structural tones, legend dimming, `DayTooltip`) (A9)                                                                    |
-| Preserved     | Server-resolved days (`useAttendanceCalendar`: React Query, sockets, prefetch), `DayDetailPanel` + corrections, legend filters, summary tiles, loading overlay, error/retry, configurable colours and labels, **keyboard parity** (§0.3: arrows, Home/End, PageUp/PageDown) |
-| Redesigned    | Header → `PeriodNavigator` + Today (year arrows → click-to-jump, PD13). Keyboard: FullCalendar documents no day-cell keys, so custom focus movement is expected, built in A1 under the §7.2 rule                                                                            |
-| Gaps / risks  | `role="grid"` today vs `table`/`cell` (A11); full-cell layout (A9); Bootstrap Reboot on our button (the inline `borderRadius` workaround on `MonthGrid`'s day button)                                                                                                       |
-| Performance   | Today the attendance calendar chunk is **6.7 KB gzip** **[M]**, lazy; FullCalendar is already in the startup load. After B0 this route fetches the calendar chunk when the calendar renders (§5.3)                                                                          |
-| Compatibility | API untouched; `DayCell` already dark-aware                                                                                                                                                                                                                                 |
-
-**Verdict: migrate only if gate G passes (§7.2).** Otherwise keep `MonthGrid`.
-
-### 2.4 Apply Leave (`LeaveCalendar.tsx` 499 lines, inside `ApplyLeave.tsx` 1,225)
-
-| Dimension     | Assessment                                                                                                                                                                                                                                                                                                                    |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Native        | Month layout, `firstDay`, today flag, navigation **[E]**. FullCalendar selection is drag-based **[E]**, so it stays **off**                                                                                                                                                                                                   |
-| Custom        | A full-cell `<button>` per day carrying today's `st` paint unchanged (tones, charged band, sandwich, blocked, range caps, hover preview, today fill); our tooltip, legend, holiday chips                                                                                                                                      |
-| Preserved     | **All rules stay in `ApplyLeave` / `useApplyLeave`:**<br>• `pick`: first tap = one day, same day = deselect, other = range;<br>• fiscal-year floor, joining date, blocked, worked-today, PM-only today;<br>• backdating penalty;<br>• view mode → edit;<br>• sandwich preview;<br>• admin colours, `small` mode, `React.memo` |
-| Redesigned    | Navigation ‹ › → `PeriodNavigator`. Keyboard parity (§0.3) under the §7.2 rule (A10)                                                                                                                                                                                                                                          |
-| Gaps / risks  | Highest business risk; hover preview re-renders cells (A12); modal width with 40 px cells (A9); A11                                                                                                                                                                                                                           |
-| Performance   | Today `ApplyLeave` (incl. `LeaveCalendar`) is a 22.1 KB gzip chunk **[M]**. Lazy-load `LeaveCalendar` so My Leaves, admin attendance and approvals don't fetch the calendar chunk until the modal opens                                                                                                                       |
-| Compatibility | No API change                                                                                                                                                                                                                                                                                                                 |
-
-**Verdict: migrate last, only if gate G passes (§7.2).** Otherwise keep `LeaveCalendar`.
-
----
-
-## 3. Shared architecture
-
-| Unit                                              | Holds                                                                                                                                                                                                                                                                                                                                                                                                                             | Never holds                                                                                   |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| **`FullCalendarBase`** (one file, about 80 lines) | v7 `FullCalendar` + Forma plugin + `skeleton.css` + `theme.css`; base plugin `dayGrid` (consumers pass `multiMonth` / `interaction` / `timeGrid`); `locale` en-gb; `firstDay={APP_WEEK_START}`; `headerToolbar={false}`; `height="auto"`; root `<div data-slot="full-calendar">` (palette scope). Forwards `ref`; every other prop passes through and wins                                                                        | views, events, render hooks, handlers, toolbar, data, permissions, keyboard, feature branches |
-| **Token palette**                                 | A block in the **existing** `ds/styles/components.css` ("Kit COMPONENT rules … scoped to kit [data-slot] elements"): `[data-slot="full-calendar"] { --fc-forma-…: var(--…) }` mapped to raw kit tokens, so light and dark follow the kit                                                                                                                                                                                          | feature colours (admin-configured colours stay data)                                          |
-| **Toolbar**                                       | Existing `PeriodTabs` + `PeriodNavigator` + common `Button` (Today)                                                                                                                                                                                                                                                                                                                                                               | —                                                                                             |
-| **Keyboard**                                      | **Nothing up front.** F1 records FullCalendar's real behaviour (A10). Both day grids have arrows, Home/End and PageUp/PageDown today and FullCalendar documents none for cells, so A1 and L1 will most likely need focus movement of their own, under the §7.2 rule. If both pass gate G, one small `src/hooks/useCalendarDayKeyboard.ts` is created in A1 and reused in L1; if only one needs it, the code stays in that feature | visible-range or week-row maths, a parallel grid model, FullCalendar navigation logic         |
-| **Workspace structure** (W2)                      | `CustomCalendar.tsx` (state, data loading until W4, toolbar, the FullCalendar grid and its render hooks, dialogs); `WorkspaceDayPanel.tsx`; `WorkspaceSummaryCards.tsx`; `workspace-events.ts` (pure). Reason: AGENTS.md 600-line rule, along the seams the audit named (§8)                                                                                                                                                      | new hooks, services, contexts, factories                                                      |
+- data fetching and caching;
+- turning API rows into events (`workspace-events.ts`);
+- event types, colours, legend and filters (`workspace-event-type.ts`); admin-configured colours stay data;
+- the `eventContent` and `dayCellTopContent` renderers. Top content stays decorative (AD5); day-level actions use `dateClick` / `select`,
+  events, a side panel, or `navLinks` + `navLinkDayClick`;
+- the handlers (`select`, `dateClick`, `eventClick`, `eventDrop`) and their permission checks;
+- the side panel, cards, dialogs and page title.
 
 **Not created:**
 
-- a calendar framework, a config registry or factory;
-- one component with feature flags;
-- a meetings month component (`MeetingsList` lazy-imports `FullCalendarBase`);
+- per-page wrappers;
+- a calendar context or provider;
+- a config registry or factory;
+- feature flags inside the component;
+- a new hook (`useIsMobile` is reused);
 - a new CSS file;
-- registry toolbar, icons or demo;
-- a shared "day cell" component;
-- the headless library;
-- any Workspace file beyond the four in W2 and the one data hook in W4.
-
-**Files**
-
-```
-NEW    scripts/measure-route-chunks.mjs                                    W0  route/startup measurement (Node built-ins only)
-NEW    src/lib/constants/calendar/workspace-event-type.ts                  W2  WorkspaceEventType enum + category meta (AGENTS.md: enums, constants)
-NEW    src/app/pages/employee/calendar/workspace/workspace-events.ts (+ .test.ts)
-                                                                           W2  pure: API rows → events; event accessors
-NEW    src/app/pages/employee/calendar/workspace/WorkspaceDayPanel.tsx     W2  right panel
-NEW    src/app/pages/employee/calendar/workspace/WorkspaceSummaryCards.tsx W2  summary cards
-NEW    src/components/common/calendar/FullCalendarBase.tsx (+ .stories.tsx) F2  shared wrapper (app-level shared → components/common, like button/)
-NEW    src/hooks/useWorkspaceCalendarData.ts (+ test)                      W4  React Query, parallel requests
-COND   src/hooks/useCalendarDayKeyboard.ts                                 A1  only if both A1 and L1 need it (above)
-EDIT   CustomCalendar.tsx (+ .premium.css: .fc section removed) · MeetingsList.tsx · AttendanceCalendarPanel.tsx · DayCell.tsx (context type)
-       LeaveCalendar.tsx · ApplyLeave.tsx (lazy) · ds/styles/components.css (palette) · vite.config.ts · package.json · pnpm-lock.yaml
-       PrivateRoutes.tsx · e2e/visual/screens.ts · ds/consistency.test.ts (one comment line, L1 only)
-DELETE MonthGrid.tsx + tw/index.ts export (X1, only if A1 shipped) · _metronic …/_full-calendar.scss + "fullcalendar" imports (F2)
-```
-
-The workspace files are co-located with the page, as `meetingHalves.ts` sits beside `MeetingsList` and `appearance.ts` beside the attendance
-calendar. `src/lib/utils` is a single file (`utils.ts`), not a folder, so there is no feature folder there to use. Hooks keep the folder's
-camelCase naming (`useAttendanceCalendar.ts`).
+- the registry's demo block and scheduler items (Audit AD4);
+- the headless library's API;
+- the `list` plugin.
 
 ---
 
-## 4. Decisions
-
-| Implementation                                            | Decision                                                          | Why                                                                                  |
-| --------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Workspace                                                 | **Refactor + upgrade** (W1–W6, F2)                                | Bugs, dead code, data waste, no dark mode, 1,903 lines; v7 engine                    |
-| `CustomCalendar.tsx` structure                            | **Split into four files** (W2)                                    | AGENTS.md 600-line rule; clear seams (panel, cards, pure builder); a smaller F2 diff |
-| Meetings Month                                            | **Replace** the grid with FullCalendar inside `MeetingsList` (M1) | One engine; native drag, overflow, highlight                                         |
-| Meetings Table                                            | **Keep**                                                          | Kit `DataTable`                                                                      |
-| Meetings Week/Day                                         | **Add only if PD2** (M2)                                          | New capability                                                                       |
-| `MonthGrid`                                               | **Replace if gate G passes** (A1), delete in X1; else **Keep**    | Parity first                                                                         |
-| Attendance paint and logic                                | **Keep**                                                          | Feature-owned                                                                        |
-| `LeaveCalendar` grid                                      | **Replace if gate G passes** (L1); else **Keep**                  | Engine only; rules untouched                                                         |
-| `ApplyLeave` / `useApplyLeave`                            | **Keep** (one lazy import)                                        | Business rules                                                                       |
-| `calendarDayTones`, `PeriodTabs`, `PeriodNavigator`       | **Keep**                                                          | Shared already                                                                       |
-| Storybook _Screens/Apply Leave_ (kit `RangeCalendar`)     | **Keep, untouched**                                               | Date-entry engine demo; no longer L1's target                                        |
-| Metronic FullCalendar SCSS, `.fc` part of the premium CSS | **Delete** in F2                                                  | Dead on v7 (A5 confirms)                                                             |
-| Calendar chunk grouping in `vite.config.ts`               | **Fix** in B0, after the cause is shown                           | FullCalendar preloaded on every page [M]                                             |
-| Registry `event-calendar*` files                          | **Not used**                                                      | Bootstrap collisions, arbitrary values                                               |
-| Date pickers and date entry                               | **Out of scope**                                                  | Completed                                                                            |
-
----
-
-## 5. Bundle and performance (measured)
-
-**Build:** `ANALYZE=1 pnpm run build:bundle`, then `pnpm measure:routes` (`scripts/measure-route-chunks.mjs`, committed in W0). Sizes are
-gzip level 9 per file. A route's "beyond entry" number is its chunk's **static** import closure minus what the entry already loads.
-Every size criterion below is checked with that script. Measured 10 Dec: **W0** on `7a1e056a` + the W0 files (the uncommitted MFA work,
-since committed as `5d3891df`, touched no calendar code) and **after W1** on `aa976831`. They replace the 2 Dec numbers, which came
-from a script outside the repo with a different route definition.
-
-### 5.1 Startup **[M]**
-
-| Finding                                    | W0                                                                                                                                                              | After W1                                                                                                                                                                                       |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vendor-calendar` chunk                    | **77.7 KB** gzip                                                                                                                                                | **70.5 KB** gzip                                                                                                                                                                               |
-| Preloaded at startup?                      | **Yes.** Modulepreloaded and in the entry's static closure; 344 chunks import it statically                                                                     | **Yes** (343 importers). Unchanged until B0                                                                                                                                                    |
-| Why                                        | The `react` package (and `react-dom`'s entry) are grouped **into** `vendor-calendar`, so everything that uses React imports it. Likely mechanism: §0.3 Chunking | Same                                                                                                                                                                                           |
-| Module-gzip shares after W1 (not additive) | —                                                                                                                                                               | `@fullcalendar/core` 62.8, interaction 9.6, daygrid 9.5, multimonth 2.9, react 1.0; `preact` 8.1; `react` 4.3; `react-dom` 2.0. `timegrid` and the bootstrap plugin are no longer in the build |
-| Consequence                                | Every page pays for FullCalendar v6 + Preact                                                                                                                    | Same, minus `timegrid`                                                                                                                                                                         |
-| Wider issue (out of scope, flagged)        | `index.html` preloads **299** JS files; entry closure 300 files, 2.9 MB gzip                                                                                    | 298 preloads; 299 files, 2.9 MB                                                                                                                                                                |
-
-### 5.2 Route baseline (route-only static JS beyond the entry) **[M]**
-
-| Route chunk                 | Own KB (W0 → W1) | Beyond entry KB (W0 → W1)                                     | Calendar features reached statically beyond the entry                                                                 |
-| --------------------------- | ---------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `Calendar` (workspace page) | 7.9 → **20.1**   | 75.5 → **73.7**                                               | W0: `CustomCalendar` (own chunk, 14.0) and `ApplyLeave`; W1: `CustomCalendar` is inside this chunk, plus `ApplyLeave` |
-| `MeetingsMain`              | 29.3             | 80.6                                                          | none (`MeetingsList` is already in the entry, §0.3)                                                                   |
-| `EntityDetailPage`          | 58.2             | 138.2                                                         | none (same)                                                                                                           |
-| `ContactMainToggle`         | 4.7              | 57.8                                                          | none (same)                                                                                                           |
-| `ShowEmployeeDetailsToggle` | 15.3 → 15.2      | 53.7                                                          | none (same)                                                                                                           |
-| `PersonalAttendanceView`    | 4.4              | 78.6 (+ `AttendanceCalendarNext` 6.7 own / 19.4 beyond, lazy) | `ApplyLeave`                                                                                                          |
-| `EmployeesAttendanceView`   | 31.1             | 150.1                                                         | `ApplyLeave`                                                                                                          |
-| `Approvals`                 | 10.1 → 10.2      | 48.3                                                          | `ApplyLeave`                                                                                                          |
-| `ApplyLeave`                | 22.3             | 23.0                                                          | —                                                                                                                     |
-| `MeetingsList`              | 14.4             | 0 (entirely in the entry)                                     | —                                                                                                                     |
-
-The `Calendar` row is the only one W1 changes: removing the unused lazy route import let the bundler fold `CustomCalendar` into the
-`Calendar` chunk (one request fewer), and the dead code shrank the pair by 1.8 KB.
-
-### 5.3 Recommended budget (a rule now; numbers after B0 and F1; PD12)
-
-1. **Startup:** zero FullCalendar or `temporal-polyfill` code in the entry's static closure or `index.html` preloads. _Evidence:_ today it is
-   70.5 KB on every page after W1 (§5.1). B0 achieves this on v6; F2 must keep it.
-2. **Calendar chunk:** the v7 chunk (FullCalendar + `temporal-polyfill`, no React) ≤ **B0's measured v6 calendar chunk + 20 KB gzip**.
-   _Evidence:_ the polyfill alone is 19.5 KB **[E]**. Nothing else should grow, because v7 drops Preact (8.1); W1 already removed `timegrid`.
-   If F1 exceeds this, trim imports before F2.
-3. **Routes:** each route's own JS (excluding the calendar chunk) grows ≤ 5 % over the W0 re-measurement of §5.2. The calendar chunk is
-   fetched only where a calendar renders: statically on the Calendar page; lazily for the Meetings month, the attendance calendar and the
-   Apply Leave grid.
-
-Other measurable items:
-
-| #   | Item                                           | Today                                                                             | Target                                                | Measure              |
-| --- | ---------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------- |
-| P3  | Workspace requests per mount / per year change | 20 / 20 after W1 (was 21) **[V]**, counted in code; network check pending a login | 20 / ≤ 2                                              | Network (W1, W4)     |
-| P4  | Workspace render work                          | New `events` array each render; per-cell O(E) filter **[V]**                      | Memoised events + per-day `Map`                       | React Profiler vs W0 |
-| P5  | Gate G render performance                      | —                                                                                 | ≤ today + 10 % (month change, day click, leave hover) | React Profiler       |
-| P6  | v6 `.fc` rules in global CSS                   | 56 rules, 5.3 KB **[M]**                                                          | 0                                                     | `grep` built CSS     |
-
----
-
-## 6. Storybook, docs, inventory (calendar entries only)
-
-**Storybook** (stories beside components; stories use the kit `Avatar` and common `Button`):
-
-- **F2:** `Components/Full Calendar` (`FullCalendarBase.stories.tsx`).
-  - Fixtures for month, dayGrid week, year and a `dayCellTopContent` demo, in light and dark.
-  - Play tests: Tab reaches events; Enter fires `eventClick`; `PeriodNavigator` prev/next changes the title.
-  - a11y addon: 0 violations.
-- **M1 / A1 / L1:** stories for the migrated meetings month, attendance grid and `LeaveCalendar`, all fixture-driven, with play tests for their
-  gate items.
-- **Must stay green on every chunk:** the frozen picker stories (`Components/Calendar`, `Forms/Date & Time/*`), `Patterns/Period Navigator`,
-  `Screens/Apply Leave`.
-
-**Done in Revision 4 (documents only):**
-
-- `FUTURE_ENHANCEMENTS.md`: the calendar-interface clauses of "One calendar for the whole app" and "Every live calendar onto the one v2
-  calendar engine" are marked superseded, with a pointer here. The date-entry statements in both entries are unchanged.
-- Audit: a supersession note at the top (pointing to §1) and the `ProjectMeetings` correction.
-
-**`docs/PROJECT-INVENTORY.md`** (D1, needs approval). Edit only the `**FullCalendar:**` and `**Custom:**` entries of the Calendar / Date
-Picker row; add no counts from this work:
-
-1. FullCalendar entry: "Shared `FullCalendarBase` — latest, use for calendar interfaces (v7)", plus its consumers as they ship.
-2. Add the Meetings month grid (`MeetingsList`), which is missing today.
-3. "Custom" entry: `MonthGrid` and `LeaveCalendar` status updated as A1 and L1 land.
-4. **Untouched:** the "React Aria (kit Calendar, DatePicker, DateField)" and "Kit fields" entries, and the row's area name, count and date.
-
-**Other docs (D1):**
-
-- `COMPONENT_USAGE.md`: a new "Calendars" section for `FullCalendarBase` only.
-- `FUTURE_ENHANCEMENTS.md`: status lines as chunks ship; picker statements unchanged.
-
----
-
-## 7. Gates
-
-### 7.1 F1 proof matrix (all on a throw-away branch)
-
-Each assumption must end as **Proven** (with evidence) or **Failed** (with the consequence applied). Device and width lists are the
-minimum.
-
-| ID    | Capability                                                                                   | Docs **[E]**                                       | Proof in F1                                                                                                                                                                                                                                                                                                                                                                                                                        | Pass                                                                                                                                                                                                         | If it fails                                                                                                               |
-| ----- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| A1–A3 | Locale path, v6-option parity, `getApi()` + `PeriodNavigator`                                | Renames listed; rest not mentioned                 | Port the workspace grid; option checklist                                                                                                                                                                                                                                                                                                                                                                                          | Every option behaves as in v6                                                                                                                                                                                | Find the v7 equivalent or adjust before F2                                                                                |
-| A4    | Forma theme on kit tokens, light and dark                                                    | Palette variables exist                            | Storybook + app screenshots; no palette import, ours only                                                                                                                                                                                                                                                                                                                                                                          | No foreign colours; contrast passes; dark follows `.dark`                                                                                                                                                    | Extend the palette; else revisit the theme choice                                                                         |
-| A5    | **App-shell compatibility**                                                                  | —                                                  | Render inside the real Calendar page (dev server); compare computed styles with Storybook; sidebar collapse, tab switch, theme toggle, phone width                                                                                                                                                                                                                                                                                 | No Bootstrap/Metronic rule wins on a FullCalendar element; identical to Storybook                                                                                                                            | **Blocks F2**                                                                                                             |
-| A6    | **Meetings washes** as background events under the pills                                     | Background events exist                            | Month prototype: washes + pills + chips + "+N more"                                                                                                                                                                                                                                                                                                                                                                                | Matches today's wash; pills and chips above it; light and dark                                                                                                                                               | Wash via `dayCellClass` with a CSS variable set in `dayCellDidMount`; if neither works, M1 keeps its grid                 |
-| A7    | **Drag keeps time and duration** in `dayGridMonth`                                           | `eventDrop` / `revert` exist                       | Drop 5 fixtures (morning, afternoon, multi-hour, overnight, near a DST change); `eventDrop` → `info.revert()` → `rescheduleTo(meeting, dropDay)`                                                                                                                                                                                                                                                                                   | Payload equals today's `rescheduleTo` output; drop day read as the local calendar day                                                                                                                        | Read the drop day another documented way; still FullCalendar drag                                                         |
-| A8    | Per-event `editable` = today's chip rule; `moreLinkClick` → our dialog; phones not draggable | Options exist                                      | Prototype with `Meetings`, `ProjectMeetings` (with and without Write) and `ShowEmployeeDetailsToggle` fixtures                                                                                                                                                                                                                                                                                                                     | Drag exactly where it is possible today (§0.3); nowhere else                                                                                                                                                 | **Blocks M1**                                                                                                             |
-| A9    | **Full-cell button** via `dayCellClass` (`relative`) + `dayCellTopContent`                   | Only top content documented                        | Attendance month + leave month prototypes, 360–1440 px, in a modal                                                                                                                                                                                                                                                                                                                                                                 | Whole cell clickable, hoverable, focusable; **no `.fc-*` overrides, no DOM mutation**                                                                                                                        | **Blocks A1 and L1** (keep the existing grids)                                                                            |
-| A10   | Real keyboard behaviour of day cells                                                         | Not documented                                     | Keyboard walk + DOM audit (tabindex, roles); then a prototype of focus movement under the §7.2 rule                                                                                                                                                                                                                                                                                                                                | Recorded result; the prototype reaches today's keys (§0.3) without breaking a §7.2 no-go rule                                                                                                                | Keep the existing grids (A1, L1)                                                                                          |
-| A11   | Screen-reader experience                                                                     | `table` / `cell` stated                            | NVDA + Chrome, VoiceOver + Safari (macOS and iOS) on the prototypes vs today                                                                                                                                                                                                                                                                                                                                                       | Date, state, reason and selection all announced; no lost focus                                                                                                                                               | **Blocks A1 / L1** (PD11)                                                                                                 |
-| A12   | Bundle + render                                                                              | Sizes partly known                                 | The W0 script and the §5 build; Profiler                                                                                                                                                                                                                                                                                                                                                                                           | §5.3 rules; P5                                                                                                                                                                                               | Trim imports; if still over, stop and report                                                                              |
-| A13   | Toolchain                                                                                    | React 19 stated                                    | `pnpm build`, `pnpm build-storybook`, `pnpm test`, `pnpm type-check`                                                                                                                                                                                                                                                                                                                                                               | All green                                                                                                                                                                                                    | **Blocks F2**                                                                                                             |
-| A14   | **Tablet touch**                                                                             | v6 documents long-press drag; v7 names unconfirmed | Real iPad (Safari) and Android tablet (Chrome), 768 and 1024 px, portrait and landscape; emulation alone does not count for drag. **Meetings:** long-press a chip and drop it on another day; swipe-scroll across chips and days; tap a chip; tap a day; long-press a day; cancelled and not-manageable chips. **Workspace:** long press (1000 ms), tap event, tap day. **Attendance / Leave prototypes:** tap, long press, scroll | Same as the W0 tablet record: no drag starts while scrolling, a long press does not also open a dialog or start a selection, no new touch action appears. Any difference is listed and needs approval (PD14) | Set the long-press and selection options per consumer; if a difference stays unapproved, the affected chunk does not ship |
-
-**Approvals after F1 are separate:** F2 needs A1–A5, A12, A13 and A14 (Workspace). M1 needs A6–A8, A14 (Meetings) and F2 merged. A1 and L1
-need A9–A11, A14 (their part) and gate G.
-
-### 7.2 Gate G: Attendance (A1) and Apply Leave (L1)
-
-All eight must pass. Results are recorded in the PR.
-
-1. **Feature parity:** every "Preserved" item of §2.3 / §2.4. For Apply Leave, also the 15-point list in §8 L1.
-2. **Keyboard only:** do the whole task without a mouse (Attendance: change month, move between days, open and close a day; Apply Leave:
-   single day, range both directions, deselect, change month, submit). Today's keys (§0.3) work; focus is always visible; no traps; no more key
-   presses than today.
-3. **Screen reader:** NVDA + Chrome, VoiceOver + Safari macOS, VoiceOver iOS (Apply Leave). A side-by-side table vs today. Date, status or
-   reason, and selection state are never lost.
-4. **Responsive and touch:** 360, 390, 768, 1024 and 1440 px. Apply Leave in its modal and `small` mode at 360. No horizontal scroll; touch
-   targets no smaller than today (leave 40 px); tap-to-explain works on touch; A14 passes.
-5. **Performance:** §5.3 rule 3 and P5. No layout shift on month change.
-6. **Automated a11y:** axe shows 0 new violations (Storybook a11y addon + `@axe-core/playwright`, already installed).
-7. **Visual:** light and dark diffs approved by design.
-8. **No-go rule.** Any one of these means **keep the existing component** and record why:
-   - FullCalendar's DOM must be mutated (roles, tabindex, attributes) to restore behaviour or semantics;
-   - its generated classes must be overridden, or `!important` fights are needed;
-   - a second focus system fights FullCalendar's own;
-   - FullCalendar's visible-range, week-row or navigation logic would be duplicated (see the keyboard rule below);
-   - the package would need a patch or fork;
-   - **any** accessibility regression vs today.
-
-**Keyboard rule (clarifies the no-go list):**
-
-- **Allowed**, when FullCalendar does not provide the behaviour: a keydown handler on **our own** day buttons that moves focus between them.
-  - Each button carries its own ISO date, which we render.
-  - Within the visible grid, focus moves by rendered button order (±1, ±7, row ends for Home/End).
-  - At the edge of the visible range, and for PageUp/PageDown, the handler calls `getApi().prev()` / `.next()` (or `gotoDate`) and then
-    focuses the target date's button.
-  - Date maths is limited to working out the target date of one key press, with the existing dayjs helpers.
-- **Not allowed:** computing the visible range or week rows ourselves; a parallel 42-cell model; re-implementing FullCalendar's title or
-  navigation; changing roles or tabindex on FullCalendar's own elements.
-
----
-
-## 8. Implementation chunks
-
-### Mandatory Project Guidelines (Apply to Every Chunk)
+## 4. Project guidelines (apply to every phase)
 
 Before starting any implementation, strictly read and follow the project's existing documentation and rules.
 
@@ -477,339 +160,386 @@ Before starting any implementation, strictly read and follow the project's exist
 8. Do not modify completed or explicitly out-of-scope work, especially DatePicker and date-entry components.
 9. Do not introduce additional requirements, refactoring tasks or development phases beyond this approved implementation plan.
 10. If any requirement conflicts with existing project guidelines, stop and report the conflict before making changes.
-11. Verify that every change follows the applicable project documentation before marking a chunk complete.
+11. Verify that every change follows the applicable project documentation before marking a phase complete.
 
-**Priority:**
-
-This implementation plan defines WHAT needs to be done. `AGENTS.md` and the relevant project documentation define HOW it must be implemented. Both must be followed throughout every chunk.
-
-**Standard gate for every chunk:** `pnpm type-check` · `pnpm lint` · `pnpm test` · `pnpm test-storybook` · `pnpm visual:check` (same-day
-baseline and check). "Integration" means Storybook play tests in a real browser (vitest storybook project), because FullCalendar is not
-exercised in jsdom. A **new** file must pass every lint rule; baselines are never grown.
-
-**Rollback:** one PR per chunk, revertible alone. Replaced code is deleted only in X1, one release after its replacement ships.
-
-**W0 — Baselines and measurement.**
-
-- **Files:** `e2e/visual/screens.ts`; new `scripts/measure-route-chunks.mjs`; `package.json` (one `measure:routes` script entry, no
-  dependency).
-- **Visual screens**, light and dark: Workspace (`/employees/calendar/calendar`), Meetings tab, All Meetings, project detail → Meetings,
-  employee details → Meetings, Attendance overview (`/employee/attendance-and-leaves`), My Leaves with an Apply Leave dialog state.
-- **Script:** reads `dist/index.html` and `dist/assets/*.js` and follows static `import … from "./x.js"` edges. It reports the entry closure,
-  the preload list, each route chunk's own closure, and whether FullCalendar or `temporal-polyfill` code is reachable from the entry. Node
-  built-ins only, plus a `--self-test` on a small fixture graph (the `scripts/hooks/guard.mjs --self-test` pattern).
-- **Tablet record** (in the PR, the reference for A14): today's behaviour on a real iPad and Android tablet at 768 and 1024 px. Meetings: does
-  drag work by touch; what scroll, tap and long press do on chips and days. Workspace: long press and tap.
-- **Preserve:** everything (no app code).
-- **Packages:** none.
-- **Accept:** snapshots pass on a same-day re-run; the script reproduces §5.1 and §5.2 (re-measured numbers replace them); the self-test
-  passes; the tablet record is in the PR.
-- **Risk:** live data drifts, handled by the same-day rule.
-- **Status (2026-12-10):** committed as `e70a8130` (script + self-test, 7 screens, `measure:routes`). §5 re-measured. Visual baselines
-  **pending**: they need `pnpm visual:login` (headed, by a person) before `pnpm visual:baseline`. Tablet record **incomplete**: no real
-  iPad or Android tablet was available, and emulation is not substituted; A14 stays open and blocks the chunks that need it.
-
-**W1 — Workspace dead code (v6), kept clear of F1.** Re-verified 2026-12-10.
-
-- **Files:** `CustomCalendar.tsx`, `PrivateRoutes.tsx`.
-- **Done (2026-12-03):** the unreachable Create New Event modal with its Formik form, Yup schema, handlers, state and imports. Flatpickr and its
-  wrapper are gone with the date-picker migration.
-- **Scope (remaining), in `CustomCalendar.tsx`:**
-  - the `timeGridPlugin` and `bootstrapPlugin` imports and their entries in `plugins` (the packages stay installed until F2);
-  - the `fetchAllColors()` call, its slot in the `Promise.all` result and the `weekendColor` block it feeds (computed, never read);
-  - write-only state: the six colour states (`colorInternalBday` … `colorSunday`) and their setter calls; the four
-    `filterInternal/External…` states; `branchWorkingAndOffDays` and its setter call; `selectRef`;
-  - the uncalled `qaNewMeeting`, `qaNewHoliday` and `qaLeave`;
-  - the `eventsOnDate` work inside `handleDayCellClassNames` (the today class stays);
-  - the commented-out `handleEventClick` and the `archiveEvent` / `deleteConfirmation` imports only it used;
-  - the **unreachable Add New Holiday modal**: `showNewHolidayForm`, `handleCloseNewHolidayForm`, its `FormDialog` with the `Holiday` form,
-    and imports used only by it. _Correction of Revision 3:_ the chooser's "Create a Holiday" opens the **Create New Holiday** dialog
-    (`PublicHoliday`), which stays. Nothing sets `showNewHolidayForm` to true. The `Holiday` component itself is untouched (`RenameHoliday`
-    also uses it).
-- **Scope, in `PrivateRoutes.tsx`:** the unused `CustomCalendar` lazy import (the route renders `calendar/Calendar.tsx`).
-- **Status (2026-12-10):** committed as `aa976831` (2 files, −87/+5). `Promise.all` is 16 names ↔ 16 calls, checked pair by pair. Requests
-  per mount: 3 sequential + 16 parallel + 1 conditional = 20 (was 21). `vendor-calendar` 77.7 → 70.5 KB; `CustomCalendar` is now inside the
-  `Calendar` chunk (§5.2). `PersonalLeaves.tsx` and `my-leaves/Holidays.tsx` are kept for a separate cleanup PR. Visual check pending.
-- **Non-interference with F1:**
-  - no change to `package.json`, the lockfile, `vite.config.ts`, or any CSS or SCSS;
-  - the only FullCalendar prop touched is `plugins`, which loses two plugins that do nothing;
-  - the rendered calendar must be pixel-identical to W0, so W0 stays F1's reference.
-- **Not in W1 (decided 2026-12-10):** deleting `my-leaves/PersonalLeaves.tsx` and `my-leaves/Holidays.tsx` goes to a separate cleanup PR,
-  outside this plan's chunks. Evidence for that PR (2026-12-10) **[V]**: `PersonalLeaves.tsx` has **0 importers** in `src`, `e2e` and
-  `.storybook` (the only name matches are the Redux actions `savePersonalLeaves` / `clearPersonalLeaves`); `my-leaves/Holidays.tsx` is
-  imported **only** by `PersonalLeaves.tsx`. Re-run the greps and `pnpm build` in that PR.
-- **Preserve:** chooser options (Create a Holiday, Leave, Meeting), meeting chip → Meetings tab, birthday card, filters, Year view, mobile
-  sheet.
-- **Accept:** no visual diff; 20 requests per mount (−1); lint warnings do not grow.
-- **Tests:** visual + manual checklist.
-- **Risk:** low. The `Promise.all` destructuring must stay aligned after removing a slot (type-check and the manual checklist cover it).
-
-**B0 — Calendar chunk grouping (v6). Investigate, then change.**
-
-- **Files:** `vite.config.ts` only.
-- **Step 1, investigate (no config change):**
-  - build and run the W0 script;
-  - record which chunk holds `react`, `react-dom`, `preact` and each `@fullcalendar/*` module, and why;
-  - test the §0.3 hypothesis (dependency inclusion through `vendor-calendar`). The same mechanism may affect other groups whose packages
-    depend on React (`vendor-ui`, `vendor-table`, `vendor-echarts`).
-- **Step 2, change:** try the candidates in order and measure each with the script. Keep the smallest one that passes:
-  1. remove the `vendor-calendar` entry (FullCalendar then lands in the lazy calendar route chunks). Check that React does not move into
-     another lazy group;
-  2. move the vendor groups to rolldown's `codeSplitting.groups` with a `priority` so `vendor-react` wins;
-  3. `includeDependenciesRecursively: false` for the calendar group, only together with the companion options its documentation requires.
-- **Preserve:** all behaviour.
-- **Accept:**
-  - the PR states the cause with build evidence;
-  - FullCalendar is absent from the entry's static closure and from `index.html` preloads;
-  - startup JS drops by the calendar share (measured);
-  - no other vendor chunk moves unexpectedly (before/after chunk lists in the PR);
-  - app smoke (login, dashboard, Calendar, Attendance) and `visual:check` pass.
-- **Risk:** the chunk graph changes for other vendors; mitigated by the chunk-list comparison and revert.
-- **Status (2026-12-10):** committed as `eee010e3` (candidate 1, one line). **Cause shown** (`dist/stats.json` + rolldown 1.2.19 types):
-  `manualChunks` becomes one group with a `name()` function, and the group's default `includeDependenciesRecursively: true` let
-  `vendor-calendar` capture `react/index.js`, `react-dom/index.js` and `preact` ahead of `vendor-react` (343 static importers). Measured:
-  FullCalendar and Preact are now only in the lazy `Calendar` chunk (not in the entry closure, not preloaded); entry closure 299 → 298
-  files, 2907.4 → 2839.6 KB; `vendor-charts` +3.4 KB (the React `index` modules, still startup); every other chunk within 0.1 KB.
-  No-login smoke on `vite preview`: login page renders with no console errors, and the `Calendar` chunk evaluates. **Pending (login):**
-  the logged-in app smoke and `visual:check`. **Flagged, not fixed (same mechanism, outside B0):** all 10 remaining vendor chunks are in
-  the entry closure and preloaded (for example `vendor-pdf` 470 KB, `vendor-echarts` 365 KB), because shared modules (`react/jsx-runtime`
-  in `vendor-mui`, `react-redux` in `vendor-charts`, `tslib` in `vendor-echarts`, `buffer` in `vendor-pdf`) are scattered across groups.
-
-**W2 — Workspace split + event builder (behaviour-identical).** Runs in parallel with B0 and F1.
-
-- **Why:** `CustomCalendar.tsx` is 1,903 lines (after W1) against the AGENTS.md limit of 600. The audit (§8) named the seams. Splitting before F2 keeps
-  the engine swap inside the main component.
-- **Files:**
-  - new `src/lib/constants/calendar/workspace-event-type.ts`: `WorkspaceEventType` enum + per-type meta (label, colour token, legend group),
-    from today's `CAT` / `LEGEND`;
-  - new `calendar/workspace/workspace-events.ts` (+ `.test.ts`): pure. `buildWorkspaceEvents()` (one person-date builder instead of nine),
-    `nextBirthdayOnCalendar`, and the event accessors used by more than one file (`evDateOf`, `evType`, `evMeta`, `evTimeOf`, `relLabel`).
-    Typed `extendedProps`;
-  - new `calendar/workspace/WorkspaceDayPanel.tsx`: the right panel (day timeline, "Select Event Type" chooser, Upcoming Events, Show on
-    Calendar filters, mobile sheet chrome). It also exports the two presentational helpers the cards and toolbar share (`Ico`,
-    `renderProfileOrIcon`); no fifth file;
-  - new `calendar/workspace/WorkspaceSummaryCards.tsx`: today's schedule, upcoming meetings, holidays, overview stats (`todayEvents`,
-    `upcomingMeetings`, `thisWeekCount`, `workingDaysLeft`);
-  - `CustomCalendar.tsx` keeps state, data loading (until W4), toolbar, the FullCalendar grid with `renderDayCellContent` /
-    `renderEventContent`, and the dialogs.
-- **Lint ratchet:** the new files are on no baseline, so they must be clean. The panel's six kit `Button`s move to the shared
-  `components/common/button` `Button` (same look through `buttonVariants`). Its MUI `Tooltip` moves to the kit `Tooltip`; that changes only
-  the hover tooltip's look. No `--grow`. The cards had no baselined patterns in a 2026-12-10 scan. `CustomCalendar.tsx` stays on its
-  baselines.
-- **Sizes (rough count, 2026-12-10):** panel ≈ 350–400 lines, cards ≈ 200, builder ≈ 300, main ≈ 800 after W2. The ≈ 170 lines of fetching
-  and config parsing leave in W4, bringing the main file to ≈ 600–650. **The 600-line target for `CustomCalendar.tsx` is checked at W4.** If
-  it is still over, the next seam is the grid's event renderer (`renderEventContent`, ≈ 85 lines). That would be a fifth file and needs
-  approval first.
-- **Accept:** no visual diff vs W0 (hover tooltip excepted); every new file ≤ 600 lines; W2 tests green.
-- **Tests:** unit tests pinning builder output: active/inactive/external, own-date dedupe, weekend rows filed as weekly offs, under-1-year
-  anniversaries dropped, filter keys.
-- **Risk:** medium-low (a large move). The builder and its tests land first in the PR, then the move.
-- **Status (2026-12-10):** committed as `512332ad` (builder + 18 tests + `workspace-event-type.ts`; `CustomCalendar.tsx` 1,903 → 1,389)
-  then `41398618` (panel 440 lines, cards 186; `CustomCalendar.tsx` → 859). Builder 403 lines. Behaviour-identical: a temporary test ran
-  the old `getData` body against the new one on 3,000 seeded random fixtures (strict deep equality + key order; a planted change is
-  caught), and a temporary jsdom smoke rendered the panel and cards (birthday-card tooltip button, glow CTA, day nav, legend, mobile
-  sheet, past-date chooser, meeting rows); both removed before commit. Gate: type-check pass; lint = the 17 pre-existing
-  unused-directive errors only, new files clean, `CustomCalendar.tsx` 4 → 3 warnings (MUI gone; its legacy-ui baseline entry is now
-  stale, left for a regenerate); unit 203/203 files, 1,797/1,797; Storybook: must-stay-green stories only (agreed for W2), 44/47 —
-  the 3 failures (`Calendar > Keyboard`, `Date Picker Field > Range With Confirm / Plain Title`) fail identically at `e70a8130`.
-  Known look differences: the hover tooltip (kit, not MUI) and the birthday-card button's tint mix (common `tinted` mixes in oklch,
-  kit in srgb). **Pending (login):** `visual:check`.
-
-**F1 — v7 spike (throw-away, not merged).** Branches from the B0 merge (its bundle check compares with B0's numbers).
-
-- **Scope:** run the §7.1 matrix.
-- **Packages:** installed on the spike branch only.
-- **Output:** a matrix with evidence per ID, the §5.3 numbers, and a go/no-go per downstream chunk.
-- **Status (2026-12-10):** spike branch `spike/f1-fullcalendar-v7` at `68d0eb0f` (on B0; not pushed, not merged). Report
-  `docs/F1_SPIKE_REPORT.md`, evidence `docs/f1-spike/results.json` + 11 screenshots (copied to this branch; the v7 code, stories and matrix script stay on the spike branch only, so this branch remains on v6). **Proven:** A1, A2 (renames:
-  `dayCellClassNames` → `dayCellClass` returning one string; event `textColor`/`borderColor` ignored), A3, A6, A7 (5 drags incl. DST), A8
-  (one deviation, below), A12, A13 (build, build-storybook, type-check, unit 202/1,779), A4 Storybook half. **Failed:** A9 (our day button
-  sits under FullCalendar's `aria-hidden`: axe `aria-hidden-focus` ×42; covers 35–55 % of the cell; `navLinks` adds 42 tab stops) and A10
-  (no keyboard support for day cells) → per §7.1 **Attendance (A1) and Apply Leave (L1) keep their existing grids.** **Incomplete:** A5 and
-  the app half of A4 (login), A11 (a person with NVDA/VoiceOver; moot for A1/L1), A14 (real iPad + Android tablet). §5.3: rule 1 pass
-  (entry 298 files, 2,839.2 KB); rule 2 pass (v7 calendar code 71.7 KB vs v6 66.8 KB, budget 86.8 KB; CSS 8.2 KB with the calendar only);
-  rule 3 pass. **Go/no-go:** F2 no-go until A5, the A4 app half and A14 (Workspace) pass, then your approval; M1 no-go (also needs
-  decisions on: the today marker — the theme's fixed 24 px circle clips with AM/PM pills; "+more" on an adjacent-month day also
-  switches month; overnight meetings render across both days, `nextDayThreshold` to try); A1/L1 no-go (A9/A10). For F2:
-  `measure-route-chunks.mjs` must also count `@full-ui/headless-calendar`.
-
-**F2 — Foundation + Workspace on v7** (needs F1 approval and W2 merged).
-
-- **Files:** `package.json`, `pnpm-lock.yaml`; `vite.config.ts` only if B0's fix names FullCalendar packages; new `FullCalendarBase.tsx` +
-  story; `ds/styles/components.css` (palette block); `CustomCalendar.tsx` (v7 renames); `CustomCalendar.premium.css` (`.fc` section removed);
-  Metronic SCSS imports + `_full-calendar.scss` deleted.
-- **Packages:** `@fullcalendar/react` 6→7.1.5; add `temporal-polyfill`; remove `@fullcalendar/core`, `daygrid`, `timegrid`, `interaction`,
-  `multimonth`, `bootstrap`.
-- **Preserve:** all of §2.1.
-- **Accept:**
-  - §5.3 rules 1–2;
-  - design-approved light diff, new dark snapshots;
-  - P6 = 0;
-  - W2 tests unchanged;
-  - A14 (Workspace) re-checked on the real page;
-  - manual checklist.
-- **Tests:** unit (W2), Storybook play + a11y, visual.
-- **Risk:** medium; v6 and v7 can't coexist, so the engine swap and restyle are one PR. **Rollback:** revert, packages included.
-
-**W3 — Workspace correctness.**
-
-- **Scope:** recurring dates in the visible range; holidays for each year in range; 31 Dec weekly off; working days left from the branch week;
-  Today / Upcoming / Overview cards on a today-anchored set.
-- **Tests:** updated W2 tests + cross-year and branch-week cases.
-- **Risk:** intended behaviour change.
-
-**W4 — Workspace data and render.**
-
-- **Scope:** `useWorkspaceCalendarData`, the one data hook, following `useAttendanceCalendar` (React Query, parallel requests; rosters
-  `staleTime` 5 min, configs 0; holidays and contacts keyed by year; invalidate on holiday create). It moves fetching and config parsing out of
-  `CustomCalendar.tsx`. Memoised events and render hooks.
-- **Accept:** P3, P4; `CustomCalendar.tsx` ≤ 600 lines (else the W2 fifth-file question).
-- **Tests:** hook test; Profiler numbers.
-
-**W5 — Workspace accessibility.**
-
-- **Scope:** the existing `useFocusTrap` on the mobile sheet; focus returns on close; verify the keyboard day path.
-- **Accept:** Playwright keyboard test at phone width; axe clean.
-
-**W6 — PD-gated data fixes**, one PR each: PD5, PD3, PD4.
-
-**M1 — Meetings Month on FullCalendarBase** (needs A6–A8, A14, and the approved `MeetingsList` split plan, PD15).
-
-- **Files:** `MeetingsList.tsx` only.
-- **Scope:**
-  - lazy-import `FullCalendarBase` (required: `MeetingsList` is in the startup closure, §0.3); remove the hand grid and its HTML5 drag
-    handlers;
-  - month bar → `PeriodNavigator`;
-  - events from `byDay`; washes per A6; `dayCellTopContent` day button + `HalfPill`s; chip `eventContent`;
-  - `moreLinkClick` → day dialog;
-  - **drag, exactly today's rules:**
-    - grid level: `editable` only when `dragEnabled` (`onReschedule` given, not a phone). So `Meetings` routes allow it, `ProjectMeetings`
-      only with Write, and `ShowEmployeeDetailsToggle` never;
-    - per event: `editable = dragEnabled && !isCancelled(m) && viewerCanManage(m)`;
-    - drop: `eventDrop` → `info.revert()` → `rescheduleTo(meeting, dropDay)`. That keeps its `viewerCanManage` check and denied dialog, the
-      whole-day shift and the `{ startDate, endDate }` payload, and `onReschedule`'s signature stays as it is;
-  - long-press and touch settings per A14.
-- **Preserve:** §2.2 for all three rendering consumers.
-- **Accept:**
-  - same `updateMeeting` payload;
-  - `ProjectMeetings` without Write and `ShowEmployeeDetailsToggle` can't drag; cancelled and not-manageable meetings can't drag;
-  - stats, legend, dialog and phone agenda identical;
-  - helper importers don't fetch the calendar chunk (W0 script);
-  - A14 tablet record matched.
-- **Tests:** the existing `meetingHalves`/`meetingToday` unit tests. A Storybook story (AM/PM, wash, overflow, read-only) with play tests for
-  the drag payload, the Write / no-Write fixtures and the denied path. Visual on the 5 W0 routes.
-- **Rollback:** revert.
-
-**M2 — Meetings Week/Day** (only if PD2): `timeGridWeek`/`timeGridDay` in the layout switch; `eventDrop`/`eventResize` → `rescheduleTo` with
-the same rules; tablet and up.
-
-**A1 — Attendance on FullCalendarBase** (needs A9–A11, A14 + gate G).
-
-- **Files:** `AttendanceCalendarPanel.tsx`, `DayCell.tsx` (context type off `MonthGrid`); conditional `useCalendarDayKeyboard.ts`.
-- **Scope:** `MonthGrid` → `FullCalendarBase` (`dayGridMonth`); full-cell button wrapping `DayCell`; `PeriodNavigator` + Today;
-  `datesSet` → existing `onMonthChange`; keyboard per the §7.2 rule.
-- **Accept:** gate G; both files stay off every lint baseline.
-- **Tests:** a Storybook story (every status, modifier and filter) with keyboard, tooltip and open-panel play tests; visual.
-- **Rollback:** revert; `MonthGrid` remains until X1.
-
-**L1 — Apply Leave on FullCalendarBase** (last; needs A9–A11, A14 + gate G, and the approved `ApplyLeave` split plan, PD15).
-
-- **Files:** `LeaveCalendar.tsx`; `ApplyLeave.tsx` (lazy import only); `ds/consistency.test.ts` (the comment's "Apply Leave" mention only,
-  because it would no longer be true; no logic change).
-- **Scope:** grid → `FullCalendarBase`; `st` paint moved unchanged into the cell renderer; `pick`, tooltip, legend and chips unchanged; keyboard
-  per the §7.2 rule, reusing A1's hook if one was created.
-- **15-point parity list:**
-  1. first tap = one day, submittable;
-  2. same tap deselects;
-  3. second tap extends either way;
-  4. hover preview;
-  5. joining-date / fiscal-year / blocked / worked-today days disabled with reasons;
-  6. PM-only today hint;
-  7. backdated hint;
-  8. charged band and per-type end caps;
-  9. sandwich ribbon and underline;
-  10. team-off dashed, holiday and weekend tones (admin colours);
-  11. today fill;
-  12. view mode → edit;
-  13. `small` mode;
-  14. legend + holiday chips with long weekend;
-  15. keyboard (arrows, Home/End, PageUp/PageDown) + per-day `aria-label`.
-- **Accept:** gate G including this list.
-- **Tests:** play tests for items 1–7, 12, 15; visual of the My Leaves dialog state; manual leave flow through submit, including
-  admin-on-behalf from `EmployeesAttendanceView`.
-- **Rollback:** revert.
-
-**X1 — Cleanup** (one release after A1 / L1 ship): delete `MonthGrid.tsx` + export and the dead grid code. **Accept:** no importer.
-
-**D1 — Docs** (§6, calendar entries only).
-
-**Order:**
-
-```
-W0 → W1 ─┬→ B0 → F1 → (approvals per §7.1) ─┐
-         └→ W2 ─────────────────────────────┴→ F2 → {W3, W4, W5, W6} ∥ M1 → (M2) → A1 → L1 → X1 → D1
-```
-
-W2 depends on W1 (same file) and must merge before F2. F1 is a throw-away branch, so W2 cannot conflict with it.
+**Priority:** this plan defines WHAT needs to be done. `AGENTS.md` and the relevant project documentation define HOW it must be
+implemented. Both must be followed throughout every phase.
 
 ---
 
-## 9. Risks and decisions
+## 5. Phase 1: build the Core Calendar (first development task)
 
-| Risk                                                             | Mitigation                                                                                                                                                                  |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| B0 changes other vendor chunks, or React moves into a lazy group | Investigate first; before/after chunk lists; smoke + visual; revert                                                                                                         |
-| Bootstrap or Metronic rules hit FullCalendar or our day buttons  | F1 A5 / A9; the packaged theme uses opaque classes                                                                                                                          |
-| F2 restyle is visible                                            | Design approval; dark mode is the payoff                                                                                                                                    |
-| Gate G fails for Attendance or Apply Leave                       | Keep the existing component; nothing partial merges                                                                                                                         |
-| Apply Leave regression in a business-critical flow               | Last in order; 15-point list; revertible; old grid kept until X1                                                                                                            |
-| Visual tests depend on live data                                 | Same-day rule                                                                                                                                                               |
-| W2's new files fail the lint ratchet                             | Swap the panel's kit `Button`s and MUI `Tooltip` for the shared ones; never `--grow`                                                                                        |
-| `CustomCalendar.tsx` still over 600 lines after W4               | Measured at W4; a fifth file only with approval                                                                                                                             |
-| Tablets gain or lose a touch action                              | A14 against the W0 record; differences need PD14                                                                                                                            |
-| No real tablet available for A14                                 | A14 stays open and blocks the affected chunk; emulation is not accepted for drag. **Current state (W0):** no devices, A14 incomplete                                        |
-| M1 imports FullCalendar statically                               | `MeetingsList` is startup code (§0.3); a static import would preload the calendar chunk on every page. M1 accept: the W0 script shows no calendar code in the entry closure |
+**Files:**
 
-**Settled (2026-12-10):**
+- `package.json` and `pnpm-lock.yaml`:
+  - `@fullcalendar/react` goes from 6.1.20 to 7.1.5 (it brings its own `@fullcalendar/core` 7 and `@full-ui/headless-calendar`, F1);
+  - add `temporal-polyfill`, its required peer;
+  - the workspace's v6 stays, pinned at 6.1.20: `@fullcalendar/react-v6` (`npm:@fullcalendar/react@6.1.20`) plus `core`, `daygrid`,
+    `interaction` and `multimonth`. Phase 3 removes them;
+  - remove the unused v6 `timegrid` and `bootstrap` (no importer).
+- **New**, from the registry's Monarch flavor (§3, Audit AD4): `src/ds/patterns/event-calendar.tsx`,
+  `event-calendar-toolbar.tsx`, `event-calendar-day-dialog.tsx` and `event-calendar-views.tsx` (all in `ds/patterns`: the views file is the
+  pattern's private theme, not a standalone `ds/ui` primitive), and the view names as an enum in `src/ds/lib/event-calendar-view.ts`; plus
+  `event-calendar.stories.tsx` with smoke stories only (the full set is Phase 2). The registry's icons file and its popover and `list`
+  styling are not kept: the kit dialog replaces the popover, and `list` is not used.
+- **Removed:** `src/ds/ui/calendar.stories.tsx` (the old `Components/Calendar` date-entry stories, which duplicated the
+  `Forms/Date & Time` ones; requested 2026-12-11). The date-entry components and their `Forms/Date & Time` stories are unchanged.
+- `src/ds/styles/components.css`: the event-calendar block (the named utilities that replace the views
+  file's arbitrary values).
+- `CustomCalendar.tsx`: only its `FullCalendar` import moves to `@fullcalendar/react-v6`. Nothing else in the workspace changes.
+- `scripts/measure-route-chunks.mjs`: add `@full-ui/headless-calendar` to the calendar-module pattern (F1 finding) when a route first
+  loads v7, so the startup check covers it.
+- `vite.config.ts`: no change (B0 removed the calendar chunk group).
 
-1. FullCalendar is the engine for all four calendar interfaces; the React Aria engine decisions are superseded for calendar interfaces only.
-2. `ProjectMeetings` drags for users with Write; `ShowEmployeeDetailsToggle` is read-only; payload and denied behaviour unchanged.
-3. The keyboard rule in §7.2.
-4. The `CustomCalendar` split into four files; a fifth file is reviewed after W4 only if the main file is still over 600 lines.
-5. Tablet testing in F1 (A14), on real devices only; without them A14 stays incomplete.
-6. PD15: `MeetingsList` and `ApplyLeave` are temporary exceptions to the 600-line limit (see PD15).
-7. W0 and W1 approved; B0, W2, F1 and later chunks wait for a review of the W0/W1 results.
+**Deferred to Phase 3 (revised 2026-12-11; the user asked that no app page use `EventCalendar` yet):**
 
-**Product / design decisions:**
+- the workspace port onto `EventCalendar`:
+  - render `<EventCalendar>` in place of `<FullCalendar>`;
+  - apply F1's renames (A2):
+    - `dayCellClassNames` → `dayCellClass`, which now returns one string;
+    - `dayCellContent` → `dayCellTopContent`;
+    - `multiMonthMinWidth` → `singleMonthMinWidth`;
+    - event `backgroundColor` → `color`;
+    - `textColor` / `borderColor` → `contrastColor`;
+    - `EventContentArg` → `EventDisplayInfo`;
+  - drop the page's own view tabs, navigator and year-column code in favour of the Core Calendar's toolbar. The filter and New buttons
+    pass in as `actions`;
+  - for the Monarch look (requested 2026-12-11): Week and Day become `timeGrid`; the event content drops its own tinted pill and dot
+    (the kit draws the fill and the dot) and keeps the avatar, time and title; the category icons (`WORKSPACE_EVENT_META`) are Lucide,
+    which replaces the configured `KTIcon` / image day badges: through `dayIcons`, every all-day category on a day (birthdays,
+    anniversaries, holidays, weekly offs) shows its icon once, in its colour, whatever "Configure …" picks; events keep the person's
+    photo, and "+more" rows show the photo, else the category icon;
+  - nothing else changes;
+- **remove the v6-only CSS.** It targets v6 class names, and v7's are opaque, so it can only collide; it also forces white cells in dark
+  mode. That means the Metronic `_fullcalendar.scss` and `pages/employees/_full-calendar.scss` with their imports, and the `.fc` rules in
+  `CustomCalendar.premium.css`;
+- remove the `@fullcalendar/react-v6` alias and the v6 packages.
 
-1. **PD1:** should users create and edit generic workspace events?
-2. **PD2:** do meetings need Week/Day?
-3. **PD3:** should the workspace calendar show past meetings?
-4. **PD4:** should it show only the viewer's branch holidays?
-5. **PD5:** should "Former employees" anniversaries be enabled?
-6. **PD6:** today marker: ring (kit) or filled (Forma default)?
-7. **PD7:** workspace Week/Day: all-day blocks or a time axis?
-8. **PD8:** meetings chips and pills dark mode in M1 or later?
-9. **PD11:** after F1, are the screen-reader results acceptable for Attendance and Apply Leave?
-10. **PD12:** do you approve the §5.3 budget **rule** (numbers filled in by W0, B0 and F1)?
-11. **PD13:** can `PeriodNavigator` click-to-jump replace the attendance year arrows?
-12. **PD14:** any tablet touch difference A14 finds (accept, or adjust before the chunk ships).
-13. **PD15 (settled 2026-12-10):** `MeetingsList.tsx` (3,244 lines) and `ApplyLeave.tsx` (1,225) are **temporary exceptions** to the 600-line
-    limit. A responsibility-based split is planned (and approved) before M1 for `MeetingsList` and before L1 for `ApplyLeave`; no arbitrary
-    splits.
+**Accept:**
 
-(PD9 and PD10 are not used; the other numbers are kept so earlier references stay valid.)
+- the standard gate (§10). The new file is clean on every lint rule, and no lint baseline grows;
+- W2's builder tests unchanged;
+- `pnpm build` and `pnpm build-storybook` green (F1's A13 check, re-run on the real code);
+- budget rules 1–2 (§10), checked with `pnpm measure:routes`;
+- the workspace unchanged: same v6 look and behaviour (its only diff is the aliased import).
 
-**Flagged, outside this plan:** the app preloads 298 JS files (2.9 MB gzip entry closure, §5.1). It deserves its own investigation.
+**Risk:** low. The workspace keeps its v6 engine and CSS. **Rollback:** revert the PR, packages included. **Merges into** the calendar
+working branch only (§2).
 
 ---
 
-## Recommended first chunk
+## 6. Phase 2: Storybook validation
 
-**W0 + W1**, once approved. Neither depends on the v7 upgrade.
+Phase 2 can share Phase 1's PR. It is listed separately because its exit is a sign-off.
 
-- **W0:** visual baselines for all four calendars and both meetings consumers, the committed measurement script with the re-measured §5
-  numbers, and the tablet record.
-- **W1:** workspace dead-code removal. It leaves packages, build config, CSS and in-use FullCalendar behaviour alone, so it cannot affect F1.
+- **Stories** (fixture-driven; kit `Avatar` and `Button` only; reuse F1's fixtures):
+  - Month, dense enough to show "+N more";
+  - Week, Day and Year;
+  - all-day, timed and multi-day events;
+  - many colours, including admin-style custom ones;
+  - an empty month;
+  - `actions`;
+  - a custom `eventContent` and a custom `dayCellTopContent` (the extension points). The top-content example is decorative (AD5);
+  - selectable;
+  - editable (drag).
+- **Play tests:**
+  - the view tabs switch the view and the title;
+  - prev, next, Today and click-to-jump work;
+  - Tab reaches the toolbar, then the events;
+  - Enter on an event fires `eventClick`;
+  - `dateClick` and `select` fire;
+  - "+N more" opens the day dialog; Escape closes it and focus returns;
+  - a drag logs the drop with the clock time kept.
+- **Themes:** every story in light and dark, with axe `color-contrast` at 0.
+- **Responsive:** at 360, 768, 1024 and 1440 px there is no horizontal scroll, Year shows 1 or 2 columns, and the toolbar wraps cleanly.
+- **Accessibility:**
+  - a11y addon: 0 violations on every story. That includes `aria-hidden-focus`, which catches focusable content in day top content
+    (F1 A9);
+  - a keyboard-only pass;
+  - a screen-reader pass by a person (NVDA + Chrome, VoiceOver + Safari) on Month and the day dialog.
+- **Design sign-off:** the look in light and dark, on phone and desktop; the today marker (PD6); and Monarch's solid events with black or
+  white text by fill (Audit AD4).
+- **Must stay green:** `Components/Calendar/Event Calendar`, `Forms/Date & Time/*`, `Patterns/Period Navigator`, `Screens/Apply Leave`.
+  Two failures already exist at `e70a8130` and must not get worse: `Date Picker Field > Range With Confirm` and
+  `Date Picker Field > Plain Title`. (The third, `Calendar > Keyboard`, left with the removed `Components/Calendar` stories.)
+- **Supporting docs** (they document the component, not the plan):
+  - the component's Storybook docs page (from the story);
+  - a `COMPONENT_USAGE.md` "Event Calendar" entry: use `EventCalendar` for event calendars. The date-picker entries stay as they are
+    (**done 2026-12-11**);
+  - a `KitMap.mdx` entry (**done 2026-12-11**);
+  - the inventory's FullCalendar entry (calendar entries only). It needs approval; Phase 5 finishes the row.
 
-Then **B0** (investigate, then fix) and **W2** in parallel, then **F1**.
+---
+
+## 7. Phase 3: workspace integration
+
+- **Port first:** the workspace port, the v6 CSS removal and the v6 package removal deferred from Phase 1 (§5).
+- **Finish the move:** delete the code the Core Calendar now owns: view state, title, pick value, and the resize listener for year
+  columns. These stay in the workspace: `eventIcon` (the event Badge is the Core Calendar's), `dayIcons` (decorative, AD5), handlers,
+  permissions, panel, cards, dialogs and filters.
+- **UI:**
+  - map the `.mrd` hex palette to kit tokens, so the panel, cards and toolbar follow light and dark. The page has no dark mode today
+    (Audit §7.1 #6);
+  - delete the `.mrd` rules that the Core Calendar or kit components now cover;
+  - take category colours from `workspace-event-type.ts` wherever they are not admin-configured.
+- **Data:** new `src/hooks/useWorkspaceCalendarData.ts` (+ test), following `useAttendanceCalendar`:
+  - React Query with parallel requests;
+  - rosters cached (`staleTime` 5 min), configs always fresh, holidays and contacts keyed by year;
+  - invalidated when a holiday is created;
+  - memoised events and a per-day map.
+
+  There are two reasons for the hook. `CustomCalendar.tsx` is 862 lines (AGENTS.md: 600), and every year change refetches 20 requests
+  (P3). If the file is still over 600 lines, a fifth file needs approval first.
+- **Accessibility:**
+  - the existing `useFocusTrap` on the mobile sheet;
+  - focus returns when the sheet closes;
+  - the keyboard day path through the panel's day stepper works.
+- **Checks F1 could not run (they need a login):**
+  - app shell (A5): no Bootstrap or Metronic rule wins on a calendar element; check sidebar collapse, tab switch, theme toggle and phone
+    width;
+  - dark mode in the app (A4, app half);
+  - React Profiler against the v6 build (P4);
+  - B0's logged-in smoke.
+- **Touch (A14, workspace):**
+  - devices: a real iPad (Safari) and a real Android tablet (Chrome), at 768 and 1024 px, portrait and landscape, side by side with the
+    v6 build;
+  - checks: long press selects, scrolling never selects, tapping an event works, tapping a day works;
+  - a real-device cloud counts; emulation does not;
+  - any difference needs PD14.
+
+**Preserve (parity checklist):**
+
+- filters, saved in `localStorage` `wt_calendar_hidden_cats`;
+- the right panel: day timeline, the "Select Event Type" chooser (Holiday / Leave / Meeting) with its permission gates, Upcoming Events
+  and filters;
+- the summary cards and the admin birthday card;
+- meeting chip → Meetings tab with the date;
+- the mobile sheet;
+- Year view going from 2 columns to 1 under 768 px;
+- long-press select;
+- every API contract.
+
+**Accept:**
+
+- the parity checklist;
+- the standard gate and budget rules 1–3;
+- `visual:check`: non-workspace screens unchanged (the SCSS removal is global); the workspace's light diff and new dark snapshots
+  approved by design;
+- P6: 0 v6 `.fc` rules in the built CSS;
+- axe 0 on the page (`@axe-core/playwright`), including `aria-hidden-focus`;
+- A4 (app half), A5 and A14 recorded in the PR;
+- `CustomCalendar.tsx` ≤ 600 lines;
+- P3 and P4 measured.
+
+**Then the working branch with Phases 1–3 is released (§2).**
+
+**Deferred to workspace follow-ups after release.** These are verified bugs and product calls, one PR each, and they do not block
+Phase 4:
+
+- **W3 correctness:**
+  - birthdays and anniversaries built for the visible range (today they vanish from other years);
+  - the 31 Dec weekly off;
+  - working days left counted from the branch week;
+  - cards anchored on today.
+
+  Its tests extend W2's.
+- **W6 data fixes** behind PD3, PD4 and PD5.
+- **Generic event creation** (PD1).
+
+---
+
+## 8. Phase 4: evaluate reusability
+
+Phase 4 starts once the workspace runs on the Core Calendar and is stable. Each calendar is evaluated on its own. The outcome is recorded
+as an architecture decision in Audit §0.2 (AD9 for Meetings; AD10 and AD11 already record Attendance and Apply Leave). This section keeps
+the evaluation inputs and the acceptance criteria for a go. No shared code is added for a calendar that is not migrating.
+
+| Calendar                                                                       | Needs                                                                                                                                   | F1 evidence (2026-12-10)                                                                                                                                                                                                                                                                                                                                       | Starting position                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Meetings month** (`MeetingsList`, 3,244 lines; its Table layout stays `DataTable`) | Events with start and end; AM/PM availability pills; day washes; "+N more" into its own day dialog; drag-to-reschedule under today's rules; phone agenda | Proven: washes (A6); drag keeps the clock time and duration, DST included (A7); the drag rules hold (A8), with one deviation: "+more" on an adjacent-month day also changes the month. **Finding T:** Forma's fixed 24 px today circle clips next to the pills. Overnight meetings render on both days (`nextDayThreshold` is the lever to try). **A9 also applies here:** today each day is a `<button>` that opens the day dialog **[V]**, and in `dayCellTopContent` it would sit inside `aria-hidden` | **Feasible only with an AD5-compliant day entry; decide first:** the day-entry route (PD16), finding T (part of PD6), the "+more" deviation, how overnight meetings show, PD2 (Week/Day), PD8 (dark mode) and PD15 (split `MeetingsList` first) |
+| **Attendance** (`MonthGrid` + `DayCell`)                                       | One state per day plus modifiers; a whole-cell button; one tab stop with arrows, Home/End, PageUp/PageDown                              | **A9 failed:** day top content is rendered inside `aria-hidden`; a button covers only 18–55 % of the cell; `navLinks` adds 42 tab stops. **A10 failed:** day cells have no keyboard support. Fixing either needs DOM mutation or `.fc-*` overrides                                                                                                                   | **Keep `MonthGrid` (AD10).** Reopen only if a FullCalendar release changes A9 or A10                                                                                                                      |
+| **Apply Leave** (`LeaveCalendar` inside `ApplyLeave`)                          | Range pick with rules; disabled days with reasons; hover preview; 40 px cells in a modal; the same keyboard model                     | Same as Attendance                                                                                                                                                                                                                                                                                                                                             | **Keep `LeaveCalendar` (AD11).** The earlier `RangeCalendar` migration is superseded and not planned                                                                                                        |
+
+**If Meetings is a go**, it is one chunk, and Revision 4's M1 acceptance still applies:
+
+- **Lazy import.** `MeetingsList` lazy-imports `EventCalendar`. `MeetingViewModal` puts `MeetingsList` in the startup closure **[M]**, so
+  a static import would load the calendar on every page. The W0 script must show no calendar code in the entry.
+- **Drag, exactly today's rules [V]:**
+  - the grid is draggable only when `onReschedule` is given and the screen is wider than 600 px. So `Meetings` routes allow drag,
+    `ProjectMeetings` allows it only with Write, and `ShowEmployeeDetailsToggle` never does;
+  - each meeting is draggable only when `!isCancelled(m) && viewerCanManage(m)`;
+  - a drop runs `info.revert()`, then `rescheduleTo(meeting, dropDay)`. That keeps the `viewerCanManage` re-check, the
+    `MEETING_MANAGE_DENIED` dialog, the whole-day shift and the `{ startDate, endDate }` payload.
+- **Day entry, per AD5:**
+  - no focusable element inside `dayCellTopContent`;
+  - the AM/PM pills stay decorative (they are `aria-hidden` today);
+  - the day dialog opens through the route PD16 picks. The documented option is `navLinks` + `navLinkDayClick`, which F1 found passes
+    axe and gives one tab stop per day, the same count as today.
+- **Preserve:** the `splitHalves` AM/PM rule, lifecycle and timesheet colours, stats, legend, create on a half, phone agenda,
+  `focusDate`, and the Calendar/Table switch.
+- **Tests:**
+  - the existing `meetingHalves` and `meetingToday` tests;
+  - a story with play tests for the drag payload, Write and no-Write, the denied path, and keyboard day entry. axe must report 0,
+    including `aria-hidden-focus`;
+  - visual checks on the 5 meetings routes;
+  - A14 drag on real tablets.
+
+**The bar for any future Attendance or Apply Leave attempt** (Revision 4's gate G, kept so the evidence is not lost):
+
+- no focusable element inside `dayCellTopContent` (AD5);
+- no DOM mutation of FullCalendar elements;
+- no `.fc-*` overrides and no `!important`;
+- no second focus system;
+- no duplicated visible-range, week-row or navigation logic;
+- no patch or fork of the package;
+- no accessibility regression.
+
+Revision 4's keyboard rule let our own day buttons move focus between themselves. F1 showed that such buttons can only sit inside
+FullCalendar's `aria-hidden` top content (A9). The rule therefore applies only if a FullCalendar release offers a documented, accessible
+place for them.
+
+Apply Leave must also keep its 15-point parity list (Revision 4 §8 L1): the tap rules, hover preview, disabled reasons, hints, bands and
+caps, sandwich days, tones, today, view → edit, `small` mode, legend and chips, and the keyboard with per-day labels.
+
+---
+
+## 9. Phase 5: cleanup
+
+Remove only code with a verified replacement or with no importer. Re-run the greps and `pnpm build` in the PR.
+
+- **Workspace:** `.mrd` rules left unused after Phase 3, and the stale `CustomCalendar` entry on the legacy-UI lint baseline (regenerate;
+  baselines only shrink).
+- **No importers today [V]:**
+  - `createCalendarEvent` and `archiveEvent` in `services/calendar.ts`. Their only callers were the removed modal and code that was
+    commented out. `ICalendarEvent` in `models/calendar.ts` goes too, if nothing else then uses it;
+  - `my-leaves/PersonalLeaves.tsx` and `my-leaves/Holidays.tsx` (0 importers on 2026-12-10).
+- **Meetings**, only if Phase 4 migrated it: confirm that no hand-grid or HTML5-drag code is left.
+- **The spike branch:** delete the local `spike/f1-fullcalendar-v7` once Phase 2 has taken its fixtures.
+  `docs/F1_SPIKE_REPORT.md` and `docs/f1-spike/` stay as evidence.
+- **Supporting docs:**
+  - the inventory's Calendar / Date Picker row: the FullCalendar entry (`EventCalendar` and its consumers) and the Meetings grid, which
+    is missing today. This needs approval and covers calendar entries only; the React Aria and kit-field entries stay as they are;
+  - `FUTURE_ENHANCEMENTS.md`: update only the entries the shipped work changes; no calendar planning goes there.
+- **Official docs:** this plan's progress, and Audit §0 wherever a phase changed a decision or a finding's status.
+- **Not touched:** `MonthGrid` and `LeaveCalendar` (kept by Phase 4), date entry, `ds/ui/calendar.tsx`, and the picker stories.
+
+---
+
+## 10. Checks for every phase
+
+- **Standard gate:** `pnpm type-check` · `pnpm lint` · `pnpm test` · `pnpm test-storybook` · `pnpm visual:check` (same-day baseline).
+  "Integration" means Storybook play tests in a real browser, because FullCalendar does not run in jsdom. New files pass every lint rule,
+  and baselines never grow.
+- **Budget:** run `ANALYZE=1 pnpm run build:bundle`, then `pnpm measure:routes` (gzip level 9).
+  1. **Startup:** no FullCalendar, `temporal-polyfill` or headless-calendar code in the entry's static closure or in the `index.html`
+     preloads.
+  2. **Calendar chunk:** v7 calendar code ≤ B0's v6 calendar code + 20 KB. That is 66.8 + 20 = **86.8 KB**; F1 measured **71.7 KB**
+     **[M]**.
+  3. **Routes:** each route's own JS grows by at most 5 % over the W0 numbers (Revision 4 §5.2). The calendar chunk loads only where a
+     calendar renders.
+
+  Also measured:
+  - P3: workspace requests per year change, from 20 to ≤ 2;
+  - P4: React Profiler against v6;
+  - P6: 0 v6 `.fc` rules in the built CSS.
+- **FullCalendar rules (Audit AD5, AD6), checked in every PR:**
+  - no focusable element inside `dayCellTopContent`;
+  - no DOM mutation of FullCalendar elements;
+  - no `.fc-*` overrides and no `!important`;
+  - no patch or fork of the package.
+- **Date-entry guard (Audit AD12):** no diff touches date-entry files or `ds/consistency.test.ts`. Their stories stay green as listed in
+  Phase 2.
+- **Rollback:** each PR can be reverted on its own. Reverting Phase 1 includes the packages.
+
+---
+
+## 11. Revision 4 → Revision 5
+
+| Revision 4 item                                                                     | Revision 5                                                                                                                                                                                                                                      | Reason                                                                                                                     |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| W0 baselines + measurement script                                                   | **Kept** (done, `e70a8130`). The visual baselines it could not take become the §2 prerequisite. Its separate tablet record is **dropped**: A14 compares side by side with the v6 build in Phase 3                                                 | No device was available to pre-record, and a side-by-side check gives the same protection                                  |
+| W1 workspace dead code                                                              | **Kept** (done, `aa976831`)                                                                                                                                                                                                                      | —                                                                                                                          |
+| B0 calendar chunk grouping                                                          | **Kept** (done, `eee010e3`). Its logged-in smoke moves to Phase 3                                                                                                                                                                                | Budget rule 1 depends on it                                                                                                |
+| W2 split + event builder                                                            | **Kept** (done, `512332ad`, `41398618`). Its 18 tests are the workspace regression net. No further split except the Phase 3 data hook                                                                                                             | Already done; the 600-line limit is a project rule                                                                         |
+| F1 v7 spike                                                                         | **Kept as evidence. No further spike.** Phases 1–2 reuse its renames and fixtures                                                                                                                                                              | It already answered the technical questions                                                                                |
+| §7.1 proof matrix and the separate approval round after F1                          | **Removed as a stage.** The open items become phase checks: A13 re-run → Phase 1; A11 → Phase 2 (Core Calendar only); A4 app half and A5 → Phase 3; A14 → Phase 3 (workspace) and Phase 4 (meetings)                                                    | The extra approval round added a stop but no evidence                                                                      |
+| `FullCalendarBase`, a defaults-only wrapper in `components/common`                  | **Replaced** by `EventCalendar` in `ds/patterns`, which also owns the toolbar, the responsive views and the theme                                                                                                                                | A defaults wrapper left each page to rebuild the same toolbar and year-view code; design-system code lives in `src/ds`     |
+| Shared defaults Revision 4 removed (`fixedWeekCount`, `dayMaxEvents`, `eventDisplay`) | **Restored**, each overridable                                                                                                                                                                                                                  | They were removed because Attendance needs six-week months, and Attendance is no longer migrating                          |
+| F2 foundation + workspace on v7                                                     | **Split** into Phase 1 (packages, component, theme; the workspace stays on v6 via an npm alias) and Phase 3 (port, v6 CSS removal, finish, real-page checks, design approval) | Core first; the alias (AD7, revised 2026-12-11) lets the workspace wait for Phase 3                                        |
+| W3 workspace correctness                                                            | **Deferred** to the first workspace PR after release                                                                                                                                                                                            | An intended behaviour change, best reviewed apart from the engine swap                                                     |
+| W4 data hook                                                                        | **Merged** into Phase 3                                                                                                                                                                                                                         | Needed for the 600-line rule and the per-year refetch                                                                      |
+| W5 workspace accessibility                                                          | **Merged** into Phase 3                                                                                                                                                                                                                         | Small, and part of the integrated page                                                                                     |
+| W6 PD-gated data fixes                                                              | **Deferred** (PD3–PD5)                                                                                                                                                                                                                          | Product decisions                                                                                                          |
+| M1 Meetings month                                                                   | **Moved** to Phase 4 as an evaluation; its acceptance list is kept (§8)                                                                                                                                                                         | Decide once the Core Calendar is proven in the workspace                                                                   |
+| M2 Meetings Week/Day                                                                | **Deferred** (PD2, decided in Phase 4)                                                                                                                                                                                                          | A new capability                                                                                                           |
+| A1 Attendance, L1 Apply Leave, gate G                                               | **Not scheduled.** F1 failed A9 and A10, which Revision 4 itself made blocking. Gate G and the 15-point list stay as the bar for any future attempt (§8)                                                                                         | Evidence, not preference                                                                                                   |
+| `useCalendarDayKeyboard` (conditional)                                              | **Dropped**                                                                                                                                                                                                                                     | Only A1 and L1 needed it                                                                                                   |
+| X1 delete `MonthGrid`                                                               | **Dropped**; Phase 5 removes only what was actually replaced                                                                                                                                                                                    | `MonthGrid` stays                                                                                                          |
+| D1 docs                                                                             | **Split:** usage doc, KitMap and the inventory entry in Phase 2; status lines in Phase 5                                                                                                                                                        | A component is documented when it lands                                                                                    |
+| The `ds/consistency.test.ts` comment (L1 only)                                      | **Dropped**                                                                                                                                                                                                                                     | The file guards date entry, which is complete and not touched. Its test passes with `EventCalendar` unchanged              |
+| Budget rules, P3–P6, standard gate, rollback                                        | **Kept** (§10)                                                                                                                                                                                                                                  | Safeguards                                                                                                                 |
+| The Bootstrap / registry finding                                                    | **Superseded 2026-12-11:** the exemption also covers `[data-slot] *`, so the registry is adopted (Audit AD4)                                                                                                                                    | The finding misread the script                                                                                             |
+| Settled items 2026-12-10                                                            | 1 is amended: FullCalendar stays the engine for event calendars; Attendance and Apply Leave keep their grids (AD10, AD11). 2 (drag rules) is kept in §8. 3 (the keyboard rule) is kept in §8, limited by F1 A9. 4 (the split) is done. 5 (real tablets only) is kept; a real-device cloud counts. 6 (PD15) is kept for `MeetingsList`. 7 is history | —                                                                                                                          |
+
+**Corrected 2026-12-11, same revision:**
+
+- **Moved to the audit:** scope, architecture decisions with their rationale, the F1 evidence and v7 facts (old §14), and the table of
+  superseded audit recommendations (old §12). They are now Audit §0.
+- **Added:**
+  - the `dayCellTopContent` rule (AD5), with its axe check in Phases 2–4;
+  - the Meetings day-entry constraint (PD16).
+- **Settled:** the release model, including where Phase 1–3 PRs merge.
+- **Fixed:**
+  - Apply Leave's wording now says the `RangeCalendar` migration is superseded;
+  - the keyboard rule is limited by A9.
+- **Confirmed:** `ds/consistency.test.ts` is not edited.
+
+---
+
+## 12. Relation to the audit
+
+This plan does not repeat the architecture. The audit holds it:
+
+- scope: Audit §0.1;
+- decisions with their rationale: §0.2;
+- the F1 evidence and v7 facts: §0.3;
+- every superseded audit recommendation, including Apply Leave's former `RangeCalendar` migration: §0.4;
+- where each finding stands: §0.5.
+
+When a phase changes a decision or a finding's status, the same PR updates Audit §0.
+
+---
+
+## 13. Decisions
+
+| #     | Question                                                        | When                     | Status                                                                                                              |
+| ----- | --------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| —     | Release model: Phases 1–3 reviewed separately, released together (§2) | —                        | **Settled 2026-12-11**                                                                                              |
+| —     | Which branch is the calendar working branch for Phase 1–3 PRs (today `revamp/mustafa/fullcalendar-revamp-all`) and how it reaches release | Before the Phase 1 PR    | **Open:** confirm                                                                                                   |
+| PD1   | Should users create and edit generic workspace events?          | After release            | Open                                                                                                                |
+| PD2   | Do meetings need Week/Day?                                      | Phase 4                  | Open                                                                                                                |
+| PD3   | Should the workspace show past meetings?                        | After release            | Open                                                                                                                |
+| PD4   | Should it show only the viewer's branch holidays?              | After release            | Open                                                                                                                |
+| PD5   | Enable "Former employees" anniversaries?                        | After release            | Open                                                                                                                |
+| PD6   | Today marker: kit ring or Monarch's filled circle? (It also settles finding T for Meetings) | Phase 2 | **Closed 2026-12-11:** a solid primary circle plus a bordered, tinted cell or column, the user's choice              |
+| PD7   | Workspace Week/Day: all-day blocks or a time axis?              | Before Phase 1 ends      | **Closed 2026-12-11:** a time axis (`timeGrid`), the user's choice                                                  |
+| PD8   | Meetings chips and pills in dark mode                           | Phase 4                  | Open                                                                                                                |
+| PD11  | Screen-reader results for Attendance and Apply Leave            | —                        | **Closed:** neither is migrating                                                                                    |
+| PD12  | The budget rule (§10)                                           | Phase 1                  | Open: approve the rule (F1's numbers pass it)                                                                       |
+| PD13  | `PeriodNavigator` in place of the attendance year arrows        | —                        | **Closed:** Attendance keeps `MonthGrid`                                                                            |
+| PD14  | Any tablet difference A14 finds                                 | Phases 3–4               | When found                                                                                                          |
+| PD15  | Split `MeetingsList` (3,244 lines) along responsibilities before a Meetings migration | Phase 4 | Settled 2026-12-10. The `ApplyLeave` (1,225) half is no longer triggered; it stays a recorded 600-line exception, outside this plan |
+| PD16  | Meetings on FullCalendar: how users open a day (and create on a half) with no focusable element in `dayCellTopContent`. `navLinks` + `navLinkDayClick` to the day dialog is the documented option; it makes each day a link rather than a button | Phase 4 | Open (AD5, AD9) |
+
+(PD9 and PD10 are unused; the numbers are kept so earlier references stay valid. The app-wide preload issue is out of scope: Audit
+§0.1.)
+
+---
+
+## First development task
+
+**Phase 1:** create `EventCalendar` in `src/ds/patterns/event-calendar.tsx` on FullCalendar v7. That means the package swap (§5) and
+the registry's Monarch files with the kit toolbar (Audit AD4). The workspace stays on v6 through the `@fullcalendar/react-v6` alias;
+its port, with F1's rename list, is Phase 3. It goes in as one PR into the calendar working branch (§2), once the branch question in §13 is confirmed.
+
+In parallel, and without blocking it, a person captures the visual baselines on the current v6 build (§2).
