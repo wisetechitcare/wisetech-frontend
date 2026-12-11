@@ -1,5 +1,5 @@
 import { Badge } from '@/ds/ui/badge';
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import dayjs, { Dayjs } from 'dayjs';
 import {
     getMeetingsByProject, getMeetingsByContact, getMeetingsByEmployee, getProjectMeetingAnalytics,
@@ -27,7 +27,11 @@ import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { toneAlpha } from '@app/modules/common/components/ui/chips';
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 import { DataTableExport } from '@/ds/patterns/data-table-export';
-import { RowAction } from '@/ds/patterns/row-action';
+import { MeetingActionsMenu } from './MeetingActionsMenu';
+import { canManageMeetingRow, MEETING_MANAGE_DENIED, type MeetingRecordKind } from './meeting-actions';
+
+// Loaded on first use: it pulls in the Agenda page's editors.
+const MeetingRecordsDialog = lazy(() => import('@pages/employee/meetings/MeetingRecordsDialog'));
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { SegmentedControl } from '@app/modules/common/components/ui/SegmentedControl';
 import { AutoGrid } from '@app/modules/common/components/ui/AutoGrid';
@@ -36,7 +40,6 @@ import { getCurrencyLocale, currencyPrefix } from '@utils/currency';
 import { errorConfirmation } from '@utils/modal';
 import { Button } from '@/ds/ui/button';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/ds/ui/tooltip';
-import { Bell, BookOpen, Pencil, RotateCcw, Timer, Trash2, XCircle } from 'lucide-react';
 
 /**
  * MeetingsList — the meetings surface, shared by the project (entity), contact and employee
@@ -120,17 +123,10 @@ interface MeetingRow {
     externalAttendees?: Array<{ id: string; name: string; avatar?: string | null }>;
     /** Whether the signed-in viewer may edit, cancel, or drag this meeting (server-derived). */
     canManage?: boolean;
+    meetingType?: string | null;
+    visitNo?: number | null;
+    seriesId?: string | null;
 }
-
-/** Matches the API refusal from `canManageMeeting`. */
-export const MEETING_MANAGE_DENIED =
-    'Only the meeting organizer or a manager of its project can change it.';
-
-export const canManageMeetingRow = (m: MeetingRow, viewerEmployeeId?: string): boolean => {
-    if (typeof m.canManage === 'boolean') return m.canManage;
-    if (!viewerEmployeeId) return false;
-    return m.employeeId === viewerEmployeeId;
-};
 
 const th: React.CSSProperties = {
     fontSize: 11, fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase',
@@ -154,7 +150,7 @@ const namesCell = (names: string[] | undefined) => {
 const FETCHERS = {
     project: getMeetingsByProject,
     contact: getMeetingsByContact,
-    employee: getMeetingsByEmployee,
+    employee: (employeeId: string) => getMeetingsByEmployee(employeeId, { includeAbsent: true }),
 } as const;
 
 const EMPTY_HINTS: Record<keyof typeof FETCHERS, string> = {
@@ -774,9 +770,9 @@ export const toEditableMeeting = (m: MeetingRow) => ({
     projectId: m.projectId,
     participantIds: parseIds(m.participants),
     externalParticipantIds: parseIds(m.externalParticipants),
-    meetingType: (m as any).meetingType ?? null,
-    visitNo: (m as any).visitNo ?? null,
-    seriesId: (m as any).seriesId ?? null,
+    meetingType: m.meetingType ?? null,
+    visitNo: m.visitNo ?? null,
+    seriesId: m.seriesId ?? null,
     recurrence: (m as any).recurrence ?? null,
 });
 
@@ -1611,12 +1607,14 @@ const DayDetail: React.FC<{
     labels?: HalfLabels;
     /** And the same three state colours the table rows wear, for the badges on each meeting. */
     stateColors: LifecycleColors;
+    viewerEmployeeId?: string;
+    onRecords?: (meeting: MeetingRow, kind: MeetingRecordKind) => void;
+    onAttendance?: (meeting: MeetingRow, attended: boolean) => void;
 }> = ({
     dayKeyValue, halves, open, onClose, timeRange, modeCell, onDelete, onEdit, onCancel,
     onLogTime, onRemind, onCreate, colors = DEFAULT_HALF_COLORS, labels = DEFAULT_HALF_LABELS,
-    stateColors,
+    stateColors, viewerEmployeeId, onRecords, onAttendance,
 }) => {
-    const navigate = useNavigate();
     const openProject = useOpenProject();
     const isPhone = useMediaQuery(PHONE);
     /** This day at the half's opening hour — what "new meeting here" means. */
@@ -1706,27 +1704,8 @@ const DayDetail: React.FC<{
                     {half.list.map((m) => (
                         <div data-wt-control="row"
                             key={m.id}
-                            onClick={onEdit && m.canManage ? () => onEdit(m) : undefined}
-                            role={onEdit && m.canManage ? 'button' : undefined}
-                            tabIndex={onEdit && m.canManage ? 0 : undefined}
-                            onKeyDown={onEdit && m.canManage ? (e) => {
-                                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onEdit(m); }
-                            } : undefined}
-                            title={onEdit && m.canManage ? 'Open this meeting' : undefined}
                             style={{
-                                /**
-                                 * A CARD: time on top, the meeting across the full width, and
-                                 * its actions in a footer of their own.
-                                 *
-                                 * The actions used to share the top line with the clock as five
-                                 * bare 16px glyphs — small targets, and a bell / pencil / circle
-                                 * row that had to be hovered to be read. In a footer they get
-                                 * room for a WORD each, and the text above still keeps the full
-                                 * width that stopped long addresses wrapping into a column.
-                                 *
-                                 * The buttons stay last in the DOM, the order they are read and
-                                 * tabbed in.
-                                 */
+                                // Not clickable itself: every action, Edit included, lives in the ⋯ menu.
                                 display: 'flex', flexDirection: 'column',
                                 // The half's own colour, tinted. Under a heading that already
                                 // names the half, this is confirmation rather than the only
@@ -1735,17 +1714,11 @@ const DayDetail: React.FC<{
                                 border: '1px solid #E2E8F0',
                                 borderLeft: `3px solid ${colors[half.key]}`,
                                 borderRadius: 10, overflow: 'hidden',
-                                cursor: onEdit && m.canManage ? 'pointer' : 'default',
                             }}
                         >
                             <div style={{ padding: '10px 12px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
 
-                                {/* ROW 1 — when it is, and what state it is in.
-                                    The state tags used to trail the title, so a long name
-                                    pushed "AWAITING TIMESHEETS" onto its own line in the middle
-                                    of the card. Pinned right of the clock they always sit in
-                                    the same place, which is what makes a column of cards
-                                    scannable for the ones that need something doing. */}
+                                {/* ROW 1 — time, state tags pinned right so a column of cards scans, then the ⋯ menu. */}
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                                     <span style={{
                                         display: 'inline-flex', alignItems: 'center', gap: 5,
@@ -1755,9 +1728,15 @@ const DayDetail: React.FC<{
                                         <AppIcon name="bi-clock" className="fs-7" />
                                         {timeRange(m)}
                                     </span>
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
                                         {isCancelled(m) && <CancelledTag reason={m.cancelReason} color={stateColors.cancelled} />}
                                         {isAwaitingTime(m) && <AwaitingTag color={stateColors.awaiting} />}
+                                        <MeetingActionsMenu
+                                            meeting={m} viewerEmployeeId={viewerEmployeeId}
+                                            onRemind={onRemind} onLogTime={onLogTime} onEdit={onEdit} onCancel={onCancel} onDelete={onDelete}
+                                            onAttendance={onAttendance}
+                                            onRecords={onRecords}
+                                        />
                                     </span>
                                 </div>
 
@@ -1837,73 +1816,6 @@ const DayDetail: React.FC<{
                                 />
                             ) : null}
                             </div>
-                            {/* The SAME actions the table row offers. They were only in the
-                                table, so which of them existed depended on which view you
-                                happened to be in — and the day modal is the view people are in
-                                when they want them. Rendered only when there is one to show. */}
-                            {((onRemind && !isHeld(m) && !isCancelled(m)) || (onLogTime && isHeld(m) && !isCancelled(m))
-                                || (onEdit && !isCancelled(m) && m.canManage) || (onCancel && m.canManage) || onDelete
-                                || !isCancelled(m)) && (
-                                <div data-wt-control="container"
-                                    style={{
-                                        ...CARD_ACTIONS_GRID, padding: '8px 12px',
-                                        borderTop: '1px dashed rgba(100,116,139,0.28)',
-                                        background: 'rgba(255,255,255,0.55)',
-                                    }}
-                                    onClick={(e) => e.stopPropagation()}
-                                >
-                                    {onRemind && !isHeld(m) && !isCancelled(m) && (
-                                        <CardAction icon="bi-bell" label="Remind me" color="#1E3A8A" onClick={() => onRemind(m)} />
-                                    )}
-                                    {onLogTime && isHeld(m) && !isCancelled(m) && (
-                                        <CardAction
-                                            icon="bi-stopwatch"
-                                            label={m.loggedMinutes ? 'Edit time' : 'Log time'}
-                                            color={m.loggedMinutes ? '#16A34A' : '#B45309'}
-                                            onClick={() => onLogTime(m)}
-                                        />
-                                    )}
-                                    {onEdit && !isCancelled(m) && m.canManage && (
-                                        <CardAction icon="bi-pencil" label="Edit" color="#1E3A8A" onClick={() => onEdit(m)} />
-                                    )}
-                                    {!isCancelled(m) && (
-                                        <CardAction
-                                            icon="bi-journal-text"
-                                            label="Detail"
-                                            color="#0F766E"
-                                            onClick={() => navigate(`/employees/meetings/agenda?meeting=${m.id}`)}
-                                        />
-                                    )}
-                                    {onCancel && m.canManage && (
-                                        <CardAction
-                                            icon={isCancelled(m) ? 'bi-arrow-counterclockwise' : 'bi-x-circle'}
-                                            label={isCancelled(m) ? 'Restore' : 'Cancel'}
-                                            color={isCancelled(m) ? '#16A34A' : '#B45309'}
-                                            onClick={() => onCancel({ id: m.id, cancelled: !isCancelled(m), seriesId: (m as any).seriesId })}
-                                            /*
-                                             * Time logged means it happened. Cancelling says it
-                                             * did not, and a project billing hours against a
-                                             * meeting its own record calls off is a
-                                             * contradiction whichever half you believe.
-                                             *
-                                             * RESTORE is never blocked — putting a meeting back
-                                             * can only resolve that, never create it.
-                                             *
-                                             * The server refuses this too; this is what stops
-                                             * somebody discovering the rule by being refused.
-                                             */
-                                            disabledReason={
-                                                !isCancelled(m) && (m.loggedMinutes ?? 0) > 0
-                                                    ? 'Time has been logged against this meeting, so it cannot be cancelled. Remove the timesheets first.'
-                                                    : undefined
-                                            }
-                                        />
-                                    )}
-                                    {onDelete && (
-                                        <CardAction icon="bi-trash" label="Delete" color="#DC2626" onClick={() => onDelete(m.id, (m as any).seriesId)}/>
-                                    )}
-                                </div>
-                            )}
                         </div>
                     ))}
                 </div>
@@ -2032,63 +1944,6 @@ const AttendeeRoster: React.FC<{
     );
 };
 
-/**
- * One labelled action in a day-card footer: icon AND word, a 30px target, tinted in its own
- * colour so Cancel and Delete read as different weights before they are read as words.
- * `color` is a 6-digit hex (the alpha suffixes below depend on it).
- */
-// Max 3 per row (2 on phones); items on a short last row stretch to fill it.
-const CARD_ACTIONS_GRID = { display: 'flex', flexWrap: 'wrap', gap: 6 } as const;
-const CARD_ACTION_FLEX = '1 1 max(96px, calc(33.333% - 6px))';
-
-const CardAction: React.FC<{
-    icon: string; label: string; color: string; onClick: () => void;
-    /**
-     * Why this action cannot be taken right now. Present means disabled.
-     *
-     * Stated rather than hidden: Cancel is normally here, so removing it leaves somebody
-     * hunting for a button that used to exist. A greyed control that says why is the shorter
-     * conversation.
-     */
-    disabledReason?: string;
-}> = ({ icon, label, color, onClick, disabledReason }) => {
-    const button = (
-    <Box
-        component="button"
-        type="button"
-        disabled={!!disabledReason}
-        onClick={disabledReason ? undefined : onClick}
-        sx={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
-            flex: CARD_ACTION_FLEX, width: '100%', height: 30, px: 1.25,
-            borderRadius: '8px', border: `1px solid ${color}33`, bgcolor: `${color}0D`, color,
-            fontSize: 12, fontWeight: 600, fontFamily: 'inherit', lineHeight: 1, whiteSpace: 'nowrap',
-            cursor: disabledReason ? 'not-allowed' : 'pointer',
-            transition: 'background-color .15s, border-color .15s, transform .1s',
-            // Dimmed, not removed. It still occupies its place in the row so the footer does
-            // not reflow as a meeting's state changes under the reader.
-            opacity: disabledReason ? 0.42 : 1,
-            '&:hover': disabledReason ? {} : { bgcolor: `${color}1F`, borderColor: `${color}66` },
-            '&:active': disabledReason ? {} : { transform: 'scale(0.97)' },
-            '&:focus-visible': { outline: `2px solid ${color}`, outlineOffset: 1 },
-        }}
-    >
-        <AppIcon name={icon} className="fs-6" />
-        {label}
-    </Box>
-    );
-    // A disabled button fires no pointer events, so the tooltip needs a wrapper that does -
-    // otherwise the explanation is unreachable by exactly the people who need it.
-    return disabledReason
-        ? (
-            <Tooltip>
-                <TooltipTrigger render={<span className="flex grow basis-[max(96px,calc(33.333%-6px))]" />}>{button}</TooltipTrigger>
-                <TooltipContent>{disabledReason}</TooltipContent>
-            </Tooltip>
-        )
-        : button;
-};
-
 /** Phone-only agenda under the month grid — full titles, same handlers as the day dialog. */
 const MobileDayAgenda = ({
     dayKeyValue,
@@ -2104,6 +1959,9 @@ const MobileDayAgenda = ({
     onDelete,
     onLogTime,
     onRemind,
+    viewerEmployeeId,
+    onRecords,
+    onAttendance,
 }: {
     dayKeyValue: string;
     meetings: MeetingRow[];
@@ -2118,8 +1976,10 @@ const MobileDayAgenda = ({
     onDelete?: (id: string, seriesId?: string | null) => void;
     onLogTime?: (m: MeetingRow) => void;
     onRemind?: (m: MeetingRow) => void;
+    viewerEmployeeId?: string;
+    onRecords?: (m: MeetingRow, kind: MeetingRecordKind) => void;
+    onAttendance?: (m: MeetingRow, attended: boolean) => void;
 }) => {
-    const navigate = useNavigate();
     const openProject = useOpenProject();
     const sorted = useMemo(
         () => [...meetings].sort((a, b) => dayjs(a.startDate).valueOf() - dayjs(b.startDate).valueOf()),
@@ -2170,7 +2030,6 @@ const MobileDayAgenda = ({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {sorted.map((m) => {
                         const tone = calendarChipTone(chipColor(m));
-                        const cancelBlocked = !isCancelled(m) && (m.loggedMinutes ?? 0) > 0;
                         return (
                             <article
                                 key={m.id}
@@ -2185,9 +2044,15 @@ const MobileDayAgenda = ({
                                         <span style={{ fontSize: 12, fontWeight: 700, color: tone.fg, background: tone.bg, padding: '2px 8px', borderRadius: 6 }}>
                                             {timeRange(m)}
                                         </span>
-                                        <span style={{ display: 'inline-flex', flexShrink: 0 }}>
+                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
                                             {isCancelled(m) && <CancelledTag reason={m.cancelReason} color={stateColors.cancelled} />}
                                             {isAwaitingTime(m) && <AwaitingTag color={stateColors.awaiting} />}
+                                            <MeetingActionsMenu
+                                                meeting={m} viewerEmployeeId={viewerEmployeeId}
+                                                onRemind={onRemind} onLogTime={onLogTime} onEdit={onEdit} onCancel={onCancel} onDelete={onDelete}
+                                                onAttendance={onAttendance}
+                                            onRecords={onRecords}
+                                            />
                                         </span>
                                     </div>
                                     <h4 style={{
@@ -2210,53 +2075,6 @@ const MobileDayAgenda = ({
                                         {m.organizerName && <span> · {m.organizerName}</span>}
                                     </div>
                                 </div>
-                                {((onRemind && !isHeld(m) && !isCancelled(m))
-                                    || (onLogTime && isHeld(m) && !isCancelled(m))
-                                    || (onEdit && !isCancelled(m) && m.canManage)
-                                    || (onCancel && m.canManage) || onDelete
-                                    || !isCancelled(m)) && (
-                                    <div style={{
-                                        ...CARD_ACTIONS_GRID, padding: '8px 12px 10px',
-                                        borderTop: '1px dashed rgba(100,116,139,0.28)', background: '#F8FAFC',
-                                    }}>
-                                        {onRemind && !isHeld(m) && !isCancelled(m) && (
-                                            <CardAction icon="bi-bell" label="Remind" color="#1E3A8A" onClick={() => onRemind(m)} />
-                                        )}
-                                        {onLogTime && isHeld(m) && !isCancelled(m) && (
-                                            <CardAction
-                                                icon="bi-stopwatch"
-                                                label={m.loggedMinutes ? 'Edit time' : 'Log time'}
-                                                color={m.loggedMinutes ? '#16A34A' : '#B45309'}
-                                                onClick={() => onLogTime(m)}
-                                            />
-                                        )}
-                                        {onEdit && !isCancelled(m) && m.canManage && (
-                                            <CardAction icon="bi-pencil" label="Edit" color="#1E3A8A" onClick={() => onEdit(m)} />
-                                        )}
-                                        {!isCancelled(m) && (
-                                            <CardAction
-                                                icon="bi-journal-text"
-                                                label="Detail"
-                                                color="#0F766E"
-                                                onClick={() => navigate(`/employees/meetings/agenda?meeting=${m.id}`)}
-                                            />
-                                        )}
-                                        {onCancel && m.canManage && (
-                                            <CardAction
-                                                icon={isCancelled(m) ? 'bi-arrow-counterclockwise' : 'bi-x-circle'}
-                                                label={isCancelled(m) ? 'Restore' : 'Cancel'}
-                                                color={isCancelled(m) ? '#16A34A' : '#B45309'}
-                                                onClick={() => onCancel({ id: m.id, cancelled: !isCancelled(m), seriesId: (m as any).seriesId })}
-                                                disabledReason={cancelBlocked
-                                                    ? 'Time has been logged against this meeting, so it cannot be cancelled.'
-                                                    : undefined}
-                                            />
-                                        )}
-                                        {onDelete && (
-                                            <CardAction icon="bi-trash" label="Delete" color="#DC2626" onClick={() => onDelete(m.id, (m as any).seriesId)}/>
-                                        )}
-                                    </div>
-                                )}
                             </article>
                         );
                     })}
@@ -2310,6 +2128,11 @@ export interface MeetingsListProps {
      * setting, not a change to the meeting, so it is not the organizer's to gate.
      */
     onRemind?: (meeting: MeetingRow) => void;
+    /**
+     * The reader answers "did you attend?" for themselves from the ⋯ menu's slider. Omitted → no
+     * slider. A meeting they were absent from stays listed only where the list asks for it.
+     */
+    onAttendance?: (meeting: MeetingRow, attended: boolean) => void;
     /** Bump to refetch after the parent creates or deletes a meeting. */
     reloadToken?: number;
     /**
@@ -2326,10 +2149,9 @@ export interface MeetingsListProps {
 }
 
 const MeetingsList: React.FC<MeetingsListProps> = ({
-    mode, targetId, onCreate, onDelete, onCancel, onEdit, onReschedule, onLogTime, onRemind,
+    mode, targetId, onCreate, onDelete, onCancel, onEdit, onReschedule, onLogTime, onRemind, onAttendance,
     reloadToken, focusDate, viewerEmployeeId,
 }) => {
-    const navigate = useNavigate();
     const [meetings, setMeetings] = useState<MeetingRow[]>([]);
     const [loading, setLoading] = useState(true);
     const [layout, setLayout] = useState<'month' | 'table'>('month');
@@ -2413,25 +2235,11 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
         [viewerEmployeeId],
     );
 
-    const requestEdit = useCallback((m: MeetingRow) => {
-        if (!onEdit) return;
-        if (!viewerCanManage(m)) {
-            void errorConfirmation(MEETING_MANAGE_DENIED);
-            return;
-        }
-        onEdit(m);
-    }, [onEdit, viewerCanManage]);
-
-    const requestCancel = useCallback((payload: { id: string; cancelled: boolean }) => {
-        if (!onCancel) return;
-        const m = meetings.find((row) => row.id === payload.id);
-        if (m && !viewerCanManage(m)) {
-            void errorConfirmation(MEETING_MANAGE_DENIED);
-            return;
-        }
-        // The series too, so a repeating meeting asks "this / following / all" — same as the card view.
-        onCancel({ ...payload, seriesId: (m as any)?.seriesId ?? null });
-    }, [onCancel, meetings, viewerCanManage]);
+    const [records, setRecords] = useState<{ meetingId: string; kind: MeetingRecordKind } | null>(null);
+    const openRecords = useCallback(
+        (m: MeetingRow, kind: MeetingRecordKind) => setRecords({ meetingId: m.id, kind }),
+        [],
+    );
 
     /**
      * Move a meeting to another day, keeping its time of day and its duration.
@@ -2461,16 +2269,22 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
         });
     };
     const openProject = useOpenProject();
+    // Whose meetings are on screen. A reload of the same list refreshes in place — the loader
+    // would unmount the grid and any open day dialog mid-read.
+    const loadedFor = useRef<string | null>(null);
 
     useEffect(() => {
         if (!targetId) return;
         let cancelled = false;
-        setLoading(true);
+        const key = `${mode}:${targetId}`;
+        if (loadedFor.current !== key) setLoading(true);
 
         const fetch = FETCHERS[mode](targetId);
         fetch
             .then((res: any) => {
-                if (!cancelled) setMeetings(res?.data || []);
+                if (cancelled) return;
+                setMeetings(res?.data || []);
+                loadedFor.current = key;
             })
             .catch((err: any) => {
                 console.error('Failed to load meetings', err);
@@ -2524,7 +2338,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
         let partFreeDays = 0;
         for (const d of inMonth) {
             const list = byDay.get(dayKey(d)) ?? [];
-            const visits = list.filter((m) => (m as any).meetingType === 'SITE_VISIT').length;
+            const visits = list.filter((m) => m.meetingType === 'SITE_VISIT').length;
             siteVisits += visits;
             total += list.length - visits; // meetings and site visits are counted apart
             // Still to come, and still ON: a cancelled meeting is not something you are due at,
@@ -2735,67 +2549,16 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
             id: 'actions',
             header: 'Actions',
             enableSorting: false,
-            cell: ({ row }) => {
-                const m = row.original;
-                const blocked = !isCancelled(m) && (m.loggedMinutes ?? 0) > 0;
-                return (
-                    <div className="flex gap-1">
-                        {onRemind && !isHeld(m) && !isCancelled(m) && (
-                            <RowAction label="Remind me before this meeting" size="icon-sm" onClick={() => onRemind(m)}>
-                                <Bell className="size-4" aria-hidden />
-                            </RowAction>
-                        )}
-                        {onLogTime && isHeld(m) && !isCancelled(m) && (
-                            <RowAction
-                                label={m.loggedMinutes ? 'Edit your logged time' : 'Log your time'}
-                                size="icon-sm"
-                                onClick={() => onLogTime(m)}
-                            >
-                                <Timer className="size-4" aria-hidden />
-                            </RowAction>
-                        )}
-                        {onEdit && !isCancelled(m) && viewerCanManage(m) && (
-                            <RowAction label="Edit meeting" size="icon-sm" onClick={() => requestEdit(m)}>
-                                <Pencil className="size-4" aria-hidden />
-                            </RowAction>
-                        )}
-                        {!isCancelled(m) && (
-                            <RowAction
-                                label="Open meeting detail (agenda and minutes)"
-                                size="icon-sm"
-                                onClick={() => navigate(`/employees/meetings/agenda?meeting=${m.id}`)}
-                            >
-                                <BookOpen className="size-4" aria-hidden />
-                            </RowAction>
-                        )}
-                        {onCancel && viewerCanManage(m) && (
-                            // The SAME rule the day card applies, because this is the same act
-                            // through a different button. Leaving it only on the card would mean
-                            // the table is where you go to do the thing the card refuses.
-                            <RowAction
-                                label={blocked
-                                    ? 'Time has been logged against this meeting, so it cannot be cancelled'
-                                    : (isCancelled(m) ? 'Restore meeting' : 'Cancel meeting')}
-                                size="icon-sm"
-                                disabled={blocked}
-                                onClick={() => requestCancel({ id: m.id, cancelled: !isCancelled(m) })}
-                            >
-                                {isCancelled(m)
-                                    ? <RotateCcw className="size-4" aria-hidden />
-                                    : <XCircle className="size-4" aria-hidden />}
-                            </RowAction>
-                        )}
-                        {onDelete && (
-                            <RowAction label="Delete meeting" size="icon-sm" tint="danger" onClick={() => onDelete(m.id, (m as any).seriesId)}>
-                                <Trash2 className="size-4" aria-hidden />
-                            </RowAction>
-                        )}
-                    </div>
-                );
-            },
+            cell: ({ row }) => (
+                <MeetingActionsMenu
+                    meeting={row.original} viewerEmployeeId={viewerEmployeeId}
+                    onRemind={onRemind} onLogTime={onLogTime} onEdit={onEdit} onCancel={onCancel} onDelete={onDelete}
+                    onAttendance={onAttendance}
+                                            onRecords={openRecords}
+                />
+            ),
         },
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    ], [onDelete, onCancel, onEdit, onLogTime, onRemind, mode, openProject, requestEdit, viewerCanManage, navigate, stateColors]);
+    ], [onDelete, onCancel, onEdit, onLogTime, onRemind, onAttendance, mode, openProject, viewerEmployeeId, stateColors, openRecords]);
 
     const pickedList = byDay.get(picked) ?? [];
     const pickedHalves = splitHalves(pickedList);
@@ -3157,11 +2920,14 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                             chipColor={chipColor}
                             sectionRef={mobileAgendaRef}
                             onCreate={onCreate}
-                            onEdit={onEdit ? requestEdit : undefined}
-                            onCancel={onCancel ? requestCancel : undefined}
+                            onEdit={onEdit}
+                            onCancel={onCancel}
+                            viewerEmployeeId={viewerEmployeeId}
+                            onRecords={openRecords}
                             onDelete={onDelete}
                             onLogTime={onLogTime}
                             onRemind={onRemind}
+                            onAttendance={onAttendance}
                         />
                     )}
 
@@ -3176,8 +2942,15 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                         onDelete={onDelete}
                         onLogTime={onLogTime ? (m) => { setDayOpen(false); onLogTime(m); } : undefined}
                         onRemind={onRemind ? (m) => { setDayOpen(false); onRemind(m); } : undefined}
-                        onEdit={onEdit ? (m) => { setDayOpen(false); requestEdit(m); } : undefined}
-                        onCancel={onCancel ? requestCancel : undefined}
+                        // Present opens the time log, a dialog of its own — close the day first, as Log Time does.
+                        onAttendance={onAttendance
+                            ? (m, attended) => { if (attended) setDayOpen(false); onAttendance(m, attended); }
+                            : undefined}
+                        onEdit={onEdit ? (m) => { setDayOpen(false); onEdit(m); } : undefined}
+                        onCancel={onCancel}
+                        viewerEmployeeId={viewerEmployeeId}
+                        // Closes first: the day dialog is MUI and would pull focus back from the editor.
+                        onRecords={(m, kind) => { setDayOpen(false); openRecords(m, kind); }}
                         // Closes first: the create form is the thing being answered now, and two
                         // stacked dialogs leave the day sitting behind it saying the slot is free
                         // while the form is busy filling it.
@@ -3223,6 +2996,11 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                 </div>
             )}
 
+            {records && (
+                <Suspense fallback={null}>
+                    <MeetingRecordsDialog meetingId={records.meetingId} kind={records.kind} onClose={() => setRecords(null)} />
+                </Suspense>
+            )}
         </div>
     );
 };

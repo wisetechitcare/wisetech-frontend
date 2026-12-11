@@ -88,7 +88,7 @@ const DocumentEditor: React.FC<DocumentEditorProps> = ({ profile, documentId, on
   }, [headReady]);
   const [draft, setDraft] = useState<Record<string, string> | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isFetchedAfterMount } = useQuery({
     queryKey: ["document", id],
     queryFn: () => getDocument(id),
     enabled: !!id,
@@ -204,9 +204,11 @@ const DocumentEditor: React.FC<DocumentEditorProps> = ({ profile, documentId, on
     else navigate(profile.detailPath?.(id) ?? profile.backPath, { replace: true });
   }, [onPublished, navigate, profile, id]);
   const isDraft = data?.isEditable;
+  // Only fresh data counts: the cache can still hold the last saved (non-editable) copy, which would close a
+  // just-reopened draft before its refetch lands.
   useEffect(() => {
-    if (isDraft === false) leave();
-  }, [isDraft, leave]);
+    if (isFetchedAfterMount && isDraft === false) leave();
+  }, [isFetchedAfterMount, isDraft, leave]);
 
   const publish = useMutation({
     mutationFn: () => publishDocument(id),
@@ -393,7 +395,7 @@ const DocumentEditor: React.FC<DocumentEditorProps> = ({ profile, documentId, on
 
       {/* An A4 page is 794px wide and never renders past 100%, so a workspace that stretches to a 2560px monitor is
           guaranteed empty desk; capping it keeps the sheet and the inspector within one eye movement. */}
-      <div className="mx-auto mt-3 grid max-w-[1600px] grid-cols-[minmax(0,1fr)] items-start gap-3 px-3 sm:mt-4 sm:gap-4 sm:px-4 lg:px-5 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[400px_minmax(0,1fr)]">
+      <div className="mx-auto mt-3 grid max-w-[1800px] grid-cols-[minmax(0,1fr)] items-start gap-3 px-3 sm:mt-4 sm:gap-4 sm:px-4 lg:px-5 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[420px_minmax(0,1fr)] 2xl:grid-cols-[460px_minmax(0,1fr)]">
         {/* ── the inspector ─────────────────────────────────────────────────── */}
         {/* lg+: sticky and bounded by the viewport (dvh, so a phone's URL bar can't hide its end); it scrolls itself
             and the card always shows its bottom edge. */}
@@ -430,6 +432,8 @@ const DocumentEditor: React.FC<DocumentEditorProps> = ({ profile, documentId, on
               onChange={setField}
               mergeData={data.version.mergeData}
               inlineFields={inlineFields}
+              onRefreshFromRecord={() => refreshFromRecord.mutate()}
+              onRepreview={() => preview.mutate(valuesRef.current)}
             />
           </div>
         </aside>

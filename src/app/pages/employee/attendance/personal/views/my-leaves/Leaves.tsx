@@ -18,6 +18,8 @@ import { GlassDialog, WtIconButton, StatusBadge, Spinner, TRIO, type Trio } from
 import { BrandHeader } from "@/ds/patterns/brand-header";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { deleteConfirmation } from "@utils/modal";
+import { apiErrorMessage } from "@utils/apiError";
+import { toast } from "@/ds/ui/sonner";
 import { savePersonalLeaves } from "@redux/slices/leaves";
 import { getSocket } from "@utils/socketClient";
 import { hasPermission } from "@utils/authAbac";
@@ -187,6 +189,7 @@ function Leaves({ fromAdmin = false, resource, viewOwn=false, viewOthers=false, 
     
     const selectedEmployeeId = useSelector((state: RootState) => fromAdmin ? state.employee.selectedEmployee?.id : state.employee.currentEmployee.id);
     const [isFetchingLeaves, setIsFetchingLeaves] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [trackInstanceId, setTrackInstanceId] = useState<string | null>(null);
     const [trackingLeaveId, setTrackingLeaveId] = useState<string | null>(null);
     const [trackInstanceLoading, setTrackInstanceLoading] = useState(false);
@@ -213,32 +216,44 @@ function Leaves({ fromAdmin = false, resource, viewOwn=false, viewOthers=false, 
             // Grouped rows → local state (this table renders one row per requestGroupId).
             const { groups } = await fetchEmployeeLeavesGrouped(selectedEmployeeId);
             setGroupedRows(groups);
+            setLoadError(null);
         } catch (err) {
+            // LF-18: a failed load showed an empty table, i.e. "you have no leave". The table's
+            // error state says it failed and offers Retry; the shared slice keeps its last rows.
             console.error('Error fetching leaves:', err);
-            dispatch(savePersonalLeaves([]));
-            setGroupedRows([]);
+            setLoadError(apiErrorMessage(err, 'Your leave could not be loaded.'));
         } finally {
             setIsFetchingLeaves(false);
         }
     }
 
+    // LF-1: success is announced after the server answers, never on confirm (announce: false);
+    // a refusal shows the server's reason instead of a false "deleted".
     const deleteLeaveRequest = async (id: string) => {
-        const sure = await deleteConfirmation('Leave Request Deleted Successfully');
-        if(sure) {
+        const sure = await deleteConfirmation('Leave Request Deleted Successfully', 'Delete', 'Deleted', false);
+        if (!sure) return;
+        try {
             await deleteLeaveRequestById(id); // group-aware on the backend — cascades to all segments
-            fetchLeaves();
+            toast.success('Leave request deleted.');
+        } catch (err) {
+            toast.error(apiErrorMessage(err, 'The leave request could not be deleted.'));
         }
+        fetchLeaves();
     };
 
     // Per-segment delete: remove ONE segment from a group (the rest survive). Backend uses
     // ?scope=segment. Only offered while the segment is still pending and the group has >1 segment.
     const handleDeleteSegment = async (segmentId: string) => {
-        const sure = await deleteConfirmation('Segment removed from the request');
-        if (sure) {
+        const sure = await deleteConfirmation('Segment removed from the request', 'Delete', 'Deleted', false);
+        if (!sure) return;
+        try {
             await deleteLeaveSegment(segmentId);
-            await fetchLeaves();
-            setDetailGroup(null);
+            toast.success('Segment removed from the request.');
+        } catch (err) {
+            toast.error(apiErrorMessage(err, 'The segment could not be removed.'));
         }
+        await fetchLeaves();
+        setDetailGroup(null);
     };
 
     const openTracker = async (g: GroupedLeaveRequest) => {
@@ -296,6 +311,8 @@ function Leaves({ fromAdmin = false, resource, viewOwn=false, viewOthers=false, 
                 data={filteredGroups}
                 getRowId={(r) => r.groupId}
                 loading={isFetchingLeaves || !datesReady}
+                error={loadError ?? undefined}
+                onRetry={fetchLeaves}
                 stateKey="attendance.leaves"
                 groupableColumns={false}
                 onRowClick={fromAdmin ? undefined : (r) => { setDetailGroup(r as GroupedLeaveRequest); setDetailMode('view'); }}

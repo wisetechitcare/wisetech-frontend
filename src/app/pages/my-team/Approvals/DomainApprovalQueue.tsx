@@ -1,9 +1,9 @@
-import { useEffect, useId, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import apiErrorMessage from '@utils/apiError';
 import { usePermission } from '@hooks/usePermission';
 import { useEventBus } from '@hooks/useEventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
-import { Check, CircleHelp, Eye, Loader2, Lock, MessageCircleQuestion, RefreshCw, ShieldX, X } from 'lucide-react';
+import { Check, CircleHelp, Eye, Loader2, Lock, RefreshCw, X } from 'lucide-react';
 import { fetchPendingApprovals, fetchAllApprovalInstances, processApprovalAction, fetchReimbursementBatchById, decideLeaveSegment, processBatchRequestAction, bulkDecideApprovals } from '@services/employee';
 import { successConfirmation, errorConfirmation } from '@utils/modal';
 import { useSelector } from 'react-redux';
@@ -14,14 +14,12 @@ import ApprovalStatusTracker from '@pages/approvals/ApprovalStatusTracker';
 import { BatchDetailModal, fmtAmount } from '@pages/employee/reimbursement/shared/ReimbursementBatchShared';
 import dayjs from 'dayjs';
 import { getApprovalDomain, getApprovalDetail } from './domains/registry';
+import { RejectModal } from './RejectModal';
 import { tonePair, type SemanticTone } from '@app/theme/tokens';
 import { formatTime } from '@utils/dateFormats';
 import { currencyPrefix } from '@utils/currency';
-import { FormDialog } from '@/ds/patterns/form-dialog';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/ds/ui/field';
-import { Textarea } from '@/ds/ui/textarea';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 import { RowAction } from '@/ds/patterns/row-action';
@@ -143,114 +141,6 @@ function leaveDayCount(dateFrom?: string | null, dateTo?: string | null, isHalfD
   const b = Date.parse(String(dateTo || dateFrom).slice(0, 10));
   if (Number.isNaN(a) || Number.isNaN(b)) return 0;
   return Math.round((b - a) / 86400000) + 1;
-}
-
-// ─── Reject modal ─────────────────────────────────────────────────────────────
-
-interface RejectModalProps {
-  step: ApprovalStep | null;
-  onClose: () => void;
-  onConfirm: (reason: string) => void;
-  submitting: boolean;
-  /**
-   * 'reject' ends the request. 'request-info' asks the employee a question and leaves it alive.
-   *
-   * Both need free text and both need the approval context above it, so they are one component
-   * with two vocabularies rather than two near-identical modals that drift apart.
-   */
-  variant?: 'reject' | 'request-info';
-}
-
-const MODAL_COPY = {
-  reject: {
-    title: 'Reject Request',
-    label: 'Reason for Rejection',
-    placeholder: 'Describe why this request is being rejected…',
-    hint: 'A rejection reason is required.',
-    confirm: 'Confirm Rejection',
-    submitVariant: 'destructive' as const,
-    tone: 'danger' as const,
-    icon: <ShieldX aria-hidden />,
-  },
-  'request-info': {
-    title: 'Ask for more information',
-    label: 'What do you need to know?',
-    placeholder: 'e.g. Which client visit was this taxi for? Please attach the receipt.',
-    hint: 'A question is required — it is what the employee sees.',
-    confirm: 'Send question',
-    submitVariant: 'default' as const,
-    tone: 'warning' as const,
-    icon: <MessageCircleQuestion aria-hidden />,
-  },
-};
-
-function RejectModal({ step, onClose, onConfirm, submitting, variant = 'reject' }: RejectModalProps) {
-  const formId = useId();
-  const [reason, setReason] = useState('');
-  const copy = MODAL_COPY[variant];
-  const trimmed = reason.trim();
-  const canSubmit = trimmed.length > 0 && !submitting;
-
-  useEffect(() => { if (!step) setReason(''); }, [step]);
-
-  return (
-    <FormDialog
-      open={!!step}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      title={copy.title}
-      description="This note is saved on the approval trail"
-      icon={copy.icon}
-      tone={copy.tone}
-      size="lg"
-      formId={formId}
-      submitLabel={copy.confirm}
-      submitVariant={copy.submitVariant}
-      submitting={submitting}
-      submitDisabled={!canSubmit}
-      dirty={trimmed.length > 0}
-    >
-      <form
-        id={formId}
-        noValidate
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!canSubmit) return;
-          onConfirm(trimmed);
-        }}
-      >
-        {step ? (
-          <>
-            <div className="rounded-lg border border-border bg-muted/40 px-4 py-3.5">
-              <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Approval Progress
-              </p>
-              <ApprovalStatusTracker instanceId={step.instance.id} compact />
-            </div>
-
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor={`${formId}-reason`}>
-                  {copy.label} <span className="text-destructive">*</span>
-                </FieldLabel>
-                <Textarea
-                  id={`${formId}-reason`}
-                  rows={3}
-                  placeholder={copy.placeholder}
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  disabled={submitting}
-                />
-                {!trimmed ? <FieldDescription>{copy.hint}</FieldDescription> : null}
-              </Field>
-            </FieldGroup>
-          </>
-        ) : null}
-      </form>
-    </FormDialog>
-  );
 }
 
 // ─── Expanded row detail ───────────────────────────────────────────────────────
@@ -944,12 +834,20 @@ function DomainApprovalQueue({ domainTypes, mode = 'include' }: DomainApprovalQu
   // unchanged.
   const [bulkBusy, setBulkBusy] = useState(false);
 
-  const runBulk = useCallback(async (action: 'approve' | 'reject', selected: DisplayStep[], clear: () => void) => {
-    if (bulkBusy || selected.length === 0) return;
+  // Bulk reject asks for one reason first (LF-5), like a single reject; the server refuses without one.
+  const [bulkReject, setBulkReject] = useState<{ selected: DisplayStep[]; clear: () => void } | null>(null);
+
+  const runBulk = useCallback(async (
+    action: 'approve' | 'reject',
+    selected: DisplayStep[],
+    clear: () => void,
+    comments?: string,
+  ): Promise<boolean> => {
+    if (bulkBusy || selected.length === 0) return false;
     setBulkBusy(true);
     try {
       const ids = [...new Set(selected.map((s) => s.instance.id))];
-      const res = await bulkDecideApprovals(ids, action);
+      const res = await bulkDecideApprovals(ids, action, comments);
       const { decided = 0, failed = 0, results = [] } = res?.data ?? {};
       if (failed > 0) {
         // Name the reasons: "3 approved, 2 could not be actioned" alone leaves the user
@@ -966,8 +864,10 @@ function DomainApprovalQueue({ domainTypes, mode = 'include' }: DomainApprovalQu
       }
       clear();
       await load();
+      return true;
     } catch (err: any) {
       errorConfirmation(apiErrorMessage(err, 'Please try again.'));
+      return false;
     } finally {
       setBulkBusy(false);
     }
@@ -1051,7 +951,7 @@ function DomainApprovalQueue({ domainTypes, mode = 'include' }: DomainApprovalQu
                 type="button"
                 className="[--tint:var(--cta-danger)]"
                 disabled={bulkBusy}
-                onClick={() => runBulk('reject', selected, clear)}
+                onClick={() => setBulkReject({ selected, clear })}
               >
                 Reject selected
               </Button>
@@ -1093,6 +993,17 @@ function DomainApprovalQueue({ domainTypes, mode = 'include' }: DomainApprovalQu
         onClose={() => setRejectTarget(null)}
         onConfirm={handleRejectConfirm}
         submitting={rejectSubmitting}
+      />
+
+      <RejectModal
+        step={null}
+        bulkCount={bulkReject ? new Set(bulkReject.selected.map((s) => s.instance.id)).size : 0}
+        onClose={() => { if (!bulkBusy) setBulkReject(null); }}
+        onConfirm={async (reason) => {
+          if (!bulkReject) return;
+          if (await runBulk('reject', bulkReject.selected, bulkReject.clear, reason)) setBulkReject(null);
+        }}
+        submitting={bulkBusy}
       />
 
       {/* Domain-resolved detail: each workflow renders its own canonical component. */}
