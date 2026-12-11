@@ -552,153 +552,152 @@ const ProjectTablePage = () => {
 
   return (
     <>
-      <FilterToolbar
-        className="border-b border-border bg-background px-4 py-3 md:px-6"
-        actions={
-          <>
-            {canViewCommercial("projects") && (
-              <StatCard size="sm" label="Budget" value={formatCompactCurrency(totalFilteredCost)} />
-            )}
-            <StatCard
-              size="sm"
-              label="Results"
-              value={`${quickFilteredData?.length ?? 0} / ${tableData?.length ?? 0}`}
+      <div className="flex flex-col gap-3 border-b border-border bg-background px-4 py-3 md:px-6 lg:flex-row lg:items-center">
+        <FilterToolbar className="min-w-0 flex-1">
+          <TimePeriodSelector
+            value={alignment}
+            onChange={(mode) => handleAlignmentChange({} as any, mode)}
+          />
+
+          {alignment === "daily" && (
+            <PeriodNavigator
+              unit="day"
+              label={day.format("DD MMM, YYYY")}
+              onPrevious={() => navigateDay("prev")}
+              onNext={() => navigateDay("next")}
+              pickGranularity="day"
+              pickValue={day.format("YYYY-MM-DD")}
+              onPick={(v) => setDay(dayjs(v))}
             />
-          </>
-        }
-      >
-        <TimePeriodSelector
-          value={alignment}
-          onChange={(mode) => handleAlignmentChange({} as any, mode)}
-        />
+          )}
+          {alignment === "weekly" && (
+            <PeriodNavigator
+              unit="week"
+              label={`${weekStart.format("DD MMM")} - ${weekEnd.format("DD MMM")}`}
+              onPrevious={() => navigateWeek("prev")}
+              onNext={() => navigateWeek("next")}
+              pickGranularity="day"
+              pickValue={weekStart.format("YYYY-MM-DD")}
+              onPick={(v) => {
+                const picked = dayjs(v);
+                const dow = picked.day();
+                const ns = dow === 0 ? picked.subtract(6, "day") : picked.subtract(dow - 1, "day");
+                setWeekStart(ns);
+                setWeekEnd(ns.add(6, "day"));
+              }}
+            />
+          )}
+          {alignment === "monthly" && (
+            <PeriodNavigator
+              unit="month"
+              label={monthStart.format("MMMM YYYY")}
+              onPrevious={() => navigateMonth("prev")}
+              onNext={() => navigateMonth("next")}
+              pickGranularity="month"
+              pickValue={monthStart.format("YYYY-MM-DD")}
+              onPick={(v) => {
+                const ns = dayjs(v).startOf("month");
+                setMonthStart(ns);
+                setMonthEnd(ns.endOf("month"));
+              }}
+            />
+          )}
+          {alignment === "yearly" && yearStart && yearEnd && (
+            <PeriodNavigator
+              unit="year"
+              label={fiscalYearDisplay}
+              onPrevious={() => navigateYear("prev")}
+              onNext={() => navigateYear("next")}
+              pickGranularity="year"
+              pickValue={yearStart.format("YYYY-MM-DD")}
+              onPick={async (v) => {
+                const base = dayjs(`${dayjs(v).year()}-04-01`);
+                try {
+                  const { startDate: sd, endDate: ed } = await generateFiscalYearFromGivenYear(base);
+                  const fs = dayjs(sd);
+                  const fe = dayjs(ed);
+                  setYearStart(fs);
+                  setYearEnd(fe);
+                  setFiscalYearDisplay(`${fs.format("YYYY")} - ${fe.format("YYYY")}`);
+                } catch {
+                  const year = base.year();
+                  const fs = dayjs(`${year}-04-01`);
+                  const fe = dayjs(`${year + 1}-03-31`);
+                  setYearStart(fs);
+                  setYearEnd(fe);
+                  setFiscalYearDisplay(`${fs.format("YYYY")} - ${fe.format("YYYY")}`);
+                }
+              }}
+            />
+          )}
+          {alignment === "custom" && (
+            <DateRangePickerField
+              aria-label="Custom date range"
+              className="w-64"
+              value={toWireDateRange(customStartDate, customEndDate)}
+              onChange={(range) => {
+                setCustomStartDate(range ? dayjs(range.start) : undefined);
+                setCustomEndDate(range ? dayjs(range.end) : undefined);
+              }}
+            />
+          )}
 
-        {alignment === "daily" && (
-          <PeriodNavigator
-            unit="day"
-            label={day.format("DD MMM, YYYY")}
-            onPrevious={() => navigateDay("prev")}
-            onNext={() => navigateDay("next")}
-            pickGranularity="day"
-            pickValue={day.format("YYYY-MM-DD")}
-            onPick={(v) => setDay(dayjs(v))}
-          />
-        )}
-        {alignment === "weekly" && (
-          <PeriodNavigator
-            unit="week"
-            label={`${weekStart.format("DD MMM")} - ${weekEnd.format("DD MMM")}`}
-            onPrevious={() => navigateWeek("prev")}
-            onNext={() => navigateWeek("next")}
-            pickGranularity="day"
-            pickValue={weekStart.format("YYYY-MM-DD")}
-            onPick={(v) => {
-              const picked = dayjs(v);
-              const dow = picked.day();
-              const ns = dow === 0 ? picked.subtract(6, "day") : picked.subtract(dow - 1, "day");
-              setWeekStart(ns);
-              setWeekEnd(ns.add(6, "day"));
+          <ToggleGroup
+            aria-label="Show only"
+            multiple
+            variant="outline"
+            size="lg"
+            spacing={1}
+            className="flex-wrap max-sm:w-full"
+            value={[
+              ...(showMissingAddress ? [MISSING_ADDRESS] : []),
+              ...(showMissingProjectView ? [MISSING_PROJECT_VIEW] : []),
+            ]}
+            onValueChange={(next: string[]) => {
+              if (next.includes(MISSING_ADDRESS) !== showMissingAddress)
+                updateMissingAddress(!showMissingAddress);
+              if (next.includes(MISSING_PROJECT_VIEW) !== showMissingProjectView)
+                updateMissingProjectView(!showMissingProjectView);
             }}
+          >
+            {[
+              {
+                value: MISSING_ADDRESS,
+                label: "Missing Address",
+                hint: "Projects with no latitude/longitude",
+                Icon: MapPinOff,
+                count: missingAddressCount,
+              },
+              {
+                value: MISSING_PROJECT_VIEW,
+                label: "Missing Project View",
+                hint: "Projects with an empty Gallery → Project View",
+                Icon: ImageOff,
+                count: missingProjectViewCount,
+              },
+            ].map(({ value, label, hint, Icon, count }) => (
+              <Tooltip key={value}>
+                <TooltipTrigger render={<ToggleGroupItem value={value} className="max-sm:grow" />}>
+                  <Icon aria-hidden />
+                  {label}
+                  <span className="tabular text-muted-foreground">{count}</span>
+                </TooltipTrigger>
+                <TooltipContent>{hint}</TooltipContent>
+              </Tooltip>
+            ))}
+          </ToggleGroup>
+        </FilterToolbar>
+        <div className="grid auto-cols-fr grid-flow-col gap-3 lg:shrink-0">
+          {canViewCommercial("projects") && (
+            <StatCard size="sm" label="Budget" value={formatCompactCurrency(totalFilteredCost)} />
+          )}
+          <StatCard
+            size="sm"
+            label="Results"
+            value={`${quickFilteredData?.length ?? 0} / ${tableData?.length ?? 0}`}
           />
-        )}
-        {alignment === "monthly" && (
-          <PeriodNavigator
-            unit="month"
-            label={monthStart.format("MMMM YYYY")}
-            onPrevious={() => navigateMonth("prev")}
-            onNext={() => navigateMonth("next")}
-            pickGranularity="month"
-            pickValue={monthStart.format("YYYY-MM-DD")}
-            onPick={(v) => {
-              const ns = dayjs(v).startOf("month");
-              setMonthStart(ns);
-              setMonthEnd(ns.endOf("month"));
-            }}
-          />
-        )}
-        {alignment === "yearly" && yearStart && yearEnd && (
-          <PeriodNavigator
-            unit="year"
-            label={fiscalYearDisplay}
-            onPrevious={() => navigateYear("prev")}
-            onNext={() => navigateYear("next")}
-            pickGranularity="year"
-            pickValue={yearStart.format("YYYY-MM-DD")}
-            onPick={async (v) => {
-              const base = dayjs(`${dayjs(v).year()}-04-01`);
-              try {
-                const { startDate: sd, endDate: ed } = await generateFiscalYearFromGivenYear(base);
-                const fs = dayjs(sd);
-                const fe = dayjs(ed);
-                setYearStart(fs);
-                setYearEnd(fe);
-                setFiscalYearDisplay(`${fs.format("YYYY")} - ${fe.format("YYYY")}`);
-              } catch {
-                const year = base.year();
-                const fs = dayjs(`${year}-04-01`);
-                const fe = dayjs(`${year + 1}-03-31`);
-                setYearStart(fs);
-                setYearEnd(fe);
-                setFiscalYearDisplay(`${fs.format("YYYY")} - ${fe.format("YYYY")}`);
-              }
-            }}
-          />
-        )}
-        {alignment === "custom" && (
-          <DateRangePickerField
-            aria-label="Custom date range"
-            className="w-64"
-            value={toWireDateRange(customStartDate, customEndDate)}
-            onChange={(range) => {
-              setCustomStartDate(range ? dayjs(range.start) : undefined);
-              setCustomEndDate(range ? dayjs(range.end) : undefined);
-            }}
-          />
-        )}
-
-        <ToggleGroup
-          aria-label="Show only"
-          multiple
-          variant="outline"
-          size="lg"
-          spacing={1}
-          value={[
-            ...(showMissingAddress ? [MISSING_ADDRESS] : []),
-            ...(showMissingProjectView ? [MISSING_PROJECT_VIEW] : []),
-          ]}
-          onValueChange={(next: string[]) => {
-            if (next.includes(MISSING_ADDRESS) !== showMissingAddress)
-              updateMissingAddress(!showMissingAddress);
-            if (next.includes(MISSING_PROJECT_VIEW) !== showMissingProjectView)
-              updateMissingProjectView(!showMissingProjectView);
-          }}
-        >
-          {[
-            {
-              value: MISSING_ADDRESS,
-              label: "Missing Address",
-              hint: "Projects with no latitude/longitude",
-              Icon: MapPinOff,
-              count: missingAddressCount,
-            },
-            {
-              value: MISSING_PROJECT_VIEW,
-              label: "Missing Project View",
-              hint: "Projects with an empty Gallery → Project View",
-              Icon: ImageOff,
-              count: missingProjectViewCount,
-            },
-          ].map(({ value, label, hint, Icon, count }) => (
-            <Tooltip key={value}>
-              <TooltipTrigger render={<ToggleGroupItem value={value} />}>
-                <Icon aria-hidden />
-                {label}
-                <span className="tabular text-muted-foreground">{count}</span>
-              </TooltipTrigger>
-              <TooltipContent>{hint}</TooltipContent>
-            </Tooltip>
-          ))}
-        </ToggleGroup>
-      </FilterToolbar>
+        </div>
+      </div>
 
       <DataTable<ProjectRow>
         caption="Projects"
