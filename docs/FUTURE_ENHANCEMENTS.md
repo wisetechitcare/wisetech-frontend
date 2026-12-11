@@ -111,6 +111,10 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
 
 ## Frontend: bugs found in passing
 
+- **`platformTowns()` has no caller** — `src/services/platformTenants.ts` fetches `/api/platform/tenants/towns`, but
+  the tenant wizard no longer asks for a town (branch `townId` is optional; locality lives in the address). The towns
+  master is retired (backend register, found 2026-12-10). — Remove it together with the backend towns cleanup.
+
 - **`.bg-slate-50 { … !important }` in `src/main.css`** — the `!important` beats every `dark:` override on an
   element that also carries `bg-slate-50`, so it stays light in dark mode. (found 2026-11-09) — Drop the
   `!important` (or the rule: it equals Tailwind's own slate-50) after checking its users.
@@ -123,6 +127,54 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   designations") and `InterviewsPanel` ("a booked interview can be opened for edit") pass alone but time out in the
   full parallel run on a busy machine: both wait with the default 1s `waitFor` / `findBy*`. — Give those waits an
   explicit timeout, or mock the slow fetch they wait on.
+
+- **Leave Management Requests (Convert Leaves admin list) is still on the legacy look** —
+  `admin/views/overview/LeaveManagementRequests.tsx` imports `GlassDialog`, `WtButton`, `WtIconButton` (frozen),
+  `IconBox`, `TRIO` and `KTIcon`. (found 2026-12-10, while making a refused revoke show the server's reason —
+  LE-7 in `summary/audits/LEAVE_360_2026-12-10.md`.) — Move it to the kit Dialog, the shared `Button` /
+  `IconButton` and Lucide icons in one pass, with a story for the refused-revoke state. Its delete path has no
+  UI caller today, so check whether the service function is dead before keeping it.
+
+- **All Leave Requests (admin list) is still on the legacy look** —
+  `admin/views/overview/AllLeaveRequest.tsx` renders its row actions with `WtIconButton` (frozen), `KTIcon` and
+  `TRIO`. (found 2026-12-11, leave GTM wave 1: "Track Approval" now opens a grouped request's approval, keyed by
+  its request group, and the backend flags grouped rows; edits now send new attachments into the owner's folder.)
+  — Move the row actions to the shared `IconButton` (`TINTED`, Lucide, kit Tooltip) with a story. LF-7 is done
+  (wave 3): Revoke opens the kit `ConfirmDialog` with a required reason (story *Feedback & Overlays / Modal /
+  Confirm Dialog With Reason*), the reason reaches the audit row and the employee's bell, and the double success
+  alert is gone.
+
+- **Leave GTM wave 3 leftovers: bulk reject and Convert Leaves errors** — (found 2026-12-11, leave GTM wave 3:
+  apply/update show the server's reason instead of "Bad request" (LF-6), a failed preview lookup warns instead of
+  silently using zero (LF-8), My Leaves shows a retry state instead of an empty table (LF-18) and its deletes report
+  failures (LF-1).) LF-5 done: bulk reject opens the queue's reason dialog (`Approvals/RejectModal.tsx`, moved out
+  of `DomainApprovalQueue.tsx` with a story, *Screens / Approvals / Reject Modal*) and sends the one reason with
+  every decision; the server now refuses a reason-less bulk reject too. LF-4 done: `ConvertLeavesModal.tsx` showed
+  nothing when the server refused (now a toast with its reason), reported a duplicate as "submitted", and
+  confirmed the browser's estimate; both it and `EncashTransferLeavesModal.tsx` now confirm the amount the server
+  froze, label the in-dialog figure as an estimate, stop sending the ignored `totalAmount`, and emit the created
+  id (they read `data.id`, which does not exist). Still open: the two modals are near-duplicates (salary fetch,
+  counts, submit) on the legacy `GlassDialog` look with inline styles and no story; merge them into one kit
+  `FormDialog` with a story when Convert Leaves moves to the kit. "Approve selected"
+  still runs without a confirmation step (not destructive, but not reversible either: decide with the product
+  owner). `DomainApprovalQueue.tsx` is still ~1,050 lines (over the 600 rule); `ExpandedDetail` and the columns are
+  the next pieces to move out.
+
+- **Convert Leaves still gets "available" from five fixed type keys and a client formula** —
+  `calculateTotalAvailableLeaves` (`utils/balanceProgressUtils.ts`) returns `annualLeaves` / `casualLeaves` / …
+  computed as total − taken − being-transferred, and `ConvertLeavesModal` / `EncashTransferLeavesModal` read those
+  keys. (found 2026-12-10, fixing LF-2: the balance card now renders the server's `leaveTaken` per type, from
+  `leavesSummary` + `unpaidSummary`, for every type the server returns, and the browser recount is deleted.) A
+  tenant's own paid type still cannot be converted, and the figure ignores pending days, which the server's
+  `availableBalance` nets out. — With LF-4 in `summary/audits/LEAVE_360_2026-12-10.md`: drive both modals from
+  `leavesSummary[].availableBalance`, keyed by type, and validate the amount on the server.
+
+- **Leave Policy modal (Auto-Allocation Policy) is still MUI + glass kit, and 684 lines** —
+  `AttendanceConfig/component/LeavePolicyModal.tsx` (MUI `Grid`/`TextField`/`Popover`, `GlassDialog`, `WtButton`,
+  `KTIcon`, `sx` font sizes). (found 2026-12-10, fixing LF-3: a failed load no longer opens the form with defaults
+  that Save would write over the real policy; the load-failed state is the kit `EmptyState` error recipe with the
+  shared `Button`.) — Move it to the kit `FormDialog` + `SettingsSection` in one pass and split it under 600 lines
+  (one file per section); keep `LeavePolicyModal.test.tsx` green, and add a story for the load-failed state.
 
 - **Custom repeat panel cannot be reopened by keyboard** — in `MeetingRepeatField.tsx` the summary line that
   reopens it is a `<p onClick>`: no focus stop, no button role. (found 2026-12-07) — Make it the shared `Button`
@@ -348,6 +400,12 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   `FormSchemaManager` are locked in `MUI_FREE_ROOTS`.** Still legacy elsewhere:
   - `MaterialHeaderTab` should become a thin adapter over the kit `PageTabs` (affects every screen using it).
   - `PerOrgPrefixSettings` (inside the New Organization dialog) still renders MUI fields.
+  - `PrefixSettingsForm` (Companies → Configure → Company prefix) still lays out with Bootstrap `col-md-*`
+    classes, the legacy `TextInput` and the frozen `@/ds/ui/button` Button. — Move it to kit fields, a Tailwind
+    grid and the shared Button (`components/common/button`). (found 2026-12-11)
+  - `MeetingsConfigureTab` (Meetings → Configure) is still MUI (`Box`, `Typography`, `Dialog`, `TextField`,
+    `Alert`), confirms with `window.confirm`, and types its rows `any`. — Move it to the kit Form Dialog,
+    Confirm Dialog and typed rows. (found 2026-12-11, while gating its writes on `settings.manage.all`)
   - ~~`UnsavedChangesModal` (~47 screens)~~ **Cleared 2026-11-30** — live screens are on FormDialog /
     `FullscreenWizardModal` + `useDiscardConfirm`; adapter remains for unit tests only. Legacy
     `ui/ConfirmDialog` (MUI) still remains → kit Confirm Dialog.
@@ -785,20 +843,13 @@ them as screens move to the kit; the base rule makes them redundant.
   was only checked in Chromium).
 - Never put `type="password"` on a PIN / OTP box: the browser password manager fills the saved login password into
   it and submits it as a wrong PIN, locking the account out (seen live 2026-12-07).
-## Form fields on the kit (found 2026-12-07)
+## Form fields on FieldShell (found 2026-12-07, updated 2026-12-10)
 
-The `@/components/form/*` fields are now thin adapters over the kit: `FieldShell` (Forms/Field Shell) owns label,
-hint/error and their `aria-describedby`; `NumberField` forwards to the kit React Aria Number Field. Left over:
+The `@/components/form/*` fields keep their own controls and look. Their label, hint/error and `aria-describedby`
+come from the kit `FieldShell` (Forms/Field Shell); the error message replaces the hint (`resolveFieldHint`). Left over:
 
-- **`OtpField` and `CheckboxField` still draw their own chrome** — `components/form/otp-field/OtpField.tsx` (was being
-  edited in parallel, left untouched), `checkbox-field/CheckboxField.tsx` (horizontal layout). Move OTP onto
-  `FieldShell`; give Checkbox a horizontal FieldShell variant or keep the kit horizontal `Field`. Then delete
-  `resolveFieldHint` from `components/form/common`.
-- **Person Picker chips lost their avatars** — the old form copy drew an avatar in each selected chip; the kit
-  `PersonPicker` (`ds/patterns/person-picker.tsx`) shows the name only. Decide whether the kit chip shows the avatar
-  (a visual-spec change) — then add it there, never per screen.
-- **Phone Field ignores `required`** — the kit `PhoneField` (`ds/patterns/phone-field.tsx`) takes no `required`, so
-  neither the `*` nor native validation appear. Add `required` to the kit pattern and forward it.
+- **`CheckboxField` is not on `FieldShell`** — its label sits beside the box and `FieldShell` is a stacked frame, so
+  `checkbox-field/CheckboxField.tsx` wires `aria-describedby` itself. Move it once `FieldShell` has a horizontal variant.
 - **Pattern stories already failing on `HEAD`** — Choice Cards › Disabled, Fullscreen Wizard › Open And Close,
   Location Fields › Create Tenant Recipe / Interactive / Registered Address Only (`aria-allowed-attr`).
 
@@ -1100,3 +1151,57 @@ current `BrandHeader` batch). Low risk — 2 call sites, no live `onBack`/`links
   (see `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`). Neither has a screen. — A "Payroll controls" switch in payroll
   settings (kit Switch, saved through `/feature/config`), a clear message on the lock button when the server answers 403
   "Four-eyes control is on", and an "Activity" tab on the payroll month once `GET /api/payroll/:id/audit` exists.
+
+## Payroll: employees left out of a run (found 2026-12-10, Wave 1 P0-3)
+
+Generate Payroll now opens **Employees Not Paid** (`salary/admin/PayrollRunExclusionsDialog.tsx`) listing each employee
+the run left out and why: their own set-up (working time, pay basis, no Professional Tax slab for their gender) or an
+unexpected error, which the server logs and never sends to the browser.
+
+- **The list lives only in the run's response.** Reload the page and it is gone; the audit event keeps only the ids. —
+  Show "not paid this month" on the payroll month itself: the employees active in the month with no salary row. It
+  can be derived on the server from the same employee query the run uses, so no new table is needed.
+- **The employee-details dialog in `MonthlySalary.tsx` is still MUI** (`Dialog`, `Box`, `CircularProgress`,
+  `WtCloseButton`). It sits below react-bootstrap's modal layer and turns off MUI's focus trap on purpose, so the
+  payment modals nested in `SalaryView` keep working. The kit dialog traps focus, so swapping it alone would break
+  paying from that view. — Move it together with the nested modals (see "salary breakdown kit migration" above).
+- **`MonthlySalary.tsx` is 860 lines** (the limit is 600). — Split the toolbar actions (generate / lock / unlock)
+  into a hook and the column definitions into their own file when the dialog above moves.
+- ~~**The Professional Tax settings save Male and Female slabs only.**~~ Done 2026-12-10: Deduction Rules renders
+  the genders from one list (Male, Female, Other Genders), warns while the Other slab is missing, and adds it as a
+  copy of the Male slab. See the next section.
+
+## Payroll: Deduction Rules settings (moved to the kit 2026-12-10, Wave 1 P0-1 / P0-3)
+
+`salary-configuration/DeductionRules.tsx` loads and saves; `deduction-rules/` holds the Professional Tax and Provident
+Fund sections, their dialogs and the config types (Storybook: *Screens / Payroll / Deduction Rules*). The PF section
+has the wage-cap switch (`providentFund.applyWageCeiling`, absent = on), which payroll reads from the next run.
+
+- **The server accepts any DEDUCTIONS payload.** `featureConfigValidation.ts` has no validator for this module, so a
+  direct request can save a PF rate of 500% or a negative slab; only the screen checks. — Add
+  `assertValidDeductionsConfig` (PF rate 0–100, `applyWageCeiling` boolean, slab amounts ≥ 0), lenient about keys it
+  does not know so an old row can still be saved.
+- **Professional Tax is one set of slabs per company.** It is a state tax: rates and slab counts differ by state
+  (some have five or more slabs, some none), and an employee is taxed by the state they work in. Three fixed rows
+  (up to / between / above) cannot express most states. — Slabs per state as a list of rows, picked by the branch's
+  state, with the statutory tables seeded.
+- **Rows saved with the old key spellings** (`monthlytax`, `MonthlyTax`) show an empty tax field until it is entered
+  again; payroll already ignores those keys. — Count them with a read-only query, then rewrite them
+  once (auditable, current month onward).
+- **Gross Pay Distribution and Custom Rules still draw the legacy frame** (`sc-container`, inline styles, frozen
+  Button, `KTIcon`/`AppIcon`). Their CSS is the only rule left in `SalaryConfiguration.tsx`. — Move them the same way,
+  then delete `SALARY_CONFIG_CSS`.
+
+## Biometric devices: Push Link panel (added 2026-12-11)
+
+`BiometricDevicesModal/PushLinkPanel.tsx` lets an admin create the tenant's own biometric push link (shown once, copied
+from the new kit pattern *Forms / Input / Copy Field*, `src/ds/patterns/copy-field.tsx`).
+
+- **`BiometricDevicesModal/index.tsx` is 809 lines** (limit 600) and loads its devices and branches with `useEffect`
+  fetches into local state rather than React Query. — Split the device table, the add/edit form and the stat cards into
+  their own files, and move the two loads to `useQuery` so the panel and the table share one cache pattern.
+- **Ten screens hand-roll copy-to-clipboard** (`navigator.clipboard` + their own button and feedback): Platform home,
+  media card, document detail, invoice and proforma trackers, meeting view, recruitment postings, audit diff viewer,
+  and inside the kit `mfa-enroll` and `record-header`. — Where the value sits in a field, render `CopyField`; where it is
+  an icon action, add a copy helper to the kit once and reuse it.
+

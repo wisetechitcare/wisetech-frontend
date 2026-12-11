@@ -81,13 +81,16 @@ export const updatePublicHolidayById = async (id : string, payload: IPublicHolid
     }
 }
 
-export const fetchAllPublicHolidays = async (observedIn: string | undefined, companyId: string) => {
+export const fetchAllPublicHolidays = async (observedIn: string | undefined, companyId: string, branchId?: string) => {
     try {
         // observedIn is optional. Omit it to fetch the full company holiday set the
         // server books against (mirrors the backend booking/balance path, which does
         // not filter by region) — used by the Apply preview to stay in lock-step.
+        // branchId: company-wide holidays plus that branch's own — what the server charges
+        // leave against for an employee of that branch.
         const observedInParam = observedIn ? `observedIn=${observedIn}&` : '';
-        const endpoint = `${API_BASE_URL}/${COMPANY.GET_ALL_PUBLIC_HOLIDAYS_BY_COMPANY}?${observedInParam}companyId=${companyId}`;
+        const branchParam = branchId ? `&branchId=${encodeURIComponent(branchId)}` : '';
+        const endpoint = `${API_BASE_URL}/${COMPANY.GET_ALL_PUBLIC_HOLIDAYS_BY_COMPANY}?${observedInParam}companyId=${companyId}${branchParam}`;
         const { data } = await axios.get(endpoint);
         return data;
     }

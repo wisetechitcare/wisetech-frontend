@@ -2,10 +2,11 @@ import { forwardRef, useId } from "react";
 import type { TextareaHTMLAttributes } from "react";
 import type { FieldError } from "react-hook-form";
 
-import { FieldShell } from "@/ds/ui/field";
 import { Textarea as KitTextarea } from "@/ds/ui/textarea";
+import { FieldShell } from "@/ds/ui/field";
 
-import { shellErrorProps } from "@/components/form/common";
+import { FIELD_TEXTAREA_RADIUS, hasFieldError, resolveFieldHint } from "@/components/form/common";
+import { cn } from "@/lib/utils";
 
 export interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
@@ -15,10 +16,29 @@ export interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
   hint?: string;
 }
 
-/** Form adapter over the kit: FieldShell + kit Textarea. No look of its own. */
 const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
-  ({ label, labelClassName, error, hint, id, name, rows = 3, disabled, ...rest }, ref) => {
+  (
+    {
+      placeholder = "Enter your message",
+      rows = 3,
+      value,
+      onChange,
+      className,
+      disabled = false,
+      label,
+      required = false,
+      labelClassName,
+      error,
+      hint,
+      id,
+      name,
+      ...rest
+    },
+    ref
+  ) => {
     const generatedId = useId();
+    const isError = hasFieldError(error);
+    const resolvedHint = resolveFieldHint(hint, error);
     const controlId = id ?? name ?? generatedId;
 
     return (
@@ -26,12 +46,25 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
         label={label}
         htmlFor={controlId}
         labelClassName={labelClassName}
-        hint={hint}
+        hint={resolvedHint}
+        invalid={isError}
         disabled={disabled}
-        {...shellErrorProps(error)}
       >
         {(a11y) => (
-          <KitTextarea ref={ref} id={controlId} name={name} rows={rows} disabled={disabled} {...rest} {...a11y} />
+          <KitTextarea
+            ref={ref}
+            id={controlId}
+            name={name}
+            placeholder={placeholder}
+            rows={rows}
+            value={value}
+            onChange={onChange}
+            disabled={disabled}
+            required={required}
+            {...a11y}
+            className={cn("min-h-24 resize-y", FIELD_TEXTAREA_RADIUS, className)}
+            {...rest}
+          />
         )}
       </FieldShell>
     );

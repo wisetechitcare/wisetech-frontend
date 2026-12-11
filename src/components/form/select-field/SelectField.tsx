@@ -18,7 +18,12 @@ import {
   SelectValue,
 } from "@/ds/ui/select";
 
-import { FIELD_CONTROL_RADIUS, FIELD_MENU_RADIUS, shellErrorProps } from "@/components/form/common";
+import {
+  FIELD_CONTROL_RADIUS,
+  FIELD_MENU_RADIUS,
+  hasFieldError,
+  resolveFieldHint,
+} from "@/components/form/common";
 import {
   SELECT_CREATABLE_EMPTY_MESSAGE,
   SELECT_EMPTY_MESSAGE,
@@ -48,7 +53,6 @@ export interface SelectFieldProps {
   disabled?: boolean;
   loading?: boolean;
   creatable?: boolean;
-  /** When true, type in the field to filter — no separate search box. */
   searchable?: boolean;
   className?: string;
   triggerClassName?: string;
@@ -71,7 +75,7 @@ interface SelectControlProps {
   required: boolean;
   triggerClassName?: string;
   ariaLabel?: string;
-  describedBy?: string;
+  ariaDescribedBy?: string;
 }
 
 function SimpleSelectControl({
@@ -87,7 +91,7 @@ function SimpleSelectControl({
   required,
   triggerClassName,
   ariaLabel,
-  describedBy,
+  ariaDescribedBy,
 }: SelectControlProps) {
   const isDisabled = disabled || loading;
 
@@ -111,8 +115,8 @@ function SimpleSelectControl({
         id={controlId}
         disabled={isDisabled}
         aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
         aria-invalid={isError || undefined}
-        aria-describedby={describedBy}
         aria-required={required || undefined}
         className={cn(
           "h-11 w-full min-w-0 data-[size=default]:h-11",
@@ -146,7 +150,7 @@ function SearchableSelectControl({
   required,
   triggerClassName,
   ariaLabel,
-  describedBy,
+  ariaDescribedBy,
 }: SelectControlProps) {
   const selected = useMemo(
     () => options.find((option) => option.value === value) ?? null,
@@ -176,8 +180,8 @@ function SearchableSelectControl({
         showClear={!!selected && !isDisabled}
         disabled={isDisabled}
         aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
         aria-invalid={isError || undefined}
-        aria-describedby={describedBy}
         className={cn("h-11 w-full", FIELD_CONTROL_RADIUS, triggerClassName)}
       />
       <ComboboxContent className={FIELD_MENU_RADIUS}>
@@ -207,7 +211,7 @@ function CreatableSelectControl({
   required,
   triggerClassName,
   ariaLabel,
-  describedBy,
+  ariaDescribedBy,
 }: SelectControlProps) {
   const selected = useMemo(
     () => options.find((option) => option.label === value || option.value === value) ?? null,
@@ -241,8 +245,8 @@ function CreatableSelectControl({
         placeholder={loading ? SELECT_LOADING_PLACEHOLDER : placeholder}
         disabled={isDisabled}
         aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
         aria-invalid={isError || undefined}
-        aria-describedby={describedBy}
         className={cn("h-11 w-full", FIELD_CONTROL_RADIUS, triggerClassName)}
       />
       <ComboboxContent className={FIELD_MENU_RADIUS}>
@@ -259,10 +263,6 @@ function CreatableSelectControl({
   );
 }
 
-/**
- * Common Select Field — same Field chrome as Input.
- * Searchable mode filters by typing in the field (no separate search box).
- */
 const SelectField = ({
   id,
   name,
@@ -285,46 +285,49 @@ const SelectField = ({
   "aria-label": ariaLabel,
 }: SelectFieldProps) => {
   const generatedId = useId();
+  const isError = hasFieldError(error);
+  const resolvedHint = resolveFieldHint(hint, error);
   const controlId = id ?? name ?? generatedId;
-  const shellError = shellErrorProps(error);
+  const labelId = `${controlId}-label`;
+  const hasValue = Boolean(value);
+
+  const controlProps: SelectControlProps = {
+    controlId,
+    labelId,
+    options,
+    value,
+    onValueChange,
+    onOptionSelect,
+    placeholder,
+    disabled,
+    loading,
+    isError,
+    required,
+    triggerClassName,
+    ariaLabel: ariaLabel ?? label,
+  };
+
+  const SelectControl = creatable
+    ? CreatableSelectControl
+    : searchable
+      ? SearchableSelectControl
+      : SimpleSelectControl;
 
   return (
     <FieldShell
       label={label}
+      labelId={labelId}
       htmlFor={controlId}
-      labelId={`${controlId}-label`}
       labelClassName={labelClassName}
-      hint={hint}
+      hint={resolvedHint}
+      invalid={isError}
       disabled={disabled || loading}
-      filled={Boolean(value)}
+      filled={hasValue}
       className={className}
-      {...shellError}
     >
-      {(a11y) => {
-        const controlProps: SelectControlProps = {
-          controlId,
-          labelId: `${controlId}-label`,
-          options,
-          value,
-          onValueChange,
-          onOptionSelect,
-          placeholder,
-          disabled,
-          loading,
-          isError: shellError.invalid,
-          required,
-          triggerClassName,
-          ariaLabel: ariaLabel ?? label,
-          describedBy: a11y["aria-describedby"],
-        };
-        return creatable ? (
-          <CreatableSelectControl {...controlProps} />
-        ) : searchable ? (
-          <SearchableSelectControl {...controlProps} />
-        ) : (
-          <SimpleSelectControl {...controlProps} />
-        );
-      }}
+      {(a11y) => (
+        <SelectControl {...controlProps} ariaDescribedBy={a11y["aria-describedby"]} />
+      )}
     </FieldShell>
   );
 };

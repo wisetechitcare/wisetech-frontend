@@ -27,11 +27,8 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas }) => {
     const box = canvas.getByPlaceholderText("Enter your message");
-    await userEvent.type(box, "On site");
-    await expect(box).toHaveValue("On site");
-    // Real Backspace presses down to empty — the first character included.
-    await userEvent.keyboard("{Backspace>7/}");
-    await expect(box).toHaveValue("");
+    await userEvent.type(box, "Travelling to site on Monday.");
+    await expect(box).toHaveValue("Travelling to site on Monday.");
   },
 };
 

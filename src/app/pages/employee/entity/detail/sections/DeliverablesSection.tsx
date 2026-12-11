@@ -22,7 +22,7 @@ import {
   type BoardDeliverable, type BoardStage, type BoardTaskStatus,
 } from "@/services/projectExecution";
 import { apiErrorMessage } from "@/utils/apiError";
-import { canDelete } from "@/utils/can";
+import { canDelete, canSection } from "@/utils/can";
 import type { PresetTaskLike } from "@/utils/presetTaskHierarchy";
 import { stageSrNo } from "@/utils/stageNumbering";
 import { stageState, type StageState } from "./deliverableStage";
@@ -231,9 +231,11 @@ const StageRow: React.FC<StageRowProps> = ({ label, stage, last, open, onToggle,
             {stage.deliverables.map((d) => (
               <DeliverableRow key={`${d.source}-${d.id}`} d={d} onRemove={() => onRemoveDeliverable(d)} />
             ))}
-            <Button variant="outline" size="sm" className="justify-start" onClick={onAddDeliverable}>
-              <span data-icon="inline-start" className="inline-flex"><i className="bi bi-plus-lg" /></span> Add deliverable
-            </Button>
+            {canSection("projects", "write") && (
+              <Button variant="outline" size="sm" className="justify-start" onClick={onAddDeliverable}>
+                <span data-icon="inline-start" className="inline-flex"><i className="bi bi-plus-lg" /></span> Add deliverable
+              </Button>
+            )}
           </Stack>
         </AccordionContent>
       </AccordionItem>
@@ -336,6 +338,8 @@ const DeliverablesSection: React.FC<DeliverablesSectionProps> = ({ lead }) => {
   const [addingStage, setAddingStage] = useState<boolean>(false);
   const [addingTo, setAddingTo] = useState<BoardStage | null>(null);
 
+  const canWrite = canSection("projects", "write");
+
   const refresh = () => queryClient.invalidateQueries({ queryKey: deliverableBoardQuery(projectId).queryKey });
 
   if (boardQuery.isLoading) return <div className="d-flex justify-content-center py-10"><CircularProgress size={24} /></div>;
@@ -404,7 +408,7 @@ const DeliverablesSection: React.FC<DeliverablesSectionProps> = ({ lead }) => {
         actions={
           <Stack direction="row" alignItems="center" spacing={1}>
             <Badge fg={C.primary} icon="bi bi-list-check" label={`${total} Deliverable${total === 1 ? "" : "s"}`} />
-            {addStageButton}
+            {canWrite && addStageButton}
           </Stack>
         }
         bodyStyle={{ padding: "16px 20px 20px" }}
@@ -413,8 +417,8 @@ const DeliverablesSection: React.FC<DeliverablesSectionProps> = ({ lead }) => {
           <WtEmptyState
             title="No stages yet"
             hint="Set up a payment plan for this project's category under Tasks → Configure → Deliverables, or add a stage to this project."
-            actionLabel="Add Stage"
-            onAction={() => setAddingStage(true)}
+            actionLabel={canWrite ? "Add Stage" : undefined}
+            onAction={canWrite ? () => setAddingStage(true) : undefined}
           />
         ) : (
           <Accordion

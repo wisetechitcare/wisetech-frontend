@@ -112,7 +112,10 @@ const EntityDetailPage: React.FC = () => {
 
   // The lead IS a project once it reaches a project-trigger status — data-driven, not nav-driven.
   const isProject = isProjectEntity(lead);
-  const canWrite = canSection(isProject ? "projects" : "crm.leads", "write");
+  // The Leads tab and its Edit form are lead data, so they follow the Leads boxes even on a
+  // project: Projects access must not reopen what Leads access turned off.
+  const canReadLead = canSection("crm.leads", "read");
+  const canWriteLead = canSection("crm.leads", "write");
   const projectId = lead?.projectId || lead?.project?.id || null;
   const phase = getProjectPhase(lead);
   const phaseTheme = PHASE_THEMES[phase] ?? PHASE_THEMES.none;
@@ -126,6 +129,7 @@ const EntityDetailPage: React.FC = () => {
       ENTITY_TABS.filter(
         (t) =>
           (!t.projectOnly || (isProject && !fromLeads)) &&
+          (t.key !== "leads" || canReadLead) &&
           // Money tabs: Commercial follows the page (a lead page also shows the project's
           // commercials once converted), Billing is project money.
           (t.key !== "commercial" ||
@@ -134,7 +138,7 @@ const EntityDetailPage: React.FC = () => {
             )) &&
           (t.key !== "billing" || canViewCommercial("projects")),
       ),
-    [isProject, fromLeads],
+    [isProject, fromLeads, canReadLead],
   );
 
   // Entering from the Projects table lands on Projects, from Leads on Leads.
@@ -382,7 +386,7 @@ const EntityDetailPage: React.FC = () => {
             onBack={() => navigate(-1)}
             avatar={
               isProject && !fromLeads ? (
-                <ProjectAvatar src={lead?.coverImageUrl} label={initialsOf(lead?.title || "")} className="size-11 text-sm" />
+                <ProjectAvatar src={lead?.coverImageUrl} label={initialsOf(lead?.title || "")} className="size-16 text-lg" />
               ) : undefined
             }
             meta={
@@ -421,7 +425,7 @@ const EntityDetailPage: React.FC = () => {
                     Project view
                   </Button>
                 )}
-                {canWrite && activeTab === "leads" && (
+                {canWriteLead && activeTab === "leads" && (
                   <Button size="sm" onClick={openEdit}>
                     <Pencil data-icon="inline-start" />
                     Edit

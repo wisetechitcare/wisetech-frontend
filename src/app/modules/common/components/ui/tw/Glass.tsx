@@ -146,16 +146,21 @@ export function GlassDialog({
   const reduce = useReducedMotion();
   const surface = useSurfaceStyle();
 
+  // Ref, not a dep: callers pass inline onClose, and re-running this effect on every
+  // render re-focused the panel — stealing focus from inputs after each keystroke.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   // ESC to close + body scroll-lock while open.
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose?.(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current?.(); };
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     panelRef.current?.focus();
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
-  }, [open, onClose]);
+  }, [open]);
 
   return createPortal(
     <AnimatePresence>

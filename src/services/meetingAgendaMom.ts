@@ -179,6 +179,30 @@ export const getMeetingMinutes = async (meetingId: string) => {
   return data;
 };
 
+export interface MeetingRecords {
+  meeting: any;
+  permissions: any;
+  items: any[];
+  minutes: any | null;
+  purposeOptions: Array<{ code: string; label: string; requiresOther?: boolean }>;
+}
+
+/** A meeting's detail, agenda and minutes in one load — the Agenda page and the calendar's ⋯ menu share it. */
+export const getMeetingRecords = async (meetingId: string): Promise<MeetingRecords> => {
+  const [d, agenda, mom] = await Promise.all([
+    getMeetingDetail(meetingId),
+    getAgendaItems(meetingId),
+    getMeetingMinutes(meetingId).catch(() => ({ minutes: null })),
+  ]);
+  return {
+    meeting: d.data?.meeting,
+    permissions: d.data?.permissions,
+    items: agenda.items || [],
+    minutes: mom?.minutes ?? null,
+    purposeOptions: d.purposeOptions || [],
+  };
+};
+
 export const createMeetingMinutesDraft = async (meetingId: string) => {
   const { data } = await axios.post(`${base(meetingId)}/minutes/draft`);
   return data;

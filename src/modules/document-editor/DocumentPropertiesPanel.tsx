@@ -67,12 +67,18 @@ export interface DocumentPropertiesPanelProps {
    * editable field the template doesn't print.
    */
   inlineFields?: ReadonlySet<string>;
+  /** Re-renders the page from the record (same as "Refresh from record"). */
+  onRefreshFromRecord?: () => void;
+  /** Re-renders the page preview while keeping the user's current edits (e.g. after scan changes). */
+  onRepreview?: () => void;
 }
 
 const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
   profile,
   policy,
   values,
+  onRefreshFromRecord,
+  onRepreview,
   disabled,
   onChange,
   mergeData = {},
@@ -101,6 +107,10 @@ const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
         );
         // Every field in this group is typed on the page and it has no picker or switch: nothing to show.
         if (!fields.length && !addressFields && !switchKey) return null;
+        // Two or more plain Yes/No rows get one control in the header that turns them all on or off.
+        const toggles = fields.filter((f) => fieldMeta(f).toggleDefault && !fieldMeta(f).addAs);
+        const toggleOn = (f: string) => (String(values[f] ?? "") || fieldMeta(f).toggleDefault) === "Yes";
+        const allOn = toggles.every(toggleOn);
 
         const active = addressFields
           ? activeAddressSource(values[addressFields.nameKey] ?? "", sourceOptions, contacts, parties)
@@ -141,6 +151,16 @@ const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
                     </Badge>
                   )}
                 </div>
+                {toggles.length > 1 && (
+                  <LabelledSwitch
+                    checked={allOn}
+                    disabled={disabled}
+                    onLabel="All"
+                    offLabel={toggles.some(toggleOn) ? "Some" : "None"}
+                    ariaLabel={`Turn every ${group} item on or off`}
+                    onToggle={(on) => toggles.forEach((f) => onChange(f, on ? "Yes" : "No"))}
+                  />
+                )}
                 {switchKey && (
                   <LabelledSwitch
                     checked={sectionOn}
@@ -344,6 +364,8 @@ const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
           </Card>
         );
       })}
+
+      {typeof profile.sidebarExtra === 'function' ? profile.sidebarExtra(onRepreview ?? onRefreshFromRecord ?? (() => {})) : profile.sidebarExtra}
 
       {/* What the record fills in — read-only, so it stays folded away until someone wants to see it. */}
       <Collapsible open={showLocked} onOpenChange={setShowLocked} className="rounded-2xl bg-muted/40 ring-1 ring-border">
