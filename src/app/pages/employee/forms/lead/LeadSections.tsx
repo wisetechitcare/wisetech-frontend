@@ -18,6 +18,7 @@ import PrefixInlineEdit from "@app/modules/common/components/PrefixInlineEdit";
 import { CommercialsGrid } from "../shared/CommercialsGrid";
 import { PaymentStageSelector } from "./PaymentStageSelector";
 import { MeetingScheduleSelector } from "./MeetingScheduleSelector";
+import { LeadSpecTemplateSelect } from "@app/modules/project-spec/LeadSpecTemplateSelect";
 import { CrmSection } from "../../companies/forms/CrmSection";
 import { WtSwitch, TRIO, AppIcon } from "@app/modules/common/components/ui";
 import SmartLocationPicker, { GeoPick } from "@app/modules/common/components/SmartLocationPicker";
@@ -394,6 +395,9 @@ export const ProjectDetailsSection: React.FC = () => {
           </Grid>
           <Grid item xs={12}>
             <TextAreaInput formikField="buildingDetail" label="Building Detail / Spec" rows={3} isRequired={false} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <LeadSpecTemplateSelect />
           </Grid>
         </Grid>
       </CrmSection>

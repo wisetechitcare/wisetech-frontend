@@ -75,6 +75,7 @@ import {
   successConfirmation,
 } from "@utils/modal";
 import ProjectConfigForm from "@pages/employee/projects/configure/components/ProjectConfigForm";
+import { setLeadSpecTemplate } from '@services/project-spec';
 import type { LeadSetFieldValue } from "@pages/employee/forms/lead/LeadSections";
 import CompaniesBranchForm from "@pages/employee/companies/companies/components/CompaniesBranchForm";
 import NewCompanyForm from "@pages/employee/companies/companies/components/NewCompanyForm";
@@ -2682,6 +2683,17 @@ const LeadWizardModal = ({
       return acc;
     }, {} as any);
 
+    // The specification template is not a lead column; it is applied to the sheet after the save.
+    delete finalCleanPayload.specTemplateId;
+    const applyTemplate = async (leadId: string | undefined) => {
+      if (!leadId || formData.specTemplateId === undefined) return;
+      try {
+        await setLeadSpecTemplate(leadId, formData.specTemplateId || null);
+      } catch {
+        errorConfirmation('The lead was saved, but the specification template was not applied. Pick it again from Edit.');
+      }
+    };
+
     if (finalCleanPayload?.projectAreas) {
       delete finalCleanPayload?.projectAreas;
     }
@@ -2753,6 +2765,7 @@ const LeadWizardModal = ({
         } else {
           // LEAD-AS-MASTER: execution fields were persisted on the lead (execution
           // extension) as part of the lead update — no separate project write.
+          await applyTemplate(finalCleanPayload.id);
           successConfirmation("Lead Updated.");
           eventBus.emit(EVENT_KEYS.leadUpdated, { id: res.id });
           if (onClose) onClose();
@@ -2762,6 +2775,7 @@ const LeadWizardModal = ({
         if (res?.hasError) {
           errorConfirmation("Failed to create lead. Please try again.");
         } else {
+          if (formData.specTemplateId) await applyTemplate(res?.data?.lead?.id);
           eventBus.emit(EVENT_KEYS.leadCreated, { id: res.id });
           successConfirmation("Lead created.");
           if (onClose) onClose();

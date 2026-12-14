@@ -16,6 +16,20 @@ export interface ProjectSpec extends Record<string, unknown> {
   leadId: string;
   areaUnit: AreaUnit;
   revisionCount: number;
+  /** The template picked on the lead; the sheet then shows only its items. */
+  template?: { id: string; name: string; fields: string[] } | null;
+}
+
+export interface SpecTemplateInput {
+  name: string;
+  categoryIds: string[];
+  fields: string[];
+  defaults: Partial<Record<SpecSection, Record<string, unknown>>>;
+  areaUnit: AreaUnit;
+}
+
+export interface SpecTemplate extends SpecTemplateInput {
+  id: string;
 }
 
 export interface Option {

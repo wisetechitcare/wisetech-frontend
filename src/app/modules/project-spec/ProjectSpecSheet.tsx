@@ -14,6 +14,7 @@ import { Skeleton } from '@/ds/ui/skeleton';
 import { canSection } from '@utils/can';
 import { CARDS } from './cards';
 import { fillCount, floorShort, formatValue } from './format';
+import { visibleCards } from './template';
 import { useProjectSpec } from './use-project-spec';
 
 import type { CardDef, ProjectSpec } from './types';
@@ -48,10 +49,10 @@ const keyFigures = (spec: ProjectSpec) => {
   ].filter(Boolean).join(' + ');
   const cars = formatValue(spec.carParkingSlots, { key: 'carParkingSlots', label: 'Car parking', type: 'number' }, spec.areaUnit);
   return [
-    { label: 'Built-up', value: builtUp || DASH, icon: <LandPlot />, tone: 'brand' },
-    { label: 'Floors', value: floorShort(spec) || DASH, icon: <Layers />, tone: 'brand' },
-    { label: 'Car parking', value: cars || DASH, icon: <Car />, tone: 'brand' },
-    { label: 'Lifts', value: lifts || DASH, icon: <ArrowUpDown />, tone: 'brand' },
+    { section: 'plotArea' as const, label: 'Built-up', value: builtUp || DASH, icon: <LandPlot />, tone: 'brand' },
+    { section: 'structure' as const, label: 'Floors', value: floorShort(spec) || DASH, icon: <Layers />, tone: 'brand' },
+    { section: 'parking' as const, label: 'Car parking', value: cars || DASH, icon: <Car />, tone: 'brand' },
+    { section: 'lifts' as const, label: 'Lifts', value: lifts || DASH, icon: <ArrowUpDown />, tone: 'brand' },
   ];
 };
 
@@ -79,12 +80,18 @@ export function ProjectSpecSheet({ projectId, leadAreas }: ProjectSpecSheetProps
     );
   }
 
-  const nothingYet = CARDS.every((card) => fillCount(card, spec).filled === 0);
-  const floorsCard = CARDS.find((c) => c.section === 'structure') as CardDef;
+  const cards = visibleCards(spec);
+  const shown = new Set(cards.map((c) => c.section));
+  // A key figure belongs to a card; a template without that card has no use for the figure.
+  const figures = keyFigures(spec).filter((figure) => shown.has(figure.section));
+  const nothingYet = cards.every((card) => fillCount(card, spec).filled === 0);
+  const firstCard = cards.find((c) => c.section === 'structure') ?? cards[0];
+  const startLabel = firstCard?.section === 'structure' ? 'Add floors' : 'Add details';
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">{spec.template ? `Template: ${spec.template.name}` : 'All items'}</p>
         <AreaUnitControl spec={spec} canEdit={canEdit} onSave={save} />
       </div>
 
@@ -95,7 +102,7 @@ export function ProjectSpecSheet({ projectId, leadAreas }: ProjectSpecSheetProps
           description={canEdit ? 'Start with the floors. The other sections can follow as the drawings arrive.' : 'Nobody has added this project’s specifications.'}
           action={canEdit ? (
             <div className="flex flex-wrap justify-center gap-2">
-              <Button type="button" startIcon={<Plus />} onClick={() => setEditing(floorsCard)}>Add floors</Button>
+              <Button type="button" startIcon={<Plus />} onClick={() => setEditing(firstCard)}>{startLabel}</Button>
               <Button type="button" variant={ButtonVariant.OUTLINE} onClick={() => setShowAll(true)}>Show all sections</Button>
             </div>
           ) : undefined}
@@ -103,10 +110,10 @@ export function ProjectSpecSheet({ projectId, leadAreas }: ProjectSpecSheetProps
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {keyFigures(spec).map((figure) => <StatCard key={figure.label} {...figure} hoverable={false} />)}
+            {figures.map(({ section, ...figure }) => <StatCard key={section} {...figure} hoverable={false} />)}
           </div>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {CARDS.map((card) => (INLINE.includes(card.section) ? (
+            {cards.map((card) => (INLINE.includes(card.section) ? (
               <InlineSpecCard key={card.section} card={card} spec={spec} icon={ICONS[card.section]} canEdit={canEdit}
                 onSave={save} onReload={reload} hints={card.section === 'plotArea' ? leadAreas : undefined} />
             ) : (

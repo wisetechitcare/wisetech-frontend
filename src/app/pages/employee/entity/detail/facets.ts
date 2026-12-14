@@ -349,7 +349,7 @@ export const buildEntityVM = (lead: any): EntityVM => {
       subcategories,
       areaRows,
       points: Array.from(pointMap.values()),
-      specProjectId: lead?.status?.isProjectTrigger ? lead.id : undefined,
+      specProjectId: lead?.id,
       leadAreas: Object.fromEntries(
         [["plotArea", areaRows[0].value], ["builtUpArea", areaRows[1].value]].filter(([, v]) => v),
       ),

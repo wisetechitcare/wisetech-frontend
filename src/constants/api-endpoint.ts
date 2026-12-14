@@ -625,6 +625,9 @@ export const LEAD_PROJECT_COMPANY = {
     GET_LEAD_PROJECT_POINTS: "api/lead-project-companies/leads/:leadId/project-points",
     SAVE_LEAD_PROJECT_POINTS: "api/lead-project-companies/leads/:leadId/project-points",
     PROJECT_SPEC: "api/lead-project-companies/projects/:projectId/spec",
+    SPEC_TEMPLATES: "api/lead-project-companies/spec-templates",
+    SPEC_TEMPLATE: "api/lead-project-companies/spec-templates/:id",
+    LEAD_SPEC_TEMPLATE: "api/lead-project-companies/leads/:leadId/spec-template",
     GET_PROJECT_PROJECT_POINTS: "api/lead-project-companies/projects/:projectId/project-points",
     SAVE_PROJECT_PROJECT_POINTS: "api/lead-project-companies/projects/:projectId/project-points",
 

@@ -2,6 +2,7 @@ import { getAllLeadStatus, deleteLeadStatus, getAllLeadReferralType, deleteLeadR
 import { useCanDeleteHere, withDeleteSection } from '@app/modules/common/components/ui/DeleteSection';
 import { getAllMeetingSchedules, deleteMeetingSchedule } from "@services/meetingSchedule";
 import MeetingScheduleModal from "./components/MeetingScheduleModal";
+import { SpecTemplatesSection } from '@app/modules/project-spec/SpecTemplatesSection';
 import PrefixSettingsForm from "@app/modules/common/components/PrefixSettingsForm";
 import PerOrgPrefixSettings from "@app/modules/common/components/PerOrgPrefixSettings";
 import ProjectConfiguration from "../../projects/configure/ProjectConfigure";
@@ -833,6 +834,8 @@ const LeadsConfigurationMain = () => {
                 )
               }
             </ConfigSectionCard>
+
+            <SpecTemplatesSection />
 
             {/* 9. Meeting Schedules — Project-Level Configuration */}
             <ConfigSectionCard
