@@ -137,13 +137,9 @@ export const useSalaryCalculations = (
             const professionalTax = getProfessionalTaxAmount(item.deductionBreakdown?.fixed);
             const retention = getRetentionAmount(item.deductionBreakdown?.fixed);
             const net = Number(item.netAmountInNumber ?? parseCurrencyString(item.netAmount ?? item.netSalaryAmount));
-            const history = [...(item.govtPayments || []), ...(item.paymentHistory || [])];
-            const uniqueHistory = Array.from(new Map(history.map((p: any) => [p.id || `${getPaymentAmount(p)}-${p.paymentDate}-${getPaymentType(p)}`, p])).values());
-            const salaryPaidFromHistory = uniqueHistory.reduce((total: number, payment: any) => {
-                return getPaymentType(payment) === 'GOVERNMENT' ? total : total + getPaymentAmount(payment);
-            }, 0);
-            const amountPaidFromRecord = Number(item.amountPaidInNumber ?? parseCurrencyString(item.amountPaid || '0'));
-            const amountPaid = amountPaidFromRecord > 0 ? amountPaidFromRecord : salaryPaidFromHistory;
+            // P0-16: amountPaid is the server's authoritative column (maintained by recordPayment).
+            // The history-based fallback that recomputed it in the browser is removed.
+            const amountPaid = Number(item.amountPaidInNumber ?? parseCurrencyString(item.amountPaid || '0'));
             const govPaid = Number(item.governmentPaidInNumber ?? parseCurrencyString(item.governmentPaid || '0'));
             // Retention settlements share the statutory ledger (and therefore the
             // master governmentPaid accumulator), so split them back out — the
@@ -226,11 +222,8 @@ export const useSalaryCalculations = (
             // Remove duplicates from history if any (by id or properties)
             const uniqueHistory = Array.from(new Map(history.map((p: any) => [p.id || `${getPaymentAmount(p)}-${getPaymentTimestamp(p)}-${getPaymentType(p)}`, p])).values());
 
-            const salaryPaidFromHistory = uniqueHistory.reduce((total: number, payment: any) => {
-                return getPaymentType(payment) === 'GOVERNMENT' ? total : total + getPaymentAmount(payment);
-            }, 0);
-            const amountPaidFromRecord = Number(item.amountPaidInNumber ?? parseCurrencyString(item.amountPaid || '0'));
-            const amountPaid = amountPaidFromRecord > 0 ? amountPaidFromRecord : salaryPaidFromHistory;
+            // P0-16: amountPaid is the server's authoritative column — no history-based fallback.
+            const amountPaid = Number(item.amountPaidInNumber ?? parseCurrencyString(item.amountPaid || '0'));
             const govPaid = hasGovDeductions ? Number(item.governmentPaidInNumber ?? parseCurrencyString(item.governmentPaid || '0')) : 0;
             const salaryRemainingStart = net;
 
