@@ -4,6 +4,18 @@ if (typeof globalThis.Buffer === 'undefined') {
   globalThis.Buffer = Buffer
 }
 
+// When a new deploy lands while a tab is still open, the lazy chunk filenames
+// (content-hashed) change. Any dynamic import() fired after that returns a 404
+// and Vite surfaces it as 'vite:preloadError'. Reloading fetches the new
+// index.html which references the updated hashes — one reload is enough.
+// The sessionStorage flag stops an infinite loop if the server itself is down.
+window.addEventListener('vite:preloadError', () => {
+  if (!sessionStorage.getItem('wt-chunk-reload')) {
+    sessionStorage.setItem('wt-chunk-reload', '1');
+    window.location.reload();
+  }
+});
+
 // Ensure MUI's styled() is initialized before any component chunk (e.g. Popper)
 // evaluates — Vite's dep prebundle can otherwise leave styled_default undefined.
 import '@mui/material/styles'
