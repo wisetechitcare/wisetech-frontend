@@ -167,20 +167,30 @@ const [employeeTypeOptions, setEmployeeTypeOptions] = useState([]);
     // which re-adds the "Organization is a required field" error even right after
     // an organization is picked. setValues validates once with all fields updated.
     const handleOrgChange = (value: string) => {
-        setValues((prev: any) => ({ ...prev, organizationId: value || '', subOrganizationId: '', branchId: '' }), true);
+        setValues((prev: any) => ({ ...prev, organizationId: value || '', subOrganizationId: '', branchId: '', departmentId: '', designationId: '' }), true);
     };
     /**
      * Job profiles are a TREE — the same self-referencing table the preset-task configure page
      * nests — narrowed to the chosen department's job profiles once that department has been given
      * some in Configure. The saved value stays listed, so an older record never appears blank.
      */
-    const departmentOptions = useMemo(() => dd.departments.map((d) => ({ value: d.id, label: d.name })), [dd.departments]);
+    // Departments and designations scoped to the chosen org — mirrors the branch filter above.
+    // A null/absent companyId (old data before company scoping) is always shown.
+    // The saved value is always kept listed so edit mode never blanks an existing record.
+    const departmentOptions = useMemo(
+        () => dd.departments
+            .filter((d) => !effectiveOrgId || !d.companyId || d.companyId === effectiveOrgId || d.id === values.departmentId)
+            .map((d) => ({ value: d.id, label: d.name })),
+        [dd.departments, effectiveOrgId, values.departmentId],
+    );
     const designationOptions: HierarchicalTaskOption[] = useMemo(
         () => buildTaskOptions(
-            dd.designationTreeFor(values.departmentId, values.designationId).map((d) => ({ id: d.id, name: d.role, parentId: d.parentId })),
+            dd.designationTreeFor(values.departmentId, values.designationId)
+                .filter((d) => !effectiveOrgId || !d.companyId || d.companyId === effectiveOrgId || d.id === values.designationId)
+                .map((d) => ({ id: d.id, name: d.role, parentId: d.parentId })),
         ),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [dd.designationTreeFor, values.departmentId, values.designationId],
+        [dd.designationTreeFor, values.departmentId, values.designationId, effectiveOrgId],
     );
     const designationGuide = dd.designationHint(values.departmentId, values.designationId, { one: 'job profile', many: 'job profiles' });
 
@@ -200,7 +210,7 @@ const [employeeTypeOptions, setEmployeeTypeOptions] = useState([]);
     };
 
     const handleSubOrgChange = (value: string) => {
-        setValues((prev: any) => ({ ...prev, subOrganizationId: value || '', branchId: '' }), true);
+        setValues((prev: any) => ({ ...prev, subOrganizationId: value || '', branchId: '', departmentId: '', designationId: '' }), true);
     };
 
     return (
