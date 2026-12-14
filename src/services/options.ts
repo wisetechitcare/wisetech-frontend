@@ -91,12 +91,12 @@ export const fetchLeadNumberPreview = async (organizationId: string) => {
 };
 
 /**
- * The next Proforma or Tax Invoice number for an organization, without consuming
+ * The next Proforma, Tax Invoice or Site Visit Report number for an organization, without consuming
  * it. `organizationId` is optional — omitted, it previews the global series that
  * a project with no organization falls back to.
  */
 export const fetchDocumentNumberPreview = async (
-    identifier: 'PROFORMA' | 'INVOICE',
+    identifier: 'PROFORMA' | 'INVOICE' | 'SITE_VISIT_REPORT',
     organizationId?: string,
 ) => {
     const params = new URLSearchParams({ identifier });

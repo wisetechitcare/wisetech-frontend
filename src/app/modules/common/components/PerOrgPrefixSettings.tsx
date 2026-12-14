@@ -197,7 +197,7 @@ const PerOrgPrefixSettings: React.FC<PerOrgPrefixSettingsProps> = ({
     const previewFor = (organizationId: string) => {
       if (typeValue === "LEAD") return fetchLeadNumberPreview(organizationId);
       if (typeValue === "PROJECT") return fetchProjectNumberPreview(organizationId);
-      if (typeValue === "PROFORMA" || typeValue === "INVOICE") {
+      if (typeValue === "PROFORMA" || typeValue === "INVOICE" || typeValue === "SITE_VISIT_REPORT") {
         return fetchDocumentNumberPreview(typeValue, organizationId);
       }
       return null;
