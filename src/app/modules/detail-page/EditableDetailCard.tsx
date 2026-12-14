@@ -24,8 +24,6 @@ export interface EditableCardContext<T> {
   editing: boolean;
   draft: T;
   set: (patch: Partial<T>) => void;
-  /** Enter edit mode — for an empty state's own "Add details" button. */
-  open: () => void;
 }
 
 interface EditableDetailCardProps<T extends Record<string, any>> {
@@ -110,7 +108,7 @@ export function EditableDetailCard<T extends Record<string, any>>({
 
   return (
     <DetailCard title={title} subtitle={subtitle} icon={icon} accentColor={accentColor} actions={actions}>
-      {children({ editing, draft, set, open })}
+      {children({ editing, draft, set })}
       {error && (
         <div
           style={{

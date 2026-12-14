@@ -12,6 +12,8 @@ import { ButtonSize } from '@/components/common/button/button-variants';
 import { deleteSpecTemplate, getSpecTemplates } from '@services/project-spec';
 import { getAllProjectCategories } from '@services/projects';
 
+import { errorText } from './values';
+
 import type { Option, SpecTemplate } from './types';
 
 /** Leads -> Configure: one template per kind of project, picked on a lead. */
@@ -47,6 +49,8 @@ export function SpecTemplatesSection() {
       message = response.message || message;
       isError = !!response.hasError;
       await load();
+    } catch (error) {
+      message = errorText(error, message);
     } finally {
       if (isError) toast.error(message);
       else toast.success(message);
@@ -60,21 +64,21 @@ export function SpecTemplatesSection() {
   return (
     <ConfigSectionCard
       title="Specification templates"
-      description="Choose which specification items each kind of project uses. Pick the template on a lead; the lead and its project then show only those items."
+      description="Build your own headings and items for each kind of project. Pick a template on a lead; the lead and its project show it."
       icon={ListChecks}
       iconColor="teal"
       primaryAction={{ label: 'New template', icon: Plus, onClick: () => setEditing('new'), variant: 'primary' }}
       loading={loading}
     >
       {!templates.length ? (
-        <EmptyState size="sm" title="No templates yet" description="Without a template a lead shows every item." />
+        <EmptyState size="sm" title="No templates yet" description="Create one, then pick it on a lead." />
       ) : (
         <ul className="space-y-2">
           {templates.map((template) => (
             <li key={template.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-foreground">{template.name}</p>
-                <p className="truncate text-sm text-muted-foreground">{typesOf(template)} · {template.fields.length} items</p>
+                <p className="truncate text-sm text-muted-foreground">{typesOf(template)} · {template.headings.length} headings · {template.headings.reduce((n, h) => n + h.items.length, 0)} items</p>
               </div>
               <div className="flex shrink-0 gap-1">
                 <IconButton size={ButtonSize.SM} icon={<Pencil />} label={`Edit ${template.name}`} onClick={() => setEditing(template)} />
@@ -98,7 +102,7 @@ export function SpecTemplatesSection() {
         onOpenChange={(open) => !open && setDeleting(null)}
         variant="delete"
         title={`Delete ${deleting?.name ?? 'template'}?`}
-        description="Leads using it keep what they have filled in and show every item again."
+        description="A template that is used on a lead cannot be deleted."
         onConfirm={async () => { if (deleting) await remove(deleting); }}
       />
     </ConfigSectionCard>

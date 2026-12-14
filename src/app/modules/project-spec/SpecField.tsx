@@ -4,46 +4,39 @@ import { Field, FieldError, FieldLabel } from '@/ds/ui/field';
 import { Input } from '@/ds/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/ds/ui/input-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ds/ui/select';
-import { Textarea } from '@/ds/ui/textarea';
 
-import { unitOf } from './format';
-
-import type { AreaUnit, FieldDef, Option } from './types';
+import type { Option, SpecInput, SpecItemType } from './types';
 
 interface SpecFieldProps {
-  field: FieldDef;
   id: string;
-  value: string | string[];
-  onChange: (value: string | string[]) => void;
-  areaUnit: AreaUnit;
+  label: string;
+  type: SpecItemType;
+  value: SpecInput;
+  onChange: (value: SpecInput) => void;
+  options?: Option[];
+  unit?: string;
   error?: string;
+  required?: boolean;
+  placeholder?: string;
 }
 
 const NOT_SET: Option = { value: '', label: 'Not set' };
 const YES_NO: Option[] = [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }];
 
-export function SpecField({ field, id, value, onChange, areaUnit, error }: SpecFieldProps) {
+/** One labelled control for any kind of item. */
+export function SpecField({ id, label, type, value, onChange, options = [], unit, error, required, placeholder }: SpecFieldProps) {
   const text = typeof value === 'string' ? value : '';
-  const label = field.required ? `${field.label} *` : field.label;
-  const unit = unitOf(field, areaUnit);
-  const errorId = error ? `${id}-error` : undefined;
-  const invalid = { 'aria-invalid': !!error, 'aria-describedby': errorId };
+  const caption = required ? `${label} *` : label;
+  const invalid = { 'aria-invalid': !!error, 'aria-describedby': error ? `${id}-error` : undefined };
 
-  if (field.type === 'date') {
-    return (
-      <div data-invalid={!!error || undefined}>
-        <DatePickerField label={label} value={text} onChange={onChange} />
-        {error && <FieldError id={errorId}>{error}</FieldError>}
-      </div>
-    );
-  }
+  if (type === 'date') return <DatePickerField label={caption} value={text} onChange={onChange} />;
 
   const control = () => {
-    if (field.type === 'multi') {
-      return <MultiSelectDropdown id={id} label={field.label} options={field.options ?? []} value={Array.isArray(value) ? value : []} onChange={onChange} />;
+    if (type === 'multi') {
+      return <MultiSelectDropdown id={id} label={label} options={options} value={Array.isArray(value) ? value : []} onChange={onChange} />;
     }
-    if (field.type === 'select' || field.type === 'bool') {
-      const items = [...(field.required ? [] : [NOT_SET]), ...(field.type === 'bool' ? YES_NO : field.options ?? [])];
+    if (type === 'select' || type === 'bool') {
+      const items = [...(required ? [] : [NOT_SET]), ...(type === 'bool' ? YES_NO : options)];
       return (
         <Select items={items} value={text} onValueChange={(v) => onChange(String(v ?? ''))}>
           <SelectTrigger id={id} className="w-full" {...invalid}>
@@ -55,20 +48,11 @@ export function SpecField({ field, id, value, onChange, areaUnit, error }: SpecF
         </Select>
       );
     }
-    if (field.type === 'notes') {
-      return <Textarea id={id} rows={2} maxLength={500} value={text} onChange={(e) => onChange(e.target.value)} {...invalid} />;
-    }
-    if (field.type === 'number') {
+    if (type === 'number') {
       return (
         <InputGroup>
-          <InputGroupInput
-            id={id}
-            // The decimal keypad has no minus sign, so levels keep the full keyboard.
-            inputMode={field.signed ? 'text' : field.integer ? 'numeric' : 'decimal'}
-            value={text}
-            onChange={(e) => onChange(e.target.value.replace(/,/g, ''))}
-            {...invalid}
-          />
+          <InputGroupInput id={id} inputMode="decimal" value={text} placeholder={placeholder}
+            onChange={(e) => onChange(e.target.value.replace(/,/g, ''))} {...invalid} />
           {unit && (
             <InputGroupAddon align="inline-end">
               <InputGroupText>{unit}</InputGroupText>
@@ -77,30 +61,14 @@ export function SpecField({ field, id, value, onChange, areaUnit, error }: SpecF
         </InputGroup>
       );
     }
-    return (
-      <>
-        <Input
-          id={id}
-          list={field.suggestions ? `${id}-list` : undefined}
-          maxLength={field.level ? 4 : field.max ?? 200}
-          value={text}
-          onChange={(e) => onChange(field.level ? e.target.value.toUpperCase() : e.target.value)}
-          {...invalid}
-        />
-        {field.suggestions && (
-          <datalist id={`${id}-list`}>
-            {field.suggestions.map((s) => <option key={s} value={s} />)}
-          </datalist>
-        )}
-      </>
-    );
+    return <Input id={id} value={text} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} {...invalid} />;
   };
 
   return (
     <Field data-invalid={!!error || undefined}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id}>{caption}</FieldLabel>
       {control()}
-      {error && <FieldError id={errorId}>{error}</FieldError>}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </Field>
   );
 }

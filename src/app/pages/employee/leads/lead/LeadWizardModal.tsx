@@ -75,7 +75,8 @@ import {
   successConfirmation,
 } from "@utils/modal";
 import ProjectConfigForm from "@pages/employee/projects/configure/components/ProjectConfigForm";
-import { setLeadSpecTemplate } from '@services/project-spec';
+import { toSave } from '@app/modules/project-spec/values';
+import { getSpecTemplates, saveLeadSpec } from '@services/project-spec';
 import type { LeadSetFieldValue } from "@pages/employee/forms/lead/LeadSections";
 import CompaniesBranchForm from "@pages/employee/companies/companies/components/CompaniesBranchForm";
 import NewCompanyForm from "@pages/employee/companies/companies/components/NewCompanyForm";
@@ -2683,14 +2684,18 @@ const LeadWizardModal = ({
       return acc;
     }, {} as any);
 
-    // The specification template is not a lead column; it is applied to the sheet after the save.
+    // Specifications are not lead columns; they are saved on their own after the lead.
     delete finalCleanPayload.specTemplateId;
-    const applyTemplate = async (leadId: string | undefined) => {
-      if (!leadId || formData.specTemplateId === undefined) return;
+    delete finalCleanPayload.specValues;
+    const saveSpecifications = async (leadId: string | undefined) => {
+      const templateId: string | undefined = formData.specTemplateId;
+      if (!leadId || templateId === undefined) return;
       try {
-        await setLeadSpecTemplate(leadId, formData.specTemplateId || null);
+        const templates = (await getSpecTemplates()).data?.templates ?? [];
+        const items = templates.find((t) => t.id === templateId)?.headings.flatMap((h) => h.items) ?? [];
+        await saveLeadSpec(leadId, { templateId: templateId || null, values: toSave(items, formData.specValues ?? {}) });
       } catch {
-        errorConfirmation('The lead was saved, but the specification template was not applied. Pick it again from Edit.');
+        errorConfirmation('The lead was saved, but its specifications were not. Check them and save the lead again.');
       }
     };
 
@@ -2765,7 +2770,7 @@ const LeadWizardModal = ({
         } else {
           // LEAD-AS-MASTER: execution fields were persisted on the lead (execution
           // extension) as part of the lead update — no separate project write.
-          await applyTemplate(finalCleanPayload.id);
+          await saveSpecifications(finalCleanPayload.id);
           successConfirmation("Lead Updated.");
           eventBus.emit(EVENT_KEYS.leadUpdated, { id: res.id });
           if (onClose) onClose();
@@ -2775,7 +2780,7 @@ const LeadWizardModal = ({
         if (res?.hasError) {
           errorConfirmation("Failed to create lead. Please try again.");
         } else {
-          if (formData.specTemplateId) await applyTemplate(res?.data?.lead?.id);
+          if (formData.specTemplateId) await saveSpecifications(res?.data?.lead?.id);
           eventBus.emit(EVENT_KEYS.leadCreated, { id: res.id });
           successConfirmation("Lead created.");
           if (onClose) onClose();

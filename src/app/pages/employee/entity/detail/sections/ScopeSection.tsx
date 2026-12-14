@@ -43,7 +43,7 @@ export const ServiceScopeCard: React.FC<{ vm: EntityVM }> = ({ vm }) => {
  *  Service Scope itself is shown on the Client sub-page via ServiceScopeCard. */
 const ScopeSection: React.FC<{ vm: EntityVM }> = ({ vm }) => {
   const active = useDensity();
-  const { areaRows, points, specProjectId, leadAreas } = vm.scope;
+  const { areaRows, points, specProjectId } = vm.scope;
 
   return (
     <div className="row g-5">
@@ -63,7 +63,7 @@ const ScopeSection: React.FC<{ vm: EntityVM }> = ({ vm }) => {
 
       {specProjectId && canSection('projects') && (
         <div className="col-12">
-          <ProjectSpecSheet projectId={specProjectId} leadAreas={leadAreas} />
+          <ProjectSpecSheet projectId={specProjectId} />
         </div>
       )}
 
