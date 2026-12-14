@@ -1,12 +1,10 @@
-import { Check } from 'lucide-react';
-
+import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { DatePickerField } from '@/ds/ui/date-picker-field';
 import { Field, FieldError, FieldLabel } from '@/ds/ui/field';
 import { Input } from '@/ds/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/ds/ui/input-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ds/ui/select';
 import { Textarea } from '@/ds/ui/textarea';
-import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 
 import { unitOf } from './format';
 
@@ -42,17 +40,7 @@ export function SpecField({ field, id, value, onChange, areaUnit, error }: SpecF
 
   const control = () => {
     if (field.type === 'multi') {
-      const selected = Array.isArray(value) ? value : [];
-      return (
-        <ToggleGroup id={id} multiple variant="outline" value={selected} onValueChange={(v) => onChange(v.map(String))} className="flex-wrap" aria-label={field.label}>
-          {(field.options ?? []).map((o) => (
-            <ToggleGroupItem key={o.value} value={o.value}>
-              {selected.includes(o.value) && <Check aria-hidden />}
-              {o.label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      );
+      return <MultiSelectDropdown id={id} label={field.label} options={field.options ?? []} value={Array.isArray(value) ? value : []} onChange={onChange} />;
     }
     if (field.type === 'select' || field.type === 'bool') {
       const items = [...(field.required ? [] : [NOT_SET]), ...(field.type === 'bool' ? YES_NO : field.options ?? [])];

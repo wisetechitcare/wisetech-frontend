@@ -3,7 +3,7 @@ import { FormEvent, useId, useState } from 'react';
 import { SpecField } from './SpecField';
 import { SpecForm } from './SpecForm';
 import { FormDialog } from '@/ds/patterns/form-dialog';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/ds/ui/collapsible';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/ds/ui/accordion';
 import { toast } from '@/ds/ui/sonner';
 import Button from '@/components/common/button/Button';
 import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
@@ -49,11 +49,11 @@ export function SpecTemplateDialog({ template, categories, onClose, onSaved }: S
     chosen: filterCard(card, (path) => ticked.has(path.join('.'))),
   }));
 
-  const toggleCard = (items: Option[], all: boolean) => {
-    const keys = items.map((i) => i.value);
-    setFields([...fields.filter((key) => !keys.includes(key)), ...(all ? keys : [])]);
+  const pickFields = (next: string[]) => {
+    setFields(next);
     setDirty(true);
   };
+  const chosenCards = cards.flatMap(({ card, chosen }) => (chosen ? [{ card, chosen }] : []));
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -112,37 +112,51 @@ export function SpecTemplateDialog({ template, categories, onClose, onSaved }: S
           </div>
         </div>
 
-        {cards.map(({ card, items, chosen }) => (
-          <section key={card.section} className="space-y-3 rounded-xl border border-border p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-foreground">{card.title}</h3>
-              <Button type="button" variant={ButtonVariant.GHOST} size={ButtonSize.SM}
-                onClick={() => toggleCard(items, (chosen ? cardItems(chosen).length : 0) < items.length)}>
-                {(chosen ? cardItems(chosen).length : 0) < items.length ? 'Tick all' : 'Clear'}
-              </Button>
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">What to show</h3>
+              <p className="text-sm text-muted-foreground">Pick the items this kind of project needs. {fields.length} selected.</p>
             </div>
-            <SpecField field={{ key: card.section, label: 'Items shown', type: 'multi', options: items }} id={`${formId}-${card.section}`}
-              value={items.map((i) => i.value).filter((key) => ticked.has(key))} areaUnit={areaUnit}
-              onChange={(v) => {
-                setFields([...fields.filter((key) => !items.some((i) => i.value === key)), ...(v as string[])]);
-                setDirty(true);
-              }} />
-            {chosen && (
-              <Collapsible>
-                <CollapsibleTrigger render={<Button type="button" variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} />}>
-                  Starting values (optional)
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <div className="pt-3">
-                    <SpecForm card={chosen} draft={drafts[card.section]} areaUnit={areaUnit} errors={errors[card.section] ?? {}}
-                      onChange={(next) => { setDrafts({ ...drafts, [card.section]: next }); setDirty(true); }} />
-                  </div>
-                </CollapsibleContent>
-              </Collapsible>
-            )}
-            {errors[card.section] && <p role="alert" className="text-sm text-destructive">Check the starting values for this section.</p>}
+            <div className="flex gap-2">
+              <Button type="button" variant={ButtonVariant.OUTLINE} size={ButtonSize.SM}
+                onClick={() => pickFields(cards.flatMap((c) => c.items.map((i) => i.value)))}>Select everything</Button>
+              <Button type="button" variant={ButtonVariant.GHOST} size={ButtonSize.SM} disabled={!fields.length} onClick={() => pickFields([])}>Clear all</Button>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {cards.map(({ card, items }) => (
+              <SpecField key={card.section} field={{ key: card.section, label: card.title, type: 'multi', options: items }} id={`${formId}-${card.section}`}
+                value={items.map((i) => i.value).filter((key) => ticked.has(key))} areaUnit={areaUnit}
+                onChange={(v) => pickFields([...fields.filter((key) => !items.some((i) => i.value === key)), ...(v as string[])])} />
+            ))}
+          </div>
+        </section>
+
+        {chosenCards.length > 0 && (
+          <section className="space-y-3">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">Starting values (optional)</h3>
+              <p className="text-sm text-muted-foreground">Filled in automatically when the template is picked. Leave empty to type them on each lead.</p>
+            </div>
+            <Accordion>
+              {chosenCards.map(({ card, chosen }) => (
+                <AccordionItem key={card.section} value={card.section}>
+                  <AccordionTrigger>
+                    {card.title}
+                    {errors[card.section] && <span role="alert" className="text-destructive">Check these values</span>}
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="p-1">
+                      <SpecForm card={chosen} draft={drafts[card.section]} areaUnit={areaUnit} errors={errors[card.section] ?? {}}
+                        onChange={(next) => { setDrafts({ ...drafts, [card.section]: next }); setDirty(true); }} />
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
           </section>
-        ))}
+        )}
       </form>
     </FormDialog>
   );
