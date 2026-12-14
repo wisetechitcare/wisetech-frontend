@@ -33,8 +33,12 @@ const parseAmt = (s: string | number): number => {
   return parseFloat((s || '0').replace(/,/g, '')) || 0;
 };
 
-const fmt0 = (n: number) => Math.trunc(n).toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 });
-const rupee = (v: string | number) => `${currencyPrefix()}${fmt0(parseAmt(v))}`;
+const makeFmt0 = (currencyCode?: string) =>
+  (n: number) => Math.trunc(n).toLocaleString(getCurrencyLocale(currencyCode), { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const makeRupee = (currencyCode?: string) => {
+  const fmt = makeFmt0(currencyCode);
+  return (v: string | number) => `${currencyPrefix(currencyCode)}${fmt(parseAmt(v))}`;
+};
 
 function numberToWords(n: number): string {
   const num = Math.abs(n);
@@ -403,10 +407,13 @@ export default function ContractBillTemplate({
 
   useEffect(() => {
     fetchCompanyOverview().then((r: any) => {
-      const o = r?.data?.companyOverview?.[0] || {};
+      const overviews: any[] = r?.data?.companyOverview || [];
+      // Match by the employee's own company rather than taking the first entry,
+      // which is arbitrary on a multi-tenant deployment.
+      const o = overviews.find((c) => c.id === employee?.companyId) ?? overviews[0] ?? {};
       setCompanyName(o.name || '');
     }).catch(() => { });
-  }, []);
+  }, [employee?.companyId]);
 
   useEffect(() => {
     if (employee?.branchId) {
@@ -416,8 +423,11 @@ export default function ContractBillTemplate({
     }
   }, [employee]);
 
+  const branchCurrency = employee?.branches?.currency || undefined;
+  const rupee = makeRupee(branchCurrency);
+
   const empName = `${employee?.users?.firstName || ''} ${employee?.users?.lastName || ''}`.trim();
-  const empLocation = (employee as any)?.branch?.city || 'Mumbai';
+  const empLocation = (employee as any)?.branch?.city || '';
   const balance = totalAmount - tdsAmount - paidAmount;
   const monthName = getMonthName(month);
 
@@ -455,11 +465,11 @@ export default function ContractBillTemplate({
             </View>
             <View style={S.billInfoRow}>
               <Text style={S.billInfoLabel}>Messer's:</Text>
-              <Text style={S.billInfoValue}>{companyName || 'WiseTech MEP CONSULTANTS Pvt. Ltd.'}</Text>
+              <Text style={S.billInfoValue}>{companyName || '—'}</Text>
             </View>
             <View style={[S.billInfoRow, { borderBottomWidth: 0 }]}>
               <Text style={S.billInfoLabel}>Address:</Text>
-              <Text style={S.billInfoValue}>{branchAddress || '1st Floor, Loanwat Compound, Ghaswala Estate, Next to Millat Hospital, SV Road, Jogeshwari (W), Mumbai- 400102'}</Text>
+              <Text style={S.billInfoValue}>{branchAddress || '—'}</Text>
             </View>
           </View>
 
@@ -545,7 +555,7 @@ export default function ContractBillTemplate({
 
         {/* Gold Footer */}
         <View style={S.footerGoldBar}>
-          <Text style={S.footerGoldTitle}>{companyName || 'WiseTech'} MEP CONSULTANTS Pvt. Ltd.</Text>
+          <Text style={S.footerGoldTitle}>{companyName || '—'}</Text>
           <Text style={S.footerGoldSubtitle}>Payment Details</Text>
           <View style={S.paymentGrid}>
             <View style={S.paymentBox}>
