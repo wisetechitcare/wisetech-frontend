@@ -4,7 +4,7 @@ import dayjs, { Dayjs } from 'dayjs';
 import {
     getMeetingsByProject, getMeetingsByContact, getMeetingsByEmployee, getProjectMeetingAnalytics,
 } from '@services/employee';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { fetchConfiguration } from '@services/company';
 import { safeJsonParse } from '@utils/safeJson';
 import { mapsUrl } from '@app/pages/employee/meetingAddress';
@@ -2235,10 +2235,31 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
         [viewerEmployeeId],
     );
 
-    const [records, setRecords] = useState<{ meetingId: string; kind: MeetingRecordKind } | null>(null);
+    // In the URL, so a refresh reopens the dialog (and the site report editor inside it, via its own ?edit=1).
+    const [searchParams, setSearchParams] = useSearchParams();
+    const recordsKind = searchParams.get('records');
+    const recordsMeetingId = searchParams.get('recordsMeeting');
+    const records = recordsMeetingId && (recordsKind === 'agenda' || recordsKind === 'mom' || recordsKind === 'report')
+        ? { meetingId: recordsMeetingId, kind: recordsKind as MeetingRecordKind }
+        : null;
+    const setRecords = useCallback((next: { meetingId: string; kind: MeetingRecordKind } | null) => {
+        setSearchParams((prev) => {
+            const p = new URLSearchParams(prev);
+            // The ⋯ menu always lands on the report panel, never on an editor a closed dialog left flagged.
+            p.delete('edit');
+            if (next) {
+                p.set('records', next.kind);
+                p.set('recordsMeeting', next.meetingId);
+            } else {
+                p.delete('records');
+                p.delete('recordsMeeting');
+            }
+            return p;
+        }, { replace: true });
+    }, [setSearchParams]);
     const openRecords = useCallback(
         (m: MeetingRow, kind: MeetingRecordKind) => setRecords({ meetingId: m.id, kind }),
-        [],
+        [setRecords],
     );
 
     /**

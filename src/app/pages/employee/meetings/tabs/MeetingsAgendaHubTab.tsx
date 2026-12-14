@@ -2729,11 +2729,12 @@ export function MomPanel({
       {/* Save bar for points edits and/or attendee changes waiting to be written. */}
       {rowsEditable && (interactive || dirty) && (
         // Sits above the phone's floating bottom nav; a compact centred pill instead of a full-width slab.
+        // self-center, not mx-auto: the Stack's spacing resets its children's margins.
         <div
           role="region"
           aria-label="Minutes editing"
           className={cn(
-            'sticky bottom-app-sticky z-20 mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border bg-background px-4 py-2.5',
+            'sticky bottom-app-sticky z-20 flex w-full self-center max-w-3xl flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border bg-background px-4 py-2.5',
             dirty ? 'border-primary/30 shadow-lg' : 'border-border shadow-sm',
           )}
         >

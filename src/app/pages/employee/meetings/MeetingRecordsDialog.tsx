@@ -56,10 +56,10 @@ export default function MeetingRecordsDialog({ meetingId, kind, onClose }: Meeti
   }, [meetingId, kind]);
 
   if (kind === 'report') {
-    // The editor itself is full screen; this only shows while the report loads.
+    // Preview, download, upload and edit, as on the visit's own tab; the editor opens full screen over it.
     return (
       <FormDialog open onOpenChange={close(onClose)} title="Site Report" size="lg" modal={false}>
-        <SiteReportPanel meetingId={meetingId} autoEdit onEditorClosed={onClose} />
+        <SiteReportPanel meetingId={meetingId} />
       </FormDialog>
     );
   }
