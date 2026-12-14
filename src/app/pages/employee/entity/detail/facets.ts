@@ -81,6 +81,9 @@ export interface EntityVM {
     subcategories: string[];
     areaRows: KV[];
     points: PointVM[];
+    /** Set when the record is a project by the server's rule, so it has a specification sheet. */
+    specProjectId?: string;
+    leadAreas: Record<string, string>;
   };
   commercials: {
     lead: { lines: CommercialLineVM[]; totals: CommercialTotals };
@@ -346,6 +349,10 @@ export const buildEntityVM = (lead: any): EntityVM => {
       subcategories,
       areaRows,
       points: Array.from(pointMap.values()),
+      specProjectId: lead?.status?.isProjectTrigger ? lead.id : undefined,
+      leadAreas: Object.fromEntries(
+        [["plotArea", areaRows[0].value], ["builtUpArea", areaRows[1].value]].filter(([, v]) => v),
+      ),
     },
     commercials: {
       lead: { lines: leadLines, totals: sumLeadCommercials(lead) },

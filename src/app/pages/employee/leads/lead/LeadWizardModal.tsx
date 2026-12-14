@@ -686,7 +686,6 @@ const LeadWizardModal = ({
         builtUpArea: "",
         builtUpAreaUnit: "sqft",
         buildingDetail: "",
-        projectPoints: [], // Dynamic project points (replaces otherPoint1/2/3)
         otherPoint1Heading: "",
         otherPoint1Description: "",
         otherPoint2Heading: "",
@@ -1068,7 +1067,6 @@ const LeadWizardModal = ({
       builtUpArea: leadData.additionalDetails?.builtUpArea || "",
       builtUpAreaUnit: leadData.additionalDetails?.builtUpAreaUnit || "sqft",
       buildingDetail: leadData.additionalDetails?.buildingDetail || "",
-      projectPoints: leadData.projectPoints || [], // Dynamic project points
       otherPoint1Heading: leadData.additionalDetails?.otherPoint1Heading || "",
       otherPoint1Description:
         leadData.additionalDetails?.otherPoint1Description || "",

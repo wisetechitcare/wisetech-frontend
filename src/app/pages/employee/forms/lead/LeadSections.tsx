@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { Grid, Box, Typography, CircularProgress, FormControlLabel } from "@mui/material";
 import { uploadLeadPoFile } from "@services/uploader";
 import axios from "axios";
-import { ProjectPointsSection } from "@app/modules/projectPoints";
 
 const API_BASE_URL = import.meta.env.VITE_APP_WISE_TECH_BACKEND;
 
@@ -397,15 +396,6 @@ export const ProjectDetailsSection: React.FC = () => {
             <TextAreaInput formikField="buildingDetail" label="Building Detail / Spec" rows={3} isRequired={false} />
           </Grid>
         </Grid>
-      </CrmSection>
-
-      {/* Project Points Section */}
-      <CrmSection>
-        <ProjectPointsSection
-          value={values.projectPoints || []}
-          onChange={(newPoints) => setFieldValue('projectPoints', newPoints)}
-          title="Project Points"
-        />
       </CrmSection>
     </>
   );

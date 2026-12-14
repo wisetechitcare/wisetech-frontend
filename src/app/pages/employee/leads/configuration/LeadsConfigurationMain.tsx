@@ -36,7 +36,6 @@ import {
   KEYFRAMES,
 } from '@app/modules/configuration';
 import type { ConfigTab } from '@app/modules/configuration';
-import { ProjectPointsConfigSection } from '@app/modules/projectPoints';
 import {
   AppIcon,
   ConfigColorChip,
@@ -834,9 +833,6 @@ const LeadsConfigurationMain = () => {
                 )
               }
             </ConfigSectionCard>
-
-            {/* 8. Project Points — Dynamic Master Templates */}
-            <ProjectPointsConfigSection />
 
             {/* 9. Meeting Schedules — Project-Level Configuration */}
             <ConfigSectionCard
