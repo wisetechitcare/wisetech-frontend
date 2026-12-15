@@ -1211,3 +1211,33 @@ from the new kit pattern *Forms / Input / Copy Field*, `src/ds/patterns/copy-fie
 The New Employee wizard keeps its draft in `sessionStorage` (`NewEmployeeWizard.tsx`), so it is lost when the tab or
 browser closes and never reaches another device. A server-side draft, owned by the tenant and the person filling it
 in, would fix both. It holds personal data (Aadhaar, PAN, bank), so do not simply move it to `localStorage`.
+
+## Narrow recruitment socket to a recruitment-only room (found 2026-12-15, C4 realtime work)
+
+`emitRecruitmentUpdated` in `wisetech-backend/src/utils/socket.ts` sends `recruitment:updated` to
+`companyRoom(companyId)` — every authenticated employee of the tenant, not only recruiters. The payload
+carries no PII (action code + opaque UUIDs only), and `useRecruitmentRealtime` is mounted only inside
+`RecruitmentMain` which requires recruitment tab access, so non-recruiters receive the event but nothing
+acts on it. For precision, replace the company room with a dedicated `recruitment:<companyId>` room joined
+at socket connection time only for sessions whose verified identity grants recruitment access. This requires
+a permission lookup in the socket handshake middleware; see `socket.ts:initializeSocket` for the pattern.
+
+## Requisition approval workflow (C3 audit gap, found 2026-12-15)
+
+`submitRequisitionApproval` in `wisetech-backend/src/handlers/recruitment.ts` bypasses the approval
+engine and directly opens a role (status=1). The original reportsTo approval chain was retired (see the
+handler comment), and the endpoint was kept for legacy callers. No approval template for `JobRequisition`
+exists in the system. For enterprise customers, a manager or HR director should approve a new headcount
+request before it enters the pipeline. Fix: add an `ApprovalTemplate` variant for `JobRequisition`,
+wire `startApprovalInstance` before `openRequisition`, and add the callback handler that opens the role
+on final approval (same pattern as offer letters). Block direct-open for companies that have a chain
+configured; fall through for companies without one (same fail-open behaviour as today).
+
+## ApplicationStageHistory fromStatusId / toStatusId FK protection (H5 audit gap, found 2026-12-15)
+
+`fromStatusId` and `toStatusId` on `ApplicationStageHistory` are bare scalars with no Prisma relations to
+`ApplicationStatus`. If a status is hard-deleted (not just soft-deactivated), history rows end up with
+dangling IDs. Two options: (a) add `@relation` with `onDelete: SetNull` and accept that old history loses
+the stage label; (b) denormalize — copy `fromStatusName` / `toStatusName` varchar columns at write time
+so history rows are self-contained even if the status is later renamed or deleted. Option (b) is safer
+for an immutable audit trail. See `prisma/schema.prisma` → `ApplicationStageHistory`.
