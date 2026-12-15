@@ -74,6 +74,32 @@ export const deleteCompanyMeetingPurpose = async (purposeId: string) => {
   return data;
 };
 
+/** The services a site visit report covers (company list; its code keys the report's fields). */
+export interface SiteVisitService {
+  code: string;
+  name: string;
+}
+
+export const getCompanySiteServices = async () => {
+  const { data } = await axios.get(`${meetingsRoot}/site-services`);
+  return data;
+};
+
+export const createCompanySiteService = async (payload: { name: string }) => {
+  const { data } = await axios.post(`${meetingsRoot}/site-services`, payload);
+  return data;
+};
+
+export const updateCompanySiteService = async (serviceId: string, payload: { name?: string; isActive?: boolean }) => {
+  const { data } = await axios.patch(`${meetingsRoot}/site-services/${serviceId}`, payload);
+  return data;
+};
+
+export const deleteCompanySiteService = async (serviceId: string) => {
+  const { data } = await axios.delete(`${meetingsRoot}/site-services/${serviceId}`);
+  return data;
+};
+
 export interface MomRegisterRow {
   id: string;
   meetingId: string;
@@ -283,6 +309,8 @@ export interface SiteReportScan {
   documentId?: string | null;
   versionId?: string | null;
   templateVersion?: number | null;
+  /** In the report: fit into the room left on the page instead of starting a new one. */
+  fit?: boolean;
 }
 
 export interface SiteReportInfo {
@@ -295,6 +323,8 @@ export interface SiteReportInfo {
   visitNo: number | null;
   scans: SiteReportScan[];
   canEdit: boolean;
+  /** The company's active services, A–Z: the report's "Services covered" switches. */
+  services: SiteVisitService[];
 }
 
 export const getSiteReport = async (meetingId: string): Promise<SiteReportInfo> => {

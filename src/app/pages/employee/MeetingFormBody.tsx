@@ -9,7 +9,6 @@ import { Button } from '@/ds/ui/button';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { RootState } from '@redux/store';
 import { createMeetings, updateMeeting, fetchAllEmployees, getMyMeetingReminders, setMyMeetingReminders, getMeetingsByProject } from '@services/employee';
-import { getAllCompanyTypes, getAllClientCompanies } from '@services/companies';
 import { getAllProjects } from '@services/projects';
 // The projects this person is on the INTERNAL TEAM of (or manages). Its own endpoint, not
 // the task board's: that one is gated behind a `tasks.view` scope and also includes projects
@@ -210,8 +209,6 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         const [otherTitle, setOtherTitle] = useState('');
         const [meetingLink, setMeetingLink] = useState('');
         const [location, setLocation] = useState('');
-        const [companyTypeId, setCompanyTypeId] = useState('');
-        const [companyId, setCompanyId] = useState('');
         const [projectId, setProjectId] = useState(defaultProjectId ?? '');
         /**
          * What kind of meeting this is.
@@ -243,8 +240,6 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         // `remarks` is the MoM line's "Description" — saved onto the agenda item on create.
         const [agendaItems, setAgendaItems] = useState<AgendaRow[]>([]);
 
-        const [companyTypes, setCompanyTypes] = useState<any[]>([]);
-        const [companies, setCompanies] = useState<any[]>([]);
         const [projects, setProjects] = useState<any[]>([]);
         const [myProjectIds, setMyProjectIds] = useState<Set<string>>(new Set());
         const [employeeById, setEmployeeById] = useState<Record<string, { name: string; avatar: string | null }>>({});
@@ -365,16 +360,12 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         useEffect(() => {
             (async () => {
                 try {
-                    const [types, comps, projs, mine, emps, active] = await Promise.all([
-                        getAllCompanyTypes(), getAllClientCompanies(), getAllProjects(),
+                    const [projs, mine, emps, active] = await Promise.all([
+                        getAllProjects(),
                         getMeetingProjects(), fetchAllEmployees(), fetchAllEmployees(true),
                     ]);
-                    setCompanyTypes(types?.companyTypes || []);
-                    setCompanies(comps?.data?.companies || []);
-                    // Intersected, not swapped: the full row carries fileLocationCompany /
-                    // fileLocationCompanyType, which the company filters below read and the
-                    // board's lighter list does not have. So the shape comes from one and the
-                    // MEMBERSHIP from the other.
+                    // Intersected, not swapped: the rows come from the full project list, the
+                    // MEMBERSHIP from the projects this person is on.
                     const myIds = new Set<string>(
                         ((mine?.data || []) as any[]).map((p) => String(p.id)),
                     );
@@ -393,27 +384,6 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                 }
             })();
         }, []);
-
-        /**
-         * A chosen project BACKFILLS the two selects above it.
-         *
-         * They exist to narrow a long list down to one project, but a project can also be picked
-         * straight from the search — and then they sat on "All types / All companies", describing
-         * nothing, while the field below them named a specific project. Read off the project's
-         * own `fileLocationCompanyType` / `fileLocationCompany`, the same columns the filter
-         * below already reads, so it is the project's answer rather than a guess.
-         *
-         * One rule, not a handler plus a seed path: it covers a manual pick and a project passed
-         * in from the task dialog alike, and it cannot fight the user — changing either select
-         * clears the project, so this only ever runs when there is a project to describe.
-         */
-        useEffect(() => {
-            if (!projectId || !projects.length) return;
-            const row = projects.find((p: any) => p.id === projectId);
-            if (!row) return;
-            setCompanyTypeId(row.fileLocationCompanyType || '');
-            setCompanyId(row.fileLocationCompany || '');
-        }, [projectId, projects]);
 
         // The list endpoint carries no roster, so the detail is fetched when a project is picked.
         // That is also what fills the participants below — the hint under the picker is a promise
@@ -643,9 +613,13 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         // Opening value for a meeting that has just acquired a room — offline OR hybrid, since
         // a hybrid needs an address exactly as much as an offline one does. The first option is
         // the project's own address where there is one and our office where there is not.
-        // Only when the field is still empty — never over a typed one.
+        // Never over a typed, picked or saved one; our own guess, though, follows the list — the office filled in
+        // before a project was chosen gives way to that project's site once it loads.
+        const autoLocation = useRef('');
         useEffect(() => {
-            if (!modeHasPlace(mode) || location || locationEdited.current || !addressOptions.length) return;
+            if (!modeHasPlace(mode) || locationEdited.current || !addressOptions.length) return;
+            if (location && location !== autoLocation.current) return;
+            autoLocation.current = addressOptions[0].value;
             setLocation(addressOptions[0].value);
         }, [mode, location, addressOptions]);
 
@@ -672,7 +646,6 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                 .sort((a: Option, b: Option) => a.label.localeCompare(b.label));
         }, [projectDetail, defaultExternalParticipant]);
 
-        const filteredCompanies = companies.filter((c: any) => !companyTypeId || c.companyTypeId === companyTypeId);
         /**
          * The project's CODE and its name — "WT/OFFER/24-25/515 — Tunga Hotel at Vashi".
          *
@@ -721,11 +694,6 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                     // has not arrived yet; filtering on it would blank the picker for a moment
                     // and read as "you are on nothing".
                     if (myProjectIds.size && !myProjectIds.has(String(p.id))) return false;
-                    // Only narrow by company once a company is actually chosen. This used to
-                    // drop every project with no file-location metadata even when nothing was
-                    // being filtered by, which hid most of the list for no stated reason.
-                    if (companyTypeId && p.fileLocationCompanyType !== companyTypeId) return false;
-                    if (companyId && p.fileLocationCompany !== companyId) return false;
                     return true;
                 })
                 .map((p: any) => ({ value: p.id, label: projectLabelOf(p) }));
@@ -742,7 +710,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                 });
             }
             return opts;
-        }, [projects, myProjectIds, companyTypeId, companyId, projectId, projectDetail, leadName]);
+        }, [projects, myProjectIds, projectId, projectDetail, leadName]);
 
         /**
          * Moving the start CARRIES the meeting: the end shifts with it and the duration holds.

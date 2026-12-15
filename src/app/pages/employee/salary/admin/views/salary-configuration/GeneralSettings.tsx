@@ -370,6 +370,10 @@ function GeneralSettings() {
     (o) => o.group === "Salaried",
   );
 
+  // "A Short Day Pays a Full Day" is a daily-proration concept; irrelevant for hourly pay types.
+  const showDailyRateConfig =
+    PAY_TYPE_META[payType].prorationMethod !== "hours";
+
   return (
     <div className="flex flex-col gap-5">
       {/* Unified Pay Type */}
@@ -488,21 +492,23 @@ function GeneralSettings() {
             />
           }
         />
-        <SettingsRow
-          label="A Short Day Pays a Full Day (Daily-Rated Staff)"
-          description="Required in some states for daily-rated staff — check your labour rules."
-          htmlFor="full-day-short"
-          control={
-            <Switch
-              id="full-day-short"
-              checked={fullDayForShortDailyShift}
-              onCheckedChange={(v) => {
-                setFullDayForShortDailyShift(v);
-                markDirty();
-              }}
-            />
-          }
-        />
+        {showDailyRateConfig && (
+          <SettingsRow
+            label="A Short Day Pays a Full Day (Daily-Rated Staff)"
+            description="Required in some states for daily-rated staff — check your labour rules."
+            htmlFor="full-day-short"
+            control={
+              <Switch
+                id="full-day-short"
+                checked={fullDayForShortDailyShift}
+                onCheckedChange={(v) => {
+                  setFullDayForShortDailyShift(v);
+                  markDirty();
+                }}
+              />
+            }
+          />
+        )}
         {payTypeDirty && (
           <div className="flex justify-end pt-1">
             <Button size="sm" onClick={handleSavePayType}>

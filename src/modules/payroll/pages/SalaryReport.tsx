@@ -25,8 +25,6 @@ import { transformApiDataToSalarySlipProps } from '@pages/employee/salary/utils/
 import { Box } from '@mui/material';
 import MonthlyOverviewCard from '@pages/employee/salary/personal/views/my-salary/Toggle/MonthlyOverviewCard';
 import MonthlySalaryPieChart from '../components/charts/MonthlySalaryPieChart';
-import { useSelector } from 'react-redux';
-import { RootState } from '@redux/store';
 import { getEmployeeStatus, wasEmployedDuring } from '@utils/employeeStatus';
 import { Button } from '@/ds/ui/button';
 import { canSection } from '@utils/can';
@@ -50,8 +48,6 @@ const SalaryReport: React.FC<SalaryReportProps> = (props) => {
     const ui = useSalaryReport();
     const grossDist = useGrossDistribution(employee, month, year, ui.handleRefresh, monthlyApiData);
     const { resolveName, resolveComponent } = useSalaryMaster();
-
-    const tableData = useSelector((state: RootState) => isYearly ? state.attendanceStats.yearlyTable : state.attendanceStats.monthlyTable);
 
     const { summaryData, tableRows, apiSalaryData, finalTotalGrossPayAmount } = useSalaryCalculations(
         monthlyApiData,
@@ -161,11 +157,11 @@ const SalaryReport: React.FC<SalaryReportProps> = (props) => {
                         >
                             <MonthlyOverviewCard
                                 workingDays={(apiSalaryData as any)?.workingdays != null ? Math.round((apiSalaryData as any).workingdays) : '-'}
-                                presentDays={(apiSalaryData as any)?.extraData?.presentDays || tableData?.filter((s: any) => s.status?.toLowerCase().includes('present') || s.status?.toLowerCase().includes('late')).length || 0}
+                                presentDays={(apiSalaryData as any)?.extraData?.presentDays ?? 0}
                                 payableDays={salarySlipProps?.totalPayableDays ?? ((apiSalaryData as any)?.totalPayableDays != null ? Math.round((apiSalaryData as any).totalPayableDays) : '-')}
                                 paidLeaves={salarySlipProps?.paidLeaves || 0}
                                 unpaidLeaves={salarySlipProps?.unpaidLeaves || 0}
-                                lateCheckins={(apiSalaryData as any)?.extraData?.lateCheckins || tableData?.filter((s: any) => s.status?.toLowerCase().includes('late')).length || 0}
+                                lateCheckins={(apiSalaryData as any)?.extraData?.lateCheckins ?? 0}
                             />
                             <Box sx={{ minWidth: 0, '& > .card, & > .MuiPaper-root': { height: '100%', mb: '0 !important' } }}>
                                 <MonthlySalaryPieChart salarySlipProps={salarySlipProps} showSensitiveData={showSensitiveData} />

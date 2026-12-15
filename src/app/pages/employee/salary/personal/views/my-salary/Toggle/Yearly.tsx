@@ -88,8 +88,9 @@ const isPfKey = (key: string) => key.includes('provident fund') || key.includes(
 const isPtaxKey = (key: string) => key.includes('professional tax') || key.includes('ptax');
 /** Retention (fresher bond) is a COMPANY-side deduction, never a government fee. */
 const isRetentionKey = (key: string) => key.includes('retention');
-const isTdsKey = (key: string) => key.includes('tds') || key.includes('tax deducted') || key.includes('professional fees');
 const isTds2Key = (key: string) => key.includes('tds 2') || key.includes('tds2') || key.includes('tds ii');
+// P0-19: exclude TDS2 keys so the yearly view doesn't count them twice (once here, once in tds2).
+const isTdsKey = (key: string) => !isTds2Key(key) && (key.includes('tds') || key.includes('tax deducted') || key.includes('professional fees'));
 
 /** Returns the display name of the first active TDS-type deduction found in the data rows, or null if none exist. */
 const resolveTdsLabel = (rows: any[]): string | null => {
