@@ -2,10 +2,12 @@ import { ArrowDown, ArrowUp, Copy, Trash2 } from 'lucide-react';
 
 import { Choice, ChoiceList, newChoice } from './ChoiceList';
 import { SpecField } from './SpecField';
+import { SearchSelect } from '@/ds/patterns/search-select';
 import IconButton from '@/components/common/button/IconButton';
 import { ButtonSize } from '@/components/common/button/button-variants';
 
 import { newId } from './values';
+import { UNITS } from '@/lib/constants/units';
 
 import type { Option, SpecItemType } from './types';
 
@@ -36,6 +38,8 @@ const KINDS: Option[] = [
   { value: 'date', label: 'Date' },
   { value: 'bool', label: 'Yes / No' },
 ];
+
+const UNIT_OPTIONS = UNITS.map((u) => ({ value: u.symbol, label: `${u.name} (${u.symbol})` }));
 
 const PREVIEW: Partial<Record<SpecItemType, string>> = {
   text: 'Short answer text',
@@ -71,8 +75,8 @@ export function ItemEditor({ item, position, total, errors, onChange, onMove, on
       )}
       {item.type === 'number' && (
         <div className="sm:w-1/2">
-          <SpecField id={`${item.id}-unit`} label="Unit (optional)" type="text" placeholder="sq ft, m, kW" value={item.unit}
-            onChange={(v) => onChange({ ...item, unit: String(v) })} />
+          <SearchSelect id={`${item.id}-unit`} label="Unit (optional)" placeholder="Search units" options={UNIT_OPTIONS}
+            value={item.unit} onValueChange={(v) => onChange({ ...item, unit: v ?? '' })} />
         </div>
       )}
       {PREVIEW[item.type] && <p className="text-sm text-muted-foreground">{PREVIEW[item.type]}</p>}

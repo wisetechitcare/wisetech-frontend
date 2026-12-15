@@ -22,10 +22,8 @@ import {
   saveDeliveryStatusToApi,
   saveGiftRunStatusToApi,
   saveOccasionToApi,
-  saveUnitToApi,
 } from "../store/courtesyDeskStore";
 import type { ConfigOption } from "../types";
-import { unitLabel } from "../types";
 import GiftConfigOptionModal from "./GiftConfigOptionModal";
 
 const runConfig = (p: Promise<unknown>, ok: string) =>
@@ -33,14 +31,13 @@ const runConfig = (p: Promise<unknown>, ok: string) =>
     .then(() => toast.success(ok))
     .catch((err: unknown) => toast.error(apiErrorMessage(err, "Something went wrong")));
 
-type ModalKind = "occasion" | "status" | "giftRunStatus" | "mode" | "unit" | null;
+type ModalKind = "occasion" | "status" | "giftRunStatus" | "mode" | null;
 
 function Configure() {
   const desk = useCourtesyDesk();
   const { ask, dialog: confirmDialog } = useConfirmDialog();
   const [modal, setModal] = useState<ModalKind>(null);
   const [editing, setEditing] = useState<ConfigOption | null>(null);
-  const units = desk.config.units;
 
   const openNew = (kind: ModalKind) => {
     setEditing(null);
@@ -242,49 +239,6 @@ function Configure() {
               </ConfigChipGrid>
             )}
           </ConfigSectionCard>
-
-          <ConfigSectionCard
-            title="Units & kits"
-            description="Shown next to gift quantities — kg, L, Unit, or your own like Box or Office Kit."
-            icon="bi-rulers"
-            iconColor="primary"
-            primaryAction={{
-              label: "New Unit",
-              icon: "bi-plus-lg",
-              onClick: () => openNew("unit"),
-              variant: "primary",
-            }}
-          >
-            {units.length === 0 ? (
-              <EmptyState label="units" />
-            ) : (
-              <ConfigChipGrid>
-                {units.map((u) => (
-                  <ConfigColorChip
-                    key={u.id}
-                    name={unitLabel(u)}
-                    color={u.color}
-                    // Built-in units (kg, L, Unit) are fixed; custom ones behave like any option.
-                    onEdit={u.isSystem ? undefined : () => openEdit("unit", u)}
-                    action={
-                      u.isSystem
-                        ? undefined
-                        : {
-                            icon: "bi-trash",
-                            title: `Delete ${u.name}`,
-                            danger: true,
-                            // Runs keep referencing a unit, so delete deactivates it.
-                            onClick: () =>
-                              askDelete("unit", u.name, () =>
-                                saveUnitToApi({ ...u, isActive: false }, false),
-                              ),
-                          }
-                    }
-                  />
-                ))}
-              </ConfigChipGrid>
-            )}
-          </ConfigSectionCard>
         </div>
       </ConfigPageLayout>
 
@@ -325,16 +279,6 @@ function Configure() {
         initial={editing}
         existing={desk.config.deliveryModes}
         onSave={(o) => runConfig(saveDeliveryModeToApi(o), "Saved.")}
-      />
-      <GiftConfigOptionModal
-        unit
-        show={modal === "unit"}
-        onClose={closeModal}
-        title="Unit"
-        nameLabel="Unit name"
-        initial={editing}
-        existing={units}
-        onSave={(o) => runConfig(saveUnitToApi(o, !editing), "Saved.")}
       />
     </>
   );

@@ -13,6 +13,7 @@ import { ButtonVariant } from '@/components/common/button/button-variants';
 import { saveSpecTemplate } from '@services/project-spec';
 import { starterHeadings } from './starter';
 import { errorText, newId } from './values';
+import { isUnitSymbol } from '@/lib/constants/units';
 
 import type { Option, SpecHeading, SpecTemplate } from './types';
 
@@ -27,7 +28,7 @@ interface SpecTemplateDialogProps {
 const toDrafts = (headings: SpecHeading[]): HeadingDraft[] => headings.map((h) => ({
   id: h.id,
   title: h.title,
-  items: h.items.map((i) => ({ id: i.id, label: i.label, type: i.type, unit: i.unit ?? '', choices: i.options.length ? i.options.map(newChoice) : [newChoice()] })),
+  items: h.items.map((i) => ({ id: i.id, label: i.label, type: i.type, unit: i.unit && isUnitSymbol(i.unit) ? i.unit : '', choices: i.options.length ? i.options.map(newChoice) : [newChoice()] })),
 }));
 
 const fromDrafts = (drafts: HeadingDraft[]): SpecHeading[] => drafts.map((h) => ({
