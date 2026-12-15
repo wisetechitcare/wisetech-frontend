@@ -309,8 +309,8 @@ export interface SiteReportScan {
   documentId?: string | null;
   versionId?: string | null;
   templateVersion?: number | null;
-  /** In the report: fit into the room left on the page instead of starting a new one. */
-  fit?: boolean;
+  /** In the report: start a new page, even when the photo would fit in the room left on the current one. */
+  newPage?: boolean;
 }
 
 export interface SiteReportInfo {
