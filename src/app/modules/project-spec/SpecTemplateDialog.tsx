@@ -1,7 +1,9 @@
 import { FormEvent, useId, useState } from 'react';
 import { Plus } from 'lucide-react';
 
-import { blankItem, HeadingDraft, HeadingEditor, moved } from './HeadingEditor';
+import { newChoice } from './ChoiceList';
+import { HeadingDraft, HeadingEditor, moved } from './HeadingEditor';
+import { blankItem } from './ItemEditor';
 import { SpecField } from './SpecField';
 import { FormDialog } from '@/ds/patterns/form-dialog';
 import { toast } from '@/ds/ui/sonner';
@@ -25,7 +27,7 @@ interface SpecTemplateDialogProps {
 const toDrafts = (headings: SpecHeading[]): HeadingDraft[] => headings.map((h) => ({
   id: h.id,
   title: h.title,
-  items: h.items.map((i) => ({ id: i.id, label: i.label, type: i.type, unit: i.unit ?? '', choices: i.options.join(', ') })),
+  items: h.items.map((i) => ({ id: i.id, label: i.label, type: i.type, unit: i.unit ?? '', choices: i.options.length ? i.options.map(newChoice) : [newChoice()] })),
 }));
 
 const fromDrafts = (drafts: HeadingDraft[]): SpecHeading[] => drafts.map((h) => ({
@@ -36,7 +38,7 @@ const fromDrafts = (drafts: HeadingDraft[]): SpecHeading[] => drafts.map((h) => 
     label: i.label.trim(),
     type: i.type,
     unit: i.type === 'number' ? i.unit.trim() : '',
-    options: i.type === 'select' || i.type === 'multi' ? [...new Set(i.choices.split(',').map((c) => c.trim()).filter(Boolean))] : [],
+    options: i.type === 'select' || i.type === 'multi' ? [...new Set(i.choices.map((c) => c.text.trim()).filter(Boolean))] : [],
   })),
 }));
 
@@ -46,7 +48,7 @@ const problemsOf = (headings: SpecHeading[]) => {
     if (!heading.title) errors[heading.id] = 'Required';
     for (const item of heading.items) {
       if (!item.label) errors[item.id] = 'Required';
-      if ((item.type === 'select' || item.type === 'multi') && !item.options.length) errors[`${item.id}-choices`] = 'Add at least one choice';
+      if ((item.type === 'select' || item.type === 'multi') && !item.options.length) errors[`${item.id}-choices`] = 'Add at least one option';
     }
   }
   return errors;
