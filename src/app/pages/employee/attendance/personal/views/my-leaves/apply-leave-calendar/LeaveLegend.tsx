@@ -1,10 +1,8 @@
 import { Badge } from "@/ds/ui/badge";
 
-import { CHARGED_STYLE } from "./leave-day";
 import {
   type AttendanceAppearance, legendPaintOf, paintStyle,
 } from "@/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/attendance-day";
-import { cn } from "@/lib/utils";
 
 interface LeaveLegendProps {
   hasSandwich: boolean;
@@ -19,7 +17,7 @@ export function LeaveLegend({ hasSandwich, appearance, sandwichColor }: LeaveLeg
   const { colors, labels } = appearance;
   const entries = [
     { label: labels.today, look: solid(colors.today) },
-    { label: "Charged", look: { className: cn("text-primary", CHARGED_STYLE) } },
+    { label: "Charged", look: { variant: "tinted" as const } },
     { label: labels.team_off, look: solid(colors.team_off) },
     { label: labels.holiday, look: solid(legendPaintOf("weekly_off", appearance).tone) },
     ...(hasSandwich ? [{ label: "Sandwich · Unpaid", look: solid(sandwichColor) }] : []),

@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type ReactNode, type Ref, useEffect, useMemo, useRef, useState } from "react";
 
-import { dayAfterKey, monthWeeks, WEEKDAYS } from "./attendance-month";
+import { dayAfterKey, monthWeeks, WEEKDAYS } from "./calendar-month";
 import type { IsoDate } from "@/ds/lib/iso-date";
 
 export interface GridDay {
@@ -17,7 +17,7 @@ export interface DayButtonProps {
   onFocus: () => void;
 }
 
-interface AttendanceMonthGridProps {
+interface CalendarMonthGridProps {
   /** `YYYY-MM` */
   month: string;
   today: IsoDate;
@@ -25,13 +25,18 @@ interface AttendanceMonthGridProps {
   label: string;
   isBusy?: boolean;
   onMonthChange: (month: string) => void;
+  /** Draws the day as a `CalendarDayButton` that takes `buttonProps`. */
   renderDay: (day: GridDay, buttonProps: DayButtonProps) => ReactNode;
 }
 
-/** Not the shared MonthGrid: its days sit in no rows (fails axe), its cells have a fixed height, and Page Up / Down loses the focus. */
-export function AttendanceMonthGrid({
+/**
+ * The base of every calendar whose days have a state (attendance, leave). Events go on `EventCalendar`.
+ * The older `MonthGrid` stays only for the live attendance panel: its days sit in no rows (fails axe), its cells have a fixed
+ * height, and Page Up / Down loses the focus.
+ */
+export function CalendarMonthGrid({
   month, today, selectedDate, label, isBusy, onMonthChange, renderDay,
-}: AttendanceMonthGridProps) {
+}: CalendarMonthGridProps) {
   const [focusedDate, setFocusedDate] = useState<IsoDate | null>(null);
   const isMovingFocus = useRef<boolean>(false);
   const tabStopRef = useRef<HTMLButtonElement>(null);

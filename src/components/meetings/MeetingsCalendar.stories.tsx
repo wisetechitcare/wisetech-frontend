@@ -218,7 +218,7 @@ export const Empty: Story = {
   args: { meetings: [] },
   play: async ({ args, canvas }) => {
     await expect(await canvas.findByText("November 2026 · No meetings")).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Book PM On 12 Nov" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Book PM On 2026.11.12" }));
     await expect(args.onCreate).toHaveBeenCalledWith(dayjs("2026-11-12T14:00").toISOString());
   },
 };

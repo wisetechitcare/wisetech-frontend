@@ -25,7 +25,7 @@ classified below. The kit calendar engine under them (`ds/ui/calendar.tsx`) appe
 
 ---
 
-## 0. Current architecture (decisions as of 2026-12-11)
+## 0. Current architecture (decisions as of 2026-12-15)
 
 This section is the current record. The sections after it are the 2026-12-01 audit. Their inventory and findings stand, and the
 recommendations that §0 replaces are marked where they appear and listed in §0.4. How and when the work is done (phases, acceptance,
@@ -38,8 +38,11 @@ progress) is in `docs/CALENDAR_IMPLEMENTATION_PLAN.md` and is not repeated here.
 
 - `EventCalendar`, the shared FullCalendar v7 component (AD1–AD6);
 - the workspace calendar (E1) on `EventCalendar` (AD8);
-- the Meetings month (E2), evaluated once the workspace is stable (AD9);
-- the recorded decisions for Attendance (D1/D2) and Apply Leave (D3): both keep their own grids (AD10, AD11).
+- `MeetingsCalendar`, built on `EventCalendar` (AD9);
+- `EmployeeAttendanceCalendar` and `ApplyLeaveCalendar`, both built on `CalendarMonthGrid` (`src/components/common/calendar/`), not on FullCalendar (AD10, AD11).
+
+The last three are ready in Storybook and no screen uses them yet. Until a screen moves, which is a separate task, it keeps its old
+calendar: the `MeetingsList` grid (E2), `MonthGrid` (D1) or `LeaveCalendar` (D3).
 
 **Out of scope, never edited by calendar work:**
 
@@ -69,15 +72,15 @@ progress) is in `docs/CALENDAR_IMPLEMENTATION_PLAN.md` and is not repeated here.
 | AD6  | No DOM mutation of FullCalendar elements, no `.fc-*` overrides, no `!important`, no patch or fork | Each one breaks on upgrade or fights FullCalendar's own accessibility | F1 A9, A10 |
 | AD7  | **Revised 2026-12-11:** v6 and v7 are installed side by side until the workspace moves (plan Phase 3). v7 is `@fullcalendar/react`, used only by `EventCalendar`; the workspace keeps v6 as `@fullcalendar/react-v6` (`npm:@fullcalendar/react@6.1.20`) with v6 `core`, `daygrid`, `interaction` and `multimonth` pinned at 6.1.20, and its v6 CSS. Phase 3 removes the alias, the v6 packages and the v6 CSS | They share one npm name, so the earlier finding was that they cannot be installed together and the upgrade forced the workspace port. An npm alias installs both, and pnpm's isolated layout keeps v7's own `@fullcalendar/core` 7 apart from the top-level v6 one, so the workspace look and behaviour stay unchanged until its own reviewed move | **[V]** `pnpm install`, `tsc`, `pnpm build` |
 | AD8  | The workspace calendar (E1) moves first. `CustomCalendar.tsx` keeps its name and path; its split is done (plan W2) | It is the only FullCalendar consumer today | Plan W1, W2 |
-| AD9  | Meetings month (E2): **not decided.** It is evaluated after the workspace is stable. If it moves, day entry must follow AD5 (see the note below the table) | F1 proved the event, wash and drag needs. Visible differences still need decisions | F1 A6–A8, finding T |
-| AD10 | Attendance (D1/D2) keeps `MonthGrid` | It needs a whole-cell button and a single tab stop with arrow-key movement. FullCalendar offers neither without breaking AD5 and AD6. Revisit only if a FullCalendar release changes A9 or A10 | F1 A9, A10 failed |
-| AD11 | Apply Leave (D3) keeps `LeaveCalendar`. **The earlier recommendation to move it to the kit `RangeCalendar` is superseded and not planned.** It appeared in §1, §5 D, §8 Q3–Q4, §9 Phase 4 and §10 D3 | FullCalendar fails for the same reasons as AD10. The `RangeCalendar` route was replaced by the 2026-12-10 direction, and Revision 5 does not restore it. Any future engine change for Apply Leave is a new decision | F1 A9, A10 failed |
+| AD9  | **Revised 2026-12-15:** the reusable Meetings calendar is `components/meetings/MeetingsCalendar`, built on `EventCalendar`. Day entry follows AD5 (see the note below the table). Moving the screens (E2) to it is not scheduled | F1 proved the event, wash and drag needs. Visible differences still need decisions | F1 A6–A8, finding T |
+| AD10 | **Revised 2026-12-15:** Attendance does not use FullCalendar. The reusable calendar is `EmployeeAttendanceCalendar`, built on `CalendarMonthGrid` (`src/components/common/calendar/`), the one month grid for new day-state calendars. The live screen (D2) keeps `MonthGrid` until it moves | It needs a whole-cell button and a single tab stop with arrow-key movement. FullCalendar offers neither without breaking AD5 and AD6. Revisit only if a FullCalendar release changes A9 or A10 | F1 A9, A10 failed |
+| AD11 | **Revised 2026-12-15:** Apply Leave does not use FullCalendar. The reusable calendar is `ApplyLeaveCalendar`, built on the same `CalendarMonthGrid` as AD10. The live screen (D3) keeps `LeaveCalendar` until it moves. **The earlier recommendation to move it to the kit `RangeCalendar` is superseded and not planned.** It appeared in §1, §5 D, §8 Q3–Q4, §9 Phase 4 and §10 D3 | FullCalendar fails for the same reasons as AD10. The `RangeCalendar` route was replaced by the 2026-12-10 direction, and Revision 5 does not restore it. Any future engine change for Apply Leave is a new decision | F1 A9, A10 failed |
 | AD12 | Calendar work never edits date entry, including `ds/consistency.test.ts` | Date entry was completed on 2026-12-03. The guard flags only React Aria calendar imports and date-picker libraries, so `EventCalendar` passes it unchanged | **[V]** |
 
 **AD9 day entry.** Today each Meetings day is a `<button>` that opens the day dialog **[V]**. On FullCalendar that button would sit
 inside the `aria-hidden` top content (AD5). The documented accessible route is `navLinks` + `navLinkDayClick`, opening the same dialog.
 It gives one tab stop per day, the same count as today, but as a `role="link"`. The AM/PM pills are already `aria-hidden` **[V]**, so
-they stay decorative.
+they stay decorative. `MeetingsCalendar` takes this route in its Month view; the link selects the day in the panel beside the calendar.
 
 ### 0.3 F1 evidence (spike, 2026-12-10)
 
@@ -117,16 +120,16 @@ they stay decorative.
 
 | Where | Old recommendation | Now |
 | ----- | ------------------ | --- |
-| §1 Recommendation | FullCalendar for event calendars through a thin themed component built from the registry Forma views file; Apply Leave to the kit `RangeCalendar` | Event calendars through `EventCalendar`, which also owns the toolbar (AD1–AD4). The registry's Monarch flavor, not Forma (AD4). **Apply Leave keeps `LeaveCalendar` (AD11).** Attendance on `MonthGrid` stands |
+| §1 Recommendation | FullCalendar for event calendars through a thin themed component built from the registry Forma views file; Apply Leave to the kit `RangeCalendar` | Event calendars through `EventCalendar`, which also owns the toolbar (AD1–AD4). The registry's Monarch flavor, not Forma (AD4). Attendance and Apply Leave on the common `CalendarMonthGrid` (AD10, AD11) |
 | §2.2 D5, D6 | The kit engine as "the agreed engine" for calendars; Storybook _Apply Leave_ as D3's target | The kit engine is for date entry only. D6 is untouched and no longer a target (AD11, AD12) |
 | §5 row A | v7 + the official shadcn theme | Theme per AD4; the rest stands |
-| §5 row B + answers | Meetings on FullCalendar only once Week/Day is confirmed | Evaluated after the workspace (AD9). Week/Day is plan PD2. Day entry per AD5 |
-| §5 row C | Keep Attendance as is | **Stands**, and F1 confirms it (AD10) |
-| §5 row D + answers | Keep D3 until it moves to the kit `RangeCalendar` | **Superseded:** D3 keeps `LeaveCalendar`. The `RangeCalendar` move is not planned (AD11) |
+| §5 row B + answers | Meetings on FullCalendar only once Week/Day is confirmed | `MeetingsCalendar` is built on `EventCalendar`, with Day, Week and Month (AD9). Day entry per AD5 |
+| §5 row C | Keep Attendance as is | No FullCalendar **stands**, and F1 confirms it. The new calendar is on `CalendarMonthGrid` (AD10) |
+| §5 row D + answers | Keep D3 until it moves to the kit `RangeCalendar` | **Superseded:** the new calendar is on `CalendarMonthGrid`. The `RangeCalendar` move is not planned (AD11) |
 | §6.2 | Adapt the registry `event-calendar-views.tsx` | **Stands**, with the Monarch flavor instead of Forma (AD4) |
 | §6.4 | v7 renames and per-event colour props unverified | Verified by F1 (§0.3); the v6 package removal is plan Phase 3 (AD7) |
 | §7.3 guard | Widen `ds/consistency.test.ts` (with §9 Phase 6) | Dropped: the guard is date entry's and is not edited (AD12) |
-| §8 rule of thumb | Day-state calendars → the kit `RangeCalendar` engine | Day-state calendars keep their own grids (AD10, AD11) |
+| §8 rule of thumb | Day-state calendars → the kit `RangeCalendar` engine | Day-state calendars → the common `CalendarMonthGrid` (AD10, AD11) |
 | §8 file tree | `ds/ui/event-calendar.tsx`; rename to `WorkspaceCalendar.tsx`; `useWorkspaceCalendarEvents`; `workspace-event.ts` | `ds/patterns/event-calendar.tsx` (AD2). `CustomCalendar.tsx` keeps its name (AD8). W2 created `lib/constants/calendar/workspace-event-type.ts`, `workspace-events.ts`, `WorkspaceDayPanel.tsx` and `WorkspaceSummaryCards.tsx`. The data hook is `useWorkspaceCalendarData` (plan Phase 3) |
 | §8 Q3, Q4 | Apply Leave → the kit engine | AD11 |
 | §8 Q5 | A thin component; pages compose `PeriodTabs` + `PeriodNavigator` | The toolbar is inside `EventCalendar` (AD3) |
@@ -153,8 +156,8 @@ they stay decorative.
   - `PersonalLeaves.tsx` and `Holidays.tsx`, which have no importers.
 - **§7.5:** the `timegrid` and `bootstrap` plugins are no longer imported (W1), their packages go in plan Phase 1, and the rest of v6 in Phase 3 (AD7). Flatpickr and
   the MUI X date pickers were removed on 2026-12-03.
-- **§7.2, §7.3:** the duplication findings stand. `EventCalendar` unifies event-calendar navigation; the day-state grids keep their own
-  (AD10, AD11).
+- **§7.2, §7.3:** the duplication findings stand. `EventCalendar` unifies event-calendar navigation and `CalendarMonthGrid` the new
+  day-state calendars; the live screens keep the duplicates until they move (AD10, AD11).
 
 ---
 
@@ -167,7 +170,7 @@ they stay decorative.
 | Official shadcn integration | **Targets FullCalendar v7 only** (`@fullcalendar/react@^7.1.5` + `temporal-polyfill`). Adopting it means a major upgrade. Because only one file uses FullCalendar, the upgrade is small in reach. |
 | Main issues | The workspace calendar is 3.5× the 600-line limit, carries two unreachable modals, and has **6 verified date/data bugs** (§7.1). It is styled by **3 CSS layers** with hard-coded hex and **no dark mode**. Month-grid maths, keyboard handling and "next birthday" logic are each written 3–4 times. |
 | Inventory | `docs/PROJECT-INVENTORY.md` has **no IDs**. One row (**Calendar / Date Picker**) covers this area. It misses the meetings calendar and files `DateInput` under MUI X (§3). |
-| Recommendation | **Use FullCalendar for event calendars only** (things with a start, an end and overlaps): the workspace calendar now, the meetings calendar when Week/Day views are a confirmed need. Use **one thin themed component**, built from the official **Forma** views file after a v7 upgrade. **Do not** use FullCalendar for attendance, Apply Leave or any date picker: date entry moves to the latest common `DatePickerField` / `DateRangePickerField`, Apply Leave to the kit `RangeCalendar`, and attendance stays on `MonthGrid`. This matches `FUTURE_ENHANCEMENTS.md`. **Superseded in part (2026-12-11, §0.4):** `EventCalendar` in `ds/patterns` owns the toolbar, and it uses the registry's Monarch views file, not Forma (AD4). **Apply Leave keeps `LeaveCalendar`; the `RangeCalendar` move is not planned (AD11).** |
+| Recommendation | **Use FullCalendar for event calendars only** (things with a start, an end and overlaps): the workspace calendar now, the meetings calendar when Week/Day views are a confirmed need. Use **one thin themed component**, built from the official **Forma** views file after a v7 upgrade. **Do not** use FullCalendar for attendance, Apply Leave or any date picker: date entry moves to the latest common `DatePickerField` / `DateRangePickerField`, Apply Leave to the kit `RangeCalendar`, and attendance stays on `MonthGrid`. This matches `FUTURE_ENHANCEMENTS.md`. **Superseded in part (2026-12-11, §0.4):** `EventCalendar` in `ds/patterns` owns the toolbar, and it uses the registry's Monarch views file, not Forma (AD4). **Attendance and Apply Leave use the common `CalendarMonthGrid`; the `RangeCalendar` move is not planned (AD10, AD11).** |
 
 ---
 
@@ -302,7 +305,7 @@ D2 has a server contract (`overview/calendar/types.ts`). **State:** E1 and E2 us
 | **A. Workspace calendar** | E1, already FullCalendar v6 | **Yes** | Keep FullCalendar. Clean up and split first; then move to v7 + the official shadcn theme. _Theme superseded by AD4_ | All-day and timed items that overlap, in Day/Week/Month/Year views, are FullCalendar's model. The value is in the event mapping and the side panel, not the grid |
 | **B. Meetings calendar** | E2 hand-built month grid + MaterialTable | **Yes, for the Calendar layout**, if Week/Day views are wanted | Adopt the same themed FullCalendar for the Calendar layout (Month + Week + Day). Keep Table separate. _Superseded: evaluated after the workspace, day entry per AD5 (AD9)_ | Meetings have start/end and overlap. Week/Day need a time axis, which a hand-built month grid does not have. `MonthGrid`'s own header says so |
 | **C. Attendance calendar** | D2 on `MonthGrid`, server-resolved days | **No** | Keep as is. _Confirmed by F1 (AD10)_ | One state per day plus modifiers is not an event model. FullCalendar would need `dayCellContent` for everything and still bring its event machinery. The current design is the best one in the codebase |
-| **D. Leave application** | D3 own grid; target D6 on kit `RangeCalendar` | **No** | Keep D3 until it moves to the kit `RangeCalendar` (already decided, Storybook target exists). **Superseded: D3 keeps `LeaveCalendar`; the `RangeCalendar` move is not planned (AD11)** | This is a date-range *picker* with rules. FullCalendar's `select` gives no disabled-day, fiscal-floor or per-day-tone model, so every rule would be re-coded as CSS hooks |
+| **D. Leave application** | D3 own grid; target D6 on kit `RangeCalendar` | **No** | Keep D3 until it moves to the kit `RangeCalendar` (already decided, Storybook target exists). **Superseded: the new calendar is on `CalendarMonthGrid`; the `RangeCalendar` move is not planned (AD11)** | This is a date-range *picker* with rules. FullCalendar's `select` gives no disabled-day, fiscal-floor or per-day-tone model, so every rule would be re-coded as CSS hooks |
 
 **A — answers to the brief.**
 - *Views:* `dayGridMonth`, `multiMonthYear` (stacks to one column on phones, already done), and Day/Week. Day/Week are `dayGrid` today, so meetings show as blocks without a time axis. Keep `dayGrid` unless the product wants timed Day/Week (then `timeGrid`). Not needed: `list` (the right panel and cards already list events) and `dayGridYear`.
@@ -322,7 +325,7 @@ D2 has a server contract (`overview/calendar/types.ts`). **State:** E1 and E2 us
 (late in, early in, missing punch, …) only through custom cell content. That is excessive customisation for no gain. APIs, calculations
 (server-side) and status indicators (`dayTokens`, `appearance`) are preserved by keeping D2 as is.
 
-**D — answers.** **Superseded (AD11): Apply Leave keeps `LeaveCalendar`, and nothing in this paragraph is planned.** The kit `RangeCalendar` (the engine under the latest common pickers) is sufficient, shown inline as the Storybook
+**D — answers.** **Superseded (AD11): the new Apply Leave calendar is on `CalendarMonthGrid`, and nothing in this paragraph is planned.** The kit `RangeCalendar` (the engine under the latest common pickers) is sufficient, shown inline as the Storybook
 screen does. The popover `DateRangePickerField` suits form fields, not this always-open grid. Fiscal-year and leave rules
 (`balanceProgressUtils`, `useApplyLeave`, sandwich preview) stay in Apply Leave and only map to `getDayState`. FullCalendar would add complexity here.
 
@@ -451,7 +454,7 @@ _Superseded in part (2026-12-11):_ the rule of thumb's day-state clause, the fil
 and the replacements are listed in §0.4.
 
 **Rule of thumb:** *event* calendars → one themed FullCalendar component. Date entry → the latest common `DatePickerField` /
-`DateRangePickerField`. ~~*Day-state* calendars → the kit `RangeCalendar` engine (attendance keeps `MonthGrid` until the kit has a cell slot).~~ **Superseded: day-state calendars keep their own grids, `MonthGrid` and `LeaveCalendar` (AD10, AD11).** No calendar framework, no factories, no renderer registry.
+`DateRangePickerField`. ~~*Day-state* calendars → the kit `RangeCalendar` engine (attendance keeps `MonthGrid` until the kit has a cell slot).~~ **Superseded: new day-state calendars use the common `CalendarMonthGrid` (AD10, AD11).** No calendar framework, no factories, no renderer registry.
 
 ```
 src/ds/ui/event-calendar.tsx                  NEW · Forma views file, adapted. Shared defaults only (below). The one FullCalendar import

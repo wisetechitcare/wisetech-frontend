@@ -48,6 +48,7 @@ export const Default: Story = {
     await expect(args.onClick).toHaveBeenCalledTimes(1);
     await userEvent.keyboard("{Enter}");
     await expect(button).toHaveFocus();
+    await expect(getComputedStyle(button).outlineStyle).toBe("solid");
     await expect(args.onClick).toHaveBeenCalledTimes(2);
   },
 };

@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { LeaveDayCell } from "./LeaveDayCell";
 import { LeaveLegend } from "./LeaveLegend";
-import { AttendanceMonthGrid } from "@/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/AttendanceMonthGrid";
+import { CalendarMonthGrid } from "@/components/common/calendar/CalendarMonthGrid";
 import { PeriodNavigator } from "@/ds/patterns/period-navigator";
 import { SectionHeader } from "@/ds/patterns/section-header";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
@@ -139,7 +139,7 @@ export default function ApplyLeaveCalendar({
             ))}
           </div>
         )}
-        <AttendanceMonthGrid
+        <CalendarMonthGrid
           month={month}
           today={today}
           selectedDate={from}

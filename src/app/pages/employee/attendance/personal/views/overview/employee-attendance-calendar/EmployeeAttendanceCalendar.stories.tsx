@@ -249,7 +249,7 @@ export const SelectedDay: Story = {
 export const DayPreview: Story = {
   play: async ({ canvas }) => {
     await userEvent.hover(dayButton(canvas, /^12 November, Present, Late check-in/));
-    await screen.findByText("Thu, 12 Nov 2026");
+    await screen.findByText("12 November 2026");
     await animationsSettled();
     await expect(screen.getByText("Late by 32m · moderately late")).toBeVisible();
     await expect(screen.getByText("Open the day to raise a request.")).toBeVisible();
@@ -337,7 +337,7 @@ export const CorrectionWindowClosed: Story = {
   },
   play: async ({ canvas }) => {
     const day = await openDay(canvas, /^5 November, Absent/);
-    await expect(day.getByText(/Corrections can be raised for 16 Nov 2026 onwards/)).toBeVisible();
+    await expect(day.getByText(/Corrections can be raised for 16 November 2026 onwards/)).toBeVisible();
     await expect(day.queryByRole("button", { name: "Raise a Request" })).not.toBeInTheDocument();
   },
 };

@@ -12,6 +12,7 @@ import { ButtonSize, ButtonVariant } from "@/components/common/button/button-var
 import type { HalfColors, HalfLabels, LifecycleColors } from "@/lib/constants/meetings/meeting-colors";
 import { cn } from "@/lib/utils";
 import { DayHalf, halfOpening, meetingCountLabel, type MeetingRow, splitHalves } from "@/lib/utils/meetings/meeting-row";
+import { formatDate, formatDateLong } from "@/utils/dateFormats";
 
 const HALVES = [
   { half: DayHalf.AM, title: "First half", hint: "before 12:00" },
@@ -54,7 +55,7 @@ export function MeetingsDayPanel({
     >
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h3 data-slot="meetings-day-title" className="heading-case text-base">{date.format("ddd, D MMM")}</h3>
+          <h3 data-slot="meetings-day-title" className="heading-case text-base">{formatDateLong(date)}</h3>
           <p data-slot="meetings-day-count" className="text-xs text-muted-foreground">
             {meetingCountLabel(meetings.length)}
           </p>
@@ -96,7 +97,7 @@ export function MeetingsDayPanel({
                 No meetings
                 {onCreate && (
                   <Button variant={ButtonVariant.TINTED} size={ButtonSize.XS} onClick={() => onCreate(halfOpening(day, half))}>
-                    Book {halfLabels[half]} on {date.format("D MMM")}
+                    Book {halfLabels[half]} on {formatDate(date)}
                   </Button>
                 )}
               </div>

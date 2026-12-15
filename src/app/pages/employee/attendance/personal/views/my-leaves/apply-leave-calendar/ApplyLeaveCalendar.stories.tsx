@@ -129,6 +129,8 @@ export const DateRange: Story = {
     await expect(feedback(canvas)).toHaveTextContent("Chargeable: 8 days");
     await expect(canvas.getByRole("note")).toHaveTextContent("2 days of weekend/holiday between your dates");
     await expect(legendOf(canvas)).toContain("Sandwich · Unpaid");
+    const band = bandOf(dayButton(canvas, /^13 November/))!;
+    await expect(getComputedStyle(canvas.getByText("Charged")).backgroundColor).toBe(getComputedStyle(band).backgroundColor);
   },
 };
 

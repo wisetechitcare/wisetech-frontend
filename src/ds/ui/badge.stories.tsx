@@ -14,7 +14,7 @@ const meta = {
       control: 'select',
       options: [
         'default', 'secondary', 'outline', 'ghost', 'destructive', 'link',
-        'success', 'warning', 'danger', 'info', 'brand', 'neutral',
+        'success', 'warning', 'danger', 'info', 'brand', 'neutral', 'tinted',
         'success-solid', 'warning-solid', 'danger-solid', 'info-solid',
         'blue', 'green', 'amber', 'rose', 'purple', 'indigo', 'cyan', 'slate', 'custom',
       ],
@@ -53,6 +53,7 @@ export const Metadata: Story = {
       <Badge>Primary</Badge>
       <Badge variant="secondary">Full-time</Badge>
       <Badge variant="outline">Mumbai</Badge>
+      <Badge variant="tinted" dot>Selected dates</Badge>
     </div>
   ),
 }

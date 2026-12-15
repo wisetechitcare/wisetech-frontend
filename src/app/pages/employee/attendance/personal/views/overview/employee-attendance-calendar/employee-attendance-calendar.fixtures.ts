@@ -1,11 +1,11 @@
 import dayjs from "dayjs";
 
 import type { AttendanceAppearance } from "./attendance-day";
-import { monthWeeks } from "./attendance-month";
 import { resolveCalendarAppearance } from "@app/pages/employee/attendance/personal/views/overview/calendar/appearance";
 import type {
   AttendanceCalendarResponse, CalendarDay, DayStatus, LegendKey,
 } from "@app/pages/employee/attendance/personal/views/overview/calendar/types";
+import { monthWeeks } from "@/components/common/calendar/calendar-month";
 
 export const TODAY = "2026-11-26";
 export const MONTH = "2026-11";

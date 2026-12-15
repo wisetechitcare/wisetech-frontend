@@ -12,6 +12,7 @@ import { correctionRefusal } from "@app/modules/common/components/attendance/att
 import { legendLabel } from "@app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
 import type { CalendarDay } from "@app/pages/employee/attendance/personal/views/overview/calendar/types";
 import { ButtonVariant } from "@/components/common/button/button-variants";
+import { formatDateLong } from "@/utils/dateFormats";
 
 interface AttendanceDayDialogProps extends AttendanceDaySummaryProps {
   isOpen: boolean;
@@ -24,7 +25,7 @@ export function AttendanceDayDialog({
   day, appearance, isOpen, onClose, onRaiseRequest, onRaiseForEmployee,
 }: AttendanceDayDialogProps) {
   const isWindowClosed = day.correctionRefusedReason === "outside_window";
-  const refusal = isWindowClosed ? correctionRefusal(day, (date) => dayjs(date).format("D MMM YYYY")) : null;
+  const refusal = isWindowClosed ? correctionRefusal(day, formatDateLong) : null;
   const canRaise = hasTimeToCorrect(day);
   const isReadOnly = !onRaiseRequest && !onRaiseForEmployee;
 

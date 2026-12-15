@@ -34,9 +34,6 @@ export interface LeaveRules {
   workingAndOffDays?: WorkingDaysMap;
 }
 
-/** The look of the picked days, for the calendar and its legend. */
-export const CHARGED_STYLE = "border-primary bg-primary/20";
-
 export const daysLabel = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
 
 export const isRange = ({ from, to }: LeaveSelection) => !!from && !!to && to !== from;

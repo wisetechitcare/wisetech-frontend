@@ -1,13 +1,14 @@
 import dayjs from "dayjs";
-import type { CSSProperties } from "react";
 
+import { CalendarDayButton } from "@/components/common/calendar/CalendarDayButton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 
 import {
-  CHARGED_STYLE, conflictsOf, describeLeaveDay, isWithin, type LeaveRules, type LeaveSelection, offDayKind, offDayTone, unavailableReason,
+  conflictsOf, describeLeaveDay, isWithin, type LeaveRules, type LeaveSelection, offDayKind, offDayTone, unavailableReason,
 } from "./leave-day";
 import type { AttendanceAppearance } from "@/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/attendance-day";
-import type { DayButtonProps, GridDay } from "@/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/AttendanceMonthGrid";
+import type { DayButtonProps, GridDay } from "@/components/common/calendar/CalendarMonthGrid";
+import { DAY_OFF_CIRCLE, DAY_OFF_TEXT, dayOffStyle } from "@/components/common/calendar/day-off-style";
 import type { IsoDate } from "@/ds/lib/iso-date";
 import { toneStyle } from "@/ds/lib/tone";
 import { cn } from "@/lib/utils";
@@ -15,9 +16,6 @@ import { formatDate, formatDateLong } from "@/utils/dateFormats";
 
 const SUNDAY = 0;
 const MONDAY = 1;
-
-// shortcut: the light circle repeats AttendanceDayCell, which may not change yet; share one when this calendar goes live.
-const offDayStyle = (tone: string) => ({ ...toneStyle(tone), "--tone-ink": `oklch(from ${tone} 0.8 0.11 h)` }) as CSSProperties;
 
 interface LeaveDayCellProps extends GridDay {
   rules: LeaveRules;
@@ -60,8 +58,7 @@ export function LeaveDayCell({
     <Tooltip>
       <TooltipTrigger
         render={
-          <button
-            type="button"
+          <CalendarDayButton
             {...buttonProps}
             aria-disabled={!isClickable || undefined}
             aria-pressed={isWithin(date, selection) || undefined}
@@ -77,10 +74,8 @@ export function LeaveDayCell({
         }
         data-slot="leave-day"
         className={cn(
-          "relative flex w-full min-w-0 flex-col items-center gap-1.5 rounded-2xl pt-2 pb-1.5 outline-none",
-          "transition-colors focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring/50",
           isClickable ? "cursor-pointer" : "cursor-default",
-          isClickable && !isInRange && "hover:bg-muted",
+          (!isClickable || isInRange) && "hover:bg-transparent dark:hover:bg-transparent",
           isUnavailable && "cursor-not-allowed",
         )}
       >
@@ -91,7 +86,7 @@ export function LeaveDayCell({
             data-invalid={isInvalid ? "" : undefined}
             className={cn(
               "absolute top-2 h-9 border-y @md:h-10",
-              isInvalid ? "border-destructive bg-destructive/10 dark:bg-destructive/20" : CHARGED_STYLE,
+              isInvalid ? "border-destructive bg-destructive/10 dark:bg-destructive/20" : "border-primary bg-primary/20",
               isStart ? "left-1/2" : "left-0",
               !isStart && weekday === MONDAY && "rounded-l-full",
               isEnd && "right-1/2",
@@ -104,11 +99,11 @@ export function LeaveDayCell({
           aria-hidden
           data-slot="leave-day-circle"
           data-range-end={isRangeEnd ? "" : undefined}
-          style={isFilledToday ? { ...toneStyle(todayTone), color: `contrast-color(${todayTone})` } : offTone ? offDayStyle(offTone) : undefined}
+          style={isFilledToday ? { ...toneStyle(todayTone), color: `contrast-color(${todayTone})` } : offTone ? dayOffStyle(offTone) : undefined}
           className={cn(
             "relative grid size-9 place-items-center rounded-full text-sm font-medium tabular @md:size-10",
-            offTone && "font-semibold text-tone-strong dark:text-(--tone-ink)",
-            offTone && !isInRange && "border border-tone-strong/60 bg-tone-strong/10 dark:border-(--tone-ink)/50 dark:bg-tone-strong/40",
+            offTone && cn("font-semibold", DAY_OFF_TEXT),
+            offTone && !isInRange && DAY_OFF_CIRCLE,
             !isShown && "text-muted-foreground",
             isBlocked && "line-through",
             isBlocked && (isInRange ? "text-destructive" : "bg-muted text-muted-foreground"),

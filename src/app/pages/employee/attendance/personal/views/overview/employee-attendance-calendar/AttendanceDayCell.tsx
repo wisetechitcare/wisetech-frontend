@@ -3,16 +3,19 @@ import { motion } from "motion/react";
 import type { CSSProperties } from "react";
 
 import { AttendanceDaySummary } from "./AttendanceDaySummary";
-import type { DayButtonProps, GridDay } from "./AttendanceMonthGrid";
+import { CalendarDayButton } from "@/components/common/calendar/CalendarDayButton";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/ds/ui/hover-card";
 
 import { type AttendanceAppearance, type DayPaint, dayMarks, describeDay, isBlankDay, paintOf, paintStyle } from "./attendance-day";
 import type { FillMode } from "@app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
 import type { CalendarDay } from "@app/pages/employee/attendance/personal/views/overview/calendar/types";
+import type { DayButtonProps, GridDay } from "@/components/common/calendar/CalendarMonthGrid";
+import { DAY_OFF_CIRCLE, DAY_OFF_TEXT, dayOffStyle } from "@/components/common/calendar/day-off-style";
 import { useHourCycle } from "@/ds/hooks/use-hour-cycle";
 import { useReducedMotion } from "@/ds/lib/motion";
 import { toneStyle } from "@/ds/lib/tone";
 import { cn } from "@/lib/utils";
+import { formatDateLong } from "@/utils/dateFormats";
 
 const PREVIEW_DELAY_MS = 300;
 const BLINK = { opacity: [1, 0.1, 1] };
@@ -21,14 +24,14 @@ const BLINK_SECONDS = 1.4;
 const FILL_CLASS: Record<FillMode, string | undefined> = {
   solid: "bg-tone-strong text-event-contrast",
   split: "bg-tone-strong text-event-contrast",
-  tint: "border border-tone-strong/60 bg-tone-strong/10 text-tone-strong dark:border-(--tone-ink)/50 dark:bg-tone-strong/40 dark:text-(--tone-ink)",
+  tint: cn(DAY_OFF_CIRCLE, DAY_OFF_TEXT),
   none: undefined,
 };
 
 const circleStyle = (paint: DayPaint) => ({
   ...paintStyle(paint),
   ...(paint.fill === "tint"
-    ? { "--tone-ink": `oklch(from ${paint.tone} 0.8 0.11 h)` }
+    ? dayOffStyle(paint.tone)
     : {
       // text-event-contrast alone picks black on a red like #E11D48, which is below 4.5:1. It stays for older browsers.
       ...(paint.fill !== "none" && { color: `contrast-color(${paint.tone})` }),
@@ -79,13 +82,11 @@ export function AttendanceDayCell({
       <HoverCardTrigger
         delay={PREVIEW_DELAY_MS}
         closeDelay={0}
-        render={<button type="button" aria-disabled={!day || undefined} onClick={() => day && onOpen(day)} {...buttonProps} />}
+        render={<CalendarDayButton aria-disabled={!day || undefined} onClick={() => day && onOpen(day)} {...buttonProps} />}
         data-slot="attendance-day"
         className={cn(
-          "flex w-full min-w-0 flex-col items-center gap-1.5 rounded-2xl pt-2 pb-1.5 outline-none",
-          "transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-          day ? "cursor-pointer hover:bg-muted" : "cursor-default",
-          isSelected && "bg-primary/10 hover:bg-primary/10",
+          day ? "cursor-pointer" : "cursor-default hover:bg-transparent dark:hover:bg-transparent",
+          isSelected && "bg-primary/10 hover:bg-primary/10 dark:hover:bg-primary/10",
         )}
       >
         <span className="sr-only">{day ? describeDay(day, appearance, hourCycle) : dayjs(date).format("D MMMM")}</span>
@@ -119,7 +120,7 @@ export function AttendanceDayCell({
       </HoverCardTrigger>
       {day && (
         <HoverCardContent side="top" className="flex flex-col gap-3">
-          <p data-slot="attendance-preview-date" className="font-medium">{dayjs(date).format("ddd, D MMM YYYY")}</p>
+          <p data-slot="attendance-preview-date" className="font-medium">{formatDateLong(date)}</p>
           <AttendanceDaySummary day={day} appearance={appearance} />
           {isCorrectable && (
             <p data-slot="attendance-preview-hint" className="text-xs text-muted-foreground">Open the day to raise a request.</p>

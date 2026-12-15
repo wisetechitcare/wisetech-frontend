@@ -5,8 +5,8 @@ import { useMemo, useState } from "react";
 import { AttendanceDayCell } from "./AttendanceDayCell";
 import { AttendanceDayDialog } from "./AttendanceDayDialog";
 import { AttendanceLegend } from "./AttendanceLegend";
-import { AttendanceMonthGrid } from "./AttendanceMonthGrid";
 import Button from "@/components/common/button/Button";
+import { CalendarMonthGrid } from "@/components/common/calendar/CalendarMonthGrid";
 import { EmptyState } from "@/ds/patterns/empty-state";
 import { PeriodNavigator } from "@/ds/patterns/period-navigator";
 import { SectionHeader } from "@/ds/patterns/section-header";
@@ -116,7 +116,7 @@ export default function EmployeeAttendanceCalendar({
           )}
           <Card variant="panel" hoverable={false} className="px-4 @md:px-6">
             <div className="relative">
-              <AttendanceMonthGrid
+              <CalendarMonthGrid
                 month={month}
                 today={today}
                 selectedDate={selectedDate}

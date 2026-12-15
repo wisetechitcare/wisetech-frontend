@@ -45,6 +45,7 @@ import {
   TimesheetState,
   timesheetStateOf,
 } from "@/lib/utils/meetings/meeting-row";
+import { formatDate } from "@/utils/dateFormats";
 
 const LINK_CLASS =
   "font-medium text-primary underline-offset-2 hover:underline";
@@ -201,7 +202,7 @@ export function MeetingCard({
   const timesheets = hasRoster ? null : timesheetStateOf(meeting);
   const when = start.isSame(end, "day")
     ? `${start.format(clock)} – ${end.format(clock)}`
-    : `${start.format(`D MMM, ${clock}`)} – ${end.format(`D MMM, ${clock}`)}`;
+    : `${formatDate(start)} ${start.format(clock)} – ${formatDate(end)} ${end.format(clock)}`;
 
   return (
     <article

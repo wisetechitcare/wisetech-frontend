@@ -2,7 +2,34 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Buttons**, **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar** and **Forms / Date & Time**.
+
+---
+
+## Button
+
+### Button and IconButton — every action
+
+Files: `src/components/common/button/Button.tsx`, `src/components/common/button/IconButton.tsx`
+
+```tsx
+import { Download, Pencil } from "lucide-react"
+
+import Button from "@/components/common/button/Button"
+import IconButton from "@/components/common/button/IconButton"
+
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
+
+<Button onClick={save} loading={isSaving}>Save</Button>
+<Button variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} startIcon={<Download />}>Export</Button>
+
+// Icon only: `label` is its accessible name, `tooltip` also shows it on hover
+<IconButton icon={<Pencil />} label="Edit" tooltip />
+```
+
+- Never write a native `<button>` for an action, and do not import the old `src/ds/ui/button.tsx`.
+- A day in a month calendar is `CalendarDayButton`: see **Month Calendar** below.
+- All variants, sizes and the allowed exceptions: `docs/BUTTONS.md`.
 
 ---
 
@@ -150,7 +177,7 @@ Only one block to show or hide (like "Advanced options")? Use `Collapsible` from
 
 File: `src/ds/ui/badge.tsx`
 
-Status, category and custom variants are a solid fill in the variant's colour with white text, in light and dark mode. Always put a word in it: never colour alone.
+Status, category and custom variants are a solid fill in the variant's colour with white text, in light and dark mode. Only `tinted` is light. Always put a word in it: never colour alone.
 
 ```tsx
 import type { CSSProperties } from "react"
@@ -170,6 +197,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip"
 
 // A colour an admin picked (e.g. a leave type's hex)
 <Badge variant="custom" style={{ "--tone": leaveType.color } as CSSProperties}>{leaveType.name}</Badge>
+
+// The look of a picked date range: use it for that range's legend entry
+<Badge variant="tinted" dot>Charged</Badge>
 
 // With an icon
 <Badge variant="danger"><TriangleAlert aria-hidden /> Over limit</Badge>
@@ -348,7 +378,7 @@ import { EventCalendarView } from "@/ds/lib/event-calendar-view"
 - `dayIcons` are decorative icons, not text: never put a button or link in a day cell. Use `dateClick`, `navLinkDayClick` or `select` for day actions.
 - `displayEventTime` puts each event's start time before its title in Month. Week and Day always show times.
 - Week and Day show all 24 hours. Give them a fixed `height` and a `scrollTime` to scroll inside it; keep Month on the default `"auto"`.
-- To pick a date in a form, use the Date Pickers below. Attendance's month grid and Apply Leave's calendar keep their own components.
+- To pick a date in a form, use the Date Pickers below. For days that have a state instead of events (attendance, leave), use the Month Calendar below.
 
 ### MeetingsCalendar — meetings on that calendar, with the selected day beside it
 
@@ -373,6 +403,100 @@ const MeetingsCalendar = lazy(() => import("@/components/meetings/MeetingsCalend
 - A handler you leave out hides or blocks its action. No handlers at all is the read-only calendar.
 - Import it with `lazy`: it brings FullCalendar with it.
 - It never says a day is free: a list of meetings can't know that.
+
+---
+
+## Month Calendar
+
+### CalendarMonthGrid — a month where each day has a state
+
+Files: `src/components/common/calendar/CalendarMonthGrid.tsx`, `src/components/common/calendar/CalendarDayButton.tsx`
+
+The base of the Attendance and Apply Leave calendars. It brings the six weeks (Monday first), the weekday names, the arrow / Home / End / Page Up / Page Down keys and the screen reader roles. You draw the day. Do not build another month grid.
+
+```tsx
+import { CalendarDayButton } from "@/components/common/calendar/CalendarDayButton"
+import { CalendarMonthGrid } from "@/components/common/calendar/CalendarMonthGrid"
+
+import { cn } from "@/lib/utils"
+import { formatDateLong } from "@/utils/dateFormats"
+
+<CalendarMonthGrid
+  month="2026-11"
+  today="2026-11-04"
+  selectedDate={selectedDate}
+  label="Shifts for November 2026"
+  onMonthChange={setMonth}
+  renderDay={({ date, isInMonth }, buttonProps) => (
+    <CalendarDayButton {...buttonProps} onClick={() => setSelectedDate(date)}>
+      <span className="sr-only">{formatDateLong(date)}</span>
+      <span aria-hidden className={cn(!isInMonth && "text-muted-foreground")}>{Number(date.slice(-2))}</span>
+    </CalendarDayButton>
+  )}
+/>
+```
+
+- Always spread `buttonProps` on the day's `CalendarDayButton`: the keyboard needs it.
+- `CalendarDayButton` is the common `Button` as wide as its column. With a tooltip or a preview, render it through the trigger: `<TooltipTrigger render={<CalendarDayButton {...buttonProps} />}>`.
+- A day off looks the same in every calendar: put `dayOffStyle(color)`, `DAY_OFF_TEXT` and `DAY_OFF_CIRCLE` from `src/components/common/calendar/day-off-style.ts` on its circle.
+- The grid has no title and no arrows: put a `PeriodNavigator` (`src/ds/patterns/period-navigator.tsx`) above it.
+- The older `MonthGrid` (`src/app/modules/common/components/ui/tw/MonthGrid.tsx`) is only for the live attendance panel. Do not use it in new code.
+
+### EmployeeAttendanceCalendar — one employee's month of attendance
+
+File: `src/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/EmployeeAttendanceCalendar.tsx`. Story: *Components / Calendar / Employee Attendance Calendar*.
+
+Ready in Storybook; no screen uses it yet. The page fetches the month and passes it in.
+
+```tsx
+import EmployeeAttendanceCalendar from "@/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/EmployeeAttendanceCalendar"
+
+import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/personal/views/overview/calendar/appearance"
+
+<EmployeeAttendanceCalendar
+  month={month} // "YYYY-MM"
+  onMonthChange={setMonth}
+  data={data} // from GET /attendance/calendar
+  isLoading={isLoading}
+  isError={isError}
+  onRetry={refetch}
+  appearance={resolveCalendarAppearance(customColors)}
+  onRaiseRequest={openRequestForm}
+/>
+```
+
+- Keep the previous month in `data` while the next one loads.
+- Pass `onRaiseForEmployee` only to viewers who may raise a request for someone else.
+
+### ApplyLeaveCalendar — pick the days of a leave request
+
+File: `src/app/pages/employee/attendance/personal/views/my-leaves/apply-leave-calendar/ApplyLeaveCalendar.tsx`. Story: *Components / Calendar / Apply Leave Calendar*.
+
+Ready in Storybook; no screen uses it yet. The user picks Today, Tomorrow or a range.
+
+```tsx
+import ApplyLeaveCalendar from "@/app/pages/employee/attendance/personal/views/my-leaves/apply-leave-calendar/ApplyLeaveCalendar"
+
+import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/personal/views/overview/calendar/appearance"
+
+<ApplyLeaveCalendar
+  month={month} // "YYYY-MM"
+  onMonthChange={setMonth}
+  today="2026-11-04"
+  fiscalYearStart="2026-04-01" // no backdating past it
+  selection={selection} // { from, to }; both null when nothing is picked
+  onSelectionChange={setSelection}
+  holidays={holidays} // Map of "YYYY-MM-DD" to the holiday's name
+  blockedDates={blockedDates} // days of the employee's other requests
+  leaveByDate={leaveByDate}
+  sandwichDates={sandwichDates}
+  chargeableDays={chargeableDays}
+  appearance={resolveCalendarAppearance(customColors)}
+/>
+```
+
+- Leave out `onSelectionChange` to show a saved request. Add `onEditRequest` only when the viewer may edit it.
+- It calculates no leave: the leave types, the sandwich days and the chargeable days come from the page.
 
 ---
 
