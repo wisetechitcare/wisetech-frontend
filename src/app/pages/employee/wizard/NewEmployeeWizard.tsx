@@ -12,7 +12,7 @@ import * as Yup from "yup";
 import { uploadUserAsset } from "@services/uploader";
 import dayjs from "dayjs";
 import { DATE_FORMATS, formatDate } from "@utils/dateFormats";
-import { alertDialog, confirmDialog, ConfirmDiscardDialog } from "@app/modules/common/components/ui";
+import { alertDialog, confirmDialog, ConfirmDiscardDialog, safeHtml } from "@app/modules/common/components/ui";
 import ManagerHandoverDialog, { type ManagerReplacement } from "@app/modules/common/components/ManagerHandoverDialog";
 import { getManagedProjects, type ManagedProject } from "@services/projects";
 // Only the section-id/field-map constants are still needed — the step components
@@ -974,7 +974,7 @@ const saveNewEmployee = async (values: any, userId: string | null, newUserData?:
 
   if (newUserData) employee.newUser = newUserData;
   const { data } = await createNewEmployee(employee);
-  return { id: data.id as string, userId: (data.userId ?? userId) as string | null, warnings: data.warnings as string[] | undefined };
+  return { id: data.id as string, userId: (data.userId ?? userId) as string | null, warnings: data.warnings as string[] | undefined, passwordSetupUrl: data.passwordSetupUrl as string | undefined };
 };
 
 const saveEmployeeData = async (values: any, employeeId: string) => {
@@ -1810,13 +1810,22 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
           }
         }
 
+        const passwordSetupUrl = atomicResult.passwordSetupUrl;
+        const setupLinkHtml = passwordSetupUrl
+          ? safeHtml`<p style="margin:12px 0 4px;font-size:13px;color:inherit;opacity:.8;">Password setup link (share with the employee if the email was blocked):</p><p style="margin:0;font-size:12px;word-break:break-all;background:rgba(0,0,0,.06);padding:6px 8px;border-radius:6px;">${passwordSetupUrl}</p>`
+          : '';
         if (candidateLinkFailed) {
-          successConfirmation(
-            "The employee was created, but could not be linked back to the candidate they were hired from — that needs Recruitment update permission. The candidate will still show as awaiting conversion in the pipeline.",
-            "Onboarded, with one issue",
-          );
+          alertDialog({
+            icon: "warning",
+            title: "Onboarded, with one issue",
+            html: safeHtml`<p>The employee was created, but could not be linked back to the candidate they were hired from — that needs Recruitment update permission. The candidate will still show as awaiting conversion in the pipeline.</p>${setupLinkHtml}`,
+          });
         } else {
-          successConfirmation("Onboarded an employee.");
+          alertDialog({
+            icon: "success",
+            title: "Onboarded an employee.",
+            ...(setupLinkHtml ? { html: setupLinkHtml } : {}),
+          });
         }
         // Order matters: latch BEFORE clearing, so the unmount flush that `handleClose()`
         // is about to trigger cannot write the finished values back into the slot.
