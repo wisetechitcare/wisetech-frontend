@@ -14,7 +14,7 @@ import ShowEmployeeDetailsById from "./ShowEmployeeDetailsById";
 import SmartAvatar from "@app/modules/common/components/SmartAvatar";
 import { resourceNameMapWithCamelCase, permissionConstToUseWithHasPermission, uiControlResourceNameMapWithCamelCase } from "@constants/statistics";
 import { hasPermission } from "@utils/authAbac";
-import { can, canSection } from "@utils/can";
+import { can, canSection, canViewCommercial } from "@utils/can";
 import { isPackEnabled, isSectionPackEnabled } from "@utils/tenantPacks";
 import { getEmployeeStatusString } from "@utils/employeeStatus";
 import { formatPhoneWithCode } from "@utils/employeeFormat";
@@ -23,6 +23,8 @@ import EmployeeProject from "./EmployeeProject";
 import AppSettingsModal from "./components/AppSettingsModal";
 import MeetingsList from "@app/modules/common/components/MeetingsList";
 import { useTabKeyRoute } from "@app/hooks/useTabRoute";
+import { useEventBus } from "@hooks/useEventBus";
+import { EVENT_KEYS } from "@constants/eventKeys";
 import { AppIcon, GlassSurface, UnderlineTabs, WhatsAppIcon, WtButton, WtIconButton } from "@app/modules/common/components/ui";
 import AssignToProjectsDialog from "@app/modules/common/components/AssignToProjectsDialog";
 import NoAccessPage from "@app/modules/common/components/NoAccessPage";
@@ -62,11 +64,11 @@ const EMPLOYEE_TABS: Array<{
   { key: "meetings", label: "Meetings", icon: "bi bi-camera-video", pack: "psa" },
   {
     key: "salary", label: "Salary", icon: Wallet, pack: "pay", popup: true,
-    allowed: () => canReadOthers(uiControlResourceNameMapWithCamelCase.salaryUnderFinance) && canReadOthers(resourceNameMapWithCamelCase.salary),
+    allowed: () => canViewCommercial("users") && canReadOthers(uiControlResourceNameMapWithCamelCase.salaryUnderFinance) && canReadOthers(resourceNameMapWithCamelCase.salary),
   },
   {
     key: "increment", label: "Increment", icon: ChartLine, pack: "pay", popup: true,
-    allowed: () => canReadOthers(uiControlResourceNameMapWithCamelCase.incrementUnderFinance) && canReadOthers(resourceNameMapWithCamelCase.increment),
+    allowed: () => canViewCommercial("users") && canReadOthers(uiControlResourceNameMapWithCamelCase.incrementUnderFinance) && canReadOthers(resourceNameMapWithCamelCase.increment),
   },
   {
     key: "reimbursements", label: "Reimbursements", icon: Receipt, pack: "pay", popup: true,
@@ -137,6 +139,7 @@ const ShowEmployeeDetailsToggle = () => {
   useEffect(() => {
     fetchEmployee();
   }, [fetchEmployee]);
+  useEventBus(EVENT_KEYS.accessChanged, fetchEmployee);
 
   // Fetch the popups' code while the page sits idle, so opening one is immediate.
   const popupKeyList = popupKeys.join("|");
@@ -334,7 +337,7 @@ Location: ${branches?.address || "N/A"}`;
       </div>
 
       <EmployeeSectionDialog
-        section={openSection}
+        section={openSection && popupKeys.includes(openSection) ? openSection : null}
         label={visibleTabs.find((t) => t.key === openSection)?.label}
         employeeId={employee.id}
         title={`${fullName}${employee.employeeCode ? ` (${employee.employeeCode})` : ""}`}

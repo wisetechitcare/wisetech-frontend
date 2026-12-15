@@ -96,10 +96,10 @@ export const can = (permissionKey: string): boolean => {
 };
 
 /**
- * Whether money (values, budgets, costs, rates) on leads or projects shows. The server strips it
+ * Whether money (values, budgets, costs, rates) on leads or projects, or colleagues' pay (`users`), shows. The server strips it
  * from responses anyway; this only keeps empty columns and ₹0 totals off the screen.
  */
-export const canViewCommercial = (section: 'crm.leads' | 'projects'): boolean =>
+export const canViewCommercial = (section: 'crm.leads' | 'projects' | 'users'): boolean =>
   state().tier === 'SUPER_ADMIN' || !!((store.getState() as any).authz?.records?.[section]?.commercial);
 
 /**

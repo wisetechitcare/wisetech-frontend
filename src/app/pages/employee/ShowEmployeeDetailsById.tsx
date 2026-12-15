@@ -2,8 +2,6 @@ import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { RootState } from "@redux/store";
 import { fetchEmployeeTypes } from "@services/options";
-import { uiControlResourceNameMapWithCamelCase, permissionConstToUseWithHasPermission } from "@constants/statistics";
-import { hasPermission } from "@utils/authAbac";
 import { getEducationAcademicLabel, getEducationDetailValue } from "../../../utils/educationUtils";
 import { formatBloodGroup, formatPhoneWithCode } from "@utils/employeeFormat";
 import { DetailCard, DetailRow, DetailInfoItem } from "@app/modules/detail-page/DetailPageComponents";
@@ -80,10 +78,8 @@ const ShowEmployeeDetailsById = ({ employee, part }: { employee: any; part: Empl
   const nameOf = (id: any) => allEmployees.find((e: any) => e.employeeId?.toString() === id?.toString())?.employeeName;
   const manager = nameOf(reportsToId) || "Not assigned";
 
-  const canSeePackage = hasPermission(
-    uiControlResourceNameMapWithCamelCase.employeesUnderAttendanceAndLeaves,
-    permissionConstToUseWithHasPermission.readOthers,
-  );
+  // The server leaves it out for anyone without Commercials on People; your own always comes.
+  const canSeePackage = ctcInLpa !== undefined;
 
   const address = EmployeeAddressDetails?.[0];
   const join = (parts: any[]) => parts.filter(Boolean).join(", ") || DASH;
