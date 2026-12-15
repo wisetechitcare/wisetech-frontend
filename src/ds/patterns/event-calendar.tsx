@@ -62,7 +62,8 @@ export interface EventCalendarProps extends Omit<CalendarOptions, 'class' | 'cla
 /**
  * The app's event calendar: FullCalendar v7 in the official shadcn registry's Monarch flavor, with the view toggle,
  * the kit PeriodNavigator and the page's actions as its toolbar, and the kit FormDialog for a day's "+more" events.
- * Every FullCalendar option passes through and wins over the defaults.
+ * Every FullCalendar option passes through and wins over the defaults. `displayEventTime` adds each event's start time
+ * to its Badge in the day rows (Month), where there is room for it; Week and Day always show times.
  */
 export function EventCalendar({
   availableViews = DEFAULT_AVAILABLE_VIEWS,
@@ -119,6 +120,7 @@ export function EventCalendar({
         )}
       >
         {iconNode}
+        {restOptions.displayEventTime && !info.isNarrow && info.timeText && <span className='shrink-0 tabular'>{info.timeText}</span>}
         <span className='min-w-0 truncate'>{info.event.title}</span>
       </Badge>
     )

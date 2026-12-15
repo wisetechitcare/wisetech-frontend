@@ -86,6 +86,14 @@ export const Month: Story = {
   },
 }
 
+/** `displayEventTime` puts the start time before the title, for calendars whose events are mostly timed. */
+export const WithTimes: Story = {
+  args: { displayEventTime: true },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByText('10am')).toBeVisible())
+  },
+}
+
 export const Week: Story = {
   args: { initialView: EventCalendarView.WEEK, initialDate: '2026-11-24' },
 }

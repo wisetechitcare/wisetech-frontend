@@ -345,8 +345,34 @@ import { EventCalendarView } from "@/ds/lib/event-calendar-view"
 />
 ```
 
-- `dayIcons` are decorative: never put a button or link in a day cell. Use `dateClick` or `select` for day actions.
+- `dayIcons` are decorative icons, not text: never put a button or link in a day cell. Use `dateClick`, `navLinkDayClick` or `select` for day actions.
+- `displayEventTime` puts each event's start time before its title in Month. Week and Day always show times.
+- Week and Day show all 24 hours. Give them a fixed `height` and a `scrollTime` to scroll inside it; keep Month on the default `"auto"`.
 - To pick a date in a form, use the Date Pickers below. Attendance's month grid and Apply Leave's calendar keep their own components.
+
+### MeetingsCalendar — meetings on that calendar, with the selected day beside it
+
+File: `src/components/meetings/MeetingsCalendar.tsx`. Story: *Components / Calendar / Meetings Calendar*.
+
+Ready in Storybook; no screen uses it yet. The page fetches the meetings and passes them in.
+
+```tsx
+import { lazy } from "react"
+
+const MeetingsCalendar = lazy(() => import("@/components/meetings/MeetingsCalendar"))
+
+<MeetingsCalendar
+  meetings={meetings}
+  viewerEmployeeId={employeeId}
+  onCreate={canWrite ? openMeetingForm : undefined} // gets the start time when a half day or a slot was picked
+  onReschedule={canWrite ? moveMeeting : undefined} // dragging, in Month
+  onEdit={canWrite ? editMeeting : undefined}
+/>
+```
+
+- A handler you leave out hides or blocks its action. No handlers at all is the read-only calendar.
+- Import it with `lazy`: it brings FullCalendar with it.
+- It never says a day is free: a list of meetings can't know that.
 
 ---
 
