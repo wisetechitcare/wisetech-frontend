@@ -1,10 +1,11 @@
-import { Children, cloneElement, forwardRef, isValidElement } from 'react';
+import { Children, cloneElement, forwardRef, isValidElement, useSyncExternalStore } from 'react';
 import { Box, BoxProps, Dialog, DialogActions, DialogContent, DialogProps, Fade, Grow, useMediaQuery } from '@mui/material';
 import type { TransitionProps } from '@mui/material/transitions';
 import { alpha } from '@mui/material/styles';
 import type { SxProps, Theme } from '@mui/material/styles';
 import { T, GlassVariant, VividTone, ThemeMode } from './tokens';
 import { isMaterial, useSurfaceStyle } from '@app/theme/appearance';
+import { securityPinBus } from '@utils/securityPinBus';
 import { GH_DARK } from '@app/theme/githubDark';
 import { MRD_EASE } from './buttons';
 import { useIsDark } from './tw/useIsDark';
@@ -217,6 +218,8 @@ export function GlassDialog({
     if (!rest.onClose) return;
     requestClose(() => rest.onClose?.(event, reason));
   };
+  // The app-wide PIN prompt renders outside this dialog; enforcing focus makes its input untypeable.
+  const pinPromptOpen = useSyncExternalStore(securityPinBus.subscribe, () => securityPinBus.getSnapshot().pending);
   const mode = useMode();
   // Subscribed, not read: a plain read would keep painting whichever treatment
   // was current when the dialog mounted.
@@ -266,7 +269,7 @@ export function GlassDialog({
         maxWidth={maxWidth}
         fullWidth={fullWidth}
         fullScreen={fullScreen}
-        disableEnforceFocus={disableEnforceFocus}
+        disableEnforceFocus={disableEnforceFocus || pinPromptOpen}
         TransitionComponent={TransitionComponent ?? GlassTransition}
         PaperProps={{
           ...PaperProps,

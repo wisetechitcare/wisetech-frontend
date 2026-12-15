@@ -91,6 +91,7 @@ export function SecurityPinHost() {
         <Dialog open={open} onOpenChange={(next) => { if (!next) securityPinBus.cancel(); }}>
             <DialogContent
                 showCloseButton={false}
+                aria-label="Security PIN"
                 className="max-w-md gap-0 bg-transparent p-3 shadow-none ring-0 sm:max-w-md"
             >
                 {open && <SecurityPinPanel area={pendingArea} onCancel={() => securityPinBus.cancel()} />}
