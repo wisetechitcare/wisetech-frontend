@@ -1241,3 +1241,46 @@ dangling IDs. Two options: (a) add `@relation` with `onDelete: SetNull` and acce
 the stage label; (b) denormalize — copy `fromStatusName` / `toStatusName` varchar columns at write time
 so history rows are self-contained even if the status is later renamed or deleted. Option (b) is safer
 for an immutable audit trail. See `prisma/schema.prisma` → `ApplicationStageHistory`.
+
+## Bell notification outbox / retry (H1 audit gap, found 2026-12-15)
+
+`notificationRepo.createNotification` writes the bell notification row to the DB and fires web push
+in one inline call. Email already uses a BullMQ queue with retries (`queueEmail`). Bell notifications
+have no equivalent: a transient DB failure returns `null` and the notification is lost. Web push is
+fire-and-forget `.catch()`. Callers in handlers use `.catch(() => { /* non-fatal */ })`, which is correct
+for advisory notifications but means losses are only visible in logs. Fix: add a BullMQ notification
+queue similar to `emailQueue`; write `createNotification` as a queue enqueue rather than a direct DB
+write, with a worker that handles both the row insert and the web push with retries. The socket emit
+stays synchronous (the bell badge updates live if the tab is open). Until the queue is built, replace
+`.catch(() => { /* non-fatal */ })` callers with `.catch((e) => logger.warn('[Bell]', e))` so losses
+appear in structured logs.
+
+## OfferRevision history table (H6 audit gap, found 2026-12-15)
+
+Offer edits (salary, joining date, designation) are not versioned. A recruiter can silently change
+the offer terms after approval and before the candidate receives it, with no audit trail. Fix: add an
+`OfferRevision` model in `prisma/schema.prisma` analogous to `ApplicationStageHistory`, recording
+`changedById`, `changedAt`, and a JSON `diff` of the changed fields on every `updateOffer` call in
+`RecruitmentRepository`. Expose the history in the offer detail API so HR leadership can review the
+revision trail. Critical fields to diff: `annualCtc`, `designationId`, `branchId`, `joiningDate`,
+`offerExpiryDate`, `status`.
+
+## Resume virus scan on S3 upload (C2 audit gap, found 2026-12-15)
+
+Resumes uploaded via the public apply flow (`POST /api/public/careers/:slug/apply`) are validated for
+type and magic bytes (`validateResume`) but not scanned for malware before being stored to S3. If a
+recruiter downloads the resume from the HR console, a crafted PDF or DOCX could exploit their viewer.
+Options: (a) AWS GuardDuty Malware Protection for S3 (scan-on-put, managed, ~$0.08/GB); (b) ClamAV in
+a Lambda triggered by S3 events (open source, needs maintenance); (c) Cloudflare CASB (if on CF
+Enterprise). Recommended path: GuardDuty Malware Protection for S3 on the resumes bucket — zero
+code change, one AWS Console toggle, findings surface in Security Hub. Block download (presigned URL)
+if the scan tag is THREATS_FOUND; allow download if CLEAN or if the scan result is not yet present
+(async scan). The download endpoint is in `handlers/recruitment.ts` → `getResumeUrl`.
+
+## IPv6-aware rate limiting on public apply route (H7 refinement, found 2026-12-15)
+
+The public `/apply` endpoint already has an `applyLimiter` at 5 req/min. It uses Express's default
+`req.ip` key, which does not collapse IPv6 /64 subnets. An attacker on IPv6 can rotate within their
+/64 and bypass the per-IP window. Fix: replace the default key with `clientIpKey` from
+`signInRateLimit.ts` (which calls `ipKeyGenerator` from `express-rate-limit`). One-line change in
+`routes/publicCareers.ts`.
