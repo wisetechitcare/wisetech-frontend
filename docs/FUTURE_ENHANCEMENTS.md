@@ -1255,15 +1255,12 @@ stays synchronous (the bell badge updates live if the tab is open). Until the qu
 `.catch(() => { /* non-fatal */ })` callers with `.catch((e) => logger.warn('[Bell]', e))` so losses
 appear in structured logs.
 
-## OfferRevision history table (H6 audit gap, found 2026-12-15)
+## ~~OfferRevision history table (H6 audit gap, found 2026-12-15)~~ — SHIPPED 2026-12-15
 
-Offer edits (salary, joining date, designation) are not versioned. A recruiter can silently change
-the offer terms after approval and before the candidate receives it, with no audit trail. Fix: add an
-`OfferRevision` model in `prisma/schema.prisma` analogous to `ApplicationStageHistory`, recording
-`changedById`, `changedAt`, and a JSON `diff` of the changed fields on every `updateOffer` call in
-`RecruitmentRepository`. Expose the history in the offer detail API so HR leadership can review the
-revision trail. Critical fields to diff: `annualCtc`, `designationId`, `branchId`, `joiningDate`,
-`offerExpiryDate`, `status`.
+`offer_revisions` table added. `updateOffer` snapshots BEFORE-state inside the same `captureChange`
+transaction on every edit. `GET /api/recruitment/offers/:id/revisions` exposes the trail.
+Remaining: UI panel in OfferPanel to display the revision history (order: oldest first, show who
+changed it and when, expand snapshot diff on click).
 
 ## Resume virus scan on S3 upload (C2 audit gap, found 2026-12-15)
 
