@@ -717,7 +717,12 @@ const newEmployeeWizardSchema = [
     // `required()` rejects only the empty string, and "0" passes. The backend's old
     // `min(1000)` floor (which 422'd a zero CTC after the whole onboarding had already
     // run) stays dropped.
-    ctcInLpa: Yup.string().required().label("CTC In LPA")
+    ctcInLpa: Yup.string().label("CTC In LPA")
+      .when("payBasis", {
+        is: (val: string | null) => !val || val === "ANNUAL",
+        then: (s) => s.required("Annual CTC is required"),
+        otherwise: (s) => s.optional(),
+      })
       .test("ctc-numeric", "CTC must be a number", (value) => {
         if (!value) return true;
         return Number.isFinite(Number(String(value).replace(/,/g, "").trim()));
