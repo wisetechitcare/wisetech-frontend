@@ -23,6 +23,7 @@ import {
 import { apiErrorMessage } from "@utils/apiError";
 import { canDelete, canSection } from "@utils/can";
 import { COPY } from "./terms";
+import { applicantToFormikValues } from "./candidateProfile";
 import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
 import {
@@ -213,12 +214,37 @@ const PipelineView = ({ companyId }: OrgScoped) => {
     // Convert a hired candidate into an employee: prefill the New Employee wizard
     // via its onboarding-draft seam, then open it — no re-keying of known details.
     const convertToEmployee = async (a: Application) => {
+        // Map the full candidate profile (scalars + preHireProfile JSON) into wizard fields.
+        // applicantToFormikValues handles both `preHireProfile` and `preHireProfileJson`.
+        const cv = a.applicant ? applicantToFormikValues(a.applicant) : null;
         const draft: Record<string, unknown> = {
-            firstName: a.applicant?.firstName ?? "",
-            lastName: a.applicant?.lastName ?? "",
-            personalEmailId: a.applicant?.email ?? "",
-            personalPhoneNumber: a.applicant?.phone ?? "",
-            linkedInProfileUrl: a.applicant?.linkedInUrl ?? "",
+            // Core identity
+            firstName:                    cv?.firstName  ?? "",
+            lastName:                     cv?.lastName   ?? "",
+            personalEmailId:              cv?.personalEmailId  ?? "",
+            personalPhoneNumber:          cv?.personalPhoneNumber  ?? "",
+            // Extended contact (from preHireProfile.contact)
+            alternatePhoneNumber:         cv?.alternatePhoneNumber ?? "",
+            personalPhoneNumberExtension: cv?.personalPhoneNumberExtension ?? "",
+            linkedInProfileUrl:           cv?.linkedInProfileUrl ?? "",
+            instagramProfileUrl:          cv?.instagramProfileUrl ?? "",
+            facebookProfileUrl:           cv?.facebookProfileUrl ?? "",
+            // Personal (from preHireProfile.personal)
+            dateOfBirth:   cv?.dateOfBirth   ?? "",
+            gender:        cv?.gender        ?? "",
+            maritalStatus: cv?.maritalStatus ?? "",
+            bloodGroup:    cv?.bloodGroup    ?? "",
+            meal:          cv?.meal          ?? "",
+            // Repeater sections — same row shapes as the employee wizard
+            educationalInfo:  cv?.educationalInfo,
+            familyInfo:       cv?.familyInfo,
+            emergencyDetails: cv?.emergencyDetails,
+            addressInfo:      cv?.addressInfo,
+            workExpInfo:      cv?.workExpInfo,
+            documentInfo:     cv?.documentInfo,
+            // Hiring context
+            employeeLevelId: cv?.employeeLevelId ?? "",
+            referredById:    cv?.referredById    ?? "",
         };
         // Pull the approved offer (if any) so placement details prefill too.
         try {
