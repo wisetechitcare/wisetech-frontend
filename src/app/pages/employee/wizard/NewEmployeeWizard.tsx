@@ -23,7 +23,7 @@ import { buildEducationPayload, createEducationRow, getActiveEducationRows, getE
 import "../glass.css";
 import "./steps/Step2.css";
 import { EMAIL_FORMAT, isUndeliverableEmail, undeliverableEmailMessage } from "@utils/emailDomain";
-import { createNewUser, updateUser, archiveUser } from "@services/users";
+import { updateUser } from "@services/users";
 import {
   createAddressDetails,
   createBankDetails,
@@ -873,36 +873,7 @@ const initialState = {
 // Save helpers (unchanged from original)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const saveNewUser = async (values: any) => {
-  const {
-    firstName, lastName, dateOfBirth, personalPhoneNumber, personalEmailId,
-    alternatePhoneNumber, personalPhoneNumberExtension, isEmployeeActive,
-    bloodGroup, hobbies, notes, linkedInProfileUrl, instagramProfileUrl, facebookProfileUrl,
-    isAdmin,
-  } = values;
-
-  const user = {
-    firstName, lastName,
-    isActive: isEmployeeActive === "1",
-    isAdmin: isAdmin === "1",
-    dateOfBirth,
-    ...(personalPhoneNumber && { personalPhoneNumber }),
-    ...(personalEmailId && { personalEmailId }),
-    ...(personalPhoneNumberExtension && { personalPhoneNumberExtension }),
-    ...(alternatePhoneNumber && { alternatePhoneNumber }),
-    ...(bloodGroup && { bloodGroup }),
-    ...(notes && { notes }),
-    ...(hobbies && { hobbies }),
-    ...(linkedInProfileUrl && { linkedInProfileUrl }),
-    ...(instagramProfileUrl && { instagramProfileUrl }),
-    ...(facebookProfileUrl && { facebookProfileUrl }),
-  };
-
-  const { data: { id: savedUserId } } = await createNewUser(user);
-  return savedUserId;
-};
-
-const saveNewEmployee = async (values: any, userId: string) => {
+const saveNewEmployee = async (values: any, userId: string | null, newUserData?: Record<string, any>) => {
   const { data: { companyOverview } } = await fetchCompanyOverview();
   // Employee belongs to the chosen organization (sub-org if one was selected),
   // falling back to the default org for backward compatibility.
@@ -953,7 +924,7 @@ const saveNewEmployee = async (values: any, userId: string) => {
   if (meal === "2") veganMealPreference = true;
 
   const employee: any = {
-    ...(avatar && { avatar }), userId, isActive: true,
+    ...(avatar && { avatar }), ...(userId && { userId }), isActive: true,
     ...(employeeTypeId && { employeeTypeId }),
     ...(employeeTypeConfigId && { employeeTypeConfigId }),
     sourceOfHireId,
@@ -1001,8 +972,9 @@ const saveNewEmployee = async (values: any, userId: string) => {
   if (!employee.employeeTypeConfigId) delete employee.employeeTypeConfigId;
   if (!employee.employeeStatusConfigId) delete employee.employeeStatusConfigId;
 
-  const { data: { id: savedEmployeeId } } = await createNewEmployee(employee);
-  return savedEmployeeId;
+  if (newUserData) employee.newUser = newUserData;
+  const { data } = await createNewEmployee(employee);
+  return { id: data.id as string, userId: (data.userId ?? userId) as string | null, warnings: data.warnings as string[] | undefined };
 };
 
 const saveEmployeeData = async (values: any, employeeId: string) => {
@@ -1744,11 +1716,38 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
         return;
       }
 
+      let savedEmployeeId: string | null = null;
       let savedUserId: string | null = null;
       try {
         setIsSubmitting(true);
-        savedUserId = await saveNewUser(values);
-        if (!savedUserId) { if (typeof savedUserId === "boolean") return; throw new Error("Failed to save user"); }
+
+        // OB-03: create user+employee atomically, then upload files using the returned userId
+        const {
+          firstName, lastName, dateOfBirth, personalPhoneNumber, personalEmailId,
+          alternatePhoneNumber, personalPhoneNumberExtension, isEmployeeActive,
+          bloodGroup, hobbies, notes, linkedInProfileUrl, instagramProfileUrl, facebookProfileUrl,
+          isAdmin: isAdminVal,
+        } = values;
+        const newUserPayload: Record<string, any> = {
+          firstName, lastName,
+          isActive: isEmployeeActive === "1",
+          isAdmin: isAdminVal === "1",
+          dateOfBirth,
+          ...(personalPhoneNumber && { personalPhoneNumber }),
+          ...(personalEmailId && { personalEmailId }),
+          ...(personalPhoneNumberExtension && { personalPhoneNumberExtension }),
+          ...(alternatePhoneNumber && { alternatePhoneNumber }),
+          ...(bloodGroup && { bloodGroup }),
+          ...(notes && { notes }),
+          ...(hobbies && { hobbies }),
+          ...(linkedInProfileUrl && { linkedInProfileUrl }),
+          ...(instagramProfileUrl && { instagramProfileUrl }),
+          ...(facebookProfileUrl && { facebookProfileUrl }),
+        };
+        const atomicResult = await saveNewEmployee(values, null, newUserPayload);
+        savedEmployeeId = atomicResult.id;
+        savedUserId = atomicResult.userId;
+        if (!savedEmployeeId || !savedUserId) throw new Error("Failed to create employee account");
 
         const documentPromises = Object.keys(files).map(async (docId) => {
           const fileData = files[docId];
@@ -1777,8 +1776,9 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
 
         await uploadEducationDocuments(values, savedUserId);
         await uploadBankDocument(values, savedUserId);
-        const savedEmployeeId = await saveNewEmployee(values, savedUserId);
-        if (!savedEmployeeId) throw new Error("Failed to save employee data");
+        if (atomicResult.warnings?.length) {
+          atomicResult.warnings.forEach((w: string) => toast.warning(w));
+        }
 
         if (values.appRole) {
           try { await updateEmployeeRolesById(savedEmployeeId, { roleIds: [values.appRole] }); }
@@ -1829,10 +1829,8 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
         handleClose();
       } catch (error) {
         console.error("Submission error:", error);
-        if (savedUserId) {
-          try { await archiveUser(savedUserId, { status: "archived" }); }
-          catch (archiveError) { console.error("Failed to archive user during cleanup:", archiveError); }
-        }
+        // No archiveUser cleanup: user+employee are created atomically (OB-03),
+        // so either both exist or neither does.
         await handleSubmissionError(error);
       } finally { setIsSubmitting(false); }
     }
