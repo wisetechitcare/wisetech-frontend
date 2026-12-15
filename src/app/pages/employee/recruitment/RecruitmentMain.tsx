@@ -8,6 +8,7 @@ import ModuleOrgFilter from "@app/modules/common/components/ModuleOrgFilter";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/queryKeys";
 import { useApprovalRealtime } from "@/hooks/useApprovalRealtime";
+import { useRecruitmentRealtime } from "@/hooks/useRecruitmentRealtime";
 import { useOrgScope, ALL_ORGS, toCompanyIdParam } from "@/hooks/useOrgScope";
 import RecruitmentOverview from "./RecruitmentOverview";
 import RequisitionsView from "./RequisitionsView";
@@ -61,6 +62,9 @@ const RecruitmentMain = () => {
    */
   const qc = useQueryClient();
   useApprovalRealtime(() => qc.invalidateQueries({ queryKey: queryKeys.recruitment.all }));
+  // Pipeline moves, new applications, archives and restores made by any recruiter in this
+  // tenant refetch the visible tab — same scope as the approval hook above.
+  useRecruitmentRealtime(() => qc.invalidateQueries({ queryKey: queryKeys.recruitment.all }));
 
   // The organization filter sits in the tab bar itself — see ModuleOrgFilter.
   const orgFilter = (

@@ -134,6 +134,17 @@ export function useRealtimeSync(
       eventBus.emit(EVENT_KEYS.attendanceRequestUpdated, { id: payload?.id ?? '' });
     };
 
+    // recruitment pipeline changed (application created, stage moved, archived, restored).
+    // Bridges to recruitmentUpdated so RecruitmentMain's shell-level hook refetches the
+    // board without every recruiter having to reload.
+    const onRecruitmentUpdated = (payload: { action?: string; applicationId?: string; requisitionId?: string }) => {
+      eventBus.emit(EVENT_KEYS.recruitmentUpdated, {
+        action: payload?.action ?? '',
+        applicationId: payload?.applicationId,
+        requisitionId: payload?.requisitionId,
+      });
+    };
+
     // FAQ content changed (HR/admin created, edited or deleted one). Bridges to
     // the faq* eventBus keys that already existed but were only ever emitted
     // locally by the acting component — so before this, an HR edit reached
@@ -229,6 +240,7 @@ export function useRealtimeSync(
     };
 
     socket.on('connect', onConnect);
+    socket.on('recruitment:updated', onRecruitmentUpdated);
     socket.on('config:changed', onConfigChanged);
     socket.on('access:changed', onAccessChanged);
     socket.on('colors_updated', onColorsUpdated);
@@ -252,6 +264,7 @@ export function useRealtimeSync(
 
     return () => {
       socket.off('connect', onConnect);
+      socket.off('recruitment:updated', onRecruitmentUpdated);
       socket.off('config:changed', onConfigChanged);
       socket.off('access:changed', onAccessChanged);
       socket.off('colors_updated', onColorsUpdated);
