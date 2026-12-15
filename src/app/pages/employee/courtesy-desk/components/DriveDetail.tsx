@@ -74,7 +74,7 @@ import type {
   PersonRef,
   SkippedReason,
 } from "../types";
-import { formatCurrencyCompact } from "@utils/currency";
+import { formatCurrencyCompact, formatCurrencyRounded } from "@utils/currency";
 import { useSensitiveData } from "@app/modules/common/components/SensitiveData";
 import {
   GIFT_RUN_LABEL,
@@ -757,10 +757,15 @@ export default function DriveDetail() {
   const columns = useMemo<ColumnDef<CourtesyRecipient>[]>(() => {
     const unitCost = Number(drive?.costPerGift);
     const hasCost = Number.isFinite(unitCost) && unitCost >= 0;
+    const amountOf = (r: CourtesyRecipient) => (hasCost ? unitCost * recipientQty(r.quantity) : 0);
+    const optionName = (options: ConfigOption[], id: string) => options.find((o) => o.id === id)?.name || id;
     return [
       {
         accessorKey: "fullName",
         header: "Person",
+        meta: {
+          exportValue: (r: CourtesyRecipient) => `${r.fullName}${recipientIsInactive(r) ? " (Inactive)" : ""}`,
+        },
         footer: () => (
           <Typography fontWeight={800} sx={{ fontSize: "0.8rem" }}>
             TOTAL
@@ -924,8 +929,9 @@ export default function DriveDetail() {
         id: "amount",
         header: "Amount",
         size: 120,
-        accessorFn: (r) =>
-          hasCost ? unitCost * recipientQty(r.quantity) : 0,
+        accessorFn: amountOf,
+        // The full amount: the cell shortens lakhs ("₹3.50 L"), which would lose rupees in a file.
+        meta: { exportValue: (r: CourtesyRecipient) => formatCurrencyRounded(amountOf(r)) },
         cell: ({ row }) => (
           <Box
             component="span"
@@ -936,9 +942,7 @@ export default function DriveDetail() {
               fontSize: "0.875rem",
             }}
           >
-            {formatCurrencyCompact(
-              hasCost ? unitCost * recipientQty(row.original.quantity) : 0,
-            )}
+            {formatCurrencyCompact(amountOf(row.original))}
           </Box>
         ),
         footer: () => (
@@ -958,6 +962,7 @@ export default function DriveDetail() {
       {
         accessorKey: "status",
         header: "Delivery status",
+        meta: { exportValue: (r: CourtesyRecipient) => optionName(deliveryStatuses, r.status) },
         size: 140,
         cell: ({ row }) => (
           <SolidChipPickMenu
@@ -999,6 +1004,7 @@ export default function DriveDetail() {
         accessorKey: "mode",
         header: "Mode",
         size: 130,
+        meta: { exportValue: (r: CourtesyRecipient) => optionName(deliveryModes, r.mode) },
         cell: ({ row }) => (
           <SolidChipPickMenu
             valueId={row.original.mode}
@@ -1072,6 +1078,10 @@ export default function DriveDetail() {
         id: "skipped",
         header: "Skip reason",
         size: 130,
+        meta: {
+          exportValue: (r: CourtesyRecipient) =>
+            r.status === "SKIPPED" ? optionName(SKIP_REASON_OPTIONS, r.skippedReason || "REFUSED") : "—",
+        },
         cell: ({ row }) =>
           row.original.status === "SKIPPED" ? (
             <SolidChipPickMenu

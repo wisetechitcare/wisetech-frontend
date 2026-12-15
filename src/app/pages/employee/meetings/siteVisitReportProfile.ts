@@ -1,5 +1,5 @@
 import type { DocumentProfile, FieldMeta } from "@modules/document-editor";
-import type { SiteVisitService } from "@services/meetingAgendaMom";
+import type { SiteReportAttendee, SiteVisitService } from "@services/meetingAgendaMom";
 
 /**
  * The Site Visit Report, described for the shared Document Editor. The document itself (template, field policy,
@@ -50,11 +50,17 @@ export const siteVisitReportProfile = (
   meetingId?: string,
   visitNo?: number | null,
   services: readonly SiteVisitService[] = [],
+  attendees: readonly SiteReportAttendee[] = [],
 ): DocumentProfile => ({
   backPath: hubFor(meetingId),
   headerTitle: () => siteVisitLabel(visitNo),
   detailPath: () => hubFor(meetingId),
   fields: {
+    // One switch per person, all on by default; the × beside a name on the page turns the same switch off.
+    ...Object.fromEntries(attendees.map((a) => [a.field, {
+      label: a.name, group: "Attendees", toggleDefault: "Yes" as const,
+      hint: a.side === "INTERNAL" ? "Internal team" : "External team",
+    }])),
     // One switch per service, all on by default: switch off the ones this visit did not cover.
     ...Object.fromEntries(services.map((s) => [`show_${s.code}`, {
       label: s.name, group: "Services covered", toggleDefault: "Yes" as const,
@@ -64,8 +70,9 @@ export const siteVisitReportProfile = (
     ...Object.fromEntries(services.map((s) => [`obs_${s.code}`, { label: s.name, group: "Observations", multiline: true, hidden: true }])),
     ...staticFields,
   },
-  groupOrder: ["Services covered", "Services table", "Sign-offs"],
+  groupOrder: ["Attendees", "Services covered", "Services table", "Sign-offs"],
   groupIcons: {
+    "Attendees": "people",
     "Services covered": "check-square",
     "Services table": "element-11",
     "Sign-offs": "security-user",
@@ -74,6 +81,7 @@ export const siteVisitReportProfile = (
   isPageOnlyField: (key) => /^(sleeves|cutouts|col\d)_/.test(key) || /^sign\d_title$/.test(key) || key === "services_label",
   // Fields that change the page beyond their own text, so the server re-renders it.
   sectionSwitches: [
+    ...attendees.map((a) => a.field),
     ...services.map((s) => `show_${s.code}`), "show_services_table", "signoff_wisetech_id",
     ...COLUMNS.map((n) => `show_col${n}`),
     ...SIGNS.flatMap((n) => [`show_sign${n}`, `sign${n}_id`]),

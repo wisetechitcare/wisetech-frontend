@@ -2447,6 +2447,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
         {
             accessorKey: 'startDate',
             header: 'Date',
+            meta: { exportValue: (m: MeetingRow) => dayjs(m.startDate).format('DD MMM YYYY, dddd') },
             cell: ({ row }) => {
                 const m = row.original;
                 const upcoming = dayjs(m.startDate).isAfter(dayjs());
@@ -2479,6 +2480,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
             // table, and a header that names only one of them is the sort of small lie that
             // makes people distrust the rest of the row.
             header: 'Project',
+            meta: { exportValue: (m: MeetingRow) => [m.projectName || 'Not linked', m.projectNumber].filter(Boolean).join(' · ') },
             cell: ({ row }: { row: { original: MeetingRow } }) => {
                 const m = row.original;
                 if (!m.projectName) return <span style={{ color: '#94A3B8' }}>Not linked</span>;
@@ -2498,6 +2500,10 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
         {
             accessorKey: 'title',
             header: 'Meeting',
+            meta: {
+                exportValue: (m: MeetingRow) =>
+                    `${m.title}${isCancelled(m) ? ' (Cancelled)' : isAwaitingTime(m) ? ' (Awaiting timesheets)' : ''}`,
+            },
             cell: ({ row }) => {
                 const m = row.original;
                 return (

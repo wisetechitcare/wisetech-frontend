@@ -68,6 +68,7 @@ const EmployeeList: React.FC<EmployeeListProps> = ({ adminId, adminName, adminEm
         {
             accessorKey: 'dateOfJoining',
             header: 'Joined On',
+            meta: { exportValue: (r) => formatJoiningDate(r.dateOfJoining) },
             cell: ({ getValue }) => <span className="fs-7">{formatJoiningDate(getValue() as string)}</span>,
         },
         {

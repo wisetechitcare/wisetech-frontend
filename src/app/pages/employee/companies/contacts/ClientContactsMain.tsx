@@ -257,6 +257,7 @@ const ClientContactsMain = ({
       const columnsList: ColumnDef<any, any>[] = [
         {
           accessorKey: "profile",
+          meta: { export: false },
           header: "Profile",
           enableSorting: false,
         cell: ({ row }) => (
@@ -355,21 +356,18 @@ const ClientContactsMain = ({
       {
         accessorKey: "dateOfBirth",
         header: "Date of Birth",
-        cell: ({ cell }) => {
-          const date = cell.getValue() as string;
+        meta: {
           // A birthday saved without its year shows as day + month only.
-          return date ? (isYearless(date) ? formatBirthday(date) : new Date(date).toLocaleDateString()) : "NA";
+          exportValue: ({ dateOfBirth: date }: any) =>
+            date ? (isYearless(date) ? formatBirthday(date) : new Date(date).toLocaleDateString()) : "NA",
         },
       },
       {
         accessorKey: "address",
         header: "Address",
-        cell: ({ row }) => {
-          const { address, city, state, country, zipCode } = row.original;
-          const parts = [address, city, state, country, zipCode].filter(
-            Boolean,
-          );
-          return parts.length ? parts.join(", ") : "NA";
+        meta: {
+          exportValue: ({ address, city, state, country, zipCode }: any) =>
+            [address, city, state, country, zipCode].filter(Boolean).join(", ") || "NA",
         },
       },
       {
@@ -380,28 +378,34 @@ const ClientContactsMain = ({
       {
         accessorKey: "createdAt",
         header: "Created Date",
-        meta: { defaultVisible: false },
-        cell: ({ cell }: any) =>
-          cell.getValue() ? dayjs(cell.getValue()).format("DD-MM-YYYY") : "N/A",
+        meta: {
+          defaultVisible: false,
+          exportValue: (r: any) => (r.createdAt ? dayjs(r.createdAt).format("DD-MM-YYYY") : "N/A"),
+        },
       },
       {
         accessorKey: "createdById",
         header: "Created By",
-        meta: { defaultVisible: false },
-        cell: ({ row }: any) => employeeNameMap.get(row.original.createdById) || "N/A",
+        meta: {
+          defaultVisible: false,
+          exportValue: (r: any) => employeeNameMap.get(r.createdById) || "N/A",
+        },
       },
       {
         accessorKey: "updatedAt",
         header: "Last Edited Date",
-        meta: { defaultVisible: false },
-        cell: ({ cell }: any) =>
-          cell.getValue() ? dayjs(cell.getValue()).format("DD-MM-YYYY") : "N/A",
+        meta: {
+          defaultVisible: false,
+          exportValue: (r: any) => (r.updatedAt ? dayjs(r.updatedAt).format("DD-MM-YYYY") : "N/A"),
+        },
       },
       {
         accessorKey: "updatedById",
         header: "Last Edited By",
-        meta: { defaultVisible: false },
-        cell: ({ row }: any) => employeeNameMap.get(row.original.updatedById) || "N/A",
+        meta: {
+          defaultVisible: false,
+          exportValue: (r: any) => employeeNameMap.get(r.updatedById) || "N/A",
+        },
       },
       {
         accessorKey: "actions",
@@ -543,7 +547,7 @@ ${contact.note ? `📝 Note: ${contact.note}` : ""}`;
         rowTone={(r) => (r.isContactActive === false ? "neutral" : "success")}
         searchPlaceholder="Search contacts…"
         toolbar={(ctx) => (
-          <DataTableExport columns={columns} ctx={ctx} filename="Client Contacts" />
+          <DataTableExport columns={columns} ctx={ctx} filename="Client Contacts" getData={fetchAllRows} />
         )}
       />
       <ClientContactsForm

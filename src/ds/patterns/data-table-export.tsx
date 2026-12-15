@@ -49,8 +49,9 @@ export function registerDataTableExportButton(component: DataTableExportButtonCo
  *
  *   toolbar={(ctx) => <DataTableExport columns={columns} ctx={ctx} filename="Submissions" />}
  *
- * It exports what the table shows: the ticked rows if any, otherwise every row after search (all pages), and
- * only the columns the user has not hidden. Call {@link registerDataTableExportButton} from the app, or pass
+ * It exports what the table shows: the ticked rows if any, otherwise every row after search and filters (all
+ * pages), in the order shown, and only the columns the user has not hidden. A column is named by `meta.label`,
+ * else its text `header`; `meta.export: false` keeps it out. Call {@link registerDataTableExportButton} from the app, or pass
  * `ExportButton` explicitly.
  */
 export function DataTableExport<T extends RowData>({
@@ -97,23 +98,27 @@ export function DataTableExport<T extends RowData>({
     return null
   }
 
-  const visible = new Set(ctx.visibleColumnIds)
+  const position = new Map(ctx.visibleColumnIds.map((id, i) => [id, i]))
+  // An export-only column has no place on screen: it follows the column defined before it.
+  let place = -1
   const exportColumns = columns.flatMap((col) => {
     const meta = colDefMeta<T>(col) ?? ({} as DataTableColumnMeta<T>)
     const key = ('accessorKey' in col && col.accessorKey ? String(col.accessorKey) : col.id) ?? ''
     const columnId = col.id ?? key.replace(/\./g, '_')
-    if (!key || !meta.label || meta.export === false || NOT_DATA.has(key)) return []
-    if (!visible.has(columnId) && !meta.exportOnly) return []
+    const header = meta.label ?? (typeof col.header === 'string' ? col.header.trim() : '')
+    if (!key || !header || meta.export === false || NOT_DATA.has(key)) return []
+    if (!position.has(columnId) && !meta.exportOnly) return []
+    place = position.get(columnId) ?? place
     const accessorFn = 'accessorFn' in col ? col.accessorFn : undefined
     const value = meta.exportValue ?? (accessorFn ? (row: T) => accessorFn(row, 0) : undefined)
-    return [{
+    return [{ place, column: {
       key,
-      header: meta.label,
+      header,
       type: meta.exportType ?? ('text' as const),
       ...(meta.exportTotal ? { showTotal: true } : {}),
       ...(value ? { format: (_v: unknown, row: T) => String(value(row) ?? '') } : {}),
-    }]
-  })
+    } }]
+  }).sort((a, b) => a.place - b.place).map((c) => c.column)
   const showTotals = exportColumns.some((c) => c.showTotal)
   const rows = ctx.selected.length > 0 ? ctx.selected : ctx.rows
   const useGetData = ctx.selected.length === 0 && !!getData
@@ -136,7 +141,7 @@ export function DataTableExport<T extends RowData>({
       sheetName={(sheetName ?? safe).slice(0, 31)}
       showTotals={showTotals}
       totalLabel="TOTAL"
-      disabled={disabled || (!useGetData && rows.length === 0)}
+      disabled={disabled || exportColumns.length === 0 || (!useGetData && rows.length === 0)}
       size={size}
       {...(label ? { label } : {})}
     />
