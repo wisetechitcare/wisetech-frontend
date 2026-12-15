@@ -1205,3 +1205,9 @@ from the new kit pattern *Forms / Input / Copy Field*, `src/ds/patterns/copy-fie
   and inside the kit `mfa-enroll` and `record-header`. — Where the value sits in a field, render `CopyField`; where it is
   an icon action, add a copy helper to the kit once and reuse it.
 
+
+## Onboarding draft that survives closing the browser (found 2026-12-15, onboarding a new joiner)
+
+The New Employee wizard keeps its draft in `sessionStorage` (`NewEmployeeWizard.tsx`), so it is lost when the tab or
+browser closes and never reaches another device. A server-side draft, owned by the tenant and the person filling it
+in, would fix both. It holds personal data (Aadhaar, PAN, bank), so do not simply move it to `localStorage`.
