@@ -52,7 +52,7 @@ export function SiteReportPanel({ meetingId }: SiteReportPanelProps) {
   // Plain edit-and-save: one Save button; leaving unsaved asks first. A report saved before asks the app's usual
   // Save Revision / Update Only before it writes anything.
   const baseProfile = useMemo(() => ({
-    ...siteVisitReportProfile(meetingId, info.data?.visitNo, info.data?.services),
+    ...siteVisitReportProfile(meetingId, info.data?.visitNo, info.data?.services, info.data?.attendees),
     saveOnly: true,
     confirmSave: hasPublished
       ? async () => {
@@ -63,7 +63,7 @@ export function SiteReportPanel({ meetingId }: SiteReportPanelProps) {
         return mode === 'cancelled' ? null : mode;
       }
       : undefined,
-  }), [meetingId, hasPublished, info.data?.visitNo, info.data?.services]);
+  }), [meetingId, hasPublished, info.data?.visitNo, info.data?.services, info.data?.attendees]);
   const [params, setParams] = useSearchParams();
   const editing = params.get('edit') === '1';
   const setEditing = useCallback((next: boolean) => {

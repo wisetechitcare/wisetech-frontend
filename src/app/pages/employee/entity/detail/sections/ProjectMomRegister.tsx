@@ -6,7 +6,7 @@ import { DetailCard } from '@app/modules/detail-page/DetailPageComponents';
 import { StatusPill, toast, type WtSelectOption } from '@app/modules/common/components/ui';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { ChevronDown, CircleAlert, NotebookText } from 'lucide-react';
-import { formatDate } from '@utils/dateFormats';
+import { dateColumn } from '@app/modules/common/components/table/columns';
 import { getProjectMomRegister, updateAgendaItem, type MomRegisterRow } from '@services/meetingAgendaMom';
 import { useAgendaStatusOptions } from '@app/pages/employee/meetings/useAgendaStatusOptions';
 import { DASH } from '../entityViewModel';
@@ -70,13 +70,7 @@ const ProjectMomRegister: React.FC<{ projectId: string; reloadToken?: number; ca
     };
 
     const columns = useMemo(() => [
-        {
-            id: 'meetingDate',
-            header: 'Date',
-            accessorFn: (r: MomRegisterRow) => r.meetingDate,
-            cell: ({ row }: any) => formatDate(row.original.meetingDate),
-            size: 110,
-        },
+        dateColumn({ accessorKey: 'meetingDate', header: 'Date', fallback: DASH, size: 110 }),
         { accessorKey: 'momNo', header: 'MoM No', size: 90 },
         { accessorKey: 'purpose', header: 'Purpose', cell: ({ cell }: any) => cell.getValue() || DASH },
         {
@@ -86,20 +80,8 @@ const ProjectMomRegister: React.FC<{ projectId: string; reloadToken?: number; ca
         },
         { accessorKey: 'note', header: 'Note', cell: ({ cell }: any) => cell.getValue() || DASH },
         { accessorKey: 'assignee', header: 'Assignee', cell: ({ cell }: any) => cell.getValue() || DASH },
-        {
-            id: 'openDate',
-            header: 'Open date',
-            accessorFn: (r: MomRegisterRow) => r.openDate,
-            cell: ({ row }: any) => formatDate(row.original.openDate),
-            size: 110,
-        },
-        {
-            id: 'closeDate',
-            header: 'Close date',
-            accessorFn: (r: MomRegisterRow) => r.closeDate ?? '',
-            cell: ({ row }: any) => formatDate(row.original.closeDate),
-            size: 110,
-        },
+        dateColumn({ accessorKey: 'openDate', header: 'Open date', fallback: DASH, size: 110 }),
+        dateColumn({ accessorKey: 'closeDate', header: 'Close date', fallback: DASH, size: 110 }),
         {
             id: 'days',
             header: 'Days',

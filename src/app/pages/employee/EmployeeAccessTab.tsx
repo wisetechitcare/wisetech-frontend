@@ -45,8 +45,8 @@ const getLeaves = (area: AccessArea): Array<{ module: string; label: string }> =
   return out;
 };
 
-const RECORD_SECTIONS: RecordSection[] = ["crm.leads", "projects"];
-const RECORD_LABEL: Record<RecordSection, string> = { "crm.leads": "Leads", projects: "Projects" };
+const RECORD_SECTIONS: RecordSection[] = ["crm.leads", "projects", "users"];
+const RECORD_LABEL: Record<RecordSection, string> = { "crm.leads": "Leads", projects: "Projects", users: "People" };
 const sameRecord = (a?: RecordAccess, b?: RecordAccess) => a?.readAll === b?.readAll && a?.commercial === b?.commercial;
 
 const levelText = (eff: EffLevel) => (eff === "delete" ? "Read + Write + Delete" : eff === "edit" ? "Read + Write" : eff === "view" ? "Read only" : "Blocked");
@@ -192,10 +192,8 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
     if (customModules.has(module)) setResetModules((prev) => new Set(prev).add(module));
   };
 
-  // "Read all" / "Commercials" sit beside Read and Write on the Leads and Projects rows — per
-  // employee only, never per role. Hidden while the section itself is blocked.
-  // "Read all" / "Commercials" columns on the Leads and Projects rows — per employee only, never
-  // per role. Greyed out while the section itself has no Read.
+  // "Read all" / "Commercials" columns on the Leads and Projects rows (People: Commercials only, their
+  // pay) — per employee only, never per role. Greyed out while the section itself has no Read.
   const recordCells = useMemo(() => {
     const out: Record<string, RecordCells> = {};
     for (const section of RECORD_SECTIONS) {
@@ -204,13 +202,13 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
       const blocked = (levels[section] || "none") === "none";
       const set = (patch: Partial<RecordAccess>) => setRecords((prev) => ({ ...prev, [section]: { ...r, ...patch } }));
       out[section] = {
-        readAll: {
+        readAll: section === "users" ? undefined : {
           checked: r.readAll, disabled: blocked, onChange: () => set({ readAll: !r.readAll }),
           title: blocked ? "Give Read first" : section === "crm.leads" ? "See every assigned lead, not only their own" : "See every project, not only those whose team they are on",
         },
         commercial: {
           checked: r.commercial, disabled: blocked, onChange: () => set({ commercial: !r.commercial }),
-          title: blocked ? "Give Read first" : "See values, budgets and costs",
+          title: blocked ? "Give Read first" : section === "users" ? "See and edit colleagues' pay" : "See values, budgets and costs",
         },
       };
     }
@@ -412,7 +410,7 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
             <Alert key={section} variant="info">
               <Info aria-hidden />
               <AlertDescription>
-                {RECORD_LABEL[section]}: read all {records[section]?.readAll ? "on" : "off"}, commercials{" "}
+                {RECORD_LABEL[section]}: {section !== "users" && `read all ${records[section]?.readAll ? "on" : "off"}, `}commercials{" "}
                 {records[section]?.commercial ? "on" : "off"}.
               </AlertDescription>
             </Alert>

@@ -31,7 +31,7 @@ import {
   listGroups,
   unarchiveDriveToApi,
 } from "../store/courtesyDeskStore";
-import { formatCurrencyCompact } from "@utils/currency";
+import { formatCurrencyCompact, formatCurrencyRounded } from "@utils/currency";
 import { useSensitiveData } from "@app/modules/common/components/SensitiveData";
 import type { CourtesyDrive } from "../types";
 import {
@@ -172,6 +172,8 @@ export default function DrivesList() {
         header: "Amount",
         size: 120,
         accessorFn: (r) => giftRunTotalAmount(r),
+        // The full amount: the cell shortens lakhs ("₹3.50 L"), which would lose rupees in a file.
+        meta: { exportValue: (r: CourtesyDrive) => formatCurrencyRounded(giftRunTotalAmount(r)) },
         cell: ({ row }) => (
           <Box
             component="span"
@@ -203,6 +205,9 @@ export default function DrivesList() {
         accessorKey: "status",
         header: "Gift Run status",
         size: 150,
+        meta: {
+          exportValue: (r: CourtesyDrive) => giftRunStatuses.find((x) => x.id === r.status)?.name || r.status,
+        },
         cell: ({ row }) => {
           const s = giftRunStatuses.find((x) => x.id === row.original.status);
           return (

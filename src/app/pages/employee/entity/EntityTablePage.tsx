@@ -213,11 +213,14 @@ const dimensionIds = (
 
 // ─── Stage badge (All view) ────────────────────────────────────────────────────
 
-const StageBadge: React.FC<{ row: any }> = ({ row }) => {
-  const phase = row.entityPhase as keyof typeof PHASE_THEMES;
-  const t = row.isProject
-    ? (PHASE_THEMES[phase] ?? PHASE_THEMES.ongoing)
+const stageTheme = (row: any) =>
+  row.isProject
+    ? (PHASE_THEMES[row.entityPhase as keyof typeof PHASE_THEMES] ?? PHASE_THEMES.ongoing)
     : PHASE_THEMES.none;
+const stageLabel = (row: any) => (row.isProject ? `Project · ${stageTheme(row).label}` : "Lead");
+
+const StageBadge: React.FC<{ row: any }> = ({ row }) => {
+  const t = stageTheme(row);
   return (
     <span
       style={{
@@ -243,7 +246,7 @@ const StageBadge: React.FC<{ row: any }> = ({ row }) => {
           display: "inline-block",
         }}
       />
-      {row.isProject ? `Project · ${t.label}` : "Lead"}
+      {stageLabel(row)}
       {row.isProject && row.isDelayed && (
         <span title="Past expected closure">⚠</span>
       )}
@@ -943,7 +946,7 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
             {
               accessorKey: "isProject",
               header: "Stage",
-              meta: { label: "Stage" },
+              meta: { label: "Stage", exportValue: stageLabel },
               size: 170,
               cell: ({ row }) => <StageBadge row={row.original} />,
             },

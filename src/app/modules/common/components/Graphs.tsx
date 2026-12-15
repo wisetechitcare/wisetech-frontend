@@ -26,7 +26,7 @@ import { Card } from '@/ds/ui/card';
 import MuiGrid from '@mui/material/Grid';
 import Identifiers from '../utils/Identifiers';
 import { ATTENDANCE_STATUS, LEAVE_STATUS, LeaveStatus, WORKING_METHOD_TYPE } from '@constants/attendance';
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { CustomLeaves, IAttendance, IAttendanceRequests } from '@models/employee';
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 import { DataTableExport } from '@/ds/patterns/data-table-export';
@@ -1556,6 +1556,14 @@ export const StatisticsTable = ({
         return isWeekendOrHoliday;
     }, [isWeekendOrHoliday]);
 
+    // For admin-raised requests, show WHICH admin raised it, e.g. "Present (Admin Raised: John Doe)".
+    // Falls back to the plain status if the name isn't resolved (e.g. older requests raised before the
+    // admin id was captured). The pill's colour still keys off the raw status value.
+    const statusLabel = useCallback((r: any): string => {
+        const adminName = r.status === ATTENDANCE_STATUS.ADMIN_RAISE_REQUEST && employeeNameMap.get(r.raisedById);
+        return adminName ? `Present (Admin Raised: ${adminName})` : r.status ?? '';
+    }, [employeeNameMap]);
+
     const columns = useMemo<ColumnDef<any>[]>(() => [
         {
             accessorKey: "date",
@@ -1563,6 +1571,7 @@ export const StatisticsTable = ({
             size: 150,
             minSize: 130,
             maxSize: 180,
+            meta: { exportValue: (r: any) => [r.date || 'N/A', r.day].filter(Boolean).join(', ') },
             cell: ({ row }) => {
                 const date = row.original.date;
                 const day = row.original.day;
@@ -1585,6 +1594,11 @@ export const StatisticsTable = ({
                 row.workingMethod,
                 row.checkInLocation
             ),
+            // The same text, with the time in the viewer's 12/24h format as the cell shows it.
+            meta: {
+                exportValue: (r: any) =>
+                    formatAttendanceCheckExport(formatTimeString(r.checkIn), r.workingMethod, r.checkInLocation),
+            },
             cell: ({ row }) => {
                 const employee = row.original;
                 const checkIn = employee.checkIn;
@@ -1654,6 +1668,14 @@ export const StatisticsTable = ({
                 row.checkoutWorkingMethod ?? row.checkoutWokringMethod,
                 row.checkOutLocation
             ),
+            meta: {
+                exportValue: (r: any) =>
+                    formatAttendanceCheckExport(
+                        formatTimeString(r.checkOut),
+                        r.checkoutWorkingMethod ?? r.checkoutWokringMethod,
+                        r.checkOutLocation
+                    ),
+            },
             cell: ({ row }) => {
                 const employee = row.original;
                 const checkOut = employee.checkOut;
@@ -1775,6 +1797,7 @@ export const StatisticsTable = ({
             size: 120,
             minSize: 100,
             maxSize: 150,
+            meta: { exportValue: statusLabel },
             cell: ({ row, getValue }) => {
                 const renderedCellValue = getValue() as string | null | undefined;
                 if (!renderedCellValue) return null;
@@ -1803,17 +1826,7 @@ export const StatisticsTable = ({
 
                 const color = statusColors[renderedCellValue] || "#6c757d";
 
-                // For admin-raised requests, show WHICH admin raised it inside the pill,
-                // e.g. "Present (Admin Raised: John Doe)". Colour still keys off the raw
-                // status value. Falls back to the plain label if the name isn't resolved
-                // (e.g. older requests raised before the admin id was captured).
-                let label = renderedCellValue;
-                if (renderedCellValue === ADMIN_RAISE_REQUEST) {
-                    const adminName = employeeNameMap.get((row.original as any)?.raisedById);
-                    if (adminName) label = `Present (Admin Raised: ${adminName})`;
-                }
-
-                return <AttendanceStatusBadge status={label} color={color} />;
+                return <AttendanceStatusBadge status={statusLabel(row.original)} color={color} />;
             }
         },
 
@@ -1896,7 +1909,7 @@ export const StatisticsTable = ({
                 ) : 'Not Allowed';
             },
         } as ColumnDef<any>] : []),
-    ], [location, lateCheckInThreshold, earlyCheckOutThreshold, allEmployeeThresholds, leaveConfiguration, backendLateDates, backendDatesReady]);
+    ], [location, lateCheckInThreshold, earlyCheckOutThreshold, allEmployeeThresholds, leaveConfiguration, backendLateDates, backendDatesReady, statusLabel]);
 
 
     return (
@@ -2128,6 +2141,18 @@ export const ReportsTable = ({
     }, [employeeDeatils?.companyId, employeeDeatils?.branchId]);
 
 
+    /** Who approved or rejected a request, and when. Null while undecided or when the name isn't known. */
+    const decisionOf = ({ status, approvedById, rejectedById, approvedOrRejectedDate }: any) => {
+        const isApproved = status === LeaveStatus.Approved;
+        const actorId = isApproved ? approvedById : status === LeaveStatus.Rejected ? rejectedById : null;
+        const actor = actorId ? allEmployees?.find((emp: any) => emp.employeeId === actorId) : null;
+        if (!actor?.employeeName) return null;
+        const date = approvedOrRejectedDate
+            ? dayjs(approvedOrRejectedDate).format(`DD MMM YYYY ${getTimeTokens().TIME}`)
+            : null;
+        return { isApproved, actorId, name: actor.employeeName as string, avatar: actor.avatar, date };
+    };
+
     const columns: ColumnDef<any>[] = [
         {
             accessorKey: "date",
@@ -2156,6 +2181,7 @@ export const ReportsTable = ({
             size: 120,
             minSize: 100,
             maxSize: 150,
+            meta: { exportValue: (r: any) => LEAVE_STATUS[r.status as LeaveStatus] ?? r.status },
             cell: ({ getValue }) => {
                 const renderedCellValue = getValue();
                 let statusText = '';
@@ -2191,6 +2217,7 @@ export const ReportsTable = ({
             size: 120,
             minSize: 100,
             maxSize: 150,
+            meta: { exportValue: (r: any) => formatTimeString(r.checkIn, '—') },
             cell: ({ row }) => {
                 const employee = row.original;
                 const checkIn = employee.checkIn;
@@ -2235,6 +2262,7 @@ export const ReportsTable = ({
             size: 120,
             minSize: 100,
             maxSize: 150,
+            meta: { exportValue: (r: any) => formatTimeString(r.checkOut, '—') },
             cell: ({ row }) => {
                 const checkOut = row.original.checkOut;
                 const displayTime =
@@ -2298,18 +2326,16 @@ export const ReportsTable = ({
             size: 180,
             minSize: 150,
             maxSize: 220,
+            meta: {
+                exportValue: (r: any) => {
+                    const decision = decisionOf(r);
+                    return decision ? [decision.name, decision.date].filter(Boolean).join(', ') : '-NA-';
+                },
+            },
             cell: ({ row }) => {
-                const { status, approvedById, rejectedById } = row.original;
-                const isApproved = status === LeaveStatus.Approved;
-                const isRejected = status === LeaveStatus.Rejected;
-                const actorId = isApproved ? approvedById : isRejected ? rejectedById : null;
-                const actor = actorId ? allEmployees?.find((emp: any) => emp.employeeId === actorId) : null;
-                const name = actor?.employeeName ?? null;
-                const date = row.original.approvedOrRejectedDate
-                    ? dayjs(row.original.approvedOrRejectedDate).format(`DD MMM YYYY ${getTimeTokens().TIME}`)
-                    : null;
-
-                if (!name) return <span className='text-muted fs-7'>-NA-</span>;
+                const decision = decisionOf(row.original);
+                if (!decision) return <span className='text-muted fs-7'>-NA-</span>;
+                const { isApproved, actorId, name, avatar, date } = decision;
 
                 return (
                     <div className='d-flex align-items-center gap-2'>
@@ -2319,7 +2345,7 @@ export const ReportsTable = ({
                             className={`inline-flex shrink-0 rounded-full ring-2 ${isApproved ? 'ring-success' : 'ring-destructive'}`}
                             title={isApproved ? 'Approved' : 'Rejected'}
                         >
-                            <SmartAvatar name={name} src={actor?.avatar} seed={actorId} size={30} decorative />
+                            <SmartAvatar name={name} src={avatar} seed={actorId} size={30} decorative />
                             <span className='sr-only'>{isApproved ? 'Approved by' : 'Rejected by'}</span>
                         </span>
                         <div className='d-flex flex-column'>

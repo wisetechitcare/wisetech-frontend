@@ -6,9 +6,9 @@ import type { SecurityPinSubject } from "@app/modules/common/components/Security
 export type EffLevel = "view" | "edit" | "delete" | "none";
 export const atLeastWrite = (level: EffLevel) => level === "edit" || level === "delete";
 
-/** The two per-employee record toggles a section may carry (Leads / Projects). */
+/** The per-employee record toggles a section may carry: both on Leads / Projects, Commercials alone on People. */
 export interface RecordCells {
-  readAll: { checked: boolean; onChange: () => void; disabled?: boolean; title?: string };
+  readAll?: { checked: boolean; onChange: () => void; disabled?: boolean; title?: string };
   commercial: { checked: boolean; onChange: () => void; disabled?: boolean; title?: string };
 }
 
@@ -28,7 +28,7 @@ export interface AccessControlProps {
   onResetToRole?: (module: string) => void;
   /** Show the levels without letting them change (someone else's to set, e.g. a Super Admin's). */
   readOnly?: boolean;
-  /** Read all / Commercials, keyed by module (Leads and Projects). */
+  /** Read all / Commercials, keyed by module (Leads, Projects, People). */
   recordCells?: Record<string, RecordCells>;
   /** Tabs inside sections (Access → Advanced). Omit to hide the Advanced controls. */
   tabs?: TabControls;

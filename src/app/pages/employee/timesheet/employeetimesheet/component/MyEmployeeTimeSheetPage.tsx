@@ -8,7 +8,8 @@ import NewTimeLogForm from './NewTimeLogForm';
 import { canSection } from '@utils/can';
 import { WtButton } from '@app/modules/common/components/ui/buttons';
 
-const MyEmployeeTimeSheetPage = ({ fromAdmin }: { fromAdmin: boolean }) => {
+/** `employeeId` narrows the team list to one person (the employee page's popup). */
+const MyEmployeeTimeSheetPage = ({ fromAdmin, employeeId }: { fromAdmin: boolean; employeeId?: string }) => {
     const canWrite = canSection('timesheets.employees', 'write');
     const [dateSettingsEnabled, setDateSettingsEnabled] = useState(false);
     const [startDate, setStartDate] = useState<Dayjs | null>(null);
@@ -88,6 +89,7 @@ const MyEmployeeTimeSheetPage = ({ fromAdmin }: { fromAdmin: boolean }) => {
             <MyEmployeeTimeSheetToggle
                 dateSettingsEnabled={dateSettingsEnabled}
                 fromAdmin={true}
+                employeeId={employeeId}
             />
 
             {/* <MyEmployeesTimeSheetPorject startDate={startDate} endDate={endDate} /> */}

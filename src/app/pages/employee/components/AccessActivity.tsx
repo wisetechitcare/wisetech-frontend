@@ -45,7 +45,7 @@ const describe = (log: any): Entry => {
   }
   if (key.includes(" records ")) {
     const section = key.split(" records ")[0];
-    const change = key.split("→").pop()?.trim().replace(/^read all/, "Read all").replace(", commercials", " · Commercials") ?? "";
+    const change = key.split("→").pop()?.trim().replace(/^read all/, "Read all").replace(/^commercials/, "Commercials").replace(", commercials", " · Commercials") ?? "";
     return { Icon: TravelExploreOutlined, tone: T.color.indigo, subject: sectionName(section), change: change === "default" ? "Reset to default" : change };
   }
   const level: string | undefined = v.level;

@@ -2,13 +2,11 @@ import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { RootState } from "@redux/store";
 import { fetchEmployeeTypes } from "@services/options";
-import { uiControlResourceNameMapWithCamelCase, permissionConstToUseWithHasPermission } from "@constants/statistics";
-import { hasPermission } from "@utils/authAbac";
 import { getEducationAcademicLabel, getEducationDetailValue } from "../../../utils/educationUtils";
 import { formatBloodGroup, formatPhoneWithCode } from "@utils/employeeFormat";
 import { DetailCard, DetailRow, DetailInfoItem } from "@app/modules/detail-page/DetailPageComponents";
 import { Box, Link, Typography } from "@mui/material";
-import { FONT, ICON_COLORS } from "@app/modules/configuration/ConfigDesignSystem";
+import { FONT } from "@app/modules/configuration/ConfigDesignSystem";
 import { StatGrid, SectionHeading, TwoUpGrid } from "./entity/detail/sections/SummarySection";
 import { fmtDate, DASH } from "./entity/detail/entityViewModel";
 import { employeeGenderLabel } from "@utils/employeeGender";
@@ -50,13 +48,17 @@ const Empty: React.FC<{ text: string }> = ({ text }) => (
 const range = (from?: string | null, to?: string | null) =>
   from || to ? `${from ? fmtDate(from) : "?"} – ${to ? fmtDate(to) : "Present"}` : undefined;
 
-const ShowEmployeeDetailsById = ({ employee }: { employee: any }) => {
+/** Overview = what Read on People may see (the server sends only that: getEmployeeOverviewById); Details = the rest. */
+export type EmployeeDetailsPart = "overview" | "details";
+
+const ShowEmployeeDetailsById = ({ employee, part }: { employee: any; part: EmployeeDetailsPart }) => {
   const allEmployees = useSelector((state: RootState) => state.allEmployees?.list) || [];
   const [employeeTypes, setEmployeeTypes] = useState<any[]>([]);
 
   useEffect(() => {
+    if (part !== "details") return;
     fetchEmployeeTypes().then(({ data }) => setEmployeeTypes(data?.employeeTypes || [])).catch(() => {});
-  }, []);
+  }, [part]);
 
   const {
     users, departments, designations, branches, dateOfJoining, dateOfExit, companyPhoneNumber,
@@ -76,10 +78,8 @@ const ShowEmployeeDetailsById = ({ employee }: { employee: any }) => {
   const nameOf = (id: any) => allEmployees.find((e: any) => e.employeeId?.toString() === id?.toString())?.employeeName;
   const manager = nameOf(reportsToId) || "Not assigned";
 
-  const canSeePackage = hasPermission(
-    uiControlResourceNameMapWithCamelCase.employeesUnderAttendanceAndLeaves,
-    permissionConstToUseWithHasPermission.readOthers,
-  );
+  // The server leaves it out for anyone without Commercials on People; your own always comes.
+  const canSeePackage = ctcInLpa !== undefined;
 
   const address = EmployeeAddressDetails?.[0];
   const join = (parts: any[]) => parts.filter(Boolean).join(", ") || DASH;
@@ -103,6 +103,41 @@ const ShowEmployeeDetailsById = ({ employee }: { employee: any }) => {
   const family: any[] = EmergencyContacts || [];
   const rejoins: any[] = EmployeeRejoinHistory || [];
 
+  if (part === "overview") {
+    return (
+      <TwoUpGrid>
+        <DetailCard title="Personal Details" subtitle="Who they are" icon="bi bi-person" accentColor="primary">
+          <DetailRow label="Full Name" value={val(`${users?.firstName || ""} ${users?.lastName || ""}`.trim())} />
+          <DetailRow label="Date of Birth" value={fmtDate(users?.dateOfBirth)} />
+          <DetailRow label="Gender" value={genderLabel} />
+          <DetailRow label="Marital Status" value={maritalLabel} />
+          {maritalStatus == 0 &&<DetailRow label="Anniversary" value={fmtDate(anniversary)} />}
+          <DetailRow label="Meal Preference" value={mealPreference} isLast />
+        </DetailCard>
+
+        <DetailCard title="Contact Details" subtitle="How to reach them" icon="bi bi-telephone" accentColor="blue">
+          <DetailRow label="Company Email" value={mailLink(companyEmailId)} />
+          <DetailRow label="Company Phone" value={telLink(formatPhoneWithCode(companyPhoneNumber, companyPhoneExtension))} />
+          <DetailRow label="Personal Email" value={mailLink(users?.personalEmailId)} />
+          <DetailRow label="Personal Phone" value={telLink(formatPhoneWithCode(users?.personalPhoneNumber, users?.personalPhoneNumberExtension))} />
+          <DetailRow label="Alternate Phone" value={telLink(users?.alternatePhoneNumber || "")} isLast />
+        </DetailCard>
+
+        <DetailCard title="Address" subtitle="Where they live" icon="bi bi-house" accentColor="teal">
+          <DetailInfoItem label="Current Address" value={currentAddress} borderBottom />
+          <DetailInfoItem label="Permanent Address" value={permanentAddress} />
+        </DetailCard>
+
+        <DetailCard title="Emergency Details" subtitle="Medical and who to call" icon="bi bi-heart-pulse" accentColor="danger">
+          <DetailRow label="Blood Group" value={val(emergency && formatBloodGroup(emergency.bloodGroup))} />
+          <DetailRow label="Allergies" value={val(emergency?.allergies)} />
+          <DetailRow label="Emergency Contact" value={val(emergency?.emergencyContactName)} />
+          <DetailRow label="Emergency Number" value={telLink(emergency?.emergencyContactNumber || "")} isLast />
+        </DetailCard>
+      </TwoUpGrid>
+    );
+  }
+
   return (
     <div>
       <StatGrid
@@ -117,40 +152,6 @@ const ShowEmployeeDetailsById = ({ employee }: { employee: any }) => {
       />
 
       <Box sx={{ mt: 3 }}>
-        <SectionHeading icon="bi bi-person" title="Personal & Contact" color={ICON_COLORS.blue.color} />
-        <TwoUpGrid>
-          <DetailCard title="Personal Details" subtitle="Who they are" icon="bi bi-person" accentColor="primary">
-            <DetailRow label="Full Name" value={val(`${users?.firstName || ""} ${users?.lastName || ""}`.trim())} />
-            <DetailRow label="Date of Birth" value={fmtDate(users?.dateOfBirth)} />
-            <DetailRow label="Gender" value={genderLabel} />
-            <DetailRow label="Marital Status" value={maritalLabel} />
-            {maritalStatus == 0 &&<DetailRow label="Anniversary" value={fmtDate(anniversary)} />}
-            <DetailRow label="Meal Preference" value={mealPreference} isLast />
-          </DetailCard>
-
-          <DetailCard title="Contact Details" subtitle="How to reach them" icon="bi bi-telephone" accentColor="blue">
-            <DetailRow label="Company Email" value={mailLink(companyEmailId)} />
-            <DetailRow label="Company Phone" value={telLink(formatPhoneWithCode(companyPhoneNumber, companyPhoneExtension))} />
-            <DetailRow label="Personal Email" value={mailLink(users?.personalEmailId)} />
-            <DetailRow label="Personal Phone" value={telLink(formatPhoneWithCode(users?.personalPhoneNumber, users?.personalPhoneNumberExtension))} />
-            <DetailRow label="Alternate Phone" value={telLink(users?.alternatePhoneNumber || "")} isLast />
-          </DetailCard>
-
-          <DetailCard title="Address" subtitle="Where they live" icon="bi bi-house" accentColor="teal">
-            <DetailInfoItem label="Current Address" value={currentAddress} borderBottom />
-            <DetailInfoItem label="Permanent Address" value={permanentAddress} />
-          </DetailCard>
-
-          <DetailCard title="Emergency Details" subtitle="Medical and who to call" icon="bi bi-heart-pulse" accentColor="danger">
-            <DetailRow label="Blood Group" value={val(emergency && formatBloodGroup(emergency.bloodGroup))} />
-            <DetailRow label="Allergies" value={val(emergency?.allergies)} />
-            <DetailRow label="Emergency Contact" value={val(emergency?.emergencyContactName)} />
-            <DetailRow label="Emergency Number" value={telLink(emergency?.emergencyContactNumber || "")} isLast />
-          </DetailCard>
-        </TwoUpGrid>
-      </Box>
-
-      <Box sx={{ mt: 4 }}>
         <SectionHeading icon="bi bi-briefcase" title="Employment" color="#7c3aed" />
         <TwoUpGrid>
           <DetailCard title="Role & Placement" subtitle="Where they sit in the company" icon="bi bi-briefcase" accentColor="primary">

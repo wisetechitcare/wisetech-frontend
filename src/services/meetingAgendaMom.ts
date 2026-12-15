@@ -313,6 +313,13 @@ export interface SiteReportScan {
   newPage?: boolean;
 }
 
+/** Someone the report can list; `field` is the document's Yes/No switch for them. */
+export interface SiteReportAttendee {
+  field: string;
+  name: string;
+  side: 'INTERNAL' | 'EXTERNAL';
+}
+
 export interface SiteReportInfo {
   document: {
     id: string; status: string; documentNumber: string; currentVersionId: string | null;
@@ -325,6 +332,7 @@ export interface SiteReportInfo {
   canEdit: boolean;
   /** The company's active services, A–Z: the report's "Services covered" switches. */
   services: SiteVisitService[];
+  attendees: SiteReportAttendee[];
 }
 
 export const getSiteReport = async (meetingId: string): Promise<SiteReportInfo> => {
