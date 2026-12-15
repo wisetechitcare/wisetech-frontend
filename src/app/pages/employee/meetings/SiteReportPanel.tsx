@@ -223,9 +223,9 @@ export function SiteReportPanel({ meetingId }: SiteReportPanelProps) {
       refreshPageRef.current?.();
     }, 'Could not reorder');
   };
-  /** A photo starts its own page by default; "fit" lets it use the room left on the page when there is enough. */
-  const toggleFit = (index: number) => run('scans', async () => {
-    await saveSiteReportScans(meetingId, scansRef.current.map((s, i) => (i === index ? { ...s, fit: !s.fit } : s)));
+  /** A photo uses the room left on the page when there is enough; this gives it a page of its own instead. */
+  const toggleNewPage = (index: number) => run('scans', async () => {
+    await saveSiteReportScans(meetingId, scansRef.current.map((s, i) => (i === index ? { ...s, newPage: !s.newPage } : s)));
     await refresh();
     refreshPageRef.current?.();
   }, 'Could not change where the photo goes');
@@ -309,7 +309,7 @@ export function SiteReportPanel({ meetingId }: SiteReportPanelProps) {
             <p className="text-xs text-muted-foreground">No photos yet. Upload images to include them as attachment pages in the report.</p>
           ) : (
             <>
-              <p className="text-[11px] text-muted-foreground">Drag to reorder. Each photo starts a new page; turn on fit to use the space left on the page when there is enough.</p>
+              <p className="text-[11px] text-muted-foreground">Drag to reorder. A photo fills the space left on the page when there is enough, else it goes to the next page.</p>
               <SortableProvider surface="scan-sidebar" axis="x" itemsByContainer={{ scans: imageScans.map((s) => String(scans.indexOf(s))) }} onDrop={handleScanDrop}>
                 {(sp) => (
                   <div {...sp.listProps('scans')} className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
@@ -332,13 +332,13 @@ export function SiteReportPanel({ meetingId }: SiteReportPanelProps) {
                           </div>
                           <IconButton
                             icon={<Shrink className="size-3.5" />}
-                            label={s.fit ? 'Fits the space left on the page — click to start a new page' : 'Starts a new page — click to fit the space left'}
+                            label={s.newPage ? 'Starts a new page — click to use the space left instead' : 'Uses the space left on the page — click to start a new page'}
                             tooltip
-                            aria-pressed={!!s.fit}
-                            variant={s.fit ? ButtonVariant.PRIMARY : ButtonVariant.OUTLINE}
+                            aria-pressed={!s.newPage}
+                            variant={s.newPage ? ButtonVariant.OUTLINE : ButtonVariant.PRIMARY}
                             size={ButtonSize.XS}
                             disabled={busy === 'scans'}
-                            onClick={(e) => { e.stopPropagation(); void toggleFit(idx); }}
+                            onClick={(e) => { e.stopPropagation(); void toggleNewPage(idx); }}
                             className="absolute right-1.5 bottom-1.5 shadow-sm"
                           />
                         </div>
