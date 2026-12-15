@@ -1,6 +1,12 @@
 import React from 'react';
 import { DetailCard, DetailRow } from '@app/modules/detail-page/DetailPageComponents';
 import { ChipList } from '../widgets';
+import { ProjectSpecSheet } from '@app/modules/project-spec/ProjectSpecSheet';
+import Button from '@/components/common/button/Button';
+import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/ds/ui/collapsible';
+import { ChevronDown, History } from 'lucide-react';
+import { canSection } from '@utils/can';
 import { DASH } from '../entityViewModel';
 import { useDensity, atLeast } from '../density';
 import type { EntityVM } from '../facets';
@@ -33,11 +39,11 @@ export const ServiceScopeCard: React.FC<{ vm: EntityVM }> = ({ vm }) => {
   );
 };
 
-/** Scope tab — area, building & project points (the technical specifications).
+/** Scope tab — area, building & the specification sheet (the technical specifications).
  *  Service Scope itself is shown on the Client sub-page via ServiceScopeCard. */
 const ScopeSection: React.FC<{ vm: EntityVM }> = ({ vm }) => {
   const active = useDensity();
-  const { areaRows, points } = vm.scope;
+  const { areaRows, points, specProjectId } = vm.scope;
 
   return (
     <div className="row g-5">
@@ -55,17 +61,32 @@ const ScopeSection: React.FC<{ vm: EntityVM }> = ({ vm }) => {
         </DetailCard>
       </div>
 
+      {specProjectId && canSection('projects') && (
+        <div className="col-12">
+          <ProjectSpecSheet projectId={specProjectId} />
+        </div>
+      )}
+
       {points.length > 0 && (
         <div className="col-12">
-          <DetailCard title="Project Points" subtitle="Custom configurable details" icon="bi bi-pin-map" accentColor="purple">
-            <div className="row">
-              {points.map((p, i) => (
-                <div className="col-12 col-md-6" key={i}>
-                  <DetailRow label={p.heading} value={p.description} />
-                </div>
-              ))}
-            </div>
-          </DetailCard>
+          <Collapsible>
+            <CollapsibleTrigger render={<Button type="button" variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} />}>
+              <History /> Old project points ({points.length}) <ChevronDown />
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <div className="mt-3">
+                <DetailCard title="Old project points" subtitle="Read only" icon="bi bi-pin-map" accentColor="purple">
+                  <div className="row">
+                    {points.map((p, i) => (
+                      <div className="col-12 col-md-6" key={i}>
+                        <DetailRow label={p.heading} value={p.description} />
+                      </div>
+                    ))}
+                  </div>
+                </DetailCard>
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
         </div>
       )}
     </div>

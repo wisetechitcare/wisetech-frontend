@@ -124,7 +124,7 @@ function normalizeSupportGrant(
 }
 const listeners = new Set<Listener>();
 let waiters: Array<{ area: SecurityArea | null; resolve: () => void; reject: (e: unknown) => void }> = [];
-/** Tabs the person walked away from — late 403s must not reopen their PIN dialog elsewhere. */
+/** Tabs the person walked away from — late 403s on reads must not reopen their PIN dialog elsewhere. */
 const leftAreas = new Set<SecurityArea>();
 
 const CHANNEL = 'wt-security-pin';
@@ -296,11 +296,12 @@ export const securityPinBus = {
     },
 
     /** Called by the interceptor on a 403 SECURITY_LOCKED: resolves once THAT tab is unlocked. */
-    waitForUnlock(area?: unknown): Promise<void> {
+    waitForUnlock(area?: unknown, method = 'get'): Promise<void> {
         const a = isSecurityArea(area) ? area : state.pendingArea;
         // Person left this tab (e.g. Salary → Attendance). Fail the retry instead of
-        // opening "My Salary is locked" on top of the next page.
-        if (a && leftAreas.has(a)) {
+        // opening "My Salary is locked" on top of the next page. A write is always the person's
+        // own action on the current screen (e.g. saving a role), so it still prompts.
+        if (a && leftAreas.has(a) && method.toLowerCase() === 'get') {
             return Promise.reject(new Error('Unlock cancelled'));
         }
         set({ unlocked: state.unlocked, pending: true, pendingArea: a });

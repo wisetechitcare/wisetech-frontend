@@ -81,6 +81,8 @@ export interface EntityVM {
     subcategories: string[];
     areaRows: KV[];
     points: PointVM[];
+    /** The lead id; a lead and its project share one set of specifications. */
+    specProjectId?: string;
   };
   commercials: {
     lead: { lines: CommercialLineVM[]; totals: CommercialTotals };
@@ -346,6 +348,7 @@ export const buildEntityVM = (lead: any): EntityVM => {
       subcategories,
       areaRows,
       points: Array.from(pointMap.values()),
+      specProjectId: lead?.id,
     },
     commercials: {
       lead: { lines: leadLines, totals: sumLeadCommercials(lead) },

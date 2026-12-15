@@ -131,6 +131,16 @@ const [employeeTypeOptions, setEmployeeTypeOptions] = useState([]);
 
     const orgOptions = useMemo(() => orgTree.map(o => ({ value: o.id, label: o.name })), [orgTree]);
 
+    // All company IDs visible in the org tree — the same scope the backend uses for departments
+    // and designations. Used to filter those dropdowns to the family without being as strict as
+    // the branch filter (which pins to exactly the selected company).
+    const familyCompanyIds = useMemo(() => {
+        const ids = new Set<string>();
+        const walk = (nodes: IOrgNode[]) => nodes.forEach(n => { ids.add(n.id); walk(n.children ?? []); });
+        walk(orgTree);
+        return ids;
+    }, [orgTree]);
+
     const selectedRootOrg = useMemo(() => orgTree.find(o => o.id === orgId), [orgTree, orgId]);
     const subOrgOptions = useMemo(() => (selectedRootOrg?.children ?? []).map(s => ({ value: s.id, label: s.name })), [selectedRootOrg]);
     const hasSubOrgs = subOrgOptions.length > 0;
@@ -167,20 +177,35 @@ const [employeeTypeOptions, setEmployeeTypeOptions] = useState([]);
     // which re-adds the "Organization is a required field" error even right after
     // an organization is picked. setValues validates once with all fields updated.
     const handleOrgChange = (value: string) => {
-        setValues((prev: any) => ({ ...prev, organizationId: value || '', subOrganizationId: '', branchId: '' }), true);
+        setValues((prev: any) => ({ ...prev, organizationId: value || '', subOrganizationId: '', branchId: '', departmentId: '', designationId: '' }), true);
     };
     /**
      * Job profiles are a TREE — the same self-referencing table the preset-task configure page
      * nests — narrowed to the chosen department's job profiles once that department has been given
      * some in Configure. The saved value stays listed, so an older record never appears blank.
      */
-    const departmentOptions = useMemo(() => dd.departments.map((d) => ({ value: d.id, label: d.name })), [dd.departments]);
+    // Departments and designations scoped to the org family — prevents selecting a record from
+    // a different tenant's family (which the backend's tenantGuard would reject), while still
+    // showing all departments/designations created under any company in the tree (root or sub-org).
+    // A null/absent companyId (pre-scoping data) is always shown.
+    // The saved value is always kept listed so edit mode never blanks an existing record.
+    const inFamily = (companyId: string | undefined, savedId: string, thisId: string) =>
+        !companyId || familyCompanyIds.size === 0 || familyCompanyIds.has(companyId) || thisId === savedId;
+    const departmentOptions = useMemo(
+        () => dd.departments
+            .filter((d) => inFamily(d.companyId, values.departmentId, d.id))
+            .map((d) => ({ value: d.id, label: d.name })),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [dd.departments, familyCompanyIds, values.departmentId],
+    );
     const designationOptions: HierarchicalTaskOption[] = useMemo(
         () => buildTaskOptions(
-            dd.designationTreeFor(values.departmentId, values.designationId).map((d) => ({ id: d.id, name: d.role, parentId: d.parentId })),
+            dd.designationTreeFor(values.departmentId, values.designationId)
+                .filter((d) => inFamily(d.companyId, values.designationId, d.id))
+                .map((d) => ({ id: d.id, name: d.role, parentId: d.parentId })),
         ),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [dd.designationTreeFor, values.departmentId, values.designationId],
+        [dd.designationTreeFor, values.departmentId, values.designationId, familyCompanyIds],
     );
     const designationGuide = dd.designationHint(values.departmentId, values.designationId, { one: 'job profile', many: 'job profiles' });
 
@@ -200,7 +225,7 @@ const [employeeTypeOptions, setEmployeeTypeOptions] = useState([]);
     };
 
     const handleSubOrgChange = (value: string) => {
-        setValues((prev: any) => ({ ...prev, subOrganizationId: value || '', branchId: '' }), true);
+        setValues((prev: any) => ({ ...prev, subOrganizationId: value || '', branchId: '', departmentId: '', designationId: '' }), true);
     };
 
     return (

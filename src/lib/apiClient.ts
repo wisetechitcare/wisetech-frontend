@@ -58,9 +58,11 @@ apiClient.interceptors.response.use(
             endSessionAndRedirect();
         }
         // Same security-PIN hold-and-replay as the global axios (see AuthHelpers.setupAxios).
-        const cfg = error.config as (InternalAxiosRequestConfig & { _securityRetried?: boolean }) | undefined;
-        if (cfg && !cfg._securityRetried && isSecurityLockedResponse(error)) {
-            return securityPinBus.waitForUnlock((error.response?.data as any)?.meta?.area).then(() => apiClient({ ...cfg, _securityRetried: true } as InternalAxiosRequestConfig));
+        // `skipSecurityPrompt` lets background/decorative callers opt out: a locked area then
+        // rejects quietly instead of hijacking an unrelated page with the global PIN dialog.
+        const cfg = error.config as (InternalAxiosRequestConfig & { _securityRetried?: boolean; skipSecurityPrompt?: boolean }) | undefined;
+        if (cfg && !cfg._securityRetried && !cfg.skipSecurityPrompt && isSecurityLockedResponse(error)) {
+            return securityPinBus.waitForUnlock((error.response?.data as any)?.meta?.area, cfg.method).then(() => apiClient({ ...cfg, _securityRetried: true } as InternalAxiosRequestConfig));
         }
         // Unwrap the server error body so callers get a consistent shape — but keep `response`
         // on it. Callers overwhelmingly read `e.response.data.message` (110 sites do), and a

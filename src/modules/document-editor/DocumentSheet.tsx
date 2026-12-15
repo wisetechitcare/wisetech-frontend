@@ -4,6 +4,12 @@ import { PAPER_SIZES, type PaperSize } from "@services/documents";
 import { EDIT_BLUE } from "./theme";
 import type { PreviewToggle } from "./types";
 
+/** Resolves once the image has loaded or failed. */
+const settled = (img: HTMLImageElement) => new Promise((done) => {
+  img.addEventListener("load", done, { once: true });
+  img.addEventListener("error", done, { once: true });
+});
+
 /** The smallest scale "Fit" will shrink the page to. Below it the A4 print (about 7pt) stops being readable. */
 const MIN_FIT_SCALE = 0.7;
 
@@ -196,6 +202,7 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
   const heldRebuild = useRef(false);
   // The parent passes a fresh array each render; compare by content so a re-render alone never rebuilds the page.
   const requiredKey = requiredFields.join("|");
+  const awaited = useRef(new Set<string>());
   useLayoutEffect(() => {
     const root = sheetRef.current;
     if (!root) return;
@@ -233,6 +240,12 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
         arm(root);
         try { paginate?.(root); } catch { /* an unpaginated page is still a readable page */ }
         laidOut.current = { html, paper, paginate, enabled, relayout };
+        // A photo still loading was laid out with no height and spills over the page once it arrives: lay out again
+        // then. Listened to here, in the layout's own task, so a load landing before an effect could run is not
+        // missed; once per photo, so one the browser will not cache cannot loop.
+        const late = [...root.querySelectorAll("img")].filter((img) => !img.complete && !awaited.current.has(img.src));
+        late.forEach((img) => awaited.current.add(img.src));
+        if (late.length) void Promise.all(late.map(settled)).then(() => setRelayout((n) => n + 1));
         if (field) {
           const copies = root.querySelectorAll<HTMLElement>(`[data-field="${CSS.escape(field)}"]`);
           const target = copies[Math.max(0, copy)] ?? copies[copies.length - 1];
@@ -243,11 +256,13 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
       }
     }
     // A document can be several sheets: the wrapper carries first top to last bottom.
-    // getBoundingClientRect is the VISUAL box — it already includes the outer transform and any `zoom`.
+    // getBoundingClientRect is the VISUAL box: it includes every ancestor's transform too (a dialog's opening zoom),
+    // so it is brought back to the wrapper's units by the page's own width — else the frame scrolls by the difference.
     const sheets = [...root.querySelectorAll<HTMLElement>(".sheet")].filter((el) => el.style.display !== "none");
     if (!sheets.length) return;
     const top = sheets[0].getBoundingClientRect().top;
-    setHeight(sheets[sheets.length - 1].getBoundingClientRect().bottom - top);
+    const units = (pagePx * scale) / (root.getBoundingClientRect().width || pagePx * scale);
+    setHeight((sheets[sheets.length - 1].getBoundingClientRect().bottom - top) * units);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html, paper, paginate, enabled, relayout, scale, editable, onFieldPatched, requiredKey]);
 
