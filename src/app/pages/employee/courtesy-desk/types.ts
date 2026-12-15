@@ -121,9 +121,9 @@ export interface CourtesyDrive {
   costPerGift?: number | null;
   /** What ONE gift contains, as a decimal string ("250"). Always "1" for countable units. */
   sizePerGift?: string;
-  /** Unit config id (see CourtesyConfig.units). */
+  /** Unit code (see lib/constants/units). */
   sizeUnit?: string;
-  /** Configured symbol, shown verbatim ("kg", "Box", "Office Kit"). */
+  /** Unit symbol, shown verbatim ("kg", "box"). */
   sizeUnitSymbol?: string;
   sizeUnitCountable?: boolean;
   /** Drive-level defaults — apply to all, or leave empty when mixed. */
@@ -194,10 +194,6 @@ export function giftsFromAmount(
   return Math.round((amount / Number(drive.sizePerGift || 1)) * 1e6) / 1e6;
 }
 
-/** Picker / Configure label: "Kilogram (kg)", or just "Office Kit" when name = symbol. */
-export const unitLabel = (u: { name: string; symbol?: string }) =>
-  u.symbol && u.symbol !== u.name ? `${u.name} (${u.symbol})` : u.name;
-
 /** The modal's Quantity: countable = whole gifts each (≥ 1); measurable = amount each (> 0, ≤ 3 decimals). */
 export function giftSizeError(isCountable: boolean, size: string): string | null {
   const text = size.trim();
@@ -213,13 +209,8 @@ export interface ConfigOption {
   id: string;
   name: string;
   color: string;
-  /** Units only. */
-  symbol?: string;
-  isCountable?: boolean;
   isDefault?: boolean;
   isSystem?: boolean;
-  isActive?: boolean;
-  inUse?: boolean;
 }
 
 export interface CourtesyConfig {
@@ -230,8 +221,6 @@ export interface CourtesyConfig {
   giftRunStatuses: ConfigOption[];
   /** Delivery mode options per recipient (editable in Configure). */
   deliveryModes: ConfigOption[];
-  /** Active quantity units / kit labels (editable in Configure). */
-  units: ConfigOption[];
   /** @deprecated migrated to deliveryStatuses — kept for localStorage normalize only */
   statusColors?: Record<string, string>;
 }
