@@ -13,7 +13,8 @@ const ROWS: Row[] = [
 ]
 
 const COLUMNS: ColumnDef<Row, any>[] = [
-  { accessorKey: 'name', meta: { label: 'Category' }, header: 'Category' },
+  // No `meta.label`: the export falls back to the header text.
+  { accessorKey: 'name', header: 'Category' },
   {
     accessorKey: 'amount',
     meta: { label: 'Amount', exportType: 'currency', exportTotal: true },
@@ -60,6 +61,6 @@ export const InToolbar: StoryObj<typeof DataTableExport> = {
     const btn = canvasElement.querySelector('button')
     expect(btn).toBeTruthy()
     await userEvent.click(btn!)
-    expect(onExport).toHaveBeenCalled()
+    expect(onExport).toHaveBeenCalledWith(expect.objectContaining({ rows: 2, cols: 2 }))
   },
 }

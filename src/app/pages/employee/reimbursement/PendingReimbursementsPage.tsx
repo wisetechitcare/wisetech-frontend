@@ -499,7 +499,7 @@ const PendingReimbursementsPage = forwardRef<PendingReimbursementsPageHandle, Pe
     },
     {
       accessorKey: 'amount',
-      meta: { label: 'Amount' },
+      meta: { label: 'Amount', exportValue: (r) => fmtAmount(r.amount) },
       header: ({ column }) => <SortableHeader column={column} title="Amount" />,
       cell: ({ row }) => (
         // Colour alone is not a status — the chip carries the word too.

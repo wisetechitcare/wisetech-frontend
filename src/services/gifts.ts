@@ -265,13 +265,10 @@ type ConfigKindPath =
   | "occasions"
   | "delivery-statuses"
   | "gift-run-statuses"
-  | "delivery-modes"
-  | "units";
+  | "delivery-modes";
 
-/** Units only: `includeInactive` adds deactivated units plus `isActive` / `inUse` (Configure). */
-export async function fetchConfigOptionsApi(kind: ConfigKindPath, includeInactive = false) {
-  const qs = includeInactive ? "?includeInactive=1" : "";
-  const res = await get<{ options: ConfigOption[] }>(`${path(GIFTS.CONFIG_KIND, { kind })}${qs}`);
+export async function fetchConfigOptionsApi(kind: ConfigKindPath) {
+  const res = await get<{ options: ConfigOption[] }>(path(GIFTS.CONFIG_KIND, { kind }));
   return res.options;
 }
 

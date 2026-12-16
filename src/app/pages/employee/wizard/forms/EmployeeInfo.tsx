@@ -131,6 +131,16 @@ const [employeeTypeOptions, setEmployeeTypeOptions] = useState([]);
 
     const orgOptions = useMemo(() => orgTree.map(o => ({ value: o.id, label: o.name })), [orgTree]);
 
+    // All company IDs visible in the org tree — the same scope the backend uses for departments
+    // and designations. Used to filter those dropdowns to the family without being as strict as
+    // the branch filter (which pins to exactly the selected company).
+    const familyCompanyIds = useMemo(() => {
+        const ids = new Set<string>();
+        const walk = (nodes: IOrgNode[]) => nodes.forEach(n => { ids.add(n.id); walk(n.children ?? []); });
+        walk(orgTree);
+        return ids;
+    }, [orgTree]);
+
     const selectedRootOrg = useMemo(() => orgTree.find(o => o.id === orgId), [orgTree, orgId]);
     const subOrgOptions = useMemo(() => (selectedRootOrg?.children ?? []).map(s => ({ value: s.id, label: s.name })), [selectedRootOrg]);
     const hasSubOrgs = subOrgOptions.length > 0;
@@ -174,23 +184,28 @@ const [employeeTypeOptions, setEmployeeTypeOptions] = useState([]);
      * nests — narrowed to the chosen department's job profiles once that department has been given
      * some in Configure. The saved value stays listed, so an older record never appears blank.
      */
-    // Departments and designations scoped to the chosen org — mirrors the branch filter above.
-    // A null/absent companyId (old data before company scoping) is always shown.
+    // Departments and designations scoped to the org family — prevents selecting a record from
+    // a different tenant's family (which the backend's tenantGuard would reject), while still
+    // showing all departments/designations created under any company in the tree (root or sub-org).
+    // A null/absent companyId (pre-scoping data) is always shown.
     // The saved value is always kept listed so edit mode never blanks an existing record.
+    const inFamily = (companyId: string | undefined, savedId: string, thisId: string) =>
+        !companyId || familyCompanyIds.size === 0 || familyCompanyIds.has(companyId) || thisId === savedId;
     const departmentOptions = useMemo(
         () => dd.departments
-            .filter((d) => !effectiveOrgId || !d.companyId || d.companyId === effectiveOrgId || d.id === values.departmentId)
+            .filter((d) => inFamily(d.companyId, values.departmentId, d.id))
             .map((d) => ({ value: d.id, label: d.name })),
-        [dd.departments, effectiveOrgId, values.departmentId],
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [dd.departments, familyCompanyIds, values.departmentId],
     );
     const designationOptions: HierarchicalTaskOption[] = useMemo(
         () => buildTaskOptions(
             dd.designationTreeFor(values.departmentId, values.designationId)
-                .filter((d) => !effectiveOrgId || !d.companyId || d.companyId === effectiveOrgId || d.id === values.designationId)
+                .filter((d) => inFamily(d.companyId, values.designationId, d.id))
                 .map((d) => ({ id: d.id, name: d.role, parentId: d.parentId })),
         ),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [dd.designationTreeFor, values.departmentId, values.designationId, effectiveOrgId],
+        [dd.designationTreeFor, values.departmentId, values.designationId, familyCompanyIds],
     );
     const designationGuide = dd.designationHint(values.departmentId, values.designationId, { one: 'job profile', many: 'job profiles' });
 

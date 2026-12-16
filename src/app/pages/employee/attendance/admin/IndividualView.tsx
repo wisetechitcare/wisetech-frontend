@@ -22,7 +22,8 @@ import { fetchConfiguration } from '@services/company';
 import { DATE_SETTINGS_KEY } from '@constants/configurations-key';
 import { clearPersonalLeaves } from '@redux/slices/leaves';
 
-const IndividualView = () => {
+/** `showPicker={false}` when the employee is already chosen (the employee page's popup). */
+const IndividualView = ({ showPicker = true }: { showPicker?: boolean }) => {
     const dispatch = useDispatch();
 
     const [year, setYear] = useState(dayjs());
@@ -155,15 +156,15 @@ const IndividualView = () => {
 
     return (
         <>
-            <AllEmployeesSearchDropdown />
-            <div className='mt-8'></div>
+            {showPicker && <AllEmployeesSearchDropdown />}
+            {showPicker && <div className='mt-8'></div>}
             {/* Sticky profile header. Was a <style jsx> block — banned by the UI standard,
                 and `jsx` is a Next.js-only attribute that React does not understand, so this
                 shipped as a literal stylesheet rendered into the DOM. The two media queries
                 were one rule at two offsets, which is exactly a responsive Tailwind prefix.
                 `background-color: white` also became theme-aware — a hardcoded white bar was
                 a bright band on the dark canvas. */}
-            <div className="sticky top-[50px] z-10 overflow-visible bg-card p-2.5 lg:top-[125px]">
+            <div className={showPicker ? "sticky top-[50px] z-10 overflow-visible bg-card p-2.5 lg:top-[125px]" : "p-2.5"}>
                 <ProfileCard employee={selectedEmployee} />
             </div>
             <CurrentYearOverview yearlyStats={yearlyStats} showLevesColumn={false} fromAdmin={true} startDate={yearStart?.format("YYYY-MM-DD")} endDate={yearEnd?.format("YYYY-MM-DD")} />

@@ -252,7 +252,11 @@ function SubmissionDetailModal({
       })
         ? [{
             id: 'note',
-            accessorFn: (r: any) => r.rejectionReason || r.rejectReason || '',
+            // Blank unless the line is rejected or questioned, as in the cell: an approved line keeps its old reason.
+            accessorFn: (r: any) => {
+              const n = resolveStatusNum(r.status);
+              return n === STATUS.REJECTED || n === STATUS.NEEDS_INFO ? r.rejectionReason || r.rejectReason || '' : '';
+            },
             meta: { label: "Approver's note" },
             header: "Approver's Note",
             cell: ({ row }: any) => {

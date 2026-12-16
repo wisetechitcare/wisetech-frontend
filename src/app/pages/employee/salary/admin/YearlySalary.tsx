@@ -374,17 +374,18 @@ const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employees
           ]}
           data={tableData}
           filters={<SalaryFilterToolbar filters={filters} onStatusChange={onStatusFilterChange} />}
-          toolbar={() => (
+          toolbar={(ctx) => (
             <ExportButton
-              data={tableData}
-              columns={exportColumns}
+              // What the table shows: rows after search and filters, columns not hidden, both in order.
+              data={ctx.rows}
+              columns={ctx.visibleColumnIds.flatMap((id) => exportColumns.filter((c) => c.key === id))}
               filename={`salary-${exportLabel.replace(/\s+/g, '-').toLowerCase()}`}
               title={`${title || 'Yearly Salary'} — ${exportLabel}`}
               subtitle="Employee-wise salary, deductions and payment status"
               sheetName={exportLabel.slice(0, 31)}
               showTotals
               totalLabel="TOTAL"
-              disabled={tableData.length === 0}
+              disabled={ctx.rows.length === 0}
             />
           )}
           stateKey="salary.yearly"

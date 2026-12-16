@@ -9,7 +9,7 @@ import { toast } from '@app/modules/common/components/ui';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 import { EmptyState } from '@/ds/patterns/empty-state';
-import { formatDate } from '@utils/dateFormats';
+import { dateColumn } from '@app/modules/common/components/table/columns';
 import { apiErrorMessage } from '@utils/apiError';
 import { getProjectSiteVisits, type ProjectSiteVisitRow } from '@services/meetingAgendaMom';
 import { SiteReportPreviewDialog, downloadSiteReport } from '@app/pages/employee/meetings/SiteReportPreviewDialog';
@@ -57,16 +57,10 @@ const ProjectSiteVisits: React.FC<{ projectId: string; reloadToken?: number; can
             id: 'visitNo',
             header: 'Visit',
             accessorFn: (r: ProjectSiteVisitRow) => r.visitNo ?? 0,
-            cell: ({ row }: any) => (row.original.visitNo ? `No. ${row.original.visitNo}` : DASH),
+            meta: { exportValue: (r: ProjectSiteVisitRow) => (r.visitNo ? `No. ${r.visitNo}` : DASH) },
             size: 90,
         },
-        {
-            id: 'date',
-            header: 'Date',
-            accessorFn: (r: ProjectSiteVisitRow) => r.date,
-            cell: ({ row }: any) => formatDate(row.original.date),
-            size: 110,
-        },
+        dateColumn({ accessorKey: 'date', header: 'Date', fallback: DASH, size: 110 }),
         { accessorKey: 'purpose', header: 'Purpose', cell: ({ cell }: any) => cell.getValue() || DASH },
         {
             id: 'report',

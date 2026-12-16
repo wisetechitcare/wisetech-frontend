@@ -309,8 +309,15 @@ export interface SiteReportScan {
   documentId?: string | null;
   versionId?: string | null;
   templateVersion?: number | null;
-  /** In the report: fit into the room left on the page instead of starting a new one. */
-  fit?: boolean;
+  /** In the report: start a new page, even when the photo would fit in the room left on the current one. */
+  newPage?: boolean;
+}
+
+/** Someone the report can list; `field` is the document's Yes/No switch for them. */
+export interface SiteReportAttendee {
+  field: string;
+  name: string;
+  side: 'INTERNAL' | 'EXTERNAL';
 }
 
 export interface SiteReportInfo {
@@ -325,6 +332,7 @@ export interface SiteReportInfo {
   canEdit: boolean;
   /** The company's active services, A–Z: the report's "Services covered" switches. */
   services: SiteVisitService[];
+  attendees: SiteReportAttendee[];
 }
 
 export const getSiteReport = async (meetingId: string): Promise<SiteReportInfo> => {
