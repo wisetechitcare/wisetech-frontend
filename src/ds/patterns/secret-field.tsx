@@ -3,35 +3,13 @@ import * as React from "react"
 import { RevealToggle } from "@/ds/patterns/reveal-toggle"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ds/ui/input-group"
 
-import { cn } from "@/ds/lib/utils"
+import { applyMaskedEdit, maskText } from "@/lib/utils/common/mask"
 import type { InputSize } from "@/ds/ui/input"
 
-/**
- * A one-time secret that is not a password (MFA recovery code). The control only — wrap it in `Field` +
- * `FieldLabel`. Dots while typing, the shared Reveal Toggle. A text input, so password managers never fill
- * the login password into it, and paste works. Copy / cut are blocked while masked.
- */
-export function SecretField({
-  id,
-  name,
-  value,
-  defaultValue,
-  onChange,
-  onBlur,
-  placeholder,
-  invalid,
-  disabled,
-  required,
-  autoFocus,
-  "aria-describedby": describedBy,
-  className,
-  size = "default",
-}: {
+interface SecretFieldProps {
   id: string
-  name?: string
-  value?: string
-  defaultValue?: string
-  onChange?: React.ChangeEventHandler<HTMLInputElement>
+  value: string
+  onValueChange: (value: string) => void
   onBlur?: React.FocusEventHandler<HTMLInputElement>
   placeholder?: string
   invalid?: boolean
@@ -41,9 +19,58 @@ export function SecretField({
   "aria-describedby"?: string
   className?: string
   size?: InputSize
-}) {
-  const [revealed, setRevealed] = React.useState(false)
-  const blockWhileMasked = (e: React.ClipboardEvent<HTMLInputElement>) => {
+}
+
+/**
+ * A one-time secret that is not a password (MFA recovery code). The control only — wrap it in `Field` +
+ * `FieldLabel`. Shows `MASK_CHAR` per character while typing, with the shared Reveal Toggle. A text input,
+ * so password managers never fill the login password into it, and paste works. The input only ever holds
+ * the mask, so the value comes from `value` and goes out through `onValueChange`. Copy / cut / drag are
+ * blocked while masked.
+ */
+export function SecretField({
+  id,
+  value,
+  onValueChange,
+  onBlur,
+  placeholder,
+  invalid,
+  disabled,
+  required,
+  autoFocus,
+  "aria-describedby": describedBy,
+  className,
+  size = "default",
+}: SecretFieldProps) {
+  const [revealed, setRevealed] = React.useState<boolean>(false)
+  const selectionStartBeforeEdit = React.useRef<number>(0)
+
+  // React's onBeforeInput skips deletions; the native event fires before every edit, with the old selection.
+  const trackSelectionBeforeEdit = React.useCallback((input: HTMLInputElement | null) => {
+    if (!input) return
+    const record = () => {
+      selectionStartBeforeEdit.current = input.selectionStart ?? 0
+    }
+    input.addEventListener("beforeinput", record)
+    return () => input.removeEventListener("beforeinput", record)
+  }, [])
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.currentTarget
+    const caret = input.selectionEnd ?? input.value.length
+    const next = revealed
+      ? input.value
+      : applyMaskedEdit(value, input.value, selectionStartBeforeEdit.current, caret)
+    if (!revealed) {
+      // Mask the typed characters in place, so the re-render finds nothing to change and the caret stays put.
+      input.value = maskText(next)
+      input.setSelectionRange(caret, caret)
+    }
+    onValueChange(next)
+  }
+
+  // Copy, cut or drag of masked text would carry `*`s, and a drag inside the field would write them in.
+  const blockWhileMasked = (e: React.SyntheticEvent<HTMLInputElement>) => {
     if (!revealed) e.preventDefault()
   }
 
@@ -51,16 +78,15 @@ export function SecretField({
     <InputGroup className={className} size={size} data-disabled={disabled || undefined}>
       <InputGroupInput
         id={id}
+        ref={trackSelectionBeforeEdit}
         size={size}
-        name={name}
         type="text"
-        className={cn(!revealed && "text-masked")}
-        value={value}
-        defaultValue={defaultValue}
-        onChange={onChange}
+        value={revealed ? value : maskText(value)}
+        onChange={handleChange}
         onBlur={onBlur}
         onCopy={blockWhileMasked}
         onCut={blockWhileMasked}
+        onDragStart={blockWhileMasked}
         placeholder={placeholder}
         autoComplete="off"
         autoCapitalize="none"

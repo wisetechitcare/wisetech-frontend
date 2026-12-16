@@ -276,7 +276,7 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   module `MaterialHeaderTab` page tabs.
 
 - ~~**App content background stays light in dark mode**~~ **Fixed 2026-11-09 (`ae4e95ed`):** dark `.content` now uses the kit `--background` token (src/main.css). Original note — `#kt_content` (`.content`, `$content-background:
-  #F6F9FC` in `_metronic/.../layout/_content.scss`) has no dark override, so it shows through wherever a page
+#F6F9FC` in `_metronic/.../layout/_content.scss`) has no dark override, so it shows through wherever a page
   has no surface of its own (measured on Reimbursement → Payment and Company → Branches). Light-on-light text
   is the symptom. — Give `.content` a `[data-bs-theme="dark"]` background from the `--gh-*` palette, then re-run
   the whole visual suite: it changes every page's dark mode.
@@ -288,13 +288,15 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   light/dark via tokens. Re-check reimbursement payment tables visually if any residual contrast issues.
 
 - **One calendar for the whole app** — date, time and month inputs are done (2026-12-03: every one is a kit field from `COMPONENT_USAGE.md`;
-  MUI X, Flatpickr and their wrappers are gone). Still separate: Apply Leave's `LeaveCalendar` and FullCalendar. Decided 2026-10-28:
+  MUI X, Flatpickr and their wrappers are gone). ~~Still separate: Apply Leave's `LeaveCalendar` and FullCalendar.~~ Decided 2026-10-28:
   the **v2 kit Calendar (React Aria)** is the single engine; month + year jump by **clicking the title**
   (month grid → year grid); continuous range band and brand tokens (already in the kit); time entry by
   **typing + quick slots, with an optional clock dial**; the fiscal picker's Start/End header, keyboard
-  toggle and Apr–Mar preset become a kit `FiscalYearRangePicker`; Apply Leave's day markers (holidays,
+  toggle and Apr–Mar preset become a kit `FiscalYearRangePicker`; ~~Apply Leave's day markers (holidays,
   off-days, sandwich preview, booked, tooltips, legend) become a generic day-decorations API while the
-  leave rules stay in Apply Leave. Remaining rollout: `LeaveCalendar` behind its existing props, checked with `pnpm visual:check`.
+  leave rules stay in Apply Leave. Remaining rollout: `LeaveCalendar` behind its existing props, checked with `pnpm visual:check`.~~
+  **Superseded 2026-12-10 for calendar interfaces, revised 2026-12-11:** see `docs/CALENDAR_ARCHITECTURE_AUDIT.md` and
+  `docs/CALENDAR_IMPLEMENTATION_PLAN.md`. The date-entry part of this entry is unchanged.
 - **Retire `src/_metronic` (ADR-001 Phase 5)** — the Metronic template: theme SCSS (loaded in `main.tsx`), app shell
   (header, aside, toolbar, MasterLayout), helpers (`KTIcon`, `toAbsoluteUrl`), i18n and demo widgets/modals.
   **First increment done 2026-12-09:** built a repo-relative import-graph BFS from `src/main.tsx` (tsconfig-alias-aware,
@@ -317,9 +319,9 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   barrel export surfaced several components reached only because `export *` keeps everything in the same barrel
   "alive" even when a specific export has zero real importers. Deleted 23 more dead files: the whole
   `modals/{create-app-stepper,invite-users,select-location,upgrade-plan}` tree, `layout/{quick-links,SearchModal,
-  InboxCompose,activity-drawer,user-menu,create-app}`, `layout/header-menus/HeaderNotificationsMenu.tsx`
+InboxCompose,activity-drawer,user-menu,create-app}`, `layout/header-menus/HeaderNotificationsMenu.tsx`
   (superseded by the live `NotificationBell` in `HeaderToolbar.tsx`), `content/{dropdown/Dropdown3,editor,
-  code-highlight,portal}` — then found via `tsc` that `HeaderUserMenu`, `ThemeModeSwitcher` and `Dropdown2` were
+code-highlight,portal}` — then found via `tsc` that `HeaderUserMenu`, `ThemeModeSwitcher` and `Dropdown2` were
   still live (imported by the real `HeaderToolbar.tsx` and the still-routed demo widget `FeedsWidget3.tsx`),
   restored exactly those three from git, and cleaned the barrel to re-export only what's truly consumed. Also
   deleted the resulting cascading orphans, `content/activity/Item1-8.tsx` (only ever imported by the now-deleted
@@ -331,7 +333,7 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   `helpers/RouterHelpers.ts` (still used internally by `checkIsActive`, which the live `AsideMenuItem(WithSub)`
   uses). Confirmed `helpers/crud-helper/*` and `i18n/*` are fully live (`ID`, `QUERIES`, `initialQueryState`, etc.
   all have real external consumers) — not cleanup targets, left alone. **Hazard discovered and worked around:**
-  while verifying, a `git stash` taken to get a clean `tsc` baseline scooped up ~140 files of a *different*,
+  while verifying, a `git stash` taken to get a clean `tsc` baseline scooped up ~140 files of a _different_,
   unrelated, concurrently in-flight change (another session's `TasksMainTable.tsx`/`primitives.tsx`/
   `TaskDetailPage.tsx` Button+Badge migration and a separate birthday/`PartialDateField` feature) because they
   were sitting uncommitted in the same working tree; recovered by a three-way compare (stash vs. the stash's base
@@ -354,7 +356,7 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   `crud-helper/`, `i18n/`, and the rest of `assets/ts` are confirmed live. What's left needing a decision rather
   than more static analysis: the live app shell (needs the kit's own shell built first), the demo
   `widgets/`+`WidgetsPage` route (a product call, not dead code), and `assets/{sass,keenicons,
-  miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated on the icon migration's Phase 2
+miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated on the icon migration's Phase 2
   design sign-off — see that entry above).
 - **WtIconButton `size={34}` call sites now render at 34px** (`LeavesAndBlance.tsx`, `Leaves.tsx`) — the prop was
   silently ignored before (they rendered 44px). Check those rows still align; drop the prop if 44px was intended.
@@ -478,10 +480,11 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   `WtButton`s render the kit Button since #316, so the full-width rule matches nothing. — Target
   `[data-slot="button"]:not(.billing-row-more)` and check the result on a phone.
 - **Every live calendar onto the one v2 calendar engine** (decided 2026-11-03: one engine, customised through
-  `getDayState` / `rangeStyle` / `size`; guarded in `src/ds/consistency.test.ts`). Date / time inputs are done (2026-12-03): MUI X, Flatpickr, their wrappers and the native inputs are gone. Left:
+  `getDayState` / `rangeStyle` / `size`; guarded in `src/ds/consistency.test.ts`). Date / time inputs are done (2026-12-03): MUI X, Flatpickr, their wrappers and the native inputs are gone. ~~Left:
   Apply Leave's own `LeaveCalendar` (Storybook Screens/Apply Leave is the target) and FullCalendar (`CustomCalendar`,
   `tw/MonthGrid`). FullCalendar is an event scheduler, not a date picker: keep it until a v2 scheduler is designed, but
-  give it the engine's tones.
+  give it the engine's tones.~~ **Superseded 2026-12-10 for calendar interfaces, revised 2026-12-11:** see
+  `docs/CALENDAR_ARCHITECTURE_AUDIT.md` and `docs/CALENDAR_IMPLEMENTATION_PLAN.md`. The kit engine stays the date-entry engine.
 - **A generic File Field for attachments** — the kit has `ImageField` (one image) only; Apply Leave's "Attach
   Document" is a plain button in Storybook. — Build a kit `FileField` (several files, any type, preview, remove,
   type/size checks) from `ImageField`'s logic and use it in Apply Leave, documents and claims.
@@ -813,6 +816,7 @@ scales; the radius scale resolved per element; `rem` arbitrary values in Calenda
 Description List and the OTP field.
 
 Still open:
+
 - ~~`rem` lengths in kit source (Dialog, Alert Dialog, Sheet, Filter Sheet, Drawer, Form Dialog, Sidebar, Stat Card,
   Calendar)~~: moved to their exact 16px-root px values, 2026-12-04. Inline kit roots (Avatar, Spinner, Icon Box) read
   13px on Metronic pages but set every visible size and colour on their own parts, so nothing renders differently;
@@ -838,11 +842,13 @@ them as screens move to the kit; the base rule makes them redundant.
 - `Patterns/Authenticator Enrolment` › Next Code fails axe colour-contrast (2.97:1): the QR panel's helper text is
   `text-muted-foreground` inside an `opacity-70` wrapper (`ds/patterns/mfa-enroll.tsx`). Already failing on `HEAD`.
   Dim the QR image only, not the text.
-- DONE 2026-12-07: MFA recovery codes use the kit `SecretField` (Forms/Input/Secret Field): dots via the
-  `text-masked` utility on a text input, paste allowed. Follow-up: confirm Firefox masks it (`-webkit-text-security`
-  was only checked in Chromium).
+- DONE 2026-12-07, updated 2026-12-10: MFA recovery codes use the kit `SecretField` (`ds/patterns/secret-field.tsx`,
+  no story of its own): a text input that only ever holds `*` (`lib/utils/common/mask.ts`), so it masks in every browser;
+  paste allowed. OTP / PIN slots draw the same `MASK_CHAR`. Password fields keep the browser's own dots: they must
+  stay `type="password"` for password managers and so mobile keyboards do not learn the password.
 - Never put `type="password"` on a PIN / OTP box: the browser password manager fills the saved login password into
   it and submits it as a wrong PIN, locking the account out (seen live 2026-12-07).
+
 ## Form fields on FieldShell (found 2026-12-07, updated 2026-12-10)
 
 The `@/components/form/*` fields keep their own controls and look. Their label, hint/error and `aria-describedby`
@@ -887,6 +893,7 @@ left on purpose) was one of them, found only by manual grep.
 rule — `no-restricted-syntax`, `no-legacy-ui`, `no-legacy-icons`, etc. — against vendored theme code nobody intends
 to otherwise touch, trading one blind spot for a flood of unrelated noise), added a standalone, second lint track
 scoped to this one rule:
+
 - `.eslintrc.metronic-frozen-button.cjs` — a minimal config (no `extends`, registers but doesn't enable the other
   plugins so their inline disable-comments still resolve) that turns on only `wisetech/no-frozen-button`.
 - `.eslint-frozen-button-baseline.metronic.cjs` — its own 73-file ratchet baseline, same shrink-only semantics as
@@ -914,7 +921,7 @@ ACL discipline, which the bucket already supports (every other private-document 
 
 A dedicated bucket's only real added value over that is bucket-level **Block Public Access**, which would make a future
 `uploadToS3`-on-a-sensitive-key mistake fail loudly at upload time instead of silently succeeding — but that protection
-only pays off if *every* private-document call site (13 across recruitment, employees, documents, reimbursement, plus
+only pays off if _every_ private-document call site (13 across recruitment, employees, documents, reimbursement, plus
 salary slips) moves together; moving just one module's writes to an isolated bucket while the rest stay on the shared
 one is false security. Treat this as a deliberate infra-hardening project — inventory every `uploadToS3`/`uploadToS3Private`
 call site, decide the new bucket layout (likely: one public bucket for career/catalogue assets, one BPA-enabled private
@@ -928,6 +935,7 @@ Fixing the lead-status badge colour mismatch (kit `Badge` `variant="custom"` now
 `src/app`. Classified all 12 hits (2026-12-08):
 
 **Fixed:**
+
 - `LeaveSegmentChips.tsx` → `ToneChip` (admin leave-type colour, same WYSIWYG class of bug as the original fix).
 - `ProjectConfigure.tsx`'s duplicate hand-rolled `ColorChip` → shared `ConfigColorChip` (same migration
   `LeadsConfigurationMain.tsx` already proved).
@@ -972,12 +980,12 @@ would be the complete solution. Lock key: lock:payroll:generate:{month}:{year}; 
 
 ## Payroll: full config fingerprint in breakdown JSON (PAY-004 follow-up)
 
-PAY-004 (commit ebcfae01) adds generatedAt + stamp fields to _meta.
+PAY-004 (commit ebcfae01) adds generatedAt + stamp fields to \_meta.
 What is NOT fingerprinted: PF/PT bracket version and attendance/leave record hash.
 Full fingerprint: before each generate, snapshot the current PF-bracket row ID,
 PT-slab row ID, and a lightweight hash of the attendance records consumed
-(e.g. SHA-1 of sorted punch-ids used). Stored as _meta.configVersion and
-_meta.attendanceHash. Useful for detecting "why did this DRAFT change after
+(e.g. SHA-1 of sorted punch-ids used). Stored as \_meta.configVersion and
+\_meta.attendanceHash. Useful for detecting "why did this DRAFT change after
 a config edit?" — today that question cannot be answered from the JSON alone.
 
 ## PAY-008 — Dedicated salary payment table
@@ -1013,7 +1021,7 @@ a config edit?" — today that question cannot be answered from the JSON alone.
 also duplicates. `RecordHeader` (`src/ds/patterns/record-header.tsx`) is not — it's a full-page record
 header (avatar + reference-with-copy + title + actions on a plain Card), a different job from
 `BrandHeader`'s dialog chrome. `EntityIdentityHeader` (`src/app/modules/common/components/ui/
-EntityIdentityHeader.tsx`, MUI + `GlassSurface`) *is* a duplicate — but of `PersonHeader`
+EntityIdentityHeader.tsx`, MUI + `GlassSurface`) _is_ a duplicate — but of `PersonHeader`
 (`src/ds/patterns/person.tsx`), whose own doc comment already says "Replaces the live kit's
 `EntityIdentityHeader`." Its 4 live callers (`OnboardingWorkspace.tsx`, `CandidateWizardHost.tsx`, plus
 `src/ds/patterns/person.tsx` and `GroupedWizard.tsx` in comments only) all use `variant="compact"`
@@ -1126,7 +1134,7 @@ current `BrandHeader` batch). Low risk — 2 call sites, no live `onBack`/`links
   company types and statuses once, plus "facets" (which types/statuses are in use, cached on the server per org
   family for 60s), and fetches projects and companies one typed-ahead page at a time through
   `GET …/projects/reimbursement-options/{search,companies,facets}`. `SearchSelect` gained server-search mode
-  (`onSearch` / `loading` / `hasMore`, stories in *Forms / Select / Search Select*) and `useServerSearch`
+  (`onSearch` / `loading` / `hasMore`, stories in _Forms / Select / Search Select_) and `useServerSearch`
   (`src/ds/hooks`) holds the debounce and stale-response handling.
 - **Behaviour change:** the project list is ordered by title, no longer "ongoing first" (a stable order is needed to
   page). Restore it with a status-aware sort on the server if users miss it.
@@ -1205,3 +1213,9 @@ from the new kit pattern *Forms / Input / Copy Field*, `src/ds/patterns/copy-fie
   and inside the kit `mfa-enroll` and `record-header`. — Where the value sits in a field, render `CopyField`; where it is
   an icon action, add a copy helper to the kit once and reuse it.
 
+
+## Onboarding draft that survives closing the browser (found 2026-12-15, onboarding a new joiner)
+
+The New Employee wizard keeps its draft in `sessionStorage` (`NewEmployeeWizard.tsx`), so it is lost when the tab or
+browser closes and never reaches another device. A server-side draft, owned by the tenant and the person filling it
+in, would fix both. It holds personal data (Aadhaar, PAN, bank), so do not simply move it to `localStorage`.
