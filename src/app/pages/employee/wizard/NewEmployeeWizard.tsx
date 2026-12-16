@@ -1895,7 +1895,7 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       }
 
       const newState = {
-        ...initialState, ...wizardData, method: "0", gender: normalizeEmployeeGender(wizardData?.gender),
+        ...initialState, ...wizardData, method: wizardData?.method != null ? String(wizardData.method) : "0", gender: normalizeEmployeeGender(wizardData?.gender),
         bankInfo: wizardData?.bankInfo ?? initialState.bankInfo,
         educationalInfo: withDefaultEducationInfo(wizardData?.educationalInfo),
         familyInfo: withDefaultFamilyInfo(wizardData?.familyInfo),
