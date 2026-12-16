@@ -103,6 +103,7 @@ export function FormDialog({
   sections,
   subheader,
   footer,
+  modal = true,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -145,6 +146,11 @@ export function FormDialog({
    * close: it asks to discard while `dirty`.
    */
   footer?: (requestClose: () => void) => React.ReactNode
+  /**
+   * `false` for a body that hosts legacy MUI pickers: their popups portal outside the dialog, which a
+   * modal dialog makes unclickable and treats as an outside press. Same host settings as FullscreenWizard.
+   */
+  modal?: boolean
 } & VariantProps<typeof formDialogVariants>) {
   const [askDiscard, setAskDiscard] = React.useState(false)
 
@@ -156,7 +162,12 @@ export function FormDialog({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : requestClose())}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => (next ? onOpenChange(true) : requestClose())}
+        modal={modal}
+        disablePointerDismissal={!modal}
+      >
         <DialogContent showCloseButton={false} className={cn(formDialogVariants({ size }))}>
           <BrandHeader
             titleAs={DialogTitle}

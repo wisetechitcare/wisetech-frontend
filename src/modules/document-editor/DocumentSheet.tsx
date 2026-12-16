@@ -4,8 +4,11 @@ import { PAPER_SIZES, type PaperSize } from "@services/documents";
 import { EDIT_BLUE } from "./theme";
 import type { PreviewToggle } from "./types";
 
-/** The smallest scale "Fit" will shrink the page to. Below it the A4 print (about 7pt) stops being readable. */
-const MIN_FIT_SCALE = 0.7;
+/** Resolves once the image has loaded or failed. */
+const settled = (img: HTMLImageElement) => new Promise((done) => {
+  img.addEventListener("load", done, { once: true });
+  img.addEventListener("error", done, { once: true });
+});
 
 /**
  * The live A4 document surface.
@@ -109,10 +112,8 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
 
   // Page width in CSS pixels at 96dpi. The sheet itself is sized in mm/in.
   const pagePx = PAPER_SIZES.find((p) => p.key === paper)?.px ?? 794;
-  // Fit = the whole width, but while editing never smaller than the smallest scale the print stays readable at: on a
-  // phone the page then pans sideways instead of shrinking to a strip. A read-only page is for looking at, so it fits
-  // the screen exactly — no sideways scrolling; pinch-zoom reads the detail.
-  const scale = zoom ?? (readOnly ? fitScale : Math.max(fitScale, MIN_FIT_SCALE));
+  // Fit = the whole width on any screen, never cut off at the side; the zoom levels are there for reading the detail.
+  const scale = zoom ?? fitScale;
 
   // Fit-to-width. ResizeObserver rather than a window listener, because the panel
   // resizes when the left drawer opens without the window changing at all.
@@ -123,7 +124,8 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
     const measure = () => {
       const style = getComputedStyle(frame);
       const room = frame.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      setFitScale(Math.min(1, room / pagePx));
+      // Hidden (a phone showing Settings) there is no room to measure: keep the last scale.
+      if (room > 0) setFitScale(Math.min(1, room / pagePx));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -182,6 +184,19 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
       if (placeholder) node.dataset.placeholder = placeholder;
       else delete node.dataset.placeholder;
     });
+    // A part the template lets the user take off the page gets a remove button. Added here, so it never prints.
+    if (enabled) root.querySelectorAll<HTMLElement>("[data-remove-field]").forEach((node) => {
+      const field = node.dataset.removeField;
+      if (!field) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "doc-remove";
+      button.textContent = "×";
+      button.title = "Remove from this document";
+      button.setAttribute("aria-label", `Remove ${node.textContent?.trim()}`);
+      button.onclick = () => editRef.current?.(field, "No");
+      node.append(button);
+    });
   };
 
   // Lay the document out: fresh HTML, the values written in, then cut into A4 pages (page-fitting content flows on to
@@ -190,8 +205,13 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
   // would take the caret away) and the layout is redone when it leaves.
   const laidOut = useRef<{ html: string; paper: string; paginate: unknown; enabled: boolean; relayout: number } | null>(null);
   const rebuilding = useRef(false);
+  // A rebuild while the mouse is held on the page would replace the field under it mid-click: the click then finishes
+  // on a detached node and needs repeating. It waits for the release instead (`held` / `heldRebuild`).
+  const held = useRef(false);
+  const heldRebuild = useRef(false);
   // The parent passes a fresh array each render; compare by content so a re-render alone never rebuilds the page.
   const requiredKey = requiredFields.join("|");
+  const awaited = useRef(new Set<string>());
   useLayoutEffect(() => {
     const root = sheetRef.current;
     if (!root) return;
@@ -200,6 +220,8 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
       && last.enabled === enabled && last.relayout === relayout;
     if (sameShape && root.contains(document.activeElement)) {
       patchValues(root);
+    } else if (held.current && last) {
+      heldRebuild.current = true;
     } else {
       // Typing: remember which field (and which copy of it) holds the caret and where, so the rebuilt page gives it back.
       const active = document.activeElement as HTMLElement | null;
@@ -227,6 +249,12 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
         arm(root);
         try { paginate?.(root); } catch { /* an unpaginated page is still a readable page */ }
         laidOut.current = { html, paper, paginate, enabled, relayout };
+        // A photo still loading was laid out with no height and spills over the page once it arrives: lay out again
+        // then. Listened to here, in the layout's own task, so a load landing before an effect could run is not
+        // missed; once per photo, so one the browser will not cache cannot loop.
+        const late = [...root.querySelectorAll("img")].filter((img) => !img.complete && !awaited.current.has(img.src));
+        late.forEach((img) => awaited.current.add(img.src));
+        if (late.length) void Promise.all(late.map(settled)).then(() => setRelayout((n) => n + 1));
         if (field) {
           const copies = root.querySelectorAll<HTMLElement>(`[data-field="${CSS.escape(field)}"]`);
           const target = copies[Math.max(0, copy)] ?? copies[copies.length - 1];
@@ -237,11 +265,13 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
       }
     }
     // A document can be several sheets: the wrapper carries first top to last bottom.
-    // getBoundingClientRect is the VISUAL box — it already includes the outer transform and any `zoom`.
+    // getBoundingClientRect is the VISUAL box: it includes every ancestor's transform too (a dialog's opening zoom),
+    // so it is brought back to the wrapper's units by the page's own width — else the frame scrolls by the difference.
     const sheets = [...root.querySelectorAll<HTMLElement>(".sheet")].filter((el) => el.style.display !== "none");
     if (!sheets.length) return;
     const top = sheets[0].getBoundingClientRect().top;
-    setHeight(sheets[sheets.length - 1].getBoundingClientRect().bottom - top);
+    const units = (pagePx * scale) / (root.getBoundingClientRect().width || pagePx * scale);
+    setHeight((sheets[sheets.length - 1].getBoundingClientRect().bottom - top) * units);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html, paper, paginate, enabled, relayout, scale, editable, onFieldPatched, requiredKey]);
 
@@ -298,13 +328,42 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
       // leaving the page altogether is the moment to lay it out again, now that the text may have grown.
       if (!(event.relatedTarget instanceof Node && root.contains(event.relatedTarget))) setRelayout((n) => n + 1);
     };
+    // A click on an empty field lands on its "Click to add" hint, which is drawn by CSS and is not text: the browser
+    // focuses the field but leaves the caret wherever it was (another field), so typing went nowhere until a second
+    // click. Once the click settles, a focused field without the caret gets it.
+    const onFocusIn = (event: FocusEvent) => {
+      const node = fieldOf(event.target);
+      if (!node) return;
+      requestAnimationFrame(() => {
+        const anchor = window.getSelection()?.anchorNode ?? null;
+        if (document.activeElement === node && !node.contains(anchor)) placeCaret(node, node.textContent?.length ?? 0);
+      });
+    };
+    const onPress = () => { held.current = true; };
+    // After the release the click has landed on the field it started on; a rebuild held back meanwhile runs now
+    // (on the next task, after mouseup and click) and hands the caret back to that field.
+    const onRelease = () => {
+      if (!held.current) return;
+      held.current = false;
+      if (!heldRebuild.current) return;
+      heldRebuild.current = false;
+      setTimeout(() => setRelayout((n) => n + 1), 0);
+    };
     root.addEventListener("input", onInput);
     root.addEventListener("keydown", onKeyDown);
+    root.addEventListener("focusin", onFocusIn);
     root.addEventListener("focusout", onFocusOut);
+    root.addEventListener("pointerdown", onPress);
+    window.addEventListener("pointerup", onRelease);
+    window.addEventListener("pointercancel", onRelease);
     return () => {
       root.removeEventListener("input", onInput);
       root.removeEventListener("keydown", onKeyDown);
+      root.removeEventListener("focusin", onFocusIn);
       root.removeEventListener("focusout", onFocusOut);
+      root.removeEventListener("pointerdown", onPress);
+      window.removeEventListener("pointerup", onRelease);
+      window.removeEventListener("pointercancel", onRelease);
       clearTimeout(pause);
     };
   }, [enabled, multilineFields]);
@@ -352,10 +411,14 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
               "[&_.ed:focus]:bg-white [&_.ed:focus]:text-[#1D2530] [&_.ed:focus]:outline-2 [&_.ed:focus]:outline-(--edit-blue)",
               // An empty field still needs something to click: a grey hint — its own placeholder, else "Click to add" —
               // that goes away once the field is clicked, so typing starts on a clean field.
-              "[&_.ed:empty]:inline-block [&_.ed:empty]:min-w-[4em]",
+              // min-h-lh: once focused the hint is gone, and an empty box would collapse to nothing — no caret.
+              "[&_.ed:empty]:inline-block [&_.ed:empty]:min-w-[4em] [&_.ed:empty]:min-h-lh",
               "[&_.ed:empty]:before:font-normal [&_.ed:empty]:before:text-[#9AA7B5] [&_.ed:empty]:before:content-['Click_to_add']",
               "[&_.ed[data-placeholder]:empty]:before:content-[attr(data-placeholder)]",
               "[&_.ed:empty:focus]:before:content-none!",
+              // Full cell height: the page is scaled down on a phone, so the target takes all the room it has.
+              "[&_[data-remove-field]]:relative [&_.doc-remove]:absolute [&_.doc-remove]:inset-y-0 [&_.doc-remove]:right-0 [&_.doc-remove]:w-8 [&_.doc-remove]:cursor-pointer [&_.doc-remove]:text-lg",
+              "[&_.doc-remove]:text-[#9AA7B5] [&_.doc-remove:hover]:text-[#E53E3E] [&_.doc-remove:focus-visible]:text-[#E53E3E] [&_.doc-remove:focus-visible]:outline-2 [&_.doc-remove:focus-visible]:-outline-offset-2 [&_.doc-remove:focus-visible]:outline-(--edit-blue)",
             ],
             "[&_.ed.ed-missing]:bg-[rgba(229,62,62,0.10)] [&_.ed.ed-missing]:outline-1 [&_.ed.ed-missing]:outline-dashed [&_.ed.ed-missing]:outline-[rgba(229,62,62,0.7)]",
             "[&_.ed.ed-missing:empty]:before:text-[#E53E3E] [&_.ed.ed-missing:empty]:before:content-['Required']",

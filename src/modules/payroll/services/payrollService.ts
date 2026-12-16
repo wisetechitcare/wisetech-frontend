@@ -1,5 +1,7 @@
 import axios from 'axios';
 
+import type { GeneratePayrollMeta } from '@modules/payroll/types/payroll.types';
+
 const API_URL = `${import.meta.env.VITE_APP_WISE_TECH_BACKEND}/api`;
 
 export interface PayrollComponent {
@@ -183,7 +185,7 @@ export const payrollService = {
    * Generate/Recalculate payroll for all employees for a month
    */
   generatePayroll: async (month: number, year: number) => {
-    const response = await axios.post(`${API_URL}/payroll`, { month, year });
+    const response = await axios.post<{ data?: { meta?: GeneratePayrollMeta } }>(`${API_URL}/payroll`, { month, year });
     return response.data;
   },
 

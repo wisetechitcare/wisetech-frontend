@@ -36,17 +36,19 @@ import {
 } from "../store/courtesyDeskStore";
 import type { ConfigOption, CourtesyDrive } from "../types";
 import { GIFT_RUN_LABEL, giftSizeError, recipientQty } from "../types";
-import GiftSizeFields, { type GiftSizeValue } from "./GiftSizeFields";
+import GiftSizeFields, { type GiftSizeValue, type GiftUnit } from "./GiftSizeFields";
+import { DEFAULT_UNIT_CODE, unitByCode } from "@/lib/constants/units";
 
-/** A run's own unit as a picker option — kept selectable even if since deactivated. */
-function runUnitOption(drive: CourtesyDrive | null | undefined): ConfigOption | null {
+/** A run's own unit as a picker option: a standard one, or the older company unit it was saved with. */
+function runUnitOption(drive: CourtesyDrive | null | undefined): GiftUnit | null {
   if (!drive?.sizeUnit) return null;
-  return {
-    id: drive.sizeUnit,
-    name: drive.sizeUnitSymbol || drive.sizeUnit,
-    symbol: drive.sizeUnitSymbol,
-    isCountable: drive.sizeUnitCountable,
-    color: "",
+  const symbol = drive.sizeUnitSymbol || drive.sizeUnit;
+  return unitByCode(drive.sizeUnit) ?? {
+    code: drive.sizeUnit,
+    name: symbol,
+    symbol,
+    isCountable: drive.sizeUnitCountable !== false,
+    group: "Saved earlier",
   };
 }
 
@@ -58,9 +60,8 @@ function runSizeValue(drive: CourtesyDrive): GiftSizeValue {
   return { unit, size: counts.size === 1 ? String([...counts][0]) : "" };
 }
 
-const sizeIsCountable = (units: ConfigOption[], keep: ConfigOption | null, v: GiftSizeValue) =>
-  (units.find((x) => x.id === v.unit) ?? (keep?.id === v.unit ? keep : undefined))
-    ?.isCountable !== false;
+const sizeIsCountable = (keep: GiftUnit | null, v: GiftSizeValue) =>
+  (unitByCode(v.unit) ?? (keep?.code === v.unit ? keep : undefined))?.isCountable !== false;
 
 /**
  * Modal Quantity → API. Countable: one gift = 1 Box, Quantity = gifts each ("2 Box").
@@ -120,10 +121,9 @@ export function DriveCreateModal({
     new Date().toISOString().slice(0, 10),
   );
   const [costPerGift, setCostPerGift] = useState("");
-  const units = desk.config.units;
   const keepUnit = runUnitOption(fromDrive);
   const [size, setSize] = useState<GiftSizeValue>({ unit: "", size: "1" });
-  const countable = sizeIsCountable(units, keepUnit, size);
+  const countable = sizeIsCountable(keepUnit, size);
 
   useEffect(() => {
     if (!open) return;
@@ -136,14 +136,11 @@ export function DriveCreateModal({
     setGiftItem("");
     setDriveDate(new Date().toISOString().slice(0, 10));
     setCostPerGift("");
-    const defaultUnit = units.find((u) => u.isDefault) ?? units[0];
     setSize(
       fromDrive?.sizeUnit
         ? runSizeValue(fromDrive)
-        : { unit: defaultUnit?.id ?? "", size: "1" },
+        : { unit: DEFAULT_UNIT_CODE, size: "1" },
     );
-    // Units only seed the default when the dialog opens; a later config refresh must not reset a pick.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, presetGroupId, fromDrive]);
 
   // Gifts the server will create: people × the modal's gifts each (countable), else 1 each.
@@ -330,7 +327,6 @@ export function DriveCreateModal({
             </TextField>
             <DatePickerField label="Date" value={driveDate} onChange={setDriveDate} />
             <GiftSizeFields
-              units={units}
               value={size}
               onChange={setSize}
               keep={keepUnit}
@@ -454,10 +450,9 @@ export function DriveEditModal({ open, drive, onClose }: DriveEditModalProps) {
   const [costPerGift, setCostPerGift] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const units = desk.config.units;
   const keepUnit = runUnitOption(drive);
   const [size, setSize] = useState<GiftSizeValue>({ unit: "", size: "1" });
-  const countable = sizeIsCountable(units, keepUnit, size);
+  const countable = sizeIsCountable(keepUnit, size);
 
   useEffect(() => {
     if (!open || !drive) return;
@@ -623,7 +618,6 @@ export function DriveEditModal({ open, drive, onClose }: DriveEditModalProps) {
             </TextField>
             <DatePickerField label="Date" value={driveDate} onChange={setDriveDate} />
             <GiftSizeFields
-              units={units}
               value={size}
               onChange={setSize}
               keep={keepUnit}

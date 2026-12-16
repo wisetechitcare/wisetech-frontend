@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { CalendarCheck, ChartLine, HandCoins, History, ListChecks, Receipt, TrendingUp, UserRound, Wallet } from "lucide-react";
 import { useLocation, useParams, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { Box, Link, Stack, Typography } from "@mui/material";
@@ -6,14 +7,15 @@ import { SecurityPinGate } from "@app/modules/common/components/SecurityPin";
 import { fetchCurrentEmployeeByEmpId } from "@services/employee";
 import { RootState } from "@redux/store";
 import { loadAllEmployeesIfNeeded } from "@redux/slices/allEmployees";
+import { saveSelectedEmployee } from "@redux/slices/employee";
 import type { AppDispatch } from "@redux/store";
 import Loader from "@app/modules/common/utils/Loader";
 import ShowEmployeeDetailsById from "./ShowEmployeeDetailsById";
 import SmartAvatar from "@app/modules/common/components/SmartAvatar";
-import { resourceNameMapWithCamelCase, permissionConstToUseWithHasPermission } from "@constants/statistics";
+import { resourceNameMapWithCamelCase, permissionConstToUseWithHasPermission, uiControlResourceNameMapWithCamelCase } from "@constants/statistics";
 import { hasPermission } from "@utils/authAbac";
-import { canSection } from "@utils/can";
-import { isPackEnabled } from "@utils/tenantPacks";
+import { can, canSection, canViewCommercial } from "@utils/can";
+import { isPackEnabled, isSectionPackEnabled } from "@utils/tenantPacks";
 import { getEmployeeStatusString } from "@utils/employeeStatus";
 import { formatPhoneWithCode } from "@utils/employeeFormat";
 import EmployeeAccessTab from "./EmployeeAccessTab";
@@ -21,17 +23,61 @@ import EmployeeProject from "./EmployeeProject";
 import AppSettingsModal from "./components/AppSettingsModal";
 import MeetingsList from "@app/modules/common/components/MeetingsList";
 import { useTabKeyRoute } from "@app/hooks/useTabRoute";
+import { useEventBus } from "@hooks/useEventBus";
+import { EVENT_KEYS } from "@constants/eventKeys";
 import { AppIcon, GlassSurface, UnderlineTabs, WhatsAppIcon, WtButton, WtIconButton } from "@app/modules/common/components/ui";
 import AssignToProjectsDialog from "@app/modules/common/components/AssignToProjectsDialog";
 import NoAccessPage from "@app/modules/common/components/NoAccessPage";
+import type { IconComponent } from "@/ds/ui/dynamic-icon";
+import EmployeeSectionDialog, { preloadEmployeeSections, type EmployeeSectionKey } from "./components/EmployeeSectionDialog";
+
+const readOthers = permissionConstToUseWithHasPermission.readOthers;
+const canReadOthers = (resource: string) => hasPermission(resource, readOthers);
+const canOpenSection = (section: string) => isSectionPackEnabled(section) && canSection(section);
 
 /** Tab keys in render order — they ARE the path segment. "access" is permission-gated,
  *  and opening its URL without the permission resolves to the first tab.
- *  Projects / Meetings need the PSA pack (HR-only pilots hide them). */
-const EMPLOYEE_TABS = [
+ *  Projects / Meetings need the PSA pack (HR-only pilots hide them).
+ *  A `popup` tab opens that section's per-employee view in a dialog on this page;
+ *  `allowed` mirrors the guard of the section's own page. */
+const EMPLOYEE_TABS: Array<{
+  key: string; label: string; icon: string | IconComponent; pack?: "psa" | "pay"; popup?: boolean; allowed?: () => boolean;
+}> = [
+  { key: "overview", label: "Overview", icon: UserRound },
   { key: "details", label: "Details", icon: "bi bi-person-vcard" },
-  { key: "projects", label: "Projects", icon: "bi bi-kanban", pack: "psa" as const },
-  { key: "meetings", label: "Meetings", icon: "bi bi-camera-video", pack: "psa" as const },
+  {
+    key: "attendance", label: "Attendance & Leaves", icon: CalendarCheck,
+    popup: true,
+    allowed: () => canOpenSection("attendance.employees")
+      && (canReadOthers(uiControlResourceNameMapWithCamelCase.employeesUnderAttendanceAndLeaves) || can("attendance.employees.view.all")),
+  },
+  {
+    key: "kpi", label: "KPI", icon: TrendingUp, popup: true,
+    allowed: () => canOpenSection("reports.kpi") && canSection("kpi.search"),
+  },
+  { key: "tasks", label: "Tasks", icon: ListChecks, popup: true, allowed: () => canOpenSection("tasks") },
+  {
+    key: "timesheets", label: "Timesheets", icon: History, pack: "psa", popup: true,
+    allowed: () => canSection("timesheets.employees"),
+  },
+  { key: "projects", label: "Projects", icon: "bi bi-kanban", pack: "psa" },
+  { key: "meetings", label: "Meetings", icon: "bi bi-camera-video", pack: "psa" },
+  {
+    key: "salary", label: "Salary", icon: Wallet, pack: "pay", popup: true,
+    allowed: () => canViewCommercial("users") && canReadOthers(uiControlResourceNameMapWithCamelCase.salaryUnderFinance) && canReadOthers(resourceNameMapWithCamelCase.salary),
+  },
+  {
+    key: "increment", label: "Increment", icon: ChartLine, pack: "pay", popup: true,
+    allowed: () => canViewCommercial("users") && canReadOthers(uiControlResourceNameMapWithCamelCase.incrementUnderFinance) && canReadOthers(resourceNameMapWithCamelCase.increment),
+  },
+  {
+    key: "reimbursements", label: "Reimbursements", icon: Receipt, pack: "pay", popup: true,
+    allowed: () => canReadOthers(uiControlResourceNameMapWithCamelCase.reimbursementsUnderFinance) && canReadOthers(resourceNameMapWithCamelCase.reimbursement),
+  },
+  {
+    key: "loans", label: "Loans", icon: HandCoins, pack: "pay", popup: true,
+    allowed: () => canReadOthers(resourceNameMapWithCamelCase.loan),
+  },
   { key: "access", label: "Access", icon: "bi bi-shield-lock" },
 ];
 const ShowEmployeeDetailsToggle = () => {
@@ -52,12 +98,19 @@ const ShowEmployeeDetailsToggle = () => {
   const canManageAccess = useSelector((state: RootState) => (state as any).authz?.tier != null);
   const dispatch = useDispatch<AppDispatch>();
   const psaOn = isPackEnabled("psa");
+  // Read on People opens Overview only (the server sends no more); every other tab needs Write — or it is your own.
+  const isSelf = useSelector((state: RootState) => state.employee.currentEmployee?.id) === employeeId;
+  const fullAccess = canWrite || isSelf;
   const visibleTabs = EMPLOYEE_TABS.filter((t) => {
+    if (!fullAccess) return t.key === "overview";
     if (t.key === "access" && !canManageAccess) return false;
-    if ("pack" in t && t.pack && !psaOn) return false;
-    return true;
+    if (t.pack && !isPackEnabled(t.pack)) return false;
+    return t.allowed?.() ?? true;
   });
-  const visibleTabKeys = visibleTabs.map((t) => t.key);
+  // Popup tabs are not places, so only the in-page tabs are path segments here.
+  const visibleTabKeys = visibleTabs.filter((t) => !t.popup).map((t) => t.key);
+  const popupKeys = visibleTabs.filter((t) => t.popup).map((t) => t.key);
+  const [openSection, setOpenSection] = useState<EmployeeSectionKey | null>(null);
   // The tab is a path segment (/employees/<id>/projects) — shareable, survives a refresh,
   // and survives the remount the header does at the mobile breakpoint.
   // Keys exclude PSA tabs when the pack is off so /projects deep-links fall back cleanly.
@@ -86,6 +139,20 @@ const ShowEmployeeDetailsToggle = () => {
   useEffect(() => {
     fetchEmployee();
   }, [fetchEmployee]);
+  useEventBus(EVENT_KEYS.accessChanged, fetchEmployee);
+
+  // Fetch the popups' code while the page sits idle, so opening one is immediate.
+  const popupKeyList = popupKeys.join("|");
+  useEffect(() => {
+    if (!employee) return;
+    const keys = popupKeyList.split("|");
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(() => preloadEmployeeSections(keys));
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(() => preloadEmployeeSections(keys), 1500);
+    return () => window.clearTimeout(id);
+  }, [employee, popupKeyList]);
 
   if (loadFailed) {
     return (
@@ -107,6 +174,13 @@ const ShowEmployeeDetailsToggle = () => {
     ? formatPhoneWithCode(companyPhoneNumber, companyPhoneExtension, "")
     : formatPhoneWithCode(users?.personalPhoneNumber, users?.personalPhoneNumberExtension, "");
   const tabs = visibleTabs;
+
+  const openTab = (key: string) => {
+    if (!popupKeys.includes(key)) return setActiveTab(key);
+    // The section views read the selected employee; select this one before they mount.
+    dispatch(saveSelectedEmployee(employee));
+    setOpenSection(key as EmployeeSectionKey);
+  };
 
   const handleWhatsAppShare = () => {
     const message = `CONTACT CARD
@@ -237,7 +311,7 @@ Location: ${branches?.address || "N/A"}`;
       <UnderlineTabs
         tabs={tabs}
         value={activeTab}
-        onChange={setActiveTab}
+        onChange={openTab}
         ariaLabel="Employee sections"
         actions={canWrite && canSection("projects", "write") && activeTab === "projects" ? (
           <WtButton size="small" startIcon={<AppIcon name="plus" className="fs-5" />} onClick={() => setAssignOpen(true)} sx={{ whiteSpace: "nowrap" }}>
@@ -254,13 +328,21 @@ Location: ${branches?.address || "N/A"}`;
       />
 
       <div className="tab-content">
-        {activeTab === "details" && <ShowEmployeeDetailsById employee={employee} />}
+        {(activeTab === "overview" || activeTab === "details") && <ShowEmployeeDetailsById employee={employee} part={activeTab} />}
         {activeTab === "projects" && psaOn && <EmployeeProject employeeId={employeeId!} reloadKey={projectsReloadKey} />}
         {activeTab === "meetings" && psaOn && <MeetingsList mode="employee" targetId={employeeId!} />}
         {activeTab === "access" && canManageAccess && (
           <SecurityPinGate area="app.roles-permissions"><EmployeeAccessTab employeeId={employeeId!} /></SecurityPinGate>
         )}
       </div>
+
+      <EmployeeSectionDialog
+        section={openSection && popupKeys.includes(openSection) ? openSection : null}
+        label={visibleTabs.find((t) => t.key === openSection)?.label}
+        employeeId={employee.id}
+        title={`${fullName}${employee.employeeCode ? ` (${employee.employeeCode})` : ""}`}
+        onClose={() => setOpenSection(null)}
+      />
 
       <AppSettingsModal
         show={showAppSettings}

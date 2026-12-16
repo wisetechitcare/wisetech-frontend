@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import dayjs from 'dayjs';
+import { Search } from 'lucide-react';
 import { KTIcon } from '@metronic/helpers';
 import { GlassDialog, WtButton, StatusBadge, cn, TRIO } from '@app/modules/common/components/ui/tw';
 import { BrandHeader } from '@/ds/patterns/brand-header';
 import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { confirmDialog, toast, alertDialog } from '@app/modules/common/components/ui';
 import { DatePickerField } from '@/ds/ui/date-picker-field';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/ds/ui/input-group';
 // This file had its own copy of this escape. Promoted to the kit so the next dialog
 // finds it — three later call sites did not, and shipped unescaped names into
 // SweetAlert. Aliased to `esc` so the call sites below read unchanged.
@@ -174,18 +176,21 @@ export const AssignToProjectsDialog: React.FC<AssignToProjectsDialogProps> = ({ 
                 />
             }
         >
-            <div className={cn('shrink-0 flex flex-col sm:flex-row sm:items-center gap-2 px-3 sm:px-5 pt-3 pb-2.5 border-b border-slate-100', saving && 'pointer-events-none opacity-60')}>
-                <div className="flex grow items-center gap-2 rounded-lg border border-slate-200 bg-white/70 px-3 focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100">
-                    <KTIcon iconName="magnifier" className="fs-4 text-slate-400 shrink-0" />
-                    <input
-                        type="text"
+            <div className={cn('shrink-0 flex items-end gap-2 px-3 sm:px-5 pt-3 pb-2.5 border-b border-slate-100', saving && 'pointer-events-none opacity-60')}>
+                <InputGroup className="min-w-0 flex-1">
+                    <InputGroupAddon aria-hidden="true">
+                        <Search />
+                    </InputGroupAddon>
+                    <InputGroupInput
+                        type="search"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search by project, number or team…"
-                        className="w-full bg-transparent py-2 text-sm outline-none placeholder:text-slate-400"
+                        placeholder="Search projects"
+                        aria-label="Search by project, number or team"
+                        title="Search by project, number or team"
                     />
-                </div>
-                <div className="sm:w-48 shrink-0">
+                </InputGroup>
+                <div className="shrink-0">
                     <DatePickerField label="Start date" value={startDate} onChange={setStartDate} isRequired />
                 </div>
             </div>

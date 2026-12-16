@@ -32,6 +32,10 @@ export function getSocket(): Socket {
     });
     socket.on('disconnect', (reason) => {
       console.warn('[Socket] Disconnected:', reason);
+      // The server drops a user's sockets when a password change ends their sessions, and the client
+      // never reconnects on its own after that. Reconnecting re-runs the handshake: a current session
+      // gets its rooms back, an ended one connects as nobody.
+      if (reason === 'io server disconnect') socket?.connect();
     });
   }
   return socket;

@@ -465,12 +465,13 @@ const LocationMarker = React.memo(({
     item.title ||
     "Unnamed";
 
-  // A project has no image of its own, so it is pictured by its client's logo.
+  // A project shows its Gallery cover, the same image as its header; without one, its client's logo.
+  const projectCover: string | undefined = !isContact && !isCompany ? loc.item?.coverImageUrl || undefined : undefined;
   const imageUrl: string | undefined = (isContact
     ? loc.item?.profilePhoto
     : isCompany
       ? loc.item?.logo
-      : loc.item?.clientCompany?.logo || loc.item?.company?.logo) || undefined;
+      : projectCover || loc.item?.clientCompany?.logo || loc.item?.company?.logo) || undefined;
   const projectClientName: string | undefined = loc.item?.clientCompany?.companyName || loc.item?.company?.companyName;
   const initials = useMemo(() => getInitials(itemTitle || ""), [itemTitle]);
 
@@ -851,7 +852,7 @@ const LocationMarker = React.memo(({
               </div>
 
               <div className="header-center-content">
-                <PopupAvatar src={imageUrl} fit={isContact ? 'cover' : 'contain'} background={isContact ? '#8b5cf6' : '#10b981'}>
+                <PopupAvatar src={imageUrl} fit={isContact || projectCover ? 'cover' : 'contain'} background={isContact ? '#8b5cf6' : '#10b981'}>
                   {isContact ? <BriefcaseIcon style={{ fontSize: '18px' }} /> : <PinIcon style={{ fontSize: '18px' }} />}
                 </PopupAvatar>
                 <div className="title-wrapper">

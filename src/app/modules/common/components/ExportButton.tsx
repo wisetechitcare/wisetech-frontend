@@ -296,7 +296,14 @@ export async function exportXlsx<T>(
         if (col.type === 'currency') px = 120;
         if (col.type === 'status') px = 90;
         if (col.header.length > 15) px = Math.max(px, col.header.length * 8);
-        return { width: Math.round(px / 7) };
+        let width = Math.round(px / 7);
+        // Text columns fit their longest line up to 50 characters; longer text wraps.
+        if (!col.type || col.type === 'text') {
+            for (const row of data) {
+                for (const line of getCellDisplay(row, col).split('\n')) width = Math.max(width, Math.min(line.length + 2, 50));
+            }
+        }
+        return { width };
     });
 
     let r = 1;
@@ -379,7 +386,7 @@ export async function exportXlsx<T>(
 
             cell.font = { name: 'Calibri', size: 11, bold, color: { argb: argb(textColor) } };
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(bg) } };
-            cell.alignment = { horizontal: colAlign(col), vertical: 'middle' };
+            cell.alignment = { horizontal: colAlign(col), vertical: 'middle', wrapText: !col.type || col.type === 'text' };
             cell.border = thinBorder('#d1d9e6');
         });
         r++;

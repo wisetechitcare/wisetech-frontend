@@ -1,0 +1,132 @@
+import dayjs from "dayjs";
+import { motion } from "motion/react";
+import type { CSSProperties } from "react";
+
+import { AttendanceDaySummary } from "./AttendanceDaySummary";
+import { CalendarDayButton } from "@/components/common/calendar/CalendarDayButton";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/ds/ui/hover-card";
+
+import { type AttendanceAppearance, type DayPaint, dayMarks, describeDay, isBlankDay, paintOf, paintStyle } from "./attendance-day";
+import type { FillMode } from "@app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
+import type { CalendarDay } from "@app/pages/employee/attendance/personal/views/overview/calendar/types";
+import type { DayButtonProps, GridDay } from "@/components/common/calendar/CalendarMonthGrid";
+import { DAY_OFF_CIRCLE, DAY_OFF_TEXT, dayOffStyle } from "@/components/common/calendar/day-off-style";
+import { useHourCycle } from "@/ds/hooks/use-hour-cycle";
+import { useReducedMotion } from "@/ds/lib/motion";
+import { toneStyle } from "@/ds/lib/tone";
+import { cn } from "@/lib/utils";
+import { formatDateLong } from "@/utils/dateFormats";
+
+const PREVIEW_DELAY_MS = 300;
+const BLINK = { opacity: [1, 0.1, 1] };
+const BLINK_SECONDS = 1.4;
+
+const FILL_CLASS: Record<FillMode, string | undefined> = {
+  solid: "bg-tone-strong text-event-contrast",
+  split: "bg-tone-strong text-event-contrast",
+  tint: cn(DAY_OFF_CIRCLE, DAY_OFF_TEXT),
+  none: undefined,
+};
+
+const circleStyle = (paint: DayPaint) => ({
+  ...paintStyle(paint),
+  ...(paint.fill === "tint"
+    ? dayOffStyle(paint.tone)
+    : {
+      // text-event-contrast alone picks black on a red like #E11D48, which is below 4.5:1. It stays for older browsers.
+      ...(paint.fill !== "none" && { color: `contrast-color(${paint.tone})` }),
+      "--fc-event-color": paint.tone,
+      "--fc-event-contrast-color": "white",
+    }),
+}) as CSSProperties;
+
+interface TodayRingProps {
+  color: string;
+  className?: string;
+}
+
+function TodayRing({ color, className }: TodayRingProps) {
+  const isStill = useReducedMotion();
+  return (
+    <motion.span
+      data-slot="attendance-today-ring"
+      animate={isStill ? undefined : BLINK}
+      transition={{ duration: BLINK_SECONDS, repeat: Infinity, ease: "easeInOut" }}
+      style={toneStyle(color)}
+      className={cn("absolute -inset-2 rounded-full border-4 border-tone-strong @md:-inset-2.5 @md:border-6", className)}
+    />
+  );
+}
+
+interface AttendanceDayCellProps extends GridDay {
+  /** Missing for a day the server did not send. */
+  day?: CalendarDay;
+  appearance: AttendanceAppearance;
+  isFilteredOut: boolean;
+  isCorrectable: boolean;
+  buttonProps: DayButtonProps;
+  onOpen: (day: CalendarDay) => void;
+}
+
+export function AttendanceDayCell({
+  date, isInMonth, isToday, isSelected, day, appearance, isFilteredOut, isCorrectable, buttonProps, onOpen,
+}: AttendanceDayCellProps) {
+  const hourCycle = useHourCycle();
+  const recorded = day && isInMonth && !isFilteredOut && !isBlankDay(day) ? day : undefined;
+  const isWorking = !!recorded?.modifiers.includes("in_progress");
+  const paint = recorded && paintOf(recorded, appearance);
+
+  return (
+    <HoverCard>
+      {/* The button stays mounted while a month loads, so a focused day keeps the focus. */}
+      <HoverCardTrigger
+        delay={PREVIEW_DELAY_MS}
+        closeDelay={0}
+        render={<CalendarDayButton aria-disabled={!day || undefined} onClick={() => day && onOpen(day)} {...buttonProps} />}
+        data-slot="attendance-day"
+        className={cn(
+          day ? "cursor-pointer" : "cursor-default hover:bg-transparent dark:hover:bg-transparent",
+          isSelected && "bg-primary/10 hover:bg-primary/10 dark:hover:bg-primary/10",
+        )}
+      >
+        <span className="sr-only">{day ? describeDay(day, appearance, hourCycle) : dayjs(date).format("D MMMM")}</span>
+        <span
+          aria-hidden
+          style={isToday ? toneStyle(appearance.colors.today) : undefined}
+          className={cn(
+            "relative rounded-full",
+            isToday && "outline-2 outline-offset-2 outline-tone-strong dark:outline-(--tone-ink)",
+          )}
+        >
+          {isWorking && <TodayRing color={appearance.colors.in_progress} />}
+          {isToday && !isWorking && <TodayRing color={appearance.colors.today} className="dark:border-(--tone-ink)" />}
+          <span
+            style={paint && circleStyle(paint)}
+            className={cn(
+              "grid size-9 place-items-center rounded-full text-sm tabular @md:size-10",
+              paint ? "font-semibold" : "font-medium",
+              paint && FILL_CLASS[paint.fill],
+              (!isInMonth || isFilteredOut) && "text-muted-foreground",
+            )}
+          >
+            {dayjs(date).date()}
+          </span>
+        </span>
+        <span aria-hidden className="flex min-h-2 items-center justify-center gap-1">
+          {recorded && dayMarks(recorded, appearance).map(({ key, color, size }) => (
+            <span key={key} style={{ ...toneStyle(color), width: size, height: size }} className="shrink-0 rounded-full bg-tone-strong" />
+          ))}
+        </span>
+      </HoverCardTrigger>
+      {day && (
+        <HoverCardContent side="top" className="flex flex-col gap-3">
+          <p data-slot="attendance-preview-date" className="font-medium">{formatDateLong(date)}</p>
+          <AttendanceDaySummary day={day} appearance={appearance} />
+          {isCorrectable && (
+            <p data-slot="attendance-preview-hint" className="text-xs text-muted-foreground">Open the day to raise a request.</p>
+          )}
+        </HoverCardContent>
+      )}
+    </HoverCard>
+  );
+}

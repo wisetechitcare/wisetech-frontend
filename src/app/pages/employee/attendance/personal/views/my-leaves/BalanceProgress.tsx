@@ -10,7 +10,6 @@ import { fetchEmployeeLeaveBalance, fetchEmployeeLeaves, getAllLeaveManagements 
 import { fetchAllAddonLeavesAllowances } from "@services/addonLeavesAllowance";
 import { hasPermission } from "@utils/authAbac";
 import { parseWorkingDays } from "@utils/workingDays";
-import { generateFiscalYearFromGivenYear } from "@utils/file";
 import { customLeaves, filterLeavesPublicHolidays, handleDatesChange, leavesBalance } from "@utils/statistics";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useState, useCallback } from "react";
@@ -25,7 +24,7 @@ import { useEventBus } from "@hooks/useEventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import {
     getTotalWeekendsBetweenDates,
-    calculateLeavesTakenByType,
+    takenByTypeFromSummary,
     calculateTransferredLeaves,
     encashedByType,
     hasPendingOrApprovedEncashTransfer,
@@ -223,7 +222,7 @@ const BalanceProgress = ({ fromAdmin = false, resource, viewOwn = false, viewOth
 
                 const { data: { leaves } } = leavesResponse;
                 const { data: { publicHolidays } } = holidaysResponse;
-                const { data: { leavesSummary, cumulativeSummary: backendCumulativeSummary, accrualWindow: backendAccrualWindow } } = balanceResponse;
+                const { data: { leavesSummary, unpaidSummary, cumulativeSummary: backendCumulativeSummary, accrualWindow: backendAccrualWindow } } = balanceResponse;
                 setBackendCumulative(backendCumulativeSummary ?? null);
                 setAccrualWindow((backendAccrualWindow as ServerAccrualWindow) ?? null);
                 const { data: { leaveOptions } } = leaveOptionsResponse;
@@ -290,24 +289,8 @@ const BalanceProgress = ({ fromAdmin = false, resource, viewOwn = false, viewOth
                 setLeaves(filteredLeaves);
                 setHolidays(publicHolidays.length);
 
-                const { startDate: fiscalYearStartDate, endDate: fiscalYearEndDate } =
-                    await generateFiscalYearFromGivenYear(dayjs(), fromAdmin);
-
-                const fiscalYearFilteredLeaves = processedLeaves.filter((leave: any) => {
-                    const leaveDate = leave.dateFrom || leave.date;
-                    return leaveDate && leaveDate >= startDateNew && leaveDate <= endDateNew;
-                });
-
-                const publicHolidayDates: string[] = (publicHolidays || [])
-                    .map((h: any) => h?.date)
-                    .filter(Boolean)
-                    .map((d: any) => dayjs(d).format('YYYY-MM-DD'));
-
-                const leavesTaken = calculateLeavesTakenByType(
-                    fiscalYearFilteredLeaves,
-                    publicHolidayDates,
-                    branchWorkingDays
-                );
+                // Days taken come from the server's balance rows, never a browser recount (LF-2).
+                const leavesTaken = takenByTypeFromSummary(leavesSummary, unpaidSummary);
 
                 const hasPendingOrApprovedTransfer = await hasPendingOrApprovedEncashTransfer(
                     transferRequests,

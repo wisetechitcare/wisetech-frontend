@@ -75,6 +75,8 @@ import {
   successConfirmation,
 } from "@utils/modal";
 import ProjectConfigForm from "@pages/employee/projects/configure/components/ProjectConfigForm";
+import { toSave } from '@app/modules/project-spec/values';
+import { getSpecTemplates, saveLeadSpec } from '@services/project-spec';
 import type { LeadSetFieldValue } from "@pages/employee/forms/lead/LeadSections";
 import CompaniesBranchForm from "@pages/employee/companies/companies/components/CompaniesBranchForm";
 import NewCompanyForm from "@pages/employee/companies/companies/components/NewCompanyForm";
@@ -686,7 +688,6 @@ const LeadWizardModal = ({
         builtUpArea: "",
         builtUpAreaUnit: "sqft",
         buildingDetail: "",
-        projectPoints: [], // Dynamic project points (replaces otherPoint1/2/3)
         otherPoint1Heading: "",
         otherPoint1Description: "",
         otherPoint2Heading: "",
@@ -1068,7 +1069,6 @@ const LeadWizardModal = ({
       builtUpArea: leadData.additionalDetails?.builtUpArea || "",
       builtUpAreaUnit: leadData.additionalDetails?.builtUpAreaUnit || "sqft",
       buildingDetail: leadData.additionalDetails?.buildingDetail || "",
-      projectPoints: leadData.projectPoints || [], // Dynamic project points
       otherPoint1Heading: leadData.additionalDetails?.otherPoint1Heading || "",
       otherPoint1Description:
         leadData.additionalDetails?.otherPoint1Description || "",
@@ -2684,6 +2684,21 @@ const LeadWizardModal = ({
       return acc;
     }, {} as any);
 
+    // Specifications are not lead columns; they are saved on their own after the lead.
+    delete finalCleanPayload.specTemplateId;
+    delete finalCleanPayload.specValues;
+    const saveSpecifications = async (leadId: string | undefined) => {
+      const templateId: string | undefined = formData.specTemplateId;
+      if (!leadId || templateId === undefined) return;
+      try {
+        const templates = (await getSpecTemplates()).data?.templates ?? [];
+        const items = templates.find((t) => t.id === templateId)?.headings.flatMap((h) => h.items) ?? [];
+        await saveLeadSpec(leadId, { templateId: templateId || null, values: toSave(items, formData.specValues ?? {}) });
+      } catch {
+        errorConfirmation('The lead was saved, but its specifications were not. Check them and save the lead again.');
+      }
+    };
+
     if (finalCleanPayload?.projectAreas) {
       delete finalCleanPayload?.projectAreas;
     }
@@ -2755,6 +2770,7 @@ const LeadWizardModal = ({
         } else {
           // LEAD-AS-MASTER: execution fields were persisted on the lead (execution
           // extension) as part of the lead update — no separate project write.
+          await saveSpecifications(finalCleanPayload.id);
           successConfirmation("Lead Updated.");
           eventBus.emit(EVENT_KEYS.leadUpdated, { id: res.id });
           if (onClose) onClose();
@@ -2764,6 +2780,7 @@ const LeadWizardModal = ({
         if (res?.hasError) {
           errorConfirmation("Failed to create lead. Please try again.");
         } else {
+          if (formData.specTemplateId) await saveSpecifications(res?.data?.lead?.id);
           eventBus.emit(EVENT_KEYS.leadCreated, { id: res.id });
           successConfirmation("Lead created.");
           if (onClose) onClose();

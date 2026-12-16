@@ -1,33 +1,27 @@
-import * as React from "react"
-import { cn } from "@/ds/lib/utils"
-import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group"
+import * as React from "react";
+import { toneStyle, type Tone } from "@/ds/lib/tone";
+import { cn } from "@/ds/lib/utils";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
 
-/** Segment accent. One meaning per colour, matching Badge/StatCard; `neutral` is for totals ("All"). */
-export type SegmentTone = "neutral" | "brand" | "success" | "warning" | "info" | "danger"
-
-/** The dot's colour — the one place a segment's tone shows; selection itself is the kit's brand fill. */
-const DOT: Record<SegmentTone, string> = {
-  neutral: "bg-muted-foreground",
-  brand: "bg-primary",
-  success: "bg-success",
-  warning: "bg-warning",
-  info: "bg-info",
-  danger: "bg-destructive",
-}
+/**
+ * Segment accent, shown only as the dot; selection itself is the kit's brand fill. A status tone for a status filter,
+ * a category hue for a category filter; `neutral` is for totals ("All").
+ */
+export type SegmentTone = Tone;
 
 export interface SegmentOption {
-  value: string
-  label: React.ReactNode
-  count: number
-  tone?: SegmentTone
+  value: string;
+  label: React.ReactNode;
+  count: number;
+  tone?: SegmentTone;
   /** 0–1: this segment's share of the whole — read out in the tooltip and accessible name. */
-  share?: number
+  share?: number;
   /** Extra context for the tooltip and the accessible name, e.g. a formatted amount. */
-  detail?: string
+  detail?: string;
 }
 
 /**
- * A status filter with counts — "All 14 · Ready to Pay 14 · Partially Paid 0".
+ * A status or category filter with counts — "All 14 · Ready to Pay 14 · Partially Paid 0".
  *
  * Drawn as the design system's counted ToggleGroup — the Filter Toolbar story's recipe for a status filter, the
  * same control as Active · Inactive · All: connected outline segments with pill ends, the selected one in the
@@ -49,13 +43,13 @@ export function SegmentedFilter({
   className,
   ...props
 }: {
-  options: SegmentOption[]
-  value: string
-  onValueChange: (value: string) => void
+  options: SegmentOption[];
+  value: string;
+  onValueChange: (value: string) => void;
   /** `lg` (40px) in a filter row beside a search field and Selects; `default` (36px) elsewhere. */
-  size?: "default" | "lg"
-  className?: string
-  "aria-label"?: string
+  size?: "default" | "lg";
+  className?: string;
+  "aria-label"?: string;
 }) {
   return (
     <ToggleGroup
@@ -71,16 +65,38 @@ export function SegmentedFilter({
       className={cn("max-w-full overflow-x-auto scrollbar-none", className)}
     >
       {options.map((o) => {
-        const selected = o.value === value
-        const empty = o.count === 0 && !selected
-        const noun = o.count === 1 ? "record" : "records"
-        const share = o.share !== undefined ? `${Math.round(Math.max(0, Math.min(1, o.share)) * 100)}% of the total` : ""
-        const extra = [o.detail, share].filter(Boolean).join(" · ")
+        const selected = o.value === value;
+        const empty = o.count === 0 && !selected;
+        const noun = o.count === 1 ? "record" : "records";
+        const share =
+          o.share !== undefined
+            ? `${Math.round(Math.max(0, Math.min(1, o.share)) * 100)}% of the total`
+            : "";
+        const extra = [o.detail, share].filter(Boolean).join(" · ");
         return (
-          <ToggleGroupItem key={o.value} value={o.value} title={extra ? `${o.count} ${noun} · ${extra}` : undefined} className="gap-1.5">
-            <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", DOT[o.tone ?? "neutral"], empty && "opacity-35")} />
+          <ToggleGroupItem
+            key={o.value}
+            value={o.value}
+            title={extra ? `${o.count} ${noun} · ${extra}` : undefined}
+            className="gap-1.5"
+          >
+            <span
+              aria-hidden
+              style={toneStyle(o.tone ?? "neutral")}
+              className={cn(
+                "size-1.5 shrink-0 rounded-full bg-tone-strong",
+                empty && "opacity-35",
+              )}
+            />
             <span>{o.label}</span>
-            <span className={cn("tabular text-muted-foreground", empty && "opacity-60")}>{o.count}</span>
+            <span
+              className={cn(
+                "tabular text-muted-foreground",
+                empty && "opacity-60",
+              )}
+            >
+              {o.count}
+            </span>
             {/* The accessible name is the visible text plus this — never a separate aria-label, so a
                 speech user saying what they see ("click Pending 2") matches it. */}
             <span className="sr-only">
@@ -88,8 +104,8 @@ export function SegmentedFilter({
               {o.detail ? `, ${o.detail}` : ""}
             </span>
           </ToggleGroupItem>
-        )
+        );
       })}
     </ToggleGroup>
-  )
+  );
 }

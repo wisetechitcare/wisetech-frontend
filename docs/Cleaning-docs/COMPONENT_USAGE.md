@@ -2,7 +2,34 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Buttons**, **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover** and **Forms / Date & Time**.
+
+---
+
+## Button
+
+### Button and IconButton — every action
+
+Files: `src/components/common/button/Button.tsx`, `src/components/common/button/IconButton.tsx`
+
+```tsx
+import { Download, Pencil } from "lucide-react"
+
+import Button from "@/components/common/button/Button"
+import IconButton from "@/components/common/button/IconButton"
+
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
+
+<Button onClick={save} loading={isSaving}>Save</Button>
+<Button variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} startIcon={<Download />}>Export</Button>
+
+// Icon only: `label` is its accessible name, `tooltip` also shows it on hover
+<IconButton icon={<Pencil />} label="Edit" tooltip />
+```
+
+- Never write a native `<button>` for an action, and do not import the old `src/ds/ui/button.tsx`.
+- A day in a month calendar is `CalendarDayButton`: see **Month Calendar** below.
+- All variants, sizes and the allowed exceptions: `docs/BUTTONS.md`.
 
 ---
 
@@ -150,14 +177,14 @@ Only one block to show or hide (like "Advanced options")? Use `Collapsible` from
 
 File: `src/ds/ui/badge.tsx`
 
-Status, category and custom variants are a solid fill in the variant's colour with white text, in light and dark mode. Always put a word in it: never colour alone.
+Status, category and custom variants are a solid fill in the variant's colour with white text, in light and dark mode. Only `tinted` is light. Always put a word in it: never colour alone.
 
 ```tsx
 import type { CSSProperties } from "react"
 import { TriangleAlert } from "lucide-react"
 
 import { Badge } from "@/ds/ui/badge"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip"
+import { Tooltip } from "@/ds/ui/tooltip"
 
 // Status: one meaning per colour — success, warning, danger, info, brand, neutral (dot is optional)
 <Badge variant="success" dot>Present</Badge>
@@ -171,13 +198,15 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip"
 // A colour an admin picked (e.g. a leave type's hex)
 <Badge variant="custom" style={{ "--tone": leaveType.color } as CSSProperties}>{leaveType.name}</Badge>
 
+// The look of a picked date range: use it for that range's legend entry
+<Badge variant="tinted" dot>Charged</Badge>
+
 // With an icon
 <Badge variant="danger"><TriangleAlert aria-hidden /> Over limit</Badge>
 
 // With hover text: the Badge becomes the tooltip trigger, so it must be focusable
-<Tooltip>
-  <TooltipTrigger render={<Badge variant="warning" tabIndex={0} />}>Over limit</TooltipTrigger>
-  <TooltipContent>Over the monthly limit</TooltipContent>
+<Tooltip content="Over the monthly limit">
+  <Badge variant="warning" tabIndex={0}>Over limit</Badge>
 </Tooltip>
 ```
 
@@ -315,6 +344,300 @@ import { ButtonSize, ButtonVariant } from "@/components/common/button/button-var
 - Long title on one line: `<ItemTitle className="truncate">`. Do not add `min-w-0` to `ItemContent`: it stops the actions wrapping under the text on phones.
 - No buttons inside a row that is itself a button or a link — use a static row with `ItemActions` instead.
 - Card, tile, drop zone or expand / collapse header? Not `Item`: see `docs/BUTTONS.md` ("Not a button?") and **Accordion** above.
+
+---
+
+## Popover
+
+### Popover — a small panel that opens from a control
+
+File: `src/ds/ui/popover.tsx` · Storybook: **Feedback & Overlays / Popover**
+
+Use it for a quick edit, a filter, a picker or a short list. **Always use this Popover.** It is shadcn's Base UI Popover in the Maia style. Do not import `@base-ui/react`, `@animate-ui/react`, `radix-ui` or MUI's `Popover` in a feature.
+
+```tsx
+import { Popover, PopoverDescription, PopoverHeader, PopoverTitle } from "@/ds/ui/popover"
+
+<Popover
+  content={
+    <PopoverHeader>
+      <PopoverTitle>Reminder</PopoverTitle>
+      <PopoverDescription>We'll nudge the approver.</PopoverDescription>
+    </PopoverHeader>
+  }
+>
+  <Button variant={ButtonVariant.OUTLINE}>Set reminder</Button>
+</Popover>
+```
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `children` | `ReactElement` | – | The trigger: one element that takes a ref and button props |
+| `content` | `ReactNode` | required | Anything to show inside |
+| `open` | `boolean` | – | Open or closed, when you control it |
+| `defaultOpen` | `boolean` | `false` | Starts open, when you don't control it |
+| `onOpenChange` | `(open: boolean) => void` | – | Runs when it opens or closes |
+| `side` | `"top" \| "right" \| "bottom" \| "left"` | `"bottom"` | Side of the trigger |
+| `align` | `"start" \| "center" \| "end"` | `"center"` | Lines up with the trigger |
+| `sideOffset` / `alignOffset` | `number` | `4` / `0` | Gap and shift in px |
+| `collisionAvoidance` / `collisionPadding` | Base UI types | flip / `5` | How it stays on screen |
+| `className` | `string` | – | Width, padding or height of the panel |
+| `anchor` | `HTMLElement \| null` | – | Use in place of `children` when a library draws the trigger |
+
+Other Base UI `Popover.Popup` props (`aria-label`, `initialFocus`…) go on the panel too.
+
+**Custom trigger:** any button, not only text.
+
+```tsx
+<Popover aria-label="Notifications" content={<NotificationList />}>
+  <IconButton icon={<Bell />} label="Notifications" />
+</Popover>
+```
+
+**Custom content:** any JSX. Give long content a height limit.
+
+```tsx
+<Popover
+  align="start"
+  className="max-h-(--available-height) w-80 overflow-y-auto"
+  content={
+    <>
+      <PopoverTitle>Tasks</PopoverTitle>
+      <TaskList />
+    </>
+  }
+>
+  <Button>View tasks</Button>
+</Popover>
+```
+
+**Uncontrolled:** pass nothing, as in the first example; the Popover keeps its own state. **Controlled:** keep `open` yourself when something inside must close it.
+
+```tsx
+const [open, setOpen] = useState<boolean>(false)
+
+<Popover
+  open={open}
+  onOpenChange={setOpen}
+  aria-label="Filters"
+  content={<FilterForm onApply={() => setOpen(false)} />}
+>
+  <Button>Filters</Button>
+</Popover>
+```
+
+**Trigger drawn by a library** (a calendar's "+3 more" link): pass that element as `anchor` and control `open`. See `WorkspaceMorePopover.tsx`.
+
+**Theme:** the colours come from the tokens in `src/ds/styles/tokens.css` (`--popover`, `--popover-foreground`), so Light and Dark work by themselves. Use `className` for size and padding only.
+
+**Do**
+
+- Give it a name: a `PopoverTitle` inside, or `aria-label` on `Popover`.
+- Keep feature content in the feature, and pass it through `content`.
+
+**Don't**
+
+- Don't set colours, shadow, radius or z-index on it.
+- Don't put a long form in it: use `FormDialog`.
+- Don't use it for a hint on hover (use `Tooltip`), a preview on hover (use `HoverCard`) or a list of actions (use `DropdownMenu`).
+
+---
+
+## Tooltip
+
+### Tooltip — a short hint on hover or keyboard focus
+
+File: `src/ds/ui/tooltip.tsx` · Storybook: **Components / Tooltip**
+
+It is shadcn's Base UI Tooltip in the Maia style. Do not import `@base-ui/react`, `@animate-ui/react`, `radix-ui` or MUI's `Tooltip` in new code.
+
+```tsx
+import { InfoTooltip, Tooltip } from "@/ds/ui/tooltip"
+
+<Tooltip content="Sends the request to your approver">
+  <Button>Submit</Button>
+</Tooltip>
+
+// Icon button: `tooltip` already shows its label
+<IconButton icon={<Settings />} label="Settings" tooltip />
+
+// An info icon next to a label
+<InfoTooltip label="Net pay" content="Salary after tax and deductions." />
+```
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `children` | `ReactElement` | required | The trigger: one element that takes a ref and button props (`Tooltip` only) |
+| `content` | `ReactNode` | required | The hint. Nothing shows when it is empty |
+| `label` | `string` | – | What the icon explains, for screen readers (`InfoTooltip` only) |
+| `open` / `defaultOpen` / `onOpenChange` | – | – | Same as `Popover` |
+| `side` | `"top" \| "right" \| "bottom" \| "left"` | `"top"` | Side of the trigger |
+| `align` | `"start" \| "center" \| "end"` | `"center"` | Lines up with the trigger |
+| `sideOffset` / `alignOffset` | `number` | `4` / `0` | Gap and shift in px |
+| `className` | `string` | – | Width of the bubble |
+
+Existing screens compose `TooltipTrigger` and `TooltipContent` inside `Tooltip`. That still works and looks the same; use `content` in new code.
+
+**Do**
+
+- Give an icon-only trigger its own `aria-label`: screen readers do not read the tooltip.
+- Wrap a disabled button in `<span tabIndex={0}>`, because a disabled button gets no hover or focus.
+
+**Don't**
+
+- Don't put links, buttons or anything the user must read in it: use `Popover`.
+
+---
+
+## Event Calendar
+
+### EventCalendar — events on a Day, Week, Month or Year calendar
+
+File: `src/ds/patterns/event-calendar.tsx`
+
+Use it for any calendar that shows events: meetings, holidays, birthdays, deadlines. It brings the view tabs, the period navigator and the "+more" day dialog, so pass only your page's buttons as `actions`. Never render `FullCalendar` yourself. Any FullCalendar option passes through and wins over the defaults.
+
+```tsx
+import { Plus, TentTree } from "lucide-react"
+
+import Button from "@/components/common/button/Button"
+import { EventCalendar } from "@/ds/patterns/event-calendar"
+import { SmartAvatar } from "@/ds/ui/smart-avatar"
+
+import { EventCalendarView } from "@/ds/lib/event-calendar-view"
+
+<EventCalendar
+  events={events} // FullCalendar event objects; `color` is the event's Badge colour
+  initialView={EventCalendarView.MONTH}
+  eventClick={({ event }) => openEvent(event.id)}
+  eventIcon={(event, size) => <SmartAvatar name={event.extendedProps.person} size={size} decorative />}
+  dayIcons={(date) => (isWeeklyOff(date) ? [<TentTree key="weekly-off" />] : [])}
+  actions={<Button startIcon={<Plus aria-hidden />}>New</Button>}
+/>
+```
+
+- `dayIcons` are decorative icons, not text: never put a button or link in a day cell. Use `dateClick`, `navLinkDayClick` or `select` for day actions.
+- `displayEventTime` puts each event's start time before its title in Month. Week and Day always show times.
+- Week and Day show all 24 hours. Give them a fixed `height` and a `scrollTime` to scroll inside it; keep Month on the default `"auto"`.
+- To pick a date in a form, use the Date Pickers below. For days that have a state instead of events (attendance, leave), use the Month Calendar below.
+
+### MeetingsCalendar — meetings on that calendar, with the selected day beside it
+
+File: `src/components/meetings/MeetingsCalendar.tsx`. Story: *Components / Calendar / Meetings Calendar*.
+
+Ready in Storybook; no screen uses it yet. The page fetches the meetings and passes them in.
+
+```tsx
+import { lazy } from "react"
+
+const MeetingsCalendar = lazy(() => import("@/components/meetings/MeetingsCalendar"))
+
+<MeetingsCalendar
+  meetings={meetings}
+  viewerEmployeeId={employeeId}
+  onCreate={canWrite ? openMeetingForm : undefined} // gets the start time when a half day or a slot was picked
+  onReschedule={canWrite ? moveMeeting : undefined} // dragging, in Month
+  onEdit={canWrite ? editMeeting : undefined}
+/>
+```
+
+- A handler you leave out hides or blocks its action. No handlers at all is the read-only calendar.
+- Import it with `lazy`: it brings FullCalendar with it.
+- It never says a day is free: a list of meetings can't know that.
+
+---
+
+## Month Calendar
+
+### CalendarMonthGrid — a month where each day has a state
+
+Files: `src/components/common/calendar/CalendarMonthGrid.tsx`, `src/components/common/calendar/CalendarDayButton.tsx`
+
+The base of the Attendance and Apply Leave calendars. It brings the six weeks (Monday first), the weekday names, the arrow / Home / End / Page Up / Page Down keys and the screen reader roles. You draw the day. Do not build another month grid.
+
+```tsx
+import { CalendarDayButton } from "@/components/common/calendar/CalendarDayButton"
+import { CalendarMonthGrid } from "@/components/common/calendar/CalendarMonthGrid"
+
+import { cn } from "@/lib/utils"
+import { formatDateLong } from "@/utils/dateFormats"
+
+<CalendarMonthGrid
+  month="2026-11"
+  today="2026-11-04"
+  selectedDate={selectedDate}
+  label="Shifts for November 2026"
+  onMonthChange={setMonth}
+  renderDay={({ date, isInMonth }, buttonProps) => (
+    <CalendarDayButton {...buttonProps} onClick={() => setSelectedDate(date)}>
+      <span className="sr-only">{formatDateLong(date)}</span>
+      <span aria-hidden className={cn(!isInMonth && "text-muted-foreground")}>{Number(date.slice(-2))}</span>
+    </CalendarDayButton>
+  )}
+/>
+```
+
+- Always spread `buttonProps` on the day's `CalendarDayButton`: the keyboard needs it.
+- `CalendarDayButton` is the common `Button` as wide as its column. With a tooltip or a preview, render it through the trigger: `<TooltipTrigger render={<CalendarDayButton {...buttonProps} />}>`.
+- A day off looks the same in every calendar: put `dayOffStyle(color)`, `DAY_OFF_TEXT` and `DAY_OFF_CIRCLE` from `src/components/common/calendar/day-off-style.ts` on its circle.
+- The grid has no title and no arrows: put a `PeriodNavigator` (`src/ds/patterns/period-navigator.tsx`) above it.
+- The older `MonthGrid` (`src/app/modules/common/components/ui/tw/MonthGrid.tsx`) is only for the live attendance panel. Do not use it in new code.
+
+### EmployeeAttendanceCalendar — one employee's month of attendance
+
+File: `src/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/EmployeeAttendanceCalendar.tsx`. Story: *Components / Calendar / Employee Attendance Calendar*.
+
+Ready in Storybook; no screen uses it yet. The page fetches the month and passes it in.
+
+```tsx
+import EmployeeAttendanceCalendar from "@/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/EmployeeAttendanceCalendar"
+
+import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/personal/views/overview/calendar/appearance"
+
+<EmployeeAttendanceCalendar
+  month={month} // "YYYY-MM"
+  onMonthChange={setMonth}
+  data={data} // from GET /attendance/calendar
+  isLoading={isLoading}
+  isError={isError}
+  onRetry={refetch}
+  appearance={resolveCalendarAppearance(customColors)}
+  onRaiseRequest={openRequestForm}
+/>
+```
+
+- Keep the previous month in `data` while the next one loads.
+- Pass `onRaiseForEmployee` only to viewers who may raise a request for someone else.
+
+### ApplyLeaveCalendar — pick the days of a leave request
+
+File: `src/app/pages/employee/attendance/personal/views/my-leaves/apply-leave-calendar/ApplyLeaveCalendar.tsx`. Story: *Components / Calendar / Apply Leave Calendar*.
+
+Ready in Storybook; no screen uses it yet. The user picks Today, Tomorrow or a range.
+
+```tsx
+import ApplyLeaveCalendar from "@/app/pages/employee/attendance/personal/views/my-leaves/apply-leave-calendar/ApplyLeaveCalendar"
+
+import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/personal/views/overview/calendar/appearance"
+
+<ApplyLeaveCalendar
+  month={month} // "YYYY-MM"
+  onMonthChange={setMonth}
+  today="2026-11-04"
+  fiscalYearStart="2026-04-01" // no backdating past it
+  selection={selection} // { from, to }; both null when nothing is picked
+  onSelectionChange={setSelection}
+  holidays={holidays} // Map of "YYYY-MM-DD" to the holiday's name
+  blockedDates={blockedDates} // days of the employee's other requests
+  leaveByDate={leaveByDate}
+  sandwichDates={sandwichDates}
+  chargeableDays={chargeableDays}
+  appearance={resolveCalendarAppearance(customColors)}
+/>
+```
+
+- Leave out `onSelectionChange` to show a saved request. Add `onEditRequest` only when the viewer may edit it.
+- It calculates no leave: the leave types, the sandwich days and the chargeable days come from the page.
 
 ---
 
@@ -479,3 +802,34 @@ const [month, setMonth] = useState<IsoDate>("")
 - `minValue` / `maxValue`: any day inside the first / last allowed month.
 - A form that keeps `"YYYY-MM"`: pass `` `${month}-01` `` in and `iso.slice(0, 7)` out.
 - `label`, `description`, `errorMessage`, `isInvalid`, `isDisabled`, `isRequired`, `aria-label`: same as `DatePickerField`.
+
+## Slide Choice
+
+A two-way answer that should not be given by a stray tap ("Did you attend?"). A glass pill rests in the middle, with chevrons rippling outward on both sides while unanswered (off under reduced motion); drag it towards the negative answer (left, red) or the positive one (right, green) and that word fades onto the pill. A release short of 60% glides back. ← / Home and → / End answer from the keyboard.
+
+### SlideChoice — slide to answer
+
+File: `src/ds/ui/slide-choice.tsx`
+
+```tsx
+import { Check, X } from "lucide-react"
+import { SlideChoice, SlideChoiceSide } from "@/ds/ui/slide-choice"
+
+const [answer, setAnswer] = useState<SlideChoiceSide | null>(null)
+
+<SlideChoice
+  aria-label="Did you attend?"
+  value={answer}
+  onValueChange={setAnswer}
+  negative={{ label: "Absent", icon: <X aria-hidden /> }}
+  positive={{ label: "Present", icon: <Check aria-hidden /> }}
+/>
+
+// Not answerable yet: say why beside it
+<SlideChoice aria-label="Did you attend?" value={null} onValueChange={setAnswer} negative={...} positive={...} disabled />
+```
+
+- `value`: `SlideChoiceSide.NEGATIVE`, `SlideChoiceSide.POSITIVE`, or `null` while unanswered (pill in the middle).
+- `onValueChange`: once per completed slide or arrow key onto the other side. Controlled: the pill rests where `value` says, so an answer that fails to save glides back.
+- Fills its container's width in thirds (label, middle, label), so it fits any width. Touch screens get a 36px track, mouse screens 32px; label icons show from 16rem up.
+- In use: the meeting ⋯ menu (`MeetingActionsMenu`), "Did you attend?".

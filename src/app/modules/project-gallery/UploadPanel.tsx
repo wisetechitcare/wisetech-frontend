@@ -11,7 +11,10 @@ import { GallerySelect, NONE, optionsWithNone } from "./GalleryDialogs"
 import { ToggleList, TOGGLE_TAB } from "@/ds/ui/tabs"
 import { IMAGE_MAX_MB, VIDEO_MAX_MB, formatSize, viewLabel, type Albums, type GalleryApi, type GalleryView } from "./media"
 
-type Status = "uploading" | "done" | "failed"
+type Status = "waiting" | "uploading" | "done" | "failed"
+
+/** Files sent at once. The rest wait their turn, so a big batch never floods the server. */
+const PARALLEL_UPLOADS = 3
 interface Job {
   file: File
   preview: string | null
@@ -57,7 +60,7 @@ export function UploadJobsPanel({
   skipNote?: (skipped: File[]) => ReactNode
   /** Tile shown for a file the browser can't preview (anything but an image). */
   placeholderIcon?: ReactNode
-  /** Upload one file at a time instead of all at once, for servers that parse each file. */
+  /** Upload one file at a time (instead of a few at once), for servers that parse each file. */
   oneAtATime?: boolean
   upload: (file: File, onProgress: (pct: number) => void) => Promise<void>
   /** Called with how many files were uploaded. */
@@ -68,7 +71,7 @@ export function UploadJobsPanel({
 
   const skipped = skip ? picked.filter(skip) : []
   const ready = skip ? picked.filter((f) => !skip(f)) : picked
-  const busy = !!jobs?.some((j) => j.status === "uploading")
+  const busy = !!jobs?.some((j) => j.status === "uploading" || j.status === "waiting")
   const done = jobs?.filter((j) => j.status === "done").length ?? 0
 
   const patch = (i: number, p: Partial<Job>) => setJobs((prev) => prev && prev.map((j, k) => (k === i ? { ...j, ...p } : j)))
@@ -80,10 +83,19 @@ export function UploadJobsPanel({
       .catch((err) => patch(i, { status: "failed", error: apiErrorMessage(err, (err as Error)?.message || "Upload failed.") }))
   }
 
+  // Every file is queued at once and shown as "Waiting"; a few go up at a time and each finished
+  // one starts the next, so the user picks the whole batch once and never re-uploads by hand.
   const start = () => {
-    setJobs(ready.map((file) => ({ file, preview: file.type.startsWith("image/") ? URL.createObjectURL(file) : null, status: "uploading", pct: 0 })))
-    if (oneAtATime) void ready.reduce((p, f, i) => p.then(() => run(f, i)), Promise.resolve())
-    else ready.forEach(run)
+    setJobs(ready.map((file) => ({ file, preview: file.type.startsWith("image/") ? URL.createObjectURL(file) : null, status: "waiting", pct: 0 })))
+    let next = 0
+    const worker = async () => {
+      while (next < ready.length) {
+        const i = next++
+        await run(ready[i], i)
+      }
+    }
+    const slots = Math.min(oneAtATime ? 1 : PARALLEL_UPLOADS, ready.length)
+    for (let w = 0; w < slots; w++) void worker()
   }
 
   const close = () => onClose(done)
@@ -142,6 +154,7 @@ export function UploadJobsPanel({
                 <p className="truncate text-xs font-medium" title={j.file.name}>
                   {j.file.name}
                 </p>
+                {j.status === "waiting" && <p className="text-xs text-muted-foreground">Waiting…</p>}
                 {j.status === "uploading" && <Progress value={j.pct} aria-label={`Uploading ${j.file.name}`} />}
                 {j.status === "done" && <p className="text-xs text-success-foreground">Uploaded · {formatSize(j.file.size / 1048576)}</p>}
                 {j.status === "failed" && (

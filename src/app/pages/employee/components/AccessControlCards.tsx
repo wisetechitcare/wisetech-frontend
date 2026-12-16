@@ -214,7 +214,7 @@ const AccessControlCards: React.FC<AccessControlProps> = ({ levels, customModule
 
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.625 }}>
           <Toggle kind="read" on={read} disabled={readOnly} tip={`Open ${node.label} and see what is in it`} onClick={() => setLevel(read ? "none" : "view")} />
-          {employee && rec && <Toggle kind="readAll" on={rec.readAll.checked} disabled={readOnly || rec.readAll.disabled} tip={rec.readAll.title ?? "Read all"} onClick={rec.readAll.onChange} />}
+          {employee && rec?.readAll && <Toggle kind="readAll" on={rec.readAll.checked} disabled={readOnly || rec.readAll.disabled} tip={rec.readAll.title ?? "Read all"} onClick={rec.readAll.onChange} />}
           <Toggle kind="write" on={write} disabled={readOnly} tip={`Add and edit in ${node.label} (turns Read on too)`} onClick={() => setLevel(write ? "view" : "edit")} />
           {deletable ? (
             <Toggle kind="delete" on={del} disabled={readOnly || !isFullAccess()} tip={`${isFullAccess() ? "Delete" : "Only a Super Admin can give Delete on"} ${label}`} onClick={() => setLevel(del ? "edit" : "delete")} />

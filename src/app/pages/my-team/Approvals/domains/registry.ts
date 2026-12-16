@@ -39,11 +39,11 @@ const DOMAINS: ApprovalDomain[] = [
         // Falls back to GenericDetail. When a canonical attendance view exists, register it here —
         // nothing else changes.
     },
-    { key: 'task', label: 'Task', tone: 'cyan', icon: 'check-circle' },
-    { key: 'project', label: 'Project', tone: 'brand', icon: 'briefcase' },
-    // Recruitment: requisition sign-off. Detail falls back to the expandable
-    // panel (approval progress + audit); a canonical requisition view can be
-    // registered here later with no other changes.
+    // Requisition approval is RETIRED: recruitment opens a role directly, no approval chain
+    // (RecruitmentRepository.ts: "Role opened (no approval workflow)"). `createApprovalInstance*`
+    // is only called with workflowType 'requisition' from the tenant-isolation test, never from a
+    // live handler — no instance of this type reaches the queue today. Entry kept, not deleted, so
+    // the queue still renders correctly if a past instance (or a reintroduced workflow) uses it.
     { key: 'requisition', label: 'Requisition', tone: 'indigo', icon: 'briefcase' },
     { key: 'offer', label: 'Offer', tone: 'success', icon: 'wallet' },
 ];

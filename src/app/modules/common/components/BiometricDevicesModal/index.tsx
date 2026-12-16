@@ -26,6 +26,7 @@ import { PasswordField } from '@/ds/patterns/password-field';
 import { SearchSelect } from '@/ds/patterns/search-select';
 import { StatCard } from '@/ds/patterns/stat-card';
 import { DataTableExport } from '@/ds/patterns/data-table-export';
+import { PushLinkPanel } from './PushLinkPanel';
 import { useEventBus } from '@hooks/useEventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
 import {
@@ -598,6 +599,7 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
         size="xl"
       >
         <div className="space-y-4">
+          <PushLinkPanel />
           {!loading && devices.length > 0 && (
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <StatCard size="sm" label="Devices" value={devices.length} tone="blue" icon={<Fingerprint aria-hidden />} />

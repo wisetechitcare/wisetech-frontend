@@ -106,22 +106,24 @@ const EncashTransferLeavesModal: React.FC<EncashTransferLeavesModalProps> = ({
                 payload.leaveTypeId = leaveTypeId;
             }
 
-            if (selectedOption === 'encash' && transferableAmount) {
-                payload.totalAmount = transferableAmount;
-            }
-
-            // Call the API
+            // No totalAmount: the server derives the payout and freezes it at create (LF-4).
             const response = await createLeaveManagement(payload);
 
-            if (response.success) {
-                // Emit event to notify other components
+            if (response.success && response?.data?.isDuplicate) {
+                // Nothing was created: a matching request already exists.
+                toast.warning(response?.message || 'A similar request already exists for this period.');
+            } else if (response.success) {
+                const created = response?.data?.leaveManagement;
                 eventBus.emit(EVENT_KEYS.leaveManagementRequestCreated, {
-                    requestId: response?.data?.id || ''
+                    requestId: created?.id || ''
                 });
 
+                const frozenAmount = Number(created?.totalAmount ?? 0);
                 toast.success(
                     selectedOption === 'encash'
-                        ? 'Leave encashment request submitted.'
+                        ? (frozenAmount > 0
+                            ? `Leave encashment request submitted for ${currencyPrefix()}${frozenAmount.toLocaleString()}.`
+                            : 'Leave encashment request submitted. HR will confirm the amount.')
                         : 'Leave transfer request submitted.'
                 );
 
@@ -460,7 +462,7 @@ const EncashTransferLeavesModal: React.FC<EncashTransferLeavesModalProps> = ({
                                 marginBottom: '4px',
                                 fontFamily: 'Inter, sans-serif',
                             }}>
-                                Encashment Amount
+                                Estimated Encashment
                             </div>
                             <div style={{
                                 fontSize: '14px',

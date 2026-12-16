@@ -1,53 +1,48 @@
-import { InputAdornment, MenuItem, Stack, TextField, useTheme } from "@mui/material";
-import { menuOptionSx } from "@app/modules/common/components/ui/patterns";
-import type { ConfigOption } from "../types";
-import { unitLabel } from "../types";
+import { Autocomplete, InputAdornment, Stack, TextField } from "@mui/material";
+import { GIFT_UNIT_GROUPS, type StandardUnit, unitByCode, UNITS } from "@/lib/constants/units";
 
 export type GiftSizeValue = { unit: string; size: string };
 
+/** A unit a run can show: a standard one, or the company's own one an older run was saved with. */
+export type GiftUnit = Pick<StandardUnit, "code" | "name" | "symbol" | "isCountable"> & { group: string };
+
 type Props = {
-  /** Active units from config. */
-  units: ConfigOption[];
   value: GiftSizeValue;
   onChange: (next: GiftSizeValue) => void;
-  /** A run's current unit — listed even if since deactivated, so editing never forces a change. */
-  keep?: ConfigOption | null;
+  /** A run's current unit, listed even when it isn't a standard one, so editing never forces a change. */
+  keep?: GiftUnit | null;
 };
 
-/**
- * "Unit / kit" select + "Quantity" per person, always both.
- * Countable (Unit, Box, kits): whole gifts each ("2 Box"). Measurable (kg, L): amount each ("0.25 kg").
- */
-export default function GiftSizeFields({ units, value, onChange, keep }: Props) {
-  const theme = useTheme();
-  const options = keep && !units.some((u) => u.id === keep.id) ? [...units, keep] : units;
-  const selected = options.find((u) => u.id === value.unit);
-  const countable = selected?.isCountable !== false;
+const GIFT_UNITS: GiftUnit[] = UNITS.filter((u) => GIFT_UNIT_GROUPS.includes(u.group));
 
-  // A decimal ("0.25") isn't a valid count of Box — reset it when switching to a countable unit.
-  const pickUnit = (id: string) => {
-    const nextCountable = options.find((u) => u.id === id)?.isCountable !== false;
-    onChange({ unit: id, size: nextCountable && !/^\d+$/.test(value.size) ? "1" : value.size });
-  };
+const unitLabel = (u: GiftUnit) => (u.symbol === u.name.toLowerCase() ? u.name : `${u.name} (${u.symbol})`);
+
+/**
+ * Searchable "Unit" + "Quantity" per person, always both.
+ * Countable (Unit, Box): whole gifts each ("2 box"). Measurable (kg, L): amount each ("0.25 kg").
+ */
+export default function GiftSizeFields({ value, onChange, keep }: Props) {
+  const options = keep && !GIFT_UNITS.some((u) => u.code === keep.code) ? [keep, ...GIFT_UNITS] : GIFT_UNITS;
+  const selected = options.find((u) => u.code === value.unit) ?? null;
+  const countable = (selected ?? unitByCode(value.unit))?.isCountable !== false;
+
+  // A decimal ("0.25") isn't a valid count of boxes: reset it when switching to a countable unit.
+  const pickUnit = (next: GiftUnit) =>
+    onChange({ unit: next.code, size: next.isCountable && !/^\d+$/.test(value.size) ? "1" : value.size });
 
   return (
     <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-      <TextField
-        select
-        label="Unit / kit"
-        value={selected ? value.unit : ""}
-        onChange={(e) => pickUnit(e.target.value)}
-        disabled={!options.length}
+      <Autocomplete
+        options={options}
+        value={selected}
+        onChange={(_, next) => next && pickUnit(next)}
+        groupBy={(u) => u.group}
+        getOptionLabel={unitLabel}
+        isOptionEqualToValue={(a, b) => a.code === b.code}
+        disableClearable={selected !== null}
         fullWidth
-        SelectProps={{ MenuProps: { PaperProps: { sx: menuOptionSx(theme) } } }}
-      >
-        {options.map((u) => (
-          <MenuItem key={u.id} value={u.id}>
-            {unitLabel(u)}
-            {u.isActive === false || u === keep ? " (inactive)" : ""}
-          </MenuItem>
-        ))}
-      </TextField>
+        renderInput={(params) => <TextField {...params} label="Unit" />}
+      />
       <TextField
         label="Quantity"
         value={value.size}
@@ -57,9 +52,7 @@ export default function GiftSizeFields({ units, value, onChange, keep }: Props) 
         fullWidth
         inputProps={{ inputMode: countable ? "numeric" : "decimal" }}
         InputProps={{
-          endAdornment: selected?.symbol ? (
-            <InputAdornment position="end">{selected.symbol}</InputAdornment>
-          ) : undefined,
+          endAdornment: selected ? <InputAdornment position="end">{selected.symbol}</InputAdornment> : undefined,
         }}
       />
     </Stack>

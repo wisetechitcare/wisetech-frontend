@@ -308,6 +308,10 @@ function RenameHoliday({ getNotification }: { getNotification?: any }) {
         accessorKey: "repeatsOn",
         header: "Repeats On",
         size: 160,
+        meta: {
+          exportValue: (r: any) =>
+            r.repeatsOn ? `${r.repeatsOn} · every year` : r.type === 'Fixed' ? 'No date set' : 'Date changes yearly',
+        },
         cell: ({ getValue, row }) => {
           const renderedCellValue = getValue();
           if (renderedCellValue) {

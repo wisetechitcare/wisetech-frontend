@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Menu, MenuItem } from '@mui/material';
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 import { DataTableExport } from '@/ds/patterns/data-table-export';
@@ -6,11 +6,13 @@ import { DetailCard } from '@app/modules/detail-page/DetailPageComponents';
 import { StatusPill, toast, type WtSelectOption } from '@app/modules/common/components/ui';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { ChevronDown, CircleAlert, NotebookText } from 'lucide-react';
-import { formatDate } from '@utils/dateFormats';
+import { dateColumn } from '@app/modules/common/components/table/columns';
 import { getProjectMomRegister, updateAgendaItem, type MomRegisterRow } from '@services/meetingAgendaMom';
 import { useAgendaStatusOptions } from '@app/pages/employee/meetings/useAgendaStatusOptions';
 import { DASH } from '../entityViewModel';
 import { daysOpen } from './momDays';
+
+const MeetingRecordsDialog = lazy(() => import('@pages/employee/meetings/MeetingRecordsDialog'));
 
 /**
  * The project's MoM register — every Minutes-of-Meeting line across its meetings, one row each.
@@ -26,6 +28,8 @@ const ProjectMomRegister: React.FC<{ projectId: string; reloadToken?: number; ca
     // The status menu, anchored to the pill that opened it.
     const [menu, setMenu] = useState<{ anchor: HTMLElement; row: MomRegisterRow } | null>(null);
     const statusOptions = useAgendaStatusOptions();
+    // The meeting whose minutes are open — the calendar's own MoM editor.
+    const [momMeetingId, setMomMeetingId] = useState<string | null>(null);
 
     // Only the newest request may write — a slow older one must not overwrite a fresher list.
     const latest = useRef(0);
@@ -66,13 +70,7 @@ const ProjectMomRegister: React.FC<{ projectId: string; reloadToken?: number; ca
     };
 
     const columns = useMemo(() => [
-        {
-            id: 'meetingDate',
-            header: 'Date',
-            accessorFn: (r: MomRegisterRow) => r.meetingDate,
-            cell: ({ row }: any) => formatDate(row.original.meetingDate),
-            size: 110,
-        },
+        dateColumn({ accessorKey: 'meetingDate', header: 'Date', fallback: DASH, size: 110 }),
         { accessorKey: 'momNo', header: 'MoM No', size: 90 },
         { accessorKey: 'purpose', header: 'Purpose', cell: ({ cell }: any) => cell.getValue() || DASH },
         {
@@ -82,20 +80,8 @@ const ProjectMomRegister: React.FC<{ projectId: string; reloadToken?: number; ca
         },
         { accessorKey: 'note', header: 'Note', cell: ({ cell }: any) => cell.getValue() || DASH },
         { accessorKey: 'assignee', header: 'Assignee', cell: ({ cell }: any) => cell.getValue() || DASH },
-        {
-            id: 'openDate',
-            header: 'Open date',
-            accessorFn: (r: MomRegisterRow) => r.openDate,
-            cell: ({ row }: any) => formatDate(row.original.openDate),
-            size: 110,
-        },
-        {
-            id: 'closeDate',
-            header: 'Close date',
-            accessorFn: (r: MomRegisterRow) => r.closeDate ?? '',
-            cell: ({ row }: any) => formatDate(row.original.closeDate),
-            size: 110,
-        },
+        dateColumn({ accessorKey: 'openDate', header: 'Open date', fallback: DASH, size: 110 }),
+        dateColumn({ accessorKey: 'closeDate', header: 'Close date', fallback: DASH, size: 110 }),
         {
             id: 'days',
             header: 'Days',
@@ -155,12 +141,25 @@ const ProjectMomRegister: React.FC<{ projectId: string; reloadToken?: number; ca
                     loading={loading}
                     initialSorting={[{ id: 'meetingDate', desc: true }]}
                     rowTone={(r) => r.statusColor || undefined}
+                    onRowClick={(r) => setMomMeetingId(r.meetingId)}
+                    rowLabel={(r) => `Open the minutes of MoM ${r.momNo}, ${r.meetingTitle}`}
                     virtualized
                     virtualMaxHeight={600}
                     toolbar={(ctx) => (
                         <DataTableExport columns={columns} ctx={ctx} filename="mom-register" />
                     )}
                 />
+            )}
+
+            {momMeetingId && (
+                <Suspense fallback={null}>
+                    {/* Closing reloads the register: its lines are the minutes just edited. */}
+                    <MeetingRecordsDialog
+                        meetingId={momMeetingId}
+                        kind="mom"
+                        onClose={() => { setMomMeetingId(null); void load(true); }}
+                    />
+                </Suspense>
             )}
 
             <Menu

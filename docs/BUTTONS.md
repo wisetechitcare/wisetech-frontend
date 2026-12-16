@@ -107,7 +107,8 @@ title / tooltip text).
   button (`<Item render={<button type="button" />} ...>`) using its slots, or rendered as a real `<Link>` when it
   navigates. Inside an `ItemGroup`, wrap the row in `<div role="listitem">` (Storybook: **Components / Item /
   Clickable Row**). Never a bare `div` with `onClick`.
-- Card, tile, drop zone or calendar cell → not `Item`: keep the element as a native `<button>` with
+- Day in a month calendar → `CalendarDayButton` (`src/components/common/calendar`), the common `Button` as wide as its column.
+- Card, tile, drop zone or cell of an older calendar → not `Item`: keep the element as a native `<button>` with
   `data-wt-control="tile"`, `"dropzone"` or `"cell"` (see "Approved exceptions").
 - Expand / collapse header → kit `Accordion` (grouped sections) or `Collapsible` (one block); see
   `docs/Cleaning-docs/COMPONENT_USAGE.md`. Until it moves, a header keeps its element with
@@ -127,7 +128,7 @@ like are always the kit Button.
 | `segmented` / `toggle` / `chip` | a pressed-state toggle or filter chip | `aria-pressed={state}` |
 | `switch` / `checkbox` | an on/off knob or a selection box | `role="switch"` + `aria-checked`, or the native control |
 | `option` / `swatch` | a selectable card, colour or icon tile | `aria-pressed` when it shows a selection |
-| `cell` / `stepper` | a calendar day/month/slot cell, a date stepper | — |
+| `cell` / `stepper` | a day/month/slot cell of an older calendar (new ones use `CalendarDayButton`), a date stepper | — |
 | `accordion` | a section header that expands | `aria-expanded` |
 | `menuitem` / `select` | an item in a menu, a dropdown trigger | `role="menuitem"` / `aria-haspopup` |
 | `row` / `tile` / `link` | a clickable list row, card or navigation text | keyboard: `pressableProps` from `ui/a11y` |

@@ -12,6 +12,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
+import { apiErrorMessage } from '@utils/apiError';
+import { toast } from '@/ds/ui/sonner';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '@redux/store';
 import {
@@ -46,6 +48,23 @@ import { useAttendanceRealtime } from '@hooks/useAttendanceRealtime';
 import { EVENT_KEYS } from '@constants/eventKeys';
 
 const DEFAULT_PRIORITY = ['Casual Leaves', 'Sick Leaves', 'Floater Leaves', 'Annual Leaves'];
+
+/**
+ * An API failure as an Error carrying the server's sentence (`apiErrorMessage`: `detail`, not the
+ * status name in `message`). A non-HTTP error (thrown above with its own text) passes through.
+ */
+/** One toast per open (fixed id), naming what failed to load; the preview is advisory (LF-8). */
+const warnPreviewDegraded = (missing: string[]) => {
+    toast.warning(
+        `Couldn't load ${missing.join(', ')}. The preview may not match what is booked; the final split is decided when you submit.`,
+        { id: 'apply-leave-preview-degraded' },
+    );
+};
+
+const asReadableError = (e: unknown, fallback: string): Error => {
+    if (axios.isAxiosError(e)) return new Error(apiErrorMessage(e, fallback));
+    return e instanceof Error ? e : new Error(fallback);
+};
 
 export interface SameDayPenaltyConfig {
     enabled: boolean;
@@ -161,8 +180,8 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
     const [probation, setProbation] = useState({ enabled: false, durationDays: 90, allowUnpaid: true });
     // Cumulative monthly-pacing pool (paid, non-Maternal, non-Unpaid) — mirrors the BE pool in
     // leaveAllocationService so the live preview applies the same cap the server will book against.
-    const [cumulativePool, setCumulativePool] = useState<{ totalPaidAllocated: number; usedPlusPendingPaid: number }>(
-        { totalPaidAllocated: 0, usedPlusPendingPaid: 0 },
+    const [cumulativePool, setCumulativePool] = useState<{ totalPaidAllocated: number; carriedForwardPaid: number; usedPlusPendingPaid: number }>(
+        { totalPaidAllocated: 0, carriedForwardPaid: 0, usedPlusPendingPaid: 0 },
     );
     /**
      * The employee's accrual window as the SERVER resolved it (rejoin history included), shipped in
@@ -287,6 +306,16 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
                 ]);
                 if (!alive) return;
 
+                // LF-8: these inputs shape the preview; a failed fetch used to fall back silently
+                // (default priority, no policy, no existing leave), previewing a split the server
+                // would not book. Say so; the server still decides on submit.
+                const missing = [
+                    optRes === null && 'leave types',
+                    policyRes === null && 'leave policy',
+                    leavesRes === null && 'your existing leave',
+                ].filter(Boolean) as string[];
+                if (missing.length) warnPreviewDegraded(missing);
+
                 const punchRows: any[] = attRes?.data?.empAttendanceStatistics ?? [];
                 const lastPunch = punchRows[punchRows.length - 1];
                 setTodayPunch(!lastPunch?.checkIn ? 'none' : lastPunch?.checkOut ? 'done' : 'in');
@@ -297,13 +326,14 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
 
                 // Public holidays, fetched fresh with their configured names. Resolved via the
                 // active org id (same path the attendance overview uses). Kept local to this hook.
-                // observedIn is intentionally omitted so we receive the SAME full company set the
-                // server charges against (getPublicHolidaysByDateRange has no region filter). A
-                // region filter here would drop holidays the backend still books, diverging the
-                // preview's chargeable days from the actual booking.
+                // observedIn is intentionally omitted so we receive the SAME set the server charges
+                // against (getPublicHolidaysByDateRange has no region filter). A region filter here
+                // would drop holidays the backend still books, diverging the preview's chargeable
+                // days from the actual booking. branchId keeps it to this employee's branch, as the
+                // server does: another branch's holiday is a working day here.
                 const companyId = resolveActiveOrgId(coRes?.data?.companyOverview) ?? '';
                 if (companyId) {
-                    fetchAllPublicHolidays(undefined, companyId)
+                    fetchAllPublicHolidays(undefined, companyId, branchId)
                         .then((phRes: any) => {
                             if (!alive) return;
                             const list: any[] = phRes?.data?.publicHolidays ?? [];
@@ -321,7 +351,7 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
                             });
                             setHolidayInfo({ dates, names, colors });
                         })
-                        .catch(() => {});
+                        .catch(() => { if (alive) warnPreviewDegraded(['holidays']); });
                 }
 
                 // name → leaveTypeId from leave options (leavesSummary has no id).
@@ -348,12 +378,14 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
                 if (serverCum && Number.isFinite(Number(serverCum.totalPaidAllocated))) {
                     setCumulativePool({
                         totalPaidAllocated: Number(serverCum.totalPaidAllocated) || 0,
+                        carriedForwardPaid: Number(serverCum.carriedForwardPaid) || 0,
                         usedPlusPendingPaid: Number(serverCum.used) || 0,
                     });
                 } else {
                     const cum = buildCumulativeInputs(balRes?.data?.leavesSummary ?? []);
                     setCumulativePool({
                         totalPaidAllocated: cum.totalNonMaternalPaidAllocated,
+                        carriedForwardPaid: 0,
                         usedPlusPendingPaid: Object.values(cum.takenIncludingPendingByType).reduce(
                             (s: number, v) => s + (Number(v) || 0),
                             0,
@@ -498,6 +530,7 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
                 halfDayByDate,
                 cumulative: {
                     totalPaidAllocated: cumulativePool.totalPaidAllocated,
+                    carriedForwardPaid: cumulativePool.carriedForwardPaid,
                     // Same credit-back as the per-type balances: the edited request's paid days are
                     // already inside usedPlusPendingPaid, and double-counting them would fire the
                     // cumulative cap against a leave that is merely being re-saved.
@@ -517,7 +550,7 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
             setSubmitting(true);
             try {
                 let documents: LeaveDocument[] = [];
-                if (s.files.length) documents = await uploadLeaveDocuments(s.files);
+                if (s.files.length) documents = await uploadLeaveDocuments(s.files, employeeId);
                 const autoAllocate = !s.leaveTypeId;
                 const isSingleDay = s.from === s.to;
                 const isHalfDayValid = isSingleDay && s.isHalfDay && !!s.halfDaySession;
@@ -540,14 +573,8 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
                 const res = await createEmployeeLeaveRequest(payload);
                 if (res?.hasError) throw new Error(res?.detail || res?.message || 'Failed to apply for leave');
                 return res?.data; // { requestGroupId, segments, paidDays, unpaidDays, notes, totalDays }
-            } catch (e: any) {
-                // Unwrap the actual server message from axios 4xx/5xx responses before re-throwing
-                // so the UI shows e.g. "No leave approval chain is configured…" instead of
-                // "Request failed with status code 400".
-                if (axios.isAxiosError(e) && e.response?.data?.message) {
-                    throw new Error(e.response.data.message);
-                }
-                throw e;
+            } catch (e: unknown) {
+                throw asReadableError(e, 'Failed to apply for leave');
             } finally {
                 setSubmitting(false);
             }
@@ -562,7 +589,7 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
             setSubmitting(true);
             try {
                 let documents: LeaveDocument[] = [];
-                if (s.files.length) documents = await uploadLeaveDocuments(s.files);
+                if (s.files.length) documents = await uploadLeaveDocuments(s.files, employeeId);
                 const autoAllocate = !s.leaveTypeId;
                 const isSingleDay = s.from === s.to;
                 const isHalfDayValid = isSingleDay && s.isHalfDay && !!s.halfDaySession;
@@ -587,6 +614,9 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
                 const res = await updateEmployeeRequestById(id, payload);
                 if (res?.hasError) throw new Error(res?.detail || res?.message || 'Failed to update leave');
                 return res?.data;
+            } catch (e: unknown) {
+                // LF-6: the edit showed axios' "Request failed with status code 400".
+                throw asReadableError(e, 'Failed to update leave');
             } finally {
                 setSubmitting(false);
             }
@@ -611,5 +641,5 @@ export function useApplyLeave(args: UseApplyLeaveArgs) {
         [],
     );
 
-    return { loading, submitting, refresh, loadLopEstimate, lopLoading, todayPunch, types, balances, priority, overflow, probation, probationActive, chain, myLeaves, holidayInfo, preview, submit, update, fetchStatus, lopPerDay, sameDayPenalty, accrualWindow, totalPaidAllocated: cumulativePool.totalPaidAllocated, usedPaidLeaves: cumulativePool.usedPlusPendingPaid };
+    return { loading, submitting, refresh, loadLopEstimate, lopLoading, todayPunch, types, balances, priority, overflow, probation, probationActive, chain, myLeaves, holidayInfo, preview, submit, update, fetchStatus, lopPerDay, sameDayPenalty, accrualWindow, totalPaidAllocated: cumulativePool.totalPaidAllocated, carriedForwardPaid: cumulativePool.carriedForwardPaid, usedPaidLeaves: cumulativePool.usedPlusPendingPaid };
 }

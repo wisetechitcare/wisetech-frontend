@@ -75,26 +75,32 @@ function AddressInfo({ formikProps, softRequired = false }: { formikProps: any; 
 
             const { permanentCountry, permanentState, permanentCity, presentCountry, presentState, presentCity } = addressInfo;
 
-            try {
-                const permanentCountryName = await fetchCountryName(permanentCountry);
-                const permanentStateName = await fetchStateName(permanentCountry, permanentState);
-
-                setSelectedPermanentCountry({ value: permanentCountry, label: permanentCountryName.name });
-                setSelectedPermanentState({ value: permanentState, label: permanentStateName.name });
-                setSelectedPermanentCity({ value: permanentCity, label: permanentCity });
-            } catch (e) {
-                console.log(e);
+            if (permanentCountry) {
+                try {
+                    const permanentCountryName = await fetchCountryName(permanentCountry);
+                    setSelectedPermanentCountry({ value: permanentCountry, label: permanentCountryName.name });
+                    if (permanentState) {
+                        const permanentStateName = await fetchStateName(permanentCountry, permanentState);
+                        setSelectedPermanentState({ value: permanentState, label: permanentStateName.name });
+                    }
+                    setSelectedPermanentCity({ value: permanentCity, label: permanentCity });
+                } catch (e) {
+                    console.log(e);
+                }
             }
 
-            try {
-                const presentCountryName = await fetchCountryName(presentCountry);
-                const presentStateName = await fetchStateName(presentCountry, presentState);
-
-                setSelectedPresentCountry({ value: presentCountry, label: presentCountryName.name });
-                setSelectedPresentState({ value: presentState, label: presentStateName.name });
-                setSelectedPresentCity({ value: presentCity, label: presentCity });
-            } catch (e) {
-                console.log(e);
+            if (presentCountry) {
+                try {
+                    const presentCountryName = await fetchCountryName(presentCountry);
+                    setSelectedPresentCountry({ value: presentCountry, label: presentCountryName.name });
+                    if (presentState) {
+                        const presentStateName = await fetchStateName(presentCountry, presentState);
+                        setSelectedPresentState({ value: presentState, label: presentStateName.name });
+                    }
+                    setSelectedPresentCity({ value: presentCity, label: presentCity });
+                } catch (e) {
+                    console.log(e);
+                }
             }
 
             return;

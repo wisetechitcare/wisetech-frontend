@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { ChevronLeft, ChevronRight, Download, Pencil, Share2, Star, Trash2, Video, X, ZoomIn, ZoomOut } from "lucide-react"
 import { Button } from "@/ds/ui/button"
+import SharedButton from "@/components/common/button/Button"
+import { ButtonVariant } from "@/components/common/button/button-variants"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/ds/ui/dialog"
 import { Field, FieldLabel } from "@/ds/ui/field"
 import { Input } from "@/ds/ui/input"
@@ -70,7 +72,7 @@ export function ItemViewer<T extends ViewerItem>({
     <Dialog open={!!item} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         showCloseButton={false}
-        className="h-[92vh] max-w-[calc(100%-2rem)] grid-cols-1 grid-rows-[minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-[min(1500px,calc(100%-2rem))] lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-1"
+        className="h-[92vh] max-w-[calc(100%-2rem)] grid-cols-1 grid-rows-[minmax(0,1fr)_fit-content(45%)] gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-[min(1500px,calc(100%-2rem))] lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-1"
       >
         {item && index !== null && (
           <ViewerBody
@@ -132,7 +134,7 @@ function ViewerBody<T extends ViewerItem>({
   return (
     <>
       <div className="dark flex min-h-0 min-w-0 flex-col bg-neutral-950 text-white">
-        <div className="flex items-center gap-3 px-4 py-3">
+        <div className="flex items-center gap-3 px-4 py-2 sm:py-3">
           <p className="truncate font-medium">{item.name}</p>
           {multi && <span className="text-xs whitespace-nowrap text-white/70">{position}</span>}
           <Button variant="ghost" size="icon-sm" className={cn("ml-auto", darkBtn)} onClick={() => onShare(item)} aria-label="Share">
@@ -158,11 +160,11 @@ function ViewerBody<T extends ViewerItem>({
             </>
           )}
           {item.kind === "pdf" ? (
-            <div className="flex flex-1 px-16 py-2">
+            <div className="flex flex-1 px-2 py-2 sm:px-16">
               <iframe src={item.src} title={`Preview of ${s.title}`} className="size-full rounded-md bg-white" />
             </div>
           ) : realVideo && unplayable ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 px-16 py-2 text-center">
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 px-2 py-2 text-center sm:px-16">
               <Video className="size-10 text-white/60" aria-hidden />
               <p className="font-medium">This browser can't play this video</p>
               <p className="max-w-sm text-sm text-white/70">
@@ -173,7 +175,7 @@ function ViewerBody<T extends ViewerItem>({
               </Button>
             </div>
           ) : realVideo ? (
-            <div className="flex flex-1 items-center justify-center px-16 py-2">
+            <div className="flex flex-1 items-center justify-center px-2 py-2 sm:px-16">
               <video
                 src={item.src}
                 controls
@@ -190,7 +192,7 @@ function ViewerBody<T extends ViewerItem>({
               />
             </div>
           ) : (
-            <div className={cn("relative flex flex-1 overflow-auto px-16 py-2", zoom === 1 ? "items-center justify-center" : "items-start justify-start")}>
+            <div className={cn("relative flex flex-1 overflow-auto px-2 py-2 sm:px-16", zoom === 1 ? "items-center justify-center" : "items-start justify-start")}>
               <img
                 src={item.src}
                 alt={s.title}
@@ -208,7 +210,7 @@ function ViewerBody<T extends ViewerItem>({
           )}
         </div>
 
-        <div className="flex items-center justify-center gap-2 px-4 py-3 text-xs">
+        <div className="flex items-center justify-center gap-2 px-4 py-2 text-xs sm:py-3">
           {item.kind === "image" ? (
             <>
               <Button variant="ghost" size="icon-sm" className={darkBtn} disabled={zoom <= 1} onClick={() => setZoom((z) => Math.max(1, z - 0.5))} aria-label="Zoom out">
@@ -235,7 +237,7 @@ function ViewerBody<T extends ViewerItem>({
       </div>
 
       <aside className="flex min-h-0 flex-col overflow-y-auto bg-popover">
-        <div className="space-y-2 border-b p-5">
+        <div className="space-y-1.5 border-b p-4 lg:space-y-2 lg:p-5">
           <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">{s.eyebrow}</p>
           <DialogTitle className="text-left text-base">{s.title}</DialogTitle>
           <DialogDescription className="sr-only">Preview and details for {item.name}</DialogDescription>
@@ -247,13 +249,38 @@ function ViewerBody<T extends ViewerItem>({
   )
 }
 
-/** One label / value line in a viewer's details list. */
+/** Details list: two columns of label-over-value on phones, label / value rows in the desktop side panel. */
+export function ViewerList({ children }: { children: ReactNode }) {
+  return <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-y-2">{children}</dl>
+}
+
+/** One label / value pair in a ViewerList. */
 export function ViewerRow({ k, v }: { k: string; v: ReactNode }) {
   return (
-    <>
-      <dt className="text-muted-foreground">{k}</dt>
-      <dd className="font-medium">{v}</dd>
-    </>
+    <div className="min-w-0 lg:contents">
+      <dt className="text-xs text-muted-foreground lg:text-sm">{k}</dt>
+      <dd className="font-medium break-words">{v}</dd>
+    </div>
+  )
+}
+
+/** The panel's action buttons: one row of icons on phones, labelled buttons on desktop. */
+export function ViewerActions({ children }: { children: ReactNode }) {
+  return <div className="flex gap-2 *:flex-1 lg:grid lg:grid-cols-2">{children}</div>
+}
+
+/** A ViewerActions button; `wide` spans the desktop row. On phones the label is kept for screen readers only. */
+export function ViewerAction({ icon, label, wide, destructive, onClick }: { icon: ReactNode; label: string; wide?: boolean; destructive?: boolean; onClick: () => void }) {
+  return (
+    <SharedButton
+      variant={destructive ? ButtonVariant.DESTRUCTIVE : ButtonVariant.OUTLINE}
+      startIcon={icon}
+      title={label}
+      className={cn("max-lg:gap-0", wide && "lg:col-span-2")}
+      onClick={onClick}
+    >
+      <span className="max-lg:sr-only">{label}</span>
+    </SharedButton>
   )
 }
 
@@ -335,7 +362,7 @@ function GalleryDetails({
   onEdit: () => void
 }) {
   return (
-    <div className="space-y-4 p-5">
+    <div className="space-y-3 p-4 lg:space-y-4 lg:p-5">
       <div className={cn("space-y-2 rounded-2xl border p-3", isCover && "border-amber-400 bg-warning-soft")}>
         {item.kind === "video" ? (
           <>
@@ -358,7 +385,7 @@ function GalleryDetails({
         )}
       </div>
 
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+      <ViewerList>
         <ViewerRow k="Caption" v={item.caption || <span className="font-normal text-muted-foreground">No caption</span>} />
         <ViewerRow k="Album" v={item.album || "—"} />
         {item.view === "site" && <ViewerRow k="Zone" v={item.zone || "—"} />}
@@ -366,32 +393,22 @@ function GalleryDetails({
         <ViewerRow k="Taken" v={formatDateTime(item.at)} />
         <ViewerRow k="Uploaded" v={item.uploadedAt ? formatDateTime(item.uploadedAt) : "—"} />
         <ViewerRow k="Uploaded by" v={item.by} />
-      </dl>
+      </ViewerList>
       <Separator />
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+      <ViewerList>
         <ViewerRow k="File name" v={<span className="break-all">{item.name}</span>} />
         <ViewerRow k="Type" v={(item.name.split(".").pop() ?? "").toUpperCase() || (item.kind === "video" ? "Video" : "Photo")} />
         <ViewerRow k="Size" v={formatSize(item.size)} />
         {dims && dims.w > 0 && <ViewerRow k="Resolution" v={`${dims.w} × ${dims.h} px`} />}
         {duration && <ViewerRow k="Duration" v={duration} />}
-      </dl>
+      </ViewerList>
       <Separator />
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" onClick={() => actions.download(item.id)}>
-          <Download data-icon="inline-start" /> Download
-        </Button>
-        <Button variant="outline" onClick={() => void shareMedia(item)}>
-          <Share2 data-icon="inline-start" /> Share
-        </Button>
-        <Button variant="outline" className="col-span-2" onClick={onEdit}>
-          <Pencil data-icon="inline-start" /> Edit details
-        </Button>
-        {actions.remove && (
-          <Button variant="destructive" className="col-span-2" onClick={() => actions.remove?.([item.id])}>
-            <Trash2 data-icon="inline-start" /> Delete
-          </Button>
-        )}
-      </div>
+      <ViewerActions>
+        <ViewerAction icon={<Download />} label="Download" onClick={() => actions.download(item.id)} />
+        <ViewerAction icon={<Share2 />} label="Share" onClick={() => void shareMedia(item)} />
+        <ViewerAction icon={<Pencil />} label="Edit details" wide onClick={onEdit} />
+        {actions.remove && <ViewerAction icon={<Trash2 />} label="Delete" wide destructive onClick={() => actions.remove?.([item.id])} />}
+      </ViewerActions>
     </div>
   )
 }

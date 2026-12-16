@@ -5,12 +5,11 @@ import { fetchEmpMonthlyStatistics, fetchEmpYearlyStatistics } from "@utils/stat
 import EmployeeDetailsCard from "./views/my-salary/EmployeeDetailsCard";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@redux/store";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { fetchAppSettings } from "@redux/slices/appSettings";
 import { fetchSalaryDataForDateRangeMonthly } from "@services/company";
 import { setMonthlyApiData, setLoading, setError, setLastFetchedMonth } from "@redux/slices/salaryData";
 import { useSensitiveData } from "@app/modules/common/components/SensitiveData";
-import { Container } from "@mui/material";
 
 export type SalaryToggleItemsCallBackFunctions = {
   monthly: (date: Dayjs) => void;
@@ -39,54 +38,39 @@ function SalaryView({ fromAdmin = false }: { fromAdmin?: boolean }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Function to fetch monthly salary data
-  const fetchMonthlySalaryData = async (date: Dayjs) => {
+  const fetchMonthlySalaryData = useCallback(async (date: Dayjs) => {
     if (!employee?.id) return;
-    
+
     dispatch(setLoading(true));
-    
+
     try {
       const startDate = date.startOf('month').format('YYYY-MM-DD');
       const endDate = date.endOf('month').format('YYYY-MM-DD');
       const monthKey = date.format('YYYY-MM');
-      
-      console.log('📊 [SalaryView] Fetching salary data for month:', monthKey);
-      
+
       const response = await fetchSalaryDataForDateRangeMonthly({
         employeeId: employee.id,
         startDate,
         endDate
       });
-      
+
       if (response?.message?.salaryData) {
         dispatch(setMonthlyApiData(response.message));
         dispatch(setLastFetchedMonth(monthKey));
-        console.log('✅ [SalaryView] Salary data fetched successfully');
       } else {
-        console.warn('⚠️ [SalaryView] No salary data found in response');
         dispatch(setError('No salary data available'));
       }
     } catch (error) {
-      console.error('❌ [SalaryView] Error fetching salary data:', error);
       dispatch(setError((error as Error)?.message || 'Failed to fetch salary data'));
     }
-  };
+  }, [employee?.id, dispatch]);
 
   // Refresh salary data after form submissions
   const refreshSalaryData = async () => {
     if (!employee?.id || !currentMonth) return;
-    
-    console.log('🔄 [SalaryView] Refreshing salary data after form submission');
     setIsRefreshing(true);
-    
-    try {
-      await fetchMonthlySalaryData(currentMonth);
-      console.log('✅ [SalaryView] Salary data refreshed successfully');
-    } catch (error) {
-      // Fail silently as requested
-      console.error('❌ [SalaryView] Failed to refresh salary data:', error);
-    } finally {
-      setIsRefreshing(false);
-    }
+    // fetchMonthlySalaryData already handles its own errors; no outer catch needed.
+    await fetchMonthlySalaryData(currentMonth).finally(() => setIsRefreshing(false));
   };
 
   const toggleItemsActions: SalaryToggleItemsCallBackFunctions = {
@@ -112,12 +96,12 @@ function SalaryView({ fromAdmin = false }: { fromAdmin?: boolean }) {
     if (employee?.id) {
       fetchMonthlySalaryData(currentMonth);
     }
-  }, [employee?.id, toggleChange]);
+  }, [employee?.id, toggleChange, fetchMonthlySalaryData]);
 
   return (
     // No side padding on phones: the tab panel around this already pads 12px, and stacking a
     // second 16px inside it left each card floating in a wide empty margin.
-    <Container maxWidth={false} sx={{ px: { xs: 0, sm: 3, md: 4 } }}>
+    <div className="w-full px-0 sm:px-6 md:px-8">
       <EmployeeDetailsCard
         fromAdmin={fromAdmin}
         stats={stats}
@@ -134,7 +118,7 @@ function SalaryView({ fromAdmin = false }: { fromAdmin?: boolean }) {
         onRefreshSalaryData={refreshSalaryData}
         isRefreshing={isRefreshing}
       />
-    </Container>
+    </div>
   );
 }
 

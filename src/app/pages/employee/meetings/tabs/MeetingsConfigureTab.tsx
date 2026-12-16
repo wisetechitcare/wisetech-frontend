@@ -1,6 +1,8 @@
 import { apiErrorMessage } from '@utils/apiError';
 import { withDeleteSection } from '@app/modules/common/components/ui/DeleteSection';
 import { useEffect, useMemo, useState } from 'react';
+import { ListOrdered, Plus, Trash2, Wrench } from 'lucide-react';
+import { usePermission } from '@hooks/usePermission';
 import {
   Alert,
   Box,
@@ -12,7 +14,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { WtSwitch } from '@app/modules/common/components/ui';
+import { WtSwitch, confirmDialog } from '@app/modules/common/components/ui';
+import PerOrgPrefixSettings from '@app/modules/common/components/PerOrgPrefixSettings';
 import { Button } from '@/ds/ui/button';
 import { Skeleton } from '@/ds/ui/skeleton';
 import {
@@ -23,13 +26,17 @@ import {
 import {
   createCompanyAgendaStatus,
   createCompanyMeetingPurpose,
+  createCompanySiteService,
   deleteCompanyAgendaStatus,
   resetCompanyAgendaStatus,
   deleteCompanyMeetingPurpose,
+  deleteCompanySiteService,
   getCompanyAgendaStatuses,
   getCompanyMeetingPurposes,
+  getCompanySiteServices,
   updateCompanyAgendaStatus,
   updateCompanyMeetingPurpose,
+  updateCompanySiteService,
 } from '@services/meetingAgendaMom';
 import { MeetingsAppearancePanel } from '../../calendar/views/CalendarConfigure';
 
@@ -47,9 +54,10 @@ const CHIP_COLORS = [
 type EditTarget =
   | { kind: 'status'; id: string; name: string; color: string; isActive: boolean; builtin?: boolean }
   | { kind: 'purpose'; id: string; name: string; isActive: boolean; requiresOther?: boolean }
+  | { kind: 'service'; id: string; name: string; isActive: boolean }
   | null;
 
-type CreateKind = 'status' | 'purpose';
+type CreateKind = 'status' | 'purpose' | 'service';
 
 /** Agenda writes fall back to these codes, so they rename / reset but never delete or switch off. */
 const BUILTIN_STATUS_CODES = ['OPEN', 'CLOSED', 'INFORMATION'];
@@ -60,11 +68,12 @@ function byNameAz<T extends { name: string }>(rows: T[]): T[] {
 }
 
 /**
- * Meetings → Configure: calendar appearance, agenda statuses, purposes.
+ * Meetings → Configure: calendar appearance, agenda statuses, purposes, site visit services.
  */
 function MeetingsConfigureTab() {
   const [statuses, setStatuses] = useState<any[]>([]);
   const [purposes, setPurposes] = useState<any[]>([]);
+  const [services, setServices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,17 +84,23 @@ function MeetingsConfigureTab() {
   const [createKind, setCreateKind] = useState<CreateKind | null>(null);
   const [createName, setCreateName] = useState('');
   const [createColor, setCreateColor] = useState('#3B82F6');
+  // Statuses, purposes and services are company configuration: the server lets only an organization admin
+  // change them. A purpose create stays open to everyone (the meeting form adds one inline).
+  const canManage = usePermission('settings.manage.all');
 
   const sortedStatuses = useMemo(() => byNameAz(statuses), [statuses]);
   const sortedPurposes = useMemo(() => byNameAz(purposes), [purposes]);
+  const sortedServices = useMemo(() => byNameAz(services), [services]);
 
   const load = async () => {
-    const [sts, purps] = await Promise.all([
+    const [sts, purps, svcs] = await Promise.all([
       getCompanyAgendaStatuses(),
       getCompanyMeetingPurposes(),
+      getCompanySiteServices(),
     ]);
     setStatuses(sts.statuses || []);
     setPurposes(purps.purposes || []);
+    setServices(svcs.services || []);
   };
 
   useEffect(() => {
@@ -118,10 +133,8 @@ function MeetingsConfigureTab() {
           isActive: editActive,
         });
       } else {
-        await updateCompanyMeetingPurpose(edit.id, {
-          name: editName.trim(),
-          isActive: editActive,
-        });
+        const update = edit.kind === 'service' ? updateCompanySiteService : updateCompanyMeetingPurpose;
+        await update(edit.id, { name: editName.trim(), isActive: editActive });
       }
       setEdit(null);
       await load();
@@ -142,7 +155,8 @@ function MeetingsConfigureTab() {
           color: createColor.trim() || CHIP_COLORS[statuses.length % CHIP_COLORS.length],
         });
       } else {
-        await createCompanyMeetingPurpose({ name: createName.trim() });
+        const create = createKind === 'service' ? createCompanySiteService : createCompanyMeetingPurpose;
+        await create({ name: createName.trim() });
       }
       setCreateKind(null);
       setCreateName('');
@@ -154,23 +168,32 @@ function MeetingsConfigureTab() {
     }
   };
 
-  const removeStatus = async (status: any) => {
-    if (!window.confirm(`Delete status “${status.name}”? Existing agenda rows keep the old code until changed.`)) {
-      return;
-    }
+  const removeItem = async (title: string, text: string, remove: () => Promise<unknown>, failure: string) => {
+    if (!await confirmDialog({ title, text, confirmText: 'Delete', danger: true })) return;
     setBusy(true);
     try {
-      await deleteCompanyAgendaStatus(status.id);
+      await remove();
       await load();
     } catch (e: any) {
-      setError(apiErrorMessage(e, 'Could not delete status'));
+      setError(apiErrorMessage(e, failure));
     } finally {
       setBusy(false);
     }
   };
 
+  const removeStatus = (status: any) => removeItem(
+    `Delete status “${status.name}”?`,
+    'Existing agenda rows keep the old code until changed.',
+    () => deleteCompanyAgendaStatus(status.id),
+    'Could not delete status',
+  );
+
   const resetStatus = async (status: any) => {
-    if (!window.confirm(`Restore “${status.name}” to its default name and colour? The status stays — agenda items depend on it.`)) return;
+    if (!await confirmDialog({
+      title: `Restore “${status.name}”?`,
+      text: 'Its default name and colour come back. The status stays — agenda items depend on it.',
+      confirmText: 'Restore',
+    })) return;
     setBusy(true);
     try {
       await resetCompanyAgendaStatus(status.id);
@@ -182,22 +205,24 @@ function MeetingsConfigureTab() {
     }
   };
 
-  const removePurpose = async (purpose: any) => {
-    if (!window.confirm(`Delete purpose “${purpose.name}”?`)) return;
-    setBusy(true);
-    try {
-      await deleteCompanyMeetingPurpose(purpose.id);
-      await load();
-    } catch (e: any) {
-      setError(apiErrorMessage(e, 'Could not delete purpose'));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const removePurpose = (purpose: any) => removeItem(
+    `Delete purpose “${purpose.name}”?`,
+    'This cannot be undone.',
+    () => deleteCompanyMeetingPurpose(purpose.id),
+    'Could not delete purpose',
+  );
 
-  const createTitle = createKind === 'purpose' ? 'New purpose' : 'New status';
+  const removeService = (service: any) => removeItem(
+    `Delete service “${service.name}”?`,
+    'Saved site visit reports keep it; new ones no longer list it.',
+    () => deleteCompanySiteService(service.id),
+    'Could not delete service',
+  );
 
-  const editTitle = edit?.kind === 'purpose' ? 'Edit purpose' : 'Edit status';
+  // The kinds are the nouns: "New service", "Edit purpose"…
+  const createTitle = `New ${createKind ?? ''}`;
+
+  const editTitle = `Edit ${edit?.kind ?? ''}`;
 
   return (
     <Box className="px-lg-0 px-2 pt-4" sx={{ pb: 4, maxWidth: 1100 }}>
@@ -224,12 +249,17 @@ function MeetingsConfigureTab() {
         </Stack>
       ) : (
         <Stack spacing={2.5}>
+          {!canManage && (
+            <Typography variant="body2" color="text.secondary">
+              Only an organization admin can change agenda statuses and site visit services, or edit and remove purposes. You can still add a purpose.
+            </Typography>
+          )}
           <ConfigSectionCard
             title="Agenda statuses"
             description="Labels and colours for agenda item status chips (Open, Closed, Information, or your own)."
             icon="bi-flag"
             iconColor="amber"
-            primaryAction={{
+            primaryAction={canManage ? {
               label: 'New status',
               icon: 'bi-plus-lg',
               onClick: () => {
@@ -239,7 +269,7 @@ function MeetingsConfigureTab() {
               },
               variant: 'primary',
               disabled: busy,
-            }}
+            } : undefined}
           >
             {sortedStatuses.length === 0 ? (
               <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
@@ -255,7 +285,7 @@ function MeetingsConfigureTab() {
                     caption={status.code}
                     badge={status.isActive ? undefined : 'Inactive'}
                     disabled={busy}
-                    onEdit={() =>
+                    onEdit={canManage ? () =>
                       openEdit({
                         kind: 'status',
                         id: status.id,
@@ -263,9 +293,9 @@ function MeetingsConfigureTab() {
                         color: status.color || '#64748B',
                         isActive: !!status.isActive,
                         builtin: isBuiltinStatus(status.code),
-                      })
+                      }) : undefined
                     }
-                    action={isBuiltinStatus(status.code)
+                    action={!canManage ? undefined : isBuiltinStatus(status.code)
                       ? {
                         icon: 'bi-arrow-counterclockwise',
                         title: `Built in — restore ${status.name} to its default name and colour`,
@@ -314,26 +344,81 @@ function MeetingsConfigureTab() {
                     caption={purpose.requiresOther ? 'Needs details' : undefined}
                     badge={purpose.isActive ? undefined : 'Inactive'}
                     disabled={busy}
-                    onEdit={() =>
+                    onEdit={canManage ? () =>
                       openEdit({
                         kind: 'purpose',
                         id: purpose.id,
                         name: purpose.name,
                         isActive: !!purpose.isActive,
                         requiresOther: !!purpose.requiresOther,
-                      })
+                      }) : undefined
                     }
-                    action={{
+                    action={canManage ? {
                       icon: 'bi-trash',
                       title: `Delete ${purpose.name}`,
                       danger: true,
                       onClick: () => removePurpose(purpose),
-                    }}
+                    } : undefined}
                   />
                 ))}
               </ConfigChipGrid>
             )}
           </ConfigSectionCard>
+
+          <ConfigSectionCard
+            title="Site visit services"
+            description="The services a site visit report covers: each gets its observations and a row in the services table."
+            icon={Wrench}
+            iconColor="blue"
+            primaryAction={canManage ? {
+              label: 'New service',
+              icon: Plus,
+              onClick: () => {
+                setCreateName('');
+                setCreateKind('service');
+              },
+              variant: 'primary',
+              disabled: busy,
+            } : undefined}
+          >
+            {sortedServices.length === 0 ? (
+              <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
+                No services yet — add the ones your site visits cover.
+              </Typography>
+            ) : (
+              <ConfigChipGrid>
+                {sortedServices.map((service, i) => (
+                  <ConfigColorChip
+                    key={service.id}
+                    name={service.name}
+                    color={CHIP_COLORS[(i + 5) % CHIP_COLORS.length]}
+                    badge={service.isActive ? undefined : 'Inactive'}
+                    disabled={busy}
+                    onEdit={canManage ? () =>
+                      openEdit({ kind: 'service', id: service.id, name: service.name, isActive: !!service.isActive }) : undefined
+                    }
+                    action={canManage ? {
+                      icon: Trash2,
+                      title: `Delete ${service.name}`,
+                      danger: true,
+                      onClick: () => removeService(service),
+                    } : undefined}
+                  />
+                ))}
+              </ConfigChipGrid>
+            )}
+          </ConfigSectionCard>
+
+          {canManage && (
+            <ConfigSectionCard
+              title="Site visit report numbering"
+              description="The prefix each organization's site visit reports carry. The year and the running number are added automatically — WT/SVR/26-27/0001 — and the count restarts at 1 each April."
+              icon={ListOrdered}
+              iconColor="blue"
+            >
+              <PerOrgPrefixSettings typeLabel="Site Visit Report" typeValue="SITE_VISIT_REPORT" />
+            </ConfigSectionCard>
+          )}
         </Stack>
       )}
 

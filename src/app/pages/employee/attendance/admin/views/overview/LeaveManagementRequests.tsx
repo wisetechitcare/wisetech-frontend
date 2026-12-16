@@ -187,7 +187,8 @@ function LeaveManagementRequests() {
       eventBus.emit(EVENT_KEYS.leaveManagementRequestUpdated, { requestId: revokeRequestId });
       fetchRequests();
     } catch (error) {
-      console.error("Error revoking request:", error);
+      // The server refuses an encashment already in a locked or paid payroll; say why.
+      await errorConfirmation(apiErrorMessage(error, "Couldn’t revoke the request. Please try again."));
     } finally {
       setProcessingRowId(null);
       setProcessingAction(null);

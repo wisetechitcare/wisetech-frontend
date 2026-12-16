@@ -74,6 +74,32 @@ export const deleteCompanyMeetingPurpose = async (purposeId: string) => {
   return data;
 };
 
+/** The services a site visit report covers (company list; its code keys the report's fields). */
+export interface SiteVisitService {
+  code: string;
+  name: string;
+}
+
+export const getCompanySiteServices = async () => {
+  const { data } = await axios.get(`${meetingsRoot}/site-services`);
+  return data;
+};
+
+export const createCompanySiteService = async (payload: { name: string }) => {
+  const { data } = await axios.post(`${meetingsRoot}/site-services`, payload);
+  return data;
+};
+
+export const updateCompanySiteService = async (serviceId: string, payload: { name?: string; isActive?: boolean }) => {
+  const { data } = await axios.patch(`${meetingsRoot}/site-services/${serviceId}`, payload);
+  return data;
+};
+
+export const deleteCompanySiteService = async (serviceId: string) => {
+  const { data } = await axios.delete(`${meetingsRoot}/site-services/${serviceId}`);
+  return data;
+};
+
 export interface MomRegisterRow {
   id: string;
   meetingId: string;
@@ -179,6 +205,30 @@ export const getMeetingMinutes = async (meetingId: string) => {
   return data;
 };
 
+export interface MeetingRecords {
+  meeting: any;
+  permissions: any;
+  items: any[];
+  minutes: any | null;
+  purposeOptions: Array<{ code: string; label: string; requiresOther?: boolean }>;
+}
+
+/** A meeting's detail, agenda and minutes in one load — the Agenda page and the calendar's ⋯ menu share it. */
+export const getMeetingRecords = async (meetingId: string): Promise<MeetingRecords> => {
+  const [d, agenda, mom] = await Promise.all([
+    getMeetingDetail(meetingId),
+    getAgendaItems(meetingId),
+    getMeetingMinutes(meetingId).catch(() => ({ minutes: null })),
+  ]);
+  return {
+    meeting: d.data?.meeting,
+    permissions: d.data?.permissions,
+    items: agenda.items || [],
+    minutes: mom?.minutes ?? null,
+    purposeOptions: d.purposeOptions || [],
+  };
+};
+
 export const createMeetingMinutesDraft = async (meetingId: string) => {
   const { data } = await axios.post(`${base(meetingId)}/minutes/draft`);
   return data;
@@ -259,6 +309,15 @@ export interface SiteReportScan {
   documentId?: string | null;
   versionId?: string | null;
   templateVersion?: number | null;
+  /** In the report: start a new page, even when the photo would fit in the room left on the current one. */
+  newPage?: boolean;
+}
+
+/** Someone the report can list; `field` is the document's Yes/No switch for them. */
+export interface SiteReportAttendee {
+  field: string;
+  name: string;
+  side: 'INTERNAL' | 'EXTERNAL';
 }
 
 export interface SiteReportInfo {
@@ -271,6 +330,9 @@ export interface SiteReportInfo {
   visitNo: number | null;
   scans: SiteReportScan[];
   canEdit: boolean;
+  /** The company's active services, A–Z: the report's "Services covered" switches. */
+  services: SiteVisitService[];
+  attendees: SiteReportAttendee[];
 }
 
 export const getSiteReport = async (meetingId: string): Promise<SiteReportInfo> => {

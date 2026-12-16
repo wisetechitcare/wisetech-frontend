@@ -67,12 +67,18 @@ export interface DocumentPropertiesPanelProps {
    * editable field the template doesn't print.
    */
   inlineFields?: ReadonlySet<string>;
+  /** Re-renders the page from the record (same as "Refresh from record"). */
+  onRefreshFromRecord?: () => void;
+  /** Re-renders the page preview while keeping the user's current edits (e.g. after scan changes). */
+  onRepreview?: () => void;
 }
 
 const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
   profile,
   policy,
   values,
+  onRefreshFromRecord,
+  onRepreview,
   disabled,
   onChange,
   mergeData = {},
@@ -80,6 +86,11 @@ const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
 }) => {
   const [showLocked, setShowLocked] = useState(false);
   const fieldMeta = (key: string) => metaOf(profile, key);
+  const isOn = (key: string) => (String(values[key] ?? "") || fieldMeta(key).toggleDefault) === "Yes";
+  const labelOf = (key: string) => {
+    const meta = fieldMeta(key);
+    return (meta.labelFrom && String(values[meta.labelFrom] ?? "").trim()) || meta.label;
+  };
   const required = new Set(policy.required);
   const isMissing = (field: string) =>
     required.has(field) && !sectionOff(profile, values, field) && !String(values[field] ?? "").trim();
@@ -87,20 +98,28 @@ const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
   const contacts = contactSourceOptions(mergeData);
   const companyAddresses = companyAddressOptions(mergeData);
   const parties = partyOptions(mergeData);
+  const groups = groupOf(profile, policy.editable.filter((f) => !profile.isPageOnlyField?.(f) && !fieldMeta(f).hidden));
+  const extra = typeof profile.sidebarExtra === 'function' ? profile.sidebarExtra(onRepreview ?? onRefreshFromRecord ?? (() => {})) : profile.sidebarExtra;
+  const extraAt = groups.findIndex(({ group }) => group === profile.sidebarExtraBefore);
 
   return (
     <div className="flex w-full flex-col gap-3">
-      {groupOf(profile, policy.editable.filter((f) => !profile.isPageOnlyField?.(f) && !fieldMeta(f).hidden)).map(({ group, fields: allFields }) => {
+      {groups.map(({ group, fields: allFields }, index) => {
+        const extraHere = index === extraAt ? extra : null;
         const missingHere = allFields.filter(isMissing).length;
         const addressFields = profile.addressGroups?.[group];
         // The group's own on/off switch lives in its header, not among its rows.
         const switchKey = allFields.find((f) => fieldMeta(f).headerSwitch);
         const sectionOn = !switchKey || String(values[switchKey] ?? "Yes") !== "No";
-        const fields = allFields.filter(
-          (f) => f !== switchKey && (!inlineFields?.has(f) || fieldMeta(f).toggleDefault)
-        );
+        const fields = allFields.filter((f) => {
+          const { toggleDefault, showWhen } = fieldMeta(f);
+          return f !== switchKey && (!inlineFields?.has(f) || toggleDefault) && (!showWhen || isOn(showWhen));
+        });
         // Every field in this group is typed on the page and it has no picker or switch: nothing to show.
-        if (!fields.length && !addressFields && !switchKey) return null;
+        if (!fields.length && !addressFields && !switchKey) return <React.Fragment key={group}>{extraHere}</React.Fragment>;
+        // Two or more plain Yes/No rows get one control in the header that turns them all on or off.
+        const toggles = fields.filter((f) => fieldMeta(f).toggleDefault && !fieldMeta(f).addAs);
+        const allOn = toggles.every(isOn);
 
         const active = addressFields
           ? activeAddressSource(values[addressFields.nameKey] ?? "", sourceOptions, contacts, parties)
@@ -128,7 +147,9 @@ const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
         const activeAddress = variants.find((a) => a.address.trim() && a.address === values[addressFields?.addressKey ?? ""]);
 
         return (
-          <Card key={group} variant="panel" className="gap-3 py-3 [--card-spacing:--spacing(3)]">
+          <React.Fragment key={group}>
+          {extraHere}
+          <Card variant="panel" className="gap-3 py-3 [--card-spacing:--spacing(3)]">
             <CardContent className="flex flex-col gap-3">
               {/* Header: title, how many required fields are still empty, and the section's own switch. */}
               <div className="flex items-center justify-between gap-2">
@@ -141,12 +162,22 @@ const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
                     </Badge>
                   )}
                 </div>
+                {toggles.length > 1 && (
+                  <LabelledSwitch
+                    checked={allOn}
+                    disabled={disabled}
+                    onLabel={profile.toggleLabels?.on ?? "All"}
+                    offLabel={profile.toggleLabels?.off ?? (toggles.some(isOn) ? "Some" : "None")}
+                    ariaLabel={`Turn every ${group} item on or off`}
+                    onToggle={(on) => toggles.forEach((f) => onChange(f, on ? "Yes" : "No"))}
+                  />
+                )}
                 {switchKey && (
                   <LabelledSwitch
                     checked={sectionOn}
                     disabled={disabled}
-                    onLabel="Shown"
-                    offLabel="Hidden"
+                    onLabel={profile.toggleLabels?.on ?? "Show"}
+                    offLabel={profile.toggleLabels?.off ?? "Hide  "}
                     ariaLabel={`Show ${fieldMeta(switchKey).label} on the document`}
                     onToggle={(on) => onChange(switchKey, on ? "Yes" : "No")}
                   />
@@ -245,11 +276,6 @@ const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
                 if (meta.addAs) {
                   const items = fields.filter((f) => fieldMeta(f).addAs === meta.addAs);
                   if (field !== items[0]) return null;
-                  const isOn = (f: string) => (String(values[f] ?? "") || fieldMeta(f).toggleDefault) === "Yes";
-                  const nameOf = (f: string) => {
-                    const m = fieldMeta(f);
-                    return (m.labelFrom && String(values[m.labelFrom] ?? "").trim()) || m.label;
-                  };
                   const on = items.filter(isOn);
                   const next = items.find((f) => !isOn(f));
                   return (
@@ -258,10 +284,10 @@ const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
                         {on.map((f) => (
                           <Button
                             key={f} size="xs" variant="outline" disabled={disabled}
-                            aria-label={`Remove ${meta.addAs} ${nameOf(f)}`} title={`Remove this ${meta.addAs}`}
+                            aria-label={`Remove ${meta.addAs} ${labelOf(f)}`} title={`Remove this ${meta.addAs}`}
                             onClick={() => onChange(f, "No")}
                           >
-                            <span className="max-w-[12rem] truncate">{nameOf(f)}</span>
+                            <span className="max-w-[12rem] truncate">{labelOf(f)}</span>
                             <X data-icon="inline-end" />
                           </Button>
                         ))}
@@ -283,24 +309,23 @@ const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
                     ? (mergeData[meta.optionsFrom] as Array<{ id: string; name: string; hasSignature?: string }>)
                     : [];
                   const pickedWithoutSignature = !!value && list.some((o) => o.id === value && !o.hasSignature);
+                  const note = list.length === 0
+                    ? "No one on this project's internal team yet."
+                    : pickedWithoutSignature
+                      ? "No signature on file — they can add one in Profile → Settings; the line stays blank to sign by hand."
+                      : meta.hint;
                   return (
                     <Field key={field}>
-                      <FieldLabel>{meta.label}{mark}</FieldLabel>
+                      <FieldLabel>{labelOf(field)}{mark}</FieldLabel>
                       <MiniSelect
-                        ariaLabel={meta.label}
+                        ariaLabel={labelOf(field)}
                         className="w-full"
                         disabled={disabled || list.length === 0}
                         value={value}
                         options={list.map((o) => ({ value: o.id, label: o.hasSignature ? o.name : `${o.name} — no signature on file` }))}
                         onChange={(v) => onChange(field, v)}
                       />
-                      <FieldDescription className={cn(pickedWithoutSignature && "text-warning-foreground")}>
-                        {list.length === 0
-                          ? "No one on this project's internal team yet."
-                          : pickedWithoutSignature
-                            ? "No signature on file — they can add one in Profile → Settings; the line stays blank to sign by hand."
-                            : meta.hint}
-                      </FieldDescription>
+                      {note && <FieldDescription className={cn(pickedWithoutSignature && "text-warning-foreground")}>{note}</FieldDescription>}
                     </Field>
                   );
                 }
@@ -318,8 +343,8 @@ const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
                       <LabelledSwitch
                         checked={checked}
                         disabled={disabled}
-                        onLabel="Yes"
-                        offLabel="No"
+                        onLabel={profile.toggleLabels?.on ?? "Yes"}
+                        offLabel={profile.toggleLabels?.off ?? "No"}
                         onToggle={(on) => onChange(field, on ? "Yes" : "No")}
                       />
                     </div>
@@ -342,11 +367,14 @@ const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
               })}
             </CardContent>
           </Card>
+          </React.Fragment>
         );
       })}
 
+      {extraAt < 0 && extra}
+
       {/* What the record fills in — read-only, so it stays folded away until someone wants to see it. */}
-      <Collapsible open={showLocked} onOpenChange={setShowLocked} className="rounded-2xl bg-muted/40 ring-1 ring-border">
+      {!profile.hideLocked && <Collapsible open={showLocked} onOpenChange={setShowLocked} className="rounded-2xl bg-muted/40 ring-1 ring-border">
         <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 rounded-2xl p-3 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
           <span className="flex items-center gap-2">
             <SectionIcon name="lock-2" tone="slate" />
@@ -372,7 +400,7 @@ const DocumentPropertiesPanel: React.FC<DocumentPropertiesPanelProps> = ({
             </div>
           </div>
         </CollapsibleContent>
-      </Collapsible>
+      </Collapsible>}
     </div>
   );
 };

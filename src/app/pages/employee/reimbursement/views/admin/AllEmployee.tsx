@@ -243,6 +243,12 @@ function AllEmployee() {
     [employeeSummaries, orgFilters.matches],
   );
 
+  /** The expenses behind the employees the table shows, so both exports follow its search and filters. */
+  const expensesOf = (shown: EmployeeSummary[]) => {
+    const ids = new Set(shown.map((e) => e.employeeId));
+    return reimbursements.filter((r) => ids.has(r.employeeId || ''));
+  };
+
   // ── Column totals (footer row, KPI cards) ─────────────────────────────────
 
   const columnTotals = useMemo(() => {
@@ -522,7 +528,7 @@ function AllEmployee() {
                 title={tableTitle}
                 subtitle="Employee-wise reimbursement summary by request status"
               />
-              <LineItemExportButton rows={reimbursements} periodLabel={periodLabel ?? 'all time'} disabled={isLoading} />
+              <LineItemExportButton rows={expensesOf(ctx.rows)} periodLabel={periodLabel ?? 'all time'} disabled={isLoading} />
             </>
           )}
         />

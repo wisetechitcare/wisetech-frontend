@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { Grid, Box, Typography, CircularProgress, FormControlLabel } from "@mui/material";
 import { uploadLeadPoFile } from "@services/uploader";
 import axios from "axios";
-import { ProjectPointsSection } from "@app/modules/projectPoints";
 
 const API_BASE_URL = import.meta.env.VITE_APP_WISE_TECH_BACKEND;
 
@@ -19,6 +18,7 @@ import PrefixInlineEdit from "@app/modules/common/components/PrefixInlineEdit";
 import { CommercialsGrid } from "../shared/CommercialsGrid";
 import { PaymentStageSelector } from "./PaymentStageSelector";
 import { MeetingScheduleSelector } from "./MeetingScheduleSelector";
+import { LeadSpecFields } from "@app/modules/project-spec/LeadSpecFields";
 import { CrmSection } from "../../companies/forms/CrmSection";
 import { WtSwitch, TRIO, AppIcon } from "@app/modules/common/components/ui";
 import SmartLocationPicker, { GeoPick } from "@app/modules/common/components/SmartLocationPicker";
@@ -396,16 +396,10 @@ export const ProjectDetailsSection: React.FC = () => {
           <Grid item xs={12}>
             <TextAreaInput formikField="buildingDetail" label="Building Detail / Spec" rows={3} isRequired={false} />
           </Grid>
+          <Grid item xs={12}>
+            <LeadSpecFields />
+          </Grid>
         </Grid>
-      </CrmSection>
-
-      {/* Project Points Section */}
-      <CrmSection>
-        <ProjectPointsSection
-          value={values.projectPoints || []}
-          onChange={(newPoints) => setFieldValue('projectPoints', newPoints)}
-          title="Project Points"
-        />
       </CrmSection>
     </>
   );

@@ -20,8 +20,10 @@ export interface FieldMeta {
    * Their hint is the first one's.
    */
   addAs?: string;
-  /** For an `addAs` item: the field whose value names it (a column's typed heading); falls back to `label`. */
+  /** The field whose value names this one (a column's typed heading, a signature's title); falls back to `label`. */
   labelFrom?: string;
+  /** A Yes/No field (`toggleDefault`) this one is listed under only while it is on — e.g. a signature's pick. */
+  showWhen?: string;
   /** Hint shown in the field on the page while it is empty, instead of "Click to add". Gone once clicked; never printed. */
   placeholder?: string;
   /**
@@ -90,6 +92,10 @@ export interface DocumentProfile {
   invalidateKeys?: readonly QueryKey[];
   /** Explains, under the locked fields, where they come from. */
   lockedNote?: string;
+  /** Leaves the "Auto-populated from Record" list out of the panel. */
+  hideLocked?: boolean;
+  /** Words beside every switch in the panel. Default: Yes/No on rows, All/Some/None on a group's all-on switch, Shown/Hidden on a section's own. */
+  toggleLabels?: { on: string; off: string };
   /** What "Refresh from record" re-pulls, for its confirmation. */
   refreshNote?: string;
   /**
@@ -102,4 +108,8 @@ export interface DocumentProfile {
    * Resolve null to cancel; any other value is handed to `onPublished` as `saveMode`.
    */
   confirmSave?: () => Promise<string | null>;
+  /** Extra content rendered at the bottom of the properties sidebar (e.g. an upload widget). A function receives a re-preview callback that re-renders the page while keeping the user's current edits. */
+  sidebarExtra?: React.ReactNode | ((repreview: () => void) => React.ReactNode);
+  /** The panel group `sidebarExtra` sits above. Left out (or not on the page) = at the bottom. */
+  sidebarExtraBefore?: string;
 }
