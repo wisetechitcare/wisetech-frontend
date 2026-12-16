@@ -254,6 +254,7 @@ const ClientCompaniesMain = ({
       },
       {
         accessorKey: "logo",
+        meta: { export: false },
         enableSorting: false,
         header: "Logo",
         cell: ({ row }) => (
@@ -325,11 +326,9 @@ const ClientCompaniesMain = ({
         accessorKey: "status",
         header: "Status",
         // CLOSED is shown as "Inactive" to match the Active/Inactive wording used in the form.
-        cell: ({ cell }) => {
-          const v = cell.getValue();
-          if (v === "ACTIVE") return "Active";
-          if (v === "CLOSED") return "Inactive";
-          return v || "N/A";
+        meta: {
+          exportValue: ({ status }: ProcessedCompany) =>
+            status === "ACTIVE" ? "Active" : status === "CLOSED" ? "Inactive" : status || "N/A",
         },
       },
       {
@@ -355,6 +354,7 @@ const ClientCompaniesMain = ({
         accessorKey: "totalBudget",
         enableSorting: false,
         header: "Budget",
+        meta: { exportType: "currency" },
         cell: ({ cell }) => {
           const budget = Number(cell.getValue()) || 0;
           return `${currencyPrefix()}${budget.toLocaleString(getCurrencyLocale())}`;
@@ -418,7 +418,7 @@ const ClientCompaniesMain = ({
       {
         accessorKey: "blacklisted",
         header: "Blacklisted",
-        cell: ({ cell }) => (cell.getValue() ? "Yes" : "No"),
+        meta: { exportValue: (r: ProcessedCompany) => (r.blacklisted ? "Yes" : "No") },
       },
       {
         accessorKey: "visibility",
@@ -433,40 +433,42 @@ const ClientCompaniesMain = ({
       {
         accessorKey: "isActive",
         header: "Active",
-        cell: ({ cell }) => (cell.getValue() ? "Yes" : "No"),
+        meta: { exportValue: (r: any) => (r.isActive ? "Yes" : "No") },
       },
       {
         accessorKey: "createdAt",
         header: "Created Date",
-        meta: { defaultVisible: false },
-        cell: ({ cell }: any) =>
-          cell.getValue() ? dayjs(cell.getValue()).format("DD-MM-YYYY") : "N/A",
+        meta: {
+          defaultVisible: false,
+          exportValue: (r: any) => (r.createdAt ? dayjs(r.createdAt).format("DD-MM-YYYY") : "N/A"),
+        },
       },
       {
         accessorKey: "createdById",
         header: "Created By",
-        meta: { defaultVisible: false },
         // The payload embeds the creator, so the name is read off the row first: the
         // employee list is only in the store once some other screen has fetched it, and
         // keying off it alone printed "N/A" over a name the response already carried.
-        cell: ({ row }: any) => employeeName(row.original.createdBy)
-          || employeeNameMap.get(row.original.createdById)
-          || "N/A",
+        meta: {
+          defaultVisible: false,
+          exportValue: (r: any) => employeeName(r.createdBy) || employeeNameMap.get(r.createdById) || "N/A",
+        },
       },
       {
         accessorKey: "updatedAt",
         header: "Last Edited Date",
-        meta: { defaultVisible: false },
-        cell: ({ cell }: any) =>
-          cell.getValue() ? dayjs(cell.getValue()).format("DD-MM-YYYY") : "N/A",
+        meta: {
+          defaultVisible: false,
+          exportValue: (r: any) => (r.updatedAt ? dayjs(r.updatedAt).format("DD-MM-YYYY") : "N/A"),
+        },
       },
       {
         accessorKey: "updatedById",
         header: "Last Edited By",
-        meta: { defaultVisible: false },
-        cell: ({ row }: any) => employeeName(row.original.updatedBy)
-          || employeeNameMap.get(row.original.updatedById)
-          || "N/A",
+        meta: {
+          defaultVisible: false,
+          exportValue: (r: any) => employeeName(r.updatedBy) || employeeNameMap.get(r.updatedById) || "N/A",
+        },
       },
       ...(!hideNewCompanyButton
         ? [

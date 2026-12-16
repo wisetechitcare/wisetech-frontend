@@ -53,11 +53,13 @@ const CHIP_COLORS = [
 
 type EditTarget =
   | { kind: 'status'; id: string; name: string; color: string; isActive: boolean; builtin?: boolean }
-  | { kind: 'purpose'; id: string; name: string; isActive: boolean; requiresOther?: boolean }
+  | { kind: PurposeCard; id: string; name: string; isActive: boolean; requiresOther?: boolean }
   | { kind: 'service'; id: string; name: string; isActive: boolean }
   | null;
 
-type CreateKind = 'status' | 'purpose' | 'service';
+/** Also the nouns the dialogs use: "New site visit purpose". */
+type PurposeCard = 'meeting purpose' | 'site visit purpose';
+type CreateKind = 'status' | PurposeCard | 'service';
 
 /** Agenda writes fall back to these codes, so they rename / reset but never delete or switch off. */
 const BUILTIN_STATUS_CODES = ['OPEN', 'CLOSED', 'INFORMATION'];
@@ -68,7 +70,7 @@ function byNameAz<T extends { name: string }>(rows: T[]): T[] {
 }
 
 /**
- * Meetings → Configure: calendar appearance, agenda statuses, purposes, site visit services.
+ * Meetings → Configure: calendar appearance, agenda statuses, meeting and site visit purposes, site visit services.
  */
 function MeetingsConfigureTab() {
   const [statuses, setStatuses] = useState<any[]>([]);
@@ -89,7 +91,25 @@ function MeetingsConfigureTab() {
   const canManage = usePermission('settings.manage.all');
 
   const sortedStatuses = useMemo(() => byNameAz(statuses), [statuses]);
-  const sortedPurposes = useMemo(() => byNameAz(purposes), [purposes]);
+  const purposeLists = useMemo(() => {
+    const sorted = byNameAz(purposes);
+    return [
+      {
+        kind: 'meeting purpose' as const,
+        title: 'Meeting purposes',
+        description: 'Offered when creating a meeting, and on its detail. “Other” lets people write their own.',
+        iconColor: 'teal' as const,
+        purposes: sorted.filter((p) => p.kind !== 'SITE_VISIT'),
+      },
+      {
+        kind: 'site visit purpose' as const,
+        title: 'Site visit purposes',
+        description: 'Offered when creating a site visit, on its detail and its report. “Other” lets people write their own.',
+        iconColor: 'blue' as const,
+        purposes: sorted.filter((p) => p.kind === 'SITE_VISIT'),
+      },
+    ];
+  }, [purposes]);
   const sortedServices = useMemo(() => byNameAz(services), [services]);
 
   const load = async () => {
@@ -154,9 +174,13 @@ function MeetingsConfigureTab() {
           name: createName.trim(),
           color: createColor.trim() || CHIP_COLORS[statuses.length % CHIP_COLORS.length],
         });
+      } else if (createKind === 'service') {
+        await createCompanySiteService({ name: createName.trim() });
       } else {
-        const create = createKind === 'service' ? createCompanySiteService : createCompanyMeetingPurpose;
-        await create({ name: createName.trim() });
+        await createCompanyMeetingPurpose({
+          name: createName.trim(),
+          kind: createKind === 'site visit purpose' ? 'SITE_VISIT' : 'MEETING',
+        });
       }
       setCreateKind(null);
       setCreateName('');
@@ -314,56 +338,59 @@ function MeetingsConfigureTab() {
             )}
           </ConfigSectionCard>
 
-          <ConfigSectionCard
-            title="Meeting purposes"
-            description="Used on meeting detail. Title remains the separate calendar/list name."
-            icon="bi-bullseye"
-            iconColor="teal"
-            primaryAction={{
-              label: 'New purpose',
-              icon: 'bi-plus-lg',
-              onClick: () => {
-                setCreateName('');
-                setCreateKind('purpose');
-              },
-              variant: 'primary',
-              disabled: busy,
-            }}
-          >
-            {sortedPurposes.length === 0 ? (
-              <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
-                No purposes yet — add one for meeting detail.
-              </Typography>
-            ) : (
-              <ConfigChipGrid>
-                {sortedPurposes.map((purpose, i) => (
-                  <ConfigColorChip
-                    key={purpose.id}
-                    name={purpose.name}
-                    color={CHIP_COLORS[(i + 3) % CHIP_COLORS.length]}
-                    caption={purpose.requiresOther ? 'Needs details' : undefined}
-                    badge={purpose.isActive ? undefined : 'Inactive'}
-                    disabled={busy}
-                    onEdit={canManage ? () =>
-                      openEdit({
-                        kind: 'purpose',
-                        id: purpose.id,
-                        name: purpose.name,
-                        isActive: !!purpose.isActive,
-                        requiresOther: !!purpose.requiresOther,
-                      }) : undefined
-                    }
-                    action={canManage ? {
-                      icon: 'bi-trash',
-                      title: `Delete ${purpose.name}`,
-                      danger: true,
-                      onClick: () => removePurpose(purpose),
-                    } : undefined}
-                  />
-                ))}
-              </ConfigChipGrid>
-            )}
-          </ConfigSectionCard>
+          {purposeLists.map((list) => (
+            <ConfigSectionCard
+              key={list.kind}
+              title={list.title}
+              description={list.description}
+              icon="bi-bullseye"
+              iconColor={list.iconColor}
+              primaryAction={{
+                label: 'New purpose',
+                icon: 'bi-plus-lg',
+                onClick: () => {
+                  setCreateName('');
+                  setCreateKind(list.kind);
+                },
+                variant: 'primary',
+                disabled: busy,
+              }}
+            >
+              {list.purposes.length === 0 ? (
+                <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
+                  No purposes yet — add the first one.
+                </Typography>
+              ) : (
+                <ConfigChipGrid>
+                  {list.purposes.map((purpose, i) => (
+                    <ConfigColorChip
+                      key={purpose.id}
+                      name={purpose.name}
+                      color={CHIP_COLORS[(i + 3) % CHIP_COLORS.length]}
+                      caption={purpose.requiresOther ? 'Needs details' : undefined}
+                      badge={purpose.isActive ? undefined : 'Inactive'}
+                      disabled={busy}
+                      onEdit={canManage ? () =>
+                        openEdit({
+                          kind: list.kind,
+                          id: purpose.id,
+                          name: purpose.name,
+                          isActive: !!purpose.isActive,
+                          requiresOther: !!purpose.requiresOther,
+                        }) : undefined
+                      }
+                      action={canManage ? {
+                        icon: 'bi-trash',
+                        title: `Delete ${purpose.name}`,
+                        danger: true,
+                        onClick: () => removePurpose(purpose),
+                      } : undefined}
+                    />
+                  ))}
+                </ConfigChipGrid>
+              )}
+            </ConfigSectionCard>
+          ))}
 
           <ConfigSectionCard
             title="Site visit services"

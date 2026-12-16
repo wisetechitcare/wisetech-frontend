@@ -13,7 +13,7 @@ import { hasFieldError, resolveFieldHint } from "@/components/form/common";
 import { cn } from "@/lib/utils";
 
 export enum OtpLength {
-  THREE = 3,
+  FOUR = 4,
   SIX = 6,
 }
 

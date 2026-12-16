@@ -19,6 +19,7 @@ import { useSalaryMaster } from "@/modules/payroll/hooks/useSalaryComponentNames
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { RateField } from "@/ds/patterns/rate-field";
 import { PAY_BASIS_UNIT_OPTIONS, payRateHint, type PayBasis } from "@modules/payroll/payBasis";
+import { canViewCommercial } from "@utils/can";
 import { PAYMENT_MODE_OVERRIDE_OPTIONS, PAYMENT_MODE_OVERRIDE_HELPER } from "@modules/payroll/payTypeMap";
 import { useCurrencyCode } from "@hooks/useCurrency";
 import { useDefaultPayBasis } from "@modules/payroll/hooks/useDefaultPayBasis";
@@ -103,7 +104,7 @@ function GeneralSettings() {
             <div className="col-sm-6">
                 <WtChoiceField name="exemptFromSiteHybridApproval" label="Exempt from Site & Hybrid Attendance Approval" variant="switch" />
             </div>
-            <div className="col-12">
+            {canViewCommercial("users") && <div className="col-12">
                 <WtChoiceField
                     name="paymentMode"
                     label="Pay Type Override"
@@ -111,7 +112,7 @@ function GeneralSettings() {
                     options={PAYMENT_MODE_OVERRIDE_OPTIONS}
                     helperText={PAYMENT_MODE_OVERRIDE_HELPER}
                 />
-            </div>
+            </div>}
         </div>
     );
 }
@@ -396,6 +397,8 @@ function ModalContent({
     onClose: () => void;
 }) {
     const [activeSection, setActiveSection] = useState("general");
+    const { values } = useFormikContext<any>();
+    const showPay = values.payLoaded && canViewCommercial("users");
 
     const sectionContent: Record<string, React.ReactNode> = {
         general:   <GeneralSettings />,
@@ -403,7 +406,7 @@ function ModalContent({
         // leaves:    <LeaveSection />,
         approval:  <ApprovalSection employeeId={employeeId} />,
         reporting: <ReportingSection managerOptions={managerOptions} />,
-        financial: <FinancialSection />,
+        financial: showPay ? <FinancialSection /> : null,
         reimbursement:  <ReimbursementSection />,
         access:    <AccessSection employeeId={employeeId} roleOptions={roleOptions} />,
         privacy:   <PrivacySection />,
@@ -416,7 +419,7 @@ function ModalContent({
                 {/* ── Left sidebar ── */}
                 <div className="app-settings-sidebar" role="tablist" aria-orientation="vertical" aria-label="Sections">
                     <div className="app-settings-sidebar-label">SECTIONS</div>
-                    {SECTIONS.map(s => (
+                    {SECTIONS.filter(s => s.id !== "financial" || showPay).map(s => (
                         <button
                             key={s.id}
                             type="button"
@@ -481,7 +484,8 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
         employeeId: "",
         // reporting
         reportsToId: "",
-        // financial
+        // financial — payLoaded: the server sent it, so saving it back cannot blank it
+        payLoaded: false,
         ctcInLpa: "",
         payBasis: null as PayBasis | null,
         rateAmount: null as number | null,
@@ -539,6 +543,7 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                     // reporting
                     reportsToId: w?.reportsToId ?? "",
                     // financial
+                    payLoaded: w?.tds2Enabled !== undefined,
                     ctcInLpa: w?.ctcInLpa ?? "",
                     payBasis: w?.payBasis ?? null,
                     rateAmount: w?.rateAmount != null ? Number(w.rateAmount) : null,
@@ -607,9 +612,6 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                 paymentMode: values.paymentMode || "inherit",
                 exemptFromSiteHybridApproval: values.exemptFromSiteHybridApproval,
                 reportsToId: values.reportsToId || null,
-                ctcInLpa: values.ctcInLpa || null,
-                ...(values.payBasis && { payBasis: values.payBasis }),
-                ...(values.rateAmount != null && { rateAmount: values.rateAmount }),
                 isActive: values.isEmployeeActive === "1",
                 isHiddenFromStaff: values.isHiddenFromStaff === true,
                 reimbursementLimitPerRequest,
@@ -620,9 +622,14 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                 // ...(Array.isArray(values.leaveAllocations) && values.leaveAllocations.length > 0
                 //     ? { leaveAllocations: values.leaveAllocations }
                 //     : {}),
-                ...buildProfessionalFeesPayload(values),
-                ...buildTds2Payload(values),
-                ...buildRetentionPayload(values),
+                ...(values.payLoaded && {
+                    ctcInLpa: values.ctcInLpa || null,
+                    ...(values.payBasis && { payBasis: values.payBasis }),
+                    ...(values.rateAmount != null && { rateAmount: values.rateAmount }),
+                    ...buildProfessionalFeesPayload(values),
+                    ...buildTds2Payload(values),
+                    ...buildRetentionPayload(values),
+                }),
             };
 
             const roleId = values.appRole || null;

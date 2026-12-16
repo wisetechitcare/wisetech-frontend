@@ -24,7 +24,6 @@ import { ShowcaseOnly } from '@pages/employee/company-profile/ShowcaseOnly'
 
 const SupportApprovalsPage = lazy(() => import('@pages/support/SupportApprovalsPage'))
 const PublicHoliday = lazy(() => import('@pages/company/PublicHoliday'))
-const CustomCalendar = lazy(() => import('@pages/employee/CustomCalendar'))
 const Overview = lazy(() => import('@pages/company/Overview'))
 const NewEmployeeWizard = lazy(() => import('@pages/employee/wizard/NewEmployeeWizard'))
 const Branches = lazy(() => import('@pages/company/Branches'))

@@ -10,9 +10,6 @@ const settled = (img: HTMLImageElement) => new Promise((done) => {
   img.addEventListener("error", done, { once: true });
 });
 
-/** The smallest scale "Fit" will shrink the page to. Below it the A4 print (about 7pt) stops being readable. */
-const MIN_FIT_SCALE = 0.7;
-
 /**
  * The live A4 document surface.
  *
@@ -115,10 +112,8 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
 
   // Page width in CSS pixels at 96dpi. The sheet itself is sized in mm/in.
   const pagePx = PAPER_SIZES.find((p) => p.key === paper)?.px ?? 794;
-  // Fit = the whole width, but while editing never smaller than the smallest scale the print stays readable at: on a
-  // phone the page then pans sideways instead of shrinking to a strip. A read-only page is for looking at, so it fits
-  // the screen exactly — no sideways scrolling; pinch-zoom reads the detail.
-  const scale = zoom ?? (readOnly ? fitScale : Math.max(fitScale, MIN_FIT_SCALE));
+  // Fit = the whole width on any screen, never cut off at the side; the zoom levels are there for reading the detail.
+  const scale = zoom ?? fitScale;
 
   // Fit-to-width. ResizeObserver rather than a window listener, because the panel
   // resizes when the left drawer opens without the window changing at all.
@@ -129,7 +124,8 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
     const measure = () => {
       const style = getComputedStyle(frame);
       const room = frame.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      setFitScale(Math.min(1, room / pagePx));
+      // Hidden (a phone showing Settings) there is no room to measure: keep the last scale.
+      if (room > 0) setFitScale(Math.min(1, room / pagePx));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -187,6 +183,19 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
       const placeholder = enabled ? fieldPlaceholder?.(node.dataset.field ?? "") : undefined;
       if (placeholder) node.dataset.placeholder = placeholder;
       else delete node.dataset.placeholder;
+    });
+    // A part the template lets the user take off the page gets a remove button. Added here, so it never prints.
+    if (enabled) root.querySelectorAll<HTMLElement>("[data-remove-field]").forEach((node) => {
+      const field = node.dataset.removeField;
+      if (!field) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "doc-remove";
+      button.textContent = "×";
+      button.title = "Remove from this document";
+      button.setAttribute("aria-label", `Remove ${node.textContent?.trim()}`);
+      button.onclick = () => editRef.current?.(field, "No");
+      node.append(button);
     });
   };
 
@@ -407,6 +416,9 @@ const DocumentSheet: React.FC<DocumentSheetProps> = ({
               "[&_.ed:empty]:before:font-normal [&_.ed:empty]:before:text-[#9AA7B5] [&_.ed:empty]:before:content-['Click_to_add']",
               "[&_.ed[data-placeholder]:empty]:before:content-[attr(data-placeholder)]",
               "[&_.ed:empty:focus]:before:content-none!",
+              // Full cell height: the page is scaled down on a phone, so the target takes all the room it has.
+              "[&_[data-remove-field]]:relative [&_.doc-remove]:absolute [&_.doc-remove]:inset-y-0 [&_.doc-remove]:right-0 [&_.doc-remove]:w-8 [&_.doc-remove]:cursor-pointer [&_.doc-remove]:text-lg",
+              "[&_.doc-remove]:text-[#9AA7B5] [&_.doc-remove:hover]:text-[#E53E3E] [&_.doc-remove:focus-visible]:text-[#E53E3E] [&_.doc-remove:focus-visible]:outline-2 [&_.doc-remove:focus-visible]:-outline-offset-2 [&_.doc-remove:focus-visible]:outline-(--edit-blue)",
             ],
             "[&_.ed.ed-missing]:bg-[rgba(229,62,62,0.10)] [&_.ed.ed-missing]:outline-1 [&_.ed.ed-missing]:outline-dashed [&_.ed.ed-missing]:outline-[rgba(229,62,62,0.7)]",
             "[&_.ed.ed-missing:empty]:before:text-[#E53E3E] [&_.ed.ed-missing:empty]:before:content-['Required']",

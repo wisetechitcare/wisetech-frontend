@@ -1,6 +1,7 @@
 import { Badge } from '@/ds/ui/badge';
 import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import dayjs, { Dayjs } from 'dayjs';
+import { Plus } from 'lucide-react';
 import {
     getMeetingsByProject, getMeetingsByContact, getMeetingsByEmployee, getProjectMeetingAnalytics,
 } from '@services/employee';
@@ -39,6 +40,7 @@ import { getTimeTokens } from '@utils/timeFormat';
 import { getCurrencyLocale, currencyPrefix } from '@utils/currency';
 import { errorConfirmation } from '@utils/modal';
 import { Button } from '@/ds/ui/button';
+import { Popover, PopoverTitle } from '@/ds/ui/popover';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/ds/ui/tooltip';
 
 /**
@@ -459,6 +461,7 @@ const MonthMeetingChip = ({
     pauseCellClick,
     cancelled,
     allowExpand,
+    onOpen,
     children,
 }: {
     layout: MonthChipLayout;
@@ -469,6 +472,8 @@ const MonthMeetingChip = ({
     cancelled: boolean;
     /** Desktop hover expand; off on phone — open the day dialog for full detail. */
     allowExpand: boolean;
+    /** Opens this one meeting; a click elsewhere in the cell goes to the day. */
+    onOpen: () => void;
     children: React.ReactNode;
 }) => {
     const slotRef = useRef<HTMLSpanElement>(null);
@@ -543,6 +548,7 @@ const MonthMeetingChip = ({
                 ref={chipRef}
                 draggable={draggable}
                 onDragStart={onDragStart}
+                onClick={(e) => { e.stopPropagation(); onOpen(); }}
                 onMouseEnter={allowExpand ? (e) => { e.stopPropagation(); setOpen(true); } : undefined}
                 onMouseLeave={allowExpand ? (e) => { e.stopPropagation(); close(); } : undefined}
                 onTouchStart={allowExpand ? (e) => {
@@ -1574,7 +1580,7 @@ const CostBreakdown: React.FC<{ data: MeetingAnalytics; open: boolean; onClose: 
 );
 
 /**
- * One day, in full.
+ * One meeting (`single`), or a free day to book.
  *
  * A panel under the grid meant the answer appeared 700px below the cell that was clicked —
  * off-screen on most days of the month, so the grid looked unresponsive and people clicked
@@ -1587,6 +1593,8 @@ const CostBreakdown: React.FC<{ data: MeetingAnalytics; open: boolean; onClose: 
 const DayDetail: React.FC<{
     dayKeyValue: string;
     halves: { am: MeetingRow[]; pm: MeetingRow[] };
+    /** `halves` holds one chosen meeting, so the other half must not be reported as free. */
+    single: boolean;
     open: boolean;
     onClose: () => void;
     timeRange: (m: MeetingRow) => string;
@@ -1611,7 +1619,7 @@ const DayDetail: React.FC<{
     onRecords?: (meeting: MeetingRow, kind: MeetingRecordKind) => void;
     onAttendance?: (meeting: MeetingRow, attended: boolean) => void;
 }> = ({
-    dayKeyValue, halves, open, onClose, timeRange, modeCell, onDelete, onEdit, onCancel,
+    dayKeyValue, halves, single, open, onClose, timeRange, modeCell, onDelete, onEdit, onCancel,
     onLogTime, onRemind, onCreate, colors = DEFAULT_HALF_COLORS, labels = DEFAULT_HALF_LABELS,
     stateColors, viewerEmployeeId, onRecords, onAttendance,
 }) => {
@@ -1632,14 +1640,14 @@ const DayDetail: React.FC<{
         // `md`. `lg` was tried to give the roster room and overshot: on a day with one meeting
         // the free half became a column of empty space as wide as the card beside it, which
         // reads as a layout that failed rather than a morning that is free.
-        <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth fullScreen={isPhone}
+        <Dialog open={open} onClose={onClose} maxWidth={single ? 'sm' : 'md'} fullWidth fullScreen={isPhone}
             PaperProps={{ sx: { borderRadius: isPhone ? 0 : 3, overflow: 'hidden' } }}>
             <div style={{ background: '#1E3A8A', padding: isPhone ? '12px 14px' : '16px 20px', display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ minWidth: 0 }}>
                     <div style={{ fontFamily: 'Inter', fontSize: isPhone ? 15 : 17, fontWeight: 800, color: '#fff' }}>
                         {dayjs(dayKeyValue).format(isPhone ? 'ddd, DD MMM YYYY' : 'dddd, DD MMM YYYY')}
                     </div>
-                    <div style={{ fontFamily: 'Inter', fontSize: 12.5, color: '#BFD2F5', marginTop: 2 }}>{summary}</div>
+                    {!single && <div style={{ fontFamily: 'Inter', fontSize: 12.5, color: '#BFD2F5', marginTop: 2 }}>{summary}</div>}
                 </div>
                 <div style={{ flex: 1 }} />
                 {/* Booking the day you are looking at. The morning hour is the default because
@@ -1660,14 +1668,14 @@ const DayDetail: React.FC<{
             </div>
             <DialogContent sx={{ p: 2, fontFamily: 'Inter' }}>
 
-            {/* Two sections, always both shown — a free half has to be VISIBLE to be
+            {/* For a day, both sections always show — a free half has to be VISIBLE to be
                 bookable, so the empty one states itself rather than being left out.
                 A meeting straddling noon appears under both, because it blocks both. */}
             <AutoGrid min={320} stretch gap={12}>
             {([
                 { key: 'am', label: 'First half', hint: 'before 12:00', list: halves.am },
                 { key: 'pm', label: 'Second half', hint: 'from 12:00', list: halves.pm },
-            ] as const).map((half) => (
+            ] as const).filter((half) => !single || half.list.length > 0).map((half) => (
             <div key={half.key}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                     <span style={{ display: 'inline-flex', width: 34 }}>
@@ -2187,6 +2195,10 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
     const [analytics, setAnalytics] = useState<MeetingAnalytics | null>(null);
     const [breakdownOpen, setBreakdownOpen] = useState(false);
     const [dayOpen, setDayOpen] = useState(false);
+    /** The one meeting the dialog shows; null when it shows a free day. */
+    const [openMeetingId, setOpenMeetingId] = useState<string | null>(null);
+    const [dayListOpen, setDayListOpen] = useState(false);
+    const gridRef = useRef<HTMLDivElement>(null);
     const { colors: halfColors, labels: halfLabels } = useHalfConfig();
     const todayColor = useTodayColor();
     const todayInk = useMemo(() => todayInkFor(todayColor), [todayColor]);
@@ -2214,7 +2226,13 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
     const maxChipsDesktop = 4;
     const dragEnabled = !!onReschedule && !isPhone;
     const mobileAgendaRef = useRef<HTMLElement>(null);
-    const selectDay = useCallback((k: string) => {
+    const openMeeting = (m: MeetingRow) => {
+        setPicked(dayKey(m.startDate));
+        setOpenMeetingId(m.id);
+        setDayListOpen(false);
+        setDayOpen(true);
+    };
+    const selectDay = (k: string) => {
         setPicked(k);
         if (isPhone) {
             requestAnimationFrame(() => {
@@ -2225,10 +2243,18 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                     block: 'start',
                 });
             });
+            return;
+        }
+        const list = byDay.get(k) ?? [];
+        if (list.length === 1) {
+            openMeeting(list[0]);
+        } else if (list.length > 1) {
+            setDayListOpen(true);
         } else {
+            setOpenMeetingId(null);
             setDayOpen(true);
         }
-    }, [isPhone]);
+    };
 
     const viewerCanManage = useCallback(
         (m: MeetingRow) => canManageMeetingRow(m, viewerEmployeeId),
@@ -2447,6 +2473,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
         {
             accessorKey: 'startDate',
             header: 'Date',
+            meta: { exportValue: (m: MeetingRow) => dayjs(m.startDate).format('DD MMM YYYY, dddd') },
             cell: ({ row }) => {
                 const m = row.original;
                 const upcoming = dayjs(m.startDate).isAfter(dayjs());
@@ -2479,6 +2506,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
             // table, and a header that names only one of them is the sort of small lie that
             // makes people distrust the rest of the row.
             header: 'Project',
+            meta: { exportValue: (m: MeetingRow) => [m.projectName || 'Not linked', m.projectNumber].filter(Boolean).join(' · ') },
             cell: ({ row }: { row: { original: MeetingRow } }) => {
                 const m = row.original;
                 if (!m.projectName) return <span style={{ color: '#94A3B8' }}>Not linked</span>;
@@ -2498,6 +2526,10 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
         {
             accessorKey: 'title',
             header: 'Meeting',
+            meta: {
+                exportValue: (m: MeetingRow) =>
+                    `${m.title}${isCancelled(m) ? ' (Cancelled)' : isAwaitingTime(m) ? ' (Awaiting timesheets)' : ''}`,
+            },
             cell: ({ row }) => {
                 const m = row.original;
                 return (
@@ -2582,7 +2614,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
     ], [onDelete, onCancel, onEdit, onLogTime, onRemind, onAttendance, mode, openProject, viewerEmployeeId, stateColors, openRecords]);
 
     const pickedList = byDay.get(picked) ?? [];
-    const pickedHalves = splitHalves(pickedList);
+    const dialogMeetings = openMeetingId ? pickedList.filter((m) => m.id === openMeetingId) : pickedList;
     const todayKey = dayKey(dayjs());
 
     if (loading) {
@@ -2752,7 +2784,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                     </div>
 
                     {/* ── the grid ── */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: isPhone ? 3 : 6 }}>
+                    <div ref={gridRef} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: isPhone ? 3 : 6 }}>
                         {gridDays.map((d) => {
                             const k = dayKey(d);
                             const list = byDay.get(k) ?? [];
@@ -2784,6 +2816,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                                 <button data-wt-control="cell"
                                     key={k}
                                     type="button"
+                                    data-day={k}
                                     onClick={() => selectDay(k)}
                                     // Native HTML5 DnD: the gesture is "put this card on that
                                     // day", which is exactly what dragover/drop model. Guarded on
@@ -2892,6 +2925,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                                             layout={chipLayout}
                                             tone={tone}
                                             allowExpand
+                                            onOpen={() => openMeeting(m)}
                                             draggable={dragEnabled && !isCancelled(m) && viewerCanManage(m)}
                                             pauseCellClick={false}
                                             cancelled={isCancelled(m)}
@@ -2952,11 +2986,52 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                         />
                     )}
 
+                    <Popover
+                        open={dayListOpen && !isPhone}
+                        onOpenChange={setDayListOpen}
+                        anchor={() => gridRef.current?.querySelector(`[data-day="${picked}"]`) ?? null}
+                        className="w-80 gap-2 p-3"
+                        content={<>
+                            <div className="flex items-center justify-between gap-2">
+                                <PopoverTitle className="text-sm">{dayjs(picked).format('ddd, DD MMM YYYY')}</PopoverTitle>
+                                {onCreate && (
+                                    <Button variant="outline" size="xs" type="button"
+                                        onClick={() => {
+                                            setDayListOpen(false);
+                                            onCreate(dayjs(picked).startOf('day').hour(HALF_OPENING_HOUR.am).toISOString());
+                                        }}
+                                    >
+                                        <Plus data-icon="inline-start" /> New
+                                    </Button>
+                                )}
+                            </div>
+                            <div className="flex max-h-72 flex-col gap-1 overflow-y-auto">
+                                {pickedList.map((m) => (
+                                    <button data-wt-control="row"
+                                        key={m.id}
+                                        type="button"
+                                        onClick={() => openMeeting(m)}
+                                        className="shrink-0 rounded-md px-2.5 py-2 text-left hover:bg-muted focus-visible:bg-muted"
+                                        style={{ borderLeft: `3px solid ${chipColor(m)}` }}
+                                    >
+                                        <span className="block text-xs text-muted-foreground">{timeRange(m)}</span>
+                                        <span className={`block text-sm font-semibold break-words ${isCancelled(m) ? 'line-through opacity-60' : ''}`}>{m.title}</span>
+                                        {mode !== 'project' && m.projectName && (
+                                            <span className="block text-xs text-muted-foreground">{m.projectName}</span>
+                                        )}
+                                    </button>
+                                ))}
+                            </div>
+                        </>}
+                    />
+
                     <DayDetail
                         dayKeyValue={picked}
-                        halves={pickedHalves}
+                        halves={splitHalves(dialogMeetings)}
+                        single={!!openMeetingId}
                         stateColors={stateColors}
-                        open={dayOpen && !isPhone}
+                        // A meeting deleted from its own dialog takes the dialog with it.
+                        open={dayOpen && !isPhone && (!openMeetingId || dialogMeetings.length > 0)}
                         onClose={() => setDayOpen(false)}
                         timeRange={timeRange}
                         modeCell={modeCell}

@@ -16,13 +16,13 @@ export interface EmployeeAccessSummary {
     roleLevels: Record<string, TabLevel>;
     overrides: Record<string, { level: TabLevel; expiresAt: string | null }>;
     effectiveLevels: Record<string, TabLevel>;
-    /** Leads / projects: see records not their own (`readAll`) and money (`commercial`). `custom` = set for this employee. */
+    /** Leads / projects: see records not their own (`readAll`) and money (`commercial`). People: `commercial` only, colleagues' pay. `custom` = set for this employee. */
     records?: Record<RecordSection, RecordAccess & { custom: boolean }>;
     /** Tabs (Access → Advanced), keyed `<section>/<tab>`: off for this person, and set for them rather than by their roles. */
     tabs?: Record<string, { denied: boolean; custom: boolean }>;
 }
 
-export type RecordSection = "crm.leads" | "projects";
+export type RecordSection = "crm.leads" | "projects" | "users";
 export type RecordAccess = { readAll: boolean; commercial: boolean };
 
 /**

@@ -99,6 +99,9 @@ export default function PeopleGroupsList() {
         accessorKey: "status",
         header: "Status",
         size: 120,
+        meta: {
+          exportValue: (r: PeopleGroup) => (parseGroupStatus(r.status) === "ACTIVE" ? "Active" : "Archived"),
+        },
         cell: ({ row }) => {
           const status = parseGroupStatus(row.original.status);
           return (

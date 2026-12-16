@@ -4,6 +4,7 @@ import { WtChoiceField } from "@app/modules/common/components/ui";
 import { PAYMENT_MODE_OVERRIDE_OPTIONS, PAYMENT_MODE_OVERRIDE_HELPER } from "@modules/payroll/payTypeMap";
 import AppRoleField from "./AppRoleField";
 import { fetchRoles } from "@services/roles";
+import { canViewCommercial } from "@utils/can";
 import { useParams } from "react-router-dom";
 import ApprovalSettings, { emptyApprovalChains } from "@app/components/ApprovalSettings";
 
@@ -46,7 +47,7 @@ function AppSettings() {
                 <SettingChoice field="exemptFromSiteHybridApproval" label="Skip site/hybrid attendance approval" helperText="Site and hybrid check-ins will not need a manager's approval." />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            {canViewCommercial("users") && <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <WtChoiceField
                     name="paymentMode"
                     label="Pay Type Override"
@@ -54,7 +55,7 @@ function AppSettings() {
                     options={PAYMENT_MODE_OVERRIDE_OPTIONS}
                     helperText={PAYMENT_MODE_OVERRIDE_HELPER}
                 />
-            </div>
+            </div>}
 
             {/* Row 2: App Role */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">

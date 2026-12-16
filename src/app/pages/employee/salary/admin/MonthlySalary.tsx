@@ -507,17 +507,18 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
         <DataTable
           caption="Monthly Salary"
           filters={<SalaryFilterToolbar filters={filters} onStatusChange={onStatusFilterChange} />}
-          toolbar={() => (
+          toolbar={(ctx) => (
             <ExportButton
-              data={tableData}
-              columns={exportColumns}
+              // What the table shows: rows after search and filters, columns not hidden, both in order.
+              data={ctx.rows}
+              columns={ctx.visibleColumnIds.flatMap((id) => exportColumns.filter((c) => c.key === id))}
               filename={`monthly-salary-${month.format('MMM-YYYY').toLowerCase()}`}
               title={`Monthly Salary — ${month.format('MMMM YYYY')}`}
               subtitle="Employee-wise salary, deductions and payment status"
               sheetName="Monthly Salary"
               showTotals
               totalLabel="TOTAL"
-              disabled={tableData.length === 0}
+              disabled={ctx.rows.length === 0}
             />
           )}
           columns={[

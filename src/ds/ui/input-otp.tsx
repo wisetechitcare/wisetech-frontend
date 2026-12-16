@@ -6,6 +6,8 @@ import { OTPInput, OTPInputContext } from "@animate-ui/react/primitives/input-ot
 import { OTPInput as StaticOTPInput } from "input-otp"
 import { MinusIcon } from "lucide-react"
 
+import { MASK_CHAR } from "@/lib/utils/common/mask"
+
 function InputOTP({
   className,
   containerClassName,
@@ -51,7 +53,7 @@ function InputOTPSlot({
   ...props
 }: React.ComponentProps<"div"> & {
   index: number
-  /** Draw a dot instead of the digit. For a security PIN, not a code the person must read back. */
+  /** Draw `MASK_CHAR` instead of the digit. For a security PIN, not a code the person must read back. */
   masked?: boolean
 }) {
   const inputOTPContext = React.useContext(OTPInputContext)
@@ -67,7 +69,7 @@ function InputOTPSlot({
       )}
       {...props}
     >
-      {masked && char ? "•" : char}
+      {masked && char ? MASK_CHAR : char}
       {hasFakeCaret && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="h-4 w-px animate-caret-blink bg-foreground duration-1000" />

@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef } from 'react';
 import Box from '@mui/material/Box';
 import { alpha, useTheme } from '@mui/material/styles';
+
+import { MASK_CHAR } from '@/lib/utils/common/mask';
 import { T } from './tokens';
 
 /**
@@ -8,7 +10,7 @@ import { T } from './tokens';
  *
  * Strictly follows the two-mode spec:
  *   • PIN (`tone="primary"`, `masked={true}`): 6 uniform slots (44×48, 8px radius),
- *     idle `#F8FAFC` / `#E2E8F0`, focus `#2563EB` ring, masked solid dots (`●`).
+ *     idle `#F8FAFC` / `#E2E8F0`, focus `#2563EB` ring, masked as `MASK_CHAR` (`*`).
  *   • Email OTP (`tone="info"`, `masked={false}`): 3–3 split grid (`[ ][ ][ ] - [ ][ ][ ]`)
  *     with a middle dash and visible digits so it cannot be mistaken for PIN entry.
  */
@@ -17,7 +19,7 @@ export interface PinInputProps {
     value: string;
     onChange: (value: string) => void;
     onComplete?: (value: string) => void;
-    /** Draw dots instead of digits. Default true; pass false for an emailed code. */
+    /** Draw `MASK_CHAR` instead of digits. Default true; pass false for an emailed code. */
     masked?: boolean;
     autoFocus?: boolean;
     disabled?: boolean;
@@ -209,15 +211,13 @@ export function PinInput({
                                     display: 'grid',
                                     placeItems: 'center',
                                     pointerEvents: 'none',
-                                    '&::after': {
-                                        content: '""',
-                                        width: { xs: 8, sm: 10 },
-                                        height: { xs: 8, sm: 10 },
-                                        borderRadius: '50%',
-                                        bgcolor: error ? 'error.main' : (dark ? '#F8FAFC' : '#0F172A'),
-                                    },
+                                    fontSize: { xs: 17, sm: 20 },
+                                    fontWeight: 600,
+                                    color: error ? 'error.main' : (dark ? '#F8FAFC' : '#0F172A'),
                                 }}
-                            />
+                            >
+                                {MASK_CHAR}
+                            </Box>
                         )}
                     </Box>
                 </Box>

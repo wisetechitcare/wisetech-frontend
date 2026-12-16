@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { Settings } from 'lucide-react'
 import { Button } from './button'
-import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
+import { InfoTooltip, Tooltip } from './tooltip'
 
 /**
  * Short supplementary label on hover or focus. Never the only way to get essential information:
@@ -12,14 +12,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 const meta = {
   title: 'Components/Tooltip',
   component: Tooltip,
-  render: (args) => (
-    <Tooltip {...args}>
-      <TooltipTrigger render={<Button variant="outline" size="icon" aria-label="Settings" />}>
+  args: {
+    content: 'Settings',
+    children: (
+      <Button variant="outline" size="icon" aria-label="Settings">
         <Settings aria-hidden />
-      </TooltipTrigger>
-      <TooltipContent>Settings</TooltipContent>
-    </Tooltip>
-  ),
+      </Button>
+    ),
+  },
 } satisfies Meta<typeof Tooltip>
 
 export default meta
@@ -33,4 +33,14 @@ export const OnFocus: Story = {
       expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveTextContent('Settings'),
     )
   },
+}
+
+/** An info icon next to a label. The button reads the text out for screen readers. */
+export const Info: Story = {
+  render: () => (
+    <div className="flex items-center gap-1 text-sm">
+      Net pay
+      <InfoTooltip label="Net pay" content="Salary after tax and deductions." />
+    </div>
+  ),
 }

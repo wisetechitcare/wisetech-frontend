@@ -47,6 +47,9 @@ export const deleteCompanyAgendaStatus = async (statusId: string) => {
   return data;
 };
 
+/** Meetings and site visits each have their own purpose list. */
+export type PurposeKind = 'MEETING' | 'SITE_VISIT';
+
 export const getCompanyMeetingPurposes = async () => {
   const { data } = await axios.get(`${meetingsRoot}/purposes`);
   return data;
@@ -54,6 +57,7 @@ export const getCompanyMeetingPurposes = async () => {
 
 export const createCompanyMeetingPurpose = async (payload: {
   name: string;
+  kind?: PurposeKind;
   sortOrder?: number;
   requiresOther?: boolean;
 }) => {
@@ -313,6 +317,13 @@ export interface SiteReportScan {
   newPage?: boolean;
 }
 
+/** Someone the report can list; `field` is the document's Yes/No switch for them. */
+export interface SiteReportAttendee {
+  field: string;
+  name: string;
+  side: 'INTERNAL' | 'EXTERNAL';
+}
+
 export interface SiteReportInfo {
   document: {
     id: string; status: string; documentNumber: string; currentVersionId: string | null;
@@ -325,6 +336,7 @@ export interface SiteReportInfo {
   canEdit: boolean;
   /** The company's active services, A–Z: the report's "Services covered" switches. */
   services: SiteVisitService[];
+  attendees: SiteReportAttendee[];
 }
 
 export const getSiteReport = async (meetingId: string): Promise<SiteReportInfo> => {
