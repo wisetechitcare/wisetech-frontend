@@ -143,7 +143,9 @@ function LogTimeAutoCalc({ editTimeSheetData }: { editTimeSheetData: any }) {
 
 const validationSchema = Yup.object()
   .shape({
-    projectId: Yup.string().required("Project is required"),
+    // Not required: it follows from the task or meeting, and a general one has none. Requiring it
+    // blocked the save behind a locked field, with nothing on screen saying why.
+    projectId: Yup.string().optional(),
     // A log belongs to a task OR a meeting — an hour was spent on one thing. Requiring `taskId`
     // outright made a meeting impossible to file at all.
     taskId: Yup.string().when("meetingId", {
@@ -724,17 +726,18 @@ const NewTimeLogForm = ({
                       // field only reports it. It said "Set by the task above" while still
                       // letting itself be changed, which is how an entry could end up filed
                       // under a project its own task does not belong to.
-                      disabled={lockedToTask || !!values.taskId}
+                      disabled={lockedToTask || !!values.taskId || !!values.meetingId}
                       ListboxProps={{ style: { maxHeight: 240 } }}
                       noOptionsText="No matching project"
                       renderInput={(params) => (
                         <TextField
                           {...params}
-                          required
                           label="Project"
-                          helperText={values.taskId
-                            ? "Set by the task above"
-                            : "Only projects you are on"}
+                          helperText={!values.taskId && !values.meetingId
+                            ? "Only projects you are on"
+                            : values.projectId
+                              ? `Set by the ${values.taskId ? "task" : "meeting"} above`
+                              : `This ${values.taskId ? "task" : "meeting"} has no project`}
                         />
                       )}
                     />
