@@ -29,8 +29,8 @@ classified below. The kit calendar engine under them (`ds/ui/calendar.tsx`) appe
 
 This section is the current record. The sections after it are the 2026-12-01 audit. Their inventory and findings stand, and the
 recommendations that §0 replaces are marked where they appear and listed in §0.4. How and when the work is done (phases, acceptance,
-progress) is in `docs/CALENDAR_IMPLEMENTATION_PLAN.md` and is not repeated here. Evidence: `docs/F1_SPIKE_REPORT.md` and
-`docs/f1-spike/`.
+progress) is in `docs/CALENDAR_IMPLEMENTATION_PLAN.md` and is not repeated here. The evidence is in
+§0.3.
 
 ### 0.1 Scope
 
