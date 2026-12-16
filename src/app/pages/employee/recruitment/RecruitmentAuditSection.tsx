@@ -133,7 +133,7 @@ export const RecruitmentAuditSection = ({ targetType, targetId, companyId }: Pro
         >
             {isLoading ? (
                 <div style={{ display: "flex", justifyContent: "center", padding: "12px 0" }}>
-                    <Spinner size="md" />
+                    <Spinner className="size-6" />
                 </div>
             ) : isError ? (
                 <span style={{ display: "block", textAlign: "center", padding: "8px 0", fontSize: 12, color: "var(--destructive)" }}>
