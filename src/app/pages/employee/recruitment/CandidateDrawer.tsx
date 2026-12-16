@@ -37,6 +37,7 @@ import { AddToRoleDialog } from "./AddToRoleDialog";
 import InterviewsPanel from "./InterviewsPanel";
 import OfferPanel from "./OfferPanel";
 import { VersionHistory } from "@modules/audit/VersionHistory";
+import { RecruitmentAuditSection } from "./RecruitmentAuditSection";
 
 /** The server's limit on a note body; the field says so before the API has to. */
 const NOTE_MAX = 4000;
@@ -451,6 +452,12 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                         description="Notes, stage moves, and other edits on this application.">
                         <VersionHistory type="APPLICATION" id={a.id} isAdmin={false} />
                     </SettingsSection>
+
+                    <RecruitmentAuditSection
+                        targetType="Application"
+                        targetId={a.id}
+                        companyId={companyId ?? a.applicant?.companyId ?? undefined}
+                    />
 
                     <InterviewsPanel applicationId={a.id} applicantName={fullName(a)} />
                     <OfferPanel

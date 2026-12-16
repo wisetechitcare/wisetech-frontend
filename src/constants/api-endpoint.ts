@@ -105,6 +105,9 @@ export const RECRUITMENT = {
     CONFIG_REORDER: "api/recruitment/config/:type/reorder",
     // Tenant settings (scoring weights + automation rules)
     SETTINGS: "api/recruitment/config/settings",
+    // Audit log (Phase 7)
+    AUDIT_LOG: "api/recruitment/audit-log",
+    AUDIT_LOG_BY_TARGET: "api/recruitment/audit-log/:targetType/:targetId",
 }
 
 export const USERS = {

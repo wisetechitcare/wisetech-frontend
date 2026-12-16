@@ -1119,3 +1119,44 @@ export const getRecruitmentOverview = async (range: { from?: string; to?: string
     const { data } = await axios.get(`${API_BASE_URL}/${RECRUITMENT.GET_OVERVIEW}${listQuery({ ...range, companyId })}`);
     return data?.overview ?? null;
 };
+
+// ─── Audit Log (Phase 7) ─────────────────────────────────────────────────────
+
+export interface RecruitmentAuditEntry {
+    id: string;
+    actorId: string | null;
+    actorType: string;
+    action: string;
+    targetType: string;
+    targetId: string;
+    summary: string;
+    changes: Record<string, { old: unknown; new: unknown }> | null;
+    outcome: string;
+    severity: string;
+    requestId: string | null;
+    metadata: Record<string, unknown> | null;
+    occurredAt: string;
+}
+
+export interface RecruitmentAuditPage {
+    entries: RecruitmentAuditEntry[];
+    nextCursor: string | null;
+    total: number;
+}
+
+export const getRecruitmentAuditLogByTarget = async (
+    targetType: string,
+    targetId: string,
+    params: { companyId?: string; cursor?: string; take?: number } = {},
+): Promise<RecruitmentAuditPage> => {
+    const { companyId, cursor, take } = params;
+    const url = `${API_BASE_URL}/${RECRUITMENT.AUDIT_LOG_BY_TARGET
+        .replace(":targetType", encodeURIComponent(targetType))
+        .replace(":targetId", encodeURIComponent(targetId))}${listQuery({
+        companyId,
+        cursor,
+        take: take != null ? String(take) : undefined,
+    })}`;
+    const { data } = await axios.get(url);
+    return data;
+};
