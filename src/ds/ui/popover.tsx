@@ -31,7 +31,7 @@ export interface PopoverProps
   onOpenChange?: (open: boolean) => void
   className?: string
   /** Replaces `children` when another library draws the trigger (a calendar's "+3 more" link). Control `open` with it. */
-  anchor?: HTMLElement | null
+  anchor?: PopoverPrimitive.Positioner.Props["anchor"]
 }
 
 export function Popover({
