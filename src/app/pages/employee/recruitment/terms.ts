@@ -87,4 +87,10 @@ export const COPY = {
         title: 'No Hiring Stages Set Up',
         hint: 'Stages are the steps a candidate moves through. Add them in Configure before anyone applies.',
     },
+    noPipelineApplications: (roleFiltered: boolean) => ({
+        title: roleFiltered ? 'No Candidates for This Role' : 'Pipeline Is Empty',
+        hint: roleFiltered
+            ? 'No one has applied yet. Add someone from the Candidates tab, or publish a posting for this role.'
+            : 'Add candidates from the Candidates tab, or publish a posting so people can apply.',
+    }),
 } as const;

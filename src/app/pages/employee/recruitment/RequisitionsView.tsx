@@ -245,7 +245,7 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
                             ...(r.requisitionStage?.name
                                 ? [{ label: r.requisitionStage.name, tone: "indigo" as const }]
                                 : []),
-                            ...(levelLabel ? [{ label: levelLabel, tone: "purple" as const }] : []),
+                            ...(levelLabel ? [{ label: levelLabel, tone: "indigo" as const }] : []),
                             ...(ctc ? [{ label: ctc, tone: "neutral" as const }] : []),
                             ...(r.targetStartDate
                                 ? [{ label: `Starts ${formatDate(r.targetStartDate)}`, tone: "cyan" as const }]

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { canTab } from "@utils/can";
 import MaterialHeaderTab, {
   TabItem,
@@ -18,6 +19,7 @@ import CandidatesView from "./CandidatesView";
 import RecruitmentConfigurationMain from "./RecruitmentConfigurationMain";
 import ImportView from "./ImportView";
 import ArchiveView from "./ArchiveView";
+import RecruitmentSearchDialog from "./RecruitmentSearchDialog";
 import { TERMS } from "./terms";
 
 /**
@@ -46,6 +48,26 @@ const RecruitmentMain = () => {
   });
   // Undefined when "All" is selected, which the API reads as the whole family.
   const companyId = toCompanyIdParam(scopeId);
+
+  // Mirror the tab-level access check: search is a shortcut into the candidates view, so a user
+  // who cannot open that tab must not reach its data via the shortcut either. The backend enforces
+  // the real gate on the applicants endpoint; this keeps the UI consistent with what is visible.
+  const canSearchCandidates = canTab("recruitment", "candidates");
+
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // Ctrl+K / ⌘K opens the global candidate search from anywhere in the module.
+  useEffect(() => {
+    if (!canSearchCandidates) return;
+    const handler = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, [canSearchCandidates]);
 
   /**
    * A requisition approved elsewhere shows up here without a refresh.
@@ -117,6 +139,14 @@ const RecruitmentMain = () => {
         onTabChange={setActiveTab}
         activeTab={activeTab}
       />
+
+      {canSearchCandidates && (
+        <RecruitmentSearchDialog
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          companyId={companyId}
+        />
+      )}
     </div>
   );
 };

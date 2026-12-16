@@ -435,6 +435,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                     loading={isLoading}
                     stateKey="recruitment.pipeline"
                     groupableColumns={false}
+                    empty={<WtEmptyState icon="people" {...COPY.noPipelineApplications(!!requisitionId)} dense />}
                     selectable={canRemove}
                     selectionActions={(rows) => {
                         const selected = rows.map((r) => r.original);
