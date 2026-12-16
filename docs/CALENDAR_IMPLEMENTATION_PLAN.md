@@ -7,7 +7,7 @@ branch (uncommitted); the workspace is unchanged. Revision 4, with its full evid
 
 - **This plan** holds the execution: phases, requirements, responsibilities, acceptance criteria, dependencies and progress.
 - **`docs/CALENDAR_ARCHITECTURE_AUDIT.md`** (_Audit §n_) holds the architecture: what exists, the findings, the decisions with their
-  rationale (_Audit AD1–AD12_), the scope, and the F1 evidence (_Audit §0.3_).
+  rationale (_Audit AD1–AD12_), the scope, and the evidence (_Audit §0.3_).
 
 Neither repeats the other. Supporting documents, such as `COMPONENT_USAGE.md`, `KitMap.mdx`, `PROJECT-INVENTORY.md`,
 `FUTURE_ENHANCEMENTS.md` and the Storybook docs, are updated by the phases below when the work requires it. They keep their own purpose
@@ -38,10 +38,11 @@ component, and that component was an 80-line wrapper of defaults. Revision 5 kee
 
 - **The shared component comes first, and it is complete.** It owns what every FullCalendar screen needs: engine, theme, toolbar,
   responsive views and accessibility. Defaults alone are not enough.
-- **No more spikes and no proof stage.** F1 (2026-12-10) already answered the technical questions. Its open items (app shell, tablets,
-  screen readers) become checks in the phase that naturally exercises them.
-- **Only the workspace is planned in detail.** The other calendars are evaluated once the workspace runs on the Core Calendar. F1 already
-  showed that Attendance and Apply Leave cannot use FullCalendar without breaking accessibility rules, so they are not scheduled (§8).
+- **No further trial and no proof stage.** The v7 trial (2026-12-10, Audit §0.3) already answered the technical questions. Its open
+  items (app shell, tablets, screen readers) become checks in the phase that naturally exercises them.
+- **Only the workspace is planned in detail.** The other calendars are evaluated once the workspace runs on the Core Calendar. The v7
+  trial already showed that Attendance and Apply Leave cannot use FullCalendar without breaking accessibility rules, so they are not
+  scheduled (§8).
 - **v6 and v7 side by side (Audit AD7, revised 2026-12-11).** v6 and v7 share the npm name `@fullcalendar/react`, but an npm alias
   installs both: v7 is `@fullcalendar/react`, used only by `EventCalendar`, and the workspace keeps v6 as `@fullcalendar/react-v6`
   (6.1.20) with its v6 CSS until Phase 3 ports it. Phase 1 therefore leaves the workspace look and behaviour unchanged; its only
@@ -52,7 +53,7 @@ component, and that component was an 80-line wrapper of defaults. Revision 5 kee
 ## 2. Sequence
 
 ```
-Done:    W0 baselines · W1 dead code · B0 chunk fix · W2 split + builder · F1 spike      (kept, §11)
+Done:    W0 baselines · W1 dead code · B0 chunk fix · W2 split + builder · v7 trial      (kept, §11)
 Phase 1  Core Calendar on v7 (workspace stays on v6, aliased)   ─┐
 Phase 2  Storybook validation, design and a11y sign-off          ├─ released together
 Phase 3  Workspace integration (finish, UI, data, checks)       ─┘
@@ -102,7 +103,7 @@ This section lists what the component must do.
 | Icons                      | `eventIcon(event, size)`: an event's leading visual (a person's photo as the kit `SmartAvatar` at `size` px, a category icon), 16 px in its Badge (not in a phone-width cell, where the title gets the room) and 32 px in the "+more" dialog; inside an event it takes the label's colour. `dayIcons(date)`: decorative icons at the end of a day cell's top row, with the date at its start (24 px, 16 px on narrow cells; several icons wrap onto a second line), e.g. a cake on a birthday and a tent (`TentTree`) on a weekly off; not in Year. They sit in FullCalendar's `aria-hidden` top content, so they stay decorative (AD5) |
 | Theme                      | The official FullCalendar shadcn registry, **Monarch** flavor, on our tokens (Audit AD4): `ds/patterns/event-calendar-views.tsx` sets FullCalendar's class-name options on shadcn tokens, plus `skeleton.css`. The root carries `data-slot="event-calendar"`, so the kit's Bootstrap exemption covers the whole grid; nothing renders outside it. The views file's arbitrary values are named utilities in `ds/styles/components.css`; time-axis event text is black or white by the fill's lightness (`text-event-contrast`). Radii follow Maia: the frame and Year-view months are `rounded-2xl` (as Card), events are pills, time-grid blocks `rounded-lg`. Light and dark follow `.dark`. Today: a solid primary circle on the date, and a primary border with a `bg-primary/5` tint on its cell (Month) or column (Week, Day) (PD6). A day-row event (Month, Year, the all-day row) is the kit `Badge` as its docs show it (Custom Colour): the event's colour, a white label, its own width (a multi-day event spans its days), inset from the cell edges; a timed event shows a dot, not its time. Times show only on the Week and Day time axis, whose events stay `rounded-lg` blocks. On phones Month rows are taller (`aspectRatio` 0.7, against FullCalendar's 1.35) so a day keeps an event and its "+N" inside the cell |
 | Responsive                 | Uses the existing `useIsMobile` (`ds/hooks/use-mobile.ts`, below 768 px): Year view goes from 2 columns to 1, `singleMonthMinWidth` narrows, the toolbar wraps. This code moves out of `CustomCalendar.tsx` |
-| Accessibility              | Events are focusable where they are clickable (FullCalendar does this when `eventClick` is set); toolbar controls are labelled; focus is visible in kit tokens. **`dayCellTopContent` is decorative only: no buttons, links or other focusable elements, because FullCalendar renders it inside `aria-hidden` (Audit AD5, F1 A9).** No `.fc-*` overrides, no `!important`, no DOM mutation of FullCalendar elements (AD6) |
+| Accessibility              | Events are focusable where they are clickable (FullCalendar does this when `eventClick` is set); toolbar controls are labelled; focus is visible in kit tokens. **`dayCellTopContent` is decorative only: no buttons, links or other focusable elements, because FullCalendar renders it inside `aria-hidden` (Audit AD5, §0.3 A9).** No `.fc-*` overrides, no `!important`, no DOM mutation of FullCalendar elements (AD6) |
 | Access                     | `ref` to FullCalendar for `getApi()`                                                                                                                                                                                                         |
 
 **Props:** every FullCalendar option passes through and wins over the defaults. The component adds only `availableViews` (which tabs
@@ -172,7 +173,7 @@ implemented. Both must be followed throughout every phase.
 **Files:**
 
 - `package.json` and `pnpm-lock.yaml`:
-  - `@fullcalendar/react` goes from 6.1.20 to 7.1.5 (it brings its own `@fullcalendar/core` 7 and `@full-ui/headless-calendar`, F1);
+  - `@fullcalendar/react` goes from 6.1.20 to 7.1.5 (it brings its own `@fullcalendar/core` 7 and `@full-ui/headless-calendar`);
   - add `temporal-polyfill`, its required peer;
   - the workspace's v6 stays, pinned at 6.1.20: `@fullcalendar/react-v6` (`npm:@fullcalendar/react@6.1.20`) plus `core`, `daygrid`,
     `interaction` and `multimonth`. Phase 3 removes them;
@@ -187,7 +188,7 @@ implemented. Both must be followed throughout every phase.
 - `src/ds/styles/components.css`: the event-calendar block (the named utilities that replace the views
   file's arbitrary values).
 - `CustomCalendar.tsx`: only its `FullCalendar` import moves to `@fullcalendar/react-v6`. Nothing else in the workspace changes.
-- `scripts/measure-route-chunks.mjs`: add `@full-ui/headless-calendar` to the calendar-module pattern (F1 finding) when a route first
+- `scripts/measure-route-chunks.mjs`: add `@full-ui/headless-calendar` to the calendar-module pattern when a route first
   loads v7, so the startup check covers it.
 - `vite.config.ts`: no change (B0 removed the calendar chunk group).
 
@@ -195,7 +196,7 @@ implemented. Both must be followed throughout every phase.
 
 - the workspace port onto `EventCalendar`:
   - render `<EventCalendar>` in place of `<FullCalendar>`;
-  - apply F1's renames (A2):
+  - apply the v7 renames (Audit §0.3 A2):
     - `dayCellClassNames` → `dayCellClass`, which now returns one string;
     - `dayCellContent` → `dayCellTopContent`;
     - `multiMonthMinWidth` → `singleMonthMinWidth`;
@@ -219,7 +220,7 @@ implemented. Both must be followed throughout every phase.
 
 - the standard gate (§10). The new file is clean on every lint rule, and no lint baseline grows;
 - W2's builder tests unchanged;
-- `pnpm build` and `pnpm build-storybook` green (F1's A13 check, re-run on the real code);
+- `pnpm build` and `pnpm build-storybook` green (the A13 check of Audit §0.3, re-run on the real code);
 - budget rules 1–2 (§10), checked with `pnpm measure:routes`;
 - the workspace unchanged: same v6 look and behaviour (its only diff is the aliased import).
 
@@ -232,7 +233,7 @@ working branch only (§2).
 
 Phase 2 can share Phase 1's PR. It is listed separately because its exit is a sign-off.
 
-- **Stories** (fixture-driven; kit `Avatar` and `Button` only; reuse F1's fixtures):
+- **Stories** (fixture-driven; kit `Avatar` and `Button` only):
   - Month, dense enough to show "+N more";
   - Week, Day and Year;
   - all-day, timed and multi-day events;
@@ -254,7 +255,7 @@ Phase 2 can share Phase 1's PR. It is listed separately because its exit is a si
 - **Responsive:** at 360, 768, 1024 and 1440 px there is no horizontal scroll, Year shows 1 or 2 columns, and the toolbar wraps cleanly.
 - **Accessibility:**
   - a11y addon: 0 violations on every story. That includes `aria-hidden-focus`, which catches focusable content in day top content
-    (F1 A9);
+    (Audit §0.3 A9);
   - a keyboard-only pass;
   - a screen-reader pass by a person (NVDA + Chrome, VoiceOver + Safari) on Month and the day dialog.
 - **Design sign-off:** the look in light and dark, on phone and desktop; the today marker (PD6); and Monarch's solid events with black or
@@ -294,7 +295,7 @@ Phase 2 can share Phase 1's PR. It is listed separately because its exit is a si
   - the existing `useFocusTrap` on the mobile sheet;
   - focus returns when the sheet closes;
   - the keyboard day path through the panel's day stepper works.
-- **Checks F1 could not run (they need a login):**
+- **Checks the v7 trial could not run (they need a login):**
   - app shell (A5): no Bootstrap or Metronic rule wins on a calendar element; check sidebar collapse, tab switch, theme toggle and phone
     width;
   - dark mode in the app (A4, app half);
@@ -354,7 +355,7 @@ Phase 4 starts once the workspace runs on the Core Calendar and is stable. Each 
 as an architecture decision in Audit §0.2 (AD9 to AD11, revised 2026-12-15). This section keeps
 the evaluation inputs and the acceptance criteria for a go. No shared code is added for a calendar that is not migrating.
 
-| Calendar                                                                       | Needs                                                                                                                                   | F1 evidence (2026-12-10)                                                                                                                                                                                                                                                                                                                                       | Starting position                                                                                                                                                                                       |
+| Calendar                                                                       | Needs                                                                                                                                   | Trial evidence (2026-12-10)                                                                                                                                                                                                                                                                                                                                    | Starting position                                                                                                                                                                                       |
 | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Meetings month** (`MeetingsList`, 3,244 lines; its Table layout stays `DataTable`) | Events with start and end; AM/PM availability pills; day washes; "+N more" into its own day dialog; drag-to-reschedule under today's rules; phone agenda | Proven: washes (A6); drag keeps the clock time and duration, DST included (A7); the drag rules hold (A8), with one deviation: "+more" on an adjacent-month day also changes the month. **Finding T:** Forma's fixed 24 px today circle clips next to the pills. Overnight meetings render on both days (`nextDayThreshold` is the lever to try). **A9 also applies here:** today each day is a `<button>` that opens the day dialog **[V]**, and in `dayCellTopContent` it would sit inside `aria-hidden` | **Feasible only with an AD5-compliant day entry; decide first:** the day-entry route (PD16), finding T (part of PD6), the "+more" deviation, how overnight meetings show, PD2 (Week/Day), PD8 (dark mode) and PD15 (split `MeetingsList` first) |
 | **Attendance** (`MonthGrid` + `DayCell`)                                       | One state per day plus modifiers; a whole-cell button; one tab stop with arrows, Home/End, PageUp/PageDown                              | **A9 failed:** day top content is rendered inside `aria-hidden`; a button covers only 18–55 % of the cell; `navLinks` adds 42 tab stops. **A10 failed:** day cells have no keyboard support. Fixing either needs DOM mutation or `.fc-*` overrides                                                                                                                   | **No FullCalendar (AD10).** New calendar: `EmployeeAttendanceCalendar` on `CalendarMonthGrid`. The live screen keeps `MonthGrid` until it moves                                                                                                                      |
@@ -377,8 +378,8 @@ Storybook too, both on the common `CalendarMonthGrid`; moving their screens is a
 - **Day entry, per AD5:**
   - no focusable element inside `dayCellTopContent`;
   - the AM/PM pills stay decorative (they are `aria-hidden` today);
-  - the day dialog opens through the route PD16 picks. The documented option is `navLinks` + `navLinkDayClick`, which F1 found passes
-    axe and gives one tab stop per day, the same count as today.
+  - the day dialog opens through the route PD16 picks. The documented option is `navLinks` + `navLinkDayClick`, which the v7
+    trial found passes axe and gives one tab stop per day, the same count as today.
 - **Preserve:** the `splitHalves` AM/PM rule, lifecycle and timesheet colours, stats, legend, create on a half, phone agenda,
   `focusDate`, and the Calendar/Table switch.
 - **Tests:**
@@ -398,7 +399,7 @@ Storybook too, both on the common `CalendarMonthGrid`; moving their screens is a
 - no patch or fork of the package;
 - no accessibility regression.
 
-Revision 4's keyboard rule let our own day buttons move focus between themselves. F1 showed that such buttons can only sit inside
+Revision 4's keyboard rule let our own day buttons move focus between themselves. The v7 trial showed that such buttons can only sit inside
 FullCalendar's `aria-hidden` top content (A9). The rule therefore applies only if a FullCalendar release offers a documented, accessible
 place for them.
 
@@ -435,7 +436,7 @@ Remove only code with a verified replacement or with no importer. Re-run the gre
 - **Budget:** run `ANALYZE=1 pnpm run build:bundle`, then `pnpm measure:routes` (gzip level 9).
   1. **Startup:** no FullCalendar, `temporal-polyfill` or headless-calendar code in the entry's static closure or in the `index.html`
      preloads.
-  2. **Calendar chunk:** v7 calendar code ≤ B0's v6 calendar code + 20 KB. That is 66.8 + 20 = **86.8 KB**; F1 measured **71.7 KB**
+  2. **Calendar chunk:** v7 calendar code ≤ B0's v6 calendar code + 20 KB. That is 66.8 + 20 = **86.8 KB**; the trial measured **71.7 KB**
      **[M]**.
   3. **Routes:** each route's own JS grows by at most 5 % over the W0 numbers (Revision 4 §5.2). The calendar chunk loads only where a
      calendar renders.
@@ -463,8 +464,8 @@ Remove only code with a verified replacement or with no importer. Re-run the gre
 | W1 workspace dead code                                                              | **Kept** (done, `aa976831`)                                                                                                                                                                                                                      | —                                                                                                                          |
 | B0 calendar chunk grouping                                                          | **Kept** (done, `eee010e3`). Its logged-in smoke moves to Phase 3                                                                                                                                                                                | Budget rule 1 depends on it                                                                                                |
 | W2 split + event builder                                                            | **Kept** (done, `512332ad`, `41398618`). Its 18 tests are the workspace regression net. No further split except the Phase 3 data hook                                                                                                             | Already done; the 600-line limit is a project rule                                                                         |
-| F1 v7 spike                                                                         | **Done. No further spike.** Results: Audit §0.3. Its branch and files are removed                                                                                                                                                              | It already answered the technical questions                                                                                |
-| §7.1 proof matrix and the separate approval round after F1                          | **Removed as a stage.** The open items become phase checks: A13 re-run → Phase 1; A11 → Phase 2 (Core Calendar only); A4 app half and A5 → Phase 3; A14 → Phase 3 (workspace) and Phase 4 (meetings)                                                    | The extra approval round added a stop but no evidence                                                                      |
+| FullCalendar v7 trial                                                               | **Done.** Results: Audit §0.3                                                                                                                                                                                                                  | It already answered the technical questions                                                                                |
+| §7.1 proof matrix and the separate approval round after the v7 trial                | **Removed as a stage.** The open items become phase checks: A13 re-run → Phase 1; A11 → Phase 2 (Core Calendar only); A4 app half and A5 → Phase 3; A14 → Phase 3 (workspace) and Phase 4 (meetings)                                                    | The extra approval round added a stop but no evidence                                                                      |
 | `FullCalendarBase`, a defaults-only wrapper in `components/common`                  | **Replaced** by `EventCalendar` in `ds/patterns`, which also owns the toolbar, the responsive views and the theme                                                                                                                                | A defaults wrapper left each page to rebuild the same toolbar and year-view code; design-system code lives in `src/ds`     |
 | Shared defaults Revision 4 removed (`fixedWeekCount`, `dayMaxEvents`, `eventDisplay`) | **Restored**, each overridable                                                                                                                                                                                                                  | They were removed because Attendance needs six-week months, and Attendance is no longer migrating                          |
 | F2 foundation + workspace on v7                                                     | **Split** into Phase 1 (packages, component, theme; the workspace stays on v6 via an npm alias) and Phase 3 (port, v6 CSS removal, finish, real-page checks, design approval) | Core first; the alias (AD7, revised 2026-12-11) lets the workspace wait for Phase 3                                        |
@@ -474,18 +475,18 @@ Remove only code with a verified replacement or with no importer. Re-run the gre
 | W6 PD-gated data fixes                                                              | **Deferred** (PD3–PD5)                                                                                                                                                                                                                          | Product decisions                                                                                                          |
 | M1 Meetings month                                                                   | **Moved** to Phase 4 as an evaluation; its acceptance list is kept (§8)                                                                                                                                                                         | Decide once the Core Calendar is proven in the workspace                                                                   |
 | M2 Meetings Week/Day                                                                | **Deferred** (PD2, decided in Phase 4)                                                                                                                                                                                                          | A new capability                                                                                                           |
-| A1 Attendance, L1 Apply Leave, gate G                                               | **Not scheduled.** F1 failed A9 and A10, which Revision 4 itself made blocking. Gate G and the 15-point list stay as the bar for any future attempt (§8)                                                                                         | Evidence, not preference                                                                                                   |
+| A1 Attendance, L1 Apply Leave, gate G                                               | **Not scheduled.** The v7 trial failed A9 and A10, which Revision 4 itself made blocking. Gate G and the 15-point list stay as the bar for any future attempt (§8)                                                                               | Evidence, not preference                                                                                                   |
 | `useCalendarDayKeyboard` (conditional)                                              | **Dropped**                                                                                                                                                                                                                                     | Only A1 and L1 needed it                                                                                                   |
 | X1 delete `MonthGrid`                                                               | **Dropped**; Phase 5 removes only what was actually replaced                                                                                                                                                                                    | `MonthGrid` stays                                                                                                          |
 | D1 docs                                                                             | **Split:** usage doc, KitMap and the inventory entry in Phase 2; status lines in Phase 5                                                                                                                                                        | A component is documented when it lands                                                                                    |
 | The `ds/consistency.test.ts` comment (L1 only)                                      | **Dropped**                                                                                                                                                                                                                                     | The file guards date entry, which is complete and not touched. Its test passes with `EventCalendar` unchanged              |
 | Budget rules, P3–P6, standard gate, rollback                                        | **Kept** (§10)                                                                                                                                                                                                                                  | Safeguards                                                                                                                 |
 | The Bootstrap / registry finding                                                    | **Superseded 2026-12-11:** the exemption also covers `[data-slot] *`, so the registry is adopted (Audit AD4)                                                                                                                                    | The finding misread the script                                                                                             |
-| Settled items 2026-12-10                                                            | 1 is amended: FullCalendar stays the engine for event calendars; Attendance and Apply Leave keep their grids (AD10, AD11). 2 (drag rules) is kept in §8. 3 (the keyboard rule) is kept in §8, limited by F1 A9. 4 (the split) is done. 5 (real tablets only) is kept; a real-device cloud counts. 6 (PD15) is kept for `MeetingsList`. 7 is history | —                                                                                                                          |
+| Settled items 2026-12-10                                                            | 1 is amended: FullCalendar stays the engine for event calendars; Attendance and Apply Leave keep their grids (AD10, AD11). 2 (drag rules) is kept in §8. 3 (the keyboard rule) is kept in §8, limited by Audit §0.3 A9. 4 (the split) is done. 5 (real tablets only) is kept; a real-device cloud counts. 6 (PD15) is kept for `MeetingsList`. 7 is history | —                                                                                                                          |
 
 **Corrected 2026-12-11, same revision:**
 
-- **Moved to the audit:** scope, architecture decisions with their rationale, the F1 evidence and v7 facts (old §14), and the table of
+- **Moved to the audit:** scope, architecture decisions with their rationale, the evidence and v7 facts (old §14), and the table of
   superseded audit recommendations (old §12). They are now Audit §0.
 - **Added:**
   - the `dayCellTopContent` rule (AD5), with its axe check in Phases 2–4;
@@ -504,7 +505,7 @@ This plan does not repeat the architecture. The audit holds it:
 
 - scope: Audit §0.1;
 - decisions with their rationale: §0.2;
-- the F1 evidence and v7 facts: §0.3;
+- the evidence and v7 facts: §0.3;
 - every superseded audit recommendation, including Apply Leave's former `RangeCalendar` migration: §0.4;
 - where each finding stands: §0.5.
 
@@ -527,7 +528,7 @@ When a phase changes a decision or a finding's status, the same PR updates Audit
 | PD7   | Workspace Week/Day: all-day blocks or a time axis?              | Before Phase 1 ends      | **Closed 2026-12-11:** a time axis (`timeGrid`), the user's choice                                                  |
 | PD8   | Meetings chips and pills in dark mode                           | Phase 4                  | Open                                                                                                                |
 | PD11  | Screen-reader results for Attendance and Apply Leave            | —                        | **Closed:** neither is migrating                                                                                    |
-| PD12  | The budget rule (§10)                                           | Phase 1                  | Open: approve the rule (F1's numbers pass it)                                                                       |
+| PD12  | The budget rule (§10)                                           | Phase 1                  | Open: approve the rule (the trial's numbers pass it)                                                                |
 | PD13  | `PeriodNavigator` in place of the attendance year arrows        | —                        | **Closed:** `EmployeeAttendanceCalendar` uses it                                                                        |
 | PD14  | Any tablet difference A14 finds                                 | Phases 3–4               | When found                                                                                                          |
 | PD15  | Split `MeetingsList` (3,244 lines) along responsibilities before a Meetings migration | Phase 4 | Settled 2026-12-10. The `ApplyLeave` (1,225) half is no longer triggered; it stays a recorded 600-line exception, outside this plan |
@@ -542,6 +543,7 @@ When a phase changes a decision or a finding's status, the same PR updates Audit
 
 **Phase 1:** create `EventCalendar` in `src/ds/patterns/event-calendar.tsx` on FullCalendar v7. That means the package swap (§5) and
 the registry's Monarch files with the kit toolbar (Audit AD4). The workspace stays on v6 through the `@fullcalendar/react-v6` alias;
-its port, with F1's rename list, is Phase 3. It goes in as one PR into the calendar working branch (§2), once the branch question in §13 is confirmed.
+its port, with the v7 rename list, is Phase 3. It goes in as one PR into the calendar working branch (§2), once the branch
+question in §13 is confirmed.
 
 In parallel, and without blocking it, a person captures the visual baselines on the current v6 build (§2).
