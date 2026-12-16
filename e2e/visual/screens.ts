@@ -80,12 +80,40 @@ export const SCREENS: Screen[] = [
   },
   { id: "appearance", name: "Settings / Appearance", path: "/admin/app-settings?area=appearance", states: [loaded] },
   { id: "meetings", name: "Meetings overview", path: "/employees/meetings", states: [loaded] },
+  // Calendar interfaces (docs/CALENDAR_IMPLEMENTATION_PLAN.md W0), captured before the FullCalendar work changes them.
+  { id: "workspace-calendar", name: "Workspace calendar", path: "/employees/calendar/calendar", fullPage: true, states: [loaded] },
+  { id: "calendar-meetings", name: "Calendar / Meetings", path: "/employees/calendar/meetings", fullPage: true, states: [loaded] },
+  { id: "all-meetings", name: "Meetings / All Meetings", path: "/employees/meetings/all-meetings", fullPage: true, states: [loaded] },
+  { id: "attendance-overview", name: "Attendance overview", path: "/employee/attendance-and-leaves", fullPage: true, states: [loaded] },
+  {
+    id: "my-leaves",
+    name: "My Leaves",
+    path: "/employee/attendance-and-leaves/my-leaves",
+    // Opening Apply Leave only reads (balance, holidays, policy); nothing is submitted.
+    states: [loaded, { id: "apply-leave", name: "apply leave dialog", prepare: openDialog(/^apply leave$/i) }],
+  },
   // A project is a record in YOUR database, so its id comes from the environment, never this file.
   ...(process.env.VISUAL_PROJECT_ID
     ? [{
         id: "project-gallery",
         name: "Project gallery",
         path: `/project/${process.env.VISUAL_PROJECT_ID}?tab=gallery`,
+        states: [loaded],
+      }, {
+        id: "project-meetings",
+        name: "Project meetings",
+        path: `/project/${process.env.VISUAL_PROJECT_ID}?tab=meetings`,
+        fullPage: true,
+        states: [loaded],
+      }]
+    : []),
+  // Same for an employee: the employee details page shows their meetings calendar read-only.
+  ...(process.env.VISUAL_EMPLOYEE_ID
+    ? [{
+        id: "employee-meetings",
+        name: "Employee details / Meetings",
+        path: `/employees/${process.env.VISUAL_EMPLOYEE_ID}/meetings`,
+        fullPage: true,
         states: [loaded],
       }]
     : []),

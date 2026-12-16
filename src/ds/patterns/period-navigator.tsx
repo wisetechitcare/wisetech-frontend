@@ -1,11 +1,13 @@
 import * as React from "react"
 import { parseDate, type CalendarDate } from "@internationalized/date"
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react"
-import { cn } from "@/ds/lib/utils"
+
 import { Button } from "@/ds/ui/button"
 import { ButtonGroup, ButtonGroupText } from "@/ds/ui/button-group"
 import { Calendar, type CalendarGranularity } from "@/ds/ui/calendar"
-import { Popover, PopoverContent, PopoverTrigger } from "@/ds/ui/popover"
+import { Popover } from "@/ds/ui/popover"
+
+import { cn } from "@/ds/lib/utils"
 
 export type PeriodUnit = "day" | "week" | "month" | "year" | "period"
 
@@ -77,7 +79,7 @@ export function PeriodNavigator({
   /** Width/colour of the middle segment, e.g. `min-w-40` so the arrows don't shift as labels change. */
   labelClassName?: string
 }) {
-  const [open, setOpen] = React.useState(false)
+  const [open, setOpen] = React.useState<boolean>(false)
   const middle = cn(
     "min-w-0 flex-1 shrink justify-center px-3 text-base! font-bold! whitespace-normal! text-foreground tabular sm:min-w-32 sm:flex-none sm:shrink-0 sm:whitespace-nowrap",
     labelClassName,
@@ -91,19 +93,12 @@ export function PeriodNavigator({
         </Button>
 
         {onPick ? (
-          <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger
-              render={<Button variant="outline" className={cn(middle, "gap-1.5")} />}
-              data-slot="period-navigator-label"
-            >
-              {/* The visible label starts the accessible name, so "click October 2026" works by voice. */}
-              <span className="text-balance whitespace-normal" aria-live="polite">
-                {label}
-              </span>
-              <span className="sr-only">, {CHOOSE[pickGranularity]}</span>
-              <ChevronDown aria-hidden className="size-3.5 opacity-60" />
-            </PopoverTrigger>
-            <PopoverContent align="center" className="w-auto p-0">
+          <Popover
+            open={open}
+            onOpenChange={setOpen}
+            aria-label={`${label}, ${CHOOSE[pickGranularity]}`}
+            className="w-auto p-0"
+            content={
               <Calendar
                 aria-label={`${label}, ${CHOOSE[pickGranularity]}`}
                 granularity={pickGranularity}
@@ -117,7 +112,16 @@ export function PeriodNavigator({
                   setOpen(false)
                 }}
               />
-            </PopoverContent>
+            }
+          >
+            <Button variant="outline" className={cn(middle, "gap-1.5")}>
+              {/* The visible label starts the accessible name, so "click October 2026" works by voice. */}
+              <span className="text-balance whitespace-normal" aria-live="polite">
+                {label}
+              </span>
+              <span className="sr-only">, {CHOOSE[pickGranularity]}</span>
+              <ChevronDown aria-hidden className="size-3.5 opacity-60" />
+            </Button>
           </Popover>
         ) : (
           <ButtonGroupText data-slot="period-navigator-label" className={middle}>

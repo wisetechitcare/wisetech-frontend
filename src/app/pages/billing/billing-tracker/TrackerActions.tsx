@@ -2,21 +2,22 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { NotebookPen, Pencil, SquareCheckBig } from "lucide-react";
-import { Button, buttonVariants } from "@/ds/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/ds/ui/popover";
+
+import { BillingTrackerTaskDialog } from "./BillingTrackerTaskDialog";
+import { Button } from "@/ds/ui/button";
+import { Popover } from "@/ds/ui/popover";
 import { Spinner } from "@/ds/ui/spinner";
 import { Textarea } from "@/ds/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 import { FormDialog } from "@/ds/patterns/form-dialog";
 import { Badge } from "@/ds/ui/badge";
-import { cn } from "@/ds/lib/utils";
+
 import { toast } from "@/ds/ui/sonner";
 import { apiErrorMessage } from "@app/pages/employee/tasks/taskDomain";
 import { formatDate } from "@utils/dateFormats";
 import {
   BILLING_NOTE_MAX, linkTrackerTask, listTrackerTasks, setBillingTrackerFields, type BillingTrackerRow,
 } from "@services/billingTrackers";
-import { BillingTrackerTaskDialog } from "./BillingTrackerTaskDialog";
 
 /**
  * The Bill Status sheet's Action column: one shared NOTE per project and the GENERAL tasks raised from the row.
@@ -176,20 +177,27 @@ const NoteDialog: React.FC<{ row: Row | null; onClose: () => void; onSaved: () =
 // ─── Task list popover ───────────────────────────────────────────────────────
 
 const TaskListPopover: React.FC<{ row: Row; count: number; onAdd: (row: Row) => void }> = ({ row, count, onAdd }) => {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<boolean>(false);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      align="start"
+      aria-label="Tasks"
+      className="w-90 max-w-(--available-width) gap-0 p-0"
+      content={<TaskList row={row} onAdd={() => { setOpen(false); onAdd(row); }} />}
+    >
+      <Button
+        type="button"
+        variant="tinted"
+        size="sm"
         aria-label={`${count} task${count > 1 ? "s" : ""}. View or add`}
         title="View tasks or add another"
-        className={cn(buttonVariants({ variant: "tinted", size: "sm" }), "shrink-0 font-bold [--tint:var(--cta-success)]")}
+        className="shrink-0 font-bold [--tint:var(--cta-success)]"
       >
         <SquareCheckBig data-icon="inline-start" aria-hidden />
         <span>{count} task{count > 1 ? "s" : ""}</span>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-[360px] max-w-[calc(100vw-2rem)] gap-0 p-0">
-        <TaskList row={row} onAdd={() => { setOpen(false); onAdd(row); }} />
-      </PopoverContent>
+      </Button>
     </Popover>
   );
 };
