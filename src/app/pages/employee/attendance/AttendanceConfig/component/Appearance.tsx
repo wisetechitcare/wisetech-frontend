@@ -25,8 +25,11 @@ import {
   type CalendarToneOverride,
   type CalendarToneOverrides,
   type CalendarToneSpec,
+  ToneChannel,
+  ToneGroup,
 } from '@pages/employee/attendance/personal/views/overview/calendar/appearance';
 import { readableOn } from '@pages/employee/attendance/personal/views/overview/calendar/dayTokens';
+import { DayStatus } from '@/types/attendance/attendance-calendar';
 
 let initialValues = {
   id: "",
@@ -450,7 +453,7 @@ function TonePreview({ spec, color, presentColor }: { spec: CalendarToneSpec; co
   const disc = 'grid size-[30px] shrink-0 place-items-center rounded-full text-[12px] font-bold tabular-nums';
   const numeral = '18';
 
-  if (spec.channel === 'split') {
+  if (spec.channel === ToneChannel.SPLIT) {
     return (
       <span
         className={disc}
@@ -460,21 +463,21 @@ function TonePreview({ spec, color, presentColor }: { spec: CalendarToneSpec; co
       </span>
     );
   }
-  if (spec.channel === 'tint') {
+  if (spec.channel === ToneChannel.TINT) {
     return (
       <span className={disc} style={{ backgroundColor: `${color}1F`, color: '#475569' }}>
         {numeral}
       </span>
     );
   }
-  if (spec.channel === 'ring') {
+  if (spec.channel === ToneChannel.RING) {
     return (
       <span className={disc} style={{ boxShadow: `0 0 0 2px ${color}`, color: '#475569' }}>
         {numeral}
       </span>
     );
   }
-  if (spec.channel === 'dot') {
+  if (spec.channel === ToneChannel.DOT) {
     /**
      * The disc is NEUTRAL here, not the Present colour.
      *
@@ -776,13 +779,13 @@ function Appearance({ showAppearanceModal }: AppearanceProps) {
                 title="Attendance calendar · Day status"
                 subtitle="What a day IS. One of these fills the tile on the attendance calendar."
               >
-                {CALENDAR_TONES.filter((t) => t.group === 'status').map((spec) => (
+                {CALENDAR_TONES.filter((t) => t.group === ToneGroup.STATUS).map((spec) => (
                   <CalendarToneCard
                     key={spec.key}
                     spec={spec}
                     color={toneColor(spec.key)}
                     label={toneLabel(spec.key)}
-                    presentColor={toneColor('present')}
+                    presentColor={toneColor(DayStatus.PRESENT)}
                     renamed={toneLabel(spec.key) !== spec.label}
                     onEdit={() => openToneEditor(spec)}
                   />
@@ -793,13 +796,13 @@ function Appearance({ showAppearanceModal }: AppearanceProps) {
                 title="Attendance calendar · Marks on a day"
                 subtitle="What is true ABOUT a day. These sit alongside the status rather than replacing it."
               >
-                {CALENDAR_TONES.filter((t) => t.group === 'mark').map((spec) => (
+                {CALENDAR_TONES.filter((t) => t.group === ToneGroup.MARK).map((spec) => (
                   <CalendarToneCard
                     key={spec.key}
                     spec={spec}
                     color={toneColor(spec.key)}
                     label={toneLabel(spec.key)}
-                    presentColor={toneColor('present')}
+                    presentColor={toneColor(DayStatus.PRESENT)}
                     renamed={toneLabel(spec.key) !== spec.label}
                     onEdit={() => openToneEditor(spec)}
                   />
@@ -810,13 +813,13 @@ function Appearance({ showAppearanceModal }: AppearanceProps) {
                 title="Attendance calendar · The grid itself"
                 subtitle="Not day categories, so these never appear in the legend — but the calendar paints them, so they are yours to set."
               >
-                {CALENDAR_TONES.filter((t) => t.group === 'grid').map((spec) => (
+                {CALENDAR_TONES.filter((t) => t.group === ToneGroup.GRID).map((spec) => (
                   <CalendarToneCard
                     key={spec.key}
                     spec={spec}
                     color={toneColor(spec.key)}
                     label={toneLabel(spec.key)}
-                    presentColor={toneColor('present')}
+                    presentColor={toneColor(DayStatus.PRESENT)}
                     renamed={toneLabel(spec.key) !== spec.label}
                     onEdit={() => openToneEditor(spec)}
                   />

@@ -417,9 +417,7 @@ export const EMPLOYEE = {
 }
 
 export const CALENDAR = {
-    CREATE_EVENT: "api/calendar/event",
-    GET_ALL_EMPLOYEE_EVENTS: "api/calendar/events",
-    DELETE_EVENT: "api/calendar/event"
+    GET_ALL_EMPLOYEE_EVENTS: "api/calendar/events"
 }
 
 export const FILE = {

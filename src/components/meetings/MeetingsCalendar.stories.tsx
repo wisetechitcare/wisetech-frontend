@@ -90,12 +90,14 @@ const HANDLERS = {
 const NO_HANDLERS = Object.fromEntries(Object.keys(HANDLERS).map((name) => [name, undefined]));
 
 /**
- * The meetings calendar for the employee, project and contact screens. No screen uses it yet. A page passes it the
- * meetings and the handlers the viewer may use; a missing handler hides or blocks its action.
+ * The meetings calendar of the employee, project and contact screens. A page passes it the meetings and the handlers
+ * the viewer may use; a missing handler hides or blocks its action.
  *
  * - **Colours** are the meeting's category. A cancelled meeting is grey and struck out.
  * - **Half-day and timesheet marks** take the page's `halfColors` and `stateColors`.
- * - **Free time is not shown:** the list holds only some meetings, so an empty half says "No meetings", never "free".
+ * - **One filter:** with an `ownerId` it also offers the meetings that person organized or was invited to.
+ * - **The picked day** is below the calendar. A day without meetings shows the empty state.
+ * - **Free time is not shown:** the list holds only some meetings, so it says "no meetings", never "free".
  */
 const meta = {
   title: "Components/Calendar/Meetings Calendar",
@@ -218,13 +220,17 @@ export const Empty: Story = {
   args: { meetings: [] },
   play: async ({ args, canvas }) => {
     await expect(await canvas.findByText("November 2026 · No meetings")).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Book PM On 2026.11.12" }));
-    await expect(args.onCreate).toHaveBeenCalledWith(dayjs("2026-11-12T14:00").toISOString());
+    const panel = within(canvas.getByRole("region", { name: "Meetings on Thursday, 12 November 2026" }));
+    await expect(panel.getByText("No Meetings Lined Up")).toBeVisible();
+    await expect(panel.queryByRole("heading", { name: /half/i })).not.toBeInTheDocument();
+    await userEvent.click(panel.getByRole("button", { name: "New Meeting" }));
+    await expect(args.onCreate).toHaveBeenCalledWith(dayjs("2026-11-12T09:00").toISOString());
   },
 };
 
-/** The panel says how many meetings the filter hides. Pressing the category again shows all. */
-export const CategoryFilter: Story = {
+/** The panel says how many meetings the filter hides. Pressing the selected one again shows all. */
+export const Filter: Story = {
+  args: { ownerId: VIEWER },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("button", { name: /10am Design review/ })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: /Site Visit 2/ }));
@@ -234,6 +240,13 @@ export const CategoryFilter: Story = {
     await expect(canvas.getAllByText("1 hidden by the filter")).toHaveLength(2);
     await userEvent.click(canvas.getByRole("button", { name: /Site Visit 2/ }));
     await expect(await canvas.findByRole("button", { name: /10am Design review/ })).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: /Invited 1/ }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: /10am Design review/ })).not.toBeInTheDocument());
+    await expect(canvas.getByRole("button", { name: /4:30pm Vendor call/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /Organized 7/ }));
+    await expect(await canvas.findByRole("button", { name: /10am Design review/ })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /4:30pm Vendor call/ })).not.toBeInTheDocument();
   },
 };
 
@@ -290,13 +303,15 @@ export const Mobile: Story = {
   },
 };
 
-/** On a screen wide enough for the day panel to sit beside the grid. */
+/** Also on a wide screen the picked day is below the calendar, with its two halves side by side. */
 export const Dark: Story = {
   parameters: { viewport: { options: { wide: { name: "Wide", styles: { width: "1440px", height: "1024px" } } } } },
   globals: { mode: "dark", viewport: { value: "wide" } },
   play: async ({ canvas }) => {
     const panel = await canvas.findByRole("region", { name: "Meetings on Thursday, 12 November 2026" });
-    const grid = canvas.getByRole("link", { name: "15 November 2026, No meetings" });
-    await waitFor(() => expect(panel.getBoundingClientRect().left).toBeGreaterThan(grid.getBoundingClientRect().right));
+    const legend = canvas.getByRole("list", { name: "Legend" });
+    const [firstHalf, secondHalf] = ["First half", "Second half"].map((name) => within(panel).getByRole("region", { name }));
+    await waitFor(() => expect(panel.getBoundingClientRect().top).toBeGreaterThan(legend.getBoundingClientRect().bottom));
+    await expect(secondHalf.getBoundingClientRect().left).toBeGreaterThan(firstHalf.getBoundingClientRect().right);
   },
 };

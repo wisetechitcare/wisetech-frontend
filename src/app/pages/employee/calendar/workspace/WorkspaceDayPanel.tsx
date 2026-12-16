@@ -1,20 +1,22 @@
 import dayjs from "dayjs";
 import type { CSSProperties, JSX, KeyboardEvent } from "react";
 
-import SmartAvatar from "@app/modules/common/components/SmartAvatar";
+import SmartAvatar from "@/app/modules/common/components/SmartAvatar";
 import Button from "@/components/common/button/Button";
 import IconButton from "@/components/common/button/IconButton";
 import { Item } from "@/ds/ui/item";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 
-import { toAbsoluteUrl } from "@metronic/helpers";
-import type { BirthdayCardKind } from "@services/employee";
-import { hasPermission } from "@utils/authAbac";
-import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from "@constants/statistics";
+import { toAbsoluteUrl } from "@/_metronic/helpers";
+import type { BirthdayCardKind } from "@/services/employee";
+import { hasPermission } from "@/utils/authAbac";
+import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from "@/constants/statistics";
 import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { PERSON_EVENT_TYPES, WORKSPACE_LEGEND, WorkspaceEventType } from "@/lib/constants/calendar/workspace-event-type";
 import { cn } from "@/lib/utils";
-import { eventsOn, evDateOf, evMeta, evTimeOf, evType, meetingOf, relLabel, type WorkspaceEvent } from "./workspace-events";
+import {
+  eventsOn, evDateOf, evMeta, evTimeOf, evType, meetingOf, relLabel, type WorkspaceEvent,
+} from "@/lib/utils/calendar/workspace-events";
 
 const ICONS: Record<string, JSX.Element> = {
   plus: <path d="M12 5v14M5 12h14" />,
@@ -42,7 +44,6 @@ interface IcoProps {
   cls?: string;
 }
 
-/** The workspace calendar's outline icon set. */
 export const Ico = ({ n, cls = "" }: IcoProps) => (
   <svg className={cn("mrd-ico", cls)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
     {ICONS[n]}
@@ -63,7 +64,6 @@ export const resolveAvatarUrl = (url?: string | null) => {
 export const renderProfileOrIcon = (
   e: WorkspaceEvent,
   size: number,
-  shape: "circle" | "rounded" = "circle",
   fallbackClass: string,
   useDotFallback: boolean = false,
 ) => {
@@ -76,7 +76,7 @@ export const renderProfileOrIcon = (
         id={user?.id || contact?.id || null}
         imageUrl={resolveAvatarUrl(user?.avatar || contact?.profilePhoto || null)}
         size={size}
-        shape={shape}
+        shape="circle"
         imageFit="cover"
       />
     );
@@ -98,11 +98,7 @@ export interface BirthdayCardTarget {
   name: string;
 }
 
-/**
- * The card target for a birthday event, or null for anything that is not one. Employee events carry
- * `extendedProps.user` (the USER's id, which `/birthday-card/employee/:id` resolves on) and contact events
- * carry `extendedProps.contact`. Anniversaries do not match: they are a different occasion.
- */
+/** Null for any event but a birthday. An employee's card is found by the USER id. */
 const birthdayTargetOf = (e: WorkspaceEvent): BirthdayCardTarget | null => {
   const type = evType(e);
   if (type !== WorkspaceEventType.BIRTHDAY && type !== WorkspaceEventType.CONTACT_BIRTHDAY) return null;
@@ -158,10 +154,7 @@ interface WorkspaceDayPanelProps {
   onBirthdayCard: (target: BirthdayCardTarget) => void;
 }
 
-/**
- * The day detail panel: a side rail on tablet and up, an on-demand bottom sheet on mobile (opened from a day
- * or from the toolbar's filter button) so its sections don't add a long scroll under the calendar on phones.
- */
+/** A side rail on a tablet and up, a bottom sheet on a phone. */
 function WorkspaceDayPanel({
   isMobile,
   sheetOpen,
@@ -187,6 +180,7 @@ function WorkspaceDayPanel({
   canIssueBirthdayCard,
   onBirthdayCard,
 }: WorkspaceDayPanelProps) {
+  const touchSize = isMobile ? "size-10" : undefined;
   const startOfToday = dayjs().startOf("day");
   const panelEvents = eventsOn(events, panelDate);
   const panelItems = focusedEvent ? [focusedEvent] : panelEvents;
@@ -198,7 +192,6 @@ function WorkspaceDayPanel({
         ? "Yesterday"
         : "Selected day";
 
-  // From today onward, respecting the legend toggles.
   const upcomingEvents = events
     .filter((e) => {
       const d = dayjs(evDateOf(e));
@@ -224,7 +217,7 @@ function WorkspaceDayPanel({
 
       <aside
         className={cn("mrd-card mrd-panel", isMobile && "mrd-panel--sheet", sheetOpen && "is-open")}
-        // Only the open mobile sheet is modal; the tablet+ side rail is part of the page.
+        // Only the open sheet is modal; the side rail is part of the page.
         {...(isMobile && sheetOpen ? { role: "dialog", "aria-modal": true } : {})}
       >
         <div className="mrd-panel__head">
@@ -232,15 +225,14 @@ function WorkspaceDayPanel({
             {isMobile && <span className="mrd-panel__grabber" aria-hidden="true" />}
             <span className="mrd-eyebrow">{showFilters ? "Filters" : panelLabel}</span>
             <span className="mrd-spacer" />
-            {/* max-[760px]:size-10 keeps the touch-size growth (WCAG ~44px) on phones. */}
             {!showFilters && (
               <>
-                <IconButton variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} className="max-[760px]:size-10" onClick={() => onPanelDateChange(dayjs(panelDate).subtract(1, "day").toDate())} label="Previous day" icon={<Ico n="chevL" cls="sm" />} />
-                <IconButton variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} className="max-[760px]:size-10" onClick={() => onPanelDateChange(dayjs(panelDate).add(1, "day").toDate())} label="Next day" icon={<Ico n="chevR" cls="sm" />} />
+                <IconButton variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} className={touchSize} onClick={() => onPanelDateChange(dayjs(panelDate).subtract(1, "day").toDate())} label="Previous day" icon={<Ico n="chevL" cls="sm" />} />
+                <IconButton variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} className={touchSize} onClick={() => onPanelDateChange(dayjs(panelDate).add(1, "day").toDate())} label="Next day" icon={<Ico n="chevR" cls="sm" />} />
               </>
             )}
             {isMobile && (
-              <IconButton variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} className="max-[760px]:size-10" onClick={onCloseSheet} label="Close" icon={<Ico n="x" cls="sm" />} />
+              <IconButton variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} className={touchSize} onClick={onCloseSheet} label="Close" icon={<Ico n="x" cls="sm" />} />
             )}
           </div>
           <div className="mrd-panel__date">
@@ -278,7 +270,6 @@ function WorkspaceDayPanel({
             </div>
           ) : (
             <>
-              {/* Tapping a day and tapping Filters are two intents: on mobile the sheet answers one at a time. */}
               {!showFilters && (
                 <>
                   {focusedEvent && panelEvents.length > 1 && (
@@ -298,7 +289,6 @@ function WorkspaceDayPanel({
                             <div className="mrd-tl__time">{evTimeOf(e) || "All day"}</div>
                             <div
                               className="mrd-tl__card group/tl"
-                              // Only meetings have somewhere to go, so only they become a control.
                               {...(meeting
                                 ? {
                                     role: "button",
@@ -314,17 +304,15 @@ function WorkspaceDayPanel({
                                   }
                                 : {})}
                             >
-                              {renderProfileOrIcon(e, 36, "circle", "mrd-tl__ic")}
+                              {renderProfileOrIcon(e, 36, "mrd-tl__ic")}
                               <div style={{ flex: 1, minWidth: 0 }}>
                                 <div className="mrd-tl__title">{e.title}</div>
                                 <div className="mrd-tl__sub">{m.label}</div>
                               </div>
-                              {/* Issued here because employee and contact birthdays meet on this one list. Admin only. */}
                               {target && (
                                 <Tooltip>
                                   <TooltipTrigger
                                     render={
-                                      // Quiet until the row is hovered or the button focused; always full on touch.
                                       <IconButton
                                         variant={ButtonVariant.TINTED}
                                         size={ButtonSize.SM}
@@ -354,7 +342,6 @@ function WorkspaceDayPanel({
                     </div>
                   )}
 
-                  {/* The panel's one hero action, hence the glow. The chevron points down: it opens the chooser. */}
                   <Button
                     size={ButtonSize.LG}
                     className="mt-3 mb-1 w-full shadow-glow hover:shadow-glow-hover"
@@ -374,7 +361,7 @@ function WorkspaceDayPanel({
                       <div className="mrd-up">
                         {upcomingEvents.map((e, i) => (
                           <Item render={<button type="button" />} className="mrd-up__row flex-nowrap" key={i} onClick={() => onShowEvent(e)}>
-                            <span className="mrd-up__col">{renderProfileOrIcon(e, 32, "circle", "mrd-up__dot", true)}</span>
+                            <span className="mrd-up__col">{renderProfileOrIcon(e, 32, "mrd-up__dot", true)}</span>
                             <span className="mrd-up__main">
                               <span className="mrd-up__t">{e.title}</span>
                               <span className="mrd-up__s">{relLabel(evDateOf(e))}</span>
@@ -390,7 +377,6 @@ function WorkspaceDayPanel({
                 </>
               )}
 
-              {/* Per-category visibility toggles: they drive every list via the parent's visible events. */}
               {(!isMobile || showFilters) && (
                 <div className="mrd-sect">
                   <div className="mrd-sect__head">
@@ -402,7 +388,6 @@ function WorkspaceDayPanel({
                   <div className="mrd-leg">
                     {WORKSPACE_LEGEND.map((g) => {
                       const keys = g.children.map((c) => c.key);
-                      // A group is off only when every row under it is.
                       const groupOff = keys.every((k) => hiddenCats.has(k));
                       return (
                         <div className="mrd-leg__grp" key={g.key}>
@@ -412,7 +397,6 @@ function WorkspaceDayPanel({
                             <span className="mrd-leg__sw" />
                           </button>
 
-                          {/* A single-row group is its own toggle. */}
                           {g.children.length > 1 &&
                             g.children.map((c) => {
                               const off = hiddenCats.has(c.key);

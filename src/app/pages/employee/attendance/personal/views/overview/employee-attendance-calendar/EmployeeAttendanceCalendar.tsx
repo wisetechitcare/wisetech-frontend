@@ -15,20 +15,20 @@ import { Card } from "@/ds/ui/card";
 import { Spinner } from "@/ds/ui/spinner";
 
 import { type AttendanceAppearance, hasTimeToCorrect, isBlankDay, matchesFilter } from "./attendance-day";
-import { resolveCalendarAppearance } from "@app/pages/employee/attendance/personal/views/overview/calendar/appearance";
-import { legendLabel } from "@app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
-import type {
-  AttendanceCalendarResponse, CalendarDay, LegendKey,
-} from "@app/pages/employee/attendance/personal/views/overview/calendar/types";
+import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/personal/views/overview/calendar/appearance";
+import { legendLabel } from "@/app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
+import {
+  type AttendanceCalendarResponse, type CalendarDay, DayStatus, type LegendKey,
+} from "@/types/attendance/attendance-calendar";
 import { ButtonVariant } from "@/components/common/button/button-variants";
 import type { IsoDate } from "@/ds/lib/iso-date";
 
 const DEFAULT_APPEARANCE = resolveCalendarAppearance(null);
 const MONTH_FORMAT = "YYYY-MM";
 const TOTALS = [
-  { key: "present", icon: <CircleCheck /> },
-  { key: "leave", icon: <TreePalm /> },
-  { key: "absent", icon: <UserRoundX /> },
+  { key: DayStatus.PRESENT, icon: <CircleCheck /> },
+  { key: DayStatus.LEAVE, icon: <TreePalm /> },
+  { key: DayStatus.ABSENT, icon: <UserRoundX /> },
 ] as const;
 
 export interface EmployeeAttendanceCalendarProps {

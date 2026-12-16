@@ -2,9 +2,9 @@ import { AttendanceBadge } from "./AttendanceBadge";
 import { DescriptionList, type DescriptionRow } from "@/ds/patterns/description-list";
 
 import { type AttendanceAppearance, formatClock, hasTimesToShow, lateText, leaveText } from "./attendance-day";
-import type { CalendarDay } from "@app/pages/employee/attendance/personal/views/overview/calendar/types";
+import { type CalendarDay, DayRequestStatus } from "@/types/attendance/attendance-calendar";
 import { useHourCycle } from "@/ds/hooks/use-hour-cycle";
-import { formatVerdictMinutes } from "@utils/attendanceVerdicts";
+import { formatVerdictMinutes } from "@/utils/attendanceVerdicts";
 
 const REQUEST_KIND_LABEL: Record<NonNullable<CalendarDay["request"]>["kind"], string> = {
   both: "Check-in & check-out",
@@ -20,7 +20,7 @@ export interface AttendanceDaySummaryProps {
 export function AttendanceDaySummary({ day, appearance }: AttendanceDaySummaryProps) {
   const hourCycle = useHourCycle();
   const { actual, expected, holiday, lateMark, leave, modifiers, request, workMode } = day;
-  const pending = request?.status === "pending" ? request : undefined;
+  const pending = request?.status === DayRequestStatus.PENDING ? request : undefined;
 
   const timeRow = (label: string, at: string | null, requestedAt?: string | null, expectedAt?: string | null): DescriptionRow => ({
     label,

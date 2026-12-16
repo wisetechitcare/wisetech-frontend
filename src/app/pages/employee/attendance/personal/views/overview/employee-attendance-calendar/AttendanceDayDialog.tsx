@@ -8,9 +8,9 @@ import { Badge } from "@/ds/ui/badge";
 import { Separator } from "@/ds/ui/separator";
 
 import { hasTimeToCorrect } from "./attendance-day";
-import { correctionRefusal } from "@app/modules/common/components/attendance/attendanceRequest";
-import { legendLabel } from "@app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
-import type { CalendarDay } from "@app/pages/employee/attendance/personal/views/overview/calendar/types";
+import { correctionRefusal } from "@/app/modules/common/components/attendance/attendanceRequest";
+import { legendLabel } from "@/app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
+import { type CalendarDay, CorrectionRefusal } from "@/types/attendance/attendance-calendar";
 import { ButtonVariant } from "@/components/common/button/button-variants";
 import { formatDateLong } from "@/utils/dateFormats";
 
@@ -24,7 +24,7 @@ interface AttendanceDayDialogProps extends AttendanceDaySummaryProps {
 export function AttendanceDayDialog({
   day, appearance, isOpen, onClose, onRaiseRequest, onRaiseForEmployee,
 }: AttendanceDayDialogProps) {
-  const isWindowClosed = day.correctionRefusedReason === "outside_window";
+  const isWindowClosed = day.correctionRefusedReason === CorrectionRefusal.OUTSIDE_WINDOW;
   const refusal = isWindowClosed ? correctionRefusal(day, formatDateLong) : null;
   const canRaise = hasTimeToCorrect(day);
   const isReadOnly = !onRaiseRequest && !onRaiseForEmployee;

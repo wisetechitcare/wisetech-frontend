@@ -15,10 +15,10 @@ import { SegmentedFilter } from "@/ds/patterns/segmented-filter";
 import { Badge } from "@/ds/ui/badge";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 
-import { canManageMeetingRow, type MeetingActionHandlers } from "@app/modules/common/components/meeting-actions";
+import { canManageMeetingRow, type MeetingActionHandlers } from "@/app/modules/common/components/meeting-actions";
 import {
-  isMeetingKind, kindOfExisting, MEETING_KIND_META, MEETING_KINDS, type MeetingKind,
-} from "@app/pages/employee/meetingTypes";
+  kindOfExisting, MEETING_KIND_META, MEETING_KINDS, type MeetingKind,
+} from "@/lib/utils/meetings/meeting-types";
 import { ButtonVariant } from "@/components/common/button/button-variants";
 import { useIsMobile } from "@/ds/hooks/use-mobile";
 import { EventCalendarView } from "@/ds/lib/event-calendar-view";
@@ -33,7 +33,6 @@ import {
 } from "@/lib/utils/meetings/meeting-row";
 
 const VIEWS = [EventCalendarView.DAY, EventCalendarView.WEEK, EventCalendarView.MONTH];
-const ALL_KINDS = "ALL";
 const CANCELLED_TONE: HueTone = "slate";
 const PHONE_QUERY = "(max-width: 600px)";
 const DIALOG_ICON_PX = 32;
@@ -41,7 +40,19 @@ const TIME_AXIS_HEIGHT_PX = 720;
 // shortcut: FullCalendar 7 scrolls before a phone's shorter hour rows are measured, so Week opens near 9:30 there; drop when fixed upstream.
 const TIME_AXIS_START = "07:30:00";
 
-type KindFilter = MeetingKind | typeof ALL_KINDS;
+enum MeetingFilter {
+  ALL = "ALL",
+  ORGANIZED = "ORGANIZED",
+  INVITED = "INVITED",
+}
+
+type Filter = MeetingFilter | MeetingKind;
+
+const FILTER_LABELS: Record<MeetingFilter, string> = {
+  [MeetingFilter.ALL]: "All",
+  [MeetingFilter.ORGANIZED]: "Organized",
+  [MeetingFilter.INVITED]: "Invited",
+};
 
 interface Selection {
   day: string;
@@ -59,6 +70,8 @@ interface Period {
 interface MeetingsCalendarProps extends MeetingActionHandlers<MeetingRow> {
   meetings: MeetingRow[];
   viewerEmployeeId?: string;
+  /** The employee whose meetings these are. Adds Organized and Invited to the filter. */
+  ownerId?: string;
   /** Opens on this day (`YYYY-MM-DD`), and follows it when it changes. */
   focusDate?: string;
   /** Receives the start time when a half day or a time slot was picked. */
@@ -72,7 +85,12 @@ interface MeetingsCalendarProps extends MeetingActionHandlers<MeetingRow> {
 
 const meetingOf = (event: EventApi): MeetingRow => event.extendedProps.meeting;
 
-const matchesKind = (meeting: MeetingRow, kind: KindFilter) => kind === ALL_KINDS || kindOfExisting(meeting) === kind;
+const matchesFilter = (meeting: MeetingRow, filter: Filter, ownerId?: string) => {
+  if (filter === MeetingFilter.ALL) return true;
+  if (filter === MeetingFilter.ORGANIZED) return meeting.employeeId === ownerId;
+  if (filter === MeetingFilter.INVITED) return meeting.employeeId !== ownerId;
+  return kindOfExisting(meeting) === filter;
+};
 
 const toneOf = (meeting: MeetingRow) =>
   isCancelled(meeting) ? CANCELLED_TONE : MEETING_KIND_TONES[kindOfExisting(meeting)];
@@ -95,14 +113,14 @@ const eventIcon = (event: EventApi, size: number) => {
 
 /** The page passes the meetings and the handlers the viewer may use: a missing handler hides or blocks its action. */
 export default function MeetingsCalendar({
-  meetings, viewerEmployeeId, focusDate, onCreate, onReschedule, halfColors = DEFAULT_HALF_COLORS,
+  meetings, viewerEmployeeId, ownerId, focusDate, onCreate, onReschedule, halfColors = DEFAULT_HALF_COLORS,
   halfLabels = DEFAULT_HALF_LABELS, stateColors = LIFECYCLE_DEFAULT_COLORS, ...actions
 }: MeetingsCalendarProps) {
   const isPhone = useIsMobile(PHONE_QUERY);
   const calendarRef = useRef<CalendarRef>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [period, setPeriod] = useState<Period | null>(null);
-  const [kind, setKind] = useState<KindFilter>(ALL_KINDS);
+  const [filter, setFilter] = useState<Filter>(MeetingFilter.ALL);
   const [selection, setSelection] = useState<Selection>({ day: dayKey(focusDate || dayjs()), isPicked: false });
   const view = period?.view ?? EventCalendarView.MONTH;
   const isDragOn = !!onReschedule && !isPhone && view === EventCalendarView.MONTH;
@@ -125,7 +143,7 @@ export default function MeetingsCalendar({
     }
   }, [selection]);
 
-  const isShown = (meeting: MeetingRow) => matchesKind(meeting, kind);
+  const isShown = (meeting: MeetingRow) => matchesFilter(meeting, filter, ownerId);
   const byDay = useMemo(() => meetingsByDay(meetings), [meetings]);
   const meetingsOn = (day: string) => byDay.get(day) ?? [];
   const shownOn = (date: Date) => meetingsOn(dayKey(date)).filter(isShown);
@@ -133,7 +151,7 @@ export default function MeetingsCalendar({
   const events = useMemo<EventInput[]>(() => [
     ...(view === EventCalendarView.DAY ? [] : [{ start: selection.day, allDay: true, display: "background", color: "var(--primary)" }]),
     ...meetings
-      .filter((meeting) => matchesKind(meeting, kind))
+      .filter((meeting) => matchesFilter(meeting, filter, ownerId))
       .map((meeting) => ({
         id: meeting.id,
         title: meeting.title,
@@ -144,9 +162,18 @@ export default function MeetingsCalendar({
         startEditable: isDragOn && !isCancelled(meeting) && canManageMeetingRow(meeting, viewerEmployeeId),
         extendedProps: { meeting },
       })),
-  ], [meetings, kind, view, isDragOn, selection.day, viewerEmployeeId]);
+  ], [meetings, filter, ownerId, view, isDragOn, selection.day, viewerEmployeeId]);
 
   const inPeriod = meetings.filter((m) => period && dayjs(m.startDate).isBefore(period.end) && !dayjs(m.startDate).isBefore(period.start));
+  const countOf = (option: Filter) => inPeriod.filter((m) => matchesFilter(m, option, ownerId)).length;
+  const filterOptions = [
+    ...Object.values(MeetingFilter)
+      .filter((value) => value === MeetingFilter.ALL || !!ownerId)
+      .map((value) => ({ value, label: FILTER_LABELS[value], count: countOf(value) })),
+    ...MEETING_KINDS.map((value) => ({
+      value, label: MEETING_KIND_META[value].label, tone: MEETING_KIND_TONES[value], count: countOf(value),
+    })),
+  ];
   const upcomingCount = inPeriod.filter((m) => !isCancelled(m) && dayjs(m.startDate).isAfter(dayjs())).length;
   const cancelledCount = inPeriod.filter(isCancelled).length;
   const summary = [
@@ -185,7 +212,7 @@ export default function MeetingsCalendar({
 
   const goToToday = () => {
     calendarRef.current?.getApi().today();
-    setSelection({ day: dayKey(dayjs()), isPicked: true });
+    setSelection({ day: dayKey(dayjs()), isPicked: false });
   };
 
   const dayIcons = (date: Date) => {
@@ -209,85 +236,73 @@ export default function MeetingsCalendar({
         )}
       />
       <SegmentedFilter
-        aria-label="Meeting category"
-        value={kind}
-        onValueChange={(next) => setKind(isMeetingKind(next) && next !== kind ? next : ALL_KINDS)}
-        options={[
-          { value: ALL_KINDS, label: "All", count: inPeriod.length },
-          ...MEETING_KINDS.map((value) => ({
-            value,
-            label: MEETING_KIND_META[value].label,
-            tone: MEETING_KIND_TONES[value],
-            count: inPeriod.filter((m) => kindOfExisting(m) === value).length,
-          })),
-        ]}
+        aria-label="Meeting filter"
+        value={filter}
+        // Pressing the selected one again goes back to All.
+        onValueChange={(next) => setFilter(filterOptions.find(({ value }) => value === next && value !== filter)?.value ?? MeetingFilter.ALL)}
+        options={filterOptions}
       />
-      <div className="flex flex-col gap-4 @7xl:flex-row">
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <EventCalendar
-            ref={calendarRef}
-            availableViews={VIEWS}
-            initialDate={focusDate}
-            events={events}
-            eventIcon={eventIcon}
-            dayIcons={dayIcons}
-            displayEventTime
-            nextDayThreshold={{ hours: NEXT_DAY_HOUR }}
-            allDaySlot={false}
-            nowIndicator
-            // Month only: a Week header link is named by its date alone, so the weekday it shows would not match its name.
-            navLinks={view === EventCalendarView.MONTH}
-            navLinkHint={(day, date) => `${day}, ${meetingCountLabel(shownOn(date).length)}`}
-            navLinkDayClick={(date) => pickDay(date)}
-            dateClick={handleDateClick}
-            eventClick={handleEventClick}
-            eventDrop={handleEventDrop}
-            datesSet={handleDatesSet}
-            height={view === EventCalendarView.MONTH ? "auto" : TIME_AXIS_HEIGHT_PX}
-            scrollTime={TIME_AXIS_START}
-            actions={<Button variant={ButtonVariant.OUTLINE} onClick={goToToday}>Today</Button>}
-          />
-          <ul
-            data-slot="meetings-legend"
-            aria-label="Legend"
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground"
-          >
-            {MEETING_KINDS.map((value) => (
-              <li key={value} data-slot="meetings-legend-item">
-                <Badge variant={MEETING_KIND_TONES[value]}>
-                  <DynamicIcon name={MEETING_KIND_META[value].icon} aria-hidden />
-                  {MEETING_KIND_META[value].label}
-                </Badge>
-              </li>
-            ))}
-            <li data-slot="meetings-legend-item">
-              <Badge variant={CANCELLED_TONE}><CircleX aria-hidden /><span className="line-through">Cancelled</span></Badge>
-            </li>
-            {[
-              { label: `${halfLabels.am} meetings`, mark: <DayMark mark={DayHalf.AM} color={halfColors.am} /> },
-              { label: `${halfLabels.pm} meetings`, mark: <DayMark mark={DayHalf.PM} color={halfColors.pm} /> },
-              { label: "Timesheets filled", mark: <DayMark mark={TimesheetState.FILLED} color={stateColors.filled} /> },
-              { label: "Timesheets pending", mark: <DayMark mark={TimesheetState.PENDING} color={stateColors.pending} /> },
-            ].map(({ label, mark }) => (
-              <li key={label} data-slot="meetings-legend-item" className="flex items-center gap-1.5">{mark}{label}</li>
-            ))}
-          </ul>
-        </div>
-        <MeetingsDayPanel
-          ref={panelRef}
-          className="@7xl:max-h-dvh @7xl:w-xs @7xl:shrink-0 @7xl:overflow-y-auto"
-          day={selection.day}
-          meetings={meetingsOn(selection.day)}
-          isShown={isShown}
-          highlightedId={selection.meetingId}
-          viewerEmployeeId={viewerEmployeeId}
-          onCreate={onCreate}
-          halfColors={halfColors}
-          halfLabels={halfLabels}
-          stateColors={stateColors}
-          {...actions}
-        />
-      </div>
+      <EventCalendar
+        ref={calendarRef}
+        availableViews={VIEWS}
+        initialDate={focusDate}
+        events={events}
+        eventIcon={eventIcon}
+        dayIcons={dayIcons}
+        displayEventTime
+        nextDayThreshold={{ hours: NEXT_DAY_HOUR }}
+        allDaySlot={false}
+        nowIndicator
+        // Month only: a Week header link is named by its date alone, so the weekday it shows would not match its name.
+        navLinks={view === EventCalendarView.MONTH}
+        navLinkHint={(day, date) => `${day}, ${meetingCountLabel(shownOn(date).length)}`}
+        navLinkDayClick={(date) => pickDay(date)}
+        dateClick={handleDateClick}
+        eventClick={handleEventClick}
+        eventDrop={handleEventDrop}
+        datesSet={handleDatesSet}
+        height={view === EventCalendarView.MONTH ? "auto" : TIME_AXIS_HEIGHT_PX}
+        scrollTime={TIME_AXIS_START}
+        actions={<Button variant={ButtonVariant.OUTLINE} onClick={goToToday}>Today</Button>}
+      />
+      <ul
+        data-slot="meetings-legend"
+        aria-label="Legend"
+        className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground"
+      >
+        {MEETING_KINDS.map((value) => (
+          <li key={value} data-slot="meetings-legend-item">
+            <Badge variant={MEETING_KIND_TONES[value]}>
+              <DynamicIcon name={MEETING_KIND_META[value].icon} aria-hidden />
+              {MEETING_KIND_META[value].label}
+            </Badge>
+          </li>
+        ))}
+        <li data-slot="meetings-legend-item">
+          <Badge variant={CANCELLED_TONE}><CircleX aria-hidden /><span className="line-through">Cancelled</span></Badge>
+        </li>
+        {[
+          { label: `${halfLabels.am} meetings`, mark: <DayMark mark={DayHalf.AM} color={halfColors.am} /> },
+          { label: `${halfLabels.pm} meetings`, mark: <DayMark mark={DayHalf.PM} color={halfColors.pm} /> },
+          { label: "Timesheets filled", mark: <DayMark mark={TimesheetState.FILLED} color={stateColors.filled} /> },
+          { label: "Timesheets pending", mark: <DayMark mark={TimesheetState.PENDING} color={stateColors.pending} /> },
+        ].map(({ label, mark }) => (
+          <li key={label} data-slot="meetings-legend-item" className="flex items-center gap-1.5">{mark}{label}</li>
+        ))}
+      </ul>
+      <MeetingsDayPanel
+        ref={panelRef}
+        day={selection.day}
+        meetings={meetingsOn(selection.day)}
+        isShown={isShown}
+        highlightedId={selection.meetingId}
+        viewerEmployeeId={viewerEmployeeId}
+        onCreate={onCreate}
+        halfColors={halfColors}
+        halfLabels={halfLabels}
+        stateColors={stateColors}
+        {...actions}
+      />
     </section>
   );
 }

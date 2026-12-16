@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
 import { poolAllowanceTillNow } from '@utils/balanceProgressUtils';
+import type { HalfDaySession } from '@/models/employee';
 
 dayjs.extend(isSameOrBefore);
 
@@ -91,7 +92,7 @@ export const UNPAID_LEAVE_LABEL = 'Unpaid Leaves';
 const isUnpaidType = (leaveType: string): boolean =>
     String(leaveType || '').toLowerCase().includes('unpaid');
 
-export type HalfDayByDate = Record<string, 'AM' | 'PM'>;
+export type HalfDayByDate = Record<string, HalfDaySession>;
 
 const isHalfDate = (date: string, unit: number, halfDayByDate?: HalfDayByDate): boolean =>
     unit === 0.5 || (halfDayByDate != null && halfDayByDate[date] != null);
@@ -110,6 +111,12 @@ export interface TypeBalance {
     isPaid: boolean;
 }
 
+/** What happens to the days the paid pool cannot cover. */
+export enum LeaveOverflow {
+    SPILL_TO_UNPAID = 'spillToUnpaid',
+    BLOCK = 'block',
+}
+
 export interface CumulativeContext {
     /** Paid pool, already pro-rated to the employee's accrual window by the backend; carried-forward days included. */
     totalPaidAllocated: number;
@@ -122,7 +129,7 @@ export interface CumulativeContext {
     eligibleMonths: number;
     /** Fiscal month (1=Apr … 12=Mar) of the request's dateTo — the second pacing constraint. */
     fiscalMonthIndex: number;
-    overflow: 'spillToUnpaid' | 'block';
+    overflow: LeaveOverflow;
 }
 
 export interface AllocationInput {
@@ -149,7 +156,7 @@ export interface AllocationSegment {
     dateFrom: string;
     dateTo: string;
     isHalfDay: boolean;
-    halfDaySession: 'AM' | 'PM' | null;
+    halfDaySession: HalfDaySession | null;
 }
 
 export interface AllocationResult {
@@ -316,7 +323,7 @@ export function allocateLeave(input: AllocationInput): AllocationResult {
             const allowedRemaining = Math.max(0, allowedTillNow - usedPlusPendingPaid);
             if (paidDays > allowedRemaining + EPS) {
                 const excessDays = paidDays - allowedRemaining;
-                if (overflow === 'block') {
+                if (overflow === LeaveOverflow.BLOCK) {
                     return finalize(segments, unit, notes, halfDayByDate, {
                         reason:
                             `Cumulative limit: only ${allowedRemaining} more paid leave(s) allowed ` +

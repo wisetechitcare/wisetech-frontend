@@ -20,14 +20,14 @@ import { getCompanyMeetingPurposes, createCompanyMeetingPurpose, createAgendaIte
 import { openingRange, type SelectedDateTimeInfo } from './meetingOpening';
 import {
     MEETING_SWITCH_KINDS, MEETING_KIND_META, kindOfExisting, validateMeetingKind, type MeetingKind,
-} from './meetingTypes';
+} from '@/lib/utils/meetings/meeting-types';
 import { MeetingRepeatField } from './MeetingRepeatField';
 import { expandOccurrences, parseRule, validateRule, type RecurrenceRule } from './meetingRecurrence';
-import type { SeriesScope } from './meetingSeriesScope';
+import type { SeriesScope } from '@/components/meetings/SeriesScope';
 import {
     MEETING_MODES, MEETING_MODE_META, isOnlineFor, modeHasLink, modeHasPlace, modeOfExisting,
     type MeetingMode,
-} from './meetingModes';
+} from '@/lib/utils/meetings/meeting-modes';
 import { SegmentedControl, WtSwitch, toast } from '@app/modules/common/components/ui';
 import { AgendaRowsEditor, agendaRowsPayload, isAgendaTask, type AgendaRow } from './meetings/AgendaRowsEditor';
 import { ContactPicker, projectContactOptions } from '@app/modules/common/components/ui/ContactPicker';
@@ -37,7 +37,7 @@ import { TimePickerField } from '@/ds/ui/time-picker-field';
 import { KTIcon } from '@metronic/helpers';
 import { TRIO, menuOptionSx, type Trio } from '@app/modules/common/components/ui/patterns';
 import { ReminderChips } from './MeetingRemindersDialog';
-import { joinAddress } from './meetingAddress';
+import { joinAddress } from '@/lib/utils/meetings/meeting-address';
 import { projectNumberOf } from './entity/entityUtils';
 import { TITLE_MAX_CHARS, AGENDA_MAX_WORDS, countWords } from './meetingLimits';
 import { getPresetSubtreeIds } from '@utils/presetTaskHierarchy';
@@ -129,8 +129,7 @@ export interface MeetingFormBodyProps {
     /**
      * Calendar drag-selection, so a meeting drawn on the grid opens on those times.
      *
-     * Typed loosely on purpose: what the calendar hands over is FullCalendar's own selection
-     * object, which carries `startStr`/`endStr` alongside the Date pair. Both spellings are
+     * Typed loosely on purpose: a calendar may hand over its own selection object, which carries `startStr`/`endStr` alongside the Date pair. Both spellings are
      * accepted here rather than making the caller reshape it at every call site.
      */
     selectedDateTimeInfo?: SelectedDateTimeInfo | null;
@@ -197,7 +196,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         const dropdown = useDropdownBoundary();
 
         /**
-         * HOW it is attended — ONLINE | OFFLINE | HYBRID. See `meetingModes`.
+         * HOW it is attended — ONLINE | OFFLINE | HYBRID. See `meeting-modes`.
          *
          * Replaces an `isOnline` boolean, which could not say "some of us in the room and the
          * rest on the link" — the shape most client reviews actually take.
@@ -845,7 +844,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
             // choice was protecting, which are now expected to be filed against a project
             // like everything else.
             // Each kind asks for its own one field. Shared with the server through
-            // meetingTypes.ts, which mirrors utils/meetingType.ts on the API side.
+            // meeting-types.ts, which mirrors utils/meetingType.ts on the API side.
             if (rule && (!editing || ruleChanged)) {
                 const repeatProblem = validateRule(rule, dayjs(startDate));
                 if (repeatProblem) return bad('repeat', repeatProblem);

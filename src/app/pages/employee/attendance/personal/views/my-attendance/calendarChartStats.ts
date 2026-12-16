@@ -18,7 +18,7 @@ import {
     PRESENT,
     WEEKEND,
 } from "@constants/statistics";
-import type { CalendarDay } from "@app/pages/employee/attendance/personal/views/overview/calendar/types";
+import { type CalendarDay, DayModifier, DayStatus } from "@/types/attendance/attendance-calendar";
 
 export interface CalendarChartStats {
     /** Expected working days in the window (excludes weekly off, holiday, not employed). */
@@ -71,37 +71,37 @@ export function chartStatsFromCalendarDays(
         if (!day.inMonth) continue;
         if (fromISO && day.date < fromISO) continue;
         if (toISO && day.date > toISO) continue;
-        if (day.status === "not_employed") continue;
+        if (day.status === DayStatus.NOT_EMPLOYED) continue;
 
-        const workedOff = day.modifiers.includes("worked_on_off_day");
-        const missingCheckout = day.modifiers.includes("missing_check_out");
+        const workedOff = day.modifiers.includes(DayModifier.WORKED_ON_OFF_DAY);
+        const missingCheckout = day.modifiers.includes(DayModifier.MISSING_CHECK_OUT);
         const isStructuralOff =
-            day.status === "weekly_off" ||
-            day.status === "holiday" ||
+            day.status === DayStatus.WEEKLY_OFF ||
+            day.status === DayStatus.HOLIDAY ||
             workedOff;
 
-        if (!isStructuralOff && !(throughToday && day.status === "future")) {
+        if (!isStructuralOff && !(throughToday && day.status === DayStatus.FUTURE)) {
             workingDays += 1;
         }
 
-        if (day.status === "weekly_off") {
+        if (day.status === DayStatus.WEEKLY_OFF) {
             donut.set(WEEKEND, (donut.get(WEEKEND) || 0) + 1);
             continue;
         }
-        if (day.status === "holiday") {
+        if (day.status === DayStatus.HOLIDAY) {
             donut.set(HOLIDAYS, (donut.get(HOLIDAYS) || 0) + 1);
             continue;
         }
-        if (day.status === "future" || day.status === "pending") {
+        if (day.status === DayStatus.FUTURE || day.status === DayStatus.PENDING) {
             continue;
         }
 
         // Leave weight: full leave = 1; half-day leave (status half_day with leave) = 0.5.
-        if (day.status === "leave") {
+        if (day.status === DayStatus.LEAVE) {
             donut.set(ON_LEAVE, (donut.get(ON_LEAVE) || 0) + 1);
             continue;
         }
-        if (day.status === "half_day" && day.leave && !day.actual?.checkIn) {
+        if (day.status === DayStatus.HALF_DAY && day.leave && !day.actual?.checkIn) {
             donut.set(ON_LEAVE, (donut.get(ON_LEAVE) || 0) + (day.leave.fraction === 0.5 ? 0.5 : 1));
             continue;
         }
@@ -110,13 +110,13 @@ export function chartStatsFromCalendarDays(
         // the prior donut which moved the day out of WEEKEND/HOLIDAYS into EXTRA_DAYS.
         if (workedOff) {
             donut.set(EXTRA_DAYS, (donut.get(EXTRA_DAYS) || 0) + 1);
-            if (day.status === "half_day" && day.leave) {
+            if (day.status === DayStatus.HALF_DAY && day.leave) {
                 donut.set(ON_LEAVE, (donut.get(ON_LEAVE) || 0) + (day.leave.fraction === 0.5 ? 0.5 : 1));
             }
             continue;
         }
 
-        if (day.status === "absent") {
+        if (day.status === DayStatus.ABSENT) {
             donut.set(ABSENT, (donut.get(ABSENT) || 0) + 1);
             continue;
         }
@@ -126,10 +126,10 @@ export function chartStatsFromCalendarDays(
             continue;
         }
 
-        if (day.status === "present" || day.status === "half_day") {
+        if (day.status === DayStatus.PRESENT || day.status === DayStatus.HALF_DAY) {
             // A worked half day is 0.5 present + 0.5 leave — never 1.5 for one day.
-            const halfLeave = day.status === "half_day" && day.leave?.fraction === 0.5;
-            if (day.status === "half_day" && day.leave) {
+            const halfLeave = day.status === DayStatus.HALF_DAY && day.leave?.fraction === 0.5;
+            if (day.status === DayStatus.HALF_DAY && day.leave) {
                 donut.set(ON_LEAVE, (donut.get(ON_LEAVE) || 0) + (day.leave.fraction === 0.5 ? 0.5 : 1));
             }
             donut.set(PRESENT, (donut.get(PRESENT) || 0) + (halfLeave ? 0.5 : 1));

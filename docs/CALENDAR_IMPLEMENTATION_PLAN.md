@@ -1,7 +1,8 @@
 # Calendar Implementation Plan
 
-**Date:** 2026-12-11 · **Revision 5, corrected 2026-12-11 (for approval): Core Calendar first** · **Status:** Phase 1 in progress on the working
-branch (uncommitted); the workspace is unchanged. Revision 4, with its full evidence tables, is this file at commit `1f2565dc`.
+**Date:** 2026-12-11 · **Revision 5, corrected 2026-12-11 (for approval): Core Calendar first** · **Status, 2026-12-16:** Phases 1 to 5 are in the code: the
+workspace, meetings, attendance and apply-leave screens use the shared calendars, and the old ones are removed. Still open: the checks that
+need a login or a real device (§7, §10). Revision 4, with its full evidence tables, is this file at commit `1f2565dc`.
 
 **The two official calendar documents:**
 
@@ -283,7 +284,7 @@ Phase 2 can share Phase 1's PR. It is listed separately because its exit is a si
     (Audit §7.1 #6);
   - delete the `.mrd` rules that the Core Calendar or kit components now cover;
   - take category colours from `workspace-event-type.ts` wherever they are not admin-configured.
-- **Data:** new `src/hooks/useWorkspaceCalendarData.ts` (+ test), following `useAttendanceCalendar`:
+- **Data:** new `src/hooks/calendar/use-workspace-calendar-data.ts` (+ test), following `useAttendanceCalendar`:
   - React Query with parallel requests;
   - rosters cached (`staleTime` 5 min), configs always fresh, holidays and contacts keyed by year;
   - invalidated when a holiday is created;
@@ -361,9 +362,8 @@ the evaluation inputs and the acceptance criteria for a go. No shared code is ad
 | **Attendance** (`MonthGrid` + `DayCell`)                                       | One state per day plus modifiers; a whole-cell button; one tab stop with arrows, Home/End, PageUp/PageDown                              | **A9 failed:** day top content is rendered inside `aria-hidden`; a button covers only 18–55 % of the cell; `navLinks` adds 42 tab stops. **A10 failed:** day cells have no keyboard support. Fixing either needs DOM mutation or `.fc-*` overrides                                                                                                                   | **No FullCalendar (AD10).** New calendar: `EmployeeAttendanceCalendar` on `CalendarMonthGrid`. The live screen keeps `MonthGrid` until it moves                                                                                                                      |
 | **Apply Leave** (`LeaveCalendar` inside `ApplyLeave`)                          | Range pick with rules; disabled days with reasons; hover preview; 40 px cells in a modal; the same keyboard model                     | Same as Attendance                                                                                                                                                                                                                                                                                                                                             | **No FullCalendar (AD11).** New calendar: `ApplyLeaveCalendar` on `CalendarMonthGrid`. The live screen keeps `LeaveCalendar` until it moves                                                                                                        |
 
-**2026-12-15:** the reusable calendar, `components/meetings/MeetingsCalendar`, is built on `EventCalendar` and documented in Storybook. No
-screen uses it yet; switching the screens over is the chunk below. `EmployeeAttendanceCalendar` and `ApplyLeaveCalendar` are ready in
-Storybook too, both on the common `CalendarMonthGrid`; moving their screens is a separate task that needs approval.
+**2026-12-16:** all three screens moved. `MeetingsList` lazy-loads `components/meetings/MeetingsCalendar`, built on `EventCalendar`.
+Attendance and Apply Leave use `EmployeeAttendanceCalendar` and `ApplyLeaveCalendar`, both on the common `CalendarMonthGrid`.
 
 **If Meetings is a go**, it is one chunk, and Revision 4's M1 acceptance still applies:
 
@@ -424,7 +424,7 @@ Remove only code with a verified replacement or with no importer. Re-run the gre
     is missing today. This needs approval and covers calendar entries only; the React Aria and kit-field entries stay as they are;
   - `FUTURE_ENHANCEMENTS.md`: update only the entries the shipped work changes; no calendar planning goes there.
 - **Official docs:** this plan's progress, and Audit §0 wherever a phase changed a decision or a finding's status.
-- **Not touched:** `MonthGrid` and `LeaveCalendar` (the live screens use them until they move to `CalendarMonthGrid`), date entry, `ds/ui/calendar.tsx`, and the picker stories.
+- **Not touched:** date entry, `ds/ui/calendar.tsx`, and the picker stories.
 
 ---
 
@@ -520,7 +520,7 @@ When a phase changes a decision or a finding's status, the same PR updates Audit
 | —     | Release model: Phases 1–3 reviewed separately, released together (§2) | —                        | **Settled 2026-12-11**                                                                                              |
 | —     | Which branch is the calendar working branch for Phase 1–3 PRs (today `revamp/mustafa/fullcalendar-revamp-all`) and how it reaches release | Before the Phase 1 PR    | **Open:** confirm                                                                                                   |
 | PD1   | Should users create and edit generic workspace events?          | After release            | Open                                                                                                                |
-| PD2   | Do meetings need Week/Day?                                      | Phase 4                  | Open                                                                                                                |
+| PD2   | Do meetings need Week/Day?                                      | Phase 4                  | **Closed:** `MeetingsCalendar` has Day, Week and Month                                                              |
 | PD3   | Should the workspace show past meetings?                        | After release            | Open                                                                                                                |
 | PD4   | Should it show only the viewer's branch holidays?              | After release            | Open                                                                                                                |
 | PD5   | Enable "Former employees" anniversaries?                        | After release            | Open                                                                                                                |
@@ -531,7 +531,7 @@ When a phase changes a decision or a finding's status, the same PR updates Audit
 | PD12  | The budget rule (§10)                                           | Phase 1                  | Open: approve the rule (the trial's numbers pass it)                                                                |
 | PD13  | `PeriodNavigator` in place of the attendance year arrows        | —                        | **Closed:** `EmployeeAttendanceCalendar` uses it                                                                        |
 | PD14  | Any tablet difference A14 finds                                 | Phases 3–4               | When found                                                                                                          |
-| PD15  | Split `MeetingsList` (3,244 lines) along responsibilities before a Meetings migration | Phase 4 | Settled 2026-12-10. The `ApplyLeave` (1,225) half is no longer triggered; it stays a recorded 600-line exception, outside this plan |
+| PD15  | Split `MeetingsList` (3,244 lines) along responsibilities before a Meetings migration | Phase 4 | **Done 2026-12-16** (207 lines). The `ApplyLeave` (1,225) half is no longer triggered; it stays a recorded 600-line exception, outside this plan |
 | PD16  | Meetings on FullCalendar: how users open a day (and create on a half) with no focusable element in `dayCellTopContent`. `navLinks` + `navLinkDayClick` to the day dialog is the documented option; it makes each day a link rather than a button | Phase 4 | Open (AD5, AD9) |
 
 (PD9 and PD10 are unused; the numbers are kept so earlier references stay valid. The app-wide preload issue is out of scope: Audit

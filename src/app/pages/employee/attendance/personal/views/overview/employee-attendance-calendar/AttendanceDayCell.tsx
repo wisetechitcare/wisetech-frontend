@@ -7,8 +7,8 @@ import { CalendarDayButton } from "@/components/common/calendar/CalendarDayButto
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/ds/ui/hover-card";
 
 import { type AttendanceAppearance, type DayPaint, dayMarks, describeDay, isBlankDay, paintOf, paintStyle } from "./attendance-day";
-import type { FillMode } from "@app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
-import type { CalendarDay } from "@app/pages/employee/attendance/personal/views/overview/calendar/types";
+import { FillMode } from "@/app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
+import { type CalendarDay, DayModifier } from "@/types/attendance/attendance-calendar";
 import type { DayButtonProps, GridDay } from "@/components/common/calendar/CalendarMonthGrid";
 import { DAY_OFF_CIRCLE, DAY_OFF_TEXT, dayOffStyle } from "@/components/common/calendar/day-off-style";
 import { useHourCycle } from "@/ds/hooks/use-hour-cycle";
@@ -30,11 +30,11 @@ const FILL_CLASS: Record<FillMode, string | undefined> = {
 
 const circleStyle = (paint: DayPaint) => ({
   ...paintStyle(paint),
-  ...(paint.fill === "tint"
+  ...(paint.fill === FillMode.TINT
     ? dayOffStyle(paint.tone)
     : {
       // text-event-contrast alone picks black on a red like #E11D48, which is below 4.5:1. It stays for older browsers.
-      ...(paint.fill !== "none" && { color: `contrast-color(${paint.tone})` }),
+      ...(paint.fill !== FillMode.NONE && { color: `contrast-color(${paint.tone})` }),
       "--fc-event-color": paint.tone,
       "--fc-event-contrast-color": "white",
     }),
@@ -73,7 +73,7 @@ export function AttendanceDayCell({
 }: AttendanceDayCellProps) {
   const hourCycle = useHourCycle();
   const recorded = day && isInMonth && !isFilteredOut && !isBlankDay(day) ? day : undefined;
-  const isWorking = !!recorded?.modifiers.includes("in_progress");
+  const isWorking = !!recorded?.modifiers.includes(DayModifier.IN_PROGRESS);
   const paint = recorded && paintOf(recorded, appearance);
 
   return (

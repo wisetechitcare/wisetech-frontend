@@ -30,7 +30,8 @@ import { getMeetingsByEmployee, setMeetingAttendance } from '@services/employee'
 import { getMeetingsWorkspaceSummary } from '@services/meetingAgendaMom';
 import { fetchConfiguration } from '@services/company';
 import { MEETING_TIMESHEET_PENDING } from '@constants/configurations-key';
-import { LIFECYCLE_DEFAULT_COLORS, lightOf } from '@app/modules/common/components/MeetingsList';
+import { LIFECYCLE_DEFAULT_COLORS } from '@/lib/constants/meetings/meeting-colors';
+import { toneAlpha } from '@app/modules/common/components/ui/chips';
 import NewTimeLogForm from '@app/pages/employee/timesheet/employeetimesheet/component/NewTimeLogForm';
 import { safeJsonParse } from '@utils/safeJson';
 import { getTimeTokens } from '@utils/timeFormat';
@@ -75,7 +76,7 @@ export default function MeetingsOverviewTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<any>(null);
-  const [pendingColor, setPendingColor] = useState(LIFECYCLE_DEFAULT_COLORS.pending);
+  const [pendingColor, setPendingColor] = useState<string>(LIFECYCLE_DEFAULT_COLORS.pending);
   const [logging, setLogging] = useState<MeetingSlim | null>(null);
   const [absentTarget, setAbsentTarget] = useState<MeetingSlim | null>(null);
   const [absentReason, setAbsentReason] = useState<string>('');
@@ -177,8 +178,6 @@ export default function MeetingsOverviewTab() {
     }
     return '—';
   };
-
-  const pendingWash = lightOf(pendingColor, 0.88);
 
   return (
     <Box
@@ -397,7 +396,7 @@ export default function MeetingsOverviewTab() {
           title="Timesheet Pending"
           subtitle="Meetings waiting for your time log"
           icon={<AssignmentLateOutlined sx={{ fontSize: 18, color: pendingColor }} />}
-          iconWash={pendingWash}
+          iconWash={toneAlpha(pendingColor, 0.12)}
           viewAll={() => navigate('/employees/meetings/all-meetings')}
         >
           {!pendingTimesheets.length ? (

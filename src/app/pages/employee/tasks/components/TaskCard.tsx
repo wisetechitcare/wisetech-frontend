@@ -44,7 +44,7 @@ import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { Tooltip } from '@/ds/ui/tooltip';
 import { KTIcon } from '@metronic/helpers';
 import { formatDate } from '@utils/dateFormats';
-import { meetingWhere, modeOfExisting } from '@app/pages/employee/meetingModes';
+import { meetingWhere, modeOfExisting } from '@/lib/utils/meetings/meeting-modes';
 import {
     TaskRow, isTaskOverdue, isTaskFinal, loggedSeconds, formatDuration, shortTaskId,
 } from '../taskDomain';

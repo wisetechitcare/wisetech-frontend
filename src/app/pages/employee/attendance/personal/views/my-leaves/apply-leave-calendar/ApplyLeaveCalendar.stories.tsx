@@ -34,7 +34,7 @@ function LeavePage(args: ApplyLeaveCalendarProps) {
 }
 
 /**
- * Picks the days of a leave request. No screen uses it yet: Apply Leave still has its own calendar.
+ * Picks the days of a leave request, in the Apply Leave dialog.
  *
  * Leave out `onSelectionChange` to show a saved request. The leave types, the sandwich days and the chargeable days come from the
  * caller: here a fixture gives two casual, one sick, one floater and one annual day, and the rest is unpaid.

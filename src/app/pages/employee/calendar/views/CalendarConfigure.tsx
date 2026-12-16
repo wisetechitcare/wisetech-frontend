@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Box, Typography, useTheme } from '@mui/material'
 import { alpha } from '@mui/material/styles'
+
 import RenameHoliday from './RenameHoliday'
 import WeekendsAndWorkingDays from './WeekendsAndWorkingDays'
+import { DayMark, MeetingStateBadge } from '@/components/meetings/MeetingMarks'
+import Loader from '@/app/modules/common/utils/Loader'
+import CalendarConfigForm, { CalendarConfigItem } from './CalendarConfigForm'
+import GreetingsSettings from './GreetingsSettings'
+import { KTIcon } from '@/_metronic/helpers'
+import {
+  AutoGrid, GlassCard, SettingsSection, StatusBadge, TRIO, WtButton, type Trio,
+} from '@/app/modules/common/components/ui'
+import { AppIcon } from '@/app/modules/common/components/ui/AppIcon'
+
 import {
   SHOW_BIRTHDAYS_INTERNAL,
   SHOW_BIRTHDAYS_INTERNAL_INACTIVE,
@@ -25,84 +36,43 @@ import {
   MEETING_STATUS_HELD,
   MEETING_TIMESHEET_FILLED,
   MEETING_TIMESHEET_PENDING,
-  MEETING_TODAY_COLOR,
-} from '@constants/configurations-key'
-import { fetchConfiguration, createNewConfiguration, updateConfigurationById } from '@services/company'
-// The calendar's own tint helpers, not a second copy: a preview derived independently is a
-// preview that can disagree with the grid it is previewing.
-import {
-  rowTone, readableOn, lifecycleTone, LIFECYCLE_DEFAULT_COLORS,
-  todayCellStyle, todayInkFor, calendarChipTone, MEETING_TODAY_DEFAULT,
-} from '@app/modules/common/components/MeetingsList'
-import { safeJsonParse } from '@utils/safeJson'
-import Loader from '@app/modules/common/utils/Loader'
-import CalendarConfigForm, { CalendarConfigItem } from './CalendarConfigForm'
-import GreetingsSettings from './GreetingsSettings'
-import { KTIcon } from '@metronic/helpers'
-import { ConfigPageLayout, C } from '@app/modules/configuration'
-import type { ConfigTab } from '@app/modules/configuration'
-import {
-  AutoGrid, GlassCard, SettingsSection, StatusBadge, TRIO, WtButton, type Trio,
-} from '@app/modules/common/components/ui'
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon'
-import { errorConfirmation, successConfirmation } from '@utils/modal'
+} from '@/constants/configurations-key'
+import { fetchConfiguration, createNewConfiguration, updateConfigurationById } from '@/services/company'
+import { toneStyle } from '@/ds/lib/tone'
+import { DEFAULT_HALF_COLORS, DEFAULT_HALF_LABELS, LIFECYCLE_DEFAULT_COLORS } from '@/lib/constants/meetings/meeting-colors'
+import { DayHalf, TimesheetState } from '@/lib/utils/meetings/meeting-row'
+import { apiErrorMessage } from '@/utils/apiError'
+import { safeJsonParse } from '@/utils/safeJson'
+import { ConfigPageLayout, C } from '@/app/modules/configuration'
+import type { ConfigTab } from '@/app/modules/configuration'
+import { errorConfirmation, successConfirmation } from '@/utils/modal'
 
 const TABS: ConfigTab[] = [
   { id: 'display', label: 'Event Display', icon: 'bi-palette' },
-  // Its own tab, next to the settings that decide what the calendar DRAWS rather than
-  // among them: this one sends email, and email cannot be unticked.
   { id: 'greetings', label: 'Greetings', icon: 'bi-envelope-paper-heart-fill' },
-  // Meetings appearance moved to Meetings → Configure (MeetingsAppearancePanel).
   { id: 'holidays', label: 'Public Holidays', icon: 'bi-calendar-heart' },
   { id: 'weekends', label: 'Weekends & Working Days', icon: 'bi-calendar-week' },
 ]
 
-// ─── Catalogue ──────────────────────────────────────────────────────────────
-// Every card on this tab is the same three decisions — show it, what colour,
-// what icon — for a different slice of the calendar. Describing them as data
-// keeps the copy, the defaults and the order in one readable place instead of
-// thirteen hand-written blocks that drifted apart.
-
 interface EventItem {
-  /** Configuration module key — also the settings-map key. */
   key: string
   label: string
   desc: string
-  /** The title this setting actually produces on the calendar (see CustomCalendar). */
+  /** The title this setting gives an event on the calendar. */
   sample: string
   defaultColor: string
-  /** Public holidays always showed historically, so they start on. */
   defaultEnabled?: boolean
-  /**
-   * Half-day settings preview as the PILL they paint plus a meeting row beneath it, because
-   * that is the pair the calendar draws and the pair the choice affects — the pill takes the
-   * colour as picked, the row a light mix of it.
-   *
-   * `free` has no editable name (an empty half still wears its half's name), so a name field
-   * appears only for `am` and `pm`.
-   */
-  half?: 'free' | 'am' | 'pm'
-  /** The pill's text when nobody has renamed it. */
+  /** Shown as this mark of the meetings calendar. */
+  mark?: DayHalf | TimesheetState
+  /** Only the two halves can be renamed. */
   defaultLabel?: string
-  /**
-   * Previews as a TABLE ROW rather than a calendar chip, because that is the only place this
-   * colour is ever seen. The string is the badge the row carries; an empty one means the state
-   * tints its row without labelling it.
-   */
+  /** Shown as a meetings table row with this badge; empty means no badge. */
   rowBadge?: string
-  /** Previews as a MEETINGS CALENDAR CHIP — the only place a timesheet colour is painted. */
-  chip?: boolean
-  /** Previews as today's wash on the meetings month grid. */
-  today?: boolean
 }
 
 interface EventSection {
   id: string
-  /**
-   * "N of 3 on calendar" answers a visibility question. A section of COLOURS has no such
-   * question — all three steps are always painted, so the badge only ever read "3 of 3" and
-   * said nothing. Sections like that ask for the reset instead.
-   */
+  /** False for colours, which are always painted: the section offers a reset instead of a count. */
   showCount?: boolean
   tone: Trio
   icon: string
@@ -156,16 +126,6 @@ const SECTIONS: EventSection[] = [
   },
 ]
 
-/**
- * The Meetings tab — every meeting setting in one place, instead of one card stranded among
- * the birthdays.
- *
- * The second section is the AVAILABILITY SCALE the meetings calendar paints its half-days
- * with. It reads as a scale, so it is configured as one: three steps in the order they
- * appear, each using the same colour editor as every other calendar setting. `enabled` means
- * "use my colour" here — switching a step off falls back to the built-in default, which is
- * the honest way to undo a colour choice without inventing a reset button for it.
- */
 const MEETING_SECTIONS: EventSection[] = [
   {
     id: 'meetings', tone: TRIO.blue, icon: 'people',
@@ -179,9 +139,9 @@ const MEETING_SECTIONS: EventSection[] = [
     title: 'Half-day colours',
     desc: 'What each half of a day is called, and how it is coloured on the meetings calendar.',
     items: [
-      { key: MEETING_HALF_FREE_COLOR, half: 'free', label: 'Nothing booked', desc: 'A half of the day with no meetings in it.', sample: 'No meetings', defaultColor: '#F8FAFC', defaultEnabled: true },
-      { key: MEETING_HALF_AM, half: 'am', defaultLabel: 'AM', label: 'First half', desc: 'Meetings that start before noon.', sample: '10:00 AM Design review', defaultColor: '#1E3A8A', defaultEnabled: true },
-      { key: MEETING_HALF_PM, half: 'pm', defaultLabel: 'PM', label: 'Second half', desc: 'Meetings that start from noon onwards.', sample: '4:30 PM Client call', defaultColor: '#B45309', defaultEnabled: true },
+      { key: MEETING_HALF_FREE_COLOR, mark: DayHalf.AM, label: 'Nothing booked', desc: 'A half of the day with no meetings in it.', sample: 'No meetings', defaultColor: DEFAULT_HALF_COLORS.free, defaultEnabled: true },
+      { key: MEETING_HALF_AM, mark: DayHalf.AM, defaultLabel: DEFAULT_HALF_LABELS.am, label: 'First half', desc: 'Meetings that start before noon.', sample: 'meetings', defaultColor: DEFAULT_HALF_COLORS.am, defaultEnabled: true },
+      { key: MEETING_HALF_PM, mark: DayHalf.PM, defaultLabel: DEFAULT_HALF_LABELS.pm, label: 'Second half', desc: 'Meetings that start from noon onwards.', sample: 'meetings', defaultColor: DEFAULT_HALF_COLORS.pm, defaultEnabled: true },
     ],
   },
   {
@@ -189,30 +149,18 @@ const MEETING_SECTIONS: EventSection[] = [
     title: 'Meeting status colours',
     desc: 'How each outcome is coloured in the meetings table. A scheduled meeting has no outcome yet, so its row stays plain.',
     items: [
-      { key: MEETING_STATUS_CANCELLED, rowBadge: 'CANCELLED', label: 'Cancelled', desc: 'Called off, and kept on the project record.', sample: 'Site walkthrough', defaultColor: LIFECYCLE_DEFAULT_COLORS.cancelled, defaultEnabled: true },
-      { key: MEETING_STATUS_AWAITING, rowBadge: 'AWAITING TIMESHEETS', label: 'Awaiting timesheets', desc: 'Held, but nobody has logged their time against it yet.', sample: 'Design review', defaultColor: LIFECYCLE_DEFAULT_COLORS.awaiting, defaultEnabled: true },
+      { key: MEETING_STATUS_CANCELLED, rowBadge: 'Cancelled', label: 'Cancelled', desc: 'Called off, and kept on the project record.', sample: 'Site walkthrough', defaultColor: LIFECYCLE_DEFAULT_COLORS.cancelled, defaultEnabled: true },
+      { key: MEETING_STATUS_AWAITING, rowBadge: 'Awaiting Timesheets', label: 'Awaiting timesheets', desc: 'Held, but nobody has logged their time against it yet.', sample: 'Design review', defaultColor: LIFECYCLE_DEFAULT_COLORS.awaiting, defaultEnabled: true },
       { key: MEETING_STATUS_HELD, rowBadge: '', label: 'Held', desc: 'Went ahead, with time logged against it.', sample: 'Client call', defaultColor: LIFECYCLE_DEFAULT_COLORS.held, defaultEnabled: true },
     ],
   },
   {
     id: 'timesheets', tone: TRIO.cyan, icon: 'calendar-tick', showCount: false,
     title: 'Timesheet colours',
-    desc: 'How past meeting days are washed on the month grid (same style as today), and how those meetings’ chips are coloured. Upcoming meetings keep their half-day colour.',
+    desc: 'The mark a past day gets on the meetings calendar once its meetings are over.',
     items: [
-      { key: MEETING_TIMESHEET_FILLED, today: true, label: 'Timesheets filled', desc: 'Past meeting day wash when every attendee has logged time. Meeting chips use the same colour.', sample: '14', defaultColor: LIFECYCLE_DEFAULT_COLORS.filled, defaultEnabled: true },
-      { key: MEETING_TIMESHEET_PENDING, today: true, label: 'Timesheets pending', desc: 'Past meeting day wash when at least one attendee still owes time. Meeting chips use the same colour.', sample: '14', defaultColor: LIFECYCLE_DEFAULT_COLORS.pending, defaultEnabled: true },
-    ],
-  },
-  {
-    id: 'today', tone: TRIO.green, icon: 'calendar2-day', showCount: false,
-    title: "Today's cell",
-    desc: 'How the current day is marked on the meetings calendar month grid.',
-    items: [
-      {
-        key: MEETING_TODAY_COLOR, today: true, label: 'Today marker',
-        desc: 'The wash and border around the cell for today. The date numeral uses a darker shade of the same colour.',
-        sample: '14', defaultColor: MEETING_TODAY_DEFAULT, defaultEnabled: true,
-      },
+      { key: MEETING_TIMESHEET_FILLED, mark: TimesheetState.FILLED, label: 'Timesheets filled', desc: 'Every attendee has logged their time.', sample: 'Timesheets filled', defaultColor: LIFECYCLE_DEFAULT_COLORS.filled, defaultEnabled: true },
+      { key: MEETING_TIMESHEET_PENDING, mark: TimesheetState.PENDING, label: 'Timesheets pending', desc: 'At least one attendee still has to log their time.', sample: 'Timesheets pending', defaultColor: LIFECYCLE_DEFAULT_COLORS.pending, defaultEnabled: true },
     ],
   },
 ]
@@ -225,16 +173,18 @@ const defaultSettings = (items: EventItem[]): Record<string, CalendarConfigItem>
     id: null, enabled: i.defaultEnabled ?? false, color: i.defaultColor, icon: '', label: '',
   }]))
 
-/** Modal + toast title, e.g. "Birthdays — Former employees". */
 const settingTitle = (section: EventSection, item: EventItem) =>
   section.title.toLowerCase() === item.label.toLowerCase()
     ? section.title
     : `${section.title} — ${item.label}`
 
-// ─── Sub-components ─────────────────────────────────────────────────────────
+interface EventGlyphProps {
+  /** A system icon (`kt:name`) or an image URL; left out for a plain dot. */
+  icon?: string
+  color: string
+}
 
-/** The configured icon: a system keenicon (`kt:name`), an image URL, or a plain dot. */
-function EventGlyph({ icon, color }: { icon?: string; color: string }) {
+function EventGlyph({ icon, color }: EventGlyphProps) {
   if (!icon) return <Box sx={{ width: 8, height: 8, borderRadius: 999, bgcolor: color, flexShrink: 0 }} />
   if (icon.startsWith('kt:')) {
     return (
@@ -246,120 +196,39 @@ function EventGlyph({ icon, color }: { icon?: string; color: string }) {
   return <Box component="img" src={icon} alt="" sx={{ width: 15, height: 15, objectFit: 'contain', flexShrink: 0 }} />
 }
 
-/**
- * The point of the card: what this setting looks like on the calendar itself.
- * Colour and icon are the only things that differ between these settings, and
- * as a 20px swatch in a corner they were the least visible thing on the card —
- * here they ARE the card, rendered as the event chip they produce.
- */
-/**
- * A half-day setting, previewed as the two things it actually paints.
- *
- * Colour alone in a swatch says nothing about whether the result is readable; the pill and the
- * row shown together do, and they are lifted from the calendar's own helpers rather than
- * re-derived here, so what is approved on this card is what appears on the grid.
- */
-function HalfPreview({ setting, item }: { setting: CalendarConfigItem; item: EventItem }) {
-  const color = setting.enabled ? setting.color : item.defaultColor
-  const free = item.half === 'free'
-  const tone = rowTone(color)
-  // A free half is an outline, exactly as on the calendar — it is the one state that recedes.
-  const pillInk = free ? '#94A3B8' : readableOn(color)
+interface SettingPreviewProps {
+  setting: CalendarConfigItem
+  item: EventItem
+}
+
+interface MarkPreviewProps extends SettingPreviewProps {
+  mark: DayHalf | TimesheetState
+}
+
+function MarkPreview({ setting, item, mark }: MarkPreviewProps) {
+  const name = item.defaultLabel && (setting.label || item.defaultLabel)
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 0 }}>
-      <Box sx={{
-        alignSelf: 'flex-start', px: 1.25, py: 0.25, borderRadius: '6px',
-        bgcolor: color, color: pillInk,
-        border: free ? '1px dashed #CBD5E1' : `1px solid ${color}`,
-        fontSize: 10, fontWeight: 800, letterSpacing: 0.4,
-      }}>
-        {(setting.label || item.defaultLabel || 'AM')}{free ? '' : ' 2'}
-      </Box>
-      <Box sx={{
-        display: 'flex', alignItems: 'center', gap: 0.875, px: 1, py: 0.625, minWidth: 0,
-        borderRadius: '6px',
-        bgcolor: free ? 'transparent' : tone.bg,
-        color: free ? 'text.disabled' : tone.fg,
-        border: free ? '1px dashed' : '1px solid transparent',
-        borderColor: free ? 'divider' : 'transparent',
-        borderLeft: free ? undefined : `3px solid ${color}`,
-      }}>
-        <Typography component="span" noWrap sx={{ fontSize: 11.5, fontWeight: 600, color: 'inherit' }}>
-          {item.sample}
-        </Typography>
-      </Box>
-    </Box>
+    <div className="flex min-w-0 items-center gap-2 text-sm">
+      <DayMark mark={mark} color={setting.enabled ? setting.color : item.defaultColor} />
+      <span className="truncate">{[name, item.sample].filter(Boolean).join(' ')}</span>
+    </div>
   )
 }
 
-/**
- * A meeting status, previewed as the table row it paints.
- *
- * Not a swatch and not a calendar chip: this colour only ever appears as a band behind a row
- * with a solid edge down its left and a badge inside it, so that is what the card shows. The
- * tint, edge and badge all come from the table's own `lifecycleTone`, which means the card
- * cannot show one thing and the table another — including the automatic darkening that keeps
- * badge text readable when somebody picks a pale colour.
- */
-function StatusRowPreview({ setting, item }: { setting: CalendarConfigItem; item: EventItem }) {
+function StatusRowPreview({ setting, item }: SettingPreviewProps) {
   const color = setting.enabled ? setting.color : item.defaultColor
-  const tone = lifecycleTone(color)
   return (
-    <Box sx={{
-      display: 'flex', alignItems: 'center', gap: 0.875, minWidth: 0,
-      px: 1, py: 0.875, borderRadius: '6px',
-      bgcolor: tone.row, borderLeft: `4px solid ${tone.edge}`,
-    }}>
-      <Typography component="span" noWrap sx={{ fontSize: 11.5, fontWeight: 700, color: '#1E293B' }}>
-        {item.sample}
-      </Typography>
-      {item.rowBadge && (
-        <Box component="span" sx={{
-          px: 0.75, py: '1px', borderRadius: 999, flexShrink: 0,
-          bgcolor: tone.fill, color: tone.ink, border: `1px solid ${tone.edge}44`,
-          fontSize: 9, fontWeight: 800, letterSpacing: 0.3, whiteSpace: 'nowrap',
-        }}>
-          {item.rowBadge}
-        </Box>
-      )}
-    </Box>
+    <div
+      style={toneStyle(color)}
+      className="flex min-w-0 items-center gap-2 rounded-md border-s-4 border-s-(--tone) bg-(--tone)/15 px-2 py-1.5 text-sm"
+    >
+      <span className="truncate font-semibold">{item.sample}</span>
+      {item.rowBadge && <MeetingStateBadge label={item.rowBadge} color={color} />}
+    </div>
   )
 }
 
-/** A timesheet colour, drawn exactly as the meetings calendar draws a past meeting's chip. */
-function ChipPreview({ setting, item }: { setting: CalendarConfigItem; item: EventItem }) {
-  const color = setting.enabled ? setting.color : item.defaultColor
-  const tone = calendarChipTone(color)
-  return (
-    <Box sx={{
-      display: 'flex', alignItems: 'center', px: 1, py: 0.625, minWidth: 0,
-      borderRadius: '6px', bgcolor: tone.bg, color: tone.fg,
-    }}>
-      <Typography component="span" noWrap sx={{ fontSize: 11.5, fontWeight: 600, color: 'inherit' }}>
-        {item.sample}
-      </Typography>
-    </Box>
-  )
-}
-
-function TodayPreview({ setting, item }: { setting: CalendarConfigItem; item: EventItem }) {
-  const color = setting.enabled ? setting.color : item.defaultColor
-  return (
-    <Box sx={{
-      position: 'relative', height: 52, borderRadius: '8px', overflow: 'hidden',
-      ...todayCellStyle('#FFFFFF', color),
-    }}>
-      <Typography component="span" sx={{
-        position: 'absolute', top: 8, left: 10, fontSize: 13, fontWeight: 800,
-        color: todayInkFor(color),
-      }}>
-        {item.sample}
-      </Typography>
-    </Box>
-  )
-}
-
-function EventPreview({ setting, sample }: { setting: CalendarConfigItem; sample: string }) {
+function EventPreview({ setting, item }: SettingPreviewProps) {
   const dark = useTheme().palette.mode === 'dark'
   const base = {
     display: 'flex', alignItems: 'center', gap: 0.875, px: 1.25, py: 0.875,
@@ -385,15 +254,18 @@ function EventPreview({ setting, sample }: { setting: CalendarConfigItem; sample
     }}>
       <EventGlyph icon={setting.icon} color={setting.color} />
       <Typography component="span" noWrap sx={{ fontSize: 12, fontWeight: 600, color: 'text.primary' }}>
-        {sample}
+        {item.sample}
       </Typography>
     </Box>
   )
 }
 
-function EventSettingCard({ item, setting, tone, onOpen }: {
-  item: EventItem; setting: CalendarConfigItem; tone: Trio; onOpen: () => void
-}) {
+interface EventSettingCardProps extends SettingPreviewProps {
+  tone: Trio
+  onOpen: () => void
+}
+
+function EventSettingCard({ item, setting, tone, onOpen }: EventSettingCardProps) {
   return (
     <GlassCard
       preset="tile"
@@ -417,17 +289,12 @@ function EventSettingCard({ item, setting, tone, onOpen }: {
         </Typography>
       </Box>
 
-      {item.half
-        ? <HalfPreview setting={setting} item={item} />
-        : item.chip
-        ? <ChipPreview setting={setting} item={item} />
-        : item.today
-          ? <TodayPreview setting={setting} item={item} />
+      {item.mark
+        ? <MarkPreview setting={setting} item={item} mark={item.mark} />
         : item.rowBadge !== undefined
           ? <StatusRowPreview setting={setting} item={item} />
-          : <EventPreview setting={setting} sample={item.sample} />}
+          : <EventPreview setting={setting} item={item} />}
 
-      {/* mt:auto pins the affordance so cards in a row end level regardless of copy length. */}
       <Box className="cfg-go" sx={{
         mt: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5,
         color: 'text.secondary', transition: 'color .15s ease',
@@ -439,14 +306,12 @@ function EventSettingCard({ item, setting, tone, onOpen }: {
   )
 }
 
-// ─── Main component ─────────────────────────────────────────────────────────
-
 function useAppearanceSettings(items: EventItem[]) {
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [settings, setSettings] = useState<Record<string, CalendarConfigItem>>(() => defaultSettings(items));
-  const [showModal, setShowModal] = useState(false);
-  const [modalTitle, setModalTitle] = useState('');
-  const [editingModuleKey, setEditingModuleKey] = useState('');
+  const [showModal, setShowModal] = useState<boolean>(false);
+  const [modalTitle, setModalTitle] = useState<string>('');
+  const [editingModuleKey, setEditingModuleKey] = useState<string>('');
   const [editingSetting, setEditingSetting] = useState<CalendarConfigItem | null>(null);
   const [editingTextLabel, setEditingTextLabel] = useState<{ caption: string; fallback: string } | undefined>();
   const [resetting, setResetting] = useState<string | null>(null);
@@ -454,11 +319,7 @@ function useAppearanceSettings(items: EventItem[]) {
   const loadConfigs = async () => {
     setIsLoading(true);
     try {
-      // A module with no saved row yet makes the GET endpoint respond 400. With a bare
-      // Promise.all, that single rejection discards EVERY result — so one un-configured
-      // module would wipe all the already-saved settings back to their disabled defaults
-      // on each reload. Catch per request so missing modules fall back to defaults while
-      // the saved ones load correctly.
+      // An unconfigured module answers 400, which must not discard the other settings.
       const entries = await Promise.all(items.map(async (item) => {
         const res = await fetchConfiguration(item.key).catch(() => null);
         const config = safeJsonParse(res?.data?.configuration?.configuration || '{}');
@@ -467,6 +328,7 @@ function useAppearanceSettings(items: EventItem[]) {
           enabled: config.enabled ?? (item.defaultEnabled ?? false),
           color: config.color || item.defaultColor,
           icon: config.icon || '',
+          label: config.label || '',
         }] as const;
       }));
       setSettings(Object.fromEntries(entries));
@@ -497,21 +359,15 @@ function useAppearanceSettings(items: EventItem[]) {
     setShowModal(false);
   };
 
-  /**
-   * Put a section's colours back to the ones the calendar shipped with.
-   *
-   * Writes the defaults rather than deleting the saved rows: a colour picker with no way back
-   * is a one-way door, and "delete your configuration" is a scarier thing to offer than "put
-   * it back how it was". Disabled while already at defaults, so the button states the fact.
-   */
+  // Writes the defaults; it never deletes the saved rows.
   const resetSection = async (section: EventSection) => {
     setResetting(section.id);
+    let message = 'Could not restore the defaults. Please try again.';
+    let isError = true;
     try {
       const restored = await Promise.all(section.items.map(async (item) => {
         const current = settings[item.key];
-        // The name goes back with the colour. "Back to default" that restored the palette
-        // and left a rename in place would be a half-reset, and the pill would still be
-        // wearing somebody's word for it.
+        // The name goes back with the colour.
         const configuration = { enabled: true, color: item.defaultColor, icon: '', label: '' };
         const id = current?.id
           ? (await updateConfigurationById(current.id, { module: item.key, configuration }), current.id)
@@ -519,22 +375,24 @@ function useAppearanceSettings(items: EventItem[]) {
         return [item.key, { id, ...configuration }] as const;
       }));
       setSettings((prev) => ({ ...prev, ...Object.fromEntries(restored) }));
-      successConfirmation(`${section.title} restored to defaults`);
+      isError = false;
+      message = `${section.title} restored to defaults`;
     } catch (error) {
-      console.error('Error restoring defaults:', error);
-      errorConfirmation('Could not restore the defaults. Please try again.');
+      message = apiErrorMessage(error, message);
     } finally {
+      if (isError) {
+        errorConfirmation(message);
+      } else {
+        successConfirmation(message);
+      }
       setResetting(null);
     }
   };
 
-  /** One tab's worth of setting cards. Two tabs render the same shape, so they share it. */
   const renderSections = (key: string, list: EventSection[]) => (
     <Box key={key} className="cfg-fade-in" sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       {list.map((section) => {
                 const shown = section.items.filter((i) => settings[i.key]?.enabled).length;
-                // The count is the section's own state, so it is worth the header slot:
-                // "1 of 3 on calendar" answers the question the cards below are there to answer.
                 const summary = section.items.length === 1
                   ? (shown ? 'On calendar' : 'Hidden')
                   : `${shown} of ${section.items.length} on calendar`;
@@ -619,10 +477,6 @@ function CalendarConfigure() {
             </div>
           )}
 
-          {/* A Work Calendar row used to sit under this tab. Removed: nothing in the app
-              could create a WorkCalendar, so its modal could only ever say "Nothing to
-              configure". The weekly pattern lives on the branch (Weekends & Working Days)
-              and one-off off-days are rows on the Holidays screen. */}
           {activeTab === 'weekends' && (
             <div key="weekends" className="cfg-fade-in">
               <WeekendsAndWorkingDays />
@@ -644,7 +498,6 @@ function CalendarConfigure() {
   );
 }
 
-/** Meetings → Configure: calendar appearance settings that used to live under Calendar → Configure → Meetings. */
 export function MeetingsAppearancePanel() {
   const appearance = useAppearanceSettings(MEETING_ITEMS);
 

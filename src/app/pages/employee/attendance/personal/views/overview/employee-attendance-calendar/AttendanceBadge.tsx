@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { Badge } from "@/ds/ui/badge";
 
 import { type AttendanceAppearance, legendPaintOf, paintStyle } from "./attendance-day";
-import { legendLabel } from "@app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
-import type { LegendKey } from "@app/pages/employee/attendance/personal/views/overview/calendar/types";
+import { FillMode, legendLabel } from "@/app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
+import type { LegendKey } from "@/types/attendance/attendance-calendar";
 
 interface AttendanceBadgeProps {
   entry: LegendKey;
@@ -16,6 +16,6 @@ export function AttendanceBadge({ entry, appearance, children }: AttendanceBadge
   const paint = legendPaintOf(entry, appearance);
   const label = legendLabel(entry, appearance.labels);
 
-  if (paint.fill === "none") return <Badge variant="neutral" dot>{label}{children}</Badge>;
+  if (paint.fill === FillMode.NONE) return <Badge variant="neutral" dot>{label}{children}</Badge>;
   return <Badge variant="custom" dot style={paintStyle(paint)}>{label}{children}</Badge>;
 }

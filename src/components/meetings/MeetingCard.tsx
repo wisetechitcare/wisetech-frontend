@@ -12,23 +12,23 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { MeetingStateBadge } from "./MeetingMarks";
-import { MeetingActionsMenu } from "@app/modules/common/components/MeetingActionsMenu";
+import { MeetingActionsMenu } from "@/app/modules/common/components/MeetingActionsMenu";
 import { Badge } from "@/ds/ui/badge";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { SmartAvatar } from "@/ds/ui/smart-avatar";
 
-import type { MeetingActionHandlers } from "@app/modules/common/components/meeting-actions";
-import { mapsUrl } from "@app/pages/employee/meetingAddress";
+import type { MeetingActionHandlers } from "@/app/modules/common/components/meeting-actions";
+import { mapsUrl } from "@/lib/utils/meetings/meeting-address";
 import {
   meetingWhere,
   modeHasLink,
   modeHasPlace,
   modeOfExisting,
-} from "@app/pages/employee/meetingModes";
+} from "@/lib/utils/meetings/meeting-modes";
 import {
   kindOfExisting,
   MEETING_KIND_META,
-} from "@app/pages/employee/meetingTypes";
+} from "@/lib/utils/meetings/meeting-types";
 import { useHourCycle } from "@/ds/hooks/use-hour-cycle";
 import { CLOCK_FORMAT } from "@/lib/constants/common";
 import {
@@ -68,7 +68,25 @@ interface MeetingSectionProps {
   meeting: MeetingRow;
 }
 
-function MeetingPlace({ meeting }: MeetingSectionProps) {
+export function MeetingProject({ meeting }: MeetingSectionProps) {
+  return (
+    <>
+      {meeting.projectId ? (
+        <Link
+          to={`/${meeting.isLead ? "leads" : "project"}/${meeting.projectId}`}
+          className={LINK_CLASS}
+        >
+          {meeting.projectName}
+        </Link>
+      ) : (
+        meeting.projectName
+      )}
+      {meeting.isLead && " (Lead)"}
+    </>
+  );
+}
+
+export function MeetingPlace({ meeting }: MeetingSectionProps) {
   const mode = modeOfExisting(meeting);
   const joinUrl = modeHasLink(mode) ? meeting.meetingLink : null;
   const placeUrl = modeHasPlace(mode) ? mapsUrl(meeting.location) : null;
@@ -259,17 +277,7 @@ export function MeetingCard({
       )}
       {meeting.projectName && (
         <Fact icon={Briefcase}>
-          {meeting.projectId ? (
-            <Link
-              to={`/${meeting.isLead ? "leads" : "project"}/${meeting.projectId}`}
-              className={LINK_CLASS}
-            >
-              {meeting.projectName}
-            </Link>
-          ) : (
-            meeting.projectName
-          )}
-          {meeting.isLead && " (Lead)"}
+          <MeetingProject meeting={meeting} />
         </Fact>
       )}
       <MeetingPlace meeting={meeting} />

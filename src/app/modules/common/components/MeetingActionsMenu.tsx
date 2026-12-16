@@ -16,7 +16,7 @@ import { ButtonSize, ButtonVariant } from '@/components/common/button/button-var
 import { cn } from '@/ds/lib/utils';
 import { toast } from '@/ds/ui/sonner';
 import {
-    ViewerAttendance, isSiteVisit, meetingActionBlocks, viewerAttendanceOf,
+    MeetingRecordKind, ViewerAttendance, isSiteVisit, meetingActionBlocks, viewerAttendanceOf,
     type MeetingActionHandlers, type MeetingActionKey, type MeetingActionTarget,
 } from './meeting-actions';
 
@@ -59,12 +59,12 @@ export function MeetingActionsMenu<T extends MeetingActionTarget>({
             label: 'Records',
             items: [
                 { key: 'detail', label: 'Detail', icon: BookOpen, run: () => navigate(`/employees/meetings/agenda?meeting=${m.id}`) },
-                { key: 'agenda', label: 'Agenda', icon: ListChecks, run: () => onRecords?.(m, 'agenda') },
+                { key: 'agenda', label: 'Agenda', icon: ListChecks, run: () => onRecords?.(m, MeetingRecordKind.AGENDA) },
                 {
                     key: 'mom',
                     label: siteVisit ? 'Site Report' : 'MOM',
                     icon: siteVisit ? ClipboardCheck : FileText,
-                    run: () => onRecords?.(m, siteVisit ? 'report' : 'mom'),
+                    run: () => onRecords?.(m, siteVisit ? MeetingRecordKind.REPORT : MeetingRecordKind.MOM),
                 },
                 { key: 'logTime', label: logTimeLabel, icon: Timer, run: () => onLogTime?.(m) },
             ],

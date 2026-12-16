@@ -1,3 +1,5 @@
+import { Award, Cake, Heart, type LucideIcon, PartyPopper, TentTree } from "lucide-react";
+
 export enum WorkspaceEventType {
   HOLIDAY = "holiday",
   MEETING = "meeting",
@@ -46,6 +48,18 @@ export const WORKSPACE_EVENT_META: Record<WorkspaceEventType, WorkspaceEventMeta
   [WorkspaceEventType.WEEKEND]: { color: "var(--mrd-amber)", tint: "var(--mrd-amber-tint)", icon: "sun", label: "Weekly off" },
 };
 
+/** What each all-day category draws on the calendar; meetings and timed events keep their dot. */
+export const WORKSPACE_CALENDAR_ICONS: Partial<Record<WorkspaceEventType, LucideIcon>> = {
+  [WorkspaceEventType.HOLIDAY]: PartyPopper,
+  [WorkspaceEventType.WEEKEND]: TentTree,
+  [WorkspaceEventType.BIRTHDAY]: Cake,
+  [WorkspaceEventType.CONTACT_BIRTHDAY]: Cake,
+  [WorkspaceEventType.ANNIVERSARY]: Award,
+  [WorkspaceEventType.CONTACT_ANNIVERSARY]: Award,
+  [WorkspaceEventType.MARRIAGE_ANNIVERSARY]: Heart,
+  [WorkspaceEventType.CONTACT_MARRIAGE_ANNIVERSARY]: Heart,
+};
+
 /** Events about a person: drawn with their avatar instead of a category icon. */
 export const PERSON_EVENT_TYPES: string[] = [
   WorkspaceEventType.BIRTHDAY,
@@ -66,11 +80,7 @@ export interface WorkspaceLegendGroup {
   children: { key: string; label: string }[];
 }
 
-/**
- * "Show on calendar" toggles. Mirrors Calendar → Configure: what an admin can colour there, a viewer can
- * switch off here. A leaf `key` is both the value stored in the hidden set and the event's `filterKey`;
- * a group with a single leaf renders as one plain row.
- */
+/** Mirrors Calendar → Configure. A leaf `key` is the event's `filterKey` and what the hidden set stores. */
 export const WORKSPACE_LEGEND: WorkspaceLegendGroup[] = [
   {
     key: "meeting", label: "Meetings", color: "var(--mrd-violet)",
