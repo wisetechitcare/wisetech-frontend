@@ -23,7 +23,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
 import {
     Box, CircularProgress, Divider, Grid, Menu, MenuItem,
-    Stack, Tooltip, Typography, alpha, useTheme,
+    Stack, Typography, alpha, useTheme,
 } from '@mui/material';
 import { Button } from '@/ds/ui/button';
 import { KTIcon } from '@metronic/helpers';
@@ -41,6 +41,7 @@ import {
     TaskScopeBadge, TaskProgress, TaskAssignees, TaskStateBlock, AssigneeAvatar, TaskPriorityBadge,
 } from './components/primitives';
 import { Badge } from '@/ds/ui/badge';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { GENERAL_PREFIX } from './components/ProjectRail';
 import { NotifyOnWhatsAppDialog, notifiableFromTask } from './components/NotifyOnWhatsAppDialog';
 import TaskSubtasksPanel from './components/TaskSubtasksPanel';
@@ -408,7 +409,7 @@ export const TaskDetailPage = () => {
                         {canEdit ? 'Edit' : 'Update progress'}
                     </Button>
                     {canEdit && canDelete('tasks') && (
-                        <Tooltip title="Delete this task">
+                        <Tooltip content="Delete this task">
                             {/* Neutral until reached for: destructive controls should not shout from a
                                 page you are only reading. */}
                             <Button
@@ -486,7 +487,7 @@ export const TaskDetailPage = () => {
                                         {/* The manual third channel — offered to whoever may edit the
                                             task, long after the assignment too. */}
                                         {canEdit && notifiablePeople.length > 0 && (
-                                            <Tooltip title="Send a WhatsApp note from your own number">
+                                            <Tooltip content="Send a WhatsApp note from your own number">
                                                 <Button
                                                     variant="tinted"
                                                     size="icon-sm"

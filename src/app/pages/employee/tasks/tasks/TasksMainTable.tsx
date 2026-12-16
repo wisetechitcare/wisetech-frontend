@@ -5,8 +5,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { deleteConfirmation } from "@utils/modal";
 import dayjs from "dayjs";
 import Loader from "@app/modules/common/utils/Loader";
-import OverlayTrigger from "react-bootstrap/OverlayTrigger";
-import Tooltip from "react-bootstrap/Tooltip";
 import { PATH_SEPARATOR } from "@utils/presetTaskHierarchy";
 import { getTimeTokens } from '@utils/timeFormat';
 import { canDelete } from '@utils/can';
@@ -14,6 +12,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 import { RowAction } from '@/ds/patterns/row-action';
 import { Badge } from '@/ds/ui/badge';
+import { Tooltip } from '@/ds/ui/tooltip';
 import Button from '@/components/common/button/Button';
 import { ButtonVariant } from '@/components/common/button/button-variants';
 
@@ -128,14 +127,7 @@ const TasksMainTable: React.FC<Props> = ({projectId}) => {
                 const hierarchy = ancestors.join(PATH_SEPARATOR);
 
                 return (
-                    <OverlayTrigger
-                        placement="top"
-                        overlay={
-                            <Tooltip id={`tooltip-taskname-${row?.original?.id}`}>
-                                {hierarchy ? `${hierarchy}${PATH_SEPARATOR}${taskName}` : taskName}
-                            </Tooltip>
-                        }
-                    >
+                    <Tooltip content={hierarchy ? `${hierarchy}${PATH_SEPARATOR}${taskName}` : taskName}>
                         <div style={{ maxWidth: '200px', cursor: 'pointer' }}>
                             <div
                                 style={{
@@ -164,7 +156,7 @@ const TasksMainTable: React.FC<Props> = ({projectId}) => {
                                 </div>
                             )}
                         </div>
-                    </OverlayTrigger>
+                    </Tooltip>
                 );
             },
         },
@@ -175,14 +167,7 @@ const TasksMainTable: React.FC<Props> = ({projectId}) => {
                 const taskDescription = row?.original?.taskDescription || "N/A";
 
                 return (
-                    <OverlayTrigger
-                        placement="top"
-                        overlay={
-                            <Tooltip id={`tooltip-description-${row?.original?.id}`}>
-                                {taskDescription}
-                            </Tooltip>
-                        }
-                    >
+                    <Tooltip content={taskDescription}>
                         <div
                             style={{
                                 maxWidth: '250px',
@@ -194,7 +179,7 @@ const TasksMainTable: React.FC<Props> = ({projectId}) => {
                         >
                             {taskDescription}
                         </div>
-                    </OverlayTrigger>
+                    </Tooltip>
                 );
             },
         },

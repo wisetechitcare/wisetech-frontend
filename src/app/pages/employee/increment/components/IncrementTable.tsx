@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Box, Chip, Tooltip, Typography } from '@mui/material';
+import { Box, Chip, Typography } from '@mui/material';
 import dayjs from 'dayjs';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
@@ -8,6 +8,7 @@ import { IncrementRecord } from '@services/incrementService';
 import { formatCurrencyDecimal } from '@utils/currency';
 import { T } from '@app/modules/common/components/ui/tokens';
 import { DataTable } from '@/ds/patterns/data-table';
+import { Tooltip } from '@/ds/ui/tooltip';
 
 import { resourceNameMapWithCamelCase } from '@constants/statistics';
 import { WtIconButton } from '@app/modules/common/components/ui/buttons';
@@ -78,21 +79,21 @@ const IncrementTable = ({ data, loading, showSensitiveData, fromAdmin, onView, o
             enableSorting: false,
             cell: ({ row }: any) => (
                 <Box>
-                    <Tooltip title="View details">
-                        <WtIconButton size="small" onClick={() => onView(row.original)} sx={{ color: T.color.inkSoft }}>
+                    <Tooltip content="View details">
+                        <WtIconButton size="small" aria-label="View details" onClick={() => onView(row.original)} sx={{ color: T.color.inkSoft }}>
                             <VisibilityIcon fontSize="small" />
                         </WtIconButton>
                     </Tooltip>
                     {fromAdmin && onEdit && (
-                        <Tooltip title="Edit increment">
-                            <WtIconButton size="small" onClick={() => onEdit(row.original)} sx={{ color: T.color.brand }}>
+                        <Tooltip content="Edit increment">
+                            <WtIconButton size="small" aria-label="Edit increment" onClick={() => onEdit(row.original)} sx={{ color: T.color.brand }}>
                                 <EditIcon fontSize="small" />
                             </WtIconButton>
                         </Tooltip>
                     )}
                     {fromAdmin && onDelete && (
-                        <Tooltip title="Delete increment">
-                            <WtIconButton size="small" onClick={() => onDelete(row.original)} sx={{ color: T.color.danger }}>
+                        <Tooltip content="Delete increment">
+                            <WtIconButton size="small" aria-label="Delete increment" onClick={() => onDelete(row.original)} sx={{ color: T.color.danger }}>
                                 <DeleteOutlineIcon fontSize="small" />
                             </WtIconButton>
                         </Tooltip>

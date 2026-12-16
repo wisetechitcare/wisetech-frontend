@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import FilterAltOutlined from '@mui/icons-material/FilterAltOutlined';
-import { Menu, MenuItem, Tooltip } from '@mui/material';
+import { Menu, MenuItem } from '@mui/material';
 import {
   sectionAccent,
   SORT_MENU_HEADING, SORT_MENU_ITEM, SORT_MENU_LABEL, SORT_MENU_PAPER,
@@ -10,6 +10,7 @@ import {
 import { MODULE_SORTS, setModuleSort, useModuleSort } from '../moduleSort';
 import { useWorkspaceShell } from '../WorkspaceShellContext';
 import { Button } from '@/ds/ui/button';
+import { Tooltip } from '@/ds/ui/tooltip';
 
 /**
  * How this application's modules are ordered — a filter chip in the workspace header.
@@ -49,7 +50,7 @@ export function ModuleSortMenu() {
       {/* MUI Tooltip, not a raw `title` — the browser's is unstyled, unthemed and slow.
           The glyph says neither what it orders nor what it is set to, so both go in the
           hint and in the accessible name rather than into header text nobody needs twice. */}
-      <Tooltip title={`Sort modules — ${active.label}`}>
+      <Tooltip content={`Sort modules — ${active.label}`}>
         <Button variant="ghost" size="icon-sm"
           type="button"
           onClick={(e) => setAnchor(e.currentTarget)}

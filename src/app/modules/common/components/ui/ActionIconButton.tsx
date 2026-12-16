@@ -2,10 +2,10 @@ import type { CSSProperties, ReactNode } from 'react';
 import { KTIcon } from '@metronic/helpers';
 import { cn } from 'cn';
 import { Button } from '@/ds/ui/button';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { T } from './tokens';
 import { TRIO, type Trio } from './patterns';
 import { KT_ICON_FULL } from './buttons';
-import WtTooltip from './WtTooltip';
 import { useCanDeleteHere } from './DeleteSection';
 
 export type ActionTone = 'brand' | 'indigo' | 'danger' | 'success' | 'onBrand';
@@ -125,18 +125,21 @@ export default function ActionIconButton({
   }
 
   return (
-    <WtTooltip title={title} wrap>
-      <Button
-        variant="tinted"
-        size="icon"
-        onClick={onClick}
-        disabled={disabled}
-        aria-label={title}
-        className={KT_ICON_FULL}
-        style={{ ...tint, width: px, height: px }}
-      >
-        {glyph}
-      </Button>
-    </WtTooltip>
+    <Tooltip content={title}>
+      {/* A disabled button gets no hover or focus, so the span carries the hint. */}
+      <span tabIndex={disabled ? 0 : undefined}>
+        <Button
+          variant="tinted"
+          size="icon"
+          onClick={onClick}
+          disabled={disabled}
+          aria-label={title}
+          className={KT_ICON_FULL}
+          style={{ ...tint, width: px, height: px }}
+        >
+          {glyph}
+        </Button>
+      </span>
+    </Tooltip>
   );
 }

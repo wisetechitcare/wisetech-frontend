@@ -1,5 +1,5 @@
 import { Box, Stack, Typography, Slider } from '@mui/material';
-import { WtTooltip } from './WtTooltip';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { rebalance, toPercentages, type WeightMap } from '@utils/weightBalancer';
 
 export interface WeightSliderField {
@@ -47,9 +47,9 @@ export function WeightSliderList({
           <Box key={key}>
             <Stack direction="row" justifyContent="space-between" alignItems="baseline">
               {fieldHint ? (
-                <WtTooltip title={fieldHint}>
+                <Tooltip content={fieldHint}>
                   <Typography sx={{ fontSize: 13, fontWeight: 500 }}>{label}</Typography>
-                </WtTooltip>
+                </Tooltip>
               ) : (
                 <Typography sx={{ fontSize: 13, fontWeight: 500 }}>{label}</Typography>
               )}

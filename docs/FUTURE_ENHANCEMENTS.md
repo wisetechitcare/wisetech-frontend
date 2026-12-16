@@ -575,8 +575,6 @@ miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated o
 The salary breakdown view (`BreakdownTable.tsx`, `DeductionPanel.tsx`, `SalaryReport.tsx`) is entirely legacy
 UI and not SaaS-ready:
 
-- **react-bootstrap tooltips** — both components import `OverlayTrigger` + `Tooltip` from `react-bootstrap`;
-  replace with kit `Tooltip` from `@/ds/ui/tooltip`.
 - **Bootstrap/Metronic layout classes** — `d-flex`, `fw-bolder`, `text-gray-800`, `fs-5`, `mb-6`, `me-3`,
   `table-responsive`, `table-row-dashed`, `table-row-gray-200`, `gs-6`, `gy-4`, `bg-light`, `rounded-3`,
   `shadow-sm`, `bullet bullet-vertical`, `h-25px`, `bg-success` throughout. Replace with Tailwind equivalents.

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Box, CircularProgress, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Box, CircularProgress, Stack, TextField, Typography } from '@mui/material';
 import { BrandHeader } from '@/ds/patterns/brand-header';
 import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import {
     GlassDialog, WtButton, WtColorPicker, resolveSwatchHex, toast,
 } from '@app/modules/common/components/ui';
 import { Item } from '@/ds/ui/item';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { setMyLeadReminder } from '@services/leadService';
 // The API puts its reason in `detail`; `message` is the generic "Bad request". Reading the
 // wrong one turns "Reminder cannot exceed 500 characters" into a shrug.
@@ -184,7 +185,7 @@ export function ReminderCell({ lead, onSaved }: ReminderCellProps) {
          * The tooltip is where the whole note lives once the cell has clipped it, so it is
          * worth having it look like the product.
          */
-        <Tooltip title={hint} placement="top-start" enterDelay={300}>
+        <Tooltip content={hint} align="start">
         <Item
             render={<button type="button" />}
             aria-label={hint}

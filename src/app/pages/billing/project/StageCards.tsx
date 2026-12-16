@@ -1,11 +1,12 @@
 import React from "react";
 import { Card } from "@/ds/ui/card";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { cn } from "@/ds/lib/utils";
 import type { ProjectBillingRow } from "@services/bills";
 import {
     billingStatusOf, collectionStatusOf, figuresOf, workHintOf, type Figure, type StageViewProps, type totalsOf,
 } from "./projectBillingRules";
-import { Amount, Chevron, NUM, StageName, StatusBadge, Tip, WorkBar } from "./parts";
+import { Amount, Chevron, NUM, StageName, StatusBadge, WorkBar } from "./parts";
 import { BillPath } from "./BillPath";
 
 /** Narrow money: two leading figures side by side, the rest as a wrapping line — any figure length fits. */
@@ -54,9 +55,11 @@ const StatusLine: React.FC<{ row: ProjectBillingRow; narrow?: boolean }> = ({ ro
         <div className="grid grid-cols-5 items-end gap-x-4">
             <div className="col-span-2 pr-4">
                 <FieldLabelText>Work</FieldLabelText>
-                <Tip title={workHintOf(row)} className="flex w-full">
-                    <WorkBar percent={row.work.progress} />
-                </Tip>
+                <Tooltip content={workHintOf(row)}>
+                    <div>
+                        <WorkBar percent={row.work.progress} />
+                    </div>
+                </Tooltip>
             </div>
             {statuses.map(([label, status]) => (
                 <div key={label} className="min-w-0">

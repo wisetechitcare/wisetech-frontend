@@ -7,7 +7,7 @@ import { ACCESS_SIDEBAR_LAYOUT, AccessLayoutGroup, AccessLayoutNode, layoutLeave
 import { SECTION_ICON } from "@hooks/useNavContainers";
 import { sectionAccent } from "@components/navigation/NavContainers/navTheme";
 import { navIcon } from "@components/navigation/NavContainers/navIcons";
-import { AppIcon, WtButton, WtIconButton, WtTooltip } from "@app/modules/common/components/ui";
+import { AppIcon, WtButton, WtIconButton } from "@app/modules/common/components/ui";
 
 import type { AccessControlProps } from "./accessControlTypes";
 import { AdvancedTabsButton, compositeLevel, setCompositeLevel } from "./AccessTabsDialog";
@@ -16,6 +16,7 @@ import { isFullAccess } from "@utils/can";
 import { DELETABLE_SECTIONS, NOTHING_TO_DELETE } from "@utils/sectionTabs";
 import { SECTION_TABS } from "@utils/sectionTabs";
 import { SecurityPinRowChip, SECURITY_PIN_ROW_AREAS, SupportAccessPolicyChip } from "@app/modules/common/components/SecurityPin";
+import { Tooltip } from "@/ds/ui/tooltip";
 
 // The configure screens' own icon buttons (Project Points): tinted in the permission's colour when on,
 // slate when off. Read is that screen's show/hide eye — green when on, red and slashed when off.
@@ -137,11 +138,11 @@ const AccessControlCards: React.FC<AccessControlProps> = ({ levels, customModule
               </Box>
             )}
           </Box>
-          <WtTooltip title="Set by role tier, not by checkboxes: every Admin and Super Admin has it, nobody else does.">
+          <Tooltip content="Set by role tier, not by checkboxes: every Admin and Super Admin has it, nobody else does.">
             <Box component="span" sx={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 0.5, height: 32, px: 1.25, borderRadius: "9px", fontSize: 12, fontWeight: 600, color: "text.secondary", bgcolor: "action.hover", border: "1px solid", borderColor: "divider" }}>
               <AppIcon name="bi-shield-lock" className="fs-7" /> {node.fixed}
             </Box>
-          </WtTooltip>
+          </Tooltip>
         </Box>
       );
     }
@@ -220,9 +221,9 @@ const AccessControlCards: React.FC<AccessControlProps> = ({ levels, customModule
             <Toggle kind="delete" on={del} disabled={readOnly || !isFullAccess()} tip={`${isFullAccess() ? "Delete" : "Only a Super Admin can give Delete on"} ${label}`} onClick={() => setLevel(del ? "edit" : "delete")} />
           ) : (
             // A disabled button shows no tooltip, so the span carries it.
-            <WtTooltip title={NOTHING_TO_DELETE}>
-              <span style={{ display: "inline-flex" }}><Toggle kind="delete" on={false} disabled tip={NOTHING_TO_DELETE} onClick={() => undefined} /></span>
-            </WtTooltip>
+            <Tooltip content={NOTHING_TO_DELETE}>
+              <span tabIndex={0} style={{ display: "inline-flex" }}><Toggle kind="delete" on={false} disabled tip={NOTHING_TO_DELETE} onClick={() => undefined} /></span>
+            </Tooltip>
           )}
           {employee && rec && <Toggle kind="commercial" on={rec.commercial.checked} disabled={readOnly || rec.commercial.disabled} tip={rec.commercial.title ?? "Commercials"} onClick={rec.commercial.onChange} />}
         </Box>

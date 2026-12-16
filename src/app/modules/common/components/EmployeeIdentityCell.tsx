@@ -1,6 +1,7 @@
 import React from "react";
-import { Box, Tooltip, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { SmartAvatar, avatarInitials } from "@/ds/ui/smart-avatar";
+import { Tooltip } from "@/ds/ui/tooltip";
 
 /**
  * Premium, reusable employee identity cell — the kit SmartAvatar (photo, else
@@ -102,7 +103,7 @@ const EmployeeIdentityCell: React.FC<EmployeeIdentityCellProps> = ({
         {/* Name row — the code rides alongside it when a subtitle owns line 2,
             so the identity stays two tight lines instead of three loose ones. */}
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
-          <Tooltip title={safeName} enterDelay={600} placement="top-start">
+          <Tooltip content={safeName} align="start">
             <Typography
               component="div"
               sx={{

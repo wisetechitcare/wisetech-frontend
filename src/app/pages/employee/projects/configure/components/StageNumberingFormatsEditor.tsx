@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { IfCanDelete } from '@app/modules/common/components/ui/DeleteSection';
-import { Box, MenuItem, TextField, Tooltip, Typography } from "@mui/material";
+import { Box, MenuItem, TextField, Typography } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
 import { Badge } from '@/ds/ui/badge';
+import { Tooltip } from "@/ds/ui/tooltip";
 import { WtButton, WtIconButton, confirmDialog, toast } from "@app/modules/common/components/ui";
 import { useStageNumberingFormats } from "@hooks/useStageNumberingFormats";
 import {
@@ -74,7 +75,7 @@ const ShapeFields: React.FC<{
       inputProps={{ maxLength: 20, "aria-label": "Prefix" }}
       sx={{ ...CONTROL_SX, "& .MuiOutlinedInput-input": { py: 0, px: 1.25, fontFamily: "monospace" } }}
     />
-    <Tooltip title={value.prefix ? "" : "Only used when there is a prefix"}>
+    <Tooltip content={value.prefix ? "" : "Only used when there is a prefix"}>
       <TextField
         select size="small" value={value.separator}
         onChange={(e) => onSeparator(e.target.value)}
@@ -207,8 +208,8 @@ const StageNumberingFormatsEditor: React.FC = () => {
           {/* Right edge: the default wears a chip; every other row offers to become it. */}
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 0.75, gridColumn: { xs: "1 / -1", md: "auto" } }}>
             {f.isDefault ? (
-              <Tooltip title="New plans use this format">
-                <span><Badge variant='brand'>Default</Badge></span>
+              <Tooltip content="New plans use this format">
+                <Badge variant='brand' tabIndex={0}>Default</Badge>
               </Tooltip>
             ) : (
               <>

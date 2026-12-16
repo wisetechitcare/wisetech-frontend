@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { ListItemText, Menu, MenuItem, Tooltip } from "@mui/material";
+import { ListItemText, Menu, MenuItem } from "@mui/material";
 import { Badge } from '@/ds/ui/badge';
+import { Tooltip } from "@/ds/ui/tooltip";
 import { GIFT_MANAGEMENT_BASE } from "../giftPaths";
 import { listGroups } from "../store/courtesyDeskStore";
 import type { CourtesyDrive } from "../types";
@@ -21,8 +22,8 @@ export default function GroupsChip({ drive }: { drive: CourtesyDrive }) {
   const label = linked.length > 1 ? `${linked[0].name} +${linked.length - 1}` : linked[0].name;
   return (
     <>
-      <Tooltip title={linked.map((g) => g.name).join(", ")}>
-        <Badge variant='indigo'>{label}</Badge>
+      <Tooltip content={linked.map((g) => g.name).join(", ")}>
+        <Badge variant='indigo' tabIndex={0}>{label}</Badge>
       </Tooltip>
       <Menu
         anchorEl={anchor}

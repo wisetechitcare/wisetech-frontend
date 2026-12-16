@@ -2,6 +2,7 @@ import { Attendance, IPayment } from '@models/employee';
 import { RootState } from '@redux/store';
 import { fetchAllPayments } from '@services/employee';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { formatCurrencyDecimal, formatCurrencyRounded } from '@utils/currency';
 import { PAY_BASIS_LABEL, type PayBasis } from '@modules/payroll/payBasis';
 import { getEmployeeStatus } from '@utils/employeeStatus';
@@ -12,7 +13,6 @@ import {
     Paper,
     Skeleton,
     Stack,
-    Tooltip,
     Typography,
 } from '@mui/material';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
@@ -255,7 +255,7 @@ const EmployeeProfileCard = ({
             <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={1} mb={{ xs: 0.25, md: 0.45 }}>
                     <Box sx={{ minWidth: 0 }}>
-                        <Tooltip title={name} arrow placement="top">
+                        <Tooltip content={name}>
                             <Typography
                                 sx={{
                                     color: '#0f172a',
@@ -317,11 +317,11 @@ const EmployeeProfileCard = ({
                     />
                     {hasExited && (
                         <Tooltip
-                            title={exitDate ? `Last working day: ${dayjs(exitDate).format('DD MMM YYYY')}` : 'No longer employed'}
-                            arrow
-                            placement="top"
+                            content={exitDate ? `Last working day: ${dayjs(exitDate).format('DD MMM YYYY')}` : 'No longer employed'}
                         >
                             <Chip
+                                // The tooltip passes an onClick, which would turn the chip into a button.
+                                clickable={false}
                                 label={exitDate ? `EXITED ${dayjs(exitDate).format('DD MMM YYYY')}` : 'EXITED'}
                                 size="small"
                                 sx={{

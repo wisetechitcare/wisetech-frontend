@@ -1,5 +1,5 @@
 import { DOCUMENT_ACCEPT, DOCUMENT_HINT, validateDocumentFile } from "@utils/fileValidation";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Box, Stack, Typography } from "@mui/material";
 import {
   ActionIconButton,
@@ -8,6 +8,7 @@ import {
   WtFieldFormik,
 } from "@app/modules/common/components/ui";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
+import { Popover } from "@/ds/ui/popover";
 import { createQualificationMaster } from "@services/employee";
 import { uploadUserAsset } from "@services/uploader";
 import ObFileUpload from "../components/ObFileUpload";
@@ -45,8 +46,8 @@ function EducationalInfo({
   const [uploadError, setUploadError] = useState("");
   const [isSavingQualification, setIsSavingQualification] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const qualificationPopoverRef = useRef<HTMLDivElement | null>(null);
-  const streamPopoverRef = useRef<HTMLDivElement | null>(null);
+  const [qualificationField, setQualificationField] = useState<HTMLDivElement | null>(null);
+  const [streamField, setStreamField] = useState<HTMLDivElement | null>(null);
 
   const qualificationName = String(education.qualificationName || education.degree || "");
   const qualificationConfig = getQualificationConfig(qualificationName);
@@ -91,21 +92,6 @@ function EducationalInfo({
       return "Academic document";
     }
   };
-
-  useEffect(() => {
-    const handleOutsideClick = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (showNewQualification && qualificationPopoverRef.current && !qualificationPopoverRef.current.contains(target)) {
-        setShowNewQualification(false);
-      }
-      if (showNewStream && streamPopoverRef.current && !streamPopoverRef.current.contains(target)) {
-        setShowNewStream(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleOutsideClick);
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, [showNewQualification, showNewStream]);
 
   const applyQualificationOption = (option: any) => {
     if (!option || option.value === ADD_NEW_QUALIFICATION) {
@@ -321,7 +307,7 @@ function EducationalInfo({
         }}
       >
         <WtFieldFormik name={`${element}.instituteName`} label="Institute Name" fullWidth />
-        <Box className="education-popover-anchor" sx={{ position: "relative", minWidth: 0 }}>
+        <Box ref={setQualificationField} sx={{ minWidth: 0 }}>
           <WtField
             label="Qualification"
             fullWidth
@@ -333,47 +319,39 @@ function EducationalInfo({
             onChange={handleQualificationValue}
             addOption={{ onAdd: () => { setShowNewQualification(true); setQualificationError(""); }, label: "Add New" }}
           />
-          {showNewQualification && (
-            <Box
-              ref={qualificationPopoverRef}
-              className="education-inline-popover"
-              sx={{
-                position: "absolute",
-                zIndex: 20,
-                top: "100%",
-                left: 0,
-                right: 0,
-                mt: 0.5,
-                p: 1.5,
-                bgcolor: "background.paper",
-                border: "1px solid",
-                borderColor: "divider",
-                borderRadius: 2,
-                boxShadow: 3,
-              }}
-            >
-              <WtField
-                label="New Qualification Name"
-                value={newQualificationName}
-                onChange={setNewQualificationName}
-                error={qualificationError || undefined}
-                fullWidth
-                autoFocus
-              />
-              <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ mt: 1.5 }}>
-                <WtButton type="button" ghost size="small" onClick={() => setShowNewQualification(false)}>
-                  Cancel
-                </WtButton>
-                <WtButton type="button" size="small" disabled={isSavingQualification} onClick={saveNewQualification}>
-                  {isSavingQualification ? "Saving…" : "Save"}
-                </WtButton>
-              </Stack>
-            </Box>
-          )}
+          <Popover
+            open={showNewQualification}
+            onOpenChange={setShowNewQualification}
+            anchor={qualificationField}
+            align="start"
+            aria-label="Add qualification"
+            finalFocus={() => qualificationField?.querySelector<HTMLElement>('[role="combobox"]')}
+            className="w-(--anchor-width) gap-0 p-3"
+            content={
+              <>
+                <WtField
+                  label="New Qualification Name"
+                  value={newQualificationName}
+                  onChange={setNewQualificationName}
+                  error={qualificationError || undefined}
+                  fullWidth
+                  autoFocus
+                />
+                <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ mt: 1.5 }}>
+                  <WtButton type="button" ghost size="small" onClick={() => setShowNewQualification(false)}>
+                    Cancel
+                  </WtButton>
+                  <WtButton type="button" size="small" disabled={isSavingQualification} onClick={saveNewQualification}>
+                    {isSavingQualification ? "Saving…" : "Save"}
+                  </WtButton>
+                </Stack>
+              </>
+            }
+          />
         </Box>
 
         {qualificationConfig.usesStream ? (
-          <Box className="education-popover-anchor" sx={{ position: "relative", minWidth: 0 }}>
+          <Box ref={setStreamField} sx={{ minWidth: 0 }}>
             <WtField
               label="Stream"
               fullWidth
@@ -384,43 +362,35 @@ function EducationalInfo({
               onChange={handleStreamValue}
               addOption={{ onAdd: () => { setShowNewStream(true); setStreamError(""); }, label: "Add New" }}
             />
-            {showNewStream && (
-              <Box
-                ref={streamPopoverRef}
-                className="education-inline-popover"
-                sx={{
-                  position: "absolute",
-                  zIndex: 20,
-                  top: "100%",
-                  left: 0,
-                  right: 0,
-                  mt: 0.5,
-                  p: 1.5,
-                  bgcolor: "background.paper",
-                  border: "1px solid",
-                  borderColor: "divider",
-                  borderRadius: 2,
-                  boxShadow: 3,
-                }}
-              >
-                <WtField
-                  label="New Stream Name"
-                  value={newStreamName}
-                  onChange={setNewStreamName}
-                  error={streamError || undefined}
-                  fullWidth
-                  autoFocus
-                />
-                <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ mt: 1.5 }}>
-                  <WtButton type="button" ghost size="small" onClick={() => setShowNewStream(false)}>
-                    Cancel
-                  </WtButton>
-                  <WtButton type="button" size="small" onClick={saveNewStream}>
-                    Save
-                  </WtButton>
-                </Stack>
-              </Box>
-            )}
+            <Popover
+              open={showNewStream}
+              onOpenChange={setShowNewStream}
+              anchor={streamField}
+              align="start"
+              aria-label="Add stream"
+              finalFocus={() => streamField?.querySelector<HTMLElement>('[role="combobox"]')}
+              className="w-(--anchor-width) gap-0 p-3"
+              content={
+                <>
+                  <WtField
+                    label="New Stream Name"
+                    value={newStreamName}
+                    onChange={setNewStreamName}
+                    error={streamError || undefined}
+                    fullWidth
+                    autoFocus
+                  />
+                  <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ mt: 1.5 }}>
+                    <WtButton type="button" ghost size="small" onClick={() => setShowNewStream(false)}>
+                      Cancel
+                    </WtButton>
+                    <WtButton type="button" size="small" onClick={saveNewStream}>
+                      Save
+                    </WtButton>
+                  </Stack>
+                </>
+              }
+            />
           </Box>
         ) : qualificationConfig.usesSpecialization ? (
           <WtFieldFormik name={`${element}.specialization`} label="Degree/Course" fullWidth />

@@ -1,5 +1,6 @@
-import { Box, Chip, Paper, Skeleton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Box, Chip, Paper, Skeleton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, useMediaQuery, useTheme } from '@mui/material';
 import ExportButton, { ExportColumn } from '@app/modules/common/components/ExportButton';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { getCurrencyLocale, currencyPrefix } from '@utils/currency';
 
 /** One vocabulary for every "was this money actually paid?" question in the table. */
@@ -68,6 +69,8 @@ const StateChip = ({ state, detail }: { state?: PayState; detail?: string }) => 
 
     const chip = (
         <Chip
+            // The tooltip passes an onClick, which would turn the chip into a button.
+            clickable={false}
             size="small"
             label={state}
             sx={{
@@ -82,7 +85,7 @@ const StateChip = ({ state, detail }: { state?: PayState; detail?: string }) => 
         />
     );
 
-    return detail ? <Tooltip title={detail} placement="top" arrow>{chip}</Tooltip> : chip;
+    return detail ? <Tooltip content={detail}>{chip}</Tooltip> : chip;
 };
 
 const SalaryBreakdownTable = ({ rows, loading = false, showPtax = false, showTds = true, tdsLabel = 'TDS', showTds2 = false, showSensitiveData = true }: SalaryBreakdownTableProps) => {
@@ -316,7 +319,7 @@ const SalaryBreakdownTable = ({ rows, loading = false, showPtax = false, showTds
                                         </Typography>
                                     ))}
                                     {colGovt && row.govtStatus && row.govtStatus !== 'None' && (
-                                        <Tooltip title={row.govtDetail ?? ''} disableHoverListener={!row.govtDetail}>
+                                        <Tooltip content={row.govtDetail ?? ''}>
                                             <Typography sx={{ fontSize: 11, color: '#64748b' }}>
                                                 Govt{' '}
                                                 <Box component="span" sx={{ fontWeight: 700, color: '#334155' }}>{row.govtStatus}</Box>

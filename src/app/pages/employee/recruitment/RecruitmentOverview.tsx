@@ -8,6 +8,7 @@ import {
   LinearProgress,
 } from "@mui/material";
 import { Badge } from '@/ds/ui/badge';
+import { Tooltip } from "@/ds/ui/tooltip";
 import {
   AutoGrid,
   ListHeader,
@@ -18,7 +19,6 @@ import {
   SectionHead,
   CurrencySymbol,
   WtEmptyState,
-  WtTooltip,
   type Trio,
   type SemanticTone,
 } from "@app/modules/common/components/ui";
@@ -98,7 +98,7 @@ const BarRow = ({
     >
       {/* The full name stays reachable when the column truncates it — through the kit's
                 tooltip, not a native `title`, which never appears on a touch screen. */}
-      <WtTooltip title={label}>
+      <Tooltip content={label}>
         <Typography
           noWrap
           sx={{
@@ -111,8 +111,8 @@ const BarRow = ({
         >
           {label}
         </Typography>
-      </WtTooltip>
-      <WtTooltip title={clickable ? `${count} — click to see who` : `${count}`}>
+      </Tooltip>
+      <Tooltip content={clickable ? `${count} — click to see who` : `${count}`}>
         <Box
           sx={{
             flex: 1,
@@ -133,7 +133,7 @@ const BarRow = ({
             }}
           />
         </Box>
-      </WtTooltip>
+      </Tooltip>
       <Typography
         sx={{
           fontSize: 13,
@@ -229,7 +229,7 @@ const StageRow = ({
         flexShrink: 0,
       }}
     />
-    <WtTooltip title={name}>
+    <Tooltip content={name}>
       <Typography
         noWrap
         sx={{
@@ -241,7 +241,7 @@ const StageRow = ({
       >
         {name}
       </Typography>
-    </WtTooltip>
+    </Tooltip>
     <Typography
       sx={{ fontSize: 12.5, color: "text.secondary", flex: 1, minWidth: 0 }}
     >
@@ -252,9 +252,8 @@ const StageRow = ({
           : `Usually takes ${dayWord(avgDays)}`}
     </Typography>
     {openCount > 0 && (
-      <WtTooltip
-        wrap
-        title={`${openCount === 1 ? "1 person is" : `${openCount} people are`} waiting here. The one waiting longest has been here ${dayWord(oldestOpenDays ?? 0)}.`}
+      <Tooltip
+        content={`${openCount === 1 ? "1 person is" : `${openCount} people are`} waiting here. The one waiting longest has been here ${dayWord(oldestOpenDays ?? 0)}.`}
       >
         {/* The longest wait is the number worth acting on: a step that usually takes
                     2 days with someone sitting 40 days is one person being forgotten, and no
@@ -265,6 +264,7 @@ const StageRow = ({
                     customer who moved the threshold was shown somebody else's policy, and the
                     same wait could be amber on a candidate card and red here. */}
         <Badge
+          tabIndex={0}
           variant={
             oldestOpenBand === "stalled"
               ? "danger"
@@ -272,7 +272,7 @@ const StageRow = ({
                 ? "warning"
                 : "neutral"
           }>{`${openCount} waiting · longest ${dayWord(oldestOpenDays ?? 0)}`}</Badge>
-      </WtTooltip>
+      </Tooltip>
     )}
   </Stack>
 );

@@ -28,6 +28,10 @@ import {
   selectCurrentTask
 } from '@redux/slices/timer';
 import { WtIconButton } from '@app/modules/common/components/ui/buttons';
+import { Tooltip } from '@/ds/ui/tooltip';
+
+/** Above dialogs, below the timer's own tooltips. */
+const TIMER_Z_INDEX = "calc(var(--z-modal) + 1)";
 
 export default function GlobalTimerModal() {
   const dispatch = useDispatch<AppDispatch>();
@@ -243,10 +247,10 @@ export default function GlobalTimerModal() {
           position: "fixed",
           ...(dockSide === "right" ? { right: 0 } : { left: 0 }),
           top: position.y,
-          zIndex: 1500,
+          zIndex: TIMER_Z_INDEX,
         }}
       >
-        <span title={`Show the timer — ${displayTime}`}>
+        <Tooltip content={`Show the timer — ${displayTime}`} side={dockSide === "right" ? "left" : "right"}>
           <Box
             component="button"
             type="button"
@@ -287,7 +291,7 @@ export default function GlobalTimerModal() {
               {displayTime}
             </Box>
           </Box>
-        </span>
+        </Tooltip>
       </motion.div>
     ) : (
     <motion.div
@@ -330,7 +334,7 @@ export default function GlobalTimerModal() {
         position: "fixed",
         top: position.y,
         left: position.x,
-        zIndex: 1500,
+        zIndex: TIMER_Z_INDEX,
         transformOrigin: dockSide === "right" ? "right center" : "left center",
       }}
     >
@@ -355,12 +359,8 @@ export default function GlobalTimerModal() {
         pointerEvents: loading ? 'none' : 'auto',
       }}
     >
-      {/* Pause / resume — keeps the session OPEN, so resuming appends to the same timesheet.
-          The hint is a `title` on a plain <span>, not MUI <Tooltip> and not `title` on the
-          IconButton itself: importing Tooltip here threw "styled_default is not a function" at
-          runtime and blanked the whole banner, and `title` on an MUI IconButton is lint-banned
-          because it leaks to the DOM. A span does neither. */}
-      <span title={isTimerRunning ? "Pause — keeps this session open" : "Resume"}>
+      {/* Pause / resume — keeps the session OPEN, so resuming appends to the same timesheet. */}
+      <Tooltip content={isTimerRunning ? "Pause — keeps this session open" : "Resume"}>
         <WtIconButton size="medium"
           onClick={handleTimerToggle}
           aria-label={isTimerRunning ? "Pause timer" : "Resume timer"}
@@ -373,12 +373,12 @@ export default function GlobalTimerModal() {
             <PlayArrowIcon sx={{ fontSize: ICON_SIZE }} />
           )}
         </WtIconButton>
-      </span>
+      </Tooltip>
 
       {/* Stop — commits the time AND ends the session, so the next start opens a NEW entry.
           Before this existed there was only pause, so a finished task stayed attached to the
           timer and the next start silently appended to the same row. */}
-      <span title="Stop — saves the time, then asks what you did">
+      <Tooltip content="Stop — saves the time, then asks what you did">
         <WtIconButton size="medium"
           onClick={handleTimerStop}
           aria-label="Stop timer"
@@ -387,7 +387,7 @@ export default function GlobalTimerModal() {
         >
           <StopCircleIcon sx={{ fontSize: ICON_SIZE }} />
         </WtIconButton>
-      </span>
+      </Tooltip>
 
       {/* Content — two lines, not four.
           It was an eyebrow, a task line and a time line each with their own margins, which is
@@ -421,7 +421,7 @@ export default function GlobalTimerModal() {
 
       {/* Park it at the edge. Not the same as closing: the clock keeps running and the tab
           stays on screen showing the elapsed time. */}
-      <span title="Hide — parks the timer at the edge of the screen">
+      <Tooltip content="Hide — parks the timer at the edge of the screen">
         <WtIconButton size="medium"
           onClick={() => setCollapsed(true)}
           aria-label="Hide the timer"
@@ -430,10 +430,10 @@ export default function GlobalTimerModal() {
         >
           <VisibilityOffIcon sx={{ fontSize: ICON_SIZE }} />
         </WtIconButton>
-      </span>
+      </Tooltip>
 
       {/* Close — dismisses the banner for thirty minutes. The timer keeps running either way. */}
-      <span title="Dismiss for 30 minutes">
+      <Tooltip content="Dismiss for 30 minutes">
         <WtIconButton size="medium"
           onClick={handleTimerClose}
           aria-label="Dismiss the timer banner"
@@ -442,7 +442,7 @@ export default function GlobalTimerModal() {
         >
           <CloseIcon sx={{ fontSize: ICON_SIZE }} />
         </WtIconButton>
-      </span>
+      </Tooltip>
 
     </Box>
     </motion.div>

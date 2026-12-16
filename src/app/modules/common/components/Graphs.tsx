@@ -44,7 +44,6 @@ import { getAttendanceRequest } from '@services/employee';
 import { checkIfAnyValueIsUndefined, fetchColorAndStoreInSlice } from '@utils/file';
 import { hasPermission } from '@utils/authAbac';
 import { fetchRolesAndPermissions } from '@redux/slices/rolesAndPermissions';
-import Tooltip from "react-bootstrap/Tooltip";
 import { fetchAddressDetails } from '@services/location';
 import { getGraceBasedThresholds } from '@utils/getGraceBasedThresholds';
 import { fetchAttendanceClassification } from '@services/employee';
@@ -1718,65 +1717,6 @@ export const StatisticsTable = ({
             }
         },
 
-        // {
-        //     accessorKey: "checkOutLocation",
-        //     header: "Check Out Location",
-        //     size: 120,
-        //     minSize: 100,
-        //     maxSize: 150,
-        //     Cell: ({ row }: any) => {
-        //         const currentId = row.original.id;
-        //         const workingMethod = row.original.workingMethod;
-        //         const checkOutLocation = row.original.checkOutLocation;
-
-        //         // REMOVED: working method guard — show location for all types
-
-        //         const latitude = row?.original?.checkOutLatitude;
-        //         const longitude = row?.original?.checkOutLongitude;
-
-        //         const [address, setAddress] = useState("Fetching location...");
-
-        //         useEffect(() => {
-        //             const fetchAddress = async () => {
-        //                 // Check location string FIRST (handles biometric where lat/lng are 0)
-        //                 if (checkOutLocation && checkOutLocation.length > 0) {
-        //                     setAddress(checkOutLocation);
-        //                     return;
-        //                 }
-
-        //                 if (!latitude || !longitude) {
-        //                     setAddress("-NA-");
-        //                     return;
-        //                 }
-
-        //                 try {
-        //                     const res = await fetchAddressDetails(latitude, longitude);
-        //                     setAddress(res.data.address || "No Address found");
-        //                 } catch (error) {
-        //                     console.error("error", error);
-        //                     setAddress("Unable to fetch address");
-        //                 }
-        //             };
-        //             fetchAddress();
-        //         }, [latitude, longitude, checkOutLocation]);
-
-        //         if (latitude && longitude) {
-        //             const mapUrl = `https://www.google.com/maps?q=${latitude},${longitude}`;
-        //             return (
-        //                 <a href={mapUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', color: 'inherit' }}>
-        //                     <OverlayTrigger placement='top' overlay={<Tooltip id={`tooltip-${address}`}>{address}</Tooltip>}>
-        //                         <span>
-        //                             {address.length > 30 ? `${address.substring(0, 30)}...` : address}
-        //                         </span>
-        //                     </OverlayTrigger>
-        //                 </a>
-        //             );
-        //         } else {
-        //             return "-NA-";
-        //         }
-        //     }
-        // },
-
         {
             accessorKey: "duration",
             header: "Duration",
@@ -1829,62 +1769,6 @@ export const StatisticsTable = ({
                 return <AttendanceStatusBadge status={statusLabel(row.original)} color={color} />;
             }
         },
-
-        // {
-        //     accessorKey: "location",
-        //     header: "Location",
-        //     size: 120,
-        //     minSize: 100,
-        //     maxSize: 150,
-        //     Cell: ({ row }: any) => {
-        //         const currentId = row.original.id;
-        //         const workingMethod = row.original.workingMethod;
-        //         if (workingMethod !== WORKING_METHOD_TYPE.ON_SITE) return "-";
-
-        //         const locationEntry = Array.isArray(location) && location.find(item => item.id === currentId);
-        //         const checkInLocation = locationEntry?.checkInLocation;
-
-        //         const latitude = locationEntry?.latitude;
-        //         const longitude = locationEntry?.longitude;
-
-        //         const [address, setAddress] = useState("Fetching location...");
-
-        //         useEffect(() => {
-        //             const fetchAddress = async () => {
-        //                 if (!latitude || !longitude) return;
-
-        //                 if(checkInLocation.length >= 0){
-        //                     setAddress(checkInLocation);
-        //                     return;
-        //                 }
-
-        //                 try {
-        //                     const res = await fetchAddressDetails(latitude, longitude);
-        //                     setAddress(res.data.address || "No Address found");
-        //                 } catch (error) {
-        //                     console.log("error", error);
-        //                     setAddress("Unable to fetch address");
-        //                 }
-        //             };
-        //             fetchAddress();
-        //         }, [latitude, longitude, checkInLocation]);
-
-        //         if (latitude && longitude) {
-        //             const mapUrl = `https://www.google.com/maps?q=${latitude},${longitude}`;
-        //             return (
-        //                 <a href={mapUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', color: 'inherit' }}>
-        //                     <OverlayTrigger placement='top' overlay={<Tooltip id={`tooltip-${address}`}>{address}</Tooltip>}>
-        //                         <span>
-        //                             {address.length > 30 ? `${address.substring(0, 30)}...` : address}
-        //                         </span>
-        //                     </OverlayTrigger>
-        //                 </a>
-        //             );
-        //         } else {
-        //             return "-NA-";
-        //         }
-        //     }
-        // },        
 
         ...(!fromAdmin ? [{
             id: "actions",
