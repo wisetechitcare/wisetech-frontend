@@ -214,7 +214,14 @@ export interface Applicant {
     expectedCtc?: number | string | null; noticePeriodDays?: number | null; resumeS3Url?: string | null;
     resumeFileName?: string | null;
     photoS3Url?: string | null; photoFileName?: string | null;
-    linkedInUrl?: string | null; sourceId?: string | null; referredById?: string | null;
+    linkedInUrl?: string | null;
+    /** Earliest date the candidate can start (ISO string). */
+    availabilityDate?: string | null;
+    /** Ordered list of preferred work locations. */
+    preferredLocations?: string[] | null;
+    /** Portfolio or personal site URL. */
+    portfolioUrl?: string | null;
+    sourceId?: string | null; referredById?: string | null;
     /** Resolved on application detail — display name of the referring employee. */
     referredByName?: string | null;
     source?: ApplicantSource | null;
@@ -310,6 +317,12 @@ export interface ApplicantPayload {
     sourceId?: string | null;
     referredById?: string | null;
     linkedInUrl?: string | null;
+    /** Earliest start date (ISO "YYYY-MM-DD"). */
+    availabilityDate?: string | null;
+    /** Ordered preferred work locations. */
+    preferredLocations?: string[] | null;
+    /** Portfolio or personal site URL (http/https). */
+    portfolioUrl?: string | null;
     /** Nested candidate-wizard profile — schemaVersion 1. */
     preHireProfile?: Record<string, unknown> | null;
 }
