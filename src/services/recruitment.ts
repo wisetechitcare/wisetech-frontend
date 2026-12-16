@@ -516,12 +516,13 @@ export const getApplicants = async (
     search?: string,
     companyId?: string,
     cursor?: string,
-    opts: { includeInactive?: boolean; archivedOnly?: boolean } = {},
+    opts: { includeInactive?: boolean; archivedOnly?: boolean; sourceId?: string } = {},
 ): Promise<PagedList<Applicant>> => {
     const { data } = await axios.get(`${API_BASE_URL}/${RECRUITMENT.GET_ALL_APPLICANTS}${listQuery({
         search,
         companyId,
         cursor,
+        sourceId: opts.sourceId,
         includeInactive: opts.includeInactive ? "true" : undefined,
         archivedOnly: opts.archivedOnly ? "true" : undefined,
     })}`);
