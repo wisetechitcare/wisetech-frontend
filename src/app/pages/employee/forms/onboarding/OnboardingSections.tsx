@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useFormikContext } from "formik";
 import { Box, Typography } from "@mui/material";
+import { AuditTimeline } from "@/modules/audit/AuditTimeline";
+import { ComparePanel } from "@/modules/audit/ComparePanel";
 
 import AddAnotherBtn from "@app/modules/common/utils/AddAnotherBtn";
 import { WtChoiceField, WtFieldFormik } from "@app/modules/common/components/ui";
@@ -85,6 +87,8 @@ export interface OnboardingSectionsProps {
    * optional until offer (family, address line 1, …).
    */
   softRequired?: boolean;
+  /** Present in edit mode — the HR employee's ID, used by EmployeeAuditSection. */
+  employeeId?: string;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -599,5 +603,58 @@ export const DocumentsSection: React.FC<OnboardingSectionsProps> = ({ formikProp
         ))}
       </div>
     </>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   GROUP 4 — Audit History (edit mode only)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+export const EmployeeAuditSection: React.FC<OnboardingSectionsProps> = ({ employeeId }) => {
+  const [compareFrom, setCompareFrom] = useState<number | null>(null);
+  const [compareTo, setCompareTo] = useState<number | null>(null);
+
+  if (!employeeId) {
+    return (
+      <Box sx={{ textAlign: "center", py: 4, color: "text.secondary", fontSize: 13 }}>
+        No employee selected.
+      </Box>
+    );
+  }
+
+  const isComparing = compareFrom !== null && compareTo !== null;
+
+  return (
+    <Box>
+      {isComparing ? (
+        <Box>
+          <Box sx={{ mb: 1 }}>
+            <Typography
+              component="button"
+              variant="caption"
+              onClick={() => { setCompareFrom(null); setCompareTo(null); }}
+              sx={{ cursor: "pointer", color: "primary.main", background: "none", border: "none", p: 0, fontSize: 12 }}
+            >
+              ← Back to timeline
+            </Typography>
+          </Box>
+          <ComparePanel
+            type="EMPLOYEE"
+            id={employeeId}
+            from={compareFrom}
+            to={compareTo}
+            onApply={(f, t) => { setCompareFrom(f); setCompareTo(t); }}
+            onReset={() => {}}
+            canReset={false}
+          />
+        </Box>
+      ) : (
+        <AuditTimeline
+          type="EMPLOYEE"
+          id={employeeId}
+          onCompare={(rev) => { setCompareFrom(Math.max(0, rev - 1)); setCompareTo(rev); }}
+        />
+      )}
+    </Box>
   );
 };

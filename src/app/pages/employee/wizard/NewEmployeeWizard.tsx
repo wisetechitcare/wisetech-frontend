@@ -2036,6 +2036,7 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
                     onCancel={handleClose}
                     onFinalSave={() => formikRef.current?.submitForm()}
                     headerName={`${defaultState.firstName || ""} ${defaultState.lastName || ""}`.trim()}
+                    employeeId={editMode ? employeeId : undefined}
                   />
 
                   {/* Draft-restored notice (create mode only). Floated over the
