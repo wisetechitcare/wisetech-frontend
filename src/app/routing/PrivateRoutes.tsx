@@ -5,7 +5,7 @@ import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-do
 import { TAB_PATHS } from './tabPaths'
 import { MasterLayout } from '../../_metronic/layout/MasterLayout'
 import TopBarProgress from 'react-topbar-progress-indicator'
-import { DashboardWrapper } from '../pages/dashboard/DashboardWrapper'
+const DashboardWrapper = lazy(() => import('../pages/dashboard/DashboardWrapper').then(m => ({ default: m.DashboardWrapper })))
 import { getCSSVariableValue } from '../../_metronic/assets/ts/_utils'
 import { WithChildren } from '../../_metronic/helpers'
 import { hasPermission } from '@utils/authAbac'
@@ -167,7 +167,7 @@ const PrivateRoutes = () => {
         {/* Redirect to Dashboard after success login/registartion */}
         <Route path='auth/*' element={<Navigate to={homePath} replace />} />
         {/* Pages */}
-        <Route path='dashboard' element={<DashboardWrapper />} />
+        <Route path='dashboard' element={<SuspensedView><DashboardWrapper /></SuspensedView>} />
         <Route
           path='support/approvals'
           element={
