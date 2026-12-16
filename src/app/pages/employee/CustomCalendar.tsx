@@ -10,6 +10,7 @@ import FullCalendar from '@fullcalendar/react-v6';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import multiMonthPlugin from '@fullcalendar/multimonth';
+import type { EventApi, MoreLinkArg, MoreLinkSimpleAction } from '@fullcalendar/core';
 import enGbLocale from '@fullcalendar/core/locales/en-gb';
 import { PageTitle } from '@metronic/layout/core';
 import { fetchBranchById, fetchConfiguration, fetchPublicHolidays } from '@services/company';
@@ -69,6 +70,7 @@ import {
     type WorkspaceMeeting,
 } from './calendar/workspace/workspace-events';
 import WorkspaceDayPanel, { Ico, resolveAvatarUrl, type BirthdayCardTarget } from './calendar/workspace/WorkspaceDayPanel';
+import WorkspaceMorePopover, { type WorkspaceMoreDay } from './calendar/workspace/WorkspaceMorePopover';
 import WorkspaceSummaryCards from './calendar/workspace/WorkspaceSummaryCards';
 
 // View options shown in the shared PeriodTabs (same control used app-wide).
@@ -162,6 +164,8 @@ function CustomCalendar() {
     // Set when a single event chip was clicked — the panel then shows just that
     // event instead of the whole day. Cleared by any day-level navigation.
     const [focusedEvent, setFocusedEvent] = useState<WorkspaceEvent | null>(null);
+    const [moreDay, setMoreDay] = useState<WorkspaceMoreDay | null>(null);
+    const [isMoreDayOpen, setIsMoreDayOpen] = useState<boolean>(false);
     const location = useLocation();
     const navigate = useNavigate();
 
@@ -539,6 +543,17 @@ function CustomCalendar() {
         if (meeting) { openMeetingsTab(meeting.startDate); return; }
         setFocusedEvent(e); setPanelDate(new Date(evDateOf(e))); if (isMobile) openDaySheet();
     };
+    const openMoreDay = (info: MoreLinkArg) => {
+        setMoreDay({
+            // FullCalendar 6 gives the day as UTC midnight, so read it back in UTC.
+            date: info.date.toISOString().slice(0, 10),
+            link: info.jsEvent.currentTarget as HTMLElement,
+            events: info.allSegs.map(({ event }) => toWorkspaceEvent(event)),
+        });
+        setIsMoreDayOpen(true);
+        // Any non-text value stops FullCalendar opening its own popover or changing view.
+        return true as unknown as MoreLinkSimpleAction;
+    };
     const openFilters = () => { setShowOptionsModal(false); setMobileFilters(true); setPanelSheetOpen(true); };
     // Filters replace the day view on mobile; on tablet+ the rail shows both.
     const sheetFilters = isMobile && mobileFilters;
@@ -678,18 +693,22 @@ function CustomCalendar() {
                                    user and contact live. */
                                 eventClick={(info: any) => {
                                     info.jsEvent?.preventDefault();
-                                    showEvent({
-                                        title: info.event.title,
-                                        start: info.event.start,
-                                        extendedProps: info.event.extendedProps,
-                                    });
+                                    showEvent(toWorkspaceEvent(info.event));
                                 }}
+                                moreLinkClick={openMoreDay}
                                 ref={calendarRef}
                                 datesSet={handleDatesSet}
                                 height={"auto"}
                                 contentHeight={"auto"}
                             />
                         </section>
+
+                        <WorkspaceMorePopover
+                            day={moreDay}
+                            open={isMoreDayOpen}
+                            onOpenChange={setIsMoreDayOpen}
+                            onShowEvent={showEvent}
+                        />
 
                         <WorkspaceDayPanel
                             isMobile={isMobile}
@@ -786,6 +805,13 @@ function CustomCalendar() {
         </>
     );
 }
+
+const toWorkspaceEvent = (event: EventApi): WorkspaceEvent => ({
+    title: event.title,
+    start: event.start ?? undefined,
+    color: event.backgroundColor,
+    extendedProps: event.extendedProps as WorkspaceEvent['extendedProps'],
+});
 
 function renderEventContent(eventInfo: any) {
     const ev = eventInfo.event;

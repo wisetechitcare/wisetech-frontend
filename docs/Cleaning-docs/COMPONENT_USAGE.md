@@ -2,7 +2,7 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Buttons**, **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Buttons**, **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover** and **Forms / Date & Time**.
 
 ---
 
@@ -184,7 +184,7 @@ import type { CSSProperties } from "react"
 import { TriangleAlert } from "lucide-react"
 
 import { Badge } from "@/ds/ui/badge"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip"
+import { Tooltip } from "@/ds/ui/tooltip"
 
 // Status: one meaning per colour — success, warning, danger, info, brand, neutral (dot is optional)
 <Badge variant="success" dot>Present</Badge>
@@ -205,9 +205,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip"
 <Badge variant="danger"><TriangleAlert aria-hidden /> Over limit</Badge>
 
 // With hover text: the Badge becomes the tooltip trigger, so it must be focusable
-<Tooltip>
-  <TooltipTrigger render={<Badge variant="warning" tabIndex={0} />}>Over limit</TooltipTrigger>
-  <TooltipContent>Over the monthly limit</TooltipContent>
+<Tooltip content="Over the monthly limit">
+  <Badge variant="warning" tabIndex={0}>Over limit</Badge>
 </Tooltip>
 ```
 
@@ -345,6 +344,148 @@ import { ButtonSize, ButtonVariant } from "@/components/common/button/button-var
 - Long title on one line: `<ItemTitle className="truncate">`. Do not add `min-w-0` to `ItemContent`: it stops the actions wrapping under the text on phones.
 - No buttons inside a row that is itself a button or a link — use a static row with `ItemActions` instead.
 - Card, tile, drop zone or expand / collapse header? Not `Item`: see `docs/BUTTONS.md` ("Not a button?") and **Accordion** above.
+
+---
+
+## Popover
+
+### Popover — a small panel that opens from a control
+
+File: `src/ds/ui/popover.tsx` · Storybook: **Feedback & Overlays / Popover**
+
+Use it for a quick edit, a filter, a picker or a short list. **Always use this Popover.** It is shadcn's Base UI Popover in the Maia style. Do not import `@base-ui/react`, `@animate-ui/react`, `radix-ui` or MUI's `Popover` in a feature.
+
+```tsx
+import { Popover, PopoverDescription, PopoverHeader, PopoverTitle } from "@/ds/ui/popover"
+
+<Popover
+  content={
+    <PopoverHeader>
+      <PopoverTitle>Reminder</PopoverTitle>
+      <PopoverDescription>We'll nudge the approver.</PopoverDescription>
+    </PopoverHeader>
+  }
+>
+  <Button variant={ButtonVariant.OUTLINE}>Set reminder</Button>
+</Popover>
+```
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `children` | `ReactElement` | – | The trigger: one element that takes a ref and button props |
+| `content` | `ReactNode` | required | Anything to show inside |
+| `open` | `boolean` | – | Open or closed, when you control it |
+| `defaultOpen` | `boolean` | `false` | Starts open, when you don't control it |
+| `onOpenChange` | `(open: boolean) => void` | – | Runs when it opens or closes |
+| `side` | `"top" \| "right" \| "bottom" \| "left"` | `"bottom"` | Side of the trigger |
+| `align` | `"start" \| "center" \| "end"` | `"center"` | Lines up with the trigger |
+| `sideOffset` / `alignOffset` | `number` | `4` / `0` | Gap and shift in px |
+| `collisionAvoidance` / `collisionPadding` | Base UI types | flip / `5` | How it stays on screen |
+| `className` | `string` | – | Width, padding or height of the panel |
+| `anchor` | `HTMLElement \| null` | – | Use in place of `children` when a library draws the trigger |
+
+Other Base UI `Popover.Popup` props (`aria-label`, `initialFocus`…) go on the panel too.
+
+**Custom trigger:** any button, not only text.
+
+```tsx
+<Popover aria-label="Notifications" content={<NotificationList />}>
+  <IconButton icon={<Bell />} label="Notifications" />
+</Popover>
+```
+
+**Custom content:** any JSX. Give long content a height limit.
+
+```tsx
+<Popover
+  align="start"
+  className="max-h-(--available-height) w-80 overflow-y-auto"
+  content={
+    <>
+      <PopoverTitle>Tasks</PopoverTitle>
+      <TaskList />
+    </>
+  }
+>
+  <Button>View tasks</Button>
+</Popover>
+```
+
+**Uncontrolled:** pass nothing, as in the first example; the Popover keeps its own state. **Controlled:** keep `open` yourself when something inside must close it.
+
+```tsx
+const [open, setOpen] = useState<boolean>(false)
+
+<Popover
+  open={open}
+  onOpenChange={setOpen}
+  aria-label="Filters"
+  content={<FilterForm onApply={() => setOpen(false)} />}
+>
+  <Button>Filters</Button>
+</Popover>
+```
+
+**Trigger drawn by a library** (a calendar's "+3 more" link): pass that element as `anchor` and control `open`. See `WorkspaceMorePopover.tsx`.
+
+**Theme:** the colours come from the tokens in `src/ds/styles/tokens.css` (`--popover`, `--popover-foreground`), so Light and Dark work by themselves. Use `className` for size and padding only.
+
+**Do**
+
+- Give it a name: a `PopoverTitle` inside, or `aria-label` on `Popover`.
+- Keep feature content in the feature, and pass it through `content`.
+
+**Don't**
+
+- Don't set colours, shadow, radius or z-index on it.
+- Don't put a long form in it: use `FormDialog`.
+- Don't use it for a hint on hover (use `Tooltip`), a preview on hover (use `HoverCard`) or a list of actions (use `DropdownMenu`).
+
+---
+
+## Tooltip
+
+### Tooltip — a short hint on hover or keyboard focus
+
+File: `src/ds/ui/tooltip.tsx` · Storybook: **Components / Tooltip**
+
+It is shadcn's Base UI Tooltip in the Maia style. Do not import `@base-ui/react`, `@animate-ui/react`, `radix-ui` or MUI's `Tooltip` in new code.
+
+```tsx
+import { InfoTooltip, Tooltip } from "@/ds/ui/tooltip"
+
+<Tooltip content="Sends the request to your approver">
+  <Button>Submit</Button>
+</Tooltip>
+
+// Icon button: `tooltip` already shows its label
+<IconButton icon={<Settings />} label="Settings" tooltip />
+
+// An info icon next to a label
+<InfoTooltip label="Net pay" content="Salary after tax and deductions." />
+```
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `children` | `ReactElement` | required | The trigger: one element that takes a ref and button props (`Tooltip` only) |
+| `content` | `ReactNode` | required | The hint. Nothing shows when it is empty |
+| `label` | `string` | – | What the icon explains, for screen readers (`InfoTooltip` only) |
+| `open` / `defaultOpen` / `onOpenChange` | – | – | Same as `Popover` |
+| `side` | `"top" \| "right" \| "bottom" \| "left"` | `"top"` | Side of the trigger |
+| `align` | `"start" \| "center" \| "end"` | `"center"` | Lines up with the trigger |
+| `sideOffset` / `alignOffset` | `number` | `4` / `0` | Gap and shift in px |
+| `className` | `string` | – | Width of the bubble |
+
+Existing screens compose `TooltipTrigger` and `TooltipContent` inside `Tooltip`. That still works and looks the same; use `content` in new code.
+
+**Do**
+
+- Give an icon-only trigger its own `aria-label`: screen readers do not read the tooltip.
+- Wrap a disabled button in `<span tabIndex={0}>`, because a disabled button gets no hover or focus.
+
+**Don't**
+
+- Don't put links, buttons or anything the user must read in it: use `Popover`.
 
 ---
 
