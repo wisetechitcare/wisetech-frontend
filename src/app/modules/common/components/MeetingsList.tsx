@@ -40,7 +40,7 @@ import { getTimeTokens } from '@utils/timeFormat';
 import { getCurrencyLocale, currencyPrefix } from '@utils/currency';
 import { errorConfirmation } from '@utils/modal';
 import { Button } from '@/ds/ui/button';
-import { Popover, PopoverContent, PopoverTitle } from '@/ds/ui/popover';
+import { Popover, PopoverTitle } from '@/ds/ui/popover';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/ds/ui/tooltip';
 
 /**
@@ -2986,11 +2986,12 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                         />
                     )}
 
-                    <Popover open={dayListOpen && !isPhone} onOpenChange={setDayListOpen}>
-                        <PopoverContent
-                            anchor={() => gridRef.current?.querySelector(`[data-day="${picked}"]`) ?? null}
-                            className="w-80 gap-2 p-3"
-                        >
+                    <Popover
+                        open={dayListOpen && !isPhone}
+                        onOpenChange={setDayListOpen}
+                        anchor={() => gridRef.current?.querySelector(`[data-day="${picked}"]`) ?? null}
+                        className="w-80 gap-2 p-3"
+                        content={<>
                             <div className="flex items-center justify-between gap-2">
                                 <PopoverTitle className="text-sm">{dayjs(picked).format('ddd, DD MMM YYYY')}</PopoverTitle>
                                 {onCreate && (
@@ -3021,8 +3022,8 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                                     </button>
                                 ))}
                             </div>
-                        </PopoverContent>
-                    </Popover>
+                        </>}
+                    />
 
                     <DayDetail
                         dayKeyValue={picked}
