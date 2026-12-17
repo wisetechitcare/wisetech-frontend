@@ -5,12 +5,12 @@ import Button from "@/components/common/button/Button";
 import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
 
 import type { AttendanceAppearance } from "./attendance-day";
-import { CALENDAR_TONES } from "@app/pages/employee/attendance/personal/views/overview/calendar/appearance";
-import type { LegendEntry, LegendKey } from "@app/pages/employee/attendance/personal/views/overview/calendar/types";
+import { CALENDAR_TONES, ToneGroup } from "@/app/pages/employee/attendance/personal/views/overview/calendar/appearance";
+import type { LegendEntry, LegendKey } from "@/types/attendance/attendance-calendar";
 import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 
 /** Not `LEGEND_TONES`, which leaves some marks out: the days carry no text, so every colour and dot is explained here. */
-const LEGEND_KEYS = CALENDAR_TONES.filter(({ group }) => group !== "grid").map(({ key }) => key as LegendKey);
+const LEGEND_KEYS = CALENDAR_TONES.filter(({ group }) => group !== ToneGroup.GRID).map(({ key }) => key as LegendKey);
 
 interface AttendanceLegendProps {
   legend: LegendEntry[];

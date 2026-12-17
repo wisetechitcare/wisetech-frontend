@@ -125,6 +125,17 @@ export const validateApprovalChain = (chain: string[]): string | null => {
 };
 
 /**
+ * The chains worth saving, as the server takes them. An empty or invalid one is left out, so an untouched workflow
+ * stays unset instead of being written as a row of nulls. Derived from MODULES, so adding a workflow stays one line.
+ */
+export const approvalChainsToSave = (chains: Partial<ApprovalChains> | null | undefined) =>
+  MODULES.flatMap(({ key }) => {
+    const chain = chains?.[key];
+    if (!Array.isArray(chain) || !chain.some(Boolean) || validateApprovalChain(chain)) return [];
+    return [{ type: key, levels: chain.map((approverId, index) => ({ level: index + 1, approverId: approverId || null })) }];
+  });
+
+/**
  * Write approval chains for an employee. Shared by every screen that edits them — the
  * onboarding wizard and the App Settings modal — so the two cannot drift on what counts as
  * a valid chain or on which chains get written.
@@ -132,9 +143,6 @@ export const validateApprovalChain = (chain: string[]): string | null => {
  * Non-fatal by design: a chain that fails is logged and the rest still go. Callers use this
  * after the employee record itself is saved, and a comms/validation hiccup on one workflow
  * must not roll back the whole save.
- *
- * An all-empty chain is skipped rather than posted, so an untouched workflow stays unset
- * instead of being written as a row of nulls.
  */
 export const persistApprovalChains = async (
   chains: Partial<ApprovalChains> | null | undefined,
@@ -142,19 +150,9 @@ export const persistApprovalChains = async (
 ): Promise<void> => {
   if (!chains || !targetEmployeeId) return;
 
-  // Derived from MODULES, not listed by hand, so adding a workflow stays a one-line
-  // change instead of a hunt for every hardcoded list.
-  for (const { key: type } of MODULES) {
-    const chain: string[] = Array.isArray(chains?.[type]) ? (chains[type] as string[]) : [];
-    if (!chain.some(Boolean)) continue;
-    if (validateApprovalChain(chain)) continue;
-
+  for (const { type, levels } of approvalChainsToSave(chains)) {
     try {
-      await saveApprovalWorkflowChain(
-        targetEmployeeId,
-        type,
-        chain.map((approverId, index) => ({ level: index + 1, approverId: approverId || null })),
-      );
+      await saveApprovalWorkflowChain(targetEmployeeId, type, levels);
     } catch (error) {
       console.error(`Failed to save ${type} approval chain:`, error);
     }

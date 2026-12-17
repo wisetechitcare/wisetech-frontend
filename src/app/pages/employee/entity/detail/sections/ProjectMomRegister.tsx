@@ -11,6 +11,7 @@ import { getProjectMomRegister, updateAgendaItem, type MomRegisterRow } from '@s
 import { useAgendaStatusOptions } from '@app/pages/employee/meetings/useAgendaStatusOptions';
 import { DASH } from '../entityViewModel';
 import { daysOpen } from './momDays';
+import { MeetingRecordKind } from '@/app/modules/common/components/meeting-actions';
 
 const MeetingRecordsDialog = lazy(() => import('@pages/employee/meetings/MeetingRecordsDialog'));
 
@@ -156,7 +157,7 @@ const ProjectMomRegister: React.FC<{ projectId: string; reloadToken?: number; ca
                     {/* Closing reloads the register: its lines are the minutes just edited. */}
                     <MeetingRecordsDialog
                         meetingId={momMeetingId}
-                        kind="mom"
+                        kind={MeetingRecordKind.MOM}
                         onClose={() => { setMomMeetingId(null); void load(true); }}
                     />
                 </Suspense>

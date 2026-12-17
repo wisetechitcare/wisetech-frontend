@@ -23,6 +23,11 @@ import {
 import { apiErrorMessage } from "@utils/apiError";
 import { canDelete, canSection } from "@utils/can";
 import { COPY } from "./terms";
+import { applicantToFormikValues } from "./candidateProfile";
+import { draftSnapshot } from "../wizard/draft-snapshot";
+import { CASE_PARAM } from "@/hooks/use-onboarding-case";
+import { openCandidateOnboarding } from "@services/onboarding";
+import { ONBOARDING_CASES } from "@utils/featureFlags";
 import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
 import {
@@ -36,7 +41,9 @@ import CandidateDrawer from "./CandidateDrawer";
 import { DataTable } from '@/ds/patterns/data-table';
 
 import { Alert, AlertDescription } from "@/ds/ui/alert";
-import { Info } from "lucide-react";
+import { Eye, EyeOff, Info } from "lucide-react";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonVariant } from "@/components/common/button/button-variants";
 import { applicationColumns, applicantName, ScoreChip, WaitingChip } from "./applicationColumns";
 
 interface PendingMove {
@@ -74,7 +81,10 @@ const PipelineView = ({ companyId }: OrgScoped) => {
     const [interviewsFor, setInterviewsFor] = useState<Application | null>(null);
     const [offerFor, setOfferFor] = useState<Application | null>(null);
 
-    const appFilters = { companyId, requisitionId: requisitionId || undefined };
+    /** When on, names, photos and demographic-proxy fields are masked server-side. Session only. */
+    const [blind, setBlind] = useState(false);
+
+    const appFilters = { companyId, requisitionId: requisitionId || undefined, blind: blind || undefined };
     const {
         data: applicationPages,
         isLoading,
@@ -88,7 +98,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
         queryKey: queryKeys.recruitment.applications(appFilters),
         queryFn: ({ pageParam }) =>
             getApplications(
-                { requisitionId: requisitionId || undefined, cursor: pageParam },
+                { requisitionId: requisitionId || undefined, cursor: pageParam, blind },
                 companyId,
             ),
         initialPageParam: undefined as string | undefined,
@@ -210,15 +220,40 @@ const PipelineView = ({ companyId }: OrgScoped) => {
         setPending(null);
     };
 
-    // Convert a hired candidate into an employee: prefill the New Employee wizard
-    // via its onboarding-draft seam, then open it — no re-keying of known details.
+    // Convert a hired candidate into an employee: start their onboarding with everything
+    // recruitment knows about them, then open it — no re-keying of known details.
     const convertToEmployee = async (a: Application) => {
+        // Map the full candidate profile (scalars + preHireProfile JSON) into wizard fields.
+        // applicantToFormikValues handles both `preHireProfile` and `preHireProfileJson`.
+        const cv = a.applicant ? applicantToFormikValues(a.applicant) : null;
         const draft: Record<string, unknown> = {
-            firstName: a.applicant?.firstName ?? "",
-            lastName: a.applicant?.lastName ?? "",
-            personalEmailId: a.applicant?.email ?? "",
-            personalPhoneNumber: a.applicant?.phone ?? "",
-            linkedInProfileUrl: a.applicant?.linkedInUrl ?? "",
+            // Core identity
+            firstName:                    cv?.firstName  ?? "",
+            lastName:                     cv?.lastName   ?? "",
+            personalEmailId:              cv?.personalEmailId  ?? "",
+            personalPhoneNumber:          cv?.personalPhoneNumber  ?? "",
+            // Extended contact (from preHireProfile.contact)
+            alternatePhoneNumber:         cv?.alternatePhoneNumber ?? "",
+            personalPhoneNumberExtension: cv?.personalPhoneNumberExtension ?? "",
+            linkedInProfileUrl:           cv?.linkedInProfileUrl ?? "",
+            instagramProfileUrl:          cv?.instagramProfileUrl ?? "",
+            facebookProfileUrl:           cv?.facebookProfileUrl ?? "",
+            // Personal (from preHireProfile.personal)
+            dateOfBirth:   cv?.dateOfBirth   ?? "",
+            gender:        cv?.gender        ?? "",
+            maritalStatus: cv?.maritalStatus ?? "",
+            bloodGroup:    cv?.bloodGroup    ?? "",
+            meal:          cv?.meal          ?? "",
+            // Repeater sections — same row shapes as the employee wizard
+            educationalInfo:  cv?.educationalInfo,
+            familyInfo:       cv?.familyInfo,
+            emergencyDetails: cv?.emergencyDetails,
+            addressInfo:      cv?.addressInfo,
+            workExpInfo:      cv?.workExpInfo,
+            documentInfo:     cv?.documentInfo,
+            // Hiring context
+            employeeLevelId: cv?.employeeLevelId ?? "",
+            referredById:    cv?.referredById    ?? "",
         };
         // Pull the approved offer (if any) so placement details prefill too.
         try {
@@ -236,6 +271,15 @@ const PipelineView = ({ companyId }: OrgScoped) => {
             }
         } catch {
             /* offer is optional — proceed with what we have */
+        }
+        if (ONBOARDING_CASES) {
+            try {
+                const caseId = await openCandidateOnboarding(a.id, draftSnapshot(draft));
+                navigate(`/employees/create-new?${CASE_PARAM}=${caseId}`);
+            } catch (error) {
+                toast({ icon: "error", title: apiErrorMessage(error, "The onboarding could not be started. Please try again.") });
+            }
+            return;
         }
         try {
             sessionStorage.setItem("employee-onboarding-draft", JSON.stringify(draft));
@@ -278,6 +322,14 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                             value={mode}
                             onChange={setMode}
                         />
+                        <IconButton
+                            icon={blind ? <Eye size={16} /> : <EyeOff size={16} />}
+                            label={blind ? "Disable blind screening" : "Enable blind screening"}
+                            variant={blind ? ButtonVariant.TINTED : ButtonVariant.GHOST}
+                            tooltip
+                            onClick={() => setBlind((v) => !v)}
+                            style={blind ? { "--tint": "var(--primary)" } as React.CSSProperties : undefined}
+                        />
                         {canWrite && (
                             <WtButton size="small" startIcon={<KTIcon iconName="plus" className="fs-6" />} onClick={startAdd}>
                                 Add Candidate
@@ -286,6 +338,17 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                     </>
                 }
             />
+
+            {blind && (
+                <Box sx={{ mb: 1.5 }}>
+                    <Alert variant="info">
+                        <EyeOff size={16} aria-hidden />
+                        <AlertDescription>
+                            Blind screening is on — names, photos and demographic-proxy fields are hidden.
+                        </AlertDescription>
+                    </Alert>
+                </Box>
+            )}
 
             {/* Loading and a failed load are not "no stages": the notice waits until the list is known to be empty. */}
             {!statusesLoading && !statusesError && statuses.length === 0 && (
@@ -409,6 +472,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                     loading={isLoading}
                     stateKey="recruitment.pipeline"
                     groupableColumns={false}
+                    empty={<WtEmptyState icon="people" {...COPY.noPipelineApplications(!!requisitionId)} dense />}
                     selectable={canRemove}
                     selectionActions={(rows) => {
                         const selected = rows.map((r) => r.original);

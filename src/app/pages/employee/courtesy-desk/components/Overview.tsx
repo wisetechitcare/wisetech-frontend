@@ -142,7 +142,12 @@ export default function Overview() {
   );
 
   useEffect(() => {
-    void getOverviewStatsFromApi(fyStart, fyEnd).then(setStats);
+    // On a failed/odd response keep the numbers already on screen rather than crash the page.
+    void getOverviewStatsFromApi(fyStart, fyEnd)
+      .then((next) => {
+        if (next) setStats(next);
+      })
+      .catch((err) => console.error("Gift overview failed to load", err));
   }, [desk, fyStart, fyEnd]);
 
   const groups = listGroups();

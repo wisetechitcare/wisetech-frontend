@@ -444,6 +444,17 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
     },
   ];
 
+  const stalledStages = stageDurations.filter((d) => d.oldestOpenBand === "stalled");
+  const needsAttentionItems: Array<{ text: string; tone: SemanticTone }> = [
+    ...(requisitionsByStatus.pending > 0
+      ? [{ text: `${requisitionsByStatus.pending} role${requisitionsByStatus.pending > 1 ? "s" : ""} waiting for approval`, tone: "warning" as const }]
+      : []),
+    ...(kpis.offersOutstanding > 0
+      ? [{ text: `${kpis.offersOutstanding} offer${kpis.offersOutstanding > 1 ? "s" : ""} outstanding`, tone: "brand" as const }]
+      : []),
+    ...stalledStages.map((d) => ({ text: `Someone stuck in "${d.name}"${d.oldestOpenDays != null ? ` — ${dayWord(d.oldestOpenDays)}` : ""}`, tone: "danger" as const })),
+  ];
+
   return (
     <Box sx={{ p: { xs: 1, sm: 2 }, maxWidth: 1600, mx: "auto" }}>
       {header}
@@ -461,6 +472,22 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
           Could not load {period.label}. Showing the last figures that loaded.{" "}
           {apiErrorMessage(error, "")}
         </Typography>
+      )}
+
+      {needsAttentionItems.length > 0 && (
+        <GlassCard preset="section" sx={{ mb: 2 }}>
+          <CardTitle
+            tone={TRIO.amber}
+            icon="notification"
+            title="Needs Attention"
+            hint="Items that may need action today."
+          />
+          <Stack direction="row" flexWrap="wrap" spacing={0.75} useFlexGap>
+            {needsAttentionItems.map((item) => (
+              <Badge key={item.text} variant={item.tone}>{item.text}</Badge>
+            ))}
+          </Stack>
+        </GlassCard>
       )}
 
       {/* KPI strip: stretch so tiles share the row; xs stays two-up via min. */}

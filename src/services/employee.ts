@@ -1272,7 +1272,7 @@ export const fetchLeaveApprovalStatus = async (requestId: string): Promise<Leave
     return (data?.data ?? null) as LeaveApprovalStatus | null;
 };
 
-export const updateEmployeeRequestById = async (id: string, payload: ILeaveRequest) => {
+export const updateEmployeeRequestById = async (id: string, payload: Omit<ILeaveRequest, 'employeeId' | 'status'>) => {
     try {
         const endpoint = `${API_BASE_URL}/${EMPLOYEE.CREATE_EMPLOYEE_LEAVE_REQUEST}?id=${id}`;
         const { data } = await axios.put(endpoint, payload);

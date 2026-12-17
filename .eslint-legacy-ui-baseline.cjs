@@ -4,7 +4,7 @@
  * They warn; ANY file NOT listed here fails hard. New code cannot regress, and this list can
  * only shrink: regenerating refuses to add a file (growth requires an explicit `--grow`). Burn it down by migrating the file to src/ds.
  *
- * Burn-down: 644 files at baseline. Delete a path once the file is migrated.
+ * Burn-down: 634 files at baseline. Delete a path once the file is migrated.
  */
 module.exports = [
   "src/app/components/ApprovalSettings.tsx",
@@ -51,7 +51,6 @@ module.exports = [
   "src/app/modules/common/components/LeaveSegmentChips.tsx",
   "src/app/modules/common/components/ManagerHandoverDialog.tsx",
   "src/app/modules/common/components/MaterialHeaderTab.tsx",
-  "src/app/modules/common/components/MeetingsList.tsx",
   "src/app/modules/common/components/MultiSelectWithInlineCreate.tsx",
   "src/app/modules/common/components/NoAccessPage.tsx",
   "src/app/modules/common/components/NotificationBar.tsx",
@@ -112,7 +111,6 @@ module.exports = [
   "src/app/modules/common/components/ui/pickers.tsx",
   "src/app/modules/common/components/ui/stepper.tsx",
   "src/app/modules/common/components/ui/switch.tsx",
-  "src/app/modules/common/components/ui/tw/MonthGrid.tsx",
   "src/app/modules/common/components/ui/usePromptDialog.tsx",
   "src/app/modules/common/inputs/DropdownInput.tsx",
   "src/app/modules/common/inputs/FileInput.tsx",
@@ -208,7 +206,6 @@ module.exports = [
   "src/app/pages/dashboard/leadAnalytics/YearlyInsightsPanel.tsx",
   "src/app/pages/dashboard/projectAnalytics/ProjectLeadAnalyticsDashboard.tsx",
   "src/app/pages/dashboard/views/CreateAnnouncementButton.tsx",
-  "src/app/pages/employee/CustomCalendar.tsx",
   "src/app/pages/employee/EmployeeAccessTab.tsx",
   "src/app/pages/employee/EmployeeListContent.tsx",
   "src/app/pages/employee/MeetingAttendeesDialog.tsx",
@@ -216,7 +213,6 @@ module.exports = [
   "src/app/pages/employee/MeetingDialog.tsx",
   "src/app/pages/employee/MeetingFormBody.tsx",
   "src/app/pages/employee/MeetingRemindersDialog.tsx",
-  "src/app/pages/employee/MeetingViewModal.tsx",
   "src/app/pages/employee/PdfLoader.tsx",
   "src/app/pages/employee/PdfViewer.tsx",
   "src/app/pages/employee/ShowEmployeeDetailsById.tsx",
@@ -246,13 +242,10 @@ module.exports = [
   "src/app/pages/employee/attendance/personal/views/my-attendance/Yearly.tsx",
   "src/app/pages/employee/attendance/personal/views/my-attendance/components/BranchSetupGuide.tsx",
   "src/app/pages/employee/attendance/personal/views/my-leaves/BalanceProgress.tsx",
-  "src/app/pages/employee/attendance/personal/views/my-leaves/Balances.tsx",
   "src/app/pages/employee/attendance/personal/views/my-leaves/ConvertLeavesModal.tsx",
   "src/app/pages/employee/attendance/personal/views/my-leaves/EncashTransferLeavesModal.tsx",
   "src/app/pages/employee/attendance/personal/views/my-leaves/LeaveBalanceItem.tsx",
   "src/app/pages/employee/attendance/personal/views/my-leaves/Leaves.tsx",
-  "src/app/pages/employee/attendance/personal/views/my-leaves/PersonalAttendance.tsx",
-  "src/app/pages/employee/attendance/personal/views/my-leaves/PersonalLeaves.tsx",
   "src/app/pages/employee/attendance/personal/views/my-leaves/apply-leave/theme.ts",
   "src/app/pages/employee/attendance/personal/views/overview/AttendanceGraphicalOverview.tsx",
   "src/app/pages/employee/attendance/personal/views/overview/GoogleMaps.tsx",
@@ -261,9 +254,6 @@ module.exports = [
   "src/app/pages/employee/attendance/personal/views/overview/StatisticsOverview.tsx",
   "src/app/pages/employee/attendance/personal/views/overview/Timer.tsx",
   "src/app/pages/employee/attendance/personal/views/overview/WorkingMethodOptions.tsx",
-  "src/app/pages/employee/attendance/personal/views/overview/calendar/DayCell.tsx",
-  "src/app/pages/employee/attendance/personal/views/overview/calendar/DayDetailPanel.tsx",
-  "src/app/pages/employee/attendance/personal/views/overview/calendar/DayTooltip.tsx",
   "src/app/pages/employee/attendance/views/Today.tsx",
   "src/app/pages/employee/calendar/admin/Holidays.tsx",
   "src/app/pages/employee/calendar/views/CalendarConfigForm.tsx",

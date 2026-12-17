@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { Box, Stack, Typography, CircularProgress, DialogContent, DialogActions } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
+import { Link2 } from "lucide-react";
+import { Switch } from "@/ds/ui/switch";
 import { Badge } from '@/ds/ui/badge';
 import {
     GlassDialog,
@@ -27,7 +29,7 @@ import { canSection } from "@utils/can";
 import { COPY } from "./terms";
 import {
     getApplicationInterviews, createInterview, updateInterview, submitScorecard, getApplicationEvaluation,
-    type Interview, type InterviewPayload, type ScorecardPayload,
+    type Interview, type InterviewPayload, type ScorecardPayload, type ApplicationInterviewsResult,
     getScorecardTemplateForInterview,
     type DecisionOutcome, type RatingScale,
 } from "@services/recruitment";
@@ -184,6 +186,8 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
     const [scoreFor, setScoreFor] = useState<Interview | null>(null);
     const [score, setScore] = useState<ScorecardPayload>(blankScorecard());
     const [historyId, setHistoryId] = useState<string | null>(null);
+    // When true, the slot is offered for self-scheduling instead of directly booked.
+    const [offered, setOffered] = useState(false);
 
     // The rubric for the interview being scored. Resolved server-side from the
     // requisition's designation, falling back to the tenant default; null is an ordinary
@@ -220,7 +224,10 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
         });
     }, [scale, decisions, scoreFor?.id]);
 
-    const { data: interviews = [], isLoading, isError } = useQuery({ queryKey: queryKeys.recruitment.interviews(applicationId), queryFn: () => getApplicationInterviews(applicationId) });
+    const { data: interviewData, isLoading, isError } = useQuery<ApplicationInterviewsResult>({ queryKey: queryKeys.recruitment.interviews(applicationId), queryFn: () => getApplicationInterviews(applicationId) });
+    const interviews = interviewData?.interviews ?? [];
+    const statusToken = interviewData?.statusToken ?? null;
+    const hasOfferedSlots = interviews.some((iv) => iv.status === "OFFERED");
     const { data: evaluation } = useQuery({ queryKey: queryKeys.recruitment.evaluation(applicationId), queryFn: () => getApplicationEvaluation(applicationId) });
 
     const invalidate = () => {
@@ -239,16 +246,19 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                 round,
                 scheduledStart: form.scheduledStart ? new Date(form.scheduledStart).toISOString() : "",
                 scheduledEnd: form.scheduledEnd ? new Date(form.scheduledEnd).toISOString() : "",
+                status: offered ? "OFFERED" as const : "SCHEDULED" as const,
             };
             return editingId ? updateInterview(editingId, payload) : createInterview(payload);
         },
         onSuccess: () => {
             // The server decides whether this was a reschedule or an ordinary edit and words the
             // mail accordingly, so the toast says who was told rather than guessing which.
-            toast({
-                icon: "success",
-                title: editingId ? "Interview updated — the panel and the candidate were told" : "Interview scheduled — invites sent",
-            });
+            const title = editingId
+                ? "Interview updated — the panel and the candidate were told"
+                : offered
+                    ? "Slot offered — share the scheduling link with the candidate"
+                    : "Interview scheduled — invites sent";
+            toast({ icon: "success", title });
             closeSchedule();
             invalidate();
         },
@@ -278,6 +288,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
         // CLOSE instead would work today only because the dialog cannot go from edit to new
         // without closing — a dependency on teardown order that nothing states.
         setEditingId(null);
+        setOffered(false);
         setForm({ ...emptySchedule(), applicationId, scheduledStart: toLocalInput(start), scheduledEnd: toLocalInput(end) });
         setRoundText(String(interviews.length + 1));
         setScheduleOpen(true);
@@ -303,7 +314,8 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
     const openScorecard = (iv: Interview) => { setScore(blankScorecard()); setScoreFor(iv); };
 
     const endAfterStart = !!form.scheduledStart && !!form.scheduledEnd && dayjs(form.scheduledEnd).isAfter(dayjs(form.scheduledStart));
-    const canSchedule = roundValid && endAfterStart && (form.panelistIds?.length ?? 0) > 0;
+    // OFFERED slots don't require panelists — the panel is invited after the candidate books.
+    const canSchedule = roundValid && endAfterStart && (offered || (form.panelistIds?.length ?? 0) > 0);
 
     const summary = evaluation && evaluation.scorecardCount > 0
         ? `${evaluation.averageOverall !== null
@@ -321,9 +333,22 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
             title="Interviews"
             description={summary}
             action={canWrite && (
-                <WtButton size="small" startIcon={<KTIcon iconName="plus" className="fs-6" />} onClick={openSchedule} aria-label={`Schedule an interview with ${applicantName}`}>
-                    Schedule
-                </WtButton>
+                <Stack direction="row" spacing={1} alignItems="center">
+                    {hasOfferedSlots && statusToken && (
+                        <WtIconButton
+                            title="Copy scheduling link — send to the candidate so they can pick their slot"
+                            onClick={() => {
+                                const link = `${import.meta.env.VITE_APP_WISE_TECH_BACKEND}/api/public/careers/status/${statusToken}`;
+                                void navigator.clipboard.writeText(link).then(() => toast({ icon: "success", title: "Scheduling link copied" }));
+                            }}
+                        >
+                            <Link2 size={16} />
+                        </WtIconButton>
+                    )}
+                    <WtButton size="small" startIcon={<KTIcon iconName="plus" className="fs-6" />} onClick={openSchedule} aria-label={`Schedule an interview with ${applicantName}`}>
+                        Schedule
+                    </WtButton>
+                </Stack>
             )}
         >
             {evaluation && evaluation.scorecardCount > 0 && evaluation.verdict && (
@@ -354,7 +379,22 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                                 </Box>
                                 <Stack direction="row" spacing={1} alignItems="center">
                                     {!canWrite ? (
-                                        <Badge variant='neutral'>{labelOf(STATUSES, iv.status)}</Badge>
+                                        <Badge variant={iv.status === "OFFERED" ? "warning" : "neutral"}>
+                                            {iv.status === "OFFERED" ? "Awaiting candidate" : labelOf(STATUSES, iv.status)}
+                                        </Badge>
+                                    ) : iv.status === "OFFERED" ? (
+                                        // Offered slots: candidate hasn't picked yet — show "awaiting" badge and a cancel-only
+                                        // status selector. No scorecard until the slot becomes a booked interview.
+                                        <>
+                                            <Badge variant="warning">Awaiting candidate</Badge>
+                                            <WtIconButton
+                                                title="Cancel this offered slot"
+                                                onClick={() => statusMut.mutate({ id: iv.id, status: "CANCELLED" })}
+                                                disabled={statusMut.isPending}
+                                            >
+                                                <KTIcon iconName="cross" className="fs-5" />
+                                            </WtIconButton>
+                                        </>
                                     ) : (
                                         <>
                                             <WtField
@@ -398,7 +438,9 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                         title={editingId ? "Reschedule Interview" : "Schedule Interview"}
                         subtitle={editingId
                             ? `${applicantName} and the panel are emailed the change`
-                            : `${applicantName} and the panel are emailed an invite`}
+                            : offered
+                                ? `${applicantName} will receive a link to pick their preferred slot`
+                                : `${applicantName} and the panel are emailed an invite with a calendar file`}
                         icon={<DynamicIcon name="message-text-2" />}
                         onClose={closeSchedule}
                     />
@@ -412,6 +454,20 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                             <WtField label="Type" sx={{ flex: 1 }} value={form.type ?? ""} options={TYPES} onChange={(v) => setForm({ ...form, type: v })} />
                             <WtField label="Mode" sx={{ flex: 1 }} value={form.mode ?? ""} options={MODES} onChange={(v) => setForm({ ...form, mode: v })} />
                         </Stack>
+                        {/* Only show the self-scheduling toggle for new slots, not reschedules. */}
+                        {!editingId && (
+                            <Stack direction="row" alignItems="center" spacing={1.25}>
+                                <Switch
+                                    size="sm"
+                                    checked={offered}
+                                    onCheckedChange={setOffered}
+                                    id="slot-offered-toggle"
+                                />
+                                <Typography component="label" htmlFor="slot-offered-toggle" sx={{ fontSize: 13.5, cursor: "pointer", userSelect: "none" }}>
+                                    Let the candidate pick their slot
+                                </Typography>
+                            </Stack>
+                        )}
                         <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
                             <div className="flex flex-1 gap-2">
                                 <DatePickerField label="Start date" className="flex-1" value={datePart(form.scheduledStart)}
@@ -440,7 +496,9 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                         <EmployeePickerField
                             label="Panelists" multiple
                             placeholder="Add interviewers…"
-                            helperText="Interviewers to invite and who can score this round."
+                            helperText={offered
+                                ? "Optional — panelists are invited after the candidate books their slot."
+                                : "Interviewers to invite and who can score this round."}
                             dialogTitle="Select panelists"
                             value={form.panelistIds ?? []}
                             onChange={(ids) => setForm({ ...form, panelistIds: ids })}
@@ -451,8 +509,8 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                     <WtButton ghost onClick={closeSchedule}>Cancel</WtButton>
                     <WtButton disabled={!canSchedule || scheduleMut.isPending} onClick={() => scheduleMut.mutate()}>
                         {scheduleMut.isPending
-                            ? (editingId ? "Saving…" : "Scheduling…")
-                            : (editingId ? "Save & Notify" : "Schedule & Invite")}
+                            ? (editingId ? "Saving…" : offered ? "Offering…" : "Scheduling…")
+                            : (editingId ? "Save & Notify" : offered ? "Offer slot" : "Schedule & Invite")}
                     </WtButton>
                 </DialogActions>
             </GlassDialog>

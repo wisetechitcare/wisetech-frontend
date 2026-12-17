@@ -21,9 +21,9 @@ import assert from 'node:assert/strict'
 const DEFAULT_CHUNKS = [
   'Calendar', 'MeetingsMain', 'EntityDetailPage', 'ContactMainToggle', 'ShowEmployeeDetailsToggle',
   'PersonalAttendanceView', 'EmployeesAttendanceView', 'Approvals',
-  'CustomCalendar', 'MeetingsList', 'ApplyLeave', 'AttendanceCalendarNext',
+  'CustomCalendar', 'MeetingsList', 'ApplyLeave', 'EmployeeAttendanceCalendar',
 ]
-const CALENDAR_MODULE = /\/(@fullcalendar\/[^/]+|temporal-polyfill|preact)\//
+const CALENDAR_MODULE = /\/(@fullcalendar\/[^/]+|@full-ui\/headless-calendar|temporal-polyfill)\//
 const STATIC_IMPORT = /\b(?:import|export)\s*(?:[\w$*{}\s,]*?\bfrom\s*)?["']\.\/([^"']+\.js)["']/g
 
 const attr = (tag, name) => tag.match(new RegExp(`\\b${name}="([^"]+)"`))?.[1]

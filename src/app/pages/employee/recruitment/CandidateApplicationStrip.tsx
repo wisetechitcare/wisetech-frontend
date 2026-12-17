@@ -6,6 +6,7 @@ import {
   FormSection, FORM_SPACE, TRIO, WtField, WtMoneyField,
 } from "@app/modules/common/components/ui";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { DatePickerField } from "@/ds/ui/date-picker-field";
 import { Info } from "lucide-react";
 import { queryKeys } from "@/lib/queryKeys";
 import { useEmployeeLevels } from "@/hooks/useEmployeeLevels";
@@ -181,6 +182,34 @@ export function CandidateApplicationStrip({
               disabled={disabled}
             />
           </BoxGrid>
+        </Stack>
+      </FormSection>
+
+      <FormSection tone={TRIO.green} icon="geolocation" title="Availability & online presence" desc="When they can start, where they want to work, and their portfolio.">
+        <Stack spacing={FORM_SPACE.fieldGap} sx={{ maxWidth: { md: 520 } }}>
+          <DatePickerField
+            label="Available from"
+            value={values.availabilityDate || null}
+            onChange={(v) => setFieldValue("availabilityDate", v ?? "")}
+            isDisabled={disabled}
+            description="Earliest date the candidate can start."
+          />
+          <WtField
+            label="Preferred locations"
+            size="md"
+            value={values.preferredLocations}
+            onChange={(v) => setFieldValue("preferredLocations", v)}
+            hint="Comma-separated, most preferred first — e.g. Mumbai, Pune, Remote"
+            disabled={disabled}
+          />
+          <WtField
+            label="Portfolio or personal site"
+            size="md"
+            value={values.portfolioUrl}
+            onChange={(v) => setFieldValue("portfolioUrl", v)}
+            hint="A link to their work, e.g. https://jane.dev"
+            disabled={disabled}
+          />
         </Stack>
       </FormSection>
     </Stack>

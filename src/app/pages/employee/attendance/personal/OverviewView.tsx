@@ -1,34 +1,39 @@
-import { resolveActiveOrgId } from '@utils/activeOrg';
-import { safeJsonParse } from '@utils/safeJson';
-import { useEffect, useState, lazy, Suspense } from "react";
+import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import dayjs from "dayjs";
 import { useDispatch, useSelector } from "react-redux";
-import { ATTENDANCE_STATUS, LEAVE_STATUS, LeaveStatus } from "@constants/attendance";
-import { RootState, store } from "@redux/store";
-import { Attendance, IAttendance, ILeaves } from "@models/employee";
-// Tailwind UI kit (tw/) — the re-platformed glass design system, zero MUI.
-import { GlassCard, Spinner, ErrorState } from "@app/modules/common/components/ui/tw";
-import { fetchAttendanceDetails, fetchEmployeeLeaves, getAttendanceRequest } from "@services/employee";
-import { convertToTimeZone, findTimeDifference, formatTime, generateDatesForMonth, getWeekDay, isDateAfterOrSameAsEmployeeOnboardingDate, isDateBeforeOrSameAsCurrDate, MUMBAI_TZ as mumbaiTz } from "@utils/date";
-import { saveCoordinates, savePersonalAttendance, toggleLocationPermission } from "@redux/slices/attendance";
-import { positionFromCoords } from "@utils/deviceLocation";
-import { savePersonalLeaves } from "@redux/slices/leaves";
-// The attendance calendar. Lazy so the Overview tab does not pull the grid,
-// tooltip and correction dialog until it actually renders.
-const AttendanceCalendar = lazy(() => import("./views/overview/calendar/AttendanceCalendarNext"));
-import MarkAttendance from "./views/overview/MarkAttendance";
-const AttendanceGraphicalOverview = lazy(() => import("./views/overview/AttendanceGraphicalOverview"));
-import { customLeaves, filterLeavesPublicHolidays } from "@utils/statistics";
-import { saveFilteredLeaves, saveFilteredPublicHolidays, saveLeaves, savePublicHolidays, saveToggleChange } from "@redux/slices/attendanceStats";
-import { fetchAllPublicHolidays, fetchCompanyOverview } from "@services/company";
-import { getSocket } from "@utils/socketClient";
 
+import { GlassCard, Spinner, ErrorState } from "@/app/modules/common/components/ui/tw";
+import MarkAttendance from "./views/overview/MarkAttendance";
+import RaiseRequestForEmployee from "./views/overview/RaiseRequestForEmployee";
+import { AttendanceCorrectionDialog } from "@/app/modules/common/components/attendance/AttendanceCorrectionDialog";
+
+import { resolveActiveOrgId } from '@/utils/activeOrg';
+import { safeJsonParse } from '@/utils/safeJson';
+import { ATTENDANCE_STATUS, LEAVE_STATUS, LeaveStatus } from "@/constants/attendance";
+import { RootState, store } from "@/redux/store";
+import type { IPublicHoliday } from "@/models/company";
+import { Attendance, IAttendance, ILeaves } from "@/models/employee";
+import { fetchAttendanceDetails, fetchEmployeeLeaves, getAttendanceRequest } from "@/services/employee";
+import { convertToTimeZone, findTimeDifference, formatTime, generateDatesForMonth, getWeekDay, isDateAfterOrSameAsEmployeeOnboardingDate, isDateBeforeOrSameAsCurrDate, MUMBAI_TZ as mumbaiTz } from "@/utils/date";
+import { saveCoordinates, savePersonalAttendance, toggleLocationPermission } from "@/redux/slices/attendance";
+import { positionFromCoords } from "@/utils/deviceLocation";
+import { savePersonalLeaves } from "@/redux/slices/leaves";
+import { resolveCalendarAppearance } from "./views/overview/calendar/appearance";
+import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from "@/constants/statistics";
+import { useAttendanceCalendar } from "@/hooks/useAttendanceCalendar";
+import { hasPermission } from "@/utils/authAbac";
+import { customLeaves, filterLeavesPublicHolidays } from "@/utils/statistics";
+import { saveFilteredLeaves, saveFilteredPublicHolidays, saveLeaves, savePublicHolidays, saveToggleChange } from "@/redux/slices/attendanceStats";
+import { fetchAllPublicHolidays, fetchCompanyOverview } from "@/services/company";
+import { getSocket } from "@/utils/socketClient";
+
+const EmployeeAttendanceCalendar = lazy(() => import("./views/overview/employee-attendance-calendar/EmployeeAttendanceCalendar"));
+const AttendanceGraphicalOverview = lazy(() => import("./views/overview/AttendanceGraphicalOverview"));
 
 export interface FormattedDate {
     date: string;
     dbDate: string;
 }
-
 
 interface LeaveResponse {
     id: string;
@@ -43,6 +48,7 @@ interface LeaveResponse {
         leaveType: string;
     }
     reason: string | null;
+    hasApprovalInstance?: boolean;
     createdAt?: string;
     updatedAt?: string;
     approvedByEmployee?: {
@@ -59,13 +65,12 @@ interface LeaveResponse {
     };
 }
 
-export const transformAttendance = (dates: FormattedDate[], attendance: Attendance[], leaves: any[] = [], publicHolidays: any[] = []): IAttendance[] => {
+export const transformAttendance = (dates: FormattedDate[], attendance: Attendance[], leaves: ILeaves[] = [], publicHolidays: IPublicHoliday[] = []): IAttendance[] => {
     
     const attendanceData: IAttendance[] = dates.map((date: FormattedDate) => {
         const { date: transformedDate, dbDate } = date;
         const employeeDetails = store.getState().employee.currentEmployee;
-        const branches: any = (employeeDetails?.branches?.workingAndOffDays);        
-        const workingAndOffDays = safeJsonParse(branches);
+        const workingAndOffDays = safeJsonParse(employeeDetails?.branches?.workingAndOffDays);
         const isPastOrPresentDate = isDateBeforeOrSameAsCurrDate(dbDate);
         const isDateOnOrAfterEmployeeOnboardingDate = isDateAfterOrSameAsEmployeeOnboardingDate(dbDate);
         const weekDay = getWeekDay(transformedDate);
@@ -73,7 +78,6 @@ export const transformAttendance = (dates: FormattedDate[], attendance: Attendan
         const [day, month, year] = dbDate?.split('/') || [];
         const formattedDbDate = day && month && year ? `${year}-${month}-${day}` : '';
         
-        // Check if date is a public holiday
         const isPublicHoliday = publicHolidays.some(holiday => {
             const holidayDate = dayjs(holiday.date).format('YYYY-MM-DD');
             return holidayDate === formattedDbDate && holiday?.isActive;
@@ -85,12 +89,10 @@ export const transformAttendance = (dates: FormattedDate[], attendance: Attendan
             const leaveStartDate = leave.dateFrom; 
             const leaveEndDate = leave.dateTo;
             
-            // If start and end dates are the same (single day leave)
             if (leaveStartDate === leaveEndDate) {
                 return formattedDbDate === leaveStartDate;
             }
             
-            // For multiple day leaves, use proper range checking
             const startDate = dayjs(leaveStartDate);
             const endDate = dayjs(leaveEndDate);
             const currentDate = dayjs(formattedDbDate);
@@ -111,9 +113,7 @@ export const transformAttendance = (dates: FormattedDate[], attendance: Attendan
         const formattedCheckOut = formatTime(convertToTimeZone(checkOut, mumbaiTz));        
         const isWeekend = Object.keys(workingAndOffDays).includes(weekDay.toLowerCase()) && workingAndOffDays[weekDay.toLowerCase()]==="0";
 
-        // Attendance overrides leave for historical overlap data.
-        // Backend check-in removes the attended date from leave records, but this keeps
-        // calendar/table display correct if old data still has both leave and check-in.
+        // Old data can hold a leave and a check-in for one day: the check-in wins.
         if (isOnLeave && !checkIn) {
             return {
                 id: attendanceRecord?.id,
@@ -129,7 +129,6 @@ export const transformAttendance = (dates: FormattedDate[], attendance: Attendan
             }
         }
 
-        // Check for public holiday (for both past and future dates)
         if (isPublicHoliday) {
             return {
                 id: attendanceRecord?.id || "-",
@@ -145,7 +144,6 @@ export const transformAttendance = (dates: FormattedDate[], attendance: Attendan
             }
         }
 
-        // Handle future dates or dates before employee onboarding
         if (!isPastOrPresentDate || !isDateOnOrAfterEmployeeOnboardingDate) {
             return {
                 id: "-",
@@ -161,7 +159,6 @@ export const transformAttendance = (dates: FormattedDate[], attendance: Attendan
             }
         }
 
-        // Handle regular attendance for past/present dates
         return {
             id: attendanceRecord?.id,
             date: transformedDate,
@@ -187,10 +184,7 @@ export const transformAttendance = (dates: FormattedDate[], attendance: Attendan
             : ABSENT
         }
     });
-    
-    // Debug summary with month-specific information
-    const leaveCount = attendanceData.filter(item => item.status === ATTENDANCE_STATUS.LEAVE).length;
-    const month = dates.length > 0 ? dayjs(dates[0].dbDate, 'DD/MM/YYYY').format('MMMM YYYY') : 'Unknown month';
+
     return attendanceData;
 }
 
@@ -213,14 +207,14 @@ export const transformLeaves = (leaves: LeaveResponse[]): ILeaves[] => {
             date: `${dateFrom} - ${dateTo}`,
             day: `${dateFromWeekday} - ${dateToWeekday}`,
             remark: leave.reason,
-            reason: leave.reason, // For LeaveRequestForm compatibility
+            reason: leave.reason,
             status: LEAVE_STATUS[leave.status as LeaveStatus],
             type: leave.leaveOptions.leaveType,
             createdAt: leave.createdAt,
             updatedAt: leave.updatedAt,
             approvedByName: leave.approvedByEmployee?.users ? `${leave.approvedByEmployee.users.firstName || ''} ${leave.approvedByEmployee.users.lastName || ''}`.trim() : '',
             rejectedByName: leave.rejectedByEmployee?.users ? `${leave.rejectedByEmployee.users.firstName || ''} ${leave.rejectedByEmployee.users.lastName || ''}`.trim() : '',
-            hasApprovalInstance: (leave as any).hasApprovalInstance ?? false,
+            hasApprovalInstance: leave.hasApprovalInstance ?? false,
         }
     });
 
@@ -235,10 +229,23 @@ function OverviewView() {
             attendance: attendance.personalAttendance,
         }
     });
-    const [activeStartDate, setActiveStartDate] = useState(new Date());
+    const [activeStartDate, setActiveStartDate] = useState<Date>(new Date());
     const dispatch = useDispatch();
-    const [errored, setErrored] = useState(false);
-    const [reloadKey, setReloadKey] = useState(0);
+    const [errored, setErrored] = useState<boolean>(false);
+    const [reloadKey, setReloadKey] = useState<number>(0);
+
+    const month = dayjs(activeStartDate).format('YYYY-MM');
+    const calendar = useAttendanceCalendar(employeeId ?? '', month);
+    const customColors = useSelector((state: RootState) => state.customColors);
+    const calendarAppearance = useMemo(() => resolveCalendarAppearance(customColors), [customColors]);
+    const [requestDate, setRequestDate] = useState<string>(() => dayjs().format('YYYY-MM-DD'));
+    const [isCorrectionOpen, setIsCorrectionOpen] = useState<boolean>(false);
+    const [isRaiseForEmployeeOpen, setIsRaiseForEmployeeOpen] = useState<boolean>(false);
+    const canRaiseForEmployee = hasPermission(
+        resourceNameMapWithCamelCase.attendanceRequest,
+        permissionConstToUseWithHasPermission.editOthers,
+    );
+
     useEffect(() => {
         if (!employeeId || !activeStartDate) return;
         const month = activeStartDate.getMonth() + 1;
@@ -248,7 +255,6 @@ function OverviewView() {
         async function fetchData() {
             try {
                 setErrored(false);
-                // Parallel API calls for better performance
                 const [
                     { data: { companyOverview } },
                     { data: { leaves } },
@@ -264,10 +270,10 @@ function OverviewView() {
                 dispatch(savePublicHolidays(publicHolidays));
                 const personalLeaves = transformLeaves(leaves);
                 dispatch(savePersonalLeaves(personalLeaves));
-                let personalAttendance = transformAttendance(dates, attendance, personalLeaves, publicHolidays);
+                const personalAttendance = transformAttendance(dates, attendance, personalLeaves, publicHolidays);
                 
                 const [startDateDay, startDateMonth, startDateYear] = dates[0]?.dbDate?.split('/') || [];
-                const [endDateDay, endDateMonth, endDateYear] = dates[dates.length - 1]?.dbDate?.split('/') || []; // Fix: use last date
+                const [endDateDay, endDateMonth, endDateYear] = dates[dates.length - 1]?.dbDate?.split('/') || [];
                 const startDate = startDateDay && startDateMonth && startDateYear
                     ? dayjs(`${startDateYear}-${startDateMonth}-${startDateDay}`).startOf('month').format('YYYY-MM-DD')
                     : dayjs().startOf('month').format('YYYY-MM-DD');
@@ -276,26 +282,17 @@ function OverviewView() {
                     : dayjs().endOf('month').format('YYYY-MM-DD');
                 
                 const { data: { attendanceRequests } } = await getAttendanceRequest(employeeId, startDate, endDate);
-                let finalRequests = attendanceRequests?.filter((request: any) => request?.status === LeaveStatus.Approved);
-                
-                    finalRequests = transformAttendance(dates, finalRequests, personalLeaves, publicHolidays).filter(request => request?.id && request?.id != '-');
-                    
-                    finalRequests = finalRequests?.map((request: any) => ({ 
-                        ...request, 
-                        status: ATTENDANCE_STATUS.MARKED_PRESENT_VIA_REQUEST_RAISED 
-                    }));
-                    
-                    personalAttendance = personalAttendance?.map((attendanceRecord: any) => {
-                    const matchingRequest = finalRequests?.find((request: any) => request?.date == attendanceRecord?.date);
-                        if (matchingRequest) {
-                            return { ...attendanceRecord, status: matchingRequest?.status };
-                        } else {
-                            return attendanceRecord;
-                        }
-                    });
-                
-                dispatch(savePersonalAttendance(personalAttendance));
-                
+                const approvedRequests = attendanceRequests?.filter((request: { status?: number }) => request?.status === LeaveStatus.Approved);
+                const approvedDates = new Set(
+                    transformAttendance(dates, approvedRequests, personalLeaves, publicHolidays)
+                        .filter((request) => request.id && request.id !== '-')
+                        .map((request) => request.date),
+                );
+                dispatch(savePersonalAttendance(personalAttendance.map((record) =>
+                    approvedDates.has(record.date)
+                        ? { ...record, status: ATTENDANCE_STATUS.MARKED_PRESENT_VIA_REQUEST_RAISED }
+                        : record,
+                )));
             } catch (error) {
                 console.error('Error in fetchData:', error);
                 setErrored(true);
@@ -319,9 +316,7 @@ function OverviewView() {
         }
     }, []);
 
-    // When an approval completes (admin approves via Approval Inbox), the backend
-    // emits 'approval:updated' to the requester's socket room. Re-fetch attendance
-    // so the calendar and report tables reflect the newly written attendance record.
+    // An approval changes the attendance record.
     useEffect(() => {
         const socket = getSocket();
         const handler = () => {
@@ -330,8 +325,6 @@ function OverviewView() {
         };
         socket.on('approval:updated', handler);
         socket.on('approval:cancelled', handler);
-        // Also refresh on a leave apply/edit/delete anywhere (admin or another session) so the
-        // attendance calendar's leave-derived days stay live even without an approval decision.
         socket.on('leaveRequests:updated', handler);
         return () => {
             socket.off('approval:updated', handler);
@@ -383,9 +376,6 @@ function OverviewView() {
 
     return (
         <>
-            {/* No "Overview" heading: the tab bar directly above already names
-                this view, and repeating it cost a full heading's worth of
-                vertical space before any content. */}
             <div className="mt-4 grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-12">
                 <div className="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-1">
                     <GlassCard preset="section" className="p-2 sm:p-3">
@@ -395,9 +385,22 @@ function OverviewView() {
 
                 <div className="min-w-0 lg:col-span-7 lg:col-start-1 lg:row-start-1">
                     <Suspense fallback={<div className="d-flex justify-content-center py-10"><Spinner size={32} /></div>}>
-                        <AttendanceCalendar
-                            activeStartDate={activeStartDate}
-                            setActiveStartDate={setActiveStartDate}
+                        <EmployeeAttendanceCalendar
+                            month={month}
+                            onMonthChange={(next) => setActiveStartDate(dayjs(`${next}-01`).toDate())}
+                            data={calendar.data}
+                            isLoading={calendar.isLoading}
+                            isError={calendar.isError}
+                            onRetry={calendar.refetch}
+                            appearance={calendarAppearance}
+                            onRaiseRequest={({ date }) => {
+                                setRequestDate(date);
+                                setIsCorrectionOpen(true);
+                            }}
+                            onRaiseForEmployee={canRaiseForEmployee ? ({ date }) => {
+                                setRequestDate(date);
+                                setIsRaiseForEmployeeOpen(true);
+                            } : undefined}
                         />
                     </Suspense>
                 </div>
@@ -409,6 +412,19 @@ function OverviewView() {
             }>
                 <AttendanceGraphicalOverview />
             </Suspense>
+            <AttendanceCorrectionDialog
+                open={isCorrectionOpen}
+                onClose={() => setIsCorrectionOpen(false)}
+                date={requestDate}
+                employeeId={employeeId}
+                successMessage="Attendance request saved."
+                onSaved={calendar.refetch}
+            />
+            <RaiseRequestForEmployee
+                show={isRaiseForEmployeeOpen}
+                onHide={() => setIsRaiseForEmployeeOpen(false)}
+                selectedDate={requestDate}
+            />
         </>
     );
 }

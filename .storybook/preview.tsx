@@ -106,7 +106,7 @@ const preview: Preview = {
             'Upload', ['Image Field', 'Video Field', 'File Upload'],
           ],
           'Navigation',
-          'Feedback & Overlays', ['Toast', 'Modal', ['Confirm Dialog', 'Form Dialog'], 'Sheet', 'Popover', 'Dropdown Menu', 'Spinner', 'Skeleton', 'Empty State'],
+          'Feedback & Overlays', ['Toast', 'Modal', ['Confirm Dialog', 'Form Dialog'], 'Sheet', 'Popover', 'Dropdown Menu', 'Dropdown Input (Formik)', 'Spinner', 'Skeleton', 'Empty State'],
           'Patterns',
           'Effects',
           'Screens',

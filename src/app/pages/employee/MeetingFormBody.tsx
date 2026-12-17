@@ -16,18 +16,18 @@ import { getAllProjects } from '@services/projects';
 // permissions and offered ones they are not really on.
 import { getMeetingProjects } from '@services/employee';
 import { getLeadById } from '@services/leadService';
-import { getCompanyMeetingPurposes, createCompanyMeetingPurpose, createAgendaItemsBulk } from '@services/meetingAgendaMom';
+import { getCompanyMeetingPurposes, createCompanyMeetingPurpose, createAgendaItemsBulk, type PurposeKind } from '@services/meetingAgendaMom';
 import { openingRange, type SelectedDateTimeInfo } from './meetingOpening';
 import {
     MEETING_SWITCH_KINDS, MEETING_KIND_META, kindOfExisting, validateMeetingKind, type MeetingKind,
-} from './meetingTypes';
+} from '@/lib/utils/meetings/meeting-types';
 import { MeetingRepeatField } from './MeetingRepeatField';
 import { expandOccurrences, parseRule, validateRule, type RecurrenceRule } from './meetingRecurrence';
-import type { SeriesScope } from './meetingSeriesScope';
+import type { SeriesScope } from '@/components/meetings/SeriesScope';
 import {
     MEETING_MODES, MEETING_MODE_META, isOnlineFor, modeHasLink, modeHasPlace, modeOfExisting,
     type MeetingMode,
-} from './meetingModes';
+} from '@/lib/utils/meetings/meeting-modes';
 import { SegmentedControl, WtSwitch, toast } from '@app/modules/common/components/ui';
 import { AgendaRowsEditor, agendaRowsPayload, isAgendaTask, type AgendaRow } from './meetings/AgendaRowsEditor';
 import { ContactPicker, projectContactOptions } from '@app/modules/common/components/ui/ContactPicker';
@@ -37,7 +37,7 @@ import { TimePickerField } from '@/ds/ui/time-picker-field';
 import { KTIcon } from '@metronic/helpers';
 import { TRIO, menuOptionSx, type Trio } from '@app/modules/common/components/ui/patterns';
 import { ReminderChips } from './MeetingRemindersDialog';
-import { joinAddress } from './meetingAddress';
+import { joinAddress } from '@/lib/utils/meetings/meeting-address';
 import { projectNumberOf } from './entity/entityUtils';
 import { TITLE_MAX_CHARS, AGENDA_MAX_WORDS, countWords } from './meetingLimits';
 import { getPresetSubtreeIds } from '@utils/presetTaskHierarchy';
@@ -129,8 +129,7 @@ export interface MeetingFormBodyProps {
     /**
      * Calendar drag-selection, so a meeting drawn on the grid opens on those times.
      *
-     * Typed loosely on purpose: what the calendar hands over is FullCalendar's own selection
-     * object, which carries `startStr`/`endStr` alongside the Date pair. Both spellings are
+     * Typed loosely on purpose: a calendar may hand over its own selection object, which carries `startStr`/`endStr` alongside the Date pair. Both spellings are
      * accepted here rather than making the caller reshape it at every call site.
      */
     selectedDateTimeInfo?: SelectedDateTimeInfo | null;
@@ -197,7 +196,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         const dropdown = useDropdownBoundary();
 
         /**
-         * HOW it is attended — ONLINE | OFFLINE | HYBRID. See `meetingModes`.
+         * HOW it is attended — ONLINE | OFFLINE | HYBRID. See `meeting-modes`.
          *
          * Replaces an `isOnline` boolean, which could not say "some of us in the room and the
          * rest on the link" — the shape most client reviews actually take.
@@ -312,31 +311,38 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         const [touched, setTouched] = useState(false);
 
         /**
-         * Title suggestions come from Meetings → Configure → Meeting purposes.
+         * Title suggestions come from Meetings → Configure: Site visit purposes for a site visit,
+         * Meeting purposes for the rest.
          *
          * Free text stays allowed (`freeSolo`): a title that is not a purpose is still a title.
-         * The extra "Add … to meeting purposes" row is for when it SHOULD be one — it writes to
+         * The extra "Add …" row is for when it SHOULD be one — it writes to
          * the same company list Configure edits, so the next person gets it as a suggestion.
-         * "Other (please specify)" is left out: typing your own title already is that.
+         * "Other (please specify)" shows as "Others", which opens a field for your own words; the
+         * server saves them as the purpose too.
          * Best-effort — a failed read leaves a plain text box, never blocks the form.
          */
-        const [purposes, setPurposes] = useState<Array<{ name: string; isActive: boolean; requiresOther: boolean }>>([]);
+        const [purposes, setPurposes] = useState<Array<{ name: string; kind?: PurposeKind; isActive: boolean; requiresOther: boolean }>>([]);
+        const purposeKind: PurposeKind = siteVisit ? 'SITE_VISIT' : 'MEETING';
+        const purposeNoun = siteVisit ? 'site visit purposes' : 'meeting purposes';
+        const kindPurposes = useMemo(
+            () => purposes.filter((p) => (p.kind ?? 'MEETING') === purposeKind),
+            [purposes, purposeKind],
+        );
         useEffect(() => {
             getCompanyMeetingPurposes()
                 .then((res: any) => setPurposes(res?.purposes || []))
                 .catch(() => setPurposes([]));
         }, []);
-        const titleOptions: TitleOption[] = useMemo(() => {
-            const opts: TitleOption[] = purposes.filter((p) => p.isActive && !p.requiresOther).map((p) => ({ label: p.name }));
-            if (kind === 'GENERAL') opts.push({ label: 'Others', other: true });
-            return opts;
-        }, [purposes, kind]);
+        const titleOptions: TitleOption[] = useMemo(() => [
+            ...kindPurposes.filter((p) => p.isActive && !p.requiresOther).map((p) => ({ label: p.name })),
+            { label: 'Others', other: true },
+        ], [kindPurposes]);
         const addPurpose = async (name: string) => {
             setTitle(name);
             try {
-                const res = await createCompanyMeetingPurpose({ name });
+                const res = await createCompanyMeetingPurpose({ name, kind: purposeKind });
                 if (res?.purpose) setPurposes((prev) => [...prev, res.purpose]);
-                toast({ icon: 'success', title: `“${name}” added to meeting purposes` });
+                toast({ icon: 'success', title: `“${name}” added to ${purposeNoun}` });
             } catch (e: any) {
                 // The title is already set; only the shared list missed out.
                 toast({ icon: 'error', title: 'Could not add purpose', text: e?.response?.data?.message });
@@ -815,14 +821,6 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
          * control that looks like a filter. The type now decides ONE thing, which field is
          * required (`validateMeetingKind`), and deciding that is not a reason to throw work away.
          */
-        const changeKind = (next: MeetingKind) => {
-            setKind(next);
-            if (next !== 'GENERAL' && isOtherTitle) {
-                setIsOtherTitle(false);
-                setTitle(otherTitle);
-                setOtherTitle('');
-            }
-        };
         const effectiveTitle = isOtherTitle ? otherTitle : title;
 
         /** The field a mistake belongs to — the toast scrolls there when clicked. */
@@ -839,13 +837,13 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         const validate = (): string | null => {
             const bad = (field: FieldKey, msg: string) => { fieldOfProblem.current = field; return msg; };
             fieldOfProblem.current = null;
-            if (!effectiveTitle.trim()) return bad('title', isOtherTitle ? 'Please enter a title for Others' : 'Title is required');
+            if (!effectiveTitle.trim()) return bad('title', isOtherTitle ? `Write the ${siteVisit ? 'purpose' : 'title'} for Others` : 'Title is required');
             // Every meeting belongs to a project. This reverses an earlier decision that let
             // a meeting stand alone — see the note above `projectOptions` for the cases that
             // choice was protecting, which are now expected to be filed against a project
             // like everything else.
             // Each kind asks for its own one field. Shared with the server through
-            // meetingTypes.ts, which mirrors utils/meetingType.ts on the API side.
+            // meeting-types.ts, which mirrors utils/meetingType.ts on the API side.
             if (rule && (!editing || ruleChanged)) {
                 const repeatProblem = validateRule(rule, dayjs(startDate));
                 if (repeatProblem) return bad('repeat', repeatProblem);
@@ -968,7 +966,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                             await createAgendaItemsBulk(response.data.id, agendaPayload);
                         } catch (e) {
                             console.error('Meeting saved, but its agenda items were not', e);
-                            toast({ icon: 'error', title: 'Agenda not saved', text: 'Meeting created, but add the agenda items from the Agenda tab.' });
+                            toast({ icon: 'error', title: 'Agenda not saved', text: 'Meeting created, but add the agenda items from the MOM tab.' });
                         }
                     }
                     // The calendar listens for this to drop the new meeting onto the grid without
@@ -1136,7 +1134,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                         if (
                             typed
                             && !opts.some((o) => o.label.trim().toLowerCase() === typed.toLowerCase())
-                            && !purposes.some((p) => p.name.trim().toLowerCase() === typed.toLowerCase())
+                            && !kindPurposes.some((p) => p.name.trim().toLowerCase() === typed.toLowerCase())
                         ) {
                             out.push({ label: typed, add: true });
                         }
@@ -1149,7 +1147,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                                 <>
                                     <KTIcon iconName="plus" className="fs-6" />
                                     <Typography variant="body2" noWrap>
-                                        Add “{o.label}” to meeting purposes
+                                        Add “{o.label}” to {purposeNoun}
                                     </Typography>
                                 </>
                             ) : (
@@ -1177,7 +1175,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                     )}
                 />
                 </div>
-                {kind === 'GENERAL' && isOtherTitle && (
+                {isOtherTitle && (
                     <Box sx={{ mt: 1, mb: 0.5 }} data-meeting-field="title">
                         <TextField
                             autoFocus
@@ -1185,12 +1183,14 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                             size="small"
                             value={otherTitle}
                             onChange={(e) => setOtherTitle(e.target.value)}
-                            placeholder={`Write your custom meeting title here (for this meeting only)`}
+                            placeholder={siteVisit
+                                ? 'Write the purpose of this site visit (for this visit only)'
+                                : 'Write your custom meeting title here (for this meeting only)'}
                             error={touched && !otherTitle.trim()}
                             helperText={otherTitle.length >= TITLE_MAX_CHARS - 5
                                 ? `${otherTitle.length} / ${TITLE_MAX_CHARS} characters`
                                 : ' '}
-                            inputProps={{ 'aria-label': 'Custom meeting title', maxLength: TITLE_MAX_CHARS }}
+                            inputProps={{ 'aria-label': siteVisit ? 'Custom site visit purpose' : 'Custom meeting title', maxLength: TITLE_MAX_CHARS }}
                         />
                     </Box>
                 )}
@@ -1229,7 +1229,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                                 icon: <KTIcon iconName={MEETING_KIND_META[k].icon} className="fs-5" />,
                             }))}
                             value={kind}
-                            onChange={changeKind}
+                            onChange={setKind}
                             ariaLabel="What kind of meeting"
                             fullWidth
                         />

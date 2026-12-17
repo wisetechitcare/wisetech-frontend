@@ -14,6 +14,7 @@ import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
 import { COPY, TERMS } from "./terms";
 import { useRecruitmentBranches } from "@/hooks/useRecruitmentBranches";
+import { useEmployeeLevels } from "@/hooks/useEmployeeLevels";
 import {
     getRequisitions, archiveRequisition, submitRequisitionApproval,
     type JobRequisition, type OrgScoped,
@@ -36,6 +37,8 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
         "recruitment:roles-view", ["cards", "list"], "cards",
     );
     const { byId: branchById } = useRecruitmentBranches({ companyId });
+    const { levels } = useEmployeeLevels();
+    const levelById = useMemo(() => new Map(levels.map((l) => [l.id, l.name])), [levels]);
 
     const { data: requisitions = [], isLoading, isError, error, refetch } = useQuery({
         queryKey: queryKeys.recruitment.requisitions(companyId ?? "", false),
@@ -150,11 +153,12 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
     const listColumns = useMemo(
         () => requisitionColumns({
             branchName: (id) => branchById.get(id)?.name,
+            levelName: (id) => levelById.get(id),
             actions: canWrite ? listActions : undefined,
             omit: ["ref"],
         }),
         // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: actions use live mutators
-        [branchById, canWrite, archiveMut.isPending, openRoleMut.isPending, navigate, companyId],
+        [branchById, levelById, canWrite, archiveMut.isPending, openRoleMut.isPending, navigate, companyId],
     );
 
     return (
@@ -232,6 +236,7 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
                         const meta = stageOf(r);
                         const ctc = ctcLabel(r.minCtc, r.maxCtc, r.currency);
                         const branchName = r.branchId ? branchById.get(r.branchId)?.name : undefined;
+                        const levelLabel = r.employeeLevelId ? levelById.get(r.employeeLevelId) : undefined;
                         const status: EntityCardTag[] = [
                             { label: meta.label, tone: meta.tone },
                         ];
@@ -240,6 +245,7 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
                             ...(r.requisitionStage?.name
                                 ? [{ label: r.requisitionStage.name, tone: "indigo" as const }]
                                 : []),
+                            ...(levelLabel ? [{ label: levelLabel, tone: "indigo" as const }] : []),
                             ...(ctc ? [{ label: ctc, tone: "neutral" as const }] : []),
                             ...(r.targetStartDate
                                 ? [{ label: `Starts ${formatDate(r.targetStartDate)}`, tone: "cyan" as const }]

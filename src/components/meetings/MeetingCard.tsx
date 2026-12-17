@@ -1,4 +1,3 @@
-import dayjs from "dayjs";
 import {
   Briefcase,
   Clock,
@@ -11,26 +10,24 @@ import {
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { MeetingStateBadge } from "./MeetingMarks";
-import { MeetingActionsMenu } from "@app/modules/common/components/MeetingActionsMenu";
+import { MeetingStateBadge, MeetingWhen } from "./MeetingMarks";
+import { MeetingActionsMenu } from "@/app/modules/common/components/MeetingActionsMenu";
 import { Badge } from "@/ds/ui/badge";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { SmartAvatar } from "@/ds/ui/smart-avatar";
 
-import type { MeetingActionHandlers } from "@app/modules/common/components/meeting-actions";
-import { mapsUrl } from "@app/pages/employee/meetingAddress";
+import type { MeetingActionHandlers } from "@/app/modules/common/components/meeting-actions";
+import { mapsUrl } from "@/lib/utils/meetings/meeting-address";
 import {
   meetingWhere,
   modeHasLink,
   modeHasPlace,
   modeOfExisting,
-} from "@app/pages/employee/meetingModes";
+} from "@/lib/utils/meetings/meeting-modes";
 import {
   kindOfExisting,
   MEETING_KIND_META,
-} from "@app/pages/employee/meetingTypes";
-import { useHourCycle } from "@/ds/hooks/use-hour-cycle";
-import { CLOCK_FORMAT } from "@/lib/constants/common";
+} from "@/lib/utils/meetings/meeting-types";
 import {
   type LifecycleColors,
   MEETING_KIND_TONES,
@@ -45,7 +42,6 @@ import {
   TimesheetState,
   timesheetStateOf,
 } from "@/lib/utils/meetings/meeting-row";
-import { formatDate } from "@/utils/dateFormats";
 
 const LINK_CLASS =
   "font-medium text-primary underline-offset-2 hover:underline";
@@ -68,7 +64,25 @@ interface MeetingSectionProps {
   meeting: MeetingRow;
 }
 
-function MeetingPlace({ meeting }: MeetingSectionProps) {
+export function MeetingProject({ meeting }: MeetingSectionProps) {
+  return (
+    <>
+      {meeting.projectId ? (
+        <Link
+          to={`/${meeting.isLead ? "leads" : "project"}/${meeting.projectId}`}
+          className={LINK_CLASS}
+        >
+          {meeting.projectName}
+        </Link>
+      ) : (
+        meeting.projectName
+      )}
+      {meeting.isLead && " (Lead)"}
+    </>
+  );
+}
+
+export function MeetingPlace({ meeting }: MeetingSectionProps) {
   const mode = modeOfExisting(meeting);
   const joinUrl = modeHasLink(mode) ? meeting.meetingLink : null;
   const placeUrl = modeHasPlace(mode) ? mapsUrl(meeting.location) : null;
@@ -190,9 +204,6 @@ export function MeetingCard({
   isHighlighted = false,
   ...actions
 }: MeetingCardProps) {
-  const clock = CLOCK_FORMAT[useHourCycle()];
-  const start = dayjs(meeting.startDate);
-  const end = dayjs(meeting.endDate);
   const isCancelledMeeting = isCancelled(meeting);
   const kind = MEETING_KIND_META[kindOfExisting(meeting)];
   const hasRoster = !!(
@@ -200,9 +211,6 @@ export function MeetingCard({
   );
   // Only rows from an older server come without a roster; the roster itself marks who owes time.
   const timesheets = hasRoster ? null : timesheetStateOf(meeting);
-  const when = start.isSame(end, "day")
-    ? `${start.format(clock)} – ${end.format(clock)}`
-    : `${formatDate(start)} ${start.format(clock)} – ${formatDate(end)} ${end.format(clock)}`;
 
   return (
     <article
@@ -218,7 +226,7 @@ export function MeetingCard({
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs font-semibold tabular">
           <Clock aria-hidden className="size-3.5 shrink-0" />
-          {when}
+          <MeetingWhen meeting={meeting} />
         </span>
         <MeetingActionsMenu
           meeting={meeting}
@@ -259,17 +267,7 @@ export function MeetingCard({
       )}
       {meeting.projectName && (
         <Fact icon={Briefcase}>
-          {meeting.projectId ? (
-            <Link
-              to={`/${meeting.isLead ? "leads" : "project"}/${meeting.projectId}`}
-              className={LINK_CLASS}
-            >
-              {meeting.projectName}
-            </Link>
-          ) : (
-            meeting.projectName
-          )}
-          {meeting.isLead && " (Lead)"}
+          <MeetingProject meeting={meeting} />
         </Fact>
       )}
       <MeetingPlace meeting={meeting} />

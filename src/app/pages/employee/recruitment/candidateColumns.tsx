@@ -26,7 +26,7 @@ export interface CandidateColumnOptions {
   orgName?: (companyId?: string | null) => string | null;
   sourceName?: (sourceId?: string | null) => string | null;
   /** Hide org column when already filtered to one company. */
-  omit?: ("org" | "contact" | "role" | "experience" | "ctc" | "notice" | "source" | "added")[];
+  omit?: ("org" | "contact" | "role" | "experience" | "ctc" | "notice" | "source" | "location" | "added")[];
 }
 
 export function candidateColumns(
@@ -113,6 +113,12 @@ export function candidateColumns(
       header: "Source",
       meta: { label: "Source", facet: true },
       size: 130,
+    },
+    {
+      accessorFn: (a) => a.currentLocation ?? "—",
+      id: "location",
+      header: "Location",
+      size: 140,
     },
     {
       accessorFn: (a) => (a.createdAt ? formatDate(a.createdAt) : "—"),

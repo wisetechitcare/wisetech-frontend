@@ -1,15 +1,17 @@
 import dayjs from "dayjs";
 import type { CSSProperties } from "react";
 
-import { correctionContextFromDay, nothingLeftToRaise } from "@app/modules/common/components/attendance/attendanceRequest";
-import type { resolveCalendarAppearance } from "@app/pages/employee/attendance/personal/views/overview/calendar/appearance";
+import { correctionContextFromDay, nothingLeftToRaise } from "@/app/modules/common/components/attendance/attendanceRequest";
+import type { resolveCalendarAppearance } from "@/app/pages/employee/attendance/personal/views/overview/calendar/appearance";
 import {
-  type DayVisual, type FillMode, lateBandOf, legendLabel, resolveDayVisual, resolveLegendVisual,
-} from "@app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
-import type { CalendarDay, DayStatus, LegendKey } from "@app/pages/employee/attendance/personal/views/overview/calendar/types";
+  type DayVisual, FillMode, lateBandOf, legendLabel, resolveDayVisual, resolveLegendVisual, RingMode,
+} from "@/app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
+import {
+  type CalendarDay, DayModifier, DayStatus, LeaveSession, type LegendKey,
+} from "@/types/attendance/attendance-calendar";
 import type { HourCycle } from "@/ds/lib/iso-time";
 import { CLOCK_FORMAT } from "@/lib/constants/common";
-import { formatVerdictMinutes } from "@utils/attendanceVerdicts";
+import { formatVerdictMinutes } from "@/utils/attendanceVerdicts";
 
 export type AttendanceAppearance = ReturnType<typeof resolveCalendarAppearance>;
 
@@ -20,9 +22,9 @@ export interface DayPaint {
   fill: FillMode;
 }
 
-const BLANK_STATUSES: DayStatus[] = ["future", "not_employed"];
-const OFF_STATUSES: LegendKey[] = ["holiday", "weekly_off"];
-const NON_WORKING_STATUSES: LegendKey[] = [...BLANK_STATUSES, ...OFF_STATUSES, "leave"];
+const BLANK_STATUSES: DayStatus[] = [DayStatus.FUTURE, DayStatus.NOT_EMPLOYED];
+const OFF_STATUSES: LegendKey[] = [DayStatus.HOLIDAY, DayStatus.WEEKLY_OFF];
+const NON_WORKING_STATUSES: LegendKey[] = [...BLANK_STATUSES, ...OFF_STATUSES, DayStatus.LEAVE];
 
 export const isBlankDay = (day: CalendarDay) => BLANK_STATUSES.includes(day.status) && day.modifiers.length === 0;
 
@@ -35,7 +37,7 @@ export const hasTimeToCorrect = (day: CalendarDay) =>
 /** Every kind of day off looks the same: the colour set for Sunday, darker and stronger. */
 const dayOffPaint = ({ colors }: AttendanceAppearance): DayPaint => ({
   tone: `oklch(from ${colors.sunday} calc(l - 0.1) calc(c + 0.07) h)`,
-  fill: "tint",
+  fill: FillMode.TINT,
 });
 
 /** The first half of a half day always has the colour of leave. */
@@ -44,7 +46,7 @@ const dayColorsOf = ({ colors }: AttendanceAppearance) => ({ ...colors, half_day
 const toPaint = ({ trio, splitWith, fill, ring }: DayVisual): DayPaint => ({
   tone: trio.c,
   secondTone: splitWith?.c,
-  fill: ring === "none" ? fill : "solid",
+  fill: ring === RingMode.NONE ? fill : FillMode.SOLID,
 });
 
 export function legendPaintOf(key: LegendKey, appearance: AttendanceAppearance): DayPaint {
@@ -52,13 +54,13 @@ export function legendPaintOf(key: LegendKey, appearance: AttendanceAppearance):
   const colors = dayColorsOf(appearance);
   const visual = resolveLegendVisual(key, colors, colors);
   const [dot] = visual.dots;
-  return dot ? { tone: dot.trio.c, fill: "solid" } : toPaint(visual);
+  return dot ? { tone: dot.trio.c, fill: FillMode.SOLID } : toPaint(visual);
 }
 
 /** Currently working has no dot: the green ring shows it. */
 export const dayMarks = (day: CalendarDay, { colors }: AttendanceAppearance) =>
   resolveDayVisual(day.status, day.modifiers, colors, day.lateMark?.lateMinutes, colors).dots
-    .filter(({ key }) => key !== "in_progress")
+    .filter(({ key }) => key !== DayModifier.IN_PROGRESS)
     .map(({ key, trio, size }) => ({ key, color: trio.c, size: size + 2 }));
 
 export function paintOf(day: CalendarDay, appearance: AttendanceAppearance): DayPaint {
@@ -86,7 +88,7 @@ export const lateText = ({ reason, lateMinutes }: NonNullable<CalendarDay["lateM
 export function leaveText({ type, fraction, session }: NonNullable<CalendarDay["leave"]>): string {
   if (fraction === 1) return `${type} · full day`;
   if (!session) return `${type} · half day`;
-  return `${type} · half day (${session === "first_half" ? "1st half" : "2nd half"})`;
+  return `${type} · half day (${session === LeaveSession.FIRST_HALF ? "1st half" : "2nd half"})`;
 }
 
 export function describeDay(day: CalendarDay, { labels }: AttendanceAppearance, hourCycle: HourCycle): string {
