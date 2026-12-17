@@ -20,6 +20,7 @@ import { SUPPORT_VIEW_TOKEN_MARKER } from '@services/platformSupport'
 import { bootstrapSupportViewIfNeeded } from '../modules/platform/bootstrapSupportView'
 import GoogleContactsCallback from '@pages/employee/companies/contacts/components/GoogleContactsCallback'
 import ShareRedirect from '@pages/share/ShareRedirect'
+import CareersApplyPage from '@pages/public/careers/CareersApplyPage'
 import { App } from '../App'
 import { Spinner } from '@/ds/ui/spinner'
 import { useHomePath } from '@components/navigation/BottomNavigation/useIsMobile'
@@ -153,6 +154,8 @@ const router = createBrowserRouter(
       {/* Platform console — separate cookie/session; must sit before the tenant catch-all.
           Kill switch: VITE_PLATFORM_CONSOLE_ENABLED=false. Host gate: VITE_PLATFORM_HOST. */}
       <Route path="platform/*" element={<PlatformConsoleRoute />} />
+      {/* Public careers apply — unauthenticated; sits before the ProtectedRoute catch-all. */}
+      <Route path="careers/:slug" element={<CareersApplyPage />} />
       <Route path="/*" element={<ProtectedRoute />} />
     </Route>,
   ),
