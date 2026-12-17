@@ -12,7 +12,7 @@ import { fetchAttendanceCalendar } from "@services/employee";
 import type {
     AttendanceCalendarResponse,
     CalendarDay,
-} from "@app/pages/employee/attendance/personal/views/overview/calendar/types";
+} from "@/types/attendance/attendance-calendar";
 import {
     chartStatsFromCalendarDays,
     monthsCoveringRange,

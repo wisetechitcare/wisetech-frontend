@@ -1,4 +1,4 @@
-import type { MeetingKind } from "@app/pages/employee/meetingTypes";
+import type { MeetingKind } from "@/lib/utils/meetings/meeting-types";
 import type { HueTone } from "@/ds/lib/tone";
 
 export interface HalfColors {
@@ -18,6 +18,7 @@ export const DEFAULT_HALF_LABELS: HalfLabels = { am: "AM", pm: "PM" };
 export const LIFECYCLE_DEFAULT_COLORS = {
   cancelled: "#DC2626",
   awaiting: "#D97706",
+  held: "#15803D",
   filled: "#0F766E",
   pending: "#BE123C",
 };
@@ -25,3 +26,4 @@ export const LIFECYCLE_DEFAULT_COLORS = {
 export type LifecycleColors = typeof LIFECYCLE_DEFAULT_COLORS;
 
 export const MEETING_KIND_TONES: Record<MeetingKind, HueTone> = { PROJECT: "blue", GENERAL: "purple", SITE_VISIT: "amber" };
+export const CANCELLED_TONE: HueTone = "slate";

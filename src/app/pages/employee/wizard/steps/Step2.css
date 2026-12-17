@@ -1278,25 +1278,6 @@
 }
 
 /* ════════════════════════════════════════
-   Education popover
-   ════════════════════════════════════════ */
-.education-popover-anchor { position: relative; }
-.education-inline-popover {
-  position: absolute; top: calc(100% + 8px); left: 12px;
-  z-index: 20; width: min(380px, calc(100% - 24px));
-  padding: 16px; border: 1px solid var(--ob-border);
-  border-radius: var(--ob-r-md); background: var(--ob-surface);
-  box-shadow: var(--ob-shadow-md);
-}
-.education-inline-popover::before {
-  position: absolute; top: -7px; left: 22px;
-  width: 12px; height: 12px; content: "";
-  background: var(--ob-surface);
-  border-top: 1px solid var(--ob-border); border-left: 1px solid var(--ob-border);
-  transform: rotate(45deg);
-}
-
-/* ════════════════════════════════════════
    PROFILE / PHOTO LAYOUT
    ════════════════════════════════════════ */
 .ob-profile-details-grid  { display: flex !important; flex-direction: column !important; gap: 24px !important; }
@@ -1430,21 +1411,11 @@
 .ob-photo-meta-desc  { margin: 0; font-size: 0.72rem; color: var(--ob-text-4); line-height: 1.5; max-width: 160px; }
 
 /* ════════════════════════════════════════
-   LABELS / TOOLTIPS
+   LABELS
    ════════════════════════════════════════ */
 .ob-field-helper { margin: 5px 0 0; color: var(--ob-text-4); font-size: 0.74rem; line-height: 1.4; }
 .ob-label { display: inline-flex; align-items: center; gap: 4px; margin-bottom: var(--ob-label-mb); color: var(--ob-text-2); font-size: 0.8125rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.005em; }
 .ob-label-required { color: var(--ob-danger); font-weight: 700; }
-.ob-tooltip-anchor { position: relative; color: var(--ob-text-4); display: inline-flex; align-items: center; }
-.ob-tooltip-bubble {
-  position: absolute; left: 50%; bottom: calc(100% + 8px);
-  width: max-content; max-width: 14rem; transform: translateX(-50%);
-  border-radius: var(--ob-r); background: var(--ob-text-1); color: #fff;
-  font-size: 0.72rem; font-weight: 500; line-height: 1.35;
-  opacity: 0; pointer-events: none; padding: 6px 8px;
-  transition: opacity var(--ob-tr); z-index: 20; font-family: var(--ob-font);
-}
-.ob-tooltip-anchor:hover .ob-tooltip-bubble { opacity: 1; }
 
 /* ════════════════════════════════════════
    WIZARD STEP TRANSITION (outer level)
@@ -1531,9 +1502,6 @@
 .ob-section-body .form-check.form-switch .form-check-input:checked {
   background-color: var(--ob-accent) !important; border-color: var(--ob-accent) !important;
 }
-
-/* CTC tooltip z-index */
-.ob-section-body .tooltip.bs-tooltip-top { z-index: 1060; }
 
 /* ════════════════════════════════════════
    OVERFLOW — RESPONSIVE SCROLL MANAGEMENT

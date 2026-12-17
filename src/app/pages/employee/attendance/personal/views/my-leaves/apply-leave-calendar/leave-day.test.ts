@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   COMPANY_APPEARANCE, FISCAL_YEAR_START, HOLIDAYS, NO_SELECTION, previewLeave, TODAY, WEDNESDAYS_OFF,
 } from "./apply-leave-calendar.fixtures";
-import { conflictsOf, daysLabel, describeLeaveDay, type LeaveRules, offDayTone, pickDate, unavailableReason } from "./leave-day";
+import {
+  conflictsOf, daysLabel, describeLeaveDay, type LeaveRules, offDayTone, pickDate, unavailableReason, unpaidDayTone,
+} from "./leave-day";
 
 const RULES: LeaveRules = { today: TODAY, fiscalYearStart: FISCAL_YEAR_START, holidays: HOLIDAYS };
 const day = (date: string) => ({ from: date, to: date });
@@ -60,8 +62,9 @@ describe("conflictsOf", () => {
 });
 
 describe("the colours of a day", () => {
-  const SANDWICH_COLOR = "#92400E";
-  const tone = (date: string, rules: Partial<LeaveRules> = {}) => offDayTone(date, { ...RULES, ...rules }, COMPANY_APPEARANCE, SANDWICH_COLOR);
+  const COLORS = { unpaidColor: "#95A5A6", sandwichColor: "#92400E" };
+  const tone = (date: string, rules: Partial<LeaveRules> = {}) => offDayTone(date, { ...RULES, ...rules }, COMPANY_APPEARANCE);
+  const unpaidTone = (date: string, rules: Partial<LeaveRules>) => unpaidDayTone(date, { ...RULES, ...rules }, COLORS);
 
   it("draws every kind of day off alike", () => {
     const rules = { workingAndOffDays: WEDNESDAYS_OFF };
@@ -71,10 +74,22 @@ describe("the colours of a day", () => {
     expect(tone("2026-11-12", rules)).toBeNull();
   });
 
-  it("gives a sandwich day its own colour, and a day of another request none", () => {
-    const saturday = new Set(["2026-11-07"]);
-    expect(tone("2026-11-07", { sandwichDates: saturday })).toBe(SANDWICH_COLOR);
-    expect(tone("2026-11-07", { sandwichDates: saturday, blockedDates: saturday })).toBeNull();
+  it("gives unpaid leave and sandwich days their own colours, and paid leave none", () => {
+    const preview = previewLeave({ from: "2026-11-12", to: "2026-11-23" }, RULES);
+    expect(unpaidTone("2026-11-18", preview)).toBeNull();
+    expect(unpaidTone("2026-11-19", preview)).toBe(COLORS.unpaidColor);
+    expect(unpaidTone("2026-11-21", preview)).toBe(COLORS.sandwichColor);
+    expect(unpaidTone("2026-11-14", preview)).toBeNull();
+  });
+
+  it("does not call a day off inside a saved unpaid span unpaid leave, nor a day of another request", () => {
+    const saturday = "2026-11-07";
+    const friday = "2026-11-06";
+    const unpaid = { leaveType: "Unpaid Leaves", isPaid: false };
+    const leaveByDate = new Map([[friday, unpaid], [saturday, unpaid]]);
+    expect(unpaidTone(friday, { leaveByDate })).toBe(COLORS.unpaidColor);
+    expect(unpaidTone(saturday, { leaveByDate })).toBeNull();
+    expect(unpaidTone(friday, { leaveByDate, blockedDates: new Set([friday]) })).toBeNull();
   });
 });
 

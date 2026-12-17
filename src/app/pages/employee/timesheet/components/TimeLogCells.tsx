@@ -1,6 +1,7 @@
-import { Avatar, Box, Stack, Tooltip, Typography, alpha, useTheme } from '@mui/material';
+import { Avatar, Box, Stack, Typography, alpha, useTheme } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
+import { Tooltip } from '@/ds/ui/tooltip';
 import {
     type TimesheetLike, entrySeconds, durationConflict, formatSpan, logSubject,
 } from '../timesheetDuration';
@@ -37,8 +38,8 @@ export const SubjectCell = ({ entry, onOpen }: { entry: TimesheetLike; onOpen?: 
             onClick={onOpen ? (e) => { e.stopPropagation(); onOpen(); } : undefined}
             sx={{ minWidth: 0, cursor: onOpen ? 'pointer' : 'default' }}
         >
-            <Tooltip title={kind.word}>
-                <Box sx={{
+            <Tooltip content={kind.word}>
+                <Box role="img" aria-label={kind.word} sx={{
                     width: 22, height: 22, borderRadius: 1.5, flexShrink: 0,
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                     bgcolor: alpha(kind.color, dark ? 0.3 : 0.12), color: kind.color,
@@ -72,7 +73,9 @@ export const DurationCell = ({ entry }: { entry: TimesheetLike }) => {
                 {formatSpan(entrySeconds(entry))}
             </Typography>
             {conflict && (
-                <Tooltip title={`Logged as ${formatSpan(conflict.logged)}. The start and end times span ${formatSpan(conflict.window)} — the logged figure is what is charged.`}>
+                <Tooltip
+                    content={`Logged as ${formatSpan(conflict.logged)}. The start and end times span ${formatSpan(conflict.window)} — the logged figure is what is charged.`}
+                >
                     <Typography variant="caption" sx={{ color: 'warning.main', fontSize: 10.5, lineHeight: 1.3 }}>
                         {formatSpan(conflict.window)} on the clock
                     </Typography>
@@ -103,7 +106,7 @@ export const AttendeeAvatars = ({ attendees, max = 4 }: {
     return (
         <Stack direction="row" alignItems="center" sx={{ minWidth: 0 }}>
             {shown.map((a, i) => (
-                <Tooltip key={a.employeeId} title={`${a.name}${a.isOrganizer ? ' (organizer)' : ''}`}>
+                <Tooltip key={a.employeeId} content={`${a.name}${a.isOrganizer ? ' (organizer)' : ''}`}>
                     <Box
                         sx={{
                             display: 'inline-flex', borderRadius: '50%', flexShrink: 0, position: 'relative',
@@ -117,7 +120,7 @@ export const AttendeeAvatars = ({ attendees, max = 4 }: {
                 </Tooltip>
             ))}
             {extra > 0 && (
-                <Tooltip title={attendees.slice(max).map((a) => a.name).join(', ')}>
+                <Tooltip content={attendees.slice(max).map((a) => a.name).join(', ')}>
                     <Avatar
                         sx={{
                             width: 24, height: 24, fontSize: 9.5, fontWeight: 800,

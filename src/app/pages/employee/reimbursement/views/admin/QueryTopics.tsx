@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CircleQuestionMark, Pencil, Trash2 } from 'lucide-react';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
@@ -6,7 +6,7 @@ import { Field, FieldLabel, FieldError } from '@/ds/ui/field';
 import { Input } from '@/ds/ui/input';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/ds/ui/item';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ds/ui/select';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/ds/ui/tooltip';
+import { RowAction } from '@/ds/patterns/row-action';
 import { SettingsSection } from '@/ds/patterns/settings-section';
 import { deleteConfirmation, errorConfirmation, successConfirmation } from '@utils/modal';
 import { canDelete, canSection } from '@utils/can';
@@ -39,28 +39,6 @@ const SCOPES: Array<{ value: TopicScope; label: string; hint: string }> = [
 ];
 
 const scopeLabel = (scope: TopicScope) => SCOPES.find((s) => s.value === scope)?.label ?? 'Both';
-
-/** A row icon action with its tooltip (Button story "Tinted"). */
-function RowAction({ label, danger, onClick, children }: { label: string; danger?: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant="tinted"
-            size="icon-sm"
-            aria-label={label}
-            onClick={onClick}
-            style={danger ? ({ '--tint': 'var(--cta-danger)' } as CSSProperties) : undefined}
-          />
-        }
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  );
-}
 
 function QueryTopics() {
   const canWrite = canSection('finance.reimbursements', 'write');
@@ -196,11 +174,11 @@ function QueryTopics() {
               <Badge variant="neutral">{scopeLabel(topic.scope)}</Badge>
               {canWrite && (
                 <ItemActions>
-                  <RowAction label={`Edit ${topic.label}`} onClick={() => handleEdit(topic)}>
+                  <RowAction size="icon-sm" label={`Edit ${topic.label}`} onClick={() => handleEdit(topic)}>
                     <Pencil aria-hidden />
                   </RowAction>
                   {mayDelete && (
-                    <RowAction label={`Delete ${topic.label}`} danger onClick={() => handleDelete(topic)}>
+                    <RowAction size="icon-sm" tint="danger" label={`Delete ${topic.label}`} onClick={() => handleDelete(topic)}>
                       <Trash2 aria-hidden />
                     </RowAction>
                   )}

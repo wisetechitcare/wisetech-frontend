@@ -14,13 +14,15 @@ import { Toggle } from "@/ds/ui/toggle";
 import { conflictsOf, daysLabel, isRange, type LeaveRules, type LeaveSelection, pickDate, unavailableReason } from "./leave-day";
 import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/personal/views/overview/calendar/appearance";
 import type { AttendanceAppearance } from "@/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/attendance-day";
+import { LeaveTypes } from "@/constants/attendance";
 import type { IsoDate } from "@/ds/lib/iso-date";
 import { cn } from "@/lib/utils";
 import { buildFiscalYearLabel, DATE_FORMATS, formatDate, toWireDate } from "@/utils/dateFormats";
-import { resolveLeaveTypeColor } from "@/utils/leaveTypeColors";
+import { resolveLeaveTypeColor, SANDWICH_DAY } from "@/utils/leaveTypeColors";
 
 const DEFAULT_APPEARANCE = resolveCalendarAppearance(null);
-const DEFAULT_SANDWICH_COLOR = resolveLeaveTypeColor("sandwich", null);
+const DEFAULT_UNPAID_COLOR = resolveLeaveTypeColor(LeaveTypes.UNPAID_LEAVE, null);
+const DEFAULT_SANDWICH_COLOR = resolveLeaveTypeColor(SANDWICH_DAY, null);
 const MONTH_FORMAT = "YYYY-MM";
 
 /** January to March belong to the year that began last April. */
@@ -41,7 +43,9 @@ export interface ApplyLeaveCalendarProps extends LeaveRules {
   onEditRequest?: () => void;
   /** What the selection costs, from the allocation. */
   chargeableDays?: number;
-  /** `resolveLeaveTypeColor("sandwich", customColors.leaveTypes)` */
+  /** `resolveLeaveTypeColor(LeaveTypes.UNPAID_LEAVE, customColors.leaveTypes)` */
+  unpaidColor?: string;
+  /** `resolveLeaveTypeColor(SANDWICH_DAY, customColors.leaveTypes)` */
   sandwichColor?: string;
   /** `resolveCalendarAppearance(customColors)` */
   appearance?: AttendanceAppearance;
@@ -50,13 +54,13 @@ export interface ApplyLeaveCalendarProps extends LeaveRules {
 /** It only presents: the allocation, the sandwich days and the balances are the caller's. */
 export default function ApplyLeaveCalendar({
   month, onMonthChange, selection, onSelectionChange, onEditRequest, chargeableDays,
-  sandwichColor = DEFAULT_SANDWICH_COLOR, appearance = DEFAULT_APPEARANCE, ...givenRules
+  unpaidColor = DEFAULT_UNPAID_COLOR, sandwichColor = DEFAULT_SANDWICH_COLOR, appearance = DEFAULT_APPEARANCE, ...givenRules
 }: ApplyLeaveCalendarProps) {
   const [pointedDate, setPointedDate] = useState<IsoDate | null>(null);
   const [refusedDate, setRefusedDate] = useState<IsoDate | null>(null);
 
   const rules: LeaveRules = onSelectionChange ? givenRules : { ...givenRules, fiscalYearStart: null };
-  const { today, dateOfJoining } = rules;
+  const { today, dateOfJoining, leaveByDate } = rules;
   const { from, to } = selection;
   const firstDay = dayjs(`${month}-01`);
   const monthName = firstDay.format(DATE_FORMATS.MONTH_YEAR_LONG);
@@ -97,6 +101,7 @@ export default function ApplyLeaveCalendar({
     return onSelectionChange ? `${start}. Pick another day for a range, or the same day to clear it.` : start;
   };
 
+  const hasUnpaid = [...(leaveByDate?.values() ?? [])].some(({ isPaid }) => !isPaid);
   const conflicts = conflictsOf(selection, rules).map((date) => formatDate(date));
   const refusal = refusedDate && unavailableReason(refusedDate, rules);
   const problem = refusal
@@ -152,6 +157,7 @@ export default function ApplyLeaveCalendar({
               selection={selection}
               preview={preview}
               appearance={appearance}
+              unpaidColor={unpaidColor}
               sandwichColor={sandwichColor}
               isClickable={isClickable(gridDay.date)}
               buttonProps={buttonProps}
@@ -168,7 +174,13 @@ export default function ApplyLeaveCalendar({
             <span data-slot="leave-chargeable-days" className="font-medium tabular">Chargeable: {daysLabel(chargeableDays)}</span>
           )}
         </div>
-        <LeaveLegend hasSandwich={!!rules.sandwichDates?.size} appearance={appearance} sandwichColor={sandwichColor} />
+        <LeaveLegend
+          hasUnpaid={hasUnpaid}
+          hasSandwich={!!rules.sandwichDates?.size}
+          appearance={appearance}
+          unpaidColor={unpaidColor}
+          sandwichColor={sandwichColor}
+        />
         {!!rules.sandwichDates?.size && (
           <Alert variant="warning" role="note">
             <TriangleAlert aria-hidden />

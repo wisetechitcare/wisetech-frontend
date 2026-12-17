@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-    Box, CircularProgress, Dialog, DialogContent, Stack, Tooltip, Typography, alpha, useTheme,
+    Box, CircularProgress, Dialog, DialogContent, Stack, Typography, alpha, useTheme,
 } from '@mui/material';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { WtButton, confirmDialog } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
 import { DynamicIcon } from '@/ds/ui/dynamic-icon';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { getMeetingAttendance, setMeetingAttendance } from '@services/employee';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
 import { apiErrorMessage } from '@app/pages/employee/tasks/taskDomain';
@@ -183,7 +184,7 @@ const MeetingAttendeesDialog: React.FC<MeetingAttendeesDialogProps> = ({
                         ? <CircularProgress size={16} />
                         : muted
                             ? (
-                                <Tooltip title="Add them back to the attendee list">
+                                <Tooltip content="Add them back to the attendee list">
                                     <span>
                                         <WtButton size="small" ghost onClick={() => void mark(a, true)}>
                                             Mark present
@@ -192,7 +193,7 @@ const MeetingAttendeesDialog: React.FC<MeetingAttendeesDialogProps> = ({
                                 </Tooltip>
                             )
                             : (
-                                <Tooltip title="Remove them from the attendee list">
+                                <Tooltip content="Remove them from the attendee list">
                                     <span>
                                         <WtButton size="small" ghost onClick={() => void mark(a, false)}>
                                             Mark absent

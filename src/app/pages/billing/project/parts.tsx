@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { Badge } from "@/ds/ui/badge";
 import { Button } from "@/ds/ui/button";
 import { Progress } from "@/ds/ui/progress";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { cn } from "@/ds/lib/utils";
 /** Admin hex — local so project billing parts never reach WtColorPicker (MUI). */
 const isHexColor = (value: unknown): value is string =>
@@ -12,22 +12,6 @@ import { tonePair } from "@app/theme/tokens";
 import { BillingStatusBadge, useBillingLabels } from "@pages/billing/components";
 import { formatCurrencyDecimal } from "@utils/currency";
 import { SETTLEMENT_FALLBACK, type Status, type Tone } from "./projectBillingRules";
-
-/** Kit Tooltip around any content. No title, no tooltip. */
-export const Tip: React.FC<{
-    title?: React.ReactNode;
-    side?: "top" | "bottom" | "left" | "right";
-    className?: string;
-    children: React.ReactNode;
-}> = ({ title, side, className, children }) =>
-    title ? (
-        <Tooltip>
-            <TooltipTrigger render={<span className={cn("inline-flex min-w-0", className)} />}>{children}</TooltipTrigger>
-            <TooltipContent side={side}>{title}</TooltipContent>
-        </Tooltip>
-    ) : (
-        <>{children}</>
-    );
 
 /** The kit's status set — one meaning per colour, always with text and a dot. */
 const BADGE_VARIANT = {
@@ -80,7 +64,7 @@ export const Amount: React.FC<{
             {value === null ? "—" : formatCurrencyDecimal(value)}
         </span>
     );
-    const painted = <Tip title={statusName}>{figure}</Tip>;
+    const painted = <Tooltip content={statusName}>{figure}</Tooltip>;
     if (inline) {
         return (
             <div className="flex min-w-0 items-baseline gap-1.5">
@@ -137,7 +121,7 @@ export const StageName: React.FC<{ name: string; large?: boolean; covers?: strin
         ? covers.map(titleOf).filter((c) => c !== titleOf(self ?? name))
         : [];
     return (
-        <Tip title={match?.[2]} className="flex-1">
+        <Tooltip content={match?.[2]}>
             <span className={cn("min-w-0 flex-1 leading-snug font-semibold whitespace-normal", large ? "text-[15px]" : "text-sm")}>
                 {match ? match[1] : name}
                 {others.length > 0 && (
@@ -147,7 +131,7 @@ export const StageName: React.FC<{ name: string; large?: boolean; covers?: strin
                     </span>
                 )}
             </span>
-        </Tip>
+        </Tooltip>
     );
 };
 

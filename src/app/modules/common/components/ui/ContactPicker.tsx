@@ -8,10 +8,10 @@ import { menuOptionSx } from './patterns';
 import { AppIcon } from './AppIcon';
 import { contactLabel, missingEmailNotice } from './contactLabel';
 import { useDropdownBoundary } from './dropdownBoundary';
-import { WtTooltip } from './WtTooltip';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { TriangleAlert } from 'lucide-react';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
+import { Tooltip } from '@/ds/ui/tooltip';
 
 /**
  * Pick CRM contacts out of an address book too big to load.
@@ -383,15 +383,17 @@ export function ContactPicker({
                          * Red and outlined, plus a glyph: colour alone is not a signal everybody
                          * receives, and these chips already come in one colour.
                          */
-                        <WtTooltip
+                        <Tooltip
                             key={o.value}
-                            title={unreachable
+                            content={unreachable
                                 ? `${o.name || o.label} has no email address on file. The invitation will not reach them.`
                                 : ''}
                         >
                             <Chip
                                 {...getTagProps({ index: i })}
                                 key={o.value}
+                                // The tooltip passes an onClick, which would turn the chip into a button.
+                                clickable={false}
                                 size="small"
                                 color={unreachable ? 'error' : 'default'}
                                 variant={unreachable ? 'outlined' : 'filled'}
@@ -405,7 +407,7 @@ export function ContactPicker({
                                     <SmartAvatar name={o.label} src={o.avatar} seed={o.value} size="xs" decorative />
                                 )}
                             />
-                        </WtTooltip>
+                        </Tooltip>
                     );
                 })}
                 renderOption={(props, o) => (

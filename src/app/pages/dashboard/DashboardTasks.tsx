@@ -4,8 +4,9 @@ import { Pencil, Trash2 } from "lucide-react";
 import { buttonVariants } from "@/ds/ui/button";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
 import { RowAction } from "@/ds/patterns/row-action";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { getTaskList, getAllTasksWithMetrics, getAvailableProjects, deleteTask } from "@services/tasks";
-import { WtTooltip, confirmDialog } from "@app/modules/common/components/ui";
+import { confirmDialog } from "@app/modules/common/components/ui";
 import dayjs from "dayjs";
 import { Link } from "react-router-dom";
 import { canDelete, canSection } from "@utils/can";
@@ -134,7 +135,7 @@ const DashboardTasks = ({ onNewTaskClick, onEditTask }: DashboardTasksProps) => 
         const taskName = row?.original?.taskName || "N/A";
 
         return (
-          <WtTooltip title={taskName}>
+          <Tooltip content={taskName}>
             <div
               style={{
                 maxWidth: '200px',
@@ -146,7 +147,7 @@ const DashboardTasks = ({ onNewTaskClick, onEditTask }: DashboardTasksProps) => 
             >
               {taskName}
             </div>
-          </WtTooltip>
+          </Tooltip>
         );
       },
     },
@@ -157,7 +158,7 @@ const DashboardTasks = ({ onNewTaskClick, onEditTask }: DashboardTasksProps) => 
         const taskDescription = row?.original?.taskDescription || "N/A";
 
         return (
-          <WtTooltip title={taskDescription}>
+          <Tooltip content={taskDescription}>
             <div
               style={{
                 maxWidth: '250px',
@@ -169,7 +170,7 @@ const DashboardTasks = ({ onNewTaskClick, onEditTask }: DashboardTasksProps) => 
             >
               {taskDescription}
             </div>
-          </WtTooltip>
+          </Tooltip>
         );
       },
     },

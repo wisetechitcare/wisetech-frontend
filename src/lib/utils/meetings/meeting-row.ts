@@ -1,5 +1,20 @@
 import dayjs, { type Dayjs } from "dayjs";
 
+import { kindOfExisting } from "./meeting-types";
+import { CANCELLED_TONE, MEETING_KIND_TONES } from "@/lib/constants/meetings/meeting-colors";
+
+/** Whose meetings a list shows. */
+export enum MeetingsMode {
+  PROJECT = "project",
+  CONTACT = "contact",
+  EMPLOYEE = "employee",
+}
+
+export enum MeetingsLayout {
+  CALENDAR = "calendar",
+  TABLE = "table",
+}
+
 export enum MeetingLifecycle {
   SCHEDULED = "SCHEDULED",
   COMPLETED = "COMPLETED",
@@ -74,6 +89,37 @@ const HALF_OPENING_HOUR: Record<DayHalf, number> = { [DayHalf.AM]: 9, [DayHalf.P
 /** A meeting that ends before this hour is not shown on that day too, so an overnight one stays on its first day. */
 export const NEXT_DAY_HOUR = 9;
 
+const storedIds = (raw?: string | null): string[] => {
+  if (!raw) return [];
+  try {
+    const ids: unknown = JSON.parse(raw);
+    return Array.isArray(ids) ? ids.filter(Boolean) : [];
+  } catch {
+    // Older rows hold a comma-separated list instead of JSON.
+    return raw.split(",").map((id) => id.trim()).filter(Boolean);
+  }
+};
+
+/** The shape the meeting form opens an existing meeting with. */
+export const toEditableMeeting = (m: MeetingRow) => ({
+  id: m.id,
+  title: m.title,
+  description: m.description,
+  isOnline: m.isOnline,
+  meetingMode: m.meetingMode,
+  meetingLink: m.meetingLink,
+  location: m.location,
+  startDate: m.startDate,
+  endDate: m.endDate,
+  projectId: m.projectId,
+  participantIds: storedIds(m.participants),
+  externalParticipantIds: storedIds(m.externalParticipants),
+  meetingType: m.meetingType ?? null,
+  visitNo: m.visitNo ?? null,
+  seriesId: m.seriesId ?? null,
+  recurrence: m.recurrence ?? null,
+});
+
 export const dayKey = (day: Dayjs | Date | string) => dayjs(day).format("YYYY-MM-DD");
 
 export const meetingCountLabel = (count: number) => `${count || "No"} ${count === 1 ? "meeting" : "meetings"}`;
@@ -119,6 +165,8 @@ export const movedToDay = (meeting: Pick<MeetingRow, "startDate" | "endDate">, d
 export const isCancelled = (m: Pick<MeetingRow, "lifecycle">) => m.lifecycle === MeetingLifecycle.CANCELLED;
 export const isHeld = (m: Pick<MeetingRow, "lifecycle">) => m.lifecycle === MeetingLifecycle.COMPLETED;
 export const isAwaitingTime = (m: Pick<MeetingRow, "lifecycle" | "loggedMinutes">) => isHeld(m) && !m.loggedMinutes;
+
+export const meetingToneOf = (m: MeetingRow) => (isCancelled(m) ? CANCELLED_TONE : MEETING_KIND_TONES[kindOfExisting(m)]);
 
 type TimesheetRow = Pick<MeetingRow, "lifecycle" | "pendingTimesheetNames" | "attendees">;
 

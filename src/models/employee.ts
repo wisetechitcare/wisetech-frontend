@@ -274,13 +274,6 @@ export interface ILeaves {
   hasApprovalInstance?: boolean;
 }
 
-export interface ILeaveBalance {
-  types: string;
-  available: number;
-  used: number;
-  remaining: number;
-}
-
 export interface ICheckInPayload {
   employeeId: string;
   latitude: number;
@@ -316,6 +309,11 @@ export interface LeaveDocument {
   contentType?: string;
 }
 
+export enum HalfDaySession {
+  AM = 'AM',
+  PM = 'PM',
+}
+
 export interface ILeaveRequest {
   employeeId: string;
   /** Optional when autoAllocate is true — the engine picks the type(s). */
@@ -325,7 +323,10 @@ export interface ILeaveRequest {
   reason?: string;
   status: number;
   isHalfDay?: boolean;
-  halfDaySession?: 'AM' | 'PM';
+  halfDaySession?: HalfDaySession;
+  /** Half days at the ends of a range. On an edit, null clears the stored one. */
+  firstDayHalf?: HalfDaySession | null;
+  lastDayHalf?: HalfDaySession | null;
   /** When true, the backend splits the range across paid balances by priority, then Unpaid. */
   autoAllocate?: boolean;
   /** Uploaded attachment metadata to persist on the leave row. */

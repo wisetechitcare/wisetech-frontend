@@ -29,11 +29,7 @@ interface CalendarMonthGridProps {
   renderDay: (day: GridDay, buttonProps: DayButtonProps) => ReactNode;
 }
 
-/**
- * The base of every calendar whose days have a state (attendance, leave). Events go on `EventCalendar`.
- * The older `MonthGrid` stays only for the live attendance panel: its days sit in no rows (fails axe), its cells have a fixed
- * height, and Page Up / Down loses the focus.
- */
+/** The base of every calendar whose days have a state (attendance, leave). Events go on `EventCalendar`. */
 export function CalendarMonthGrid({
   month, today, selectedDate, label, isBusy, onMonthChange, renderDay,
 }: CalendarMonthGridProps) {

@@ -1,11 +1,9 @@
 import React from 'react';
-import { OverlayTrigger, Tooltip } from 'react-bootstrap';
 import { DeductionBreakdownProps } from '../../types/payroll.types';
 import { formatMoneyDecimal, formatMoneyDecimalTruncated, sumBreakdownEarnings } from '../../utils/payrollFormatters';
 import { formatCurrencyDecimal } from '@utils/currency';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Badge } from '@/ds/ui/badge';
-import { Button } from '@/ds/ui/button';
+import { InfoTooltip, Tooltip } from '@/ds/ui/tooltip';
 
 const DeductionPanel: React.FC<DeductionBreakdownProps> = ({
     deductionBreakdown,
@@ -88,12 +86,6 @@ const DeductionPanel: React.FC<DeductionBreakdownProps> = ({
         borderBottomRightRadius: '12px',
     } as const;
 
-    const renderTooltip = (props: any) => (
-        <Tooltip id="deduction-explanation" {...props} className="fs-7">
-            These are cuts from your salary. Variable cuts are for things like late marks. 
-            Fixed cuts (like PF/TDS) are calculated from your salary AFTER variable cuts.
-        </Tooltip>
-    );
     const formatAmountOrDash = (amount: number) => (amount === 0 ? '—' : formatMoneyDecimal(amount));
 
     /**
@@ -213,20 +205,17 @@ const DeductionPanel: React.FC<DeductionBreakdownProps> = ({
                                     const meta = rc(item.name || key);
                                     const isLateCheckin = /late\s*check/i.test(itemName) || /late\s*attendance/i.test(itemName);
                                     const tooltipContent = isLateCheckin && item.ruleDisplay
-                                        ? <><strong>Custom Rule:</strong> {item.ruleDisplay}</>
-                                        : meta?.description ? <>{meta.description}</> : null;
+                                        ? <span><strong>Custom Rule:</strong> {item.ruleDisplay}</span>
+                                        : meta?.description ?? null;
 
                                     return (
                                     <tr key={key}>
                                         <td>
                                             <div className="d-flex align-items-center gap-2">
                                             {tooltipContent ? (
-                                                <OverlayTrigger
-                                                    placement="right"
-                                                    overlay={<Tooltip id={`tooltip-${key}`} className="fs-8">{tooltipContent}</Tooltip>}
-                                                >
+                                                <Tooltip side="right" content={tooltipContent}>
                                                     <span className="text-gray-800 fw-bold fs-7" style={{ cursor: 'help', textDecorationLine: 'underline', textDecorationStyle: 'dotted' }}>{itemName}</span>
-                                                </OverlayTrigger>
+                                                </Tooltip>
                                             ) : (
                                                 <span className="text-gray-800 fw-bold fs-7">{itemName}</span>
                                             )}
@@ -362,9 +351,9 @@ const DeductionPanel: React.FC<DeductionBreakdownProps> = ({
                                             <td>
                                                 <div className="d-flex align-items-center gap-2">
                                                 {meta?.description ? (
-                                                    <OverlayTrigger placement="right" overlay={<Tooltip id={`tooltip-fixed-${key}`} className="fs-8">{meta.description}</Tooltip>}>
+                                                    <Tooltip side="right" content={meta.description}>
                                                         <span className="text-gray-800 fw-bold fs-7" style={{ cursor: 'help', textDecorationLine: 'underline', textDecorationStyle: 'dotted' }}>{displayName}</span>
-                                                    </OverlayTrigger>
+                                                    </Tooltip>
                                                 ) : (
                                                     <span className="text-gray-800 fw-bold fs-7">{displayName}</span>
                                                 )}
@@ -435,11 +424,10 @@ const DeductionPanel: React.FC<DeductionBreakdownProps> = ({
                 <div className="d-flex align-items-center justify-content-center">
                     <span className="fw-bolder text-danger fs-4 me-0 me-md-3">TOTAL DEDUCTIONS</span>
                     <div className="d-none d-md-block">
-                        <OverlayTrigger placement="top" overlay={renderTooltip}>
-                            <Button variant="ghost" size="icon-sm" aria-label="About deductions">
-                                <AppIcon name="bi-info-circle" className="text-gray-600 fs-6" />
-                            </Button>
-                        </OverlayTrigger>
+                        <InfoTooltip
+                            label="deductions"
+                            content="These are cuts from your salary. Variable cuts are for things like late marks. Fixed cuts (like PF/TDS) are calculated from your salary AFTER variable cuts."
+                        />
                     </div>
                 </div>
                 {/* Desktop amount */}

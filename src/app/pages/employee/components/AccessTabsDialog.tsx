@@ -2,8 +2,9 @@ import React from "react";
 import { Box } from "@mui/material";
 import RestartAltRounded from "@mui/icons-material/RestartAltRounded";
 import TuneRounded from "@mui/icons-material/TuneRounded";
-import { GlassDialog, T, WtButton, WtSwitch, WtTooltip } from "@app/modules/common/components/ui";
+import { GlassDialog, T, WtButton, WtSwitch } from "@app/modules/common/components/ui";
 import { BrandHeader } from "@/ds/patterns/brand-header";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { coloredActionBtn } from "@app/modules/configuration";
 import { navIcon } from "@components/navigation/NavContainers/navIcons";
 import { SECTION_TABS, tabKey } from "@utils/sectionTabs";
@@ -127,12 +128,12 @@ const AccessTabsDialog: React.FC<Props> = ({ open, onClose, label, icon, readOnl
                 </Box>
               </Box>
               {r.custom && r.reset && !readOnly && (
-                <WtTooltip title="Follow their roles again">
+                <Tooltip content="Follow their roles again">
                   <Box component="button" type="button" aria-label={`Reset ${r.label} to role`} onClick={r.reset}
                     sx={{ border: "none", bgcolor: "transparent", color: "text.secondary", cursor: "pointer", p: 0.5, borderRadius: "8px", display: "inline-flex", "&:hover": { bgcolor: "action.hover", color: "text.primary" } }}>
                     <RestartAltRounded sx={{ fontSize: 18 }} />
                   </Box>
-                </WtTooltip>
+                </Tooltip>
               )}
               <WtSwitch
                 checked={r.on}
@@ -166,7 +167,7 @@ export const AdvancedTabsButton: React.FC<Omit<Props, "open" | "onClose"> & { co
   const tip = `Advanced — choose which ${props.label} tabs are available${off ? ` (${off} off)` : ""}`;
   return (
     <>
-      <WtTooltip title={tip}>
+      <Tooltip content={tip}>
         {compact ? (
           // Cards: the configure screens' icon button, like the permission toggles beside it — amber with
           // a count when tabs are off.
@@ -203,7 +204,7 @@ export const AdvancedTabsButton: React.FC<Omit<Props, "open" | "onClose"> & { co
             Advanced{off ? ` · ${off} off` : ""}
           </Box>
         )}
-      </WtTooltip>
+      </Tooltip>
       <AccessTabsDialog {...props} open={open} onClose={() => setOpen(false)} />
     </>
   );

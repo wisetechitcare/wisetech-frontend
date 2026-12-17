@@ -67,6 +67,14 @@ export const queryKeys = {
     /** Which designations each department offers, plus suggested links. */
     departmentDesignations: () => [...queryKeys.masters.all, 'department-designations'] as const,
   },
+  workspaceCalendar: {
+    all: ['workspace-calendar'] as const,
+    sources: (employeeId: string, branchId: string, canSeeOthers: boolean) =>
+      [...queryKeys.workspaceCalendar.all, 'sources', employeeId, branchId, canSeeOthers] as const,
+    meetings: (employeeId: string) => [...queryKeys.workspaceCalendar.all, 'meetings', employeeId] as const,
+    holidays: (years: number[]) => [...queryKeys.workspaceCalendar.all, 'holidays', ...years] as const,
+    contacts: (years: number[]) => [...queryKeys.workspaceCalendar.all, 'contacts', ...years] as const,
+  },
   recruitment: {
     all: ['recruitment'] as const,
     requisitions: (scope = '', includeInactive = false) =>

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { ABSENT, CHECK_OUT_MISSING, EXTRA_DAYS, HOLIDAYS, ON_LEAVE, PRESENT, WEEKEND } from "@constants/statistics";
-import type { CalendarDay } from "@app/pages/employee/attendance/personal/views/overview/calendar/types";
+import { type CalendarDay, DayModifier, DayStatus, LeaveSession } from "@/types/attendance/attendance-calendar";
 import { chartStatsFromCalendarDays, monthsCoveringRange } from "./calendarChartStats";
 
 const day = (partial: Partial<CalendarDay> & { date: string; status: CalendarDay["status"] }): CalendarDay => ({
@@ -24,11 +24,11 @@ describe("chartStatsFromCalendarDays", () => {
     it("counts expected working days from the server day kinds, not Sat/Sun", () => {
         // Alternate-Saturday company: Sat 8th is weekly_off, Sat 1st is working (absent).
         const days = [
-            day({ date: "2026-08-01", status: "absent" }),           // Sat working
-            day({ date: "2026-08-02", status: "weekly_off" }),       // Sun
-            day({ date: "2026-08-03", status: "present", actual: { checkIn: "09:00", checkOut: "18:00", minutesWorked: 480 } }),
-            day({ date: "2026-08-08", status: "weekly_off" }),       // alt Sat off
-            day({ date: "2026-08-15", status: "holiday" }),
+            day({ date: "2026-08-01", status: DayStatus.ABSENT }),           // Sat working
+            day({ date: "2026-08-02", status: DayStatus.WEEKLY_OFF }),       // Sun
+            day({ date: "2026-08-03", status: DayStatus.PRESENT, actual: { checkIn: "09:00", checkOut: "18:00", minutesWorked: 480 } }),
+            day({ date: "2026-08-08", status: DayStatus.WEEKLY_OFF }),       // alt Sat off
+            day({ date: "2026-08-15", status: DayStatus.HOLIDAY }),
         ];
         const { workingDays, donut } = chartStatsFromCalendarDays(days);
         expect(workingDays).toBe(2); // 1st + 3rd
@@ -42,8 +42,8 @@ describe("chartStatsFromCalendarDays", () => {
         const days = [
             day({
                 date: "2026-08-04",
-                status: "half_day",
-                leave: { type: "Casual", fraction: 0.5, session: "first_half", leaveId: "l1" },
+                status: DayStatus.HALF_DAY,
+                leave: { type: "Casual", fraction: 0.5, session: LeaveSession.FIRST_HALF, leaveId: "l1" },
                 actual: { checkIn: "14:00", checkOut: "18:00", minutesWorked: 240 },
             }),
         ];
@@ -56,7 +56,7 @@ describe("chartStatsFromCalendarDays", () => {
         const days = [
             day({
                 date: "2026-08-06",
-                status: "half_day",
+                status: DayStatus.HALF_DAY,
                 leave: { type: "Casual", fraction: 1, session: null, leaveId: "l2" },
                 actual: { checkIn: "09:00", checkOut: "13:00", minutesWorked: 240 },
             }),
@@ -70,8 +70,8 @@ describe("chartStatsFromCalendarDays", () => {
         const half = (date: string) =>
             day({
                 date,
-                status: "half_day",
-                leave: { type: "Casual", fraction: 0.5, session: "second_half", leaveId: date },
+                status: DayStatus.HALF_DAY,
+                leave: { type: "Casual", fraction: 0.5, session: LeaveSession.SECOND_HALF, leaveId: date },
                 actual: { checkIn: "09:00", checkOut: "13:00", minutesWorked: 240 },
             });
         const { workingDays, donut } = chartStatsFromCalendarDays([half("2026-08-04"), half("2026-08-05")]);
@@ -84,8 +84,8 @@ describe("chartStatsFromCalendarDays", () => {
         const days = [
             day({
                 date: "2026-08-09",
-                status: "present",
-                modifiers: ["worked_on_off_day"],
+                status: DayStatus.PRESENT,
+                modifiers: [DayModifier.WORKED_ON_OFF_DAY],
                 actual: { checkIn: "09:00", checkOut: "13:00", minutesWorked: 240 },
             }),
         ];
@@ -99,8 +99,8 @@ describe("chartStatsFromCalendarDays", () => {
         const days = [
             day({
                 date: "2026-08-05",
-                status: "present",
-                modifiers: ["missing_check_out"],
+                status: DayStatus.PRESENT,
+                modifiers: [DayModifier.MISSING_CHECK_OUT],
                 actual: { checkIn: "09:00", checkOut: null, minutesWorked: null },
             }),
         ];
@@ -111,8 +111,8 @@ describe("chartStatsFromCalendarDays", () => {
 
     it("excludes future days from the denominator when throughToday", () => {
         const days = [
-            day({ date: "2026-08-03", status: "present", actual: { checkIn: "09:00", checkOut: "18:00", minutesWorked: 480 } }),
-            day({ date: "2026-08-20", status: "future" }),
+            day({ date: "2026-08-03", status: DayStatus.PRESENT, actual: { checkIn: "09:00", checkOut: "18:00", minutesWorked: 480 } }),
+            day({ date: "2026-08-20", status: DayStatus.FUTURE }),
         ];
         expect(chartStatsFromCalendarDays(days, { throughToday: true }).workingDays).toBe(1);
         expect(chartStatsFromCalendarDays(days, { throughToday: false }).workingDays).toBe(2);

@@ -3,8 +3,8 @@ import { useSelector } from 'react-redux';
 import type { RootState } from '@redux/store';
 import { ensureCurrentCompanyLoaded } from '@utils/file';
 import { ThemeProvider } from '@mui/material/styles';
-import { Tooltip } from '@mui/material';
 import { WtIconButton, type WtIconButtonProps } from '@app/modules/common/components/ui/buttons';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { KTIcon } from '@metronic/helpers';
 import { makeWisetechTheme } from './wisetechTheme';
 import { ghDarkCssVars, ghDarkCssVarNames } from './githubDark';
@@ -210,7 +210,7 @@ export function ColorModeProvider({ children }: { children: React.ReactNode }) {
 export function ColorModeToggle(props: WtIconButtonProps) {
   const { mode, toggle } = useColorMode();
   return (
-    <Tooltip title={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
+    <Tooltip content={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
       <WtIconButton size="medium" onClick={toggle} aria-label="Toggle color mode" {...props}>
         <KTIcon iconName={mode === 'dark' ? 'night-day' : 'moon'} className="fs-3" />
       </WtIconButton>

@@ -7,6 +7,7 @@ import { KTIcon } from "@metronic/helpers";
 import { Badge } from '@/ds/ui/badge';
 import { BrandHeader } from "@/ds/patterns/brand-header";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import { Tooltip } from "@/ds/ui/tooltip";
 import {
     GlassDialog,
     WtButton,
@@ -17,7 +18,6 @@ import {
     toast,
     confirmDialog,
     WtEmptyState,
-    WtTooltip,
 } from "@app/modules/common/components/ui";
 import type { RootState } from "@redux/store";
 import { queryKeys } from "@/lib/queryKeys";
@@ -344,13 +344,13 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                                 {SCORE_FACTORS.map((f) => {
                                     const v = Math.round(a.scoreBreakdown![f.key]);
                                     return (
-                                        <WtTooltip key={f.key} title={f.hint}><Box>
+                                        <Tooltip key={f.key} content={f.hint}><Box>
                                             <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
                                                 <Typography sx={{ fontSize: 12.5 }}>{f.label}</Typography>
                                                 <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: "text.secondary" }}>{v}</Typography>
                                             </Stack>
                                             <LinearProgress variant="determinate" value={v} sx={{ height: 6, borderRadius: 3 }} aria-label={`${f.label}: ${v} out of 100`} />
-                                        </Box></WtTooltip>
+                                        </Box></Tooltip>
                                     );
                                 })}
                             </Box>

@@ -50,6 +50,7 @@ export function PeriodNavigator({
   pickGranularity = "day",
   pickMin,
   pickMax,
+  fullWidth = false,
   className,
   labelClassName,
 }: {
@@ -75,6 +76,8 @@ export function PeriodNavigator({
   /** 'YYYY-MM-DD' bounds; periods wholly outside them are disabled in the picker. */
   pickMin?: string
   pickMax?: string
+  /** Fills its row on every screen size, with the "Today" button beside it. */
+  fullWidth?: boolean
   className?: string
   /** Width/colour of the middle segment, e.g. `min-w-40` so the arrows don't shift as labels change. */
   labelClassName?: string
@@ -82,12 +85,13 @@ export function PeriodNavigator({
   const [open, setOpen] = React.useState<boolean>(false)
   const middle = cn(
     "min-w-0 flex-1 shrink justify-center px-3 text-base! font-bold! whitespace-normal! text-foreground tabular sm:min-w-32 sm:flex-none sm:shrink-0 sm:whitespace-nowrap",
+    fullWidth && "sm:flex-1",
     labelClassName,
   )
 
   return (
-    <div data-slot="period-navigator" className={cn("flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 sm:w-fit", className)}>
-      <ButtonGroup className="w-full min-w-0 sm:w-fit">
+    <div data-slot="period-navigator" className={cn("flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1", fullWidth ? "flex-nowrap" : "sm:w-fit", className)}>
+      <ButtonGroup className={cn("w-full min-w-0", fullWidth ? "flex-1" : "sm:w-fit")}>
         <Button variant="outline" size="icon" aria-label={previousLabel ?? `Previous ${unit}`} disabled={disablePrevious} onClick={onPrevious}>
           <ChevronLeft aria-hidden />
         </Button>

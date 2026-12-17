@@ -10,10 +10,11 @@
  * configured colour, so light and dark both work without a second stylesheet.
  */
 import React from 'react';
-import { Box, LinearProgress, Stack, Tooltip, Typography, alpha, useTheme, type Theme } from '@mui/material';
+import { Box, LinearProgress, Stack, Typography, alpha, useTheme, type Theme } from '@mui/material';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { KTIcon } from '@metronic/helpers';
 import { Badge } from '@/ds/ui/badge';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { CheckCircle } from 'lucide-react';
 import { EASE_200, IconBox, SHADOW_HOVER, SHADOW_REST, TRIO, toneSurface } from '@app/modules/common/components/ui/patterns';
 import {
@@ -211,7 +212,7 @@ export const AssigneeAvatar = ({
     const unassigned = name === 'Unassigned';
     return (
         <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
-            <Tooltip title={name}>
+            <Tooltip content={name}>
                 {/* SmartAvatar takes no ref, so the tooltip anchors on this span. */}
                 <span className="inline-flex shrink-0">
                     <SmartAvatar
@@ -293,7 +294,7 @@ export const TeamAvatars = ({
                     onClick ? (
                         <span key={m.id} className="inline-flex">{face}</span>
                     ) : (
-                        <Tooltip key={m.id} title={name}>
+                        <Tooltip key={m.id} content={name}>
                             <span className="inline-flex">{face}</span>
                         </Tooltip>
                     )
@@ -320,7 +321,7 @@ export const TeamAvatars = ({
     if (!onClick) return group;
 
     return (
-        <Tooltip title={label}>
+        <Tooltip content={label}>
             <Box
                 component="button" type="button" onClick={onClick} aria-label={label}
                 sx={{
@@ -545,9 +546,10 @@ export const FinalStageMark = ({ task }: { task: { status?: TaskStatusRef | null
     const theme = useTheme();
     if (!isTaskFinal(task)) return null;
     const color = task.status?.color || theme.palette.success.main;
+    const label = `${task.status?.name || 'Completed'} — this status closes the task`;
     return (
-        <Tooltip title={`${task.status?.name || 'Completed'} — this status closes the task`}>
-            <Box sx={{ color, display: 'inline-flex' }}>
+        <Tooltip content={label}>
+            <Box role="img" aria-label={label} sx={{ color, display: 'inline-flex' }}>
                 <KTIcon iconName="check-circle" className="fs-7" />
             </Box>
         </Tooltip>

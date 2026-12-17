@@ -4,7 +4,6 @@ import {
   Box,
   CircularProgress,
   Stack,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import { Button } from '@/ds/ui/button';
@@ -28,6 +27,7 @@ import {
   label,
 } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { Tooltip } from '@/ds/ui/tooltip';
 
 const validationSchema = Yup.object().shape({
   description: Yup.string().required('Description is required'),
@@ -312,7 +312,7 @@ const TodoList = memo(() => {
                           ✖
                         </Box>
                       )}
-                      <Tooltip title={todo.description} placement="top">
+                      <Tooltip content={todo.description}>
                         <Box sx={{ minWidth: 0 }}>
                           <Typography
                             sx={{

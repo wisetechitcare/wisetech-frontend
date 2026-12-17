@@ -1,8 +1,9 @@
 import { memo } from "react";
 import { Link } from "react-router-dom";
-import { Box, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { Box, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { GlassCard } from "@app/modules/common/components/ui";
 import { SmartAvatar } from "@/ds/ui/smart-avatar";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { toSortableTime } from "@app/modules/common/components/table/dateSort";
 import { formatDate } from "@utils/dateFormats";
 import { formatBloodGroup, formatPhoneWithCode } from "@utils/employeeFormat";
@@ -181,7 +182,7 @@ const EmployeeCard = ({ employee, onOpen, actions }: EmployeeCardProps) => {
      convenience on top of it, and its own guard skips anchors so the two never
      both fire. */
   const nameLink = (onNavy: boolean) => (
-    <Tooltip title={name} enterDelay={600} placement="top-start">
+    <Tooltip content={name} align="start">
       <Typography
         component={Link}
         to={`/employees/${employee.id}`}

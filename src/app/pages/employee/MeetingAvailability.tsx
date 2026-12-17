@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Chip, CircularProgress, Stack, Tooltip, Typography, alpha, useTheme } from '@mui/material';
+import { Box, Chip, CircularProgress, Stack, Typography, alpha, useTheme } from '@mui/material';
+import { Tooltip } from '@/ds/ui/tooltip';
 import dayjs, { Dayjs } from 'dayjs';
 import { getMeetingsByEmployee } from '@services/employee';
 
@@ -177,7 +178,7 @@ export default function MeetingAvailability({
                         const clash = overlaps(meStart, meEnd, b.start, b.end);
                         const c = clash ? theme.palette.error.main : theme.palette.text.disabled;
                         return (
-                            <Tooltip key={b.id} title={`${b.who} · ${b.title}`}>
+                            <Tooltip key={b.id} content={`${b.who} · ${b.title}`}>
                                 <Box
                                     sx={{
                                         position: 'absolute', left: 58, right: 0,

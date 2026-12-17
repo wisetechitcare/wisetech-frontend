@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { IfCanDelete } from '@app/modules/common/components/ui/DeleteSection';
-import { IconButton, Tooltip } from "@mui/material";
+import { IconButton } from "@mui/material";
 import { ConfigSectionCard, ConfigSettingsRow, C, ICON_COLORS } from "@app/modules/configuration";
 import { deleteConfirmation } from "@utils/modal";
 import { alertDialog } from "@app/modules/common/components/ui/feedback";
@@ -14,6 +14,7 @@ import {
 import ProjectPointsConfigModal from "./ProjectPointsConfigModal";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Button } from '@/ds/ui/button';
+import { Tooltip } from "@/ds/ui/tooltip";
 
 /**
  * Configuration → Project Points. Self-contained card: list + add/edit/delete +
@@ -105,7 +106,7 @@ const ProjectPointsConfigSection: React.FC = () => {
                             disabled={!p.isActive}
                             rightContent={
                                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                    <Tooltip title="Move up">
+                                    <Tooltip content="Move up">
                                         <Button
                                             variant="tinted"
                                             size="icon-sm"
@@ -117,7 +118,7 @@ const ProjectPointsConfigSection: React.FC = () => {
                                             <AppIcon name="bi-arrow-up" className="fs-6" />
                                         </Button>
                                     </Tooltip>
-                                    <Tooltip title="Move down">
+                                    <Tooltip content="Move down">
                                         <Button
                                             variant="tinted"
                                             size="icon-sm"
@@ -129,7 +130,7 @@ const ProjectPointsConfigSection: React.FC = () => {
                                             <AppIcon name="bi-arrow-down" className="fs-6" />
                                         </Button>
                                     </Tooltip>
-                                    <Tooltip title={p.isActive ? "Click to disable" : "Click to enable"}>
+                                    <Tooltip content={p.isActive ? "Click to disable" : "Click to enable"}>
                                         <Button
                                             variant="tinted"
                                             size="icon-sm"
@@ -140,7 +141,7 @@ const ProjectPointsConfigSection: React.FC = () => {
                                             <AppIcon name={p.isActive ? "bi-eye" : "bi-eye-slash"} className="fs-6" />
                                         </Button>
                                     </Tooltip>
-                                    <Tooltip title="Edit">
+                                    <Tooltip content="Edit">
                                         <Button
                                             variant="tinted"
                                             size="icon-sm"
@@ -152,7 +153,7 @@ const ProjectPointsConfigSection: React.FC = () => {
                                         </Button>
                                     </Tooltip>
                                     <IfCanDelete>
-                                    <Tooltip title="Delete">
+                                    <Tooltip content="Delete">
                                         <Button
                                             variant="tinted"
                                             size="icon-sm"

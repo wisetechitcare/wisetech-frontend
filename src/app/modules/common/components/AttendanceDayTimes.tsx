@@ -2,7 +2,7 @@ import { memo, type ReactNode } from 'react';
 import dayjs from 'dayjs';
 import { Box } from '@mui/material';
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { WtTooltip } from '@app/modules/common/components/ui/WtTooltip';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { getTimeTokens } from '@utils/timeFormat';
 import AttendanceDurationCell from './AttendanceDurationCell';
 import { REQUIRED_SHIFT_MINUTES } from './attendanceDurationUtils';
@@ -37,7 +37,7 @@ function workedLabel(checkIn: string | Date, checkOut: string | Date): string | 
 const TimeValue = ({ icon, time, danger, tooltip, label }: {
   icon: string; time: string; danger: boolean; tooltip: string; label: string;
 }) => (
-  <WtTooltip title={tooltip}>
+  <Tooltip content={tooltip}>
     <Box
       component="span"
       aria-label={`${tooltip} at ${time}`}
@@ -53,7 +53,7 @@ const TimeValue = ({ icon, time, danger, tooltip, label }: {
       <AppIcon name={danger ? 'bi-exclamation-triangle-fill' : icon} className="fs-7" />
       <span data-label={label}>{time}</span>
     </Box>
-  </WtTooltip>
+  </Tooltip>
 );
 
 /**
