@@ -45,6 +45,26 @@ describe("Documents", () => {
     expect(screen.getByText("Not attached")).toBeTruthy();
   });
 
+  it("View opens the preview link, while the form keeps the stored path", async () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    const row = { ...initialValues.documentInfo[0], previewUrl: "https://files/aadhar.pdf?signed" };
+    let latest: any;
+
+    render(
+      <Formik initialValues={{ ...initialValues, documentInfo: [row] }} onSubmit={() => {}}>
+        {(formikProps) => {
+          latest = formikProps.values;
+          return <Documents formikProps={formikProps} index={0} setFile={vi.fn()} removeFile={vi.fn()} />;
+        }}
+      </Formik>
+    );
+
+    await userEvent.click(screen.getByLabelText("View uploaded file"));
+
+    expect(open).toHaveBeenCalledWith(row.previewUrl, "_blank", "noopener,noreferrer");
+    expect(latest.documentInfo[0].path).toBe("https://files/aadhar.pdf");
+  });
+
   it("accepts a file before the employee exists and queues it for upload", async () => {
     const setFile = vi.fn();
     let latest: any;

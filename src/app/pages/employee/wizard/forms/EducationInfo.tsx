@@ -11,8 +11,9 @@ import { DatePickerField } from "@/ds/ui/date-picker-field";
 import { Popover } from "@/ds/ui/popover";
 import { createQualificationMaster } from "@services/employee";
 import { uploadUserAsset } from "@services/uploader";
+import { uid } from "@utils/uid";
 import ObFileUpload from "../components/ObFileUpload";
-import ObUploadStatus from "../components/ObUploadStatus";
+import ObUploadStatus, { attachmentState } from "../components/ObUploadStatus";
 import { getEducationDisplayTitle, getQualificationConfig, resetEducationFieldsForQualification } from "../../../../../utils/educationUtils";
 import { apiErrorMessage } from '@utils/apiError';
 
@@ -33,6 +34,7 @@ function EducationalInfo({
   qualificationOptions = [],
   onQualificationCreated,
   setEducationFile,
+  uploadFile,
 }: any) {
   const element = `educationalInfo[${index}]`;
   const education = formikProps.values.educationalInfo?.[index] || {};
@@ -234,6 +236,7 @@ function EducationalInfo({
   const handleAcademicFile = async (file: File | null) => {
     if (!file) {
       formikProps.setFieldValue(`${element}.filePath`, "");
+      formikProps.setFieldValue(`${element}.previewUrl`, "");
       formikProps.setFieldValue(`${element}.fileName`, "");
       setEducationFile?.(index, null);
       setUploadError("");
@@ -249,11 +252,13 @@ function EducationalInfo({
     setUploadError("");
     formikProps.setFieldValue(`${element}.fileName`, file.name, false);
 
-    if (!userId) {
+    if (!userId && !uploadFile) {
       setEducationFile?.(index, file);
       return;
     }
 
+    // The file it replaces goes first: a failed upload must not leave the old file under the new name.
+    if (uploadFile) formikProps.setFieldValue(`${element}.filePath`, "", false);
     const employeeName = `${formikProps.values.firstName}-${formikProps.values.lastName}` || "employee";
     const fileExtension = file.name.split(".").pop();
     const customFileName = `${employeeName.toLowerCase().replace(/\s+/g, "")}-education-${index + 1}.${fileExtension}`;
@@ -262,9 +267,11 @@ function EducationalInfo({
 
     try {
       setIsUploading(true);
-      const {
-        data: { path },
-      } = await uploadUserAsset(form, userId, customFileName, "education-docs");
+      // A name of its own: rows can be removed and reordered, so a row number could overwrite another certificate.
+      const { path, previewUrl } = uploadFile
+        ? await uploadFile(file, `education-${uid()}`, "education-docs")
+        : (await uploadUserAsset(form, userId, customFileName, "education-docs")).data;
+      formikProps.setFieldValue(`${element}.previewUrl`, previewUrl ?? path, false);
       formikProps.setFieldValue(`${element}.filePath`, path, true);
       formikProps.setFieldValue(`${element}.fileName`, file.name, false);
     } catch (error) {
@@ -445,19 +452,11 @@ function EducationalInfo({
           hint={DOCUMENT_HINT}
           disabled={isUploading}
           existingFileName={education.fileName || getFileNameFromUrl(education.filePath)}
-          existingFileUrl={education.filePath || undefined}
+          existingFileUrl={education.previewUrl || education.filePath || undefined}
           onChange={handleAcademicFile}
         />
         <ObUploadStatus
-          state={
-            isUploading
-              ? "uploading"
-              : education.filePath
-                ? "saved"
-                : education.fileName
-                  ? "pending"
-                  : "idle"
-          }
+          state={attachmentState(isUploading, education)}
           error={uploadError || undefined}
         />
       </Box>

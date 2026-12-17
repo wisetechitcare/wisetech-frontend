@@ -51,11 +51,11 @@ export const SECTION_TABS: Record<string, SectionTab[]> = {
   ],
   // Pages whose tab bar is filtered by MaterialHeaderTab (`accessSection`): keys are the tab titles
   // as slugs (tabSlug), so a tab is found by its name.
-  // Tab titles in MeetingsMain, as slugs. Agenda carries the minutes (MoM) too.
+  // Tab titles in MeetingsMain, as slugs. `agenda` is shown as MOM; the key stays, saved access rules use it.
   meetings: [
     overview("meetings"),
     { key: "all-meetings", label: "All Meetings", icon: "bi-people", hint: "Every meeting, on a list and the calendar" },
-    { key: "agenda", label: "Agenda", icon: "bi-list-check", hint: "Agendas and Minutes of Meeting" },
+    { key: "agenda", label: "MOM", icon: "bi-list-check", hint: "Agendas and Minutes of Meeting" },
     configure("meetings"),
   ],
   calendar: [

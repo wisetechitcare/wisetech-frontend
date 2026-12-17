@@ -48,6 +48,8 @@ export interface OnboardingWorkspaceProps extends OnboardingSectionsProps {
   onCancel: () => void;
   onFinalSave: () => void;
   headerName?: string;
+  /** In edit mode: the HR employee's DB id, forwarded to the Audit History section. */
+  employeeId?: string;
 }
 
 const createInitialDocumentInfo = (documentId: string) => ({
@@ -648,9 +650,27 @@ export const OnboardingWorkspace: React.FC<OnboardingWorkspaceProps> = (props) =
           },
         ],
       },
+      ...(props.editMode ? [{
+        id: "audit",
+        label: "Change History",
+        icon: "shield-tick",
+        children: [
+          {
+            id: "audit_history",
+            label: "Audit History",
+            title: "Audit History",
+            subtitle: "Who changed what on this employee record and when",
+            icon: "time",
+            tone: TRIO.amber,
+            fields: [] as string[],
+            render: (p: S.OnboardingSectionsProps) => <S.EmployeeAuditSection {...p} />,
+          },
+        ],
+      }] : []),
     ],
-    // `editMode` decides whether System Access enforces the approval chains, so the
-    // tree has to be rebuilt if it ever changes.
+    // `editMode` decides whether System Access enforces the approval chains AND
+    // controls whether the read-only Audit History group is included.
+    // `showPay` gates the pay sections, so the tree must be rebuilt when it changes too.
     [props.editMode, props.showPay]
   );
 

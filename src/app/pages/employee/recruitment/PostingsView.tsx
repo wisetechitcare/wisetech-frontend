@@ -1,15 +1,19 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Box, Stack, Typography, CircularProgress } from "@mui/material";
+import { Box, Stack, Typography, CircularProgress, DialogContent } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
 import {
     AutoGrid, ListHeader, EntityCard, WtButton, TRIO,
     type EntityCardTag,
     WtSwitch, ActionIconButton, toast, confirmDialog, WtEmptyState,
     CardsListViewSwitch, type CardsListView,
+    GlassDialog,
 } from "@app/modules/common/components/ui";
 import { DataTable } from '@/ds/patterns/data-table';
+import { BrandHeader } from "@/ds/patterns/brand-header";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import DOMPurify from "dompurify";
 
 import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
@@ -41,6 +45,7 @@ const PostingsView = ({ companyId }: OrgScoped) => {
     const [mode, setMode] = useRememberedChoice<CardsListView>(
         "recruitment:adverts-view", ["cards", "list"], "cards",
     );
+    const [preview, setPreview] = useState<JobPosting | null>(null);
 
     const { data: postings = [], isLoading, isError, error, refetch } = useQuery({
         queryKey: queryKeys.recruitment.postings(companyId),
@@ -114,6 +119,12 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                     onChange={(e) => publishMut.mutate({ id: p.id, isPublished: e.target.checked })}
                 />
             )}
+            <ActionIconButton
+                iconName="eye"
+                title="Preview advert"
+                size="sm"
+                onClick={() => setPreview(p)}
+            />
             {p.publicUrl ? (
                 <ActionIconButton
                     iconName="copy"
@@ -159,6 +170,12 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                 </Stack>
             )}
             <Box sx={{ flex: 1 }} />
+            <ActionIconButton
+                iconName="eye"
+                title="Preview advert"
+                size="sm"
+                onClick={() => setPreview(p)}
+            />
             {p.publicUrl ? (
                 <ActionIconButton
                     iconName="copy"
@@ -295,6 +312,65 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                         );
                     })}
                 </AutoGrid>
+            )}
+
+            {preview && (
+                <GlassDialog
+                    open
+                    onClose={() => setPreview(null)}
+                    maxWidth="md"
+                    disableUnsavedChangesGuard
+                    header={
+                        <BrandHeader
+                            title={preview.title}
+                            subtitle={preview.isPublished ? "Published" : "Draft"}
+                            icon={<DynamicIcon name="notification-status" />}
+                            onClose={() => setPreview(null)}
+                        />
+                    }
+                >
+                    <DialogContent sx={{ px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 } }}>
+                        <Stack spacing={2}>
+                            {(preview.location || preview.isRemote || preview.employmentType) && (
+                                <Stack direction="row" flexWrap="wrap" spacing={0.75} useFlexGap>
+                                    {preview.location && (
+                                        <Typography sx={{ fontSize: 12.5, px: 1, py: 0.25, borderRadius: 1, bgcolor: "action.hover" }}>
+                                            {preview.location}
+                                        </Typography>
+                                    )}
+                                    {preview.isRemote && (
+                                        <Typography sx={{ fontSize: 12.5, px: 1, py: 0.25, borderRadius: 1, bgcolor: "action.hover" }}>
+                                            Remote
+                                        </Typography>
+                                    )}
+                                    {preview.employmentType && (
+                                        <Typography sx={{ fontSize: 12.5, px: 1, py: 0.25, borderRadius: 1, bgcolor: "action.hover" }}>
+                                            {preview.employmentType}
+                                        </Typography>
+                                    )}
+                                </Stack>
+                            )}
+                            {/* descriptionHtml is sanitized server-side on save */}
+                            {preview.descriptionHtml ? (
+                                <Box
+                                    sx={{
+                                        fontSize: 14,
+                                        lineHeight: 1.65,
+                                        "& h1,& h2,& h3,& h4": { fontWeight: 700, mt: 1.5, mb: 0.5 },
+                                        "& ul,& ol": { pl: 2.5 },
+                                        "& p": { mb: 1 },
+                                        "& a": { color: "primary.main" },
+                                    }}
+                                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(preview.descriptionHtml) }}
+                                />
+                            ) : (
+                                <Typography sx={{ fontSize: 13, color: "text.disabled" }}>
+                                    No description added yet.
+                                </Typography>
+                            )}
+                        </Stack>
+                    </DialogContent>
+                </GlassDialog>
             )}
         </Box>
     );

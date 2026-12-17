@@ -48,7 +48,9 @@ export interface RequisitionColumnOptions {
   actions?: (r: JobRequisition) => ReactNode;
   /** Resolve branch id → display name for the Branch column. */
   branchName?: (branchId: string) => string | undefined;
-  omit?: ("ref" | "status" | "filled" | "branch" | "lifecycle" | "ctc" | "starts")[];
+  /** Resolve employeeLevelId → display name for the Level column. */
+  levelName?: (levelId: string) => string | undefined;
+  omit?: ("ref" | "status" | "filled" | "branch" | "lifecycle" | "level" | "ctc" | "starts")[];
 }
 
 export function requisitionColumns(
@@ -110,6 +112,14 @@ export function requisitionColumns(
       header: "Branch",
       meta: { label: "Branch", facet: true },
       size: 140,
+    },
+    {
+      accessorFn: (r) =>
+        (r.employeeLevelId && opts.levelName?.(r.employeeLevelId)) || "—",
+      id: "level",
+      header: "Level",
+      meta: { label: "Level", facet: true },
+      size: 130,
     },
     {
       accessorFn: (r) => r.requisitionStage?.name ?? "—",

@@ -38,6 +38,8 @@ import { useDebounce } from "@metronic/helpers";
 import { useRootOrgNames } from "@hooks/useRootOrgNames";
 import EmployeeIdCardDialog from "./components/idcard/EmployeeIdCardDialog";
 import EmployeeCard from "./components/EmployeeCard";
+import OnboardingsInProgress from "./components/OnboardingsInProgress";
+import { ONBOARDING_CASES } from "@utils/featureFlags";
 
 type StatusType = "all" | "active" | "inactive";
 const VIEW_MODES = ["table", "cards"] as const satisfies ReadonlyArray<CardsTableView>;
@@ -748,6 +750,8 @@ const EmployeeListContent = () => {
             display: "flex",
             alignItems: "center",
             order: { xs: 1, sm: 2 },
+            gap: 1,
+            flexWrap: "wrap",
             // Exactly ONE of the pair carries the auto margin, or the two split the
             // free space and open a gap between them. On a phone that is always this
             // button (search is on its own line); on desktop it is search — unless
@@ -760,6 +764,8 @@ const EmployeeListContent = () => {
             resourceNameMapWithCamelCase.employee,
             permissionConstToUseWithHasPermission.create
           ) && (
+            <>
+            {ONBOARDING_CASES && <OnboardingsInProgress />}
             <Link
               to="/employees/create-new"
               className="btn btn-md btn-light-primary"
@@ -774,6 +780,7 @@ const EmployeeListContent = () => {
                 Employee
               </Box>
             </Link>
+            </>
           )}
         </Box>
       </Box>

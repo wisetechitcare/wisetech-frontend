@@ -119,6 +119,8 @@ export type AppEventMap = {
     dashboardSettingsUpdated: { sections: any[] };
     biometricDeviceUpdated: { branchIds?: string[] };
     attendanceUpdated: { date?: string; employeeId?: string; branchIds?: string[]; source?: string };
+    /** A recruitment pipeline change (application created/moved/archived/restored). */
+    recruitmentUpdated: { action: string; applicationId?: string; requisitionId?: string };
   };
 
   export type AppEventKey = keyof AppEventMap;
@@ -239,5 +241,6 @@ export type AppEventMap = {
     dashboardSettingsUpdated: 'dashboardSettingsUpdated',
     biometricDeviceUpdated: 'biometricDeviceUpdated',
     attendanceUpdated: 'attendanceUpdated',
+    recruitmentUpdated: 'recruitmentUpdated',
 
   } as const satisfies Record<AppEventKey, AppEventKey>;

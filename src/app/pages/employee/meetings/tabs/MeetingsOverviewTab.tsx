@@ -436,7 +436,7 @@ export default function MeetingsOverviewTab() {
 
         <Panel
           title="Without agenda"
-          subtitle="Add agenda items from the Agenda tab"
+          subtitle="Add agenda items from the MOM tab"
           icon={<HourglassEmptyRounded sx={{ fontSize: 18, color: C.amber }} />}
           iconWash={C.amberWash}
           viewAll={() => navigate('/employees/meetings/agenda')}

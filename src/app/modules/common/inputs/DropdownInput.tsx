@@ -19,7 +19,8 @@ import {
     ComboboxList,
 } from "@/ds/ui/combobox";
 import { InputGroupAddon } from "@/ds/ui/input-group";
-import { PersonCell } from "@/ds/patterns/person";
+import { Avatar, AvatarFallback, AvatarImage, AvatarSize } from "@/ds/ui/avatar";
+import { avatarInitials } from "@/ds/ui/smart-avatar";
 
 // ponytail: rendering is capped instead of windowed (react-select virtualised past 80); typing narrows
 // the list. Raise the cap or add windowing if users need to scroll through thousands.
@@ -51,7 +52,10 @@ interface DropDownInputProps {
     value?: any;
     disabled?: boolean;
     showColor?: boolean;
-    /** Render each option with its avatar (`option.avatar`, else initials). */
+    /**
+     * Render every option with its avatar (`option.avatar`, else initials). Not needed when the
+     * options carry an `avatar` key — those get an avatar row on their own (see `hasAvatar`).
+     */
     showAvatar?: boolean;
     defaultValue?: any;
     /** react-select signature: `(option{label,value,data}, inputValue) => boolean`. */
@@ -66,6 +70,23 @@ const labelText = (o: Option | null) => (o == null ? "" : typeof o.label === "st
 function ColorDot({ color }: { color?: string }) {
     return <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: color || "var(--muted-foreground)" }} />;
 }
+
+/** The kit's own `Avatar` at its small size (24px) — a menu row stays one line tall; photo, else initials. */
+function OptionAvatar({ name, src }: { name: string; src?: string | null }) {
+    return (
+        <Avatar size={AvatarSize.SM} aria-hidden>
+            {src ? <AvatarImage src={src} alt="" /> : null}
+            <AvatarFallback>{avatarInitials(name)}</AvatarFallback>
+        </Avatar>
+    );
+}
+
+/**
+ * An option that carries an `avatar` key (a URL, or `null` for "no photo — use initials") is a
+ * person / company row. Forms pass `avatar: x.profilePhoto || null` and expect a face, as the
+ * pre-kit dropdown gave them; `showAvatar` forces the same for options that don't carry the key.
+ */
+const hasAvatar = (o: Option | null | undefined, force: boolean) => !!o && (force || o.avatar !== undefined);
 
 function DropDownInput({
     formikField,
@@ -152,8 +173,14 @@ function DropDownInput({
                 showClear={!!selected}
                 className="w-full"
             >
-                {showColor && selected && (
-                    <InputGroupAddon align="inline-start"><ColorDot color={selected.color} /></InputGroupAddon>
+                {hasAvatar(selected, showAvatar) ? (
+                    <InputGroupAddon align="inline-start">
+                        <OptionAvatar name={labelText(selected!)} src={selected!.avatar} />
+                    </InputGroupAddon>
+                ) : (
+                    showColor && selected && (
+                        <InputGroupAddon align="inline-start"><ColorDot color={selected.color} /></InputGroupAddon>
+                    )
                 )}
             </ComboboxInput>
             <ComboboxContent>
@@ -161,8 +188,11 @@ function DropDownInput({
                 <ComboboxList>
                     {(o: Option) => (
                         <ComboboxItem key={String(o.value)} value={o} title={labelText(o)}>
-                            {showAvatar ? (
-                                <PersonCell name={labelText(o)} avatarUrl={o.avatar ?? undefined} />
+                            {hasAvatar(o, showAvatar) ? (
+                                <>
+                                    <OptionAvatar name={labelText(o)} src={o.avatar} />
+                                    <span className="truncate">{o.label}</span>
+                                </>
                             ) : (
                                 <>
                                     {showColor && <ColorDot color={o.color} />}

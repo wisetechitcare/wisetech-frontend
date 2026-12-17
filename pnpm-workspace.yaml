@@ -14,6 +14,7 @@ overrides:
   immutable: '>=5.1.8' # List 32-bit trie overflow -> unrecoverable corruption
   fast-uri: '>=3.1.4' # host confusion via literal backslash
   postcss: '>=8.5.18' # arbitrary file read / information disclosure
+  "eslint-plugin-jsx-a11y>minimatch": "^3.1.2" # jsx-a11y@6.10.2 compiled code calls `(0, _minimatch.default)` — minimatch v9+ CJS has __esModule:true but no default export, crashing at lint time
   minimatch: '>=9.0.7' # ReDoS via repeated wildcards (stays in-major: estree is already on 9.x)
   socket.io-parser: '>=4.2.7' # zero-attachment memory exhaustion
   nanoid: '>=3.3.16' # non-secure generator can loop indefinitely

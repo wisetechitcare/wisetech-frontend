@@ -54,6 +54,9 @@ export const DrillDownDialog = ({
     onClose={onClose}
     maxWidth={maxWidth}
     fullWidth
+    // Marker read by tokens.css: while a drill-down is open, every kit overlay
+    // (popover, select, menu, tooltip, Columns panel) lifts above it.
+    className="wt-drilldown-dialog"
     // Applies to the whole modal — Paper AND backdrop — so the dimmed layer
     // covers the fullscreen chart too instead of sliding between them.
     sx={{ zIndex: DRILLDOWN_Z_INDEX }}

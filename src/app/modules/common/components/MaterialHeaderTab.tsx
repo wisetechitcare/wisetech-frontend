@@ -10,6 +10,8 @@ import { isSectionTabHidden } from '@utils/sectionTabs';
 
 export type TabItem = {
     title: string;
+    /** Shown instead of `title`, whose slug is the tab's URL and access key — rename a tab here, not there. */
+    label?: string;
     /** A Lucide component, or a stored name (`bi-*`) / image URL. */
     icon?: IconSource | null;
     component: any;
@@ -269,7 +271,7 @@ const MaterialHeaderTab = ({ tabItems, onTabChange, activeTab, aboveContent, hid
     const NAV_CELL = 64;
     const gaps = (tabItems.length - 1) * ICON_GAP;
     // One line needs: padding 10+10, icon 20, gap 6, and the name at the bar's bold 12.5px.
-    const namesKey = tabItems.map((t) => t.shortTitle ?? t.title).join('|');
+    const namesKey = tabItems.map((t) => t.shortTitle ?? t.label ?? t.title).join('|');
     const rowNeeded = useMemo(() => {
         const ctx = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
         if (!ctx) return Infinity;
@@ -354,7 +356,7 @@ const MaterialHeaderTab = ({ tabItems, onTabChange, activeTab, aboveContent, hid
                     // Title text always sits in .mht-label, apart from the icon and badge.
                     const label = hasBadge ? (
                         <span className="inline-flex items-center">
-                            <span className="mht-label">{tabItem.title}</span>
+                            <span className="mht-label">{tabItem.label ?? tabItem.title}</span>
                             <Box
                                 component="span"
                                 className="ml-1.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1.25 text-[11px] font-bold leading-none"
@@ -370,7 +372,7 @@ const MaterialHeaderTab = ({ tabItems, onTabChange, activeTab, aboveContent, hid
                                 {tabItem.badge! > 99 ? '99+' : tabItem.badge}
                             </Box>
                         </span>
-                    ) : <span className="mht-label">{tabItem.title}</span>;
+                    ) : <span className="mht-label">{tabItem.label ?? tabItem.title}</span>;
 
                     // `value` = the page's own index, so hidden tabs never shift the others.
                     return <Tab key={key} value={index} label={label} icon={icon} disableRipple disableFocusRipple />;
@@ -430,9 +432,9 @@ const MaterialHeaderTab = ({ tabItems, onTabChange, activeTab, aboveContent, hid
                             type="button"
                             role="tab"
                             aria-selected={selected}
-                            aria-label={item.title}
+                            aria-label={item.label ?? item.title}
                             // Icon-only tabs say their name on long-press / hover.
-                            title={item.title}
+                            title={item.label ?? item.title}
                             onClick={(e: React.MouseEvent<HTMLElement>) => handleChange(e, index)}
                             sx={{
                                 // nav: equal share of the row, icon over name.
@@ -488,7 +490,7 @@ const MaterialHeaderTab = ({ tabItems, onTabChange, activeTab, aboveContent, hid
                                         overflow: 'hidden',
                                     }}
                                 >
-                                    {item.shortTitle ?? item.title}
+                                    {item.shortTitle ?? item.label ?? item.title}
                                 </Box>
                             )}
                             {(named || row) && (
@@ -496,7 +498,7 @@ const MaterialHeaderTab = ({ tabItems, onTabChange, activeTab, aboveContent, hid
                                     component="span"
                                     sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                                 >
-                                    {item.shortTitle ?? item.title}
+                                    {item.shortTitle ?? item.label ?? item.title}
                                 </Box>
                             )}
                         </Box>

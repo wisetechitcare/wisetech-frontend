@@ -105,6 +105,9 @@ export const RECRUITMENT = {
     CONFIG_REORDER: "api/recruitment/config/:type/reorder",
     // Tenant settings (scoring weights + automation rules)
     SETTINGS: "api/recruitment/config/settings",
+    // Audit log (Phase 7)
+    AUDIT_LOG: "api/recruitment/audit-log",
+    AUDIT_LOG_BY_TARGET: "api/recruitment/audit-log/:targetType/:targetId",
 }
 
 export const USERS = {
@@ -418,6 +421,15 @@ export const EMPLOYEE = {
 
 export const CALENDAR = {
     GET_ALL_EMPLOYEE_EVENTS: "api/calendar/events"
+}
+
+/** People joining (backend routes/onboarding). */
+export const ONBOARDING = {
+    CASES: "api/onboarding/cases",
+    CASE_BY_ID: "api/onboarding/cases/:id",
+    CASE_DRAFT: "api/onboarding/cases/:id/draft",
+    CASE_CANCEL: "api/onboarding/cases/:id/cancel",
+    CASE_ACTIVATE: "api/onboarding/cases/:id/activate",
 }
 
 export const FILE = {

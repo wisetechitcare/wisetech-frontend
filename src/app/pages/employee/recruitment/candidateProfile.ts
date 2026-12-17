@@ -57,6 +57,12 @@ export interface CandidateFormValues {
   requisitionId: string;
   /** Edit-only: flag for future applications (BE enforces on create). */
   isBlacklisted: boolean;
+  /** Earliest date the candidate can start (ISO "YYYY-MM-DD"). */
+  availabilityDate: string;
+  /** Ordered preferred work locations — comma-separated in the form, converted to string[] for the API. */
+  preferredLocations: string;
+  /** Portfolio or personal site URL. */
+  portfolioUrl: string;
   meal: string;
   educationalInfo: unknown[];
   familyInfo: unknown[];
@@ -103,6 +109,9 @@ export const emptyCandidateFormValues = (): CandidateFormValues => ({
   proposedJoiningDate: "",
   requisitionId: "",
   isBlacklisted: false,
+  availabilityDate: "",
+  preferredLocations: "",
+  portfolioUrl: "",
   meal: "",
   // Same seeded blank rows as NewEmployeeWizard — otherwise Education / Family /
   // Work Experience only render the dashed "Add Another" empty state.
@@ -188,6 +197,11 @@ export function formikToApplicantPayload(values: CandidateFormValues) {
     sourceId: trimOrNull(values.sourceId),
     referredById: trimOrNull(values.referredById),
     linkedInUrl: trimOrNull(values.linkedInProfileUrl),
+    availabilityDate: trimOrNull(values.availabilityDate),
+    preferredLocations: values.preferredLocations.trim()
+      ? values.preferredLocations.split(",").map((s) => s.trim()).filter(Boolean)
+      : null,
+    portfolioUrl: trimOrNull(values.portfolioUrl),
     isBlacklisted: values.isBlacklisted,
     preHireProfile,
   };
@@ -214,6 +228,9 @@ export function applicantToFormikValues(
     linkedInUrl?: string | null;
     photoS3Url?: string | null;
     isBlacklisted?: boolean;
+    availabilityDate?: string | null;
+    preferredLocations?: string[] | null;
+    portfolioUrl?: string | null;
     preHireProfile?: Record<string, unknown> | null;
     preHireProfileJson?: Record<string, unknown> | null;
   },
@@ -256,6 +273,10 @@ export function applicantToFormikValues(
     proposedJoiningDate: hiring.proposedJoiningDate ?? "",
     requisitionId: extras?.requisitionId ?? "",
     isBlacklisted: Boolean(applicant.isBlacklisted),
+    // ISO date string — slice to YYYY-MM-DD for the date picker.
+    availabilityDate: applicant.availabilityDate ? String(applicant.availabilityDate).slice(0, 10) : "",
+    preferredLocations: Array.isArray(applicant.preferredLocations) ? applicant.preferredLocations.join(", ") : "",
+    portfolioUrl: applicant.portfolioUrl ?? "",
     meal: profile.meal ?? "",
     educationalInfo: withDefaultRepeater(profile.educationalInfo, createEducationRow),
     familyInfo: withDefaultRepeater(profile.familyInfo, emptyFamilyRow),
