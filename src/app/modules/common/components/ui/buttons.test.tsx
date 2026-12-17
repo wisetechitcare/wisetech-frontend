@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { WtButton, WtIconButton } from './buttons';
 
 afterEach(cleanup);
@@ -105,5 +105,12 @@ describe('MUI props on the wrappers (migrated MUI buttons keep their look)', () 
     expect(has(screen.getByRole('button', { name: 'A' }), 'size-8')).toBe(true);
     expect(screen.getByRole('button', { name: 'B' }).style.width).toBe('34px');
     expect(has(screen.getByRole('button', { name: 'C' }), 'size-11')).toBe(true);
+  });
+
+  test.each([[false], [true]])('WtIconButton shows its title as a hint (disabled: %s)', async (disabled) => {
+    render(<WtIconButton title="Delete" disabled={disabled}>x</WtIconButton>);
+    const b = button('Delete');
+    act(() => (disabled ? b.parentElement! : b).focus());
+    expect(await screen.findByText('Delete')).toBeTruthy();
   });
 });

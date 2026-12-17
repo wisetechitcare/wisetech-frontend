@@ -1,7 +1,8 @@
 import { createElement, forwardRef, type CSSProperties, type ElementType } from 'react';
-import { Box, ButtonProps, IconButtonProps, Tooltip } from '@mui/material';
+import { Box, ButtonProps, IconButtonProps } from '@mui/material';
 import { cn } from 'cn';
 import { Button as KitButton } from '@/ds/ui/button';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { type SxProps, type Theme } from '@mui/material/styles';
 import { titleCaseNode } from './text';
 
@@ -306,5 +307,11 @@ export const WtIconButton = forwardRef<HTMLButtonElement, WtIconButtonProps>(fun
     children,
   } as const;
   const btn = sx ? <Box component={KitButton} sx={raiseSx(sx)} {...props} /> : <KitButton {...props} />;
-  return title ? <Tooltip title={title}>{btn}</Tooltip> : btn;
+  if (!title) return btn;
+  return (
+    <Tooltip content={title}>
+      {/* A disabled button gets no hover or focus, so the span carries the hint. */}
+      {rest.disabled ? <span tabIndex={0} className="inline-flex">{btn}</span> : btn}
+    </Tooltip>
+  );
 });
