@@ -1,7 +1,7 @@
 import { resolveActiveOrgId } from '@utils/activeOrg';
 import { safeJsonParse } from "@utils/safeJson";
 import { canViewCommercial } from "@utils/can";
-import { Fragment, useEffect, useRef, useState, type MutableRefObject } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Form, Formik, FormikValues, useFormikContext } from "formik";
 import { Box } from '@mui/material';
@@ -10,21 +10,21 @@ import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { toast } from '@/ds/ui/sonner';
 import { Info } from 'lucide-react';
 import * as Yup from "yup";
-import { uploadUserAsset } from "@services/uploader";
 import dayjs from "dayjs";
 import { DATE_FORMATS, formatDate } from "@utils/dateFormats";
-import { alertDialog, confirmDialog, ConfirmDiscardDialog } from "@app/modules/common/components/ui";
+import { alertDialog, confirmDialog, ConfirmDiscardDialog, safeHtml } from "@app/modules/common/components/ui";
 import ManagerHandoverDialog, { type ManagerReplacement } from "@app/modules/common/components/ManagerHandoverDialog";
 import { getManagedProjects, type ManagedProject } from "@services/projects";
 // Only the section-id/field-map constants are still needed — the step components
 // they used to accompany are superseded by OnboardingWorkspace's 7-step config.
 import { SECTION_OF_FIELD, ALL_SECTION_IDS } from "./steps/Step2";
+import { UploadState } from "./components/ObUploadStatus";
 import OnboardingWorkspace from "../forms/onboarding/OnboardingWorkspace";
 import { buildEducationPayload, createEducationRow, getActiveEducationRows, getEducationCompletionValues, hasStartedEducationInfo, normalizeEducationRows } from "../../../../utils/educationUtils";
 import "../glass.css";
 import "./steps/Step2.css";
 import { EMAIL_FORMAT, isUndeliverableEmail, undeliverableEmailMessage } from "@utils/emailDomain";
-import { createNewUser, updateUser, archiveUser } from "@services/users";
+import { updateUser } from "@services/users";
 import {
   createAddressDetails,
   createBankDetails,
@@ -32,7 +32,6 @@ import {
   createEducationalDetails,
   createEmergencyContacts,
   createEmergencyDetails,
-  createNewEmployee,
   createPreviousExperienceDetails,
   createRejoinHistoryDetails,
   fetchWizardData,
@@ -52,281 +51,33 @@ import {
 } from "@services/employee";
 import { approvalChainsFromConfigs, emptyApprovalChains, persistApprovalChains } from "@app/components/ApprovalSettings";
 import { fetchCompanyOverview } from "@services/company";
-import { takeConversion, clearConversion, linkConvertedEmployee } from "@services/recruitment";
+import { clearConversion } from "@services/recruitment";
 import { employeeOnBardingFormRegexes } from "@constants/regex";
 import { normalizeEmployeeGender } from "@utils/employeeGender";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { apiErrorMessage } from '@utils/apiError';
-
-/**
- * Professional Fees helpers
- */
-function readProfessionalFeesEnabled(raw: unknown): "true" | "false" {
-  if (raw === null || raw === undefined) return "false";
-  if (raw === false || raw === 0 || raw === "0" || raw === "false" || raw === "FALSE") return "false";
-  if (raw === true || raw === 1 || raw === "1" || raw === "true" || raw === "TRUE") return "true";
-  if (typeof raw === "object" && raw !== null && "data" in (raw as any)) {
-    return (raw as any).data?.[0] ? "true" : "false";
-  }
-  return "false";
-}
-
-function toNumberOrNull(raw: unknown): number | null {
-  if (raw === null || raw === undefined || raw === "") return null;
-  if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
-  if (typeof raw === "string") {
-    const n = parseFloat(raw.replace(/,/g, "").trim());
-    return Number.isFinite(n) ? n : null;
-  }
-  return null;
-}
-
-function buildProfessionalFeesPayload(values: {
-  professionalFeesEnabled: unknown;
-  professionalFeesAmount: unknown;
-  professionalFeesPercentage: unknown;
-  professionalFeesType: unknown;
-}) {
-  const enabled = readProfessionalFeesEnabled(values.professionalFeesEnabled) === "true";
-  const type = values.professionalFeesType === "PERCENTAGE" ? "PERCENTAGE" : "FIXED";
-
-  if (!enabled) {
-    return {
-      professionalFeesEnabled: false,
-      professionalFeesType: "FIXED" as const,
-      professionalFeesAmount: null,
-      professionalFeesPercentage: null,
-    };
-  }
-
-  if (type === "PERCENTAGE") {
-    return {
-      professionalFeesEnabled: true,
-      professionalFeesType: "PERCENTAGE" as const,
-      professionalFeesAmount: null,
-      professionalFeesPercentage: toNumberOrNull(values.professionalFeesPercentage),
-    };
-  }
-
-  return {
-    professionalFeesEnabled: true,
-    professionalFeesType: "FIXED" as const,
-    professionalFeesAmount: toNumberOrNull(values.professionalFeesAmount),
-    professionalFeesPercentage: null,
-  };
-}
-
-/**
- * Storage category for a wizard upload.
- *
- * The profile photo is not an onboarding document — the wizard itself strips it out
- * of `documentInfo` — so it is filed under `profile` alongside the signature, which
- * is where Profile → Settings has always put it and where Profile → Documents already
- * expects to list it. The backend also restricts that category to JPG/PNG/WebP, so
- * sending the right category here is what makes an avatar image-only server-side.
- */
-const uploadCategoryFor = (documentId: string): string =>
-  documentId === "userProfilePicture" ? "profile" : "onboarding-docs";
-
-const PROF_FEES_KEYS = new Set([
-  "professionalFeesEnabled",
-  "professionalFeesType",
-  "professionalFeesAmount",
-  "professionalFeesPercentage",
-]);
-
-function buildTds2Payload(values: {
-  tds2Enabled: unknown;
-  tds2Type: unknown;
-  tds2Amount: unknown;
-  tds2Percentage: unknown;
-}) {
-  const enabled = String(values.tds2Enabled) === "true";
-  const type = values.tds2Type === "PERCENTAGE" ? "PERCENTAGE" : "FIXED";
-
-  if (!enabled) {
-    return { tds2Enabled: false, tds2Type: "FIXED" as const, tds2Amount: null, tds2Percentage: null };
-  }
-  if (type === "PERCENTAGE") {
-    return { tds2Enabled: true, tds2Type: "PERCENTAGE" as const, tds2Amount: null, tds2Percentage: toNumberOrNull(values.tds2Percentage) };
-  }
-  return { tds2Enabled: true, tds2Type: "FIXED" as const, tds2Amount: toNumberOrNull(values.tds2Amount), tds2Percentage: null };
-}
-
-const TDS2_KEYS = new Set(["tds2Enabled", "tds2Type", "tds2Amount", "tds2Percentage"]);
-
-// Retention (fresher bond): monthly salary deduction active between start & end
-// dates. Start date falls back to Date of Joining when HR leaves it blank.
-function buildRetentionPayload(values: {
-  retentionEnabled: unknown;
-  retentionType: unknown;
-  retentionAmount: unknown;
-  retentionPercentage: unknown;
-  retentionStartDate: unknown;
-  retentionEndDate: unknown;
-  dateOfJoining?: unknown;
-}) {
-  const enabled = String(values.retentionEnabled) === "true";
-  const type = values.retentionType === "PERCENTAGE" ? "PERCENTAGE" : "FIXED";
-
-  if (!enabled) {
-    return { retentionEnabled: false, retentionType: "FIXED" as const, retentionAmount: null, retentionPercentage: null, retentionStartDate: null, retentionEndDate: null };
-  }
-  return {
-    retentionEnabled: true,
-    retentionType: type,
-    retentionAmount: type === "FIXED" ? toNumberOrNull(values.retentionAmount) : null,
-    retentionPercentage: type === "PERCENTAGE" ? toNumberOrNull(values.retentionPercentage) : null,
-    retentionStartDate: (values.retentionStartDate as string) || (values.dateOfJoining as string) || null,
-    retentionEndDate: (values.retentionEndDate as string) || null,
-  };
-}
-
-const RETENTION_KEYS = new Set(["retentionEnabled", "retentionType", "retentionAmount", "retentionPercentage", "retentionStartDate", "retentionEndDate"]);
-
-const ONBOARDING_DRAFT_KEY = "employee-onboarding-draft";
-
-// Draft autosave for the NEW-employee form. sessionStorage (not localStorage) so the draft lives
-// only until the admin shuts the tab/website — surviving an accidental form close, navigation, or
-// refresh, but never outliving the session. Only text/select/array `values` are drafted; uploaded
-// File blobs live in separate React state and can't be serialized.
-// Returns a draft only when the user actually put something in it — see
-// `isMeaningfulDraft`. An empty draft is dropped on read as well as refused on
-// write, so one left behind by an older build doesn't announce itself either.
-// Drops the drafted VALUES but leaves the cached photo alone — a blank form does not
-// mean the photo was un-picked, and the photo is cleared on its own paths (remove,
-// discard, submit).
-const clearDraftValues = () => {
-  try { sessionStorage.removeItem(ONBOARDING_DRAFT_KEY); } catch { /* ignore */ }
-};
-
-const loadDraft = (): any => {
-  const stored = safeJsonParse(sessionStorage.getItem(ONBOARDING_DRAFT_KEY) as any, null);
-  if (isMeaningfulDraft(stored)) return stored;
-  if (stored) clearDraftValues();
-  return null;
-};
-const saveDraft = (values: any) => {
-  // Never persist an effectively blank form: that is what resurrected the
-  // "Restored your unsaved draft" notice right after a discard.
-  if (!isMeaningfulDraft(values)) {
-    clearDraftValues();
-    return;
-  }
-  try { sessionStorage.setItem(ONBOARDING_DRAFT_KEY, JSON.stringify(values)); } catch { /* quota / serialization — ignore */ }
-};
-const clearDraft = () => {
-  try {
-    sessionStorage.removeItem(ONBOARDING_DRAFT_KEY);
-    sessionStorage.removeItem(ONBOARDING_DRAFT_PHOTO_KEY);
-    localStorage.removeItem(ONBOARDING_DRAFT_KEY); // drop any legacy localStorage draft too
-  } catch { /* ignore */ }
-};
-
-/* ── Drafted profile photo ────────────────────────────────────────────────────
-   The photo is the one upload worth caching: it is small, it is picked on the very
-   first section, and losing it on refresh means re-cropping. It cannot ride in the
-   values draft — a File does not survive JSON.stringify — so it is stored beside it
-   as a data URL under its own key and rehydrated back into a File on restore.
-
-   Only the photo. The document uploads stay unsaved: a set of PDFs would blow the
-   ~5MB sessionStorage quota and take the whole draft down with it. */
-const ONBOARDING_DRAFT_PHOTO_KEY = "employee-onboarding-draft-photo";
-
-// A data URL is ~1.33x the file, and sessionStorage holds ~5MB for the WHOLE origin —
-// which the values draft also shares. Anything bigger is skipped rather than risking a
-// quota error that would drop the draft.
-const DRAFT_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
-
-interface DraftPhoto { name: string; type: string; dataUrl: string }
-
-const readFileAsDataUrl = (file: File): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-
-const saveDraftPhoto = async (file: File) => {
-  if (file.size > DRAFT_PHOTO_MAX_BYTES) return;
-  try {
-    const dataUrl = await readFileAsDataUrl(file);
-    sessionStorage.setItem(
-      ONBOARDING_DRAFT_PHOTO_KEY,
-      JSON.stringify({ name: file.name, type: file.type, dataUrl } as DraftPhoto)
-    );
-  } catch { /* quota / read failure — the draft itself still saves */ }
-};
-
-const loadDraftPhoto = (): DraftPhoto | null => {
-  const parsed = safeJsonParse(sessionStorage.getItem(ONBOARDING_DRAFT_PHOTO_KEY) as any, null);
-  return parsed?.dataUrl ? (parsed as DraftPhoto) : null;
-};
-
-const clearDraftPhoto = () => {
-  try { sessionStorage.removeItem(ONBOARDING_DRAFT_PHOTO_KEY); } catch { /* ignore */ }
-};
-
-// Data URL → File, so a restored photo re-enters the SAME upload path as a freshly
-// picked one and actually uploads on save (a preview alone would look restored but
-// silently save no photo).
-const draftPhotoToFile = (photo: DraftPhoto): File | null => {
-  try {
-    const base64 = photo.dataUrl.split(",")[1] || "";
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-    return new File([bytes], photo.name || "profile-photo", { type: photo.type || "image/jpeg" });
-  } catch {
-    return null;
-  }
-};
+import { ONBOARDING_CASES } from "@utils/featureFlags";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/queryKeys";
+import { useOnboardingCase } from "@/hooks/use-onboarding-case";
+import { clearBrowserDraft, clearBrowserPhoto, loadBrowserDraft, loadBrowserPhoto, saveBrowserDraft, saveBrowserPhoto } from "./browser-draft";
+import { hireFromBrowser } from "./browser-hire";
+import { documentUploadName, filesNotUploaded, PROFILE_PHOTO, storedFileFields } from "./draft-snapshot";
+import { hireFromCase } from "./case-hire";
+import {
+  deductionsPayload, hasDocumentInfo, hasFamilyInfo, hasWorkExpInfo, readProfessionalFeesEnabled, reimbursementLimit,
+  type WizardValues,
+} from "./hire-payload";
+import { identityFromDocuments } from "./identityDocuments";
+import OnboardingSaveNotice, { saveStatusText } from "./OnboardingSaveNotice";
+import type { StoredFile } from "@services/onboarding";
+import { storePickedFiles, uploadCategoryFor, type PickedFiles } from "./picked-files";
 
 const hasDraftValue = (value: any) => {
   if (value === undefined || value === null) return false;
   if (typeof value === "boolean") return value;
   if (Array.isArray(value)) return value.length > 0;
   return String(value).trim() !== "";
-};
-
-/* ── Is a draft worth keeping / announcing? ───────────────────────────────────
-   "There is something in sessionStorage" is NOT the same as "the user typed
-   something", and treating the two as equal is what made "Discard & start fresh"
-   look broken: discarding cleared the key, then the form immediately re-drafted
-   itself and the notice came back on the next open with nothing behind it.
-
-   A pristine form is not pristine as far as Formik is concerned — effects fill in
-   the company's configured document types and leave rows the moment it mounts, so
-   `dirty` flips to true and the autosave writes a draft of an empty form. Those
-   system-populated keys are excluded below, along with the per-row `rowId`s, which
-   are regenerated on every create and so never match. What is left is the fields a
-   person actually fills in. */
-const SYSTEM_POPULATED_KEYS = new Set(["documentFields", "leaveAllocations"]);
-const VOLATILE_ROW_KEYS = new Set(["rowId"]);
-
-const stripVolatile = (value: any): any => {
-  if (Array.isArray(value)) return value.map(stripVolatile);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value)
-        .filter(([key]) => !VOLATILE_ROW_KEYS.has(key))
-        .map(([key, inner]) => [key, stripVolatile(inner)])
-    );
-  }
-  return value;
-};
-
-const isMeaningfulDraft = (draft: any): boolean => {
-  if (!draft || typeof draft !== "object") return false;
-  return Object.keys(draft).some((key) => {
-    if (SYSTEM_POPULATED_KEYS.has(key)) return false;
-    const drafted = stripVolatile(draft[key]);
-    if (!hasDraftValue(drafted)) return false;
-    if (!(key in initialState)) return true;
-    // Differs from the blank form — a default the user never touched doesn't count.
-    return JSON.stringify(drafted) !== JSON.stringify(stripVolatile((initialState as any)[key]));
-  });
 };
 
 // Recursively marks every leaf of a value as `touched`, preserving Formik's nested
@@ -484,9 +235,6 @@ const calculateProfileCompletion = (values: any) => {
 };
 
 const createDefaultWorkExpInfo = () => ({ companyName: "", jobTitle: "", fromDate: "", toDate: "", isCurrentEmployer: false });
-
-const hasWorkExpInfo = (workExp: any) =>
-  Boolean(workExp?.companyName || workExp?.jobTitle || workExp?.fromDate || workExp?.toDate);
 
 const withDefaultWorkExpInfo = (workExpInfo: any) =>
   Array.isArray(workExpInfo) && workExpInfo.length > 0 ? workExpInfo : [createDefaultWorkExpInfo()];
@@ -718,7 +466,12 @@ const newEmployeeWizardSchema = [
     // `required()` rejects only the empty string, and "0" passes. The backend's old
     // `min(1000)` floor (which 422'd a zero CTC after the whole onboarding had already
     // run) stays dropped.
-    ctcInLpa: Yup.string().required().label("CTC In LPA")
+    ctcInLpa: Yup.string().label("CTC In LPA")
+      .when("payBasis", {
+        is: (val: string | null) => !val || val === "ANNUAL",
+        then: (s) => s.required("Annual CTC is required"),
+        otherwise: (s) => s.optional(),
+      })
       .test("ctc-numeric", "CTC must be a number", (value) => {
         if (!value) return true;
         return Number.isFinite(Number(String(value).replace(/,/g, "").trim()));
@@ -793,22 +546,6 @@ const createDefaultEducationInfo = () => createEducationRow();
 
 const createDefaultFamilyInfo = () => ({ name: "", relationship: "", mobileNumber: "" });
 
-const hasEducationInfo = hasStartedEducationInfo;
-
-const hasFamilyInfo = (familyMember: any) =>
-  Boolean(familyMember?.name || familyMember?.relationship || familyMember?.mobileNumber);
-
-/**
- * Is there anything to persist for this document row?
- *
- * The wizard now seeds ONE row per configured document type so every type gets an
- * attachment field, whether or not it is filled in. Saving those unconditionally
- * would write an empty EmployeeDocuments row per unattached type on every save.
- * An already-saved row (`id`) always persists — that is how an edit reaches it.
- */
-const hasDocumentInfo = (doc: any) =>
-  Boolean(doc?.id || doc?.path || doc?.fileName || doc?.identityNumber);
-
 const withDefaultEducationInfo = (educationalInfo: any) =>
   Array.isArray(educationalInfo) && educationalInfo.length > 0
     ? normalizeEducationRows(educationalInfo)
@@ -867,221 +604,35 @@ const initialState = {
   reimbursementLimitPerRequest: "",
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Save helpers (unchanged from original)
-// ─────────────────────────────────────────────────────────────────────────────
+const BROWSER_SAVE_DELAY_MS = 600;
+const SERVER_SAVE_DELAY_MS = 1500;
 
-const saveNewUser = async (values: any) => {
-  const {
-    firstName, lastName, dateOfBirth, personalPhoneNumber, personalEmailId,
-    alternatePhoneNumber, personalPhoneNumberExtension, isEmployeeActive,
-    bloodGroup, hobbies, notes, linkedInProfileUrl, instagramProfileUrl, facebookProfileUrl,
-    isAdmin,
-  } = values;
+interface DraftAutosaveProps {
+  delayMs: number;
+  onSave: (values: WizardValues, isDirty: boolean) => void;
+}
 
-  const user = {
-    firstName, lastName,
-    isActive: isEmployeeActive === "1",
-    isAdmin: isAdmin === "1",
-    dateOfBirth,
-    ...(personalPhoneNumber && { personalPhoneNumber }),
-    ...(personalEmailId && { personalEmailId }),
-    ...(personalPhoneNumberExtension && { personalPhoneNumberExtension }),
-    ...(alternatePhoneNumber && { alternatePhoneNumber }),
-    ...(bloodGroup && { bloodGroup }),
-    ...(notes && { notes }),
-    ...(hobbies && { hobbies }),
-    ...(linkedInProfileUrl && { linkedInProfileUrl }),
-    ...(instagramProfileUrl && { instagramProfileUrl }),
-    ...(facebookProfileUrl && { facebookProfileUrl }),
-  };
-
-  const { data: { id: savedUserId } } = await createNewUser(user);
-  return savedUserId;
-};
-
-const saveNewEmployee = async (values: any, userId: string) => {
-  const { data: { companyOverview } } = await fetchCompanyOverview();
-  // Employee belongs to the chosen organization (sub-org if one was selected),
-  // falling back to the default org for backward compatibility.
-  const companyId = values.subOrganizationId || values.organizationId || (resolveActiveOrgId(companyOverview) ?? '');
-  let vegMealPreference, nonVegMealPreference, veganMealPreference;
-
-  const {
-    dateOfJoining, ctcInLpa, payBasis, rateAmount, gender, designationId, branchId, dateOfExit,
-    employeeTypeId, employeeTypeConfigId, maritalStatus, sourceOfHireId,
-    workingMethodId, departmentId, companyEmailId, referredById, referredByName, method,
-    employeeCode, companyPhoneNumber, companyPhoneExtension,
-    employeeStatusId, employeeStatusConfigId, avatar, meal, reportsToId,
-    anniversary, documentFields, documentInfo, appRole, isAdmin, rejoinHistory,
-    teamId, shift, experienceLevel, employeeLevelId,
-    allowOverTime,
-    paymentMode,
-    exemptFromSiteHybridApproval,
-    professionalFeesEnabled, professionalFeesAmount,
-    professionalFeesPercentage, professionalFeesType, isHiddenFromStaff,
-    tds2Enabled, tds2Type, tds2Amount, tds2Percentage,
-    retentionEnabled, retentionType, retentionAmount,
-    retentionPercentage, retentionStartDate, retentionEndDate,
-    reimbursementLimitPerRequest: reimbLimitNew,
-  } = values;
-
-  let { aadharCardPath, panCardPath, aadharNumber, panNumber } = values;
-
-  const aadharDocumentId = values?.documentFields?.find(
-    (doc: any) => doc?.fieldName?.toLowerCase().trim().replace(" ", "") === "aadharcard"
-  )?.id;
-  const panDocumentId = values?.documentFields?.find(
-    (doc: any) => doc?.fieldName?.toLowerCase().trim().replace(" ", "") === "pancard"
-  )?.id;
-
-  if (documentInfo?.findIndex((doc: any) => doc?.documentId === aadharDocumentId) !== -1) {
-    const r = documentInfo?.filter((doc: any) => doc?.documentId === aadharDocumentId)
-      ?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-    aadharCardPath = r?.path; aadharNumber = r?.identityNumber;
-  }
-  if (documentInfo?.findIndex((doc: any) => doc?.documentId === panDocumentId) !== -1) {
-    const r = documentInfo?.filter((doc: any) => doc?.documentId === panDocumentId)
-      ?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-    panCardPath = r?.path; panNumber = r?.identityNumber;
-  }
-
-  if (meal === "0") vegMealPreference = true;
-  if (meal === "1") nonVegMealPreference = true;
-  if (meal === "2") veganMealPreference = true;
-
-  const employee: any = {
-    ...(avatar && { avatar }), userId, isActive: true,
-    ...(employeeTypeId && { employeeTypeId }),
-    ...(employeeTypeConfigId && { employeeTypeConfigId }),
-    sourceOfHireId,
-    ...(employeeStatusId && { employeeStatusId }),
-    ...(employeeStatusConfigId && { employeeStatusConfigId }),
-    companyId, method: parseInt(method), dateOfJoining, gender: normalizeEmployeeGender(gender),
-    ...(isAdmin && { isAdmin: isAdmin == "1" }),
-    ...(branchId && { branchId }),
-    ...(anniversary && { anniversary }),
-    reportsToId,
-    ...(aadharNumber && { aadharNumber }), ...(aadharCardPath && { aadharCardPath }),
-    ...(panNumber && { panNumber }), ...(panCardPath && { panCardPath }),
-    ...(workingMethodId && { workingMethodId }),
-    ...(departmentId && { departmentId }), ...(ctcInLpa && { ctcInLpa }),
-    ...(payBasis && { payBasis }), ...(rateAmount != null && { rateAmount }),
-    ...(designationId && { designationId }),
-    ...(maritalStatus && { maritalStatus: parseInt(maritalStatus) }),
-    ...(companyEmailId && { companyEmailId }), ...(referredById && { referredById }), ...(referredByName && { referredByName }),
-    ...(companyPhoneNumber && { companyPhoneNumber }),
-    ...(companyPhoneExtension && { companyPhoneExtension }),
-    ...(employeeCode && { employeeCode }),
-    ...(dateOfExit && { dateOfExit }),
-    ...(vegMealPreference && { vegMealPreference }),
-    ...(nonVegMealPreference && { nonVegMealPreference }),
-    ...(veganMealPreference && { veganMealPreference }),
-    ...(teamId && { teamId }),
-    ...(shift && { shift }), ...(experienceLevel && { experienceLevel }),
-    ...(employeeLevelId && { employeeLevelId }),
-    ...(allowOverTime && { allowOverTime }),
-    paymentMode: paymentMode || "inherit",
-    ...(exemptFromSiteHybridApproval && { exemptFromSiteHybridApproval }),
-    // Leave Settings section removed — no longer needed
-    // ...(Array.isArray(values.leaveAllocations) && { leaveAllocations: values.leaveAllocations }),
-    ...buildProfessionalFeesPayload({ professionalFeesEnabled, professionalFeesAmount, professionalFeesPercentage, professionalFeesType }),
-    ...buildTds2Payload({ tds2Enabled, tds2Type, tds2Amount, tds2Percentage }),
-    ...buildRetentionPayload({ retentionEnabled, retentionType, retentionAmount, retentionPercentage, retentionStartDate, retentionEndDate, dateOfJoining }),
-    isHiddenFromStaff: isHiddenFromStaff === true,
-    reimbursementLimitPerRequest: (reimbLimitNew !== "" && reimbLimitNew != null && !isNaN(Number(reimbLimitNew))) ? Number(reimbLimitNew) : null,
-  };
-
-  Object.keys(employee).forEach((key) => {
-    if (key === "gender" || key === "maritalStatus" || key === "isHiddenFromStaff" || key === "reimbursementLimitPerRequest" || PROF_FEES_KEYS.has(key) || TDS2_KEYS.has(key) || RETENTION_KEYS.has(key)) return;
-    if (!employee[key] && employee[key] !== 0 && employee[key] !== false) delete employee[key];
-  });
-  if (!employee.employeeTypeConfigId) delete employee.employeeTypeConfigId;
-  if (!employee.employeeStatusConfigId) delete employee.employeeStatusConfigId;
-
-  const { data: { id: savedEmployeeId } } = await createNewEmployee(employee);
-  return savedEmployeeId;
-};
-
-const saveEmployeeData = async (values: any, employeeId: string) => {
-  const { workExpInfo, addressInfo, bankInfo, familyInfo, documentInfo: documents, educationalInfo, rejoinHistory, emergencyDetails } = values;
-  try {
-    const filledFamilyInfo = familyInfo.filter(hasFamilyInfo);
-    const filledEducationalInfo = educationalInfo.filter(hasEducationInfo);
-    const filledWorkExpInfo = workExpInfo.filter(hasWorkExpInfo);
-    const isSameAddress = addressInfo.permanentAddressLine1 === addressInfo.presentAddressLine1;
-
-    const reqPromises = [
-      () => createPreviousExperienceDetails(filledWorkExpInfo.map((el: any) => ({
-        ...(el.companyName && { companyName: el.companyName }),
-        ...(el.jobTitle && { jobTitle: el.jobTitle }),
-        ...(el.fromDate && { fromDate: el.fromDate }),
-        ...(el.toDate && { toDate: el.toDate }),
-        employeeId,
-      }))),
-      () => createRejoinHistoryDetails(rejoinHistory.filter((el: any) => el.dateOfReJoining || el.dateOfReExit || el.reason).map((el: any) => ({
-        ...(el.dateOfReJoining && { dateOfReJoining: el.dateOfReJoining }),
-        ...(el.dateOfReExit && { dateOfReExit: el.dateOfReExit }),
-        ...(el.reason && { reason: el.reason }),
-        employeeId,
-      }))),
-      () => createEmergencyContacts(filledFamilyInfo.map((el: any) => ({
-        ...(el.name && { name: el.name }),
-        ...(el.mobileNumber && { mobileNumber: el.mobileNumber }),
-        ...(el.relationship && { relation: el.relationship }),
-        employeeId,
-      }))),
-      () => createEducationalDetails(filledEducationalInfo.map((el: any) => buildEducationPayload(el, employeeId)).filter(Boolean)),
-      () => createAddressDetails({ ...addressInfo, employeeId, ...(isSameAddress && { presentAddressLine1: undefined, presentAddressLine2: undefined, presentCountry: undefined, presentState: undefined, presentCity: undefined, presentPostalCode: undefined }) }),
-      () => createBankDetails({ ...(bankInfo.accountNumber && { accountNumber: bankInfo.accountNumber }), ...(bankInfo.accountName && { accountName: bankInfo.accountName }), ...(bankInfo.bankName && { bankName: bankInfo.bankName }), ...(bankInfo.ifscCode && { ifscCode: bankInfo.ifscCode }), ...(bankInfo.filePath && { filePath: bankInfo.filePath }), ...(bankInfo.fileName && { fileName: bankInfo.fileName }), employeeId }),
-      () => createEmergencyDetails({ ...(emergencyDetails.bloodGroup && { bloodGroup: emergencyDetails.bloodGroup }), ...(emergencyDetails.allergies && { allergies: emergencyDetails.allergies }), ...(emergencyDetails.emergencyContactName && { emergencyContactName: emergencyDetails.emergencyContactName }), ...(emergencyDetails.emergencyContactNumber && { emergencyContactNumber: emergencyDetails.emergencyContactNumber }), employeeId }),
-      () => createDocumentsDetails(documents.filter(hasDocumentInfo).map((el: any) => ({ ...el, employeeId }))),
-    ];
-
-    const responses = await Promise.all(reqPromises.map((fn) => fn()));
-    const allSuccessful = responses.every((response) => response?.statusCode === 200);
-    if (!allSuccessful) throw new Error("Some operations failed to complete.");
-    return true;
-  } catch (err) {
-    console.error("Failed to save employee details:", err);
-    throw err;
-  }
-};
-
-// Debounced draft autosave for the create form: writes Formik `values` to sessionStorage as the
-// admin types (only when enabled + dirty, so a pristine form never writes a draft) and FLUSHES the
-// latest values immediately on unmount, so closing/navigating away preserves the newest keystrokes
-// even mid-debounce.
-function DraftAutosave({ enabled, finalizedRef }: { enabled: boolean; finalizedRef: MutableRefObject<boolean> }) {
-  const { values, dirty } = useFormikContext<any>();
-  const timerRef = useRef<number | null>(null);
-  const latestRef = useRef<{ values: any; dirty: boolean }>({ values, dirty });
-  latestRef.current = { values, dirty };
+/** Saves the create form shortly after typing stops, and at once when the tab is hidden or the form closes. */
+function DraftAutosave({ delayMs, onSave }: DraftAutosaveProps) {
+  const { values, dirty } = useFormikContext<WizardValues>();
+  const latest = useRef({ values, dirty, onSave });
+  latest.current = { values, dirty, onSave };
+  // Reads the newest values when it runs, so a submit that lands first is not overtaken by an older save.
+  const save = useCallback(() => latest.current.onSave(latest.current.values, latest.current.dirty), []);
 
   useEffect(() => {
-    if (!enabled || !dirty) return;
-    if (timerRef.current) window.clearTimeout(timerRef.current);
-    // `finalizedRef` is read INSIDE the callback, not captured when the timer is set:
-    // a submit that lands mid-debounce must cancel the pending write, not race it.
-    timerRef.current = window.setTimeout(() => {
-      if (finalizedRef.current) return;
-      saveDraft(values);
-    }, 600);
-    return () => { if (timerRef.current) window.clearTimeout(timerRef.current); };
-  }, [enabled, dirty, values, finalizedRef]);
+    const timer = window.setTimeout(save, delayMs);
+    return () => window.clearTimeout(timer);
+  }, [values, delayMs, save]);
 
-  // Flush on unmount (form closed / navigated away) so nothing typed is lost.
   useEffect(() => {
+    const onHide = () => { if (document.visibilityState === "hidden") save(); };
+    document.addEventListener("visibilitychange", onHide);
     return () => {
-      if (timerRef.current) window.clearTimeout(timerRef.current);
-      // A completed onboarding is not an unsaved draft. Closing after a successful
-      // submit must leave the slot empty, or the next onboarding opens holding the
-      // previous employee's details.
-      if (finalizedRef.current) return;
-      const { values: v, dirty: d } = latestRef.current;
-      if (enabled && d) saveDraft(v);
+      document.removeEventListener("visibilitychange", onHide);
+      save();
     };
-  }, [enabled, finalizedRef]);
+  }, [save]);
 
   return null;
 }
@@ -1090,7 +641,14 @@ function DraftAutosave({ enabled, finalizedRef }: { enabled: boolean; finalizedR
 // Main Component
 // ─────────────────────────────────────────────────────────────────────────────
 
-function NewEmployeeWizard({ editMode, openModal }: any) {
+interface NewEmployeeWizardProps {
+  editMode: boolean;
+  openModal: boolean;
+  /** An onboarding that was started before, on this computer or another one. */
+  initialCase?: { id: string; revision: number; values: WizardValues };
+}
+
+function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWizardProps) {
   const { employeeId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -1103,28 +661,22 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
   const [currentSchema, setCurrentSchema] = useState(newEmployeeWizardSchema[0]);
   const [show, setShow] = useState(openModal);
   const [discardOpen, setDiscardOpen] = useState(false);
-  // A drafted photo re-enters as a real File, so saving uploads it exactly as if it
-  // had just been picked.
-  const [files, setFiles] = useState<{ [key: string]: File }>(() => {
-    if (editMode) return {};
-    const photo = loadDraftPhoto();
-    const file = photo && draftPhotoToFile(photo);
-    const seed: { [key: string]: File } = {};
-    if (file) seed.userProfilePicture = file;
-    return seed;
-  });
-  const [educationFiles, setEducationFiles] = useState<{ [key: string]: File }>({});
+  const queryClient = useQueryClient();
+  const keepsDraftInBrowser = !editMode && !ONBOARDING_CASES;
+  const [browserPhoto] = useState(() => (keepsDraftInBrowser ? loadBrowserPhoto() : null));
+  const [files, setFiles] = useState<PickedFiles>(browserPhoto ? { [PROFILE_PHOTO]: browserPhoto.file } : {});
+  const [educationFiles, setEducationFiles] = useState<PickedFiles>({});
   // The bank proof, held until there is an employee to attach it to. Its own state
   // rather than the generic `files` map, which is keyed by onboarding-document id and
   // would upload this under the wrong category.
   const [bankFile, setBankFile] = useState<File | null>(null);
   // Session draft restore (create mode only). Read once so the flag stays stable across renders.
-  const initialDraftRef = useRef<any>(editMode ? null : loadDraft());
+  const initialDraftRef = useRef<WizardValues | null>(keepsDraftInBrowser ? loadBrowserDraft(initialState) : null);
   /**
    * Set once the onboarding has been submitted successfully — from then on NOTHING may
    * write the draft again.
    *
-   * Without it a completed onboarding came back as a draft on the next one. `clearDraft()`
+   * Without it a completed onboarding came back as a draft on the next one. `clearBrowserDraft()`
    * runs on success, but `resetForm()` and `handleClose()` are queued in the SAME tick, so
    * React commits them together and `DraftAutosave` unmounts without ever re-rendering at
    * `dirty: false` — its unmount flush then saw the last filled values, still dirty, and
@@ -1142,9 +694,11 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
   // Fixed when the form loads: access can change while it is open, and pay that was never loaded
   // must not be saved back blank.
   const [showPay, setShowPay] = useState(() => canViewCommercial("users"));
-  const [defaultState, setDefaultState] = useState(() =>
-    initialDraftRef.current ? { ...initialState, ...initialDraftRef.current } : initialState
-  );
+  const [defaultState, setDefaultState] = useState<typeof initialState>(() => ({
+    ...initialState, ...(initialCase?.values ?? initialDraftRef.current),
+  } as typeof initialState));
+  const onboarding = useOnboardingCase(ONBOARDING_CASES && !editMode, defaultState, initialCase);
+  const [uploadStates, setUploadStates] = useState<Record<string, UploadState>>({});
   const [showDraftNotice, setShowDraftNotice] = useState<boolean>(!!initialDraftRef.current);
   const [activeSection, setActiveSection] = useState("personal-info");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1226,14 +780,14 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
   // away — no flash of the placeholder while an effect catches up. The data URL is the
   // preview itself, so there is no object URL to revoke for this one.
   const [mobileProfilePhotoPreview, setMobileProfilePhotoPreview] = useState(
-    () => (editMode ? "" : loadDraftPhoto()?.dataUrl || "")
+    () => browserPhoto?.dataUrl ?? ""
   );
   const [sidebarProfileHasAppeared, setSidebarProfileHasAppeared] = useState(false);
   const [sidebarProfileShouldAnimate, setSidebarProfileShouldAnimate] = useState(false);
 
   // Discard the restored draft and reset the create form back to blank.
   const discardDraft = () => {
-    clearDraft();
+    clearBrowserDraft();
     clearConversion();
     setDefaultState(initialState);
     formikRef.current?.resetForm({ values: initialState });
@@ -1299,36 +853,70 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
     return () => window.clearTimeout(id);
   }, [activeStepIndex, defaultState]);
 
-  const addFileToState = (documentId: string, file: File) => {
-    setFiles((prev: any) => ({ ...prev, [documentId]: file }));
+  /** The file each document type should end up with, so an answer to an older pick is ignored. */
+  const currentUpload = useRef<Record<string, File | undefined>>({});
+  const lastUpload = useRef<Record<string, Promise<void>>>({});
 
-    if (documentId === "userProfilePicture") {
+  /** Stores a picked file with the case right away, so the draft has it on any computer. */
+  const uploadToCase = (documentId: string, file: File) => {
+    if (!onboarding) return;
+    const typeName = formikRef.current?.values.documentFields?.find((field: { id: string }) => field.id === documentId)?.fieldName;
+    const isCurrent = () => currentUpload.current[documentId] === file;
+    const putFile = (stored: StoredFile, fileName: string) =>
+      Object.entries(storedFileFields(formikRef.current?.values ?? {}, documentId, stored, fileName))
+        .forEach(([field, value]) => formikRef.current?.setFieldValue(field, value));
+    currentUpload.current[documentId] = file;
+    setUploadStates((states) => ({ ...states, [documentId]: UploadState.UPLOADING }));
+    // The file it replaces goes first: if the upload fails, the old file must not stand under the new name.
+    if (documentId !== PROFILE_PHOTO) putFile({ path: "", previewUrl: "" }, file.name);
+
+    // One at a time per document: a replacement is stored under the same name, so the last pick has to arrive last.
+    lastUpload.current[documentId] = (lastUpload.current[documentId] ?? Promise.resolve()).then(async () => {
+      if (!isCurrent()) return;
+      try {
+        const stored = await onboarding.upload(file, documentUploadName(documentId, typeName), uploadCategoryFor(documentId));
+        if (!isCurrent()) return;
+        putFile(stored, file.name);
+        setUploadStates((states) => ({ ...states, [documentId]: UploadState.SAVED }));
+      } catch (error) {
+        if (!isCurrent()) return;
+        setUploadStates((states) => ({ ...states, [documentId]: UploadState.FAILED }));
+        if (documentId === PROFILE_PHOTO) setMobileProfilePhotoPreview("");
+        toast.error(`${documentId === PROFILE_PHOTO ? "The photo" : file.name} was not uploaded. ${apiErrorMessage(error, "Please attach it again.")}`);
+      }
+    });
+  };
+
+  const addFileToState = (documentId: string, file: File) => {
+    if (onboarding) uploadToCase(documentId, file);
+    else setFiles((prev) => ({ ...prev, [documentId]: file }));
+
+    if (documentId === PROFILE_PHOTO) {
       if (profilePhotoPreviewRef.current) URL.revokeObjectURL(profilePhotoPreviewRef.current);
       const previewUrl = URL.createObjectURL(file);
       profilePhotoPreviewRef.current = previewUrl;
       setMobileProfilePhotoPreview(previewUrl);
-      // Cache it alongside the values draft (create mode only — an edit has a saved
-      // avatar to fall back on). Fire-and-forget: the read is async but nothing on
-      // screen waits for it.
-      if (!editMode) void saveDraftPhoto(file);
+      if (keepsDraftInBrowser) void saveBrowserPhoto(file);
     }
   };
 
   // Drop a pending upload so a removed file is not re-uploaded on save.
   const removeFileFromState = (documentId: string) => {
-    setFiles((prev: any) => {
+    currentUpload.current[documentId] = undefined;
+    setUploadStates((states) => ({ ...states, [documentId]: UploadState.IDLE }));
+    setFiles((prev) => {
       const next = { ...prev };
       delete next[documentId];
       return next;
     });
 
-    if (documentId === "userProfilePicture") {
+    if (documentId === PROFILE_PHOTO) {
       if (profilePhotoPreviewRef.current) {
         URL.revokeObjectURL(profilePhotoPreviewRef.current);
         profilePhotoPreviewRef.current = "";
       }
       setMobileProfilePhotoPreview("");
-      clearDraftPhoto();
+      clearBrowserPhoto();
     }
   };
 
@@ -1353,48 +941,6 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       if (file) next[String(index)] = file; else delete next[String(index)];
       return next;
     });
-  };
-
-  const uploadEducationDocuments = async (values: any, userId: string) => {
-    const entries = Object.entries(educationFiles);
-    if (!entries.length) return;
-    await Promise.all(entries.map(async ([indexKey, fileData]) => {
-      const index = Number(indexKey);
-      const education = values.educationalInfo?.[index];
-      if (!education || education.filePath) return;
-      const formData = new FormData();
-      const employeeName = `${values.firstName || "employee"}-${values.lastName || "education"}`;
-      const fileExtension = (fileData as File).name.split(".").pop();
-      const fileName = `${employeeName.toLowerCase().replace(/\s+/g, "")}-education-${index + 1}.${fileExtension}`;
-      formData.append("file", new File([fileData as File], fileName, { type: (fileData as File).type }));
-      const response = await uploadUserAsset(formData, userId, fileName, "education-docs");
-      values.educationalInfo[index] = { ...education, filePath: response.data.path, fileName: (fileData as File).name };
-    }));
-  };
-
-  /**
-   * Write the deferred bank proof once the user exists.
-   *
-   * Mutates `values.bankInfo.filePath` in place so the bank record created moments
-   * later by `saveEmployeeData` carries the path — writing it to Formik here would
-   * not land before that save reads it.
-   */
-  const uploadBankDocument = async (values: any, userId: string) => {
-    if (!bankFile || values?.bankInfo?.filePath) return;
-    try {
-      const formData = new FormData();
-      formData.append("file", bankFile);
-      const response = await uploadUserAsset(formData, userId, "passbook", "bank-docs");
-      values.bankInfo = {
-        ...(values.bankInfo || {}),
-        filePath: response.data.path,
-        fileName: bankFile.name,
-      };
-    } catch (error) {
-      // Non-fatal: the employee is more important than the attachment, and it can be
-      // added from their profile afterwards.
-      console.error("Failed to upload bank document:", error);
-    }
   };
 
   // Section-aware Back: within a step, Back walks to the PREVIOUS SECTION first (mirroring how
@@ -1452,30 +998,7 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       hobbies, notes, linkedInProfileUrl, instagramProfileUrl, facebookProfileUrl,
     } = values;
 
-    const documentPromise = Object.keys(files).map(async (docId) => {
-      const fileData = files[docId];
-      const formData = new FormData();
-      formData.append("file", fileData);
-      const docField = values.documentFields?.find((f: any) => f.id === docId);
-      const fieldName = docField?.fieldName || docId;
-      const baseName = fieldName.toLowerCase().replace(/\s+/g, "-");
-      const extension = fileData.name.split(".").pop();
-      const fileName = extension ? `${baseName}.${extension}` : baseName;
-      const response = await uploadUserAsset(formData, userId, fileName, uploadCategoryFor(docId));
-      return { documentId: docId, path: response.data.path, fileName };
-    });
-
-    const documentInfo = values.documentInfo;
-    const documentUploaded = await Promise.all(documentPromise);
-    const filteredDocs = documentUploaded.filter((doc: any) => doc.documentId !== "userProfilePicture");
-    documentUploaded.forEach((doc: any) => doc.documentId === "userProfilePicture" ? (values.avatar = doc.path) : null);
-
-    values.documentInfo = documentInfo.map((docInfo: any) => {
-      const uploadedFile = filteredDocs.find((d: any) => d.documentId === docInfo.documentId);
-      return { ...docInfo, ...(uploadedFile && { path: uploadedFile.path, fileName: uploadedFile.fileName }) };
-    });
-
-    await uploadEducationDocuments(values, userId);
+    await storePickedFiles(values, files, userId);
 
     let vegMealPreference, nonVegMealPreference, veganMealPreference;
 
@@ -1500,17 +1023,12 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       employeeTypeId, employeeTypeConfigId, maritalStatus, sourceOfHireId, workingMethodId,
       departmentId, companyEmailId, referredById, referredByName, method, employeeCode,
       companyPhoneNumber, companyPhoneExtension, employeeStatusId, employeeStatusConfigId,
-      avatar, meal, anniversary, reportsToId,
-      allowOverTime, paymentMode, professionalFeesEnabled, professionalFeesAmount,
-      professionalFeesPercentage, professionalFeesType, isAdmin, rejoinHistory, teamId,
-      shift, experienceLevel, employeeLevelId, isHiddenFromStaff: isHiddenFromStaffEdit,
-      tds2Enabled, tds2Type, tds2Amount, tds2Percentage,
-      retentionEnabled, retentionType, retentionAmount,
-      retentionPercentage, retentionStartDate, retentionEndDate,
-      reimbursementLimitPerRequest: reimbLimitEdit,
+      meal, anniversary, reportsToId,
+      allowOverTime, paymentMode, isAdmin, rejoinHistory, teamId,
+      shift, experienceLevel, employeeLevelId,
     } = values;
 
-    let { aadharCardPath, panCardPath, aadharNumber, panNumber } = values;
+    const { aadharCardPath, panCardPath, aadharNumber, panNumber } = identityFromDocuments(values);
 
     // Only a changed role goes to the (guarded) roles endpoint, and a refusal is said out loud:
     // it used to be swallowed, so the form looked saved with a role the server had refused.
@@ -1521,32 +1039,11 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       }
     }
 
-    const aadharDocumentId = values?.documentFields?.find(
-      (doc: any) => doc?.fieldName?.toLowerCase().trim().replace(" ", "") === "aadharcard"
-    )?.id;
-    const panDocumentId = values?.documentFields?.find(
-      (doc: any) => doc?.fieldName?.toLowerCase().trim().replace(" ", "") === "pancard"
-    )?.id;
-
-    if (documentInfo?.findIndex((doc: any) => doc?.documentId === aadharDocumentId) !== -1) {
-      const r = documentInfo?.filter((doc: any) => doc?.documentId === aadharDocumentId)
-        ?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-      aadharCardPath = r?.path; aadharNumber = r?.identityNumber;
-      if (r?.id && r?.identityNumber && r?.path) await updateDocumentDetails(r.id, { ...r, identityNumber: aadharNumber });
-    }
-
-    if (documentInfo?.findIndex((doc: any) => doc?.documentId === panDocumentId) !== -1) {
-      const r = documentInfo?.filter((doc: any) => doc?.documentId === panDocumentId)
-        ?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-      panCardPath = r?.path; panNumber = r?.identityNumber;
-      if (r?.id && r?.identityNumber && r?.path) await updateDocumentDetails(r.id, { ...r, identityNumber: panNumber });
-    }
-
     if (meal === "0") vegMealPreference = true;
     if (meal === "1") nonVegMealPreference = true;
     if (meal === "2") veganMealPreference = true;
 
-    const employeePayload: any = {
+    const employeeUpdate: Record<string, unknown> = {
       // Always send avatar (even when empty) so removing the photo persists —
       // a guarded `...(avatar && {avatar})` would silently keep the old image.
       avatar: values.avatar || "", id: employeeId, userId, dateOfJoining, ctcInLpa,
@@ -1577,30 +1074,26 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       ...(employeeLevelId && { employeeLevelId }),
       // Leave Settings section removed — no longer needed
       // ...(Array.isArray(values.leaveAllocations) && { leaveAllocations: values.leaveAllocations }),
-      ...(showPay && {
-        ...buildProfessionalFeesPayload({ professionalFeesEnabled, professionalFeesAmount, professionalFeesPercentage, professionalFeesType }),
-        ...buildTds2Payload({ tds2Enabled, tds2Type, tds2Amount, tds2Percentage }),
-        ...buildRetentionPayload({ retentionEnabled, retentionType, retentionAmount, retentionPercentage, retentionStartDate, retentionEndDate, dateOfJoining }),
-      }),
-      isHiddenFromStaff: isHiddenFromStaffEdit === true,
-      reimbursementLimitPerRequest: (reimbLimitEdit !== "" && reimbLimitEdit != null && !isNaN(Number(reimbLimitEdit))) ? Number(reimbLimitEdit) : null,
     };
 
-    Object.keys(employeePayload).forEach((key) => {
+    Object.keys(employeeUpdate).forEach((key) => {
       // `avatar` must be exempt: an empty string here is the DELIBERATE signal
       // that the user removed their photo. Without this the generic falsy-prune
       // below strips it from the payload, so the removal never reaches the
       // backend and the old image survives the save — silently undoing the
       // "always send avatar" intent three lines above.
-      if (key === "avatar" || key === "gender" || key === "maritalStatus" || key === "isHiddenFromStaff" || key === "reimbursementLimitPerRequest" || PROF_FEES_KEYS.has(key) || TDS2_KEYS.has(key) || RETENTION_KEYS.has(key)) return;
-      if (!employeePayload[key] && employeePayload[key] !== 0 && employeePayload[key] !== false) delete employeePayload[key];
+      if (key === "avatar" || key === "gender" || key === "maritalStatus") return;
+      if (!employeeUpdate[key] && employeeUpdate[key] !== 0 && employeeUpdate[key] !== false) delete employeeUpdate[key];
     });
-    if (!employeePayload.employeeTypeConfigId) delete employeePayload.employeeTypeConfigId;
-    if (!employeePayload.employeeStatusConfigId) delete employeePayload.employeeStatusConfigId;
+    // Sent whole, empty or not: a cleared fee or limit has to reach the server.
+    Object.assign(employeeUpdate, deductionsPayload(values), {
+      isHiddenFromStaff: values.isHiddenFromStaff === true,
+      reimbursementLimitPerRequest: reimbursementLimit(values.reimbursementLimitPerRequest),
+    });
 
     const reqPromise = [
       () => updateUser(userId, userPayload),
-      () => updateEmployee(employeeId, employeePayload),
+      () => updateEmployee(employeeId, employeeUpdate),
     ];
 
     const { workExpInfo, bankInfo, educationalInfo, familyInfo, addressInfo, emergencyDetails } = values;
@@ -1639,7 +1132,7 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       : createEmergencyDetails({ ...(emergencyDetails.bloodGroup && { bloodGroup: emergencyDetails.bloodGroup }), ...(emergencyDetails.allergies && { allergies: emergencyDetails.allergies }), ...(emergencyDetails.emergencyContactName && { emergencyContactName: emergencyDetails.emergencyContactName }), ...(emergencyDetails.emergencyContactNumber && { emergencyContactNumber: emergencyDetails.emergencyContactNumber }), employeeId }));
 
     values.documentInfo.filter(hasDocumentInfo).forEach((docInfo: any) =>
-      reqPromise.push(() => docInfo?.id ? updateDocumentDetails(docInfo?.id, { ...docInfo, employeeId }) : createDocumentsDetails([{ ...docInfo, employeeId }])));
+      reqPromise.push(() => docInfo?.id ? updateDocumentDetails(docInfo.id, { ...docInfo, employeeId }) : createDocumentsDetails([{ ...docInfo, employeeId }])));
 
     try {
       await Promise.all(reqPromise.map((fn) => fn()));
@@ -1649,22 +1142,12 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       closeAfterSuccessfulSaveRef.current = true;
       handleClose();
     } catch (error: any) {
-      let errMessage = "Something went wrong. Please try again with required fields filled with correct values.";
-      if (error.response?.data) {
-        const { status, data } = error.response;
-        if (status === 400 && data.detail) errMessage = data.detail;
-        else if (status === 400 && data.message) errMessage = data.message;
-        else if (data.error) errMessage = data.error;
-        else if (status === 500 && data.detail?.includes("users_alternate_phone_number_key")) errMessage = "AlternatePhoneNumber already exists.";
-        else if (status === 500 && data.detail?.includes("employees_company_email_id_key")) errMessage = "Company Email Id already exists.";
-        else if (status === 500 && data.detail?.includes("users_personal_phone_number_key")) errMessage = "PersonalPhoneNumber already exists.";
-      }
       if (error.response?.status === 422) {
         const validationErrors = error.response?.data?.validationError || [];
         const formattedErrors = validationErrors.map((e: any) => `• ${e.errors.join(", ")}`).join("<br>");
         if (formattedErrors.length > 0) { errorConfirmation(`Please fill all required fields:<br><br>${formattedErrors}`); return; }
       }
-      errorConfirmation(errMessage);
+      errorConfirmation(apiErrorMessage(error, "The changes could not be saved. Check the form and try again."));
     }
   };
 
@@ -1747,84 +1230,49 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
         return;
       }
 
-      let savedUserId: string | null = null;
+      const missingFiles = onboarding ? filesNotUploaded(values) : [];
+      if (onboarding?.isUploading()) {
+        errorConfirmation("Files are still uploading. Try again in a moment.");
+        return;
+      }
+      if (missingFiles.length) {
+        alertDialog({
+          icon: "error",
+          title: "Some files were not uploaded",
+          html: safeHtml`<p>Attach them again, or remove them: <strong>${missingFiles.join(", ")}</strong>.</p>`,
+        });
+        return;
+      }
+
       try {
         setIsSubmitting(true);
-        savedUserId = await saveNewUser(values);
-        if (!savedUserId) { if (typeof savedUserId === "boolean") return; throw new Error("Failed to save user"); }
-
-        const documentPromises = Object.keys(files).map(async (docId) => {
-          const fileData = files[docId];
-          const formData = new FormData();
-          formData.append("file", fileData);
-          try {
-            const docField = values.documentFields?.find((f: any) => f.id === docId);
-            const fieldName = docField?.fieldName || docId;
-            const baseName = fieldName.toLowerCase().replace(/\s+/g, "-");
-            const extension = fileData.name.split(".").pop();
-            const fileName = extension ? `${baseName}.${extension}` : baseName;
-            const response = await uploadUserAsset(formData, savedUserId!, fileName, uploadCategoryFor(docId));
-            return { documentId: docId, path: response.data.path, fileName };
-          } catch (uploadError) { throw new Error(`Failed to upload document: ${fileData.name}`); }
-        });
-
-        const documentUploaded = await Promise.all(documentPromises);
-        const filteredDocs = documentUploaded.filter((doc) => doc.documentId !== "userProfilePicture");
-        const profilePicture = documentUploaded.find((doc) => doc.documentId === "userProfilePicture");
-        if (profilePicture) values.avatar = profilePicture.path;
-
-        values.documentInfo = (values.documentInfo || []).map((docInfo: any) => {
-          const uploadedFile = filteredDocs.find((doc) => doc.documentId === docInfo.documentId);
-          return { ...docInfo, ...(uploadedFile && { path: uploadedFile.path, fileName: uploadedFile.fileName }) };
-        });
-
-        await uploadEducationDocuments(values, savedUserId);
-        await uploadBankDocument(values, savedUserId);
-        const savedEmployeeId = await saveNewEmployee(values, savedUserId);
-        if (!savedEmployeeId) throw new Error("Failed to save employee data");
+        const { id, warnings, isCandidateUnlinked } = onboarding
+          ? await hireFromCase(onboarding, values)
+          : await hireFromBrowser(values, { files, educationFiles, bankFile });
+        warnings.forEach((warning) => toast.warning(warning));
 
         if (values.appRole) {
-          try { await updateEmployeeRolesById(savedEmployeeId, { roleIds: [values.appRole] }); }
+          try { await updateEmployeeRolesById(id, { roleIds: [values.appRole] }); }
           catch (roleError: any) {
             // Everything else saved; say plainly that the role did not (e.g. your own role, or Admin given by a non-admin).
             errorConfirmation(apiErrorMessage(roleError, "The role was not changed."));
           }
         }
 
-        await saveApprovalChains(values.approvalChains, savedEmployeeId);
-        try {
-          await saveEmployeeData(values, savedEmployeeId);
-        } catch {
-          toast.warning("The employee was created, but some details could not be saved. Please edit the employee to complete the missing information.");
-        }
-
-        // Close the recruitment loop: if this onboarding started from a hired
-        // application, write the new employee id back onto it. Best-effort — the
-        // employee already exists, so a failed link must never fail the onboarding.
-        const convertedFromApplicationId = takeConversion();
-        let candidateLinkFailed = false;
-        if (convertedFromApplicationId) {
-          try { await linkConvertedEmployee(convertedFromApplicationId, savedEmployeeId); }
-          catch (linkError) {
-            // Reported below rather than swallowed: the employee exists either way, but a
-            // silent failure strands the candidate un-Converted with nobody aware of it.
-            console.error("Failed to link application to new employee:", linkError);
-            candidateLinkFailed = true;
-          }
-        }
-
-        if (candidateLinkFailed) {
-          successConfirmation(
-            "The employee was created, but could not be linked back to the candidate they were hired from — that needs Recruitment update permission. The candidate will still show as awaiting conversion in the pipeline.",
-            "Onboarded, with one issue",
-          );
+        if (isCandidateUnlinked) {
+          alertDialog({
+            icon: "warning",
+            title: "Onboarded, with one issue",
+            html: safeHtml`<p>The employee was created, but could not be linked back to the candidate they were hired from — that needs Recruitment update permission. The candidate will still show as awaiting conversion in the pipeline.</p>`,
+          });
         } else {
-          successConfirmation("Onboarded an employee.");
+          alertDialog({ icon: "success", title: "Onboarded an employee." });
         }
+        void queryClient.invalidateQueries({ queryKey: queryKeys.onboarding.open() });
         // Order matters: latch BEFORE clearing, so the unmount flush that `handleClose()`
         // is about to trigger cannot write the finished values back into the slot.
         draftFinalizedRef.current = true;
-        clearDraft();
+        if (keepsDraftInBrowser) clearBrowserDraft();
         actions.resetForm();
         // Onboarding is done — return to the list rather than leaving a reset
         // form parked on the last step with no indication anything happened.
@@ -1832,10 +1280,6 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
         handleClose();
       } catch (error) {
         console.error("Submission error:", error);
-        if (savedUserId) {
-          try { await archiveUser(savedUserId, { status: "archived" }); }
-          catch (archiveError) { console.error("Failed to archive user during cleanup:", archiveError); }
-        }
         await handleSubmissionError(error);
       } finally { setIsSubmitting(false); }
     }
@@ -1899,7 +1343,7 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       }
 
       const newState = {
-        ...initialState, ...wizardData, method: "0", gender: normalizeEmployeeGender(wizardData?.gender),
+        ...initialState, ...wizardData, method: wizardData?.method != null ? String(wizardData.method) : "0", gender: normalizeEmployeeGender(wizardData?.gender),
         bankInfo: wizardData?.bankInfo ?? initialState.bankInfo,
         educationalInfo: withDefaultEducationInfo(wizardData?.educationalInfo),
         familyInfo: withDefaultFamilyInfo(wizardData?.familyInfo),
@@ -1990,12 +1434,22 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
    * entry (deep link, refresh in a fresh tab) so there is nothing to step back to, and the
    * return path replaces the wizard entry rather than stacking on top of it.
    */
-  const handleClose = () => {
-    if (!closeAfterSuccessfulSaveRef.current && formikRef.current?.dirty) {
-      setDiscardOpen(true);
-      return;
+  const handleClose = async () => {
+    if (closeAfterSuccessfulSaveRef.current) return closeWizard();
+    if (!onboarding) return formikRef.current?.dirty ? setDiscardOpen(true) : closeWizard();
+
+    onboarding.save(formikRef.current?.values ?? {});
+    const isStored = !onboarding.isUploading() && (await onboarding.session.flush());
+    if (!isStored) return setDiscardOpen(true);
+    if (onboarding.session.isOpen) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.onboarding.open() });
+      toast.success("Draft saved. Continue it from Employees → In progress.");
     }
     closeWizard();
+  };
+
+  const saveBrowserForm = (values: WizardValues, isDirty: boolean) => {
+    if (keepsDraftInBrowser && isDirty && !draftFinalizedRef.current) saveBrowserDraft(values, initialState);
   };
 
   const closeWizard = () => {
@@ -2008,7 +1462,7 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
 
   return (
     <>
-    <WtWizardDialog title={editMode ? "Edit Employee" : "Employee Onboarding"} subtitle={editMode ? "Update this employee's profile, employment terms and documents" : "Capture the new joiner's profile, employment terms and documents"} icon="profile-circle" closeGuard="host"
+    <WtWizardDialog title={editMode ? "Edit Employee" : "Employee Onboarding"} subtitle={editMode ? "Update this employee's profile, employment terms and documents" : (onboarding && saveStatusText(onboarding)) || "Capture the new joiner's profile, employment terms and documents"} icon="profile-circle" closeGuard="host"
       open={show}
       onClose={handleClose}
       closeLabel="Close onboarding"
@@ -2026,7 +1480,12 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
 
               return (
                 <Form noValidate id="employee_onboarding_form">
-                  <DraftAutosave enabled={!editMode} finalizedRef={draftFinalizedRef} />
+                  {!editMode && (
+                    <DraftAutosave
+                      delayMs={onboarding ? SERVER_SAVE_DELAY_MS : BROWSER_SAVE_DELAY_MS}
+                      onSave={onboarding?.save ?? saveBrowserForm}
+                    />
+                  )}
 
                   <OnboardingWorkspace
                     formikProps={formikProps}
@@ -2036,13 +1495,18 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
                     removeFile={removeFileFromState}
                     setEducationFile={addEducationFileToState}
                     setBankFile={setBankFile}
+                    uploadFile={onboarding?.upload}
+                    uploadStates={onboarding ? uploadStates : undefined}
                     profilePhotoPreview={mobileProfilePhotoPreview}
                     defaultValues={initialState}
                     isSubmitting={isSubmitting}
                     onCancel={handleClose}
                     onFinalSave={() => formikRef.current?.submitForm()}
                     headerName={`${defaultState.firstName || ""} ${defaultState.lastName || ""}`.trim()}
+                    employeeId={editMode ? employeeId : undefined}
                   />
+
+                  {onboarding && <OnboardingSaveNotice status={onboarding.status} />}
 
                   {/* Draft-restored notice (create mode only). Floated over the
                       wizard so it never disturbs the sticky header/footer layout. */}
@@ -2078,7 +1542,9 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
     <ConfirmDiscardDialog
       open={discardOpen}
       title={editMode ? "Discard employee changes?" : "Leave onboarding?"}
-      message="Your unsaved changes will be lost."
+      message={onboarding
+        ? "Your latest changes or files could not be saved yet. Leaving now loses them; what was saved before is kept."
+        : "Your unsaved changes will be lost."}
       onKeepEditing={() => setDiscardOpen(false)}
       onDiscard={closeWizard}
     />

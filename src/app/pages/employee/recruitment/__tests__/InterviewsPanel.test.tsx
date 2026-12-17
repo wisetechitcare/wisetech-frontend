@@ -77,7 +77,7 @@ const wrap = () => {
     );
 };
 
-beforeEach(() => { api.getApplicationInterviews.mockResolvedValue([booked]); });
+beforeEach(() => { api.getApplicationInterviews.mockResolvedValue({ interviews: [booked], statusToken: null }); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('InterviewsPanel — rescheduling', () => {
@@ -124,10 +124,10 @@ describe('InterviewsPanel — rescheduling', () => {
     });
 
     test('an interview that is over or off offers no edit', async () => {
-        api.getApplicationInterviews.mockResolvedValue([
+        api.getApplicationInterviews.mockResolvedValue({ interviews: [
             { ...booked, id: 'iv-2', status: 'COMPLETED' },
             { ...booked, id: 'iv-3', status: 'CANCELLED' },
-        ]);
+        ], statusToken: null });
         wrap();
         await waitFor(() => expect(api.getApplicationInterviews).toHaveBeenCalled());
         await waitFor(() => expect(screen.getAllByRole('button', { name: /add scorecard/i }).length).toBe(2));

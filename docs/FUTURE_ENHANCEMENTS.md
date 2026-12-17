@@ -1219,3 +1219,106 @@ from the new kit pattern *Forms / Input / Copy Field*, `src/ds/patterns/copy-fie
 The New Employee wizard keeps its draft in `sessionStorage` (`NewEmployeeWizard.tsx`), so it is lost when the tab or
 browser closes and never reaches another device. A server-side draft, owned by the tenant and the person filling it
 in, would fix both. It holds personal data (Aadhaar, PAN, bank), so do not simply move it to `localStorage`.
+
+## Narrow recruitment socket to a recruitment-only room (found 2026-12-15, C4 realtime work)
+
+`emitRecruitmentUpdated` in `wisetech-backend/src/utils/socket.ts` sends `recruitment:updated` to
+`companyRoom(companyId)` — every authenticated employee of the tenant, not only recruiters. The payload
+carries no PII (action code + opaque UUIDs only), and `useRecruitmentRealtime` is mounted only inside
+`RecruitmentMain` which requires recruitment tab access, so non-recruiters receive the event but nothing
+acts on it. For precision, replace the company room with a dedicated `recruitment:<companyId>` room joined
+at socket connection time only for sessions whose verified identity grants recruitment access. This requires
+a permission lookup in the socket handshake middleware; see `socket.ts:initializeSocket` for the pattern.
+
+## Requisition approval workflow (C3 audit gap, found 2026-12-15)
+
+`submitRequisitionApproval` in `wisetech-backend/src/handlers/recruitment.ts` bypasses the approval
+engine and directly opens a role (status=1). The original reportsTo approval chain was retired (see the
+handler comment), and the endpoint was kept for legacy callers. No approval template for `JobRequisition`
+exists in the system. For enterprise customers, a manager or HR director should approve a new headcount
+request before it enters the pipeline. Fix: add an `ApprovalTemplate` variant for `JobRequisition`,
+wire `startApprovalInstance` before `openRequisition`, and add the callback handler that opens the role
+on final approval (same pattern as offer letters). Block direct-open for companies that have a chain
+configured; fall through for companies without one (same fail-open behaviour as today).
+
+## ApplicationStageHistory fromStatusId / toStatusId FK protection (H5 audit gap, found 2026-12-15)
+
+`fromStatusId` and `toStatusId` on `ApplicationStageHistory` are bare scalars with no Prisma relations to
+`ApplicationStatus`. If a status is hard-deleted (not just soft-deactivated), history rows end up with
+dangling IDs. Two options: (a) add `@relation` with `onDelete: SetNull` and accept that old history loses
+the stage label; (b) denormalize — copy `fromStatusName` / `toStatusName` varchar columns at write time
+so history rows are self-contained even if the status is later renamed or deleted. Option (b) is safer
+for an immutable audit trail. See `prisma/schema.prisma` → `ApplicationStageHistory`.
+
+## Bell notification outbox / retry (H1 audit gap, found 2026-12-15)
+
+`notificationRepo.createNotification` writes the bell notification row to the DB and fires web push
+in one inline call. Email already uses a BullMQ queue with retries (`queueEmail`). Bell notifications
+have no equivalent: a transient DB failure returns `null` and the notification is lost. Web push is
+fire-and-forget `.catch()`. Callers in handlers use `.catch(() => { /* non-fatal */ })`, which is correct
+for advisory notifications but means losses are only visible in logs. Fix: add a BullMQ notification
+queue similar to `emailQueue`; write `createNotification` as a queue enqueue rather than a direct DB
+write, with a worker that handles both the row insert and the web push with retries. The socket emit
+stays synchronous (the bell badge updates live if the tab is open). Until the queue is built, replace
+`.catch(() => { /* non-fatal */ })` callers with `.catch((e) => logger.warn('[Bell]', e))` so losses
+appear in structured logs.
+
+## ~~OfferRevision history table (H6 audit gap, found 2026-12-15)~~ — SHIPPED 2026-12-15
+
+`offer_revisions` table added. `updateOffer` snapshots BEFORE-state inside the same `captureChange`
+transaction on every edit. `GET /api/recruitment/offers/:id/revisions` exposes the trail.
+Remaining: UI panel in OfferPanel to display the revision history (order: oldest first, show who
+changed it and when, expand snapshot diff on click).
+
+## Resume virus scan on S3 upload (C2 audit gap, found 2026-12-15)
+
+Resumes uploaded via the public apply flow (`POST /api/public/careers/:slug/apply`) are validated for
+type and magic bytes (`validateResume`) but not scanned for malware before being stored to S3. If a
+recruiter downloads the resume from the HR console, a crafted PDF or DOCX could exploit their viewer.
+Options: (a) AWS GuardDuty Malware Protection for S3 (scan-on-put, managed, ~$0.08/GB); (b) ClamAV in
+a Lambda triggered by S3 events (open source, needs maintenance); (c) Cloudflare CASB (if on CF
+Enterprise). Recommended path: GuardDuty Malware Protection for S3 on the resumes bucket — zero
+code change, one AWS Console toggle, findings surface in Security Hub. Block download (presigned URL)
+if the scan tag is THREATS_FOUND; allow download if CLEAN or if the scan result is not yet present
+(async scan). The download endpoint is in `handlers/recruitment.ts` → `getResumeUrl`.
+
+## Upload constraints on public careers apply form (Phase 5.5 remainder, found 2026-12-17)
+
+The admin candidate wizard now shows `RESUME_HINT` ("PDF · DOC · DOCX · Max 10 MB") beside the
+resume picker and `PHOTO_HINT` inside the photo dropzone. The public careers apply page
+(`CareersApplyPage.tsx`) is now live at `/careers/:slug`. The resume upload area already shows
+the allowed file types — if the hint text from `RESUME_HINT` / `RESUME_ACCEPT` should be
+shown explicitly, follow the same pattern used in `CandidateDocumentsSection.tsx`.
+
+## Cloudflare Turnstile on the public apply form (Phase 5.2 follow-up)
+
+The public apply form (`src/app/pages/public/careers/CareersApplyPage.tsx`) bypasses Turnstile
+in development (the backend's `verifyTurnstile` returns `{ ok: true, skipped: true }` when
+`TURNSTILE_SECRET_KEY` is unset and not in production). For production, wire in the widget:
+1. Set `VITE_TURNSTILE_SITE_KEY` in the production env.
+2. Load the Cloudflare Turnstile script (`https://challenges.cloudflare.com/turnstile/v0/api.js`)
+   and render a `cf-turnstile` widget inside the form.
+3. On callback, capture the token and pass it as `turnstileToken` to `submitPublicApplication`.
+No backend change is needed — the backend already validates the token when present.
+
+## IPv6-aware rate limiting on public apply route (H7 refinement, found 2026-12-15)
+
+The public `/apply` endpoint already has an `applyLimiter` at 5 req/min. It uses Express's default
+`req.ip` key, which does not collapse IPv6 /64 subnets. An attacker on IPv6 can rotate within their
+/64 and bypass the per-IP window. Fix: replace the default key with `clientIpKey` from
+`signInRateLimit.ts` (which calls `ipKeyGenerator` from `express-rate-limit`). One-line change in
+`routes/publicCareers.ts`.
+
+## Onboarding cases: remove the old hiring path (Wave 1 follow-up, 2026-12-17)
+
+The create form saves to an onboarding case on the server (`src/lib/onboarding/case-session.ts`) and hires with one
+request. The old path still exists behind `VITE_ONBOARDING_CASES=false`. Once cases have proved themselves in
+production, delete together: the flag, `wizard/browser-draft.ts`, `wizard/browser-hire.ts`, the `!onboarding` branches in
+`NewEmployeeWizard.tsx`, and `stashConversion` / `takeConversion` / `linkConvertedEmployee` in `services/recruitment.ts`.
+
+Also noticed, not changed:
+- `NewEmployeeWizard.tsx` is still about 1,550 lines (it was 2,036). The Yup schemas and the edit path are the next parts to move out.
+- First and last names must have at least 4 letters, so "Rao" or "Ali" cannot be entered.
+- The Upload Documents notice says PDF only, while the picker also accepts other types.
+- In edit mode, a bank or education file that fails to upload leaves the old file under the new file's name.
+- The App Role select warns about an out-of-range value until the roles have loaded.

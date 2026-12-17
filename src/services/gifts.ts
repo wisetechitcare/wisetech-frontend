@@ -56,6 +56,9 @@ export type GiftsOverview = {
 
 export async function fetchGiftsConfig() {
   const res = await get<{ config: CourtesyConfig }>(GIFTS.GET_CONFIG);
+  // A 200 without `config` (stale backend, proxy page) used to flow on as undefined and crash the
+  // screen on first read — fail here instead, where hydrate falls back to defaults and says so.
+  if (!res?.config) throw new Error("Gift config response had no `config`");
   return res.config;
 }
 
@@ -65,6 +68,7 @@ export async function fetchGiftsOverview(fyStart?: string, fyEnd?: string) {
   if (fyEnd) qs.set("fyEnd", fyEnd);
   const suffix = qs.toString() ? `?${qs}` : "";
   const res = await get<{ overview: GiftsOverview }>(`${GIFTS.GET_OVERVIEW}${suffix}`);
+  if (!res?.overview) throw new Error("Gift overview response had no `overview`");
   return res.overview;
 }
 
