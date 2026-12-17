@@ -8,6 +8,7 @@ import {
   LinearProgress,
 } from "@mui/material";
 import { Badge } from '@/ds/ui/badge';
+import { Tooltip } from "@/ds/ui/tooltip";
 import {
   AutoGrid,
   ListHeader,
@@ -18,7 +19,6 @@ import {
   SectionHead,
   CurrencySymbol,
   WtEmptyState,
-  WtTooltip,
   type Trio,
   type SemanticTone,
 } from "@app/modules/common/components/ui";
@@ -98,7 +98,7 @@ const BarRow = ({
     >
       {/* The full name stays reachable when the column truncates it — through the kit's
                 tooltip, not a native `title`, which never appears on a touch screen. */}
-      <WtTooltip title={label}>
+      <Tooltip content={label}>
         <Typography
           noWrap
           sx={{
@@ -111,8 +111,8 @@ const BarRow = ({
         >
           {label}
         </Typography>
-      </WtTooltip>
-      <WtTooltip title={clickable ? `${count} — click to see who` : `${count}`}>
+      </Tooltip>
+      <Tooltip content={clickable ? `${count} — click to see who` : `${count}`}>
         <Box
           sx={{
             flex: 1,
@@ -133,7 +133,7 @@ const BarRow = ({
             }}
           />
         </Box>
-      </WtTooltip>
+      </Tooltip>
       <Typography
         sx={{
           fontSize: 13,
@@ -229,7 +229,7 @@ const StageRow = ({
         flexShrink: 0,
       }}
     />
-    <WtTooltip title={name}>
+    <Tooltip content={name}>
       <Typography
         noWrap
         sx={{
@@ -241,7 +241,7 @@ const StageRow = ({
       >
         {name}
       </Typography>
-    </WtTooltip>
+    </Tooltip>
     <Typography
       sx={{ fontSize: 12.5, color: "text.secondary", flex: 1, minWidth: 0 }}
     >
@@ -252,9 +252,8 @@ const StageRow = ({
           : `Usually takes ${dayWord(avgDays)}`}
     </Typography>
     {openCount > 0 && (
-      <WtTooltip
-        wrap
-        title={`${openCount === 1 ? "1 person is" : `${openCount} people are`} waiting here. The one waiting longest has been here ${dayWord(oldestOpenDays ?? 0)}.`}
+      <Tooltip
+        content={`${openCount === 1 ? "1 person is" : `${openCount} people are`} waiting here. The one waiting longest has been here ${dayWord(oldestOpenDays ?? 0)}.`}
       >
         {/* The longest wait is the number worth acting on: a step that usually takes
                     2 days with someone sitting 40 days is one person being forgotten, and no
@@ -265,6 +264,7 @@ const StageRow = ({
                     customer who moved the threshold was shown somebody else's policy, and the
                     same wait could be amber on a candidate card and red here. */}
         <Badge
+          tabIndex={0}
           variant={
             oldestOpenBand === "stalled"
               ? "danger"
@@ -272,7 +272,7 @@ const StageRow = ({
                 ? "warning"
                 : "neutral"
           }>{`${openCount} waiting · longest ${dayWord(oldestOpenDays ?? 0)}`}</Badge>
-      </WtTooltip>
+      </Tooltip>
     )}
   </Stack>
 );
@@ -444,6 +444,17 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
     },
   ];
 
+  const stalledStages = stageDurations.filter((d) => d.oldestOpenBand === "stalled");
+  const needsAttentionItems: Array<{ text: string; tone: SemanticTone }> = [
+    ...(requisitionsByStatus.pending > 0
+      ? [{ text: `${requisitionsByStatus.pending} role${requisitionsByStatus.pending > 1 ? "s" : ""} waiting for approval`, tone: "warning" as const }]
+      : []),
+    ...(kpis.offersOutstanding > 0
+      ? [{ text: `${kpis.offersOutstanding} offer${kpis.offersOutstanding > 1 ? "s" : ""} outstanding`, tone: "brand" as const }]
+      : []),
+    ...stalledStages.map((d) => ({ text: `Someone stuck in "${d.name}"${d.oldestOpenDays != null ? ` — ${dayWord(d.oldestOpenDays)}` : ""}`, tone: "danger" as const })),
+  ];
+
   return (
     <Box sx={{ p: { xs: 1, sm: 2 }, maxWidth: 1600, mx: "auto" }}>
       {header}
@@ -461,6 +472,22 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
           Could not load {period.label}. Showing the last figures that loaded.{" "}
           {apiErrorMessage(error, "")}
         </Typography>
+      )}
+
+      {needsAttentionItems.length > 0 && (
+        <GlassCard preset="section" sx={{ mb: 2 }}>
+          <CardTitle
+            tone={TRIO.amber}
+            icon="notification"
+            title="Needs Attention"
+            hint="Items that may need action today."
+          />
+          <Stack direction="row" flexWrap="wrap" spacing={0.75} useFlexGap>
+            {needsAttentionItems.map((item) => (
+              <Badge key={item.text} variant={item.tone}>{item.text}</Badge>
+            ))}
+          </Stack>
+        </GlassCard>
       )}
 
       {/* KPI strip: stretch so tiles share the row; xs stays two-up via min. */}

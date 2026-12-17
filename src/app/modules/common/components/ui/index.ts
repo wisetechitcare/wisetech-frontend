@@ -167,8 +167,6 @@ export type { ToneName, IconPickerProps } from './SwatchPicker';
 // Palette + custom colour in one control. Supersedes TonePicker (palette only)
 // and the raw <input type="color"> in the holiday and appearance forms.
 export { WtColorPicker, KIT_SWATCHES, KIT_HEX_SWATCHES, isHexColor, resolveSwatchHex } from './WtColorPicker';
-export { WtTooltip } from './WtTooltip';
-export type { WtTooltipProps } from './WtTooltip';
 export type { WtColorPickerProps, ColorSwatch } from './WtColorPicker';
 // Headline capitalisation, applied by the kit's heading components.
 // HEADING_CASE_SX carries the uppercase house style for a structural heading —

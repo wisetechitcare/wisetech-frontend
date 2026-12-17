@@ -15,7 +15,7 @@
  * control surface for them and holds no colour knowledge of its own.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Slider, Stack, TextField, Theme, Tooltip, Typography, alpha, useTheme } from '@mui/material';
+import { Box, Slider, Stack, TextField, Theme, Typography, alpha, useTheme } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
 import {
     GlassDialog, SettingsSection, TRIO, WtButton, WtColorPicker, toast,
@@ -23,6 +23,7 @@ import {
 } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
 import { DynamicIcon } from '@/ds/ui/dynamic-icon';
+import { Tooltip } from '@/ds/ui/tooltip';
 import {
     BOARD_PRESETS, BoardBackground, boardBackgroundCss, boardInk, fileToWallpaperDataUrl,
     hasWallpaper,
@@ -429,7 +430,7 @@ export const BoardBackgroundDialog = ({
                     borderColor: 'divider',
                 }}
             >
-                <Tooltip title="Back to the default midnight board">
+                <Tooltip content="Back to the default midnight board">
                     <span>
                         <WtButton
                             ghost

@@ -206,16 +206,7 @@ export const loggedSeconds = (
         0,
     );
 
-/** `0` renders as an em dash, not "0h" — a task with no time logged has no time, not zero time. */
-export const formatDuration = (totalSeconds: number): string => {
-    if (!totalSeconds || totalSeconds < 0) return '—';
-    const h = Math.floor(totalSeconds / 3600);
-    const m = Math.floor((totalSeconds % 3600) / 60);
-    if (h && m) return `${h}h ${m}m`;
-    if (h) return `${h}h`;
-    if (m) return `${m}m`;
-    return `${totalSeconds}s`;
-};
+export { formatDuration } from '@/lib/utils/common/format-duration';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Scope — which fields a form shows

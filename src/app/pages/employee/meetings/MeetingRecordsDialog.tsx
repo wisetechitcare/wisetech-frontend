@@ -6,7 +6,7 @@ import { AddAgendaItemsDialog } from './AddAgendaItemsDialog';
 import { SiteReportPanel } from './SiteReportPanel';
 import { MomPanel } from './tabs/MeetingsAgendaHubTab';
 
-import type { MeetingRecordKind } from '@app/modules/common/components/meeting-actions';
+import { MeetingRecordKind } from '@app/modules/common/components/meeting-actions';
 import { toast } from '@/ds/ui/sonner';
 import { getMeetingRecords, type MeetingRecords } from '@services/meetingAgendaMom';
 import { apiErrorMessage } from '@utils/apiError';
@@ -33,12 +33,12 @@ export default function MeetingRecordsDialog({ meetingId, kind, onClose }: Meeti
   const reload = useCallback(async () => setRecords(await getMeetingRecords(meetingId)), [meetingId]);
 
   useEffect(() => {
-    if (kind === 'report') return;
+    if (kind === MeetingRecordKind.REPORT) return;
     let live = true;
     getMeetingRecords(meetingId)
       .then((r) => {
         if (!live) return;
-        const allowed = kind === 'agenda' ? r.permissions?.canEditAgenda : r.permissions?.canEditMom;
+        const allowed = kind === MeetingRecordKind.AGENDA ? r.permissions?.canEditAgenda : r.permissions?.canEditMom;
         if (!allowed) {
           toast.warning(RECORDS_DENIED);
           onClose();
@@ -55,7 +55,7 @@ export default function MeetingRecordsDialog({ meetingId, kind, onClose }: Meeti
     // eslint-disable-next-line react-hooks/exhaustive-deps -- load once per meeting
   }, [meetingId, kind]);
 
-  if (kind === 'report') {
+  if (kind === MeetingRecordKind.REPORT) {
     // Preview, download, upload and edit, as on the visit's own tab; the editor opens full screen over it.
     return (
       <FormDialog open onOpenChange={close(onClose)} title="Site Report" size="lg" modal={false}>
@@ -64,7 +64,7 @@ export default function MeetingRecordsDialog({ meetingId, kind, onClose }: Meeti
     );
   }
 
-  if (kind === 'agenda') {
+  if (kind === MeetingRecordKind.AGENDA) {
     return (
       <AddAgendaItemsDialog
         open

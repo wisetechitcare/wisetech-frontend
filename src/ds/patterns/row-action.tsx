@@ -23,6 +23,7 @@ export function RowAction({
   onClick,
   tint = "default",
   disabled,
+  loading,
   size = "icon",
   className,
   children,
@@ -31,6 +32,7 @@ export function RowAction({
   onClick: () => void
   tint?: keyof typeof TINT
   disabled?: boolean
+  loading?: boolean
   size?: "icon" | "icon-sm"
   className?: string
   /** The icon (Lucide, `aria-hidden`). */
@@ -45,6 +47,7 @@ export function RowAction({
             size={size}
             aria-label={label}
             disabled={disabled}
+            loading={loading}
             onClick={(e) => {
               e.stopPropagation()
               onClick()

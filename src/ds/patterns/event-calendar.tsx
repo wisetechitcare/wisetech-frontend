@@ -19,6 +19,7 @@ import { EventCalendarDayDialog, type MoreLinkClickInfo } from './event-calendar
 import { EventCalendarToolbar } from './event-calendar-toolbar'
 import { EventCalendarViews } from './event-calendar-views'
 import { Badge } from '@/ds/ui/badge'
+import { Separator } from '@/ds/ui/separator'
 
 import { useHourCycle } from '@/ds/hooks/use-hour-cycle'
 import { useIsMobile } from '@/ds/hooks/use-mobile'
@@ -52,10 +53,14 @@ export interface EventCalendarProps extends Omit<CalendarOptions, 'class' | 'cla
   availableViews?: string[]
   /** Page buttons shown at the start of the toolbar (e.g. filters, New). */
   actions?: ReactNode
+  /** What the colours and icons mean, shown between the toolbar and the days. */
+  legend?: ReactNode
   /** Leading visual of an event (a person's photo, a category icon), `size` px: 16 in its Badge, 32 in the "+more" day dialog. */
   eventIcon?: (event: EventApi, size: number) => ReactNode
   /** Decorative icons in the corner of a day cell (e.g. a cake on a birthday, a tent on a weekly off); not in Year. */
   dayIcons?: (date: Date) => ReactNode[]
+  /** Opens your own view of a full day. Without it "+more" opens the built-in day dialog. */
+  onMoreDay?: (date: Date) => void
   ref?: Ref<CalendarRef>
 }
 
@@ -68,8 +73,10 @@ export interface EventCalendarProps extends Omit<CalendarOptions, 'class' | 'cla
 export function EventCalendar({
   availableViews = DEFAULT_AVAILABLE_VIEWS,
   actions,
+  legend,
   eventIcon,
   dayIcons,
+  onMoreDay,
   className,
   height = 'auto',
   plugins: userPlugins = [],
@@ -156,8 +163,12 @@ export function EventCalendar({
   }
 
   const openMoreDay = (info: MoreLinkClickInfo) => {
-    setMoreDay(info)
-    setIsMoreDayOpen(true)
+    if (onMoreDay) {
+      onMoreDay(info.date)
+    } else {
+      setMoreDay(info)
+      setIsMoreDayOpen(true)
+    }
     return NO_MORE_LINK_ACTION
   }
 
@@ -189,6 +200,12 @@ export function EventCalendar({
         availableViews={availableViews}
         actions={actions}
       />
+      {legend && (
+        <>
+          <div className='px-4 pb-4'>{legend}</div>
+          <Separator />
+        </>
+      )}
       <div className='grow min-h-0'>
         <EventCalendarViews
           controller={controller}

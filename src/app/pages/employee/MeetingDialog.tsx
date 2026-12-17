@@ -7,8 +7,8 @@ import { useDiscardConfirm } from '@app/modules/common/components/ui/useDiscardC
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/ds/ui/button';
 import MeetingFormBody, { type MeetingFormBodyHandle, type MeetingFormBodyProps } from './MeetingFormBody';
-import { MEETING_KIND_META, type MeetingKind } from './meetingTypes';
-import { useSeriesScope, type SeriesScope } from './meetingSeriesScope';
+import { MEETING_KIND_META, type MeetingKind } from '@/lib/utils/meetings/meeting-types';
+import { SeriesScope, useSeriesScope } from '@/components/meetings/SeriesScope';
 
 /**
  * The meeting dialog — a PLAIN white sheet.
@@ -72,7 +72,7 @@ export default function MeetingDialog({ open, onClose, onSaved, ...bodyProps }: 
         if (bodyProps.editing && (series?.isSeries || series?.ruleChanged)) {
             const picked = series.isSeries
                 ? await seriesScope.ask({ title: 'Edit recurring event', allowThis: !series.ruleChanged })
-                : 'ALL';
+                : SeriesScope.ALL;
             if (!picked) return;
             scope = picked;
         }

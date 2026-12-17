@@ -1,6 +1,6 @@
-import React, { memo, useCallback, useMemo } from 'react';
-import { OverlayTrigger, Tooltip } from 'react-bootstrap';
+import React, { memo, useCallback } from 'react';
 import { KTIcon } from '@metronic/helpers';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { WORKING_METHOD_TYPE } from '@constants/attendance';
 import { AttendanceColorTone } from '@utils/attendanceColorUtils';
 import { hasValidMapCoordinates, type AttendanceCoordinates } from './attendanceCoordinates';
@@ -103,22 +103,15 @@ function AttendanceCheckCell({
     [coordinates, isMapInteractive]
   );
 
-  const tooltipOverlay = useMemo(
-    () => (
-      <Tooltip id={`${label}-location-tooltip`}>
-        <div>{tooltipAddress || '—'}</div>
-        {isMapInteractive && (
-          <div className="attendance-check-cell__tooltip-hint">
-            Click to open in Maps ↗
-          </div>
-        )}
-      </Tooltip>
-    ),
-    [isMapInteractive, label, tooltipAddress]
-  );
-
   const locationNode = isMapInteractive ? (
-    <OverlayTrigger placement="auto" overlay={tooltipOverlay}>
+    <Tooltip
+      content={
+        <div>
+          <div>{tooltipAddress || '—'}</div>
+          <div className="mt-1 opacity-70">Click to open in Maps ↗</div>
+        </div>
+      }
+    >
       <span
         role="link"
         tabIndex={0}
@@ -130,7 +123,7 @@ function AttendanceCheckCell({
         <KTIcon iconName="geolocation" className="attendance-check-cell__chip-icon" />
         {locationText}
       </span>
-    </OverlayTrigger>
+    </Tooltip>
   ) : hasLocation ? (
     <span
       className="attendance-check-cell__chip attendance-check-cell__chip--location"
@@ -152,12 +145,9 @@ function AttendanceCheckCell({
   return (
     <div className={layout === 'card' ? 'attendance-check-cell attendance-check-cell--card' : 'attendance-check-cell'}>
       {timeTooltip ? (
-        <OverlayTrigger
-          placement="auto"
-          overlay={<Tooltip id={`${label}-time-tooltip`}>{timeTooltip}</Tooltip>}
-        >
+        <Tooltip content={timeTooltip}>
           <span>{timeLine}</span>
-        </OverlayTrigger>
+        </Tooltip>
       ) : (
         timeLine
       )}

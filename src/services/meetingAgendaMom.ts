@@ -47,6 +47,9 @@ export const deleteCompanyAgendaStatus = async (statusId: string) => {
   return data;
 };
 
+/** Meetings and site visits each have their own purpose list. */
+export type PurposeKind = 'MEETING' | 'SITE_VISIT';
+
 export const getCompanyMeetingPurposes = async () => {
   const { data } = await axios.get(`${meetingsRoot}/purposes`);
   return data;
@@ -54,6 +57,7 @@ export const getCompanyMeetingPurposes = async () => {
 
 export const createCompanyMeetingPurpose = async (payload: {
   name: string;
+  kind?: PurposeKind;
   sortOrder?: number;
   requiresOther?: boolean;
 }) => {

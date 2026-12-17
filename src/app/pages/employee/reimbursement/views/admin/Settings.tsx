@@ -1,4 +1,4 @@
-import React, { useEffect, useState, type CSSProperties } from "react";
+import React, { useEffect, useState } from "react";
 import { Form, Formik, FormikValues } from "formik";
 import * as Yup from "yup";
 import { ChevronRight, Flag, LayoutGrid, Pencil, Plus, Receipt, Trash2 } from "lucide-react";
@@ -8,10 +8,10 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldTitle
 import { Input } from "@/ds/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/ds/ui/input-group";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/ds/ui/item";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 import { AutoGrid } from "@/ds/patterns/auto-grid";
 import { EmptyState } from "@/ds/patterns/empty-state";
 import { FormDialog } from "@/ds/patterns/form-dialog";
+import { RowAction } from "@/ds/patterns/row-action";
 import { SettingsSection } from "@/ds/patterns/settings-section";
 import {
   IReimbursementTypeCreate,
@@ -83,28 +83,6 @@ function IconAvatar({ value, size = "default" }: { value?: string; size?: "defau
   );
 }
 
-/** A row icon action with its tooltip (Button story "Tinted"). */
-function RowAction({ label, danger, onClick, children }: { label: string; danger?: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant="tinted"
-            size="icon-sm"
-            aria-label={label}
-            onClick={onClick}
-            style={danger ? ({ "--tint": "var(--cta-danger)" } as CSSProperties) : undefined}
-          />
-        }
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 // ─── Category tile ────────────────────────────────────────────────────────────
 
 interface CategoryTileProps {
@@ -131,11 +109,11 @@ function CategoryTile({ category, canManage, onEdit, onDelete }: CategoryTilePro
       </ItemContent>
       {canManage && (
         <ItemActions>
-          <RowAction label={`Edit ${category.type}`} onClick={onEdit}>
+          <RowAction size="icon-sm" label={`Edit ${category.type}`} onClick={onEdit}>
             <Pencil aria-hidden />
           </RowAction>
           {onDelete && (
-            <RowAction label={`Delete ${category.type}`} danger onClick={onDelete}>
+            <RowAction size="icon-sm" tint="danger" label={`Delete ${category.type}`} onClick={onDelete}>
               <Trash2 aria-hidden />
             </RowAction>
           )}

@@ -5,6 +5,7 @@ import { useAuditInsights } from './hooks';
 import { categoryMeta, changeTypeMeta, initials, IMPACT_COLOR } from './tokens';
 import { fromNow, fullDateTime } from './time';
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { Tooltip } from '@/ds/ui/tooltip';
 
 interface Props {
   type: AuditEntityType;
@@ -123,52 +124,34 @@ const VolumeChart: React.FC<{ data: EntityInsights['volume'] }> = ({ data }) => 
         const h = (d.count / max) * 70;
         const active = hover === i;
         return (
-          <div
-            key={d.date}
-            style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, cursor: 'default' }}
-            onMouseEnter={() => setHover(i)}
-            onMouseLeave={() => setHover(null)}
-          >
-            <div style={{ position: 'relative', width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'flex-end', height: 74 }}>
-              {active && (
+          <Tooltip key={d.date} content={`${d.count} change${d.count === 1 ? '' : 's'}`}>
+            <div
+              style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, cursor: 'default' }}
+              onMouseEnter={() => setHover(i)}
+              onMouseLeave={() => setHover(null)}
+            >
+              <div style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'flex-end', height: 74 }}>
                 <div
                   style={{
-                    position: 'absolute',
-                    bottom: h + 8,
-                    backgroundColor: C.textPrimary,
-                    color: '#fff',
-                    fontFamily: FONT.body,
-                    fontSize: 10.5,
-                    fontWeight: 700,
-                    padding: '2px 7px',
-                    borderRadius: RADIUS.sm,
-                    whiteSpace: 'nowrap',
-                    zIndex: 2,
+                    width: '78%',
+                    maxWidth: 26,
+                    height: Math.max(d.count > 0 ? 5 : 3, h),
+                    background:
+                      d.count > 0
+                        ? active
+                          ? `linear-gradient(180deg, ${C.primaryMid}, ${C.primary})`
+                          : `linear-gradient(180deg, ${C.primary}cc, ${C.primary})`
+                        : C.border,
+                    borderRadius: 4,
+                    transition: 'height .3s ease, background .15s ease',
                   }}
-                >
-                  {d.count} change{d.count === 1 ? '' : 's'}
-                </div>
-              )}
-              <div
-                style={{
-                  width: '78%',
-                  maxWidth: 26,
-                  height: Math.max(d.count > 0 ? 5 : 3, h),
-                  background:
-                    d.count > 0
-                      ? active
-                        ? `linear-gradient(180deg, ${C.primaryMid}, ${C.primary})`
-                        : `linear-gradient(180deg, ${C.primary}cc, ${C.primary})`
-                      : C.border,
-                  borderRadius: 4,
-                  transition: 'height .3s ease, background .15s ease',
-                }}
-              />
+                />
+              </div>
+              <span style={{ fontFamily: FONT.body, fontSize: 9, color: active ? C.primary : C.textMuted, fontWeight: active ? 700 : 500 }}>
+                {d.date.slice(8, 10)}
+              </span>
             </div>
-            <span style={{ fontFamily: FONT.body, fontSize: 9, color: active ? C.primary : C.textMuted, fontWeight: active ? 700 : 500 }}>
-              {d.date.slice(8, 10)}
-            </span>
-          </div>
+          </Tooltip>
         );
       })}
     </div>

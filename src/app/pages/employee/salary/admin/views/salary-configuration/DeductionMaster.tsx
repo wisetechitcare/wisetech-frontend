@@ -7,7 +7,6 @@ import {
   Typography,
   Chip,
   Skeleton,
-  Tooltip,
   TextField,
   InputAdornment,
   ToggleButtonGroup,
@@ -50,6 +49,7 @@ import {
 } from "@utils/currency";
 import { useStoredState } from "@app/hooks/useStoredState";
 import { MonthPickerField } from "@/ds/ui/month-picker-field";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { apiErrorMessage } from '@utils/apiError';
 
 /** The form keeps months as `YYYY-MM`; MonthPickerField speaks `YYYY-MM-01`. */
@@ -684,10 +684,7 @@ function ComponentFormModal({
                 </div>
                 <div className="col-md-2">
                   <label className="form-label fw-semibold text-gray-700 fs-7 mb-1">
-                    <Tooltip
-                      title="Display order in lists (lower = shown first)"
-                      placement="top"
-                    >
+                    <Tooltip content="Display order in lists (lower = shown first)">
                       <span
                         style={{
                           cursor: "help",
@@ -1952,7 +1949,7 @@ function ComponentCard({
           sx={{ pr: { xs: 0.5, sm: 1.5 }, flexShrink: 0 }}
         >
           {/* History */}
-          <Tooltip title="Audit & version history">
+          <Tooltip content="Audit & version history">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -1966,7 +1963,7 @@ function ComponentCard({
 
           {/* Onboarding toggle */}
           <Tooltip
-            title={
+            content={
               item.enableInOnboarding
                 ? "Remove from Onboarding"
                 : "Add to Onboarding"
@@ -1990,13 +1987,18 @@ function ComponentCard({
           </Tooltip>
 
           {/* Active toggle */}
-          <Tooltip title={item.isActive ? "Deactivate" : "Activate"}>
-            <WtSwitch checked={item.isActive} onChange={onToggle} size="sm" />
+          <Tooltip content={item.isActive ? "Deactivate" : "Activate"}>
+            <WtSwitch
+              aria-label={item.isActive ? "Deactivate" : "Activate"}
+              checked={item.isActive}
+              onChange={onToggle}
+              size="sm"
+            />
           </Tooltip>
 
           {/* Clone */}
           {!item.isSystem && (
-            <Tooltip title="Clone component">
+            <Tooltip content="Clone component">
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -2010,7 +2012,7 @@ function ComponentCard({
           )}
 
           {/* Edit */}
-          <Tooltip title="Edit">
+          <Tooltip content="Edit">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -2025,7 +2027,7 @@ function ComponentCard({
           {item.isActive &&
             canDelete("finance.salary") &&
             !(item.isSystem && !item.employeeId) && (
-              <Tooltip title="Delete permanently">
+              <Tooltip content="Delete permanently">
                 <Button
                   variant="tinted"
                   size="icon-sm"
@@ -2319,7 +2321,7 @@ function ComponentPanel({
         >
           {inactiveCount > 0 && (
             <Tooltip
-              title={
+              content={
                 showInactive
                   ? "Hide inactive"
                   : `Show ${inactiveCount} inactive`

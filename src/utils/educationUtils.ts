@@ -107,6 +107,7 @@ export const normalizeEducationRecord = (raw: any = {}, fallbackRowId?: string):
     cgpa: raw?.cgpa ?? "",
     filePath: raw?.filePath || "",
     fileName: raw?.fileName || "",
+    previewUrl: raw?.previewUrl || "",
   });
 
   return normalized;

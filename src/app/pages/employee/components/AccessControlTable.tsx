@@ -3,9 +3,10 @@ import { ACCESS_SIDEBAR_LAYOUT, AccessLayoutGroup, AccessLayoutNode, layoutLeave
 import { SECTION_ICON } from "@hooks/useNavContainers";
 import { sectionAccent } from "@components/navigation/NavContainers/navTheme";
 import { navIcon } from "@components/navigation/NavContainers/navIcons";
-import { AppIcon, WtButton, WtIconButton, WtTooltip } from "@app/modules/common/components/ui";
+import { AppIcon, WtButton, WtIconButton } from "@app/modules/common/components/ui";
 import { Item } from "@/ds/ui/item";
 import { Checkbox as DsCheckbox } from "@/ds/ui/checkbox";
+import { Tooltip } from "@/ds/ui/tooltip";
 import type { AccessControlProps } from "./accessControlTypes";
 import { AdvancedTabsButton, compositeLevel, setCompositeLevel } from "./AccessTabsDialog";
 import { atLeastWrite, type EffLevel } from "./accessControlTypes";
@@ -19,11 +20,13 @@ const ACCENT = "#1E3A8A";
 const CELL = 84;
 const ACTION = 28;
 
-/** A bare checkbox — its column heading names it. `wrap` keeps the tooltip on disabled boxes. */
+/** A bare checkbox — its column heading names it. The span keeps the tooltip on disabled boxes. */
 const Checkbox: React.FC<{ checked: boolean; onChange: () => void; disabled?: boolean; title?: string }> = ({ checked, onChange, disabled, title }) => (
-  <WtTooltip title={title} wrap>
-    <DsCheckbox aria-label={title} checked={checked} onCheckedChange={() => onChange()} disabled={disabled} />
-  </WtTooltip>
+  <Tooltip content={title}>
+    <span tabIndex={disabled ? 0 : undefined}>
+      <DsCheckbox aria-label={title} checked={checked} onCheckedChange={() => onChange()} disabled={disabled} />
+    </span>
+  </Tooltip>
 );
 
 const Cell: React.FC<{ children?: React.ReactNode; width?: number }> = ({ children, width = CELL }) => (
@@ -272,11 +275,11 @@ const AccessControlTable: React.FC<AccessControlProps> = ({ levels, customModule
                 </div>
                 {node.fixed ? (
                   // Not a section: who has it is fixed (Roles & Permissions — Admin and above).
-                  <WtTooltip title="Set by role tier, not by checkboxes: every Admin and Super Admin has it, nobody else does.">
+                  <Tooltip content="Set by role tier, not by checkboxes: every Admin and Super Admin has it, nobody else does.">
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 600, color: "#64748B", background: "rgba(100,116,139,0.1)", border: "1px solid rgba(100,116,139,0.22)", borderRadius: 8, padding: "3px 10px", marginRight: 8 }}>
                       <AppIcon name="bi-shield-lock" className="fs-8" /> {node.fixed}
                     </span>
-                  </WtTooltip>
+                  </Tooltip>
                 ) : !hasTabs && leafControls(node.module, node.label, kids)}
               </div>
             );

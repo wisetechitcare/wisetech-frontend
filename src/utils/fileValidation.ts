@@ -96,6 +96,26 @@ export const validateDocumentFile = (
 };
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   RESUME
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+export const RESUME_EXTENSIONS = ['.pdf', '.doc', '.docx'] as const;
+
+export const RESUME_ACCEPT = [
+  ...RESUME_EXTENSIONS,
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+].join(',');
+
+/** Keep in sync with MAX_UPLOAD_BYTES in the backend's middlewares/multer.ts. */
+export const MAX_RESUME_BYTES = 10 * 1024 * 1024;
+export const MAX_RESUME_LABEL = '10 MB';
+
+/** The line shown beside the resume picker. Derived, so it can never contradict the rule. */
+export const RESUME_HINT = `PDF · DOC · DOCX · Max ${MAX_RESUME_LABEL}`;
+
+/* ═══════════════════════════════════════════════════════════════════════════
    PROFILE PHOTO
    ═══════════════════════════════════════════════════════════════════════════ */
 

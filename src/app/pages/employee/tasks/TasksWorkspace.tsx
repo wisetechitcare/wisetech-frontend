@@ -36,10 +36,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-    Badge as MuiBadge, Box, CircularProgress, Stack, Tooltip, Typography, alpha, useTheme,
+    Badge as MuiBadge, Box, CircularProgress, Stack, Typography, alpha, useTheme,
 } from '@mui/material';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { KTIcon } from '@metronic/helpers';
 import { KanbanTableViewSwitch, type KanbanTableView } from '@app/modules/common/components/ui';
 import { useFillViewport } from '@app/hooks/useFillViewport';
@@ -509,7 +510,7 @@ export const TasksWorkspace = () => {
                                 a control row that charged the board two lines of height whether
                                 or not anyone was filtering. The badge is what makes a filtered
                                 board impossible to mistake for an empty one. */}
-                            <Tooltip title="Filter tasks">
+                            <Tooltip content="Filter tasks">
                                 <MuiBadge
                                     badgeContent={activeFilterCount(filters)}
                                     color="primary"
@@ -533,7 +534,7 @@ export const TasksWorkspace = () => {
                                 and on a dark or photographic backdrop it stopped reading as a
                                 button at all. The backdrop is on screen behind it already; the
                                 tooltip still names the current choice. */}
-                            <Tooltip title={`Board background — ${describeBackground(background)}`}>
+                            <Tooltip content={`Board background — ${describeBackground(background)}`}>
                                 <Button
                                     variant="outline"
                                     size="icon-sm"

@@ -1,5 +1,5 @@
 import React, { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Tooltip, alpha, useTheme } from '@mui/material';
+import { alpha, useTheme } from '@mui/material';
 import Select, { components, MenuProps, OptionProps, SingleValueProps } from 'react-select';
 import { useField } from 'formik';
 import HighlightErrors from '@app/modules/errors/components/HighlightErrors';
@@ -10,6 +10,7 @@ import {
 } from '@utils/presetTaskHierarchy';
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Button } from '@/ds/ui/button';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { FLOATING_MENU_BEHAVIOUR } from "@app/modules/common/inputs/selectMenuProps";
 
 /**
@@ -302,7 +303,7 @@ const TaskMenu = (props: MenuProps<HierarchicalTaskOption, false>) => {
                         transition: 'background .15s ease',
                     }}
                 >
-                    <Tooltip title="Back" arrow>
+                    <Tooltip content="Back">
                     <Button
                         type="button"
                         variant="outline"

@@ -1,11 +1,12 @@
 import { missingCustomFields } from "@app/modules/common/components/FormSchemaManager/builtinSchema";
 import { toast } from '@/ds/ui/sonner';
 import {
-  AppIcon, FloatingLabelFrame, FloatingLabels, WtButton, WtField, WtFieldFormik, WtSwitch, WtTooltip, useDiscardConfirm,
+  AppIcon, FloatingLabelFrame, FloatingLabels, WtButton, WtField, WtFieldFormik, WtSwitch, useDiscardConfirm,
 } from '@app/modules/common/components/ui';
 import { DatePickerField } from '@/ds/ui/date-picker-field';
 import { Button } from "@/ds/ui/button";
 import { FullscreenWizardModal } from "@/ds/patterns/fullscreen-wizard";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { CrmWorkspace } from "../../forms/CrmWorkspace";
 import { CrmSection } from "../../forms/CrmSection";
 import { ContactAddressSection } from "../../forms/ContactAddressSection";
@@ -939,7 +940,7 @@ const SubCompanyForm: React.FC<Props> = ({
                         </WtButton>
                         {/* Phones: icon only, the same 32px translucent square as the close button beside it. */}
                         <Box sx={{ display: { xs: "inline-flex", sm: "none" } }}>
-                          <WtTooltip title="Manage fields" wrap>
+                          <Tooltip content="Manage fields">
                             <Button
                               variant="ghost"
                               size="icon-sm"
@@ -950,7 +951,7 @@ const SubCompanyForm: React.FC<Props> = ({
                             >
                               <AppIcon name="bi-gear" />
                             </Button>
-                          </WtTooltip>
+                          </Tooltip>
                         </Box>
                       </>
                     }

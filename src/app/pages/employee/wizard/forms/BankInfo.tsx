@@ -4,24 +4,23 @@ import { getIn } from "formik";
 import { WtFieldFormik } from "@app/modules/common/components/ui";
 import { uploadUserAsset } from "@services/uploader";
 import ObFileUpload from "../components/ObFileUpload";
-import ObUploadStatus from "../components/ObUploadStatus";
+import ObUploadStatus, { attachmentState } from "../components/ObUploadStatus";
 
-function BankInfo({ formikProps, userId, setBankFile }: any) {
+function BankInfo({ formikProps, userId, setBankFile, uploadFile }: any) {
     const [uploadError, setUploadError] = useState("");
     const [isUploading, setIsUploading] = useState(false);
 
     /**
      * Attach the bank proof.
      *
-     * During ONBOARDING there is no user to upload against yet, so the file is held
-     * and written once the employee exists — the same deferred pattern the academic
-     * certificate uses (`uploadBankDocument` in NewEmployeeWizard does the write).
-     * Without this branch the control is disabled for the whole create flow and a
-     * bank proof can only ever be added by editing the employee afterwards.
+     * During ONBOARDING there is no user to upload against yet: `uploadFile` stores it
+     * with the onboarding case. Without a case the file is held and written once the
+     * employee exists (`browser-hire.ts`).
      */
     const handlePassbookFile = async (file: File | null) => {
         if (!file) {
             formikProps.setFieldValue("bankInfo.filePath", "");
+            formikProps.setFieldValue("bankInfo.previewUrl", "");
             formikProps.setFieldValue("bankInfo.fileName", "");
             setBankFile?.(null);
             setUploadError("");
@@ -31,18 +30,21 @@ function BankInfo({ formikProps, userId, setBankFile }: any) {
         formikProps.setFieldValue("bankInfo.fileName", file.name, false);
         setUploadError("");
 
-        if (!userId) {
+        if (!userId && !uploadFile) {
             setBankFile?.(file);
             return;
         }
 
+        // The file it replaces goes first: a failed upload must not leave the old file under the new name.
+        if (uploadFile) formikProps.setFieldValue("bankInfo.filePath", "", false);
         const form = new FormData();
         form.append("file", file);
         try {
             setIsUploading(true);
-            const {
-                data: { path },
-            } = await uploadUserAsset(form, userId, "passbook", "bank-docs");
+            const { path, previewUrl } = uploadFile
+                ? await uploadFile(file, "passbook", "bank-docs")
+                : (await uploadUserAsset(form, userId, "passbook", "bank-docs")).data;
+            formikProps.setFieldValue("bankInfo.previewUrl", previewUrl ?? path, false);
             formikProps.setFieldValue("bankInfo.filePath", path, true);
         } catch (error) {
             setUploadError("Failed to upload file. Please try again.");
@@ -98,7 +100,7 @@ function BankInfo({ formikProps, userId, setBankFile }: any) {
   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
     <div>
       <label htmlFor="bank-passbook-upload" className="flex items-center text-sm font-medium mb-2">
-        <span>Attach Document</span>
+        Attach Document
       </label>
 
       <ObFileUpload
@@ -107,20 +109,12 @@ function BankInfo({ formikProps, userId, setBankFile }: any) {
         accept={DOCUMENT_ACCEPT}
         hint={DOCUMENT_HINT}
         existingFileName={formikProps.values?.bankInfo?.fileName}
-        existingFileUrl={formikProps.values?.bankInfo?.filePath || undefined}
+        existingFileUrl={formikProps.values?.bankInfo?.previewUrl || formikProps.values?.bankInfo?.filePath || undefined}
         onChange={handlePassbookFile}
       />
 
       <ObUploadStatus
-        state={
-          isUploading
-            ? "uploading"
-            : formikProps.values?.bankInfo?.filePath
-              ? "saved"
-              : formikProps.values?.bankInfo?.fileName
-                ? "pending"
-                : "idle"
-        }
+        state={attachmentState(isUploading, formikProps.values?.bankInfo)}
         error={uploadError || undefined}
       />
 

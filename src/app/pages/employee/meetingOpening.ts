@@ -1,32 +1,12 @@
 import dayjs from 'dayjs';
 
-/**
- * Where a meeting form opens.
- *
- * Its own module rather than a private helper inside MeetingFormBody, because this is the one
- * piece of that form with a rule worth checking and the component drags the whole app layout in
- * behind it. Same reason meetingLimits and meetingAddress live out here.
- */
-
-/**
- * Calendar drag-selection, so a meeting drawn on the grid opens on those times.
- *
- * Typed loosely on purpose: what the calendar hands over is FullCalendar's own selection
- * object, which carries `startStr`/`endStr` alongside the Date pair. Both spellings are
- * accepted rather than making the caller reshape it at every call site.
- */
+/** Loose on purpose: a calendar may pass its own selection, with `startStr`/`endStr` beside the dates. */
 export interface SelectedDateTimeInfo {
     start?: string | Date; end?: string | Date; allDay?: boolean;
     startStr?: string; endStr?: string;
 }
 
-/**
- * Opening times. A meeting drawn on the calendar — or picked out of the month grid's day
- * dialog — keeps its slot; anything else starts in an hour, because a meeting scheduled for
- * the moment it was created is nobody's intent.
- *
- * A slot that has already passed falls forward to now + 1h rather than opening in the past.
- */
+/** The picked slot, or an hour from now when there is none or it has passed. */
 export const openingRange = (info?: SelectedDateTimeInfo | null) => {
     const now = dayjs();
     const rawStart = info?.start ?? info?.startStr;

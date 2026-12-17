@@ -77,13 +77,6 @@
   flex-shrink: 0;
 }
 
-/* Tooltip hint line */
-.attendance-check-cell__tooltip-hint {
-  font-size: 0.72rem;
-  color: #adb5bd;
-  margin-top: 3px;
-}
-
 @media (max-width: 767.98px) {
   .attendance-check-cell__chip--location {
     max-width: 110px;

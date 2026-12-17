@@ -1,55 +1,55 @@
-import { Box, Typography } from "@mui/material";
+import { CircleAlert, CircleCheck, Clock, type LucideIcon } from "lucide-react";
 
-export type UploadState = "idle" | "uploading" | "pending" | "saved";
+import { Spinner } from "@/ds/ui/spinner";
 
-/**
- * One line telling the user where an attachment stands.
- *
- * `ObFileUpload` already shows the file name and the View / Change / Remove
- * controls, so a second card repeating the name was the whole problem: the same
- * document appeared twice, once as a "Selected document" panel and once as the
- * control itself. The only thing that panel said which the control does not is
- * whether the file is actually *stored* yet — during onboarding an attachment is
- * held until the employee is created — and that is one line, not a card.
- *
- * `pending` is the important state: the file looks attached but nothing has been
- * written, and losing that distinction is how someone closes a half-finished form
- * believing their certificate is safe.
- */
-const STATE_STYLE: Record<Exclude<UploadState, "idle">, { icon: string; color: string; text: string }> = {
-  uploading: { icon: "bi-arrow-repeat", color: "#1E3A8A", text: "Uploading…" },
-  pending: { icon: "bi-clock", color: "#B45309", text: "Will upload when you save" },
-  saved: { icon: "bi-check-circle-fill", color: "#15803D", text: "Saved" },
+import { cn } from "@/lib/utils";
+
+export enum UploadState {
+  IDLE = "idle",
+  UPLOADING = "uploading",
+  PENDING = "pending",
+  SAVED = "saved",
+  FAILED = "failed",
+}
+
+interface AttachmentRow { filePath?: unknown; fileName?: unknown }
+
+/** Where a bank or education file stands, read from its row in the form. */
+export const attachmentState = (isUploading: boolean, row: AttachmentRow | null | undefined): UploadState => {
+  if (isUploading) return UploadState.UPLOADING;
+  if (row?.filePath) return UploadState.SAVED;
+  return row?.fileName ? UploadState.PENDING : UploadState.IDLE;
 };
 
-export function ObUploadStatus({ state, error }: { state: UploadState; error?: string }) {
-  if (error) {
-    return (
-      <Box sx={{ display: "flex", alignItems: "center", gap: 0.625, mt: 0.75 }}>
-        <Box component="i" className="bi bi-exclamation-circle-fill" aria-hidden sx={{ fontSize: 12, color: "#DC2626" }} />
-        <Typography sx={{ fontSize: 12, fontWeight: 500, color: "#DC2626" }}>{error}</Typography>
-      </Box>
-    );
-  }
+const STATE_STYLE: Record<Exclude<UploadState, UploadState.IDLE>, { icon?: LucideIcon; className: string; text: string }> = {
+  [UploadState.UPLOADING]: { className: "text-info-foreground", text: "Uploading…" },
+  [UploadState.PENDING]: { icon: Clock, className: "text-warning-foreground", text: "Will upload when you save" },
+  [UploadState.SAVED]: { icon: CircleCheck, className: "text-success-foreground", text: "Saved" },
+  [UploadState.FAILED]: { icon: CircleAlert, className: "text-destructive", text: "Not uploaded. Attach the file again." },
+};
 
-  if (state === "idle") return null;
-  const style = STATE_STYLE[state];
+interface ObUploadStatusProps {
+  state: UploadState;
+  error?: string;
+}
+
+/**
+ * One line telling the user whether an attachment is actually stored yet. `ObFileUpload` already shows the file
+ * name and its controls, so this says only what that control cannot.
+ */
+export function ObUploadStatus({ state, error }: ObUploadStatusProps) {
+  const shown = error ? UploadState.FAILED : state;
+  if (shown === UploadState.IDLE) return null;
+  const { icon: Icon, className, text } = STATE_STYLE[shown];
 
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 0.625, mt: 0.75 }} role="status">
-      <Box
-        component="i"
-        className={style.icon}
-        aria-hidden
-        sx={{
-          fontSize: 12,
-          color: style.color,
-          animation: state === "uploading" ? "ob-upload-spin 0.9s linear infinite" : "none",
-          "@keyframes ob-upload-spin": { to: { transform: "rotate(360deg)" } },
-        }}
-      />
-      <Typography sx={{ fontSize: 12, fontWeight: 500, color: style.color }}>{style.text}</Typography>
-    </Box>
+    <div
+      role={shown === UploadState.FAILED ? "alert" : "status"}
+      className={cn("mt-1.5 flex items-center gap-1.5 text-xs font-medium", className)}
+    >
+      {Icon ? <Icon className="size-3 shrink-0" aria-hidden /> : <Spinner className="size-3" aria-hidden />}
+      {error ?? text}
+    </div>
   );
 }
 

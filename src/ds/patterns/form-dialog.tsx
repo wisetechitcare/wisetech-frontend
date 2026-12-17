@@ -143,9 +143,9 @@ export function FormDialog({
   subheader?: React.ReactNode
   /**
    * Replace the Cancel / Save buttons (a wizard's Back / Next / Finish). `requestClose` is the guarded
-   * close: it asks to discard while `dirty`.
+   * close: it asks to discard while `dirty`. `null` leaves the footer out: the ✕ is then the only close button.
    */
-  footer?: (requestClose: () => void) => React.ReactNode
+  footer?: ((requestClose: () => void) => React.ReactNode) | null
   /**
    * `false` for a body that hosts legacy MUI pickers: their popups portal outside the dialog, which a
    * modal dialog makes unclickable and treats as an outside press. Same host settings as FullscreenWizard.
@@ -229,37 +229,39 @@ export function FormDialog({
             Override DialogFooter `*:flex-1` — equal stretch makes Cancel dominate wizards (Fitts inverted).
             One full-width child owns the row; buttons stay content-sized (full-width only on phone).
           */}
-          <DialogFooter className="items-center border-t border-border px-6 py-4 *:flex-none">
-            {footer ? (
-              footer(requestClose)
-            ) : (
-              <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="hidden sm:block">{footerStart}</div>
-                <div className="flex w-full flex-col-reverse gap-2 sm:ml-auto sm:w-auto sm:flex-row sm:justify-end">
-                  <Button
-                    variant="outline"
-                    disabled={submitting}
-                    onClick={requestClose}
-                    className="w-full sm:w-auto"
-                  >
-                    {formId ? cancelLabel : "Close"}
-                  </Button>
-                  {formId && (
+          {footer !== null && (
+            <DialogFooter className="items-center border-t border-border px-6 py-4 *:flex-none">
+              {footer ? (
+                footer(requestClose)
+              ) : (
+                <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="hidden sm:block">{footerStart}</div>
+                  <div className="flex w-full flex-col-reverse gap-2 sm:ml-auto sm:w-auto sm:flex-row sm:justify-end">
                     <Button
-                      type="submit"
-                      form={formId}
-                      variant={submitVariant}
-                      loading={submitting}
-                      disabled={submitDisabled}
-                      className="w-full sm:min-w-28 sm:w-auto"
+                      variant="outline"
+                      disabled={submitting}
+                      onClick={requestClose}
+                      className="w-full sm:w-auto"
                     >
-                      {submitLabel}
+                      {formId ? cancelLabel : "Close"}
                     </Button>
-                  )}
+                    {formId && (
+                      <Button
+                        type="submit"
+                        form={formId}
+                        variant={submitVariant}
+                        loading={submitting}
+                        disabled={submitDisabled}
+                        className="w-full sm:min-w-28 sm:w-auto"
+                      >
+                        {submitLabel}
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-          </DialogFooter>
+              )}
+            </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
       <ConfirmDialog

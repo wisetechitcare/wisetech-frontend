@@ -65,8 +65,9 @@ import {
   type EmployeeStatItem,
 } from "@app/modules/common/components/EmployeeStatGrid";
 import { Badge } from '@/ds/ui/badge';
-import { AppIcon, WtTooltip } from "@app/modules/common/components/ui";
+import { AppIcon } from "@app/modules/common/components/ui";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { CircleAlert } from "lucide-react";
 import AttendanceDayTimes from "@app/modules/common/components/AttendanceDayTimes";
 import { getTimeTokens } from "@utils/timeFormat";
@@ -903,7 +904,7 @@ const DashboardDailyAttendanceOverview = () => {
                           emp.attendance.checkInLocation &&
                           emp.attendance.latitude &&
                           emp.attendance.longitude && (
-                            <WtTooltip title={emp.attendance.checkInLocation}>
+                            <Tooltip content={emp.attendance.checkInLocation}>
                               <Box
                                 component="a"
                                 href={`https://www.google.com/maps?q=${emp.attendance.latitude},${emp.attendance.longitude}`}
@@ -932,7 +933,7 @@ const DashboardDailyAttendanceOverview = () => {
                                   }}
                                 />
                               </Box>
-                            </WtTooltip>
+                            </Tooltip>
                           )}
                       </Box>
                     ) : undefined

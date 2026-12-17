@@ -105,7 +105,7 @@ function FileInput({
                     accept={DOCUMENT_ACCEPT}
                     hint={DOCUMENT_HINT}
                     existingFileName={existingDocument?.fileName || existingDocument?.path?.split("/").pop()}
-                    existingFileUrl={existingDocument?.path}
+                    existingFileUrl={existingDocument?.previewUrl || existingDocument?.path}
                     onDisabledClick={onDisabledClick}
                     onChange={(file) => (file ? setFile(documentId, file) : onRemove?.())}
                 />
@@ -139,7 +139,7 @@ function FileInput({
                     {existingDocument && existingDocument.path && (
                         <Button size="sm"
                             type="button"
-                            onClick={() => window.open(existingDocument.path, '_blank')}
+                            onClick={() => window.open(existingDocument.previewUrl || existingDocument.path, '_blank')}
                             disabled={disabled}
                         >
                             View

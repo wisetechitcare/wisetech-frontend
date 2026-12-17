@@ -1,4 +1,5 @@
 import { IconSlot, type IconComponent } from "@/ds/ui/dynamic-icon";
+import { Tooltip } from "@/ds/ui/tooltip";
 /**
  * Shared UI pattern atoms — **app-wide** primitives for the glassmorphism design system.
  *
@@ -11,7 +12,7 @@ import { IconSlot, type IconComponent } from "@/ds/ui/dynamic-icon";
  * Reuse these instead of re-declaring them in any feature.
  */
 import React from "react";
-import { Box, Typography, Tooltip, useTheme } from "@mui/material";
+import { Box, Typography, useTheme } from "@mui/material";
 import { alpha, type SxProps, type Theme } from "@mui/material/styles";
 import { KTIcon } from "@metronic/helpers";
 import { GlassSurface } from "./glass";
@@ -276,7 +277,7 @@ export function StatusBadge({
       </Typography>
     </Box>
   );
-  return title ? <Tooltip title={title}>{badge}</Tooltip> : badge;
+  return title ? <Tooltip content={title}>{badge}</Tooltip> : badge;
 }
 
 /** KPI stat tile (icon + uppercase eyebrow + big value) on a thin glass surface.

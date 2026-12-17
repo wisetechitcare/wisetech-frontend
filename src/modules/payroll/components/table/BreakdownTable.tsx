@@ -1,11 +1,9 @@
 import React from 'react';
-import { OverlayTrigger, Tooltip } from 'react-bootstrap';
 import { BreakdownTableProps } from '../../types/payroll.types';
 import { formatMoneyDecimal, formatValue, sumBreakdownEarnings } from '../../utils/payrollFormatters';
 import { formatCurrencyDecimal } from '@utils/currency';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Badge } from '@/ds/ui/badge';
-import { Button } from '@/ds/ui/button';
+import { InfoTooltip, Tooltip } from '@/ds/ui/tooltip';
 
 const BreakdownTable: React.FC<BreakdownTableProps> = ({
     data,
@@ -45,13 +43,6 @@ const BreakdownTable: React.FC<BreakdownTableProps> = ({
     const subtotalPrefix = isDeduction ? '−' : '+';
     
     const sensitiveCls = showSensitiveData ? 'sensitive-data-visible' : 'sensitive-data-hidden';
-
-    const renderTooltip = (props: any) => (
-        <Tooltip id="gross-explanation" {...props} className="fs-7">
-            This is your total earned amount before any taxes or cuts. 
-            It includes your working time, holidays, and all fixed monthly allowances.
-        </Tooltip>
-    );
 
     const activeOnly = ([key, item]: [string, any]) => {
         const meta = rc(item.name || key);
@@ -179,9 +170,9 @@ const BreakdownTable: React.FC<BreakdownTableProps> = ({
                                             <td>
                                                 <div className="d-flex align-items-center gap-2">
                                                     {meta?.description ? (
-                                                        <OverlayTrigger placement="right" overlay={<Tooltip>{meta.description}</Tooltip>}>
+                                                        <Tooltip side="right" content={meta.description}>
                                                             <span className="text-gray-800 fw-bold fs-7" style={{ cursor: 'help', textDecorationLine: 'underline', textDecorationStyle: 'dotted' }}>{displayLabel}</span>
-                                                        </OverlayTrigger>
+                                                        </Tooltip>
                                                     ) : (
                                                         <span className="text-gray-800 fw-bold fs-7">{displayLabel}</span>
                                                     )}
@@ -241,9 +232,9 @@ const BreakdownTable: React.FC<BreakdownTableProps> = ({
                                         <td>
                                             <div className="d-flex align-items-center gap-2">
                                                 {meta?.description ? (
-                                                    <OverlayTrigger placement="right" overlay={<Tooltip>{meta.description}</Tooltip>}>
+                                                    <Tooltip side="right" content={meta.description}>
                                                         <span className="text-gray-800 fw-bold fs-7" style={{ cursor: 'help', textDecorationLine: 'underline', textDecorationStyle: 'dotted' }}>{displayLabel}</span>
-                                                    </OverlayTrigger>
+                                                    </Tooltip>
                                                 ) : (
                                                     <span className="text-gray-800 fw-bold fs-7">{displayLabel}</span>
                                                 )}
@@ -285,11 +276,10 @@ const BreakdownTable: React.FC<BreakdownTableProps> = ({
                     <div className="d-flex align-items-center justify-content-center">
                         <span className="fw-bolder fs-4 me-0 me-md-3" style={{ color: '#2563eb' }}>TOTAL GROSS PAY</span>
                         <div className="d-none d-md-block">
-                            <OverlayTrigger placement="top" overlay={renderTooltip}>
-                                <Button variant="tinted" size="icon-sm">
-                                    <AppIcon name="bi-info-circle" className="text-gray-600 fs-6" />
-                                </Button>
-                            </OverlayTrigger>
+                            <InfoTooltip
+                                label="total gross pay"
+                                content="This is your total earned amount before any taxes or cuts. It includes your working time, holidays, and all fixed monthly allowances."
+                            />
                         </div>
                     </div>
                     {/* Desktop amount */}

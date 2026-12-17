@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   DialogContent,
-  Tooltip,
   CircularProgress, Box, Stack, Typography,
 } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
@@ -38,6 +37,7 @@ import {
 } from "@app/modules/common/components/ui";
 import { BrandHeader } from '@/ds/patterns/brand-header';
 import { DynamicIcon } from '@/ds/ui/dynamic-icon';
+import { Tooltip } from "@/ds/ui/tooltip";
 import { apiErrorMessage } from '@utils/apiError';
 
 interface SandwichLeaveProps {
@@ -375,7 +375,7 @@ function RuleFormModal({ show, onClose, onSaved, editingRule, defaultCategory = 
                     min={1}
                     onChange={(v) => set({ runLength: Math.max(1, parseInt(String(v), 10) || 1) })}
                   />
-                  <Tooltip title="Match a bridge of ANY length (e.g. long weekends, festival breaks)">
+                  <Tooltip content="Match a bridge of ANY length (e.g. long weekends, festival breaks)">
                     <Box component="span" sx={{ flexShrink: 0, pt: 0.5 }}>
                       <WtControlLabel
                         control={

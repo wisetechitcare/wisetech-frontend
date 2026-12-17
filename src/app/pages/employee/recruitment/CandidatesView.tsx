@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { Box, Stack, Typography, CircularProgress, LinearProgress } from "@mui/material";
@@ -17,9 +17,12 @@ import {
     CardsListViewSwitch,
     type CardsListView,
 } from "@app/modules/common/components/ui";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ds/ui/select";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
 import { DataTable } from '@/ds/patterns/data-table';
-import { Info } from "lucide-react";
+import { Eye, EyeOff, Info } from "lucide-react";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonVariant } from "@/components/common/button/button-variants";
 
 import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
@@ -62,13 +65,48 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
         return () => clearTimeout(t);
     }, [searchInput]);
 
+    // ── Filters ──────────────────────────────────────────────────────────────
+    // sourceId: server-side (backend accepts this param directly)
+    const [sourceId, setSourceId] = useState<string>("");
+    // Experience-min, location, qualification: client-side over loaded pages.
+    // Note: these only filter the already-loaded set; unloaded pages are not covered.
+    const [minExpMonths, setMinExpMonths] = useState<number>(0);
+    const [locationInput, setLocationInput] = useState("");
+    const [locationFilter, setLocationFilter] = useState("");
+    useEffect(() => {
+        const t = setTimeout(() => setLocationFilter(locationInput.trim().toLowerCase()), SEARCH_DEBOUNCE_MS);
+        return () => clearTimeout(t);
+    }, [locationInput]);
+    const [qualInput, setQualInput] = useState("");
+    const [qualFilter, setQualFilter] = useState("");
+    useEffect(() => {
+        const t = setTimeout(() => setQualFilter(qualInput.trim().toLowerCase()), SEARCH_DEBOUNCE_MS);
+        return () => clearTimeout(t);
+    }, [qualInput]);
+
+    const hasClientFilters = minExpMonths > 0 || locationFilter !== "" || qualFilter !== "";
+    const hasAnyFilter = hasClientFilters || sourceId !== "" || searchInput !== "";
+    const clearFilters = useCallback(() => {
+        setSearchInput("");
+        setSearch("");
+        setSourceId("");
+        setMinExpMonths(0);
+        setLocationInput("");
+        setLocationFilter("");
+        setQualInput("");
+        setQualFilter("");
+    }, []);
+
     const [addToRole, setAddToRole] = useState<Applicant | null>(null);
     /** Cards or list — remembered like Pipeline / Roles / Adverts. */
     const [mode, setMode] = useRememberedChoice<CardsListView>(
         "recruitment:candidates-view", ["cards", "list"], "cards",
     );
+    /** When on, names, photos and demographic-proxy fields are masked server-side. Session only. */
+    const [blind, setBlind] = useState(false);
 
-    // The server does the searching, so the key includes the term. Cursor pages append via Load more.
+    // The server does the searching; sourceId and blind are also server-side. Key includes all so
+    // React Query refetches when any changes. Cursor pages append via Load more.
     const {
         data: pages,
         isLoading,
@@ -80,22 +118,34 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
         hasNextPage,
         isFetchingNextPage,
     } = useInfiniteQuery({
-        queryKey: queryKeys.recruitment.applicants(search, companyId ?? ""),
-        queryFn: ({ pageParam }) => getApplicants(search || undefined, companyId, pageParam),
+        queryKey: queryKeys.recruitment.applicants(search, companyId ?? "", false, sourceId, blind),
+        queryFn: ({ pageParam }) => getApplicants(search || undefined, companyId, pageParam, { sourceId: sourceId || undefined, blind }),
         initialPageParam: undefined as string | undefined,
         getNextPageParam: (last) => last.nextCursor ?? undefined,
         placeholderData: keepPreviousData,
     });
-    const applicants = useMemo(() => pages?.pages.flatMap((p) => p.items) ?? [], [pages]);
+    const allApplicants = useMemo(() => pages?.pages.flatMap((p) => p.items) ?? [], [pages]);
+
+    // Client-side filters applied over the already-loaded pages (experience, location, qualification).
+    // These only cover loaded pages; unloaded pages may contain more matches — the "Load more" banner
+    // already tells users they are seeing a partial set.
+    const applicants = useMemo(() => {
+        let list = allApplicants;
+        if (minExpMonths > 0) list = list.filter((a) => (a.totalExperienceMonths ?? 0) >= minExpMonths);
+        if (locationFilter) list = list.filter((a) => a.currentLocation?.toLowerCase().includes(locationFilter));
+        if (qualFilter) list = list.filter((a) => a.qualification?.toLowerCase().includes(qualFilter));
+        return list;
+    }, [allApplicants, minExpMonths, locationFilter, qualFilter]);
     /**
      * Family-wide board + per-org unique keys → same email can appear twice under sister orgs.
      * Surface the count when viewing All so recruiters know (360 R3). Full merge is a later tool.
+     * Runs on all loaded data before client-side filters so the warning reflects the full set.
      */
     const duplicateIdentityCount = useMemo(() => {
         if (companyId) return 0;
         const emails = new Map<string, number>();
         const phones = new Map<string, number>();
-        for (const a of applicants) {
+        for (const a of allApplicants) {
             const em = a.email?.trim().toLowerCase();
             if (em) emails.set(em, (emails.get(em) ?? 0) + 1);
             const ph = a.phone?.replace(/\D/g, "");
@@ -105,7 +155,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
         for (const c of emails.values()) if (c > 1) n += 1;
         for (const c of phones.values()) if (c > 1) n += 1;
         return n;
-    }, [applicants, companyId]);
+    }, [allApplicants, companyId]);
     const { data: sources = [] } = useQuery({
         queryKey: queryKeys.recruitment.applicantSources(),
         queryFn: getApplicantSources,
@@ -353,6 +403,16 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
 
     const listChrome = (
         <>
+            {blind && (
+                <Box sx={{ mb: 1.5 }}>
+                    <Alert variant="info">
+                        <EyeOff size={16} aria-hidden />
+                        <AlertDescription>
+                            Blind screening is on — names, photos and demographic-proxy fields are hidden.
+                        </AlertDescription>
+                    </Alert>
+                </Box>
+            )}
             {duplicateIdentityCount > 0 && (
                 <Box sx={{ mb: 1.5 }}>
                     <Alert variant="info">
@@ -410,6 +470,14 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                             value={mode}
                             onChange={setMode}
                         />
+                        <IconButton
+                            icon={blind ? <Eye size={16} /> : <EyeOff size={16} />}
+                            label={blind ? "Disable blind screening" : "Enable blind screening"}
+                            variant={blind ? ButtonVariant.TINTED : ButtonVariant.GHOST}
+                            tooltip
+                            onClick={() => setBlind((v) => !v)}
+                            style={blind ? { "--tint": "var(--primary)" } as React.CSSProperties : undefined}
+                        />
                         {canWrite && (
                             <WtButton size="small" startIcon={<KTIcon iconName="plus" className="fs-6" />} onClick={startAdd}>
                                 Add Candidate
@@ -422,14 +490,85 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
             {/* Refreshing a search keeps the last results readable; this line says it is updating. */}
             <Box sx={{ height: 3, mb: 1 }}>{isFetching && !isLoading && <LinearProgress sx={{ height: 3, borderRadius: 2 }} aria-label="Updating" />}</Box>
 
+            {/* ── Filter bar ───────────────────────────────────────────────────────────
+                Source is server-side (backend accepts ?sourceId); experience, location
+                and qualification are client-side over already-loaded pages.             */}
+            <Box sx={{ mb: 2 }}>
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1} flexWrap="wrap" useFlexGap alignItems={{ sm: "center" }}>
+                    {/* Source — server-side: changing this triggers a fresh API request */}
+                    <Select value={sourceId || "__all__"} onValueChange={(v) => setSourceId(v === "__all__" ? "" : (v ?? ""))}>
+                        <SelectTrigger style={{ width: 180, height: 36, fontSize: 13 }} aria-label="Filter by source">
+                            <SelectValue placeholder="All sources" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="__all__">All sources</SelectItem>
+                            {sources.map((s) => (
+                                <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    {/* Min experience — client-side */}
+                    <Select value={String(minExpMonths)} onValueChange={(v) => setMinExpMonths(Number(v))}>
+                        <SelectTrigger style={{ width: 160, height: 36, fontSize: 13 }} aria-label="Filter by minimum experience">
+                            <SelectValue placeholder="Any experience" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="0">Any experience</SelectItem>
+                            <SelectItem value="12">1+ year</SelectItem>
+                            <SelectItem value="24">2+ years</SelectItem>
+                            <SelectItem value="36">3+ years</SelectItem>
+                            <SelectItem value="60">5+ years</SelectItem>
+                            <SelectItem value="84">7+ years</SelectItem>
+                            <SelectItem value="120">10+ years</SelectItem>
+                        </SelectContent>
+                    </Select>
+
+                    {/* Location — client-side text filter */}
+                    <WtField
+                        label="Location" icon="geolocation" clearable
+                        value={locationInput} onChange={setLocationInput}
+                        placeholder="Filter by location"
+                        fullWidth={false}
+                        sx={{ width: { xs: "100%", sm: 180 } }}
+                    />
+
+                    {/* Qualification — client-side text filter */}
+                    <WtField
+                        label="Qualification" icon="book" clearable
+                        value={qualInput} onChange={setQualInput}
+                        placeholder="Filter by qualification"
+                        fullWidth={false}
+                        sx={{ width: { xs: "100%", sm: 200 } }}
+                    />
+
+                    {hasAnyFilter && (
+                        <WtButton size="small" tone="danger" onClick={clearFilters}>
+                            Clear filters
+                        </WtButton>
+                    )}
+                </Stack>
+                {hasClientFilters && hasNextPage && (
+                    <Typography sx={{ fontSize: 11.5, color: "text.secondary", mt: 0.75 }}>
+                        Client filters apply only to loaded candidates — load more pages to include the full set.
+                    </Typography>
+                )}
+            </Box>
+
             {isLoading ? (
                 <Stack alignItems="center" sx={{ py: 6 }}><CircularProgress size={28} /></Stack>
             ) : isError ? (
                 <WtEmptyState variant="error" title="Could not load candidates" hint={apiErrorMessage(error, "Check your connection and try again.")} actionLabel="Retry" onAction={() => refetch()} />
             ) : applicants.length === 0 ? (
-                // A failed search and an empty list are different problems with different remedies.
-                search ? (
-                    <WtEmptyState variant="no-match" {...COPY.noSearchMatch(search)} />
+                // A failed search, active filters, and an empty list are three different problems.
+                search || hasAnyFilter ? (
+                    <WtEmptyState
+                        variant="no-match"
+                        title="No candidates match"
+                        hint={hasAnyFilter ? "Try clearing one or more filters, or search by a different term." : COPY.noSearchMatch(search).hint}
+                        actionLabel="Clear filters"
+                        onAction={clearFilters}
+                    />
                 ) : (
                     <WtEmptyState icon="people" title={COPY.noCandidates.title} hint={COPY.noCandidates.hint} actionLabel={canWrite ? "Add Candidate" : undefined} onAction={startAdd} />
                 )
