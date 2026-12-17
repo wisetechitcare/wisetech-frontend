@@ -1277,11 +1277,21 @@ if the scan tag is THREATS_FOUND; allow download if CLEAN or if the scan result 
 ## Upload constraints on public careers apply form (Phase 5.5 remainder, found 2026-12-17)
 
 The admin candidate wizard now shows `RESUME_HINT` ("PDF · DOC · DOCX · Max 10 MB") beside the
-resume picker and `PHOTO_HINT` inside the photo dropzone. The backend handler
-`handlers/publicCareers.ts` supports the public apply flow, but its frontend page has not been
-built yet. When it is, import `RESUME_HINT` and `RESUME_ACCEPT` from `@utils/fileValidation` and
-place the hint text directly below the file input, following the same pattern used in
-`CandidateDocumentsSection.tsx`.
+resume picker and `PHOTO_HINT` inside the photo dropzone. The public careers apply page
+(`CareersApplyPage.tsx`) is now live at `/careers/:slug`. The resume upload area already shows
+the allowed file types — if the hint text from `RESUME_HINT` / `RESUME_ACCEPT` should be
+shown explicitly, follow the same pattern used in `CandidateDocumentsSection.tsx`.
+
+## Cloudflare Turnstile on the public apply form (Phase 5.2 follow-up)
+
+The public apply form (`src/app/pages/public/careers/CareersApplyPage.tsx`) bypasses Turnstile
+in development (the backend's `verifyTurnstile` returns `{ ok: true, skipped: true }` when
+`TURNSTILE_SECRET_KEY` is unset and not in production). For production, wire in the widget:
+1. Set `VITE_TURNSTILE_SITE_KEY` in the production env.
+2. Load the Cloudflare Turnstile script (`https://challenges.cloudflare.com/turnstile/v0/api.js`)
+   and render a `cf-turnstile` widget inside the form.
+3. On callback, capture the token and pass it as `turnstileToken` to `submitPublicApplication`.
+No backend change is needed — the backend already validates the token when present.
 
 ## IPv6-aware rate limiting on public apply route (H7 refinement, found 2026-12-15)
 
