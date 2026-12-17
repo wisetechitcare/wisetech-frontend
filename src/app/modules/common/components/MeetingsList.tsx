@@ -1836,6 +1836,8 @@ const DayDetail: React.FC<{
     );
 };
 
+const ROSTER_LIMIT = 8;
+
 /**
  * Who is coming.
  *
@@ -1856,6 +1858,7 @@ const AttendeeRoster: React.FC<{
     external?: MeetingRow['externalAttendees'];
     showPending: boolean;
 }> = ({ attendees, external, showPending }) => {
+    const [expanded, setExpanded] = useState(false);
     const pending = attendees.filter((a) => a.pendingTimesheet);
     if (!attendees.length && !external?.length) return null;
 
@@ -1866,9 +1869,9 @@ const AttendeeRoster: React.FC<{
      * where one person ends and the next begins, and a short name beside a long one reads as a
      * column that failed to align. A bordered surface per person gives the list its unit.
      */
-    const person = (name: string, avatar: string | null | undefined, tag?: string, owes?: boolean, absent?: boolean) => (
+    const person = (id: string, name: string, avatar: string | null | undefined, tag?: string, owes?: boolean, absent?: boolean) => (
         <div
-            key={`${name}-${tag ?? ''}`}
+            key={`${id}-${tag ?? ''}`}
             style={{
                 display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0,
                 padding: '4px 10px 4px 4px', borderRadius: 999,
@@ -1918,6 +1921,13 @@ const AttendeeRoster: React.FC<{
         </div>
     );
 
+    const people = [
+        ...attendees.map((a) => person(a.id, a.name, a.avatar, a.isOrganizer ? 'ORGANIZER' : undefined, showPending && a.pendingTimesheet, a.absent)),
+        ...(external ?? []).map((c) => person(c.id, c.name, c.avatar, 'CLIENT')),
+    ];
+    // One over the limit still shows in full: "+1 more" takes the room of the chip it hides.
+    const collapsible = people.length > ROSTER_LIMIT + 1;
+
     return (
         // No margin of its own: the card is a flex column with its own gap, and a margin here
         // stacked on top of it left the roster floating further from the meeting than the
@@ -1930,13 +1940,21 @@ const AttendeeRoster: React.FC<{
                 fontSize: 9.5, fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase',
                 color: '#94A3B8', marginBottom: 7,
             }}>
-                Participants
+                Participants ({people.length})
             </div>
             {/* Wrapped, not a grid: chips are their own width, and a fixed track left a short
                 name padded out to the length of the longest one beside it. */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {attendees.map((a) => person(a.name, a.avatar, a.isOrganizer ? 'ORGANIZER' : undefined, showPending && a.pendingTimesheet, a.absent))}
-                {external?.map((c) => person(c.name, c.avatar, 'CLIENT'))}
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                {collapsible && !expanded ? people.slice(0, ROSTER_LIMIT) : people}
+                {collapsible && (
+                    <Button variant="link" size="xs"
+                        type="button"
+                        aria-expanded={expanded}
+                        onClick={() => setExpanded((v) => !v)}
+                    >
+                        {expanded ? 'Show less' : `+${people.length - ROSTER_LIMIT} more`}
+                    </Button>
+                )}
             </div>
             {showPending && pending.length > 0 && (
                 <div style={{

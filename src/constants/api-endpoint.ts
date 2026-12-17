@@ -496,7 +496,6 @@ export const ROLES = {
     UPDATE_ROLE: "api/roles/:id",
     DELETE_ROLE: "api/roles/:id",
     ADD_EMPLOYEE_TO_ROLE: "api/roles/:id/employees",
-    REMOVE_EMPLOYEE_FROM_ROLE: "api/roles/:id/employees/:employeeId",
     GET_ROLE_ACCESS: "api/roles/:id/access",
     GET_ROLE_OVERRIDES: "api/roles/:id/overrides",
     SET_ROLE_SECTION_ACCESS: "api/roles/:id/access/section",
