@@ -180,6 +180,18 @@
   --text-shimmer-band: linear-gradient(110deg, transparent 40%, color-mix(in oklch, white 55%, transparent) 50%, transparent 60%);
 }
 
+/* The legacy chart drill-down dialog sits at DRILLDOWN_Z_INDEX (2100), above --z-popover. While one is
+   open, lift the popover layer to --z-top so a select, menu, tooltip or the Columns panel opened from
+   inside it renders above the dialog instead of behind it. Reverts on its own when the dialog closes. */
+:root:has(.wt-drilldown-dialog) {
+  --z-popover: var(--z-top);
+}
+/* MUI popups (Select/Menu/Autocomplete/date pickers) portal to <body> at MUI's own z-index (1300), which is
+   also under the dialog — lift them the same way. */
+:root:has(.wt-drilldown-dialog) :is(.MuiPopover-root, .MuiPopper-root, .MuiPickersPopper-root, .MuiAutocomplete-popper) {
+  z-index: var(--z-top);
+}
+
 /* Phones + tablets (< 992px, the `max-shell:` range): the floating bottom bar is the foot of every screen. */
 @media (max-width: 991.98px) {
   :root {
