@@ -22,6 +22,7 @@ function BankInfo({ formikProps, userId, setBankFile }: any) {
     const handlePassbookFile = async (file: File | null) => {
         if (!file) {
             formikProps.setFieldValue("bankInfo.filePath", "");
+            formikProps.setFieldValue("bankInfo.previewUrl", "");
             formikProps.setFieldValue("bankInfo.fileName", "");
             setBankFile?.(null);
             setUploadError("");
@@ -41,8 +42,9 @@ function BankInfo({ formikProps, userId, setBankFile }: any) {
         try {
             setIsUploading(true);
             const {
-                data: { path },
+                data: { path, previewUrl },
             } = await uploadUserAsset(form, userId, "passbook", "bank-docs");
+            formikProps.setFieldValue("bankInfo.previewUrl", previewUrl ?? path, false);
             formikProps.setFieldValue("bankInfo.filePath", path, true);
         } catch (error) {
             setUploadError("Failed to upload file. Please try again.");
@@ -98,7 +100,7 @@ function BankInfo({ formikProps, userId, setBankFile }: any) {
   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
     <div>
       <label htmlFor="bank-passbook-upload" className="flex items-center text-sm font-medium mb-2">
-        <span>Attach Document</span>
+        Attach Document
       </label>
 
       <ObFileUpload
@@ -107,7 +109,7 @@ function BankInfo({ formikProps, userId, setBankFile }: any) {
         accept={DOCUMENT_ACCEPT}
         hint={DOCUMENT_HINT}
         existingFileName={formikProps.values?.bankInfo?.fileName}
-        existingFileUrl={formikProps.values?.bankInfo?.filePath || undefined}
+        existingFileUrl={formikProps.values?.bankInfo?.previewUrl || formikProps.values?.bankInfo?.filePath || undefined}
         onChange={handlePassbookFile}
       />
 

@@ -248,6 +248,7 @@ function EducationalInfo({
   const handleAcademicFile = async (file: File | null) => {
     if (!file) {
       formikProps.setFieldValue(`${element}.filePath`, "");
+      formikProps.setFieldValue(`${element}.previewUrl`, "");
       formikProps.setFieldValue(`${element}.fileName`, "");
       setEducationFile?.(index, null);
       setUploadError("");
@@ -277,8 +278,9 @@ function EducationalInfo({
     try {
       setIsUploading(true);
       const {
-        data: { path },
+        data: { path, previewUrl },
       } = await uploadUserAsset(form, userId, customFileName, "education-docs");
+      formikProps.setFieldValue(`${element}.previewUrl`, previewUrl ?? path, false);
       formikProps.setFieldValue(`${element}.filePath`, path, true);
       formikProps.setFieldValue(`${element}.fileName`, file.name, false);
     } catch (error) {
@@ -475,7 +477,7 @@ function EducationalInfo({
           hint={DOCUMENT_HINT}
           disabled={isUploading}
           existingFileName={education.fileName || getFileNameFromUrl(education.filePath)}
-          existingFileUrl={education.filePath || undefined}
+          existingFileUrl={education.previewUrl || education.filePath || undefined}
           onChange={handleAcademicFile}
         />
         <ObUploadStatus

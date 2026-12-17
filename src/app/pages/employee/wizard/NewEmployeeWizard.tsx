@@ -56,6 +56,7 @@ import { employeeOnBardingFormRegexes } from "@constants/regex";
 import { normalizeEmployeeGender } from "@utils/employeeGender";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { apiErrorMessage } from '@utils/apiError';
+import { identityFromDocuments } from "./identityDocuments";
 
 /**
  * Professional Fees helpers
@@ -886,7 +887,7 @@ const saveNewEmployee = async (values: any, userId: string | null, newUserData?:
     workingMethodId, departmentId, companyEmailId, referredById, referredByName, method,
     employeeCode, companyPhoneNumber, companyPhoneExtension,
     employeeStatusId, employeeStatusConfigId, avatar, meal, reportsToId,
-    anniversary, documentFields, documentInfo, appRole, isAdmin, rejoinHistory,
+    anniversary, appRole, isAdmin, rejoinHistory,
     teamId, shift, experienceLevel, employeeLevelId,
     allowOverTime,
     paymentMode,
@@ -899,25 +900,7 @@ const saveNewEmployee = async (values: any, userId: string | null, newUserData?:
     reimbursementLimitPerRequest: reimbLimitNew,
   } = values;
 
-  let { aadharCardPath, panCardPath, aadharNumber, panNumber } = values;
-
-  const aadharDocumentId = values?.documentFields?.find(
-    (doc: any) => doc?.fieldName?.toLowerCase().trim().replace(" ", "") === "aadharcard"
-  )?.id;
-  const panDocumentId = values?.documentFields?.find(
-    (doc: any) => doc?.fieldName?.toLowerCase().trim().replace(" ", "") === "pancard"
-  )?.id;
-
-  if (documentInfo?.findIndex((doc: any) => doc?.documentId === aadharDocumentId) !== -1) {
-    const r = documentInfo?.filter((doc: any) => doc?.documentId === aadharDocumentId)
-      ?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-    aadharCardPath = r?.path; aadharNumber = r?.identityNumber;
-  }
-  if (documentInfo?.findIndex((doc: any) => doc?.documentId === panDocumentId) !== -1) {
-    const r = documentInfo?.filter((doc: any) => doc?.documentId === panDocumentId)
-      ?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-    panCardPath = r?.path; panNumber = r?.identityNumber;
-  }
+  const { aadharCardPath, panCardPath, aadharNumber, panNumber } = identityFromDocuments(values);
 
   if (meal === "0") vegMealPreference = true;
   if (meal === "1") nonVegMealPreference = true;
@@ -1481,7 +1464,7 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       reimbursementLimitPerRequest: reimbLimitEdit,
     } = values;
 
-    let { aadharCardPath, panCardPath, aadharNumber, panNumber } = values;
+    const { aadharCardPath, panCardPath, aadharNumber, panNumber } = identityFromDocuments(values);
 
     // Only a changed role goes to the (guarded) roles endpoint, and a refusal is said out loud:
     // it used to be swallowed, so the form looked saved with a role the server had refused.
@@ -1490,27 +1473,6 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       catch (error: any) {
         errorConfirmation(apiErrorMessage(error, "The role was not changed."));
       }
-    }
-
-    const aadharDocumentId = values?.documentFields?.find(
-      (doc: any) => doc?.fieldName?.toLowerCase().trim().replace(" ", "") === "aadharcard"
-    )?.id;
-    const panDocumentId = values?.documentFields?.find(
-      (doc: any) => doc?.fieldName?.toLowerCase().trim().replace(" ", "") === "pancard"
-    )?.id;
-
-    if (documentInfo?.findIndex((doc: any) => doc?.documentId === aadharDocumentId) !== -1) {
-      const r = documentInfo?.filter((doc: any) => doc?.documentId === aadharDocumentId)
-        ?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-      aadharCardPath = r?.path; aadharNumber = r?.identityNumber;
-      if (r?.id && r?.identityNumber && r?.path) await updateDocumentDetails(r.id, { identityNumber: aadharNumber });
-    }
-
-    if (documentInfo?.findIndex((doc: any) => doc?.documentId === panDocumentId) !== -1) {
-      const r = documentInfo?.filter((doc: any) => doc?.documentId === panDocumentId)
-        ?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-      panCardPath = r?.path; panNumber = r?.identityNumber;
-      if (r?.id && r?.identityNumber && r?.path) await updateDocumentDetails(r.id, { identityNumber: panNumber });
     }
 
     if (meal === "0") vegMealPreference = true;
@@ -1607,15 +1569,8 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       ? updateEmergencyDetails(emergencyDetails.id, emergencyDetails)
       : createEmergencyDetails({ ...(emergencyDetails.bloodGroup && { bloodGroup: emergencyDetails.bloodGroup }), ...(emergencyDetails.allergies && { allergies: emergencyDetails.allergies }), ...(emergencyDetails.emergencyContactName && { emergencyContactName: emergencyDetails.emergencyContactName }), ...(emergencyDetails.emergencyContactNumber && { emergencyContactNumber: emergencyDetails.emergencyContactNumber }), employeeId }));
 
-    values.documentInfo.filter(hasDocumentInfo).forEach((docInfo: any) => {
-      // Strip presigned URL query params — the wizard receives presigned URLs for preview
-      // and docInfo.path may still hold one when no new file was chosen for this slot.
-      const storedPath = typeof docInfo?.path === 'string' && docInfo.path.includes('X-Amz-')
-        ? docInfo.path.split('?')[0]
-        : docInfo?.path;
-      const payload = { ...docInfo, employeeId, path: storedPath };
-      reqPromise.push(() => docInfo?.id ? updateDocumentDetails(docInfo.id, payload) : createDocumentsDetails([payload]));
-    });
+    values.documentInfo.filter(hasDocumentInfo).forEach((docInfo: any) =>
+      reqPromise.push(() => docInfo?.id ? updateDocumentDetails(docInfo.id, { ...docInfo, employeeId }) : createDocumentsDetails([{ ...docInfo, employeeId }])));
 
     try {
       await Promise.all(reqPromise.map((fn) => fn()));
@@ -1625,22 +1580,12 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       closeAfterSuccessfulSaveRef.current = true;
       handleClose();
     } catch (error: any) {
-      let errMessage = "Something went wrong. Please try again with required fields filled with correct values.";
-      if (error.response?.data) {
-        const { status, data } = error.response;
-        if (status === 400 && data.detail) errMessage = data.detail;
-        else if (status === 400 && data.message) errMessage = data.message;
-        else if (data.error) errMessage = data.error;
-        else if (status === 500 && data.detail?.includes("users_alternate_phone_number_key")) errMessage = "AlternatePhoneNumber already exists.";
-        else if (status === 500 && data.detail?.includes("employees_company_email_id_key")) errMessage = "Company Email Id already exists.";
-        else if (status === 500 && data.detail?.includes("users_personal_phone_number_key")) errMessage = "PersonalPhoneNumber already exists.";
-      }
       if (error.response?.status === 422) {
         const validationErrors = error.response?.data?.validationError || [];
         const formattedErrors = validationErrors.map((e: any) => `• ${e.errors.join(", ")}`).join("<br>");
         if (formattedErrors.length > 0) { errorConfirmation(`Please fill all required fields:<br><br>${formattedErrors}`); return; }
       }
-      errorConfirmation(errMessage);
+      errorConfirmation(apiErrorMessage(error, "The changes could not be saved. Check the form and try again."));
     }
   };
 

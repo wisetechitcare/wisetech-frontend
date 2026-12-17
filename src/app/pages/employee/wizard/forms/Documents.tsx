@@ -46,6 +46,7 @@ function Documents({ formikProps, index, setFile, removeFile }: any) {
     // empty rather than leaving the attachment on the record.
     const handleRemove = () => {
         setFieldValue(`documentInfo[${documentInfoIndex}].path`, "");
+        setFieldValue(`documentInfo[${documentInfoIndex}].previewUrl`, "");
         setFieldValue(`documentInfo[${documentInfoIndex}].fileName`, "");
         removeFile?.(id);
     };
