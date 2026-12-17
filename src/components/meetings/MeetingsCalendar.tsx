@@ -11,14 +11,13 @@ import dayjs from "dayjs";
 import { CircleX } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
-import { DayMark } from "./MeetingMarks";
+import { DayMark, MeetingIcon } from "./MeetingMarks";
 import { MeetingsDayDialog } from "./MeetingsDayDialog";
 import { MeetingsDayPanel } from "./MeetingsDayPanel";
 import Button from "@/components/common/button/Button";
 import RadioField from "@/components/form/radio-field/RadioField";
 import { EventCalendar } from "@/ds/patterns/event-calendar";
 import { FilterSheet, FilterSheetButton } from "@/ds/patterns/filter-sheet";
-import { IconBox } from "@/ds/patterns/icon-box";
 import { SectionHeader } from "@/ds/patterns/section-header";
 import { Badge } from "@/ds/ui/badge";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
@@ -37,8 +36,8 @@ import { ButtonVariant } from "@/components/common/button/button-variants";
 import { useIsMobile as useIsSmallScreen } from "@/components/navigation/BottomNavigation/useIsMobile";
 import { useIsMobile } from "@/ds/hooks/use-mobile";
 import { EventCalendarView } from "@/ds/lib/event-calendar-view";
-import type { HueTone } from "@/ds/lib/tone";
 import {
+  CANCELLED_TONE,
   DEFAULT_HALF_COLORS,
   DEFAULT_HALF_LABELS,
   type HalfColors,
@@ -55,6 +54,7 @@ import {
   meetingCountLabel,
   type MeetingRow,
   meetingsByDay,
+  meetingToneOf,
   movedToDay,
   NEXT_DAY_HOUR,
   splitHalves,
@@ -66,10 +66,10 @@ const VIEWS = [
   EventCalendarView.WEEK,
   EventCalendarView.MONTH,
 ];
-const CANCELLED_TONE: HueTone = "slate";
 const PHONE_QUERY = "(max-width: 600px)";
 const DIALOG_ICON_PX = 32;
 const TIME_AXIS_HEIGHT_PX = 720;
+const CALENDAR_SETTLE_MS = 1000;
 // shortcut: FullCalendar 7 scrolls before a phone's shorter hour rows are measured, so Week opens near 9:30 there; drop when fixed upstream.
 const TIME_AXIS_START = "07:30:00";
 
@@ -98,6 +98,8 @@ interface Selection {
   meetingId?: string;
   /** Picked by the viewer: opens the day dialog, or moves to the day panel on a small screen. */
   isPicked: boolean;
+  /** The dialog went back from `meetingId` to the day's list. */
+  isListOpen?: boolean;
 }
 
 interface Period {
@@ -114,8 +116,8 @@ interface MeetingsCalendarProps extends MeetingActionHandlers<MeetingRow> {
   ownerId?: string;
   /** Opens on this day (`YYYY-MM-DD`), and follows it when it changes. */
   focusDate?: string;
-  /** Shows that day's meetings as if the viewer had picked it: for a link to a meeting. */
-  opensFocusDate?: boolean;
+  /** Opens this meeting of `focusDate` as if the viewer had picked it: for a link to a meeting. */
+  focusMeetingId?: string;
   /** Receives the start time when a half day or a time slot was picked. */
   onCreate?: (startIso?: string) => void;
   /** Dragging, in Month, for the meetings the viewer manages. */
@@ -143,33 +145,9 @@ const matchesFilter = (
   return kindOfExisting(meeting) === filter;
 };
 
-const toneOf = (meeting: MeetingRow) =>
-  isCancelled(meeting)
-    ? CANCELLED_TONE
-    : MEETING_KIND_TONES[kindOfExisting(meeting)];
-
-const eventIcon = (event: EventApi, size: number) => {
-  const meeting = meetingOf(event);
-  const kind = MEETING_KIND_META[kindOfExisting(meeting)];
-  const label = isCancelled(meeting) ? "Cancelled" : kind.label;
-  const icon = isCancelled(meeting) ? (
-    <CircleX role="img" aria-label={label} />
-  ) : (
-    <DynamicIcon
-      name={kind.icon}
-      role="img"
-      aria-label={label}
-      className="size-4"
-    />
-  );
-  if (size < DIALOG_ICON_PX) return icon;
-  return (
-    <>
-      <IconBox icon={icon} tone={toneOf(meeting)} size="sm" />
-      <span className="sr-only">{label}</span>
-    </>
-  );
-};
+const eventIcon = (event: EventApi, size: number) => (
+  <MeetingIcon meeting={meetingOf(event)} isBoxed={size >= DIALOG_ICON_PX} />
+);
 
 /** The page passes the meetings and the handlers the viewer may use: a missing handler hides or blocks its action. */
 export default function MeetingsCalendar({
@@ -177,7 +155,7 @@ export default function MeetingsCalendar({
   viewerEmployeeId,
   ownerId,
   focusDate,
-  opensFocusDate = false,
+  focusMeetingId,
   onCreate,
   onReschedule,
   halfColors = DEFAULT_HALF_COLORS,
@@ -205,25 +183,34 @@ export default function MeetingsCalendar({
   useEffect(() => {
     if (!focusDate) return;
     calendarRef.current?.getApi().gotoDate(focusDate);
-    setSelection({ day: dayKey(focusDate), isPicked: opensFocusDate });
-  }, [focusDate, opensFocusDate]);
+    setSelection({
+      day: dayKey(focusDate),
+      meetingId: focusMeetingId,
+      isPicked: !!focusMeetingId,
+    });
+  }, [focusDate, focusMeetingId]);
 
   useEffect(() => {
     const panel = panelRef.current;
-    if (!selection.isPicked || !panel) return;
+    if (!selection.isPicked || !panel?.parentElement) return;
     const target =
       panel.querySelector<HTMLElement>('[aria-current="true"]') ?? panel;
     target.focus({ preventScroll: true });
-    const { top } = target.getBoundingClientRect();
-    if (top < 0 || top > window.innerHeight / 2) {
-      const isReduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
+    const isReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const showTarget = () => {
+      const { top } = target.getBoundingClientRect();
+      if (top >= 0 && top <= window.innerHeight / 2) return;
       target.scrollIntoView({
         block: "start",
         behavior: isReduced ? "auto" : "smooth",
       });
-    }
+    };
+    // Opened from a link, the calendar above takes its full height only now, and pushes the meeting down.
+    const observer = new ResizeObserver(showTarget);
+    observer.observe(panel.parentElement);
+    setTimeout(() => observer.disconnect(), CALENDAR_SETTLE_MS);
     // The panel has shown the pick. Left on, it would open the dialog once the window gets wider.
     setSelection((current) => ({ ...current, isPicked: false }));
   }, [selection]);
@@ -253,7 +240,7 @@ export default function MeetingsCalendar({
           title: meeting.title,
           start: meeting.startDate,
           end: meeting.endDate,
-          color: `var(--tone-${toneOf(meeting)}-strong)`,
+          color: `var(--tone-${meetingToneOf(meeting)}-strong)`,
           class: isCancelled(meeting) ? "**:line-through" : undefined,
           startEditable:
             isDragOn &&
@@ -488,6 +475,7 @@ export default function MeetingsCalendar({
         events={events}
         eventIcon={eventIcon}
         dayIcons={dayIcons}
+        onMoreDay={isSmallScreen ? undefined : pickDay}
         displayEventTime
         nextDayThreshold={{ hours: NEXT_DAY_HOUR }}
         allDaySlot={false}
@@ -517,6 +505,17 @@ export default function MeetingsCalendar({
           open={selection.isPicked}
           onClose={() =>
             setSelection((current) => ({ ...current, isPicked: false }))
+          }
+          isListOpen={selection.isListOpen}
+          onOpenMeeting={(meetingId) =>
+            setSelection((current) => ({
+              ...current,
+              meetingId,
+              isListOpen: false,
+            }))
+          }
+          onBackToList={() =>
+            setSelection((current) => ({ ...current, isListOpen: true }))
           }
           {...dayProps}
         />

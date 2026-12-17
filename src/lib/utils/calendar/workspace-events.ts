@@ -40,6 +40,7 @@ export interface WorkspaceContact {
 }
 
 export interface WorkspaceMeeting {
+  id: string;
   title?: string;
   startDate: string;
   endDate?: string;

@@ -15,7 +15,7 @@ import { ButtonSize, ButtonVariant } from "@/components/common/button/button-var
 import { PERSON_EVENT_TYPES, WORKSPACE_LEGEND, WorkspaceEventType } from "@/lib/constants/calendar/workspace-event-type";
 import { cn } from "@/lib/utils";
 import {
-  eventsOn, evDateOf, evMeta, evTimeOf, evType, meetingOf, relLabel, type WorkspaceEvent,
+  eventsOn, evDateOf, evMeta, evTimeOf, evType, meetingOf, relLabel, type WorkspaceEvent, type WorkspaceMeeting,
 } from "@/lib/utils/calendar/workspace-events";
 
 const ICONS: Record<string, JSX.Element> = {
@@ -146,7 +146,7 @@ interface WorkspaceDayPanelProps {
   onCreateMeeting: () => void;
   onCreateEvent: (date: Date) => void;
   onShowEvent: (event: WorkspaceEvent) => void;
-  onOpenMeeting: (startDate: string) => void;
+  onOpenMeeting: (meeting: WorkspaceMeeting) => void;
   hiddenCats: Set<string>;
   onToggleCats: (keys: string[]) => void;
   onShowAllCats: () => void;
@@ -294,11 +294,11 @@ function WorkspaceDayPanel({
                                     role: "button",
                                     tabIndex: 0,
                                     style: { cursor: "pointer" },
-                                    onClick: () => onOpenMeeting(meeting.startDate),
+                                    onClick: () => onOpenMeeting(meeting),
                                     onKeyDown: (ev: KeyboardEvent) => {
                                       if (ev.key === "Enter" || ev.key === " ") {
                                         ev.preventDefault();
-                                        onOpenMeeting(meeting.startDate);
+                                        onOpenMeeting(meeting);
                                       }
                                     },
                                   }

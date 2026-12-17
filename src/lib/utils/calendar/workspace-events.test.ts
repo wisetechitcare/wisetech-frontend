@@ -249,7 +249,7 @@ describe("buildWorkspaceEvents — order and meetings", () => {
       users: [{ id: "u1", firstName: "A", lastName: "B", dateOfBirth: "1990-08-20", isActive: true }],
       employees: [{ users: { id: "u1", firstName: "A", lastName: "B" }, dateOfJoining: "2020-07-01", anniversary: "2015-08-01" }],
       contacts: [{ id: "c1", name: "C", dateOfBirth: "1980-07-04", anniversary: "2000-09-01" }],
-      meetings: [{ title: "Standup", startDate: "2026-06-16T10:00:00", endDate: "2026-06-16T10:15:00" }],
+      meetings: [{ id: "m-1", title: "Standup", startDate: "2026-06-16T10:00:00", endDate: "2026-06-16T10:15:00" }],
     }).calendarEvents;
 
     expect(events.map((e) => e.extendedProps?.type ?? e.title)).toEqual([
@@ -277,7 +277,7 @@ describe("buildWorkspaceEvents — order and meetings", () => {
   });
 
   test("meetings switched off leave the list", () => {
-    const meetings = [{ title: "Standup", startDate: "2026-06-16T10:00:00", endDate: "2026-06-16T10:15:00" }];
+    const meetings = [{ id: "m-1", title: "Standup", startDate: "2026-06-16T10:00:00", endDate: "2026-06-16T10:15:00" }];
 
     expect(build({ meetings }, makeConfig({ meetings: off("#meet") })).calendarEvents).toEqual([]);
   });

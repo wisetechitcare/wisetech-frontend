@@ -24,7 +24,8 @@ import { useWorkspaceCalendarData } from '@/hooks/calendar/use-workspace-calenda
 import {
     PERSON_EVENT_TYPES, WORKSPACE_CALENDAR_ICONS, WORKSPACE_LEGEND_KEYS,
 } from '@/lib/constants/calendar/workspace-event-type';
-import { evDateOf, evType, meetingOf, type WorkspaceEvent, yearsToLoad } from '@/lib/utils/calendar/workspace-events';
+import { MeetingLinkParam } from '@/lib/constants/meetings/meeting-link';
+import { evDateOf, evType, meetingOf, type WorkspaceEvent, type WorkspaceMeeting, yearsToLoad } from '@/lib/utils/calendar/workspace-events';
 import type { RootState } from '@/redux/store';
 import { toWireDate } from '@/utils/dateFormats';
 import { successConfirmation } from '@/utils/modal';
@@ -172,17 +173,18 @@ function CustomCalendar() {
         if (isMobile) openDaySheet();
     };
 
-    /** Meetings open on their own tab, on this date. The path is spelled out: `useTabRoute` rewrites `?tab=` only when the path names no tab. */
-    const openMeetingsTab = (startIso: string) => {
+    /** Opens the meeting on the Meetings tab. The path is spelled out: `useTabRoute` rewrites `?tab=` only when the path names no tab. */
+    const openMeeting = (meeting: WorkspaceMeeting) => {
         const params = new URLSearchParams(location.search);
         params.delete('tab');
-        params.set('date', toWireDate(startIso));
+        params.set(MeetingLinkParam.DATE, toWireDate(meeting.startDate));
+        params.set(MeetingLinkParam.MEETING, meeting.id);
         navigate({ pathname: '/employees/calendar/meetings', search: params.toString() });
     };
 
     const showEvent = (event: WorkspaceEvent) => {
         const meeting = meetingOf(event);
-        if (meeting) { openMeetingsTab(meeting.startDate); return; }
+        if (meeting) { openMeeting(meeting); return; }
         setFocusedEvent(event);
         setPanelDate(new Date(evDateOf(event)));
         if (isMobile) openDaySheet();
@@ -255,7 +257,7 @@ function CustomCalendar() {
                         onCreateMeeting={() => openForm(setShowMeetingsForm)}
                         onCreateEvent={openCreateFor}
                         onShowEvent={showEvent}
-                        onOpenMeeting={openMeetingsTab}
+                        onOpenMeeting={openMeeting}
                         hiddenCats={hiddenCats}
                         onToggleCats={toggleCats}
                         onShowAllCats={() => saveHiddenCats(new Set())}
@@ -304,7 +306,7 @@ function CustomCalendar() {
                     meetings={meetings}
                     holidays={holidays}
                     year={year}
-                    onOpenMeeting={openMeetingsTab}
+                    onOpenMeeting={openMeeting}
                 />
             </div>
 

@@ -1,5 +1,8 @@
 import dayjs, { type Dayjs } from "dayjs";
 
+import { kindOfExisting } from "./meeting-types";
+import { CANCELLED_TONE, MEETING_KIND_TONES } from "@/lib/constants/meetings/meeting-colors";
+
 /** Whose meetings a list shows. */
 export enum MeetingsMode {
   PROJECT = "project",
@@ -162,6 +165,8 @@ export const movedToDay = (meeting: Pick<MeetingRow, "startDate" | "endDate">, d
 export const isCancelled = (m: Pick<MeetingRow, "lifecycle">) => m.lifecycle === MeetingLifecycle.CANCELLED;
 export const isHeld = (m: Pick<MeetingRow, "lifecycle">) => m.lifecycle === MeetingLifecycle.COMPLETED;
 export const isAwaitingTime = (m: Pick<MeetingRow, "lifecycle" | "loggedMinutes">) => isHeld(m) && !m.loggedMinutes;
+
+export const meetingToneOf = (m: MeetingRow) => (isCancelled(m) ? CANCELLED_TONE : MEETING_KIND_TONES[kindOfExisting(m)]);
 
 type TimesheetRow = Pick<MeetingRow, "lifecycle" | "pendingTimesheetNames" | "attendees">;
 

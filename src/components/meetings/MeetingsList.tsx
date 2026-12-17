@@ -42,8 +42,10 @@ interface MeetingsListProps extends Omit<MeetingActionHandlers<MeetingRow>, "onR
   /** The project, contact or employee whose meetings are listed. */
   targetId: string;
   viewerEmployeeId?: string;
-  /** Opens this day (`YYYY-MM-DD`) with its meetings, and follows it when it changes. */
+  /** Opens on this day (`YYYY-MM-DD`), and follows it when it changes. */
   focusDate?: string;
+  /** Opens this meeting of `focusDate`. */
+  focusMeetingId?: string;
   /** Bump to load the meetings again. */
   reloadToken?: number;
   /** Receives the start time when a half day or a time slot was picked. */
@@ -53,7 +55,7 @@ interface MeetingsListProps extends Omit<MeetingActionHandlers<MeetingRow>, "onR
 
 /** A project's, contact's or employee's meetings. A missing handler hides or blocks its action. */
 export default function MeetingsList({
-  mode, targetId, viewerEmployeeId, focusDate, reloadToken, onCreate, onReschedule, ...actions
+  mode, targetId, viewerEmployeeId, focusDate, focusMeetingId, reloadToken, onCreate, onReschedule, ...actions
 }: MeetingsListProps) {
   const [meetings, setMeetings] = useState<MeetingRow[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -164,7 +166,7 @@ export default function MeetingsList({
             viewerEmployeeId={viewerEmployeeId}
             ownerId={mode === MeetingsMode.EMPLOYEE ? targetId : undefined}
             focusDate={focusDate}
-            opensFocusDate
+            focusMeetingId={focusMeetingId}
             onCreate={onCreate}
             onReschedule={onReschedule}
             halfColors={halfColors}

@@ -59,6 +59,8 @@ export interface EventCalendarProps extends Omit<CalendarOptions, 'class' | 'cla
   eventIcon?: (event: EventApi, size: number) => ReactNode
   /** Decorative icons in the corner of a day cell (e.g. a cake on a birthday, a tent on a weekly off); not in Year. */
   dayIcons?: (date: Date) => ReactNode[]
+  /** Opens your own view of a full day. Without it "+more" opens the built-in day dialog. */
+  onMoreDay?: (date: Date) => void
   ref?: Ref<CalendarRef>
 }
 
@@ -74,6 +76,7 @@ export function EventCalendar({
   legend,
   eventIcon,
   dayIcons,
+  onMoreDay,
   className,
   height = 'auto',
   plugins: userPlugins = [],
@@ -160,8 +163,12 @@ export function EventCalendar({
   }
 
   const openMoreDay = (info: MoreLinkClickInfo) => {
-    setMoreDay(info)
-    setIsMoreDayOpen(true)
+    if (onMoreDay) {
+      onMoreDay(info.date)
+    } else {
+      setMoreDay(info)
+      setIsMoreDayOpen(true)
+    }
     return NO_MORE_LINK_ACTION
   }
 

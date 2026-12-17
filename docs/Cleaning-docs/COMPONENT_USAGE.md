@@ -518,6 +518,7 @@ import { EventCalendarView } from "@/ds/lib/event-calendar-view"
 
 - `dayIcons` are decorative icons, not text: never put a button or link in a day cell. Use `dateClick`, `navLinkDayClick` or `select` for day actions.
 - `legend` shows what your colours and icons mean, between the toolbar and the days.
+- `onMoreDay` opens your own view of a full day. Without it "+more" opens the built-in day dialog.
 - `displayEventTime` puts each event's start time before its title in Month. Week and Day always show times.
 - Week and Day show all 24 hours. Give them a fixed `height` and a `scrollTime` to scroll inside it; keep Month on the default `"auto"`.
 - To pick a date in a form, use the Date Pickers below. For days that have a state instead of events (attendance, leave), use the Month Calendar below.
@@ -540,14 +541,15 @@ const MeetingsCalendar = lazy(() => import("@/components/meetings/MeetingsCalend
   onCreate={canWrite ? openMeetingForm : undefined} // gets the start time when a half day or a slot was picked
   onReschedule={canWrite ? moveMeeting : undefined} // dragging, in Month
   onEdit={canWrite ? editMeeting : undefined}
-  focusDate={date} // "YYYY-MM-DD"; add opensFocusDate to show that day's meetings at once
+  focusDate={date} // "YYYY-MM-DD"; add focusMeetingId to open one of that day's meetings at once
   headerActions={ // beside Filters: the Calendar / Table switch and Schedule Meeting
     <MeetingsHeaderActions layout={layout} onLayoutChange={setLayout} onCreate={canWrite ? openMeetingForm : undefined} />
   }
 />
 ```
 
-- A picked day or meeting opens in a dialog with the Join link and the details. Under 992px the day is below the calendar instead.
+- A picked meeting opens alone in a dialog, with the Join link and the details. A picked day with several meetings, or its "+N more", lists them first, and Back to List returns to it. New Meeting is on that list and on an empty day, not on a meeting's details.
+- Under 992px there is no dialog: the whole day is below the calendar.
 - **Filters** opens the kit's `FilterSheet`.
 - A handler you leave out hides or blocks its action. No handlers at all is the read-only calendar.
 - Import it with `lazy`: it brings FullCalendar with it.

@@ -33,7 +33,16 @@ export interface DayMeetingsProps extends MeetingActionHandlers<MeetingRow> {
   stateColors: LifecycleColors;
 }
 
-/** A day's meetings in its two halves: the content of the day panel and of the day dialog. */
+interface HiddenMeetingsProps {
+  count: number;
+}
+
+export function HiddenMeetings({ count }: HiddenMeetingsProps) {
+  if (count === 0) return null;
+  return <p data-slot="meetings-hidden" className="text-xs text-muted-foreground">{count} hidden by the filter</p>;
+}
+
+/** A day's meetings in its two halves, or the empty state. */
 export function DayMeetings({
   day, meetings, isShown, highlightedId, viewerEmployeeId, onCreate, halfColors, halfLabels, stateColors, ...actions
 }: DayMeetingsProps) {
@@ -53,7 +62,6 @@ export function DayMeetings({
     <div className="grid items-start gap-4 @3xl:grid-cols-2">
       {HALVES.map(({ half, title, hint }) => {
         const shown = halves[half].filter(isShown);
-        const hiddenCount = halves[half].length - shown.length;
         return (
           <section key={half} aria-label={title} className="flex flex-col gap-2">
             <div className="flex items-center gap-2 text-xs">
@@ -71,7 +79,7 @@ export function DayMeetings({
                 {...actions}
               />
             ))}
-            {hiddenCount > 0 && <p data-slot="meetings-hidden" className="text-xs text-muted-foreground">{hiddenCount} hidden by the filter</p>}
+            <HiddenMeetings count={halves[half].length - shown.length} />
             {halves[half].length === 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
                 No meetings

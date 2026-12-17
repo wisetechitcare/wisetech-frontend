@@ -18,7 +18,7 @@ interface WorkspaceSummaryCardsProps {
   holidays: WorkspaceEvent[];
   /** The year on screen, for the list of public holidays. */
   year: number;
-  onOpenMeeting: (startDate: string) => void;
+  onOpenMeeting: (meeting: WorkspaceMeeting) => void;
 }
 
 const emptyInline = (text: string) => (
@@ -62,11 +62,11 @@ function WorkspaceSummaryCards({ events, visibleEvents, meetings, holidays, year
                           role: "button",
                           tabIndex: 0,
                           style: { cursor: "pointer" },
-                          onClick: () => onOpenMeeting(meeting.startDate),
+                          onClick: () => onOpenMeeting(meeting),
                           onKeyDown: (ev: KeyboardEvent) => {
                             if (ev.key === "Enter" || ev.key === " ") {
                               ev.preventDefault();
-                              onOpenMeeting(meeting.startDate);
+                              onOpenMeeting(meeting);
                             }
                           },
                         }
@@ -91,7 +91,7 @@ function WorkspaceSummaryCards({ events, visibleEvents, meetings, holidays, year
         <div className="mrd-card__body">
           {upcomingMeetings.length
             ? upcomingMeetings.map((mtg, i) => (
-                <Item render={<button type="button" />} className="mrd-row flex-nowrap border-0 text-left" key={i} style={{ cursor: "pointer" }} onClick={() => onOpenMeeting(mtg.startDate)}>
+                <Item render={<button type="button" />} className="mrd-row flex-nowrap border-0 text-left" key={i} style={{ cursor: "pointer" }} onClick={() => onOpenMeeting(mtg)}>
                   <span className="mrd-av" style={{ background: "var(--mrd-violet-tint)", color: "var(--mrd-violet)" }}><Ico n="video" cls="sm" /></span>
                   <div className="mrd-row__main"><div className="mrd-row__t">{mtg.title || "Meeting"}</div><div className="mrd-row__s">{dayjs(mtg.startDate).format(`MMM D · ${getTimeTokens().TIME}`)}</div></div>
                   <span className="mrd-tag mrd-tag--wk">{relLabel(mtg.startDate)}</span>

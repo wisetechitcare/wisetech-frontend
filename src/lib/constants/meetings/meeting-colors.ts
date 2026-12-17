@@ -26,3 +26,4 @@ export const LIFECYCLE_DEFAULT_COLORS = {
 export type LifecycleColors = typeof LIFECYCLE_DEFAULT_COLORS;
 
 export const MEETING_KIND_TONES: Record<MeetingKind, HueTone> = { PROJECT: "blue", GENERAL: "purple", SITE_VISIT: "amber" };
+export const CANCELLED_TONE: HueTone = "slate";

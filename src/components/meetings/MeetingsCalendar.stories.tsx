@@ -12,6 +12,7 @@ import portrait from "@/storybook/support/assets/portrait.svg";
 
 const VIEWER = "emp-1";
 const FOCUS_DATE = "2026-11-12";
+const WEEKS_IN_NOVEMBER = 6;
 
 const PEOPLE = [
   { id: VIEWER, name: "Aslam Khan", avatar: portrait, isOrganizer: true, pendingTimesheet: false },
@@ -73,7 +74,7 @@ const MEETINGS: MeetingRow[] = [
   meeting("m-7", "Vendor summit", "2026-11-24T10:00", 3 * 24 * 60, PROJECT),
 ];
 
-const BUSY_DAY = "2026-11-18";
+const BUSY_DAY = "2026-11-25";
 const BUSY_DAY_MEETINGS = ["Stand-up", "Tender review", "BOQ walkthrough", "Client call", "Shop drawings", "Safety briefing", "Handover"]
   .map((title, index) => meeting(`b-${index}`, title, `${BUSY_DAY}T${String(9 + index).padStart(2, "0")}:00`, 45, index % 2 ? PROJECT : {}));
 
@@ -100,8 +101,10 @@ const NO_HANDLERS = Object.fromEntries(Object.keys(HANDLERS).map((name) => [name
  * - **Filters** opens the kit's Filter Sheet. With an `ownerId` it also offers the meetings that person organized or was
  *   invited to.
  * - **`headerActions`** is the page's `MeetingsHeaderActions`: the Calendar / Table switch and Schedule Meeting.
- * - **The picked day** opens in a dialog, with the Join link and the details. On a small screen (under 992px) it is below
- *   the calendar instead. A day without meetings shows the empty state.
+ * - **A picked meeting** opens alone in a dialog, with the Join link and the details.
+ * - **A picked day**, or its "+N more", lists several meetings by time in that dialog. Each opens its details, and Back
+ *   to List returns. New Meeting is on the list and on a day without meetings, not on a meeting's details.
+ * - **On a small screen** (under 992px) there is no dialog: the whole day is below the calendar.
  * - **Free time is not shown:** the list holds only some meetings, so it says "no meetings", never "free".
  */
 const meta = {
@@ -164,18 +167,22 @@ export const Month: Story = {
   },
 };
 
-/** "+N more" lists the rest of a full day, and picking one there opens it in the day dialog. */
+/** "+N more" lists the full day. A meeting that started on an earlier day opens on this one too, and Back returns to its row. */
 export const DenseMonth: Story = {
   args: { meetings: [...MEETINGS, ...BUSY_DAY_MEETINGS] },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: /\d more/ }));
-    const dialog = within(await screen.findByRole("dialog"));
-    await expect(dialog.getAllByRole("listitem")).toHaveLength(BUSY_DAY_MEETINGS.length);
-    await userEvent.click(dialog.getByRole("button", { name: /Handover/ }));
-    const card = await screen.findByRole("article", { name: "Handover" });
-    await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(1));
-    await waitFor(() => expect(card).toHaveFocus());
-    await expect(card).toHaveAttribute("aria-current", "true");
+    const dialog = within(await screen.findByRole("dialog", { name: /25 November 2026/ }));
+    await expect(dialog.getAllByRole("listitem")).toHaveLength(BUSY_DAY_MEETINGS.length + 1);
+    await userEvent.click(dialog.getByRole("button", { name: "Vendor summit" }));
+    await expect(dialog.getByRole("article", { name: "Vendor summit" })).toHaveFocus();
+    await expect(dialog.queryByRole("button", { name: "New Meeting" })).not.toBeInTheDocument();
+    await expect(screen.getByRole("dialog", { name: /25 November 2026/ })).toBeVisible();
+    await userEvent.click(dialog.getByRole("button", { name: "Back to List" }));
+    await expect(dialog.queryByRole("article")).not.toBeInTheDocument();
+    await expect(dialog.getAllByRole("listitem")).toHaveLength(BUSY_DAY_MEETINGS.length + 1);
+    await expect(dialog.getByRole("button", { name: "Vendor summit" })).toHaveFocus();
+    await expect(dialog.getByRole("button", { name: "New Meeting" })).toBeVisible();
     await animationsSettled();
   },
 };
@@ -201,7 +208,7 @@ export const Day: Story = {
   args: { meetings: BUSY_DAY_MEETINGS, focusDate: BUSY_DAY },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("tab", { name: /day/i }));
-    await expect(await canvas.findByText("18 November 2026 · 7 meetings")).toBeVisible();
+    await expect(await canvas.findByText("25 November 2026 · 7 meetings")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: /^(?!Actions).*Handover/ }));
     await waitFor(() => expect(screen.getByRole("article", { name: "Handover" })).toHaveFocus());
     await animationsSettled();
@@ -231,9 +238,12 @@ export const TimesheetPending: Story = {
     await expect(markOn("2026-11-05", "clock-alert")).not.toBeInTheDocument();
 
     const dialog = await openDay(canvas, "10 November 2026, 2 meetings");
+    await userEvent.click(dialog.getByRole("button", { name: "Client walkthrough" }));
     const untouched = within(dialog.getByRole("article", { name: "Client walkthrough" }));
     await expect(untouched.getByText("Awaiting Timesheets")).toBeVisible();
     await expect(untouched.getByText("Timesheets pending (3)")).toBeVisible();
+    await userEvent.click(dialog.getByRole("button", { name: "Back to List" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Site measurement" }));
     const partlyLogged = within(dialog.getByRole("article", { name: "Site measurement" }));
     await expect(partlyLogged.queryByText("Awaiting Timesheets")).not.toBeInTheDocument();
     await expect(partlyLogged.getAllByRole("img", { name: "Timesheet not logged yet" })).toHaveLength(1);
@@ -279,16 +289,21 @@ export const Filter: Story = {
     await filterBy("Site Visit (2)");
     const dialog = await openDay(canvas, "12 November 2026, 1 meeting");
     await expect(dialog.getAllByRole("article")).toHaveLength(1);
-    await expect(dialog.getAllByText("1 hidden by the filter")).toHaveLength(2);
+    await expect(dialog.getByText("2 hidden by the filter")).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    const allHidden = await openDay(canvas, "17 November 2026, No meetings");
+    await expect(allHidden.getByText("1 hidden by the filter")).toBeVisible();
+    await expect(allHidden.queryByRole("heading", { name: /half/i })).not.toBeInTheDocument();
   },
 };
 
-/** Picking a meeting opens its day with that meeting marked. An action closes the dialog before it runs. */
+/** Picking a meeting opens only that one, also on a day with more. An action closes the dialog before it runs. */
 export const DayDetails: Story = {
   play: async ({ args, canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: /10am Design review/ }));
     const dialog = within(await screen.findByRole("dialog", { name: /12 November 2026/ }));
-    await expect(dialog.getAllByRole("article")).toHaveLength(3);
+    await expect(dialog.getAllByRole("article")).toHaveLength(1);
     const card = dialog.getByRole("article", { name: "Design review" });
     await waitFor(() => expect(card).toHaveFocus());
     await expect(within(card).getByRole("link", { name: "Join online" })).toHaveAttribute("href", ONLINE.meetingLink);
@@ -329,11 +344,16 @@ export const ReadOnly: Story = {
   },
 };
 
-/** The picked day is below the calendar, not in a dialog. */
+/** The picked day is below the calendar, not in a dialog. A link to a meeting scrolls down to it. */
 export const Mobile: Story = {
+  args: { focusDate: "2026-11-20", focusMeetingId: OTHERS_MEETING.id },
   globals: { viewport: { value: "mobile1" } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("region", { name: "Meetings on Thursday, 12 November 2026" })).toBeVisible();
+    await expect(await canvas.findByRole("region", { name: "Meetings on Friday, 20 November 2026" })).toBeVisible();
+    const lastWeek = canvas.getAllByRole("row").at(-1)!;
+    await waitFor(() => expect(lastWeek.offsetHeight * WEEKS_IN_NOVEMBER).toBeGreaterThan(lastWeek.offsetWidth));
+    const linked = canvas.getByRole("article", { name: OTHERS_MEETING.title });
+    await waitFor(() => expect(linked.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight));
     await userEvent.click(canvas.getByRole("link", { name: "5 November 2026, 1 meeting" }));
     await waitFor(() => expect(canvas.getByRole("region", { name: "Meetings on Thursday, 5 November 2026" })).toHaveFocus());
     await userEvent.click(canvas.getByRole("button", { name: "Design review" }));
@@ -343,14 +363,14 @@ export const Mobile: Story = {
   },
 };
 
-/** Opened from a link to a meeting: that day's dialog is there without a click. */
+/** Opened from a link to a meeting: its dialog is there without a click. */
 export const Dark: Story = {
   tags: ["!autodocs"], // its open dialog would cover the docs page
-  args: { opensFocusDate: true },
+  args: { focusMeetingId: DESIGN_REVIEW.id },
   globals: { mode: "dark" },
   play: async () => {
     const dialog = within(await screen.findByRole("dialog", { name: /12 November 2026/ }));
     await animationsSettled();
-    await expect(dialog.getAllByRole("link", { name: "Join online" })).toHaveLength(2);
+    await expect(dialog.getByRole("article", { name: "Design review" })).toBeVisible();
   },
 };

@@ -15,13 +15,15 @@ import { RootState } from '@/redux/store';
 import { hasPermission } from '@/utils/authAbac';
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from '@/constants/statistics';
 import { toast } from '@/ds/ui/sonner';
+import { MeetingLinkParam } from '@/lib/constants/meetings/meeting-link';
 import { type MeetingRow, MeetingsMode, toEditableMeeting } from '@/lib/utils/meetings/meeting-row';
 import { ViewerAttendance, viewerAttendanceOf, type MeetingActionTarget } from '@/app/modules/common/components/meeting-actions';
 
 /** The signed-in employee's own meetings: the ones they organize or attend. */
 const Meetings = () => {
   const [params, setParams] = useSearchParams();
-  const [focusDate] = useState<string | undefined>(params.get('date') || undefined);
+  const [focusDate] = useState<string | undefined>(params.get(MeetingLinkParam.DATE) || undefined);
+  const [focusMeetingId] = useState<string | undefined>(params.get(MeetingLinkParam.MEETING) || undefined);
   const currentEmployeeId = useSelector((state: RootState) => state.employee.currentEmployee.id);
   const [showMeetingForm, setShowMeetingForm] = useState<boolean>(false);
   const [reloadToken, setReloadToken] = useState<number>(0);
@@ -32,12 +34,12 @@ const Meetings = () => {
   // A reminder is the reader's own, so it needs no permission.
   const [reminding, setReminding] = useState<MeetingRow | null>(null);
 
-  // Left in the URL, the date would open its day again on every refresh and tab change.
+  // Left in the URL, the link would open its meeting again on every refresh and tab change.
   useEffect(() => {
-    if (!params.has('date')) return;
+    if (!params.has(MeetingLinkParam.DATE)) return;
     setParams((previous) => {
       const next = new URLSearchParams(previous);
-      next.delete('date');
+      Object.values(MeetingLinkParam).forEach((name) => next.delete(name));
       return next;
     }, { replace: true });
   }, [params, setParams]);
@@ -88,6 +90,7 @@ const Meetings = () => {
         targetId={currentEmployeeId}
         reloadToken={reloadToken}
         focusDate={focusDate}
+        focusMeetingId={focusMeetingId}
         viewerEmployeeId={currentEmployeeId}
         onCreate={canCreate ? (startIso) => { setEditing(null); setCreateOn(startIso ?? null); setShowMeetingForm(true); } : undefined}
         onEdit={(m) => { setEditing(toEditableMeeting(m)); setCreateOn(null); setShowMeetingForm(true); }}
