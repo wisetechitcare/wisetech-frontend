@@ -1300,3 +1300,17 @@ The public `/apply` endpoint already has an `applyLimiter` at 5 req/min. It uses
 /64 and bypass the per-IP window. Fix: replace the default key with `clientIpKey` from
 `signInRateLimit.ts` (which calls `ipKeyGenerator` from `express-rate-limit`). One-line change in
 `routes/publicCareers.ts`.
+
+## Onboarding cases: remove the old hiring path (Wave 1 follow-up, 2026-12-17)
+
+The create form saves to an onboarding case on the server (`src/lib/onboarding/case-session.ts`) and hires with one
+request. The old path still exists behind `VITE_ONBOARDING_CASES=false`. Once cases have proved themselves in
+production, delete together: the flag, `wizard/browser-draft.ts`, `wizard/browser-hire.ts`, the `!onboarding` branches in
+`NewEmployeeWizard.tsx`, and `stashConversion` / `takeConversion` / `linkConvertedEmployee` in `services/recruitment.ts`.
+
+Also noticed, not changed:
+- `NewEmployeeWizard.tsx` is still about 1,550 lines (it was 2,036). The Yup schemas and the edit path are the next parts to move out.
+- First and last names must have at least 4 letters, so "Rao" or "Ali" cannot be entered.
+- The Upload Documents notice says PDF only, while the picker also accepts other types.
+- In edit mode, a bank or education file that fails to upload leaves the old file under the new file's name.
+- The App Role select warns about an out-of-range value until the roles have loaded.

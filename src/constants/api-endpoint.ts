@@ -425,6 +425,15 @@ export const CALENDAR = {
     DELETE_EVENT: "api/calendar/event"
 }
 
+/** People joining (backend routes/onboarding). */
+export const ONBOARDING = {
+    CASES: "api/onboarding/cases",
+    CASE_BY_ID: "api/onboarding/cases/:id",
+    CASE_DRAFT: "api/onboarding/cases/:id/draft",
+    CASE_CANCEL: "api/onboarding/cases/:id/cancel",
+    CASE_ACTIVATE: "api/onboarding/cases/:id/activate",
+}
+
 export const FILE = {
     UPLOAD: "api/files/upload",
     PROJECT_MEDIA: "api/files/project-media",

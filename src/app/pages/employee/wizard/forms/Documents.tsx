@@ -1,5 +1,6 @@
 import { FileCheck2, FileText } from "lucide-react";
 import FileInput from "@app/modules/common/inputs/FileInput";
+import ObUploadStatus from "../components/ObUploadStatus";
 import { WtFieldFormik } from "@app/modules/common/components/ui";
 
 /**
@@ -12,7 +13,7 @@ import { WtFieldFormik } from "@app/modules/common/components/ui";
  * rather than the three bare columns it used to be, where a type with no identity
  * number still got an empty text box holding a "-" placeholder.
  */
-function Documents({ formikProps, index, setFile, removeFile }: any) {
+function Documents({ formikProps, index, setFile, removeFile, uploadState }: any) {
     const { values: { documentFields, documentInfo }, setFieldValue } = formikProps;
     const docField = documentFields[index];
 
@@ -30,10 +31,9 @@ function Documents({ formikProps, index, setFile, removeFile }: any) {
 
     const identityFieldPath = `documentInfo[${documentInfoIndex}].identityNumber`;
 
-    // Picking a file does NOT upload it here — it is queued on the host and uploaded on
-    // save, once there is a user to attach it to. Writing the name into the row now is
-    // what makes the card, the "Attached" badge and the summary count agree with the
-    // field; save then overwrites both keys with the stored path and file name.
+    // The host stores the file: at once for an onboarding case, on save otherwise. Writing
+    // the name into the row now is what makes the card, the "Attached" badge and the summary
+    // count agree with the field.
     const handleSelect = (docId: string, file: File) => {
         setFieldValue(`documentInfo[${documentInfoIndex}].fileName`, file.name);
         setFile(docId, file);
@@ -88,6 +88,7 @@ function Documents({ formikProps, index, setFile, removeFile }: any) {
                         fieldName={fieldName}
                         onboardingStyle
                     />
+                    {uploadState && <ObUploadStatus state={uploadState} />}
                 </div>
             </div>
         </div>

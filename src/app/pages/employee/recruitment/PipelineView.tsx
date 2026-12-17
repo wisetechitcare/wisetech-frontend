@@ -24,6 +24,10 @@ import { apiErrorMessage } from "@utils/apiError";
 import { canDelete, canSection } from "@utils/can";
 import { COPY } from "./terms";
 import { applicantToFormikValues } from "./candidateProfile";
+import { draftSnapshot } from "../wizard/draft-snapshot";
+import { CASE_PARAM } from "@/hooks/use-onboarding-case";
+import { openCandidateOnboarding } from "@services/onboarding";
+import { ONBOARDING_CASES } from "@utils/featureFlags";
 import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
 import {
@@ -216,8 +220,8 @@ const PipelineView = ({ companyId }: OrgScoped) => {
         setPending(null);
     };
 
-    // Convert a hired candidate into an employee: prefill the New Employee wizard
-    // via its onboarding-draft seam, then open it — no re-keying of known details.
+    // Convert a hired candidate into an employee: start their onboarding with everything
+    // recruitment knows about them, then open it — no re-keying of known details.
     const convertToEmployee = async (a: Application) => {
         // Map the full candidate profile (scalars + preHireProfile JSON) into wizard fields.
         // applicantToFormikValues handles both `preHireProfile` and `preHireProfileJson`.
@@ -267,6 +271,15 @@ const PipelineView = ({ companyId }: OrgScoped) => {
             }
         } catch {
             /* offer is optional — proceed with what we have */
+        }
+        if (ONBOARDING_CASES) {
+            try {
+                const caseId = await openCandidateOnboarding(a.id, draftSnapshot(draft));
+                navigate(`/employees/create-new?${CASE_PARAM}=${caseId}`);
+            } catch (error) {
+                toast({ icon: "error", title: apiErrorMessage(error, "The onboarding could not be started. Please try again.") });
+            }
+            return;
         }
         try {
             sessionStorage.setItem("employee-onboarding-draft", JSON.stringify(draft));

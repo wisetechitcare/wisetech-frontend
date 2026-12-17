@@ -27,6 +27,7 @@ const PublicHoliday = lazy(() => import('@pages/company/PublicHoliday'))
 const CustomCalendar = lazy(() => import('@pages/employee/CustomCalendar'))
 const Overview = lazy(() => import('@pages/company/Overview'))
 const NewEmployeeWizard = lazy(() => import('@pages/employee/wizard/NewEmployeeWizard'))
+const EmployeeOnboarding = lazy(() => import('@pages/employee/wizard/EmployeeOnboarding'))
 const Branches = lazy(() => import('@pages/company/Branches'))
 const Departments = lazy(() => import('@pages/company/Departments'))
 // Documents module. The HR directory and one employee's wall are separate routes;
@@ -445,7 +446,7 @@ const PrivateRoutes = () => {
           path='employees/create-new'
           element={
             <SuspensedView>
-              <NewEmployeeWizard editMode={false} openModal={true} />
+              <EmployeeOnboarding />
             </SuspensedView>
           }
         />

@@ -94,6 +94,12 @@ export const queryKeys = {
     scorecardTemplateFor: (interviewId: string) => [...queryKeys.recruitment.all, 'scorecard-template', interviewId] as const,
     overview: (range: Record<string, unknown> = {}) => [...queryKeys.recruitment.all, 'overview', range] as const,
   },
+  /** People joining. The form refreshes `open()` only: reloading its own `case` would close it. */
+  onboarding: {
+    all: ['onboarding'] as const,
+    open: () => [...queryKeys.onboarding.all, 'open'] as const,
+    case: (id: string | null) => [...queryKeys.onboarding.all, 'case', id] as const,
+  },
   /**
    * Salary revisions. Invalidation contract: a salary-history WRITE (create / update / delete) invalidates
    * `incrementHistory(employeeId)` — the increment page derives its table, timeline and analytics from it.

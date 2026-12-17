@@ -82,6 +82,9 @@ interface ImportMetaEnv {
     /** Feature flag for the new My Team information architecture. Defaults to on. */
     readonly VITE_NEW_MY_TEAM_IA: string | undefined;
 
+    /** Hiring through a server-side onboarding case. Defaults to on; `false` restores the old request sequence. */
+    readonly VITE_ONBOARDING_CASES: string | undefined;
+
     /**
      * KAIZNOVA platform console (`/platform`). Unset = on. Set `false`/`0`/`off`/`no`
      * and rebuild to hide routes. Mirrors BE `PLATFORM_CONSOLE_ENABLED`.

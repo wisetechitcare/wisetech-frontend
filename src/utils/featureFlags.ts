@@ -9,3 +9,9 @@ const parseFlag = (value: string | undefined, fallback: boolean): boolean => {
 // configured in any environment for it to show. (Previously it defaulted to
 // import.meta.env.DEV, which silently hid it in production.)
 export const NEW_MY_TEAM_IA = parseFlag(import.meta.env.VITE_NEW_MY_TEAM_IA, true);
+
+/**
+ * Hiring through a case kept on the server. Off falls back to the browser sending the hire in separate requests;
+ * kept until the case flow has proved itself in production, then removed with that code.
+ */
+export const ONBOARDING_CASES = parseFlag(import.meta.env.VITE_ONBOARDING_CASES, true);
