@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { celebrate } from "@/ds/effects/celebrate";
 import { fetchTodayBirthdays } from "@services/users";
 import { canSection } from "@utils/can";
 import { useSelector } from "react-redux";
-import { OverlayTrigger, Tooltip } from "react-bootstrap";
 
 const BirthdayCelebration = () => {
   const [birthdayUsers, setBirthdayUsers] = useState<any[]>([]);
@@ -73,17 +73,18 @@ const BirthdayCelebration = () => {
             {extraNames.length > 0 && (
               <>
                 ,{" "}
-                <OverlayTrigger
-                  placement="bottom"
-                  overlay={
-                    <Tooltip id="birthday-tooltip">
+                <Tooltip
+                  side="bottom"
+                  content={
+                    <div>
                       {extraNames.map((name, idx) => (
                         <div key={idx}>{"🎉" + name}</div>
                       ))}
-                    </Tooltip>
+                    </div>
                   }
                 >
                   <span
+                    tabIndex={0}
                     style={{
                       textDecoration: "underline",
                       cursor: "pointer",
@@ -93,7 +94,7 @@ const BirthdayCelebration = () => {
                   >
                     +{extraNames.length} more
                   </span>
-                </OverlayTrigger>
+                </Tooltip>
               </>
             )}
             !

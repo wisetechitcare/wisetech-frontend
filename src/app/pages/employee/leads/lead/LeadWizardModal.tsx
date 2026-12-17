@@ -12,13 +12,11 @@ import {
   Form as FormikForm,
   Field,
   FieldArray,
-  useFormikContext,
 } from "formik";
 import HighlightErrors from "@app/modules/errors/components/HighlightErrors";
 import * as Yup from "yup";
 import dayjs from "dayjs";
 import DropDownInput from "@app/modules/common/inputs/DropdownInput";
-import TextInput from "@app/modules/common/inputs/TextInput";
 import TextAreaInput from "@app/modules/common/inputs/TextAreaInput";
 import { prefixIdentifier } from "@constants/statistics";
 import { useDispatch, useSelector } from "react-redux";
@@ -59,7 +57,6 @@ import { convertFiscalYearToYearFormat } from "@app/modules/common/components/Pr
 import PrefixInlineEdit from "@app/modules/common/components/PrefixInlineEdit";
 import { confirmDialog, useDiscardConfirm } from "@app/modules/common/components/ui";
 import { FullscreenWizardModal } from "@/ds/patterns/fullscreen-wizard";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 import { useOrgScope } from "@hooks/useOrgScope";
 import { loadAllEmployeesIfNeeded } from "@redux/slices/allEmployees";
 import {
@@ -125,29 +122,6 @@ interface LeadFormModalProps {
   leadSources?: Array<{ id: string; name: string }>;
   // referralTypes?: Array<{ id: string; name: string }>;
 }
-
-// Helper component for company name field with tooltip
-const CompanyNameFieldWithTooltip: React.FC<{ index: number }> = ({
-  index,
-}) => {
-  const { values } = useFormikContext<any>();
-  const companyName = values?.referrals?.[index]?.companyName || "";
-
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<div />}>
-        <TextInput
-          label="Company Name"
-          placeholder="Company name (auto-filled)"
-          isRequired={false}
-          formikField={`referrals[${index}].companyName`}
-          readonly={true}
-        />
-      </TooltipTrigger>
-      {companyName ? <TooltipContent>{companyName}</TooltipContent> : null}
-    </Tooltip>
-  );
-};
 
 // Helper function to sort items alphabetically
 const sortItemsAlphabetically = <T extends { name: string }>(

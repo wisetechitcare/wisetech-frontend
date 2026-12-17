@@ -9,6 +9,7 @@ import {
   MISSING_CHECK_OUT, MONTH, ORDINARY_DAYS, punches, REGULARISED, RENAMED_APPEARANCE, REQUEST_REJECTED, TODAY,
 } from "./employee-attendance-calendar.fixtures";
 import { animationsSettled } from "@/ds/lib/motion";
+import { CorrectionRefusal, DayModifier, DayStatus } from "@/types/attendance/attendance-calendar";
 
 const LOAD_MS = 300;
 
@@ -37,11 +38,11 @@ function AttendancePage(args: EmployeeAttendanceCalendarProps) {
 }
 
 /**
- * The attendance calendar of one employee. No screen uses it yet: the Attendance page still has its own calendar.
+ * The attendance calendar of one employee, on the Attendance page.
  *
  * - **A day** is a circle in the colour of its state, with a dot under it for each mark (late, remote…). The legend names them.
  * - **A day off** (holiday, weekend, weekly off) is a light circle in the colour set for Sunday.
- * - **Today** has a blinking ring, green while the employee is at work.
+ * - **Today** pulses, in green while the employee is at work.
  * - **Hover or focus** previews a day. **A click** opens it, with the correction request where the server allows one.
  * - **Keys:** arrows by day and week, Home / End in the week, Page Up / Down by month, with Shift by year.
  */
@@ -110,21 +111,21 @@ export const Month: Story = {
   },
 };
 
-const todayRing = (today: HTMLElement) => today.querySelector('[data-slot="attendance-today-ring"]');
-const blinks = (ring: Element | null) => waitFor(() => expect(ring?.getAnimations()[0]?.effect?.getTiming().iterations).toBe(Infinity));
+const todayPulse = (today: HTMLElement) => today.querySelector('[data-slot="attendance-today-pulse"]');
+const pulses = (glow: Element | null) => waitFor(() => expect(glow?.getAnimations()[0]?.effect?.getTiming().iterations).toBe(Infinity));
 
 export const NotCheckedInToday: Story = {
-  args: { data: attendanceMonth(MONTH, { ...ORDINARY_DAYS, [TODAY]: { status: "pending", actual: punches(null, null), workMode: null } }) },
+  args: { data: attendanceMonth(MONTH, { ...ORDINARY_DAYS, [TODAY]: { status: DayStatus.PENDING, actual: punches(null, null), workMode: null } }) },
   play: async ({ canvas }) => {
-    await blinks(todayRing(dayButton(canvas, /^26 November, No check-in yet$/)));
+    await pulses(todayPulse(dayButton(canvas, /^26 November, No check-in yet$/)));
   },
 };
 
-/** The ring is green from check-in to check-out. */
+/** The pulse is green from check-in to check-out. */
 export const CurrentlyWorking: Story = {
   play: async ({ canvas }) => {
     const today = dayButton(canvas, /^26 November, Present, Currently working/);
-    await blinks(todayRing(today));
+    await pulses(todayPulse(today));
     await expect(within(today).getByText("26").getAnimations()).toHaveLength(0);
     await expect(canvas.getByRole("button", { name: "Currently working 1 day" })).toBeVisible();
   },
@@ -134,13 +135,13 @@ export const CurrentlyWorking: Story = {
 export const DayStates: Story = {
   args: {
     data: attendanceMonth(MONTH, {
-      "2026-11-02": { status: "not_employed", actual: punches(null, null), workMode: null, canRaiseCorrection: false },
+      "2026-11-02": { status: DayStatus.NOT_EMPLOYED, actual: punches(null, null), workMode: null, canRaiseCorrection: false },
       "2026-11-05": ABSENT,
       "2026-11-10": HOLIDAY,
       "2026-11-17": CASUAL_LEAVE,
       "2026-11-20": HALF_DAY,
       "2026-11-25": DAY_OFF,
-      [TODAY]: { status: "pending", actual: punches(null, null), workMode: null },
+      [TODAY]: { status: DayStatus.PENDING, actual: punches(null, null), workMode: null },
     }),
   },
   play: async ({ canvas }) => {
@@ -167,13 +168,13 @@ export const PunchMarks: Story = {
       "2026-11-03": late("09:51", 11),
       "2026-11-04": late("10:12", 32),
       "2026-11-05": late("11:05", 85),
-      "2026-11-09": { modifiers: ["early_in"], actual: punches("08:55", "18:32") },
-      "2026-11-10": { modifiers: ["early_out"], actual: punches("09:29", "17:05") },
-      "2026-11-11": { modifiers: ["late_out"], actual: punches("09:29", "20:10") },
-      "2026-11-12": { modifiers: ["overtime"], actual: punches("09:29", "21:30") },
+      "2026-11-09": { modifiers: [DayModifier.EARLY_IN], actual: punches("08:55", "18:32") },
+      "2026-11-10": { modifiers: [DayModifier.EARLY_OUT], actual: punches("09:29", "17:05") },
+      "2026-11-11": { modifiers: [DayModifier.LATE_OUT], actual: punches("09:29", "20:10") },
+      "2026-11-12": { modifiers: [DayModifier.OVERTIME], actual: punches("09:29", "21:30") },
       "2026-11-16": MISSING_CHECK_OUT,
-      "2026-11-17": { ...MISSING_CHECK_OUT, modifiers: ["missing_check_in"], actual: punches(null, "18:31") },
-      "2026-11-18": { modifiers: ["late_night_waiver"], actual: punches("11:10", "19:30") },
+      "2026-11-17": { ...MISSING_CHECK_OUT, modifiers: [DayModifier.MISSING_CHECK_IN], actual: punches(null, "18:31") },
+      "2026-11-18": { modifiers: [DayModifier.LATE_NIGHT_WAIVER], actual: punches("11:10", "19:30") },
     }),
   },
   play: async ({ canvas }) => {
@@ -189,13 +190,13 @@ export const PunchMarks: Story = {
 export const SeveralMarksOnADay: Story = {
   args: {
     data: attendanceMonth(MONTH, {
-      "2026-11-11": { ...late("10:12", 32), modifiers: ["late_in", "remote"], workMode: "Remote" },
-      "2026-11-12": { ...REGULARISED, ...late("10:12", 32), modifiers: ["late_in", "regularized", "on_site"], workMode: "On-site" },
+      "2026-11-11": { ...late("10:12", 32), modifiers: [DayModifier.LATE_IN, DayModifier.REMOTE], workMode: "Remote" },
+      "2026-11-12": { ...REGULARISED, ...late("10:12", 32), modifiers: [DayModifier.LATE_IN, DayModifier.REGULARIZED, DayModifier.ON_SITE], workMode: "On-site" },
       "2026-11-14": {
         ...MISSING_CHECK_OUT,
         ...late("11:05", 85),
-        status: "present",
-        modifiers: ["late_in", "worked_on_off_day", "on_site", "missing_check_out"],
+        status: DayStatus.PRESENT,
+        modifiers: [DayModifier.LATE_IN, DayModifier.WORKED_ON_OFF_DAY, DayModifier.ON_SITE, DayModifier.MISSING_CHECK_OUT],
         actual: punches("11:05", null),
         workMode: "On-site",
       },
@@ -330,7 +331,7 @@ export const CorrectionWindowClosed: Story = {
       "2026-11-05": {
         ...ABSENT,
         canRaiseCorrection: false,
-        correctionRefusedReason: "outside_window",
+        correctionRefusedReason: CorrectionRefusal.OUTSIDE_WINDOW,
         correctionEarliestDate: "2026-11-16",
       },
     }),

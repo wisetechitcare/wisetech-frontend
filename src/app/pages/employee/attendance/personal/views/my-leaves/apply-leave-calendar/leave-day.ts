@@ -1,11 +1,12 @@
 import dayjs from "dayjs";
 
-import { structuralDayKind } from "@/app/modules/common/components/ui/tw/calendarDayTones";
+import { structuralDayKind, StructuralDayKind } from "@/app/modules/common/components/ui/tw/calendarDayTones";
 import {
   type AttendanceAppearance, legendPaintOf,
 } from "@/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/attendance-day";
 import { isNonWorkingWeekday, type WorkingDaysMap } from "@/utils/workingDays";
 import type { IsoDate } from "@/ds/lib/iso-date";
+import { DayStatus } from "@/types/attendance/attendance-calendar";
 
 /** Both ends are included. The same day twice is a single day. */
 export interface LeaveSelection {
@@ -25,7 +26,7 @@ export interface LeaveRules {
   /** Days covered by the employee's other requests. Leave out the request being edited. */
   blockedDates?: ReadonlySet<IsoDate>;
   /** What each selected day is booked as: the allocation preview, or the saved request. */
-  leaveByDate?: ReadonlyMap<IsoDate, { leaveType: string }>;
+  leaveByDate?: ReadonlyMap<IsoDate, { leaveType: string; isPaid: boolean }>;
   /** The server's sandwich preview. */
   sandwichDates?: ReadonlySet<IsoDate>;
   /** The name of the holiday on each date. */
@@ -65,10 +66,23 @@ export const offDayKind = (date: IsoDate, { holidays, workingAndOffDays }: Leave
     isOffDay: isNonWorkingWeekday(dayjs(date).toDate(), workingAndOffDays),
   });
 
-/** Every kind of day off looks the same, as in the attendance calendar. Only a sandwich day has a colour of its own. */
-export function offDayTone(date: IsoDate, rules: LeaveRules, appearance: AttendanceAppearance, sandwichColor: string): string | null {
+/** Every kind of day off looks the same, as in the attendance calendar. */
+export function offDayTone(date: IsoDate, rules: LeaveRules, appearance: AttendanceAppearance): string | null {
   if (rules.blockedDates?.has(date) || !offDayKind(date, rules)) return null;
-  return rules.sandwichDates?.has(date) ? sandwichColor : legendPaintOf("weekly_off", appearance).tone;
+  return legendPaintOf(DayStatus.WEEKLY_OFF, appearance).tone;
+}
+
+export interface UnpaidColors {
+  unpaidColor: string;
+  sandwichColor: string;
+}
+
+/** The days that cost salary: unpaid leave, and a day off docked by the sandwich rule. */
+export function unpaidDayTone(date: IsoDate, rules: LeaveRules, { unpaidColor, sandwichColor }: UnpaidColors): string | null {
+  if (rules.blockedDates?.has(date)) return null;
+  if (rules.sandwichDates?.has(date)) return sandwichColor;
+  // A saved request books a whole span, days off included.
+  return rules.leaveByDate?.get(date)?.isPaid === false && !offDayKind(date, rules) ? unpaidColor : null;
 }
 
 function placeInSelection(date: IsoDate, selection: LeaveSelection): string | null {
@@ -81,8 +95,8 @@ function placeInSelection(date: IsoDate, selection: LeaveSelection): string | nu
 function offDayName(date: IsoDate, rules: LeaveRules, { labels }: AttendanceAppearance): string | null {
   const kind = offDayKind(date, rules);
   if (!kind) return null;
-  if (kind === "holiday") return rules.holidays?.get(date) || "Public holiday";
-  return kind === "team_off" ? labels.team_off : dayjs(date).format("dddd");
+  if (kind === StructuralDayKind.HOLIDAY) return rules.holidays?.get(date) || "Public holiday";
+  return kind === StructuralDayKind.TEAM_OFF ? labels.team_off : dayjs(date).format("dddd");
 }
 
 /** The tooltip and the accessible name say the same. */

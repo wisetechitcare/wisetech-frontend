@@ -15,7 +15,7 @@
 | One look for filters, CTAs, empty states, dialogs | Pixel-perfect recreation of every Bootstrap quirk |
 | Dark mode + Appearance (glass/material) work for free | Migrating Metronic demo / dead template pages |
 
-**Done when:** no production screen imports `react-bootstrap` for UI chrome. Tooltips/overlays may linger briefly if they are the only remaining import — prefer MUI `Tooltip` when touching the file.
+**Done when:** no production screen imports `react-bootstrap` for UI chrome. Tooltips and popovers use `@/ds/ui/tooltip` and `@/ds/ui/popover`.
 
 ---
 

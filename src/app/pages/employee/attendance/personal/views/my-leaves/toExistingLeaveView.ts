@@ -7,7 +7,7 @@
  * mapper in this file, never as a new modal.
  */
 import dayjs from 'dayjs';
-import type { ExistingLeaveView } from './ApplyLeave';
+import type { ExistingLeaveView } from './apply-leave/apply-leave-types';
 
 const iso = (d: unknown): string => (d ? dayjs(d as any).format('YYYY-MM-DD') : '');
 

@@ -51,6 +51,7 @@ import { toPeriodParams, periodKey } from "@utils/periodRange";
 import { useEventBus } from "@hooks/useEventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import { getTimeTokens } from '@utils/timeFormat';
+import { LeaveDialogMode } from '@/app/pages/employee/attendance/personal/views/my-leaves/apply-leave/apply-leave-types';
 
 interface AllLeaveRequestProps {
     fromAdmin?: boolean;
@@ -484,7 +485,7 @@ function AllLeaveRequest({ fromAdmin = false, range = null, activeOnly = false }
                     }}
                 >
                     <ApplyLeave
-                        mode="edit"
+                        mode={LeaveDialogMode.EDIT}
                         onClose={handleCloseEditModal}
                         existing={{
                             id: (selectedLeave as any)?.id,

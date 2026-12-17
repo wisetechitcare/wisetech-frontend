@@ -1,26 +1,13 @@
-/**
- * The calendar's data layer — one request, React Query, socket-invalidated.
- *
- * What it replaces: three `useEffect`s that between them called
- * `fetchCompanyOverview` two to three times, `fetchEmployeeLeaves` twice (with
- * no date range, so the employee's ENTIRE leave history came back to paint one
- * month), `fetchAllPublicHolidays` two to three times, and ran three of those
- * stages sequentially rather than in parallel — then derived day status in the
- * browser from the results.
- *
- * All of that is now `GET /api/employee/attendance/calendar?employeeId=&month=`,
- * which returns days already resolved by the same engine payroll and the admin
- * boards use (`annotateAttendanceVerdicts`). Nothing below this line decides
- * what a day means.
- */
 import { useEffect, useMemo } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { fetchAttendanceCalendar } from '@services/employee';
-import { getSocket } from '@utils/socketClient';
-import type { AttendanceCalendarResponse } from '@app/pages/employee/attendance/personal/views/overview/calendar/types';
+
+import { fetchAttendanceCalendar } from '@/services/employee';
+import { getSocket } from '@/utils/socketClient';
+import type { AttendanceCalendarResponse } from '@/types/attendance/attendance-calendar';
 
 export interface UseAttendanceCalendarResult {
+    /** The previous month while the next one loads. */
     data?: AttendanceCalendarResponse;
     isLoading: boolean;
     isError: boolean;
@@ -43,15 +30,10 @@ export function useAttendanceCalendar(employeeId: string, month: string): UseAtt
     const query = useQuery({
         queryKey: calendarKey(employeeId, month),
         enabled,
-        placeholderData: keepPreviousData, // arrowing between months never flashes empty
+        placeholderData: keepPreviousData,
         queryFn: () => loadMonth(employeeId, month),
     });
 
-    /**
-     * Realtime. The screen already listened for approval and leave events but
-     * NOT for `attendance_updated` — so a biometric punch refreshed the card
-     * beside the calendar and left the calendar itself stale.
-     */
     useEffect(() => {
         if (!employeeId) return;
         const socket = getSocket();
@@ -61,7 +43,6 @@ export function useAttendanceCalendar(employeeId: string, month: string): UseAtt
         return () => events.forEach((e) => socket.off(e, invalidate));
     }, [employeeId, qc]);
 
-    /** Prefetch the neighbours — same fetcher, so the cache is never seeded with a stub. */
     useEffect(() => {
         if (!enabled) return;
         [-1, 1].forEach((delta) => {
@@ -77,10 +58,10 @@ export function useAttendanceCalendar(employeeId: string, month: string): UseAtt
     return useMemo(
         () => ({
             data: query.data,
-            isLoading: query.isPending,
+            isLoading: query.isPending || query.isPlaceholderData,
             isError: query.isError,
             refetch: () => void query.refetch(),
         }),
-        [query.data, query.isPending, query.isError, query.refetch],
+        [query.data, query.isPending, query.isPlaceholderData, query.isError, query.refetch],
     );
 }

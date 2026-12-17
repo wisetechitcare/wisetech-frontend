@@ -18,9 +18,10 @@ import { WtButton } from '@app/modules/common/components/ui/buttons';
 import ApplyLeave from '@pages/employee/attendance/personal/views/my-leaves/ApplyLeave';
 import { fromApprovalRequest } from '@pages/employee/attendance/personal/views/my-leaves/toExistingLeaveView';
 import type { ApprovalDetailProps } from './types';
+import { LeaveDialogMode } from '@/app/pages/employee/attendance/personal/views/my-leaves/apply-leave/apply-leave-types';
 
 export default function LeaveDetail({ step, onClose, onDone, canEdit, canDecide, onApprove, onReject }: ApprovalDetailProps) {
-    const [mode, setMode] = useState<'view' | 'edit'>('view');
+    const [mode, setMode] = useState<LeaveDialogMode>(LeaveDialogMode.VIEW);
     const { instance, requestDetails } = step;
 
     // A queue row is only ever shown for a live request, so it is opened as pending. This read
@@ -68,8 +69,8 @@ export default function LeaveDetail({ step, onClose, onDone, canEdit, canDecide,
                 approvalInstanceId={instance.id}
                 // View → Edit flips in place (same modal), matching My-Leaves. Only offered when the
                 // viewer can approve; the backend still has final say.
-                onEdit={canEdit ? () => setMode('edit') : undefined}
-                onClose={() => { if (mode === 'edit') onDone(); onClose(); }}
+                onEdit={canEdit ? () => setMode(LeaveDialogMode.EDIT) : undefined}
+                onClose={() => { if (mode === LeaveDialogMode.EDIT) onDone(); onClose(); }}
                 target={{
                     employeeId: instance.employee.id,
                     branchId: instance.employee.branchId,

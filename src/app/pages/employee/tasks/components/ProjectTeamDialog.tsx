@@ -15,13 +15,14 @@
  */
 import { useMemo, useState } from 'react';
 import {
-    Box, CircularProgress, Stack, TextField, Tooltip, Typography, alpha, useTheme,
+    Box, CircularProgress, Stack, TextField, Typography, alpha, useTheme,
 } from '@mui/material';
 import { Badge } from '@/ds/ui/badge';
 import { KTIcon } from '@metronic/helpers';
 import { GlassDialog, confirmDialog, toast } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
 import { DynamicIcon } from '@/ds/ui/dynamic-icon';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { useProjectTeam, useRemoveProjectTeamMember, usePromoteProjectManager } from '../useTaskQueries';
 import { employeeName, apiErrorMessage } from '../taskDomain';
 import { AssigneeAvatar, TaskStateBlock, type TeamMemberRef } from './primitives';
@@ -65,10 +66,10 @@ const RowAction = ({
     const dark = theme.palette.mode === 'dark';
     const color = theme.palette[tone].main;
     return (
-        <Tooltip title={label}>
-            {/* A span, because a disabled button fires no events and MUI's tooltip would go
+        <Tooltip content={label}>
+            {/* A span, because a disabled button fires no events and the tooltip would go
                 silent exactly when the user most wants to know why nothing happens. */}
-            <span>
+            <span tabIndex={disabled ? 0 : undefined}>
                 <Box
                     component="button"
                     type="button"
@@ -90,7 +91,7 @@ const RowAction = ({
                         boxShadow: `0 1px 2px ${alpha(theme.palette.common.black, dark ? 0.5 : 0.12)}`,
                         transition: 'background-color .15s, border-color .15s, color .15s',
                         '&:hover': { bgcolor: color, borderColor: color, color: theme.palette.common.white },
-                        '&:disabled': { opacity: 0.45 },
+                        '&:disabled': { opacity: 0.45, pointerEvents: 'none' },
                         '&:focus-visible': { outline: `2px solid ${color}`, outlineOffset: 1 },
                     }}
                 >

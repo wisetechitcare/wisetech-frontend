@@ -1,7 +1,8 @@
 import { createElement, forwardRef, type CSSProperties, type ElementType } from 'react';
-import { Box, ButtonProps, IconButtonProps, Tooltip } from '@mui/material';
+import { Box, ButtonProps, IconButtonProps } from '@mui/material';
 import { cn } from 'cn';
 import { Button as KitButton } from '@/ds/ui/button';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { type SxProps, type Theme } from '@mui/material/styles';
 import { titleCaseNode } from './text';
 
@@ -18,8 +19,7 @@ import { titleCaseNode } from './text';
  * Sandwich Add Rule is the visual benchmark. Appearance may theme other chrome;
  * do **not** invent gold Cancel, yellow-on-navy primary, or a second button component.
  *
- * The recipe is the Meridian calendar's Create-Event button (CustomCalendar.premium.css
- * .mrd-createbtn / .mrd-btn--primary), generalized and re-tonable:
+ * The recipe, re-tonable:
  *   • 180deg gradient to a darker shade of the same hue
  *   • triple shadow: crisp 1px + long soft colored glow + inset 1px white top-highlight ("glass" edge)
  *   • hover: -1px lift with a deeper glow · active: scale(.98) press
@@ -307,5 +307,11 @@ export const WtIconButton = forwardRef<HTMLButtonElement, WtIconButtonProps>(fun
     children,
   } as const;
   const btn = sx ? <Box component={KitButton} sx={raiseSx(sx)} {...props} /> : <KitButton {...props} />;
-  return title ? <Tooltip title={title}>{btn}</Tooltip> : btn;
+  if (!title) return btn;
+  return (
+    <Tooltip content={title}>
+      {/* A disabled button gets no hover or focus, so the span carries the hint. */}
+      {rest.disabled ? <span tabIndex={0} className="inline-flex">{btn}</span> : btn}
+    </Tooltip>
+  );
 });

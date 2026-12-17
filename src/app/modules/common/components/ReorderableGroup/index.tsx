@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
-import { Box, Tooltip } from '@mui/material';
+import { Box } from '@mui/material';
+import { Tooltip } from '@/ds/ui/tooltip';
 
 /** Props passed to a drag handle element when `withHandle` is on. Spread onto the grip:
  *  `<span {...handleProps}>≡</span>`. Only pointer-down on the handle starts a drag, so the rest
@@ -97,7 +98,7 @@ export function DragHandle({ handleProps, disabled, onNudge, title = 'Drag to re
       ))}
     </Box>
   );
-  return disabled ? grip : <Tooltip title={title}>{grip}</Tooltip>;
+  return disabled ? grip : <Tooltip content={title}>{grip}</Tooltip>;
 }
 
 /**

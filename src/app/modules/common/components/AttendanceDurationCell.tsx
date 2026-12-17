@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react';
 import { Box } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { WtTooltip } from '@app/modules/common/components/ui/WtTooltip';
+import { Tooltip } from '@/ds/ui/tooltip';
 import {
   formatDurationShortfall,
   formatRequiredShiftLabel,
@@ -24,7 +24,7 @@ export interface AttendanceDurationCellProps {
  * (the ONE place a short day is flagged — never the check-in time, which is red only for a
  * late mark); muted when no check-out was recorded.
  *
- * MUI + the kit's WtTooltip, themed (works in dark mode). The `attendance-duration-cell__*`
+ * MUI + the shared Tooltip, themed (works in dark mode). The `attendance-duration-cell__*`
  * class names are kept as stable hooks: tables restyle the muted state through them.
  */
 function AttendanceDurationCell({
@@ -54,7 +54,7 @@ function AttendanceDurationCell({
 
   if (missingCheckout || displayDuration === '—') {
     return (
-      <WtTooltip title={tooltipText}>
+      <Tooltip content={tooltipText}>
         <Box
           component="span"
           className="attendance-duration-cell__muted"
@@ -62,13 +62,13 @@ function AttendanceDurationCell({
         >
           {displayDuration}
         </Box>
-      </WtTooltip>
+      </Tooltip>
     );
   }
 
   if (incomplete) {
     return (
-      <WtTooltip title={tooltipText}>
+      <Tooltip content={tooltipText}>
         <Box
           component="span"
           className="attendance-duration-cell__pill"
@@ -91,7 +91,7 @@ function AttendanceDurationCell({
             ⚠
           </Box>
         </Box>
-      </WtTooltip>
+      </Tooltip>
     );
   }
 

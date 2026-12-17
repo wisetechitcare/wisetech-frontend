@@ -19,10 +19,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
     Alert, Box, Chip, CircularProgress, Collapse, Divider, Stack, Table, TableBody,
-    TableCell, TableHead, TableRow, Tooltip, Typography, alpha, useTheme,
+    TableCell, TableHead, TableRow, Typography, alpha, useTheme,
 } from '@mui/material';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { KTIcon } from '@metronic/helpers';
 import { AppDispatch, RootState } from '@redux/store';
 import { startTimerThunk, pauseTimerThunk, stopTimerThunk, selectTimer } from '@redux/slices/timer';
@@ -313,7 +314,10 @@ export const TaskTimePanel = ({ task, data, isLoading, isError, error }: TaskTim
                     {othersRunning.length > 0 && (
                         <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
                             {othersRunning.map((entry) => (
-                                <Tooltip key={entry.id} title={`${entry.employeeName || 'Someone'} is tracking time on this task`}>
+                                <Tooltip
+                                    key={entry.id}
+                                    content={`${entry.employeeName || 'Someone'} is tracking time on this task`}
+                                >
                                     {/* A capsule that is the width of what it says, not the width
                                         of the row it sits in. Full-bleed, it ran under the Start
                                         timer button and over the line of help text above it —
@@ -464,11 +468,7 @@ export const TaskTimePanel = ({ task, data, isLoading, isError, error }: TaskTim
                             }}
                         >
                             {involvement.map((person, index) => (
-                                <Tooltip
-                                    key={person.name}
-                                    title={`${person.name} — ${person.hours}h (${person.share}%)`}
-                                    arrow
-                                >
+                                <Tooltip key={person.name} content={`${person.name} — ${person.hours}h (${person.share}%)`}>
                                     <Box
                                         sx={{
                                             width: `${person.share}%`,
@@ -529,7 +529,7 @@ export const TaskTimePanel = ({ task, data, isLoading, isError, error }: TaskTim
                     {involvement.length > 0 && (
                         // Same track + cell tokens as ViewModeSwitch — heights stay flush.
                         <Box sx={viewModeSwitchTrackSx(theme)}>
-                            <Tooltip title={showInvolvement ? 'Hide involvement' : 'Show who did what'}>
+                            <Tooltip content={showInvolvement ? 'Hide involvement' : 'Show who did what'}>
                                 <Box
                                     component="button"
                                     type="button"

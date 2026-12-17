@@ -2,9 +2,10 @@ import React, { useState } from "react";
 import { Box, Stack, Typography } from "@mui/material";
 import { Formik } from "formik";
 import * as Yup from "yup";
-import { createNewConfiguration, updateConfigurationById } from "@services/company";
-import { KTIcon } from "@metronic/helpers";
-import IconPickerModal, { SelectedIcon } from "@app/pages/employee/reimbursement/views/admin/IconPickerModal";
+import { Info } from "lucide-react";
+
+import { KTIcon } from "@/_metronic/helpers";
+import IconPickerModal, { SelectedIcon } from "@/app/pages/employee/reimbursement/views/admin/IconPickerModal";
 import {
   ConfigureFormDialog,
   KIT_HEX_SWATCHES,
@@ -13,27 +14,26 @@ import {
   WtFieldFormik,
   WtSwitchField,
   toast,
-} from "@app/modules/common/components/ui";
+} from "@/app/modules/common/components/ui";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
-import { Info } from "lucide-react";
-import { apiErrorMessage } from "@utils/apiError";
+
+import { createNewConfiguration, updateConfigurationById } from "@/services/company";
+import { apiErrorMessage } from "@/utils/apiError";
 
 export interface CalendarConfigItem {
   id: string | null;
   enabled: boolean;
   color: string;
   icon?: string;
-  /**
-   * The text this setting paints, where a setting HAS text of its own.
-   *
-   * Only the half-day pills use it: "AM" and "PM" are an assumption about how an office talks
-   * about its day, and offices that say "Morning" or run a night shift were stuck with it.
-   * Absent everywhere else, because most calendar settings label themselves from their data.
-   */
+  /** Only the half-day marks have a text of their own. */
   label?: string;
 }
 
-function IconPreview({ icon }: { icon: string }) {
+interface IconPreviewProps {
+  icon: string;
+}
+
+function IconPreview({ icon }: IconPreviewProps) {
   if (!icon) return null;
   const isKtIcon = icon.startsWith("kt:");
   return (
@@ -86,7 +86,6 @@ interface CalendarConfigFormProps {
   initialData: CalendarConfigItem | null;
   moduleKey: string;
   title: string;
-  /** Present only for settings whose text is editable; supplies the caption and the default. */
   textLabel?: { caption: string; fallback: string };
 }
 
@@ -104,9 +103,9 @@ const CalendarConfigForm: React.FC<CalendarConfigFormProps> = ({
   title,
   textLabel,
 }) => {
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [showIconPicker, setShowIconPicker] = useState(false);
+  const [showIconPicker, setShowIconPicker] = useState<boolean>(false);
 
   const initialValues = {
     enabled: initialData?.enabled ?? false,
@@ -124,9 +123,7 @@ const CalendarConfigForm: React.FC<CalendarConfigFormProps> = ({
         enabled: values.enabled,
         color: values.color,
         icon: values.icon,
-        // Blank is stored as blank, and read back as the default. Saving the fallback instead
-        // would freeze today's wording into the row, so a later change to the default would
-        // not reach anyone who had opened this form once.
+        // Blank is stored as blank, so a later change of the default still reaches everyone.
         ...(textLabel ? { label: values.label.trim() } : {}),
       };
 
@@ -189,10 +186,6 @@ const CalendarConfigForm: React.FC<CalendarConfigFormProps> = ({
               disabled={isSubmitting}
             />
 
-            {/* The pill's own text. Above the colour because it is what the pill SAYS,
-                and reading comes before decoration. Shown whether or not the colour is
-                overridden: a half is still called something when it is wearing the
-                built-in colour. */}
             {textLabel ? (
               <Stack spacing={0.75}>
                 <WtFieldFormik
@@ -204,7 +197,7 @@ const CalendarConfigForm: React.FC<CalendarConfigFormProps> = ({
                 <Alert variant="info" role="status" className="text-xs">
                   <Info aria-hidden />
                   <AlertDescription className="text-xs">
-                    Leave it empty to keep &ldquo;{textLabel.fallback}&rdquo;. It sits in a small pill, so short wins.
+                    Leave it empty to keep &ldquo;{textLabel.fallback}&rdquo;. It sits in the calendar's legend, so short wins.
                   </AlertDescription>
                 </Alert>
               </Stack>

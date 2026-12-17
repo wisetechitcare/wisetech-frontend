@@ -3,8 +3,7 @@ import { useBillingOrgId } from "../useBillingOrgId";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ColumnFiltersState } from "@tanstack/react-table";
-import { Info } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
+import { InfoTooltip } from "@/ds/ui/tooltip";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
 import { Badge } from "@/ds/ui/badge";
 import { Progress } from "@/ds/ui/progress";
@@ -50,13 +49,10 @@ const EXPECTED_HINT =
 
 /** Column header with a tooltip. */
 const HintHeader: React.FC<{ title: string; hint: string }> = ({ title, hint }) => (
-  <Tooltip>
-    <TooltipTrigger render={<span className="inline-flex cursor-help items-center gap-1" />}>
-      <span>{title}</span>
-      <Info aria-hidden className="size-3 text-muted-foreground" />
-    </TooltipTrigger>
-    <TooltipContent side="top">{hint}</TooltipContent>
-  </Tooltip>
+  <span className="inline-flex items-center gap-1">
+    {title}
+    <InfoTooltip label={title} content={hint} />
+  </span>
 );
 
 const filterValues = (filters: ColumnFiltersState, id: string): string[] => {

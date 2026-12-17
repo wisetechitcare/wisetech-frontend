@@ -21,7 +21,7 @@ import { useSelector } from 'react-redux';
 import type { RootState } from '@redux/store';
 import { DetailCard, DetailRow, DetailStatusBadge } from '@app/modules/detail-page/DetailPageComponents';
 import { C, FONT, RADIUS, ICON_COLORS } from '@app/modules/configuration/ConfigDesignSystem';
-import { HealthGauge, MissingInfoChip } from '../widgets';
+import { HealthGauge } from '../widgets';
 import SystemSection from './SystemSection';
 import ProjectDetailSection from './ProjectDetailSection';
 import { companyContactCards } from './CompanyContactSection';

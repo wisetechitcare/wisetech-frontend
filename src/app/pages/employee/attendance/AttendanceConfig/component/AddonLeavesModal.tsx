@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { KTIcon } from '@metronic/helpers';
-import { Box, CircularProgress, Grid, Stack, TextField, Tooltip, Typography, useMediaQuery } from '@mui/material';
+import { Box, CircularProgress, Grid, Stack, TextField, Typography, useMediaQuery } from '@mui/material';
 import {
   fetchAllAddonLeavesAllowances,
   upsertAddonLeavesAllowances,
@@ -17,6 +17,7 @@ import {
 } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
 import { DynamicIcon } from '@/ds/ui/dynamic-icon';
+import { Tooltip } from '@/ds/ui/tooltip';
 
 interface AddonLeavesModalProps {
   open: boolean;
@@ -216,7 +217,7 @@ export function AddonLeavesModal({ open, onClose, readOnly }: AddonLeavesModalPr
             </Typography>
             <Stack direction="row" spacing={1} useFlexGap sx={{ width: { xs: '100%', sm: 'auto' } }}>
               {PRESETS.map((p) => (
-                <Tooltip key={p.key} title={p.hint} arrow>
+                <Tooltip key={p.key} content={p.hint}>
                   <WtButton
                     ghost
                     onClick={() => applyPreset(p.key)}

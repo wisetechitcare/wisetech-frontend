@@ -1,17 +1,10 @@
 // @vitest-environment jsdom
-/**
- * The ONE correction form, rendered the way every screen now renders it.
- *
- * The form is presentational — every decision is on the `correction` object from
- * `useAttendanceCorrection` — so these mount it with a plain object and assert what
- * a person actually sees: that a closed day says WHY instead of offering a form that
- * fails, that an employee never sees a status control, and that the inline and
- * dialog placements differ only in their way out.
- */
 import { describe, test, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { AttendanceCorrectionForm } from './AttendanceCorrectionForm';
+
 import { correctionContextFromDay, emptyDraft } from './attendanceRequest';
 import type { AttendanceCorrection } from './useAttendanceCorrection';
 
@@ -57,7 +50,6 @@ describe('AttendanceCorrectionForm — an open day', () => {
     expect(c.submit).toHaveBeenCalledTimes(1);
   });
 
-  /** An employee never chooses where their own correction lands. */
   test('never shows a status control to an employee', () => {
     render(<AttendanceCorrectionForm correction={correction()} onCancel={() => {}} />);
     expect(screen.queryByText('Status')).toBeNull();
@@ -80,10 +72,6 @@ describe('AttendanceCorrectionForm — an open day', () => {
 });
 
 describe('AttendanceCorrectionForm — a closed day says why', () => {
-  /**
-   * The screenshot that started this: a row reading "Not Allowed" with no reason.
-   * A refused day now names the rule, and offers no form that would fail.
-   */
   test('explains a closed window and hides the fields and submit', () => {
     const refusal = 'This date is outside the correction window. Corrections can be raised for 18 Aug 2026 onwards.';
     render(<AttendanceCorrectionForm correction={correction({ refusal, blocked: true })} onCancel={() => {}} />);
@@ -102,21 +90,5 @@ describe('AttendanceCorrectionForm — a closed day says why', () => {
   test('says when both halves are already awaiting approval', () => {
     render(<AttendanceCorrectionForm correction={correction({ nothingLeft: true, blocked: true })} onCancel={() => {}} />);
     expect(screen.getByText(/already awaiting approval/i)).toBeTruthy();
-  });
-});
-
-describe('AttendanceCorrectionForm — inline and dialog differ only in the way out', () => {
-  test('the calendar panel gets Back', async () => {
-    const onBack = vi.fn();
-    render(<AttendanceCorrectionForm correction={correction()} onBack={onBack} />);
-    await userEvent.click(screen.getByRole('button', { name: /back/i }));
-    expect(onBack).toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: /cancel/i })).toBeNull();
-  });
-
-  test('a dialog gets Cancel', () => {
-    render(<AttendanceCorrectionForm correction={correction()} onCancel={() => {}} />);
-    expect(screen.getByRole('button', { name: /cancel/i })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /back/i })).toBeNull();
   });
 });

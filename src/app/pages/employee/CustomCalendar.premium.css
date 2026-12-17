@@ -1,10 +1,5 @@
-/* =============================================================
-   Meridian — premium calendar shell
-   Scoped entirely under `.mrd` so it never leaks into the app
-   or collides with Metronic / Bootstrap / FullCalendar defaults.
-   ============================================================= */
+/* The workspace calendar's day panel and summary cards. The calendar itself takes nothing from here. */
 .mrd{
-  --mrd-bg:#F4F6FB;
   --mrd-surface:#FFFFFF;
   --mrd-surface-2:#FBFCFE;
   --mrd-inset:#F4F7FB;
@@ -16,16 +11,9 @@
   --mrd-ink-4:#AEB9C8;
 
   --mrd-primary:#1E3A8A;
-  --mrd-primary-600:#172554;
-  --mrd-primary-700:#14204A;
   --mrd-primary-tint:#E9EEF8;
-  --mrd-primary-tint-2:rgba(30, 58, 138, 0.16);
-  /* Visible brand CTA gradient — royal blue → navy → deep navy. */
-  --mrd-grad:linear-gradient(135deg, #2C56C4 0%, #1E3A8A 55%, #15265C 100%);
-  --mrd-grad-hover:linear-gradient(135deg, #3461D0 0%, #24459C 55%, #1A2F6E 100%);
   --mrd-accent:#3B82F6;
   --mrd-accent-tint:#FBEBE9;
-
 
   --mrd-violet:#6B5AD1;  --mrd-violet-tint:#EEEBFB;
   --mrd-emerald:#14966B; --mrd-emerald-tint:#E5F5EE;
@@ -36,16 +24,12 @@
 
   --mrd-r-xl:22px;
   --mrd-r-lg:16px;
-  --mrd-r-md:12px;
   --mrd-sh-sm:0 1px 2px rgba(20,28,41,.04), 0 1px 3px rgba(20,28,41,.05);
   --mrd-sh-md:0 2px 4px rgba(20,28,41,.03), 0 10px 26px -8px rgba(20,28,41,.10);
   --mrd-sh-lg:0 8px 20px -6px rgba(20,28,41,.10), 0 24px 60px -18px rgba(20,28,41,.20);
   --mrd-ease:cubic-bezier(.22,.61,.36,1);
-  --mrd-spring:cubic-bezier(.34,1.56,.64,1);
 
-  color:var(--mrd-ink);
   padding:4px clamp(6px,1.4vw,18px) 0;
-  letter-spacing:-.006em;
 }
 .mrd *{ box-sizing:border-box; }
 .mrd .mrd-ico{ width:18px; height:18px; flex:none; }
@@ -53,29 +37,9 @@
 .mrd .mrd-ico.xs{ width:13px; height:13px; }
 .mrd .tnum{ font-variant-numeric:tabular-nums; }
 
-/* ---------- toolbar ----------
-   Title always on its own row; the view tabs + date nav + New always share ONE
-   controls row beneath it — same structure at every viewport, no per-breakpoint
-   reshuffling of what goes where. Sizing (short month format, tightened gaps —
-   see the 760px block below) is tuned so it fits on one line on real phones
-   without needing to shrink or scroll. On anything narrower still, whatever doesn't fit wraps onto its
-   own full-width row rather than clipping or requiring a hidden scroll. */
-.mrd-toolbar{
-  display:flex; flex-direction:column; align-items:stretch;
-  gap:10px; margin:6px 0 16px;
-}
-.mrd-toolbar__title{ margin:0; }
-.mrd-toolbar__controls{
-  display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0;
-}
-/* .mrd-spacer still grows to push the nav right when there's slack on one
-   line; once wrapping kicks in each item just takes its natural width. */
-.mrd-toolbar__controls > *:not(.mrd-spacer){ flex:none; }
-/* Date navigator + (mobile) filter button as one unit. */
-.mrd-toolbar__nav{ display:flex; align-items:center; gap:6px; min-width:0; }
 .mrd-eyebrow{ font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--mrd-primary); }
+.mrd-title{ margin:6px 0 10px; }
 
-/* ---------- bento shell ---------- */
 .mrd-main{
   display:grid;
   grid-template-columns:minmax(0,1fr) 344px;
@@ -86,6 +50,7 @@
   gap:16px; margin-top:16px;
 }
 .mrd-card{
+  color:var(--mrd-ink); letter-spacing:-.006em;
   background:var(--mrd-surface); border:1px solid var(--mrd-border);
   border-radius:var(--mrd-r-xl); box-shadow:var(--mrd-sh-md);
   position:relative; overflow:hidden;
@@ -93,13 +58,9 @@
   display:flex; flex-direction:column;
 }
 .mrd-card--hover:hover{ transform:translateY(-3px); box-shadow:var(--mrd-sh-lg); border-color:var(--mrd-border-strong); }
-.mrd-cal{ overflow:visible; }
-.mrd-col-4{ grid-column:span 4; }
 .mrd-col-5{ grid-column:span 5; }
 .mrd-col-6{ grid-column:span 6; }
 .mrd-col-7{ grid-column:span 7; }
-.mrd-col-8{ grid-column:span 8; }
-.mrd-col-12{ grid-column:span 12; }
 
 .mrd-card__head{ display:flex; align-items:center; gap:10px; padding:16px 18px 12px; }
 .mrd-card__title{ font-size:13.5px; font-weight:650; letter-spacing:-.01em; display:flex; align-items:center; gap:10px; }
@@ -109,48 +70,11 @@
 .mrd-card__meta{ font-size:11.5px; color:var(--mrd-ink-3); font-weight:560; }
 .mrd-card__body{ padding:2px 16px 16px; flex:1; }
 
-/* ---------- buttons ---------- */
-.mrd-btn{
-  display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 14px;
-  border-radius:10px; font-size:13px; font-weight:600; cursor:pointer;
-  border:1px solid var(--mrd-border); background:var(--mrd-surface); color:var(--mrd-ink);
-  box-shadow:var(--mrd-sh-sm); transition:transform .16s var(--mrd-ease), border-color .16s, background .16s;
-  font-family:inherit; letter-spacing:-.01em;
-}
-.mrd-btn:hover{ transform:translateY(-1px); border-color:var(--mrd-border-strong); }
-.mrd-btn:active{ transform:translateY(0) scale(.98); }
-.mrd-btn--primary{
-  background:var(--mrd-grad);
-  color:#fff; border-color:transparent;
-  box-shadow:0 1px 2px rgba(27,66,105,.35), 0 8px 20px -8px rgba(41,93,142,.6), inset 0 1px 0 rgba(255,255,255,.16);
-}
-/* Mobile filter button — icon-only square, with a dot when anything is hidden
-   so an active filter isn't invisible from the toolbar. */
-.mrd-btn--filter{ width:36px; padding:0; justify-content:center; gap:0; position:relative; }
-.mrd-btn--filter.is-active{ border-color:var(--mrd-primary); color:var(--mrd-primary); }
 .mrd-btn__dot{ position:absolute; top:6px; right:6px; width:7px; height:7px; border-radius:50%;
   background:var(--mrd-primary); box-shadow:0 0 0 2px var(--mrd-surface); }
-.mrd-navbtn{
-  width:34px; height:34px; border-radius:10px; border:1px solid var(--mrd-border);
-  background:var(--mrd-surface-2); color:var(--mrd-ink-2); display:grid; place-items:center; cursor:pointer;
-  transition:background .15s, color .15s, transform .12s, border-color .15s;
-}
-.mrd-navbtn:hover{ background:var(--mrd-inset); color:var(--mrd-ink); border-color:var(--mrd-border-strong); }
-.mrd-navbtn:active{ transform:scale(.92); }
-.mrd-ghost{ height:30px; padding:0 11px; border-radius:9px; font-size:12px; font-weight:560;
-  color:var(--mrd-ink-2); background:transparent; border:1px solid transparent; cursor:pointer;
-  display:inline-flex; align-items:center; gap:6px; transition:background .15s, color .15s; font-family:inherit; }
-.mrd-ghost:hover{ background:var(--mrd-inset); color:var(--mrd-ink); }
 
-/* ---------- day panel ---------- */
 .mrd-panel{ align-self:stretch; }
-/* Two-column layout only: the panel ends where the calendar ends and scrolls inside
-   that, instead of running past the bottom of it.
-   `height:0` takes the panel out of the grid row's auto-sizing — otherwise a long
-   filter list stretches the row and the panel drags on below the calendar — and
-   `min-height:100%` grows it back to whatever height the calendar established.
-   Left alone below 1160px, where the panel is stacked full-width (and on phones is
-   a fixed-position sheet), so it should take its natural height there. */
+/* `height:0` keeps a long filter list from stretching the row; `min-height:100%` grows the panel back to the calendar's height. */
 @media (min-width:1161px){
   .mrd-main > .mrd-panel{ height:0; min-height:100%; }
 }
@@ -160,18 +84,11 @@
 .mrd-panel__date{ display:flex; align-items:baseline; gap:9px; margin-top:9px; }
 .mrd-panel__date h2{ margin:0; font-size:23px; font-weight:730; letter-spacing:-.03em; line-height:1; }
 .mrd-panel__date .wd{ font-size:13px; color:var(--mrd-ink-3); font-weight:560; }
-/* Fills the card rather than stopping at a fixed height. The old `max-height:560px`
-   was shorter than the panel itself (it stretches to the calendar beside it), so a
-   long section was clipped with empty card left underneath. `min-height:0` is what
-   lets a flex child actually shrink and scroll instead of overflowing its parent. */
 .mrd-panel__body{ padding:12px 16px 16px; overflow:auto; flex:1; min-height:0; }
 .mrd-panel__body::-webkit-scrollbar{ width:8px; }
 .mrd-panel__body::-webkit-scrollbar-thumb{ background:var(--mrd-border-strong); border-radius:8px; border:2px solid var(--mrd-surface); }
 
-/* timeline */
 .mrd-tl{ position:relative; }
-/* Back out of a single clicked event to the rest of that day. */
-.mrd-tl__all{ margin:0 0 8px -4px; }
 .mrd-tl__item{ position:relative; padding:0 0 4px 24px; }
 .mrd-tl__item::before{ content:""; position:absolute; left:6px; top:20px; bottom:-2px; width:1.5px; background:var(--mrd-border); }
 .mrd-tl__item:last-child::before{ display:none; }
@@ -184,26 +101,7 @@
 .mrd-tl__ic{ width:36px; height:36px; border-radius:10px; display:grid; place-items:center; flex:none; }
 .mrd-tl__title{ font-size:13px; font-weight:600; letter-spacing:-.01em; }
 .mrd-tl__sub{ font-size:11.5px; color:var(--mrd-ink-3); margin-top:2px; }
-/* Birthday-card button on a celebration row. Sits quiet until the row is hovered or
-   the button itself is focused, so a panel of five birthdays is not five bright
-   buttons — the row is the subject, the action is a response to reaching for it.
-   It stays visible on touch, where there is no hover to reveal it. */
-.mrd-tl__act{ flex:none; width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
-  border:1px solid var(--mrd-border); background:var(--mrd-surface); color:var(--mrd-ink-3);
-  cursor:pointer; opacity:.55; transition:opacity .16s, color .16s, border-color .16s, background .16s; }
-.mrd-tl__card:hover .mrd-tl__act{ opacity:1; }
-.mrd-tl__act:hover{ color:var(--mrd-rose); border-color:var(--mrd-rose); background:var(--mrd-rose-tint); }
-.mrd-tl__act:focus-visible{ opacity:1; outline:2px solid var(--mrd-rose); outline-offset:2px; }
-@media (hover:none){ .mrd-tl__act{ opacity:1; } }
 
-/* empty state */
-.mrd-empty{ text-align:center; padding:34px 14px; color:var(--mrd-ink-3); }
-.mrd-empty .eic{ width:50px; height:50px; border-radius:15px; margin:0 auto 12px; display:grid; place-items:center;
-  background:var(--mrd-inset); border:1px solid var(--mrd-border); color:var(--mrd-ink-4); }
-.mrd-empty h4{ margin:0 0 4px; font-size:14px; color:var(--mrd-ink-2); font-weight:620; }
-.mrd-empty p{ margin:0 0 14px; font-size:12.5px; }
-
-/* ---------- inline "Select Event Type" chooser ---------- */
 .mrd-chooser{ display:flex; flex-direction:column; gap:10px; }
 .mrd-chooser__head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:2px; }
 .mrd-opt__note{ font-size:12px; line-height:1.5; color:var(--mrd-amber); background:var(--mrd-amber-tint);
@@ -218,7 +116,6 @@
 .mrd-opt__t{ font-size:13.5px; font-weight:650; letter-spacing:-.01em; color:var(--mrd-ink); }
 .mrd-opt__s{ font-size:11.5px; color:var(--mrd-ink-3); margin-top:2px; }
 
-/* ---------- selected-day "no events" summary card ---------- */
 .mrd-noev{ display:flex; align-items:center; gap:12px; padding:14px; border:1px solid var(--mrd-border);
   border-radius:var(--mrd-r-lg); background:var(--mrd-surface-2); }
 .mrd-noev__ic{ width:40px; height:40px; border-radius:11px; flex:none; display:grid; place-items:center;
@@ -226,30 +123,12 @@
 .mrd-noev__t{ font-size:13.5px; font-weight:640; letter-spacing:-.01em; }
 .mrd-noev__s{ font-size:12px; color:var(--mrd-ink-3); margin-top:1px; }
 
-/* ---------- Create Event split button (accent) ---------- */
-.mrd-createbtn{ display:flex; align-items:stretch; width:100%; margin:12px 0 4px; height:44px;
-  border-radius:12px; overflow:hidden; border:0; cursor:pointer; font-family:inherit;
-  background:var(--mrd-grad); color:#fff;
-  box-shadow:0 1px 2px rgba(27,66,105,.35), 0 10px 22px -10px rgba(41,93,142,.65), inset 0 1px 0 rgba(255,255,255,.14);
-  transition:transform .16s var(--mrd-ease), box-shadow .2s; }
-.mrd-createbtn:hover{ transform:translateY(-1px); background:var(--mrd-grad-hover); }
-.mrd-createbtn:active{ transform:translateY(0) scale(.99); }
-.mrd-createbtn__main{ flex:1; display:inline-flex; align-items:center; justify-content:center; gap:8px;
-  font-size:13.5px; font-weight:640; letter-spacing:-.01em; }
-.mrd-createbtn__chev{ width:40px; display:grid; place-items:center; border-left:1px solid rgba(255,255,255,.22); }
-.mrd-createbtn__chev .mrd-ico{ transform:rotate(90deg); }
-
-/* ---------- panel sub-sections ---------- */
 .mrd-sect{ margin-top:20px; }
 .mrd-sect__head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
 .mrd-sect__t{ font-size:13px; font-weight:660; letter-spacing:-.01em; color:var(--mrd-ink); }
-.mrd-sect__act{ font-size:12px; font-weight:600; color:var(--mrd-primary); background:transparent; border:0;
-  cursor:pointer; padding:2px 4px; border-radius:7px; font-family:inherit; transition:background .14s; }
-.mrd-sect__act:hover{ background:var(--mrd-primary-tint); }
 .mrd-sect__empty{ font-size:12.5px; color:var(--mrd-ink-3); padding:12px 4px; text-align:center;
   border:1px dashed var(--mrd-border); border-radius:12px; }
 
-/* upcoming events list */
 .mrd-up{ display:flex; flex-direction:column; gap:2px; }
 .mrd-up__row{ display:flex; align-items:center; gap:11px; padding:9px 8px; border-radius:11px; width:100%;
   background:transparent; border:0; cursor:pointer; text-align:left; font-family:inherit; transition:background .14s; }
@@ -262,7 +141,6 @@
 .mrd-up__s{ font-size:11.5px; color:var(--mrd-ink-3); margin-top:1px; }
 .mrd-up__row > .mrd-ico{ color:var(--mrd-ink-4); flex:none; }
 
-/* show-on-calendar filter toggles */
 .mrd-leg{ display:flex; flex-direction:column; gap:2px; }
 .mrd-leg__row{ display:flex; align-items:center; gap:10px; padding:8px 8px; border-radius:11px; width:100%;
   background:transparent; border:0; cursor:pointer; text-align:left; font-family:inherit; transition:background .14s; }
@@ -278,52 +156,16 @@
 .mrd-leg__row.is-off .mrd-leg__t{ color:var(--mrd-ink-3); }
 .mrd-leg__row.is-off .mrd-leg__sw{ background:var(--mrd-border-strong); }
 .mrd-leg__row.is-off .mrd-leg__sw::after{ left:2px; }
-/* audience rows nested under a category (internal active / inactive / external).
-   Indented to the parent's label, and quieter, so the group still reads as one thing. */
 .mrd-leg__grp{ display:flex; flex-direction:column; gap:2px; }
 .mrd-leg__grp + .mrd-leg__grp{ margin-top:5px; }
 .mrd-leg__row--sub{ padding-left:27px; padding-top:5px; padding-bottom:5px; }
-/* Indent + type weight carry the nesting. The switch does NOT shrink: a control
-   that means the same thing must be the same size, or the column of switches
-   reads as two different controls and the smaller one as a lesser toggle. */
 .mrd-leg__row--sub .mrd-leg__t{ font-size:12px; font-weight:500; color:var(--mrd-ink-2); }
 .mrd-leg__row--sub.is-off .mrd-leg__t{ color:var(--mrd-ink-4); }
 
-/* quick actions grid */
-.mrd-qa{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.mrd-qa__btn{ display:flex; align-items:center; gap:9px; padding:12px 12px; border-radius:13px; cursor:pointer;
-  font-size:12.5px; font-weight:600; letter-spacing:-.01em; font-family:inherit; text-align:left;
-  border:1px solid var(--mrd-border); background:var(--mrd-surface-2); color:var(--mrd-ink);
-  transition:transform .16s var(--mrd-ease), border-color .16s, box-shadow .18s; }
-.mrd-qa__btn:hover{ transform:translateY(-2px); box-shadow:var(--mrd-sh-sm); }
-.mrd-qa__ic{ width:30px; height:30px; border-radius:9px; flex:none; display:grid; place-items:center; }
-.mrd-qa--event .mrd-qa__ic{ background:var(--mrd-accent-tint); color:var(--mrd-accent); }
-.mrd-qa--event:hover{ border-color:var(--mrd-accent); }
-.mrd-qa--meet .mrd-qa__ic{ background:var(--mrd-violet-tint); color:var(--mrd-violet); }
-.mrd-qa--meet:hover{ border-color:var(--mrd-violet); }
-.mrd-qa--holiday .mrd-qa__ic{ background:var(--mrd-amber-tint); color:var(--mrd-amber); }
-.mrd-qa--holiday:hover{ border-color:var(--mrd-amber); }
-.mrd-qa--leave .mrd-qa__ic{ background:var(--mrd-blue-tint); color:var(--mrd-blue); }
-.mrd-qa--leave:hover{ border-color:var(--mrd-blue); }
-
-/* calendar legend */
-.mrd-lg{ display:flex; flex-direction:column; gap:1px; }
-.mrd-lg__row{ display:flex; align-items:center; gap:11px; padding:9px 8px; border-radius:10px; width:100%;
-  background:transparent; border:0; cursor:pointer; text-align:left; font-family:inherit; transition:background .14s; }
-.mrd-lg__row:hover{ background:var(--mrd-inset); }
-.mrd-lg__sw{ width:13px; height:13px; border-radius:4px; flex:none; box-shadow:inset 0 0 0 1px rgba(0,0,0,.06); }
-.mrd-lg__t{ flex:1; font-size:13px; font-weight:560; letter-spacing:-.01em; color:var(--mrd-ink); }
-.mrd-lg__eye{ color:var(--mrd-ink-4); display:grid; place-items:center; transition:color .14s; }
-.mrd-lg__row:hover .mrd-lg__eye{ color:var(--mrd-ink-2); }
-.mrd-lg__row.is-off .mrd-lg__sw{ background:var(--mrd-ink-4) !important; opacity:.5; }
-.mrd-lg__row.is-off .mrd-lg__t{ color:var(--mrd-ink-3); text-decoration:line-through; text-decoration-color:var(--mrd-ink-4); }
-
-/* list rows */
 .mrd-row{ display:flex; align-items:center; gap:11px; padding:9px 4px; border-radius:11px; transition:background .14s; }
 .mrd-row:hover{ background:var(--mrd-inset); }
 .mrd-row + .mrd-row{ border-top:1px solid var(--mrd-border); }
 .mrd-av{ width:34px; height:34px; border-radius:10px; display:grid; place-items:center; font-size:12px; font-weight:640; color:#fff; flex:none; }
-.mrd-av--soft{ font-size:0; }
 .mrd-row__main{ flex:1; min-width:0; }
 .mrd-row__t{ font-size:13px; font-weight:570; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .mrd-row__s{ font-size:11.5px; color:var(--mrd-ink-3); margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -332,157 +174,15 @@
 .mrd-tag--wk{ color:var(--mrd-slate); background:var(--mrd-slate-tint); }
 .mrd-tag--soon{ color:var(--mrd-amber); background:var(--mrd-amber-tint); }
 
-/* stat tiles */
-/* height:100% so the 2x2 tiles stretch to the card the Overview sits beside,
-   instead of leaving a block of dead space under a short grid. */
 .mrd-stats{ display:grid; grid-template-columns:1fr 1fr; gap:12px; height:100%; }
 .mrd-stat{ border:1px solid var(--mrd-border); border-radius:14px; padding:14px; background:var(--mrd-surface-2);
   display:flex; flex-direction:column; gap:8px; min-width:0; }
 .mrd-stat__ic{ width:32px; height:32px; border-radius:9px; display:grid; place-items:center; flex:none; }
 .mrd-stat__val{ font-size:24px; font-weight:730; letter-spacing:-.03em; line-height:1; }
-/* margin-top:auto pins the caption to the bottom of a stretched tile, so the
-   icon + number stay grouped at the top rather than drifting apart. */
 .mrd-stat__lbl{ font-size:11.5px; color:var(--mrd-ink-3); font-weight:560; margin-top:auto;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 
-/* =============================================================
-   FullCalendar premium restyle (scoped)
-   ============================================================= */
-.mrd .fc{ font-family:inherit; --fc-border-color:var(--mrd-border); --fc-today-bg-color:transparent;
-  --fc-neutral-bg-color:var(--mrd-inset); --fc-page-bg-color:transparent; }
-.mrd .fc .fc-scrollgrid{ border:0; }
-.mrd .fc .fc-scrollgrid-section > * { border:0; }
-.mrd .fc table{ border-color:var(--mrd-border); }
-.mrd .fc td, .mrd .fc th{ border-color:var(--mrd-border); }
-.mrd .fc .fc-scrollgrid-section-header th{ border:0; }
-
-/* header day names */
-.mrd .fc-col-header-cell{ padding:6px 8px 10px; background:transparent; }
-.mrd .fc-col-header-cell-cushion{
-  color:var(--mrd-ink-3); font-size:11px; font-weight:700; text-transform:uppercase;
-  letter-spacing:.07em; text-decoration:none !important; padding:2px; }
-.mrd .fc-day-sat .fc-col-header-cell-cushion,
-.mrd .fc-day-sun .fc-col-header-cell-cushion{ color:var(--mrd-ink-4); }
-
-/* day cells */
-.mrd .fc-daygrid-day{ transition:background .16s var(--mrd-ease); }
-.mrd .fc-daygrid-day-frame{ padding:6px 6px 36px; min-height:112px; }
-.mrd .fc-daygrid-day:hover{ background:var(--mrd-inset); }
-.mrd .fc-daygrid-day.fc-day-other{ background:transparent; }
-.mrd .fc-daygrid-day.fc-day-other .fc-daygrid-day-number{ color:var(--mrd-ink-4); opacity:.7; }
-.mrd .fc-daygrid-day-top{ flex-direction:row; position:static !important; }
-.mrd .fc-daygrid-day-number{
-  font-size:13px; font-weight:620; color:var(--mrd-ink-2); letter-spacing:-.01em;
-  min-width:24px; height:24px; margin:2px; padding:0 6px; display:inline-flex; align-items:center; justify-content:center;
-  border-radius:8px; text-decoration:none !important; }
-
-/* configured category icons → bottom-right of the day cell.
-   The day number anchor is made position:static so the absolutely-positioned
-   badge cluster anchors to the (position:relative) day frame instead. */
-.mrd .fc-daygrid-day-frame{ position:relative; }
-.mrd .fc-daygrid-day-number{ position:static !important; }
-.mrd .mrd-daybadges{ position:absolute; right:5px; bottom:5px; display:flex; align-items:center; justify-content:flex-end; gap:4px;
-  z-index:5; pointer-events:none; }
-.mrd .mrd-daybadge{ width:28px; height:28px; display:grid; place-items:center; flex:none;
-  background:transparent; box-shadow:none; }
-.mrd .mrd-daybadge__img{ object-fit:contain; padding:0; }
-.mrd .mrd-daybadge__kt{ font-size:16px; line-height:1; color:var(--mrd-ink-2); }
-.mrd .mrd-daybadge__kt i, .mrd .mrd-daybadge__kt .ki-outline, .mrd .mrd-daybadge__kt svg{ font-size:16px; }
-.mrd .mrd-daybadge__more{ width:auto; min-width:28px; padding:0 6px; font-size:11px; font-weight:700; color:var(--mrd-ink-2);
-  background:var(--mrd-surface); border-radius:9px;
-  box-shadow:0 2px 6px rgba(20,28,41,.15), 0 0 0 1px var(--mrd-border); }
-
-/* today emphasis + glow */
-.mrd .fc-day-today{ background:linear-gradient(180deg, var(--mrd-primary-tint), transparent 70%) !important; }
-.mrd .fc-day-today .fc-daygrid-day-frame{ position:relative; }
-.mrd .fc-day-today .fc-daygrid-day-number{
-  background:var(--mrd-primary); color:#fff !important;
-  box-shadow:0 2px 8px -1px rgba(41,93,142,.55); }
-.mrd .fc-day-today .fc-daygrid-day-frame::after{
-  content:""; position:absolute; inset:2px; border-radius:12px; pointer-events:none;
-  box-shadow:0 0 0 1.5px var(--mrd-primary-tint-2), 0 10px 26px -12px rgba(41,93,142,.5);
-  animation:mrdGlow 3.4s ease-in-out infinite; }
-@keyframes mrdGlow{ 0%,100%{ opacity:.5; } 50%{ opacity:1; } }
-
-/* events → premium tinted pills */
-.mrd .fc-daygrid-event-harness{ margin-top:3px; }
-.mrd .fc-daygrid-event{ background:transparent !important; border:0 !important; box-shadow:none !important;
-  padding:0; margin:0 2px 2px; border-radius:8px; }
-.mrd .fc-daygrid-event:hover{ background:transparent !important; }
-.mrd .fc-event, .mrd .fc-event:focus{ box-shadow:none !important; outline:none; }
-.mrd .fc-daygrid-dot-event, .mrd .fc-daygrid-dot-event:hover{ background:transparent; }
-.mrd .fc-daygrid-event .fc-event-time,
-.mrd .fc-daygrid-event .fc-event-title{ display:none; }   /* we render our own content */
-/* A chip opens that one event in the panel (the empty part of the cell opens the
-   whole day), so it has to read as its own target. */
-.mrd .fullcalendar__event__wrapper{
-  cursor:pointer;
-  display:flex; align-items:center; gap:6px; min-width:0; width:100%;
-  background:var(--event-bg, var(--mrd-inset)) !important; color:var(--mrd-ink) !important;
-  border-radius:7px; padding:2px 7px 2px 6px; font-size:11px; font-weight:540; line-height:1.35;
-  border:1px solid var(--event-border, transparent) !important; transition:transform .14s var(--mrd-ease); }
-.mrd .fc-daygrid-day:hover .fullcalendar__event__wrapper{
-  transform:translateX(1px);
-  background: var(--event-hover-bg, var(--event-bg, var(--mrd-inset))) !important; }
-.mrd .mrd-ev__dot{ width:6px; height:6px; border-radius:2px; flex:none; }
-.mrd .mrd-ev__ava{ display:inline-flex; flex:none; }
-.mrd .mrd-ev__time{ font-size:10px; font-weight:560; color:var(--mrd-ink-3); font-variant-numeric:tabular-nums; flex:none; }
-/* Titles wrap onto new lines instead of truncating with an ellipsis; the event
-   pill and day cell grow to fit (the cell has a min-height floor, and FullCalendar
-   runs with height/contentHeight:auto, so the row height adjusts on its own).
-   flex:1 1 auto + min-width:0 lets the title fill the remaining width and wrap;
-   overflow-wrap:anywhere breaks an over-long single word so it never overflows.
-   Applies at every viewport — mobile Month/Week render the same wrapping pill
-   (the old dot-only compact mode was removed). */
-.mrd .mrd-ev__t{ flex:1 1 auto; min-width:0; white-space:normal; overflow-wrap:anywhere; }
-/* Desktop shows the full title; the short mobile variant stays hidden here and
-   is swapped in by the ≤760px block below. */
-.mrd .mrd-ev__t--short{ display:none; }
-
-/* +N more link */
-.mrd .fc-daygrid-more-link{
-  font-size:10.5px; font-weight:640; color:var(--mrd-ink-3); margin:2px 4px; padding:1px 6px;
-  border-radius:6px; text-decoration:none; }
-.mrd .fc-daygrid-more-link:hover{ color:var(--mrd-primary); background:var(--mrd-primary-tint); }
-
-/* year (multiMonth) view */
-.mrd .fc-multimonth{ border:0; }
-.mrd .fc-multimonth-title{ font-weight:700; font-size:14px; letter-spacing:-.02em; padding:8px 0; color:var(--mrd-ink); }
-.mrd .fc-multimonth-daygrid{ background:var(--mrd-surface-2); border-radius:12px; }
-
-/* selection highlight */
-.mrd .fc-highlight{ background:var(--mrd-primary-tint) !important; }
-
-/* period-tabs (shared component) lift inside our toolbar */
-.mrd-toolbar .MuiToggleButtonGroup-root{ background:var(--mrd-surface); border-radius:11px; box-shadow:var(--mrd-sh-sm); }
-
-/* ---------- mobile bottom-sheet variant of the day-detail panel ----------
-
-   ── THE TWO NUMBERS BELOW ARE BOUNDED ON BOTH SIDES. ──────────────────────
-   The sheet is a MODAL, so it has to cover the app's fixed bottom navigation
-   (`.bottom-nav`, z-index 105) rather than be covered by it. At 70/80 it was
-   covered: the nav sat lit on top of a dimmed page with the sheet's own rounded
-   edge behind it, which is not a bottom sheet, it is a bottom sheet with a hole
-   punched in it.
-
-   The app's stack has a clean gap between the LAYOUT band and the MODAL band:
-
-     100 header · 101 aside · 104-105 sidebars, .bottom-nav, .scrolltop
-     106 aside toggle · 107 menu dropdown · 110 Metronic drawers · 120 onboarding
-     ← nothing between 120 and 1000 →
-     1050 Bootstrap modal backdrop · 1055-1060 modal · 1080 the nav's own More
-     sheet · 1090 notifications · 1300 MUI dialog
-
-   130/131 sits in that gap, and BOTH bounds are load-bearing. Above 120 so the
-   sheet clears every piece of layout chrome including the nav. Below 1050 so
-   that the forms this sheet opens — Apply Leave, Meetings, the event chooser,
-   all react-bootstrap modals — still open ON TOP of it rather than behind it.
-   Raising this into the 1080s to "be safely on top" is the obvious wrong move:
-   it wins against the nav and loses against every dialog the sheet launches.
-
-   The backdrop sits one below the sheet so it dims the nav too, which is what
-   makes the nav read as being behind the sheet rather than switched off. It
-   also means a tap on the dimmed nav closes the sheet, as a scrim should. */
+/* 130/131: above the app's bottom nav (105) and onboarding (120), below the dialogs this sheet opens (1050 and up). */
 .mrd-panel-backdrop{
   display:none;
   position:fixed; inset:0; background:rgba(15,22,35,.42); z-index:130; opacity:0; pointer-events:none;
@@ -494,76 +194,20 @@
   position:absolute; left:50%; top:9px; transform:translateX(-50%);
 }
 
-/* =============================================================
-   Responsive
-   ============================================================= */
 @media (max-width:1160px){
   .mrd-main{ grid-template-columns:1fr; }
   .mrd-panel__body{ max-height:none; }
-  .mrd-col-4{ grid-column:span 6; }
   .mrd-col-5{ grid-column:span 6; }
   .mrd-col-7{ grid-column:span 6; }
-  .mrd-col-8{ grid-column:span 12; }
 }
 @media (max-width:760px){
-  .mrd-col-4,.mrd-col-5,.mrd-col-6,.mrd-col-7,.mrd-col-8{ grid-column:span 12; }
-  .mrd .fc-daygrid-day-frame{ min-height:76px; padding:4px 4px 32px; }
-  .mrd .fullcalendar__event__wrapper .mrd-ev__time{ display:none; }
-  /* Phone Month/Week pills mimic native mobile calendars (e.g. Samsung/Google):
-     small plain text on the tinted pill, no leading avatar/dot — a ~50px column
-     fits ~10 characters per line, so every pixel goes to the words and titles
-     wrap at word boundaries instead of dissolving into per-letter "soup". */
-  .mrd .fullcalendar__event__wrapper{ padding:2px 4px; gap:4px; font-size:9.5px; line-height:1.3; border-radius:5px; }
-  .mrd .fullcalendar__event__wrapper .mrd-ev__ava,
-  .mrd .fullcalendar__event__wrapper .mrd-ev__dot{ display:none; }
-  .mrd .fc-daygrid-event{ margin:0 1px 2px; }
-  /* Only what's relevant on a phone: birthdays/anniversaries show just the
-     person's name (the pill tint already says which type it is), and any title
-     is clamped to 2 lines with an ellipsis — native-calendar density. The full
-     text is one tap away in the day-detail sheet. */
-  .mrd .mrd-ev__t--short{ display:inline; }
-  .mrd .mrd-ev__t--short + .mrd-ev__t--full{ display:none; }
-  .mrd .mrd-ev__t{
-    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .mrd-toolbar{ gap:8px; }
-  /* Tighter gaps buy back the few px the view tabs + date nav need to all share
-     one row instead of the navigator wrapping to its own line. */
-  .mrd-toolbar__controls{ gap:6px; }
-  .mrd-toolbar__controls .mrd-btn{ padding:0 10px; }
-  /* The navigator is width:100% here, so the pair takes the whole row and the
-     navigator shrinks by the width of the filter button next to it. */
-  .mrd-toolbar__controls > .mrd-toolbar__nav{ flex:1 1 100%; }
-  .mrd-toolbar__nav > :first-child{ flex:1 1 auto; min-width:0; }
-  /* Beats the .mrd-toolbar__controls .mrd-btn padding above — this one is a square. */
-  .mrd-toolbar__controls .mrd-btn--filter{ padding:0; flex:none; }
+  .mrd-col-5,.mrd-col-6,.mrd-col-7{ grid-column:span 12; }
 
-  /* Day-name header (MON/TUE/...) was a fixed 11px + generous padding at every
-     viewport — it never actually shrank, just got proportionally larger next
-     to the shrinking day cells below it. Scale it down with the rest of the grid. */
-  .mrd .fc-col-header-cell{ padding:4px 2px 6px; }
-  .mrd .fc-col-header-cell-cushion{ font-size:10px; letter-spacing:.02em; }
-
-  /* The "New" button moves out of the controls row entirely below 760px — the
-     bottom nav's "+" (Quick Actions → New Event) owns creating on a phone, so the
-     row only has to fit tabs + nav. !important so it wins over the kit Button's
-     own display:inline-flex. */
-  .mrd-btn--new{ display:none !important; }
-
-  /* Touch targets grow slightly on touch-sized viewports (WCAG ~44px). */
-  .mrd-navbtn{ width:40px; height:40px; }
-
-  /* ---- Day-detail panel → bottom sheet ----
-     The sheet paints OVER the floating bottom nav (z-131 vs the nav's 105), so
-     it used to reserve --bn-content-offset at the bottom to clear a bar that is
-     no longer visible underneath it. All that bought was ~82px of blank card
-     under the list — and a list clipped that much short of the sheet's edge.
-     Only the device safe-area is worth keeping. */
   .mrd-panel-backdrop{ display:block; }
   .mrd-panel.mrd-panel--sheet{
     position:fixed; left:0; right:0;
     bottom:0;
     padding-bottom:env(safe-area-inset-bottom, 0px);
-    /* See the note above the backdrop for why this is 131 and not 1081. */
     z-index:131;
     max-height:min(75dvh, 600px); border-radius:20px 20px 0 0;
     box-shadow:0 -8px 30px -8px rgba(20,28,41,.35);
@@ -576,25 +220,7 @@
 }
 @media (max-width:480px){
   .mrd{ padding-left:8px; padding-right:8px; }
-  .mrd .fc-daygrid-day-frame{ min-height:58px; padding:3px 3px 26px; }
-  .mrd .fc-daygrid-day-number{ font-size:12px; min-width:20px; height:20px; margin:1px; }
-  .mrd .mrd-daybadge{ width:20px; height:20px; }
-  /* Keep shrinking with the grid — a ~45px column at 8.5px still fits ~9-10
-     characters per line, matching the native-calendar reference density. */
-  .mrd .fullcalendar__event__wrapper{ padding:1px 3px; font-size:8.5px; line-height:1.3; }
-  .mrd-qa{ grid-template-columns:1fr; }
   .mrd-stats{ grid-template-columns:1fr 1fr; gap:8px; }
-
-  /* Day-name header keeps shrinking at the smallest phones. */
-  .mrd .fc-col-header-cell{ padding:3px 1px 5px; }
-  .mrd .fc-col-header-cell-cushion{ font-size:9px; letter-spacing:0; }
-}
-@media (max-width:359px){
-  /* Below ~360px even "MON"/"WED" can feel tight against 7 columns —
-     drop to a single leading letter so the header never wraps or crowds. */
-  .mrd .fc-col-header-cell-cushion{ font-size:0; }
-  .mrd .fc-col-header-cell-cushion::first-letter{ font-size:10px; }
-  .mrd .fullcalendar__event__wrapper{ font-size:8px; }
 }
 @media (prefers-reduced-motion:reduce){
   .mrd *{ animation-duration:.001ms !important; transition-duration:.001ms !important; }

@@ -25,10 +25,11 @@
 import { canDelete } from "@utils/can";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-    Box, Chip, GlobalStyles, Menu, MenuItem, Stack, TextField, Tooltip, Typography,
+    Box, Chip, GlobalStyles, Menu, MenuItem, Stack, TextField, Typography,
     alpha, useTheme,
 } from '@mui/material';
 import { Button } from '@/ds/ui/button';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { KTIcon } from '@metronic/helpers';
 import { confirmDialog, toast } from '@app/modules/common/components/ui';
 import {
@@ -555,7 +556,7 @@ export const TaskBoard = ({
                                 }}
                             >
                                 {!!onReorderLanes && laneMovable && (
-                                    <Tooltip title="Drag to reorder this list">
+                                    <Tooltip content="Drag to reorder this list">
                                         <Box
                                             className="lane-grip"
                                             aria-hidden
@@ -578,7 +579,7 @@ export const TaskBoard = ({
                                     stage has no × here at all — not a disabled one — because the
                                     action does not exist on this screen for it. */}
                                 {onDeleteList && column.status.leadId && canDelete('tasks') && (
-                                    <Tooltip title="Delete this list">
+                                    <Tooltip content="Delete this list">
                                         <Box
                                             component="button" type="button"
                                             aria-label={`Delete the ${column.status.name} list`}

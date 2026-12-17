@@ -1,9 +1,9 @@
 import React, { useMemo, useState, useCallback } from "react";
 import { IfCanDelete } from '@app/modules/common/components/ui/DeleteSection';
-import { Tooltip } from "@mui/material";
 import { PresetTreeNode, buildPresetTree } from "@utils/presetTaskHierarchy";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Button } from '@/ds/ui/button';
+import { Tooltip } from '@/ds/ui/tooltip';
 
 /**
  * PresetTaskTree
@@ -111,7 +111,7 @@ const hexToRgba = (hex: string, a: number): string => {
 
 const IconBtn: React.FC<{ icon: string; title: string; color: string; onClick: (e: React.MouseEvent) => void }> = ({ icon, title, color, onClick }) => {
   return (
-    <Tooltip title={title} arrow>
+    <Tooltip content={title}>
     <Button
       type="button"
       variant="tinted"
@@ -198,7 +198,7 @@ function PresetTaskTree<T extends PresetTaskRow>({ presetTasks, onAddChild, onEd
             style={{ width: "100%", height: 36, border: "1px solid #dde2e8", borderRadius: 8, padding: "0 30px 0 32px", fontSize: 13, outline: "none", color: "#1f2733", boxSizing: "border-box" }}
           />
           {query && (
-            <Tooltip title="Clear" arrow>
+            <Tooltip content="Clear">
               <Button type="button" variant="ghost" size="icon-xs" onClick={() => setQuery("")} aria-label="Clear search" style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)" }}>
                 <AppIcon name="bi-x-lg" className="fs-8" />
               </Button>

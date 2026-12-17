@@ -11,7 +11,8 @@ import { deleteLeaveRequestById, deleteLeaveSegment, fetchEmployeeLeaves, fetchE
 import { transformLeaves } from "../../OverviewView";
 import LeaveSegmentChips, { useLeaveTypeColor } from "@app/modules/common/components/LeaveSegmentChips";
 import { rgba } from "@utils/leaveTypeColors";
-import ApplyLeave, { type ExistingLeaveView } from "./ApplyLeave";
+import ApplyLeave from "./ApplyLeave";
+import { type ExistingLeaveView, LeaveDialogMode } from "./apply-leave/apply-leave-types";
 import { fromGroupedLeave } from "./toExistingLeaveView";
 // Shared glass UI kit — single source of truth for the leave-management look.
 import { GlassDialog, WtIconButton, StatusBadge, Spinner, TRIO, type Trio } from "@app/modules/common/components/ui/tw";
@@ -143,7 +144,7 @@ function Leaves({ fromAdmin = false, resource, viewOwn=false, viewOthers=false, 
                                 Editing a group re-allocates the whole request (backend group-aware). */}
                             {editRes && g.canEdit && (
                                 <WtIconButton title='Edit' color={TRIO.blue.c} size={34}
-                                    onClick={(e) => { e.stopPropagation(); setDetailGroup(g); setDetailMode('edit'); }}>
+                                    onClick={(e) => { e.stopPropagation(); setDetailGroup(g); setDetailMode(LeaveDialogMode.EDIT); }}>
                                     <KTIcon iconName='pencil' className='fs-4' />
                                 </WtIconButton>
                             )}
@@ -199,7 +200,7 @@ function Leaves({ fromAdmin = false, resource, viewOwn=false, viewOthers=false, 
     const [groupedRows, setGroupedRows] = useState<GroupedLeaveRequest[]>([]);
     // Row-click detail modal (shows the full per-type allocation breakdown + a colour-coded calendar).
     const [detailGroup, setDetailGroup] = useState<GroupedLeaveRequest | null>(null);
-    const [detailMode, setDetailMode] = useState<'view' | 'edit'>('view');
+    const [detailMode, setDetailMode] = useState<LeaveDialogMode>(LeaveDialogMode.VIEW);
     const leaveColor = useLeaveTypeColor();
 
     // Map a grouped row → the shape ApplyLeave's view/edit modes consume. The mapper is shared with
@@ -315,7 +316,7 @@ function Leaves({ fromAdmin = false, resource, viewOwn=false, viewOthers=false, 
                 onRetry={fetchLeaves}
                 stateKey="attendance.leaves"
                 groupableColumns={false}
-                onRowClick={fromAdmin ? undefined : (r) => { setDetailGroup(r as GroupedLeaveRequest); setDetailMode('view'); }}
+                onRowClick={fromAdmin ? undefined : (r) => { setDetailGroup(r as GroupedLeaveRequest); setDetailMode(LeaveDialogMode.VIEW); }}
                 rowLabel={(r: any) => r.leaveType || 'Open leave'}
                 searchPlaceholder="Search leaves…"
             />
@@ -363,7 +364,7 @@ function Leaves({ fromAdmin = false, resource, viewOwn=false, viewOthers=false, 
                     <ApplyLeave
                         mode={detailMode}
                         existing={toExisting(detailGroup)}
-                        onEdit={() => setDetailMode('edit')}
+                        onEdit={() => setDetailMode(LeaveDialogMode.EDIT)}
                         onDeleteSegment={(id) => { handleDeleteSegment(id); setDetailGroup(null); }}
                         onClose={() => { setDetailGroup(null); fetchLeaves(); }}
                     />

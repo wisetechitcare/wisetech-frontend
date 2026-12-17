@@ -42,6 +42,7 @@ export function EventCalendarDayDialog({ open, day, onClose, onEventClick, event
       description={`${count} ${count === 1 ? 'event' : 'events'}`}
       icon={<CalendarDaysIcon />}
       size="sm"
+      footer={null}
     >
       <ItemGroup>
         {day?.allSegs.map(({ event }, index) => (

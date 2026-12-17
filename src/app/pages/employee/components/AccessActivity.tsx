@@ -8,10 +8,11 @@ import BadgeOutlined from "@mui/icons-material/BadgeOutlined";
 import TuneRounded from "@mui/icons-material/TuneRounded";
 import TravelExploreOutlined from "@mui/icons-material/TravelExploreOutlined";
 import HistoryRounded from "@mui/icons-material/HistoryRounded";
-import { T, WtTooltip } from "@app/modules/common/components/ui";
+import { T } from "@app/modules/common/components/ui";
 import { AREA_LABELS } from "@utils/accessAreas";
 import { SECTION_TABS } from "@utils/sectionTabs";
 import { SmartAvatar } from "@/ds/ui/smart-avatar";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { formatDate, formatDateTime } from "@utils/dateFormats";
 
 /**
@@ -109,9 +110,9 @@ const AccessActivity: React.FC<{ logs: any[] }> = ({ logs }) => (
                   )}
                   <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{actor}</Box>
                   <span>·</span>
-                  <WtTooltip title={exact(log.createdAt)}>
+                  <Tooltip content={exact(log.createdAt)}>
                     <Box component="span" sx={{ whiteSpace: "nowrap" }}>{ago(log.createdAt)}</Box>
-                  </WtTooltip>
+                  </Tooltip>
                 </Box>
               </Box>
             </Box>

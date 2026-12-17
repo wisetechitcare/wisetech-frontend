@@ -13,6 +13,7 @@ import Loader from "@app/modules/common/utils/Loader";
 import ShowEmployeeDetailsById from "./ShowEmployeeDetailsById";
 import SmartAvatar from "@app/modules/common/components/SmartAvatar";
 import { resourceNameMapWithCamelCase, permissionConstToUseWithHasPermission, uiControlResourceNameMapWithCamelCase } from "@constants/statistics";
+import { MeetingsMode } from "@/lib/utils/meetings/meeting-row";
 import { hasPermission } from "@utils/authAbac";
 import { can, canSection, canViewCommercial } from "@utils/can";
 import { isPackEnabled, isSectionPackEnabled } from "@utils/tenantPacks";
@@ -21,7 +22,7 @@ import { formatPhoneWithCode } from "@utils/employeeFormat";
 import EmployeeAccessTab from "./EmployeeAccessTab";
 import EmployeeProject from "./EmployeeProject";
 import AppSettingsModal from "./components/AppSettingsModal";
-import MeetingsList from "@app/modules/common/components/MeetingsList";
+import MeetingsList from "@/components/meetings/MeetingsList";
 import { useTabKeyRoute } from "@app/hooks/useTabRoute";
 import { useEventBus } from "@hooks/useEventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
@@ -330,7 +331,7 @@ Location: ${branches?.address || "N/A"}`;
       <div className="tab-content">
         {(activeTab === "overview" || activeTab === "details") && <ShowEmployeeDetailsById employee={employee} part={activeTab} />}
         {activeTab === "projects" && psaOn && <EmployeeProject employeeId={employeeId!} reloadKey={projectsReloadKey} />}
-        {activeTab === "meetings" && psaOn && <MeetingsList mode="employee" targetId={employeeId!} />}
+        {activeTab === "meetings" && psaOn && <MeetingsList mode={MeetingsMode.EMPLOYEE} targetId={employeeId!} />}
         {activeTab === "access" && canManageAccess && (
           <SecurityPinGate area="app.roles-permissions"><EmployeeAccessTab employeeId={employeeId!} /></SecurityPinGate>
         )}

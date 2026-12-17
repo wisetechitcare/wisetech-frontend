@@ -1,10 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Check, Pencil, ShieldCheck, X } from "lucide-react";
-import { Button } from "@/ds/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/ds/ui/input-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 import { DataTable, SortableHeader, type ColumnDef } from "@/ds/patterns/data-table";
 import { PersonCell } from "@/ds/patterns/person";
+import { RowAction } from "@/ds/patterns/row-action";
 import { SettingsSection } from "@/ds/patterns/settings-section";
 import { useOrgFilters, OrgFilterSheetButton } from "@app/modules/common/components/ui/OrgFilterToolbar";
 import { IReimbursementEmployeeLimit } from "@models/employee";
@@ -40,37 +39,6 @@ interface EditState {
 }
 const EditContext = createContext<EditState | null>(null);
 const useEdit = () => useContext(EditContext)!;
-
-/** A row icon action with its tooltip (Button story "Tinted"). */
-function RowAction({ label, tint, disabled, loading, onClick, children }: {
-  label: string;
-  tint?: string;
-  disabled?: boolean;
-  loading?: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant="tinted"
-            size="icon-sm"
-            aria-label={label}
-            disabled={disabled}
-            loading={loading}
-            onClick={onClick}
-            style={tint ? ({ "--tint": tint } as CSSProperties) : undefined}
-          />
-        }
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  );
-}
 
 function LimitCell({ row }: { row: LimitRow }) {
   const e = useEdit();
@@ -115,17 +83,17 @@ function ActionsCell({ row }: { row: LimitRow }) {
     const saving = e.savingId === row.id;
     return (
       <div className="flex items-center gap-1.5">
-        <RowAction label="Save" tint="var(--cta-success)" loading={saving} onClick={() => e.save(row)}>
+        <RowAction size="icon-sm" tint="success" label="Save" loading={saving} onClick={() => e.save(row)}>
           <Check aria-hidden />
         </RowAction>
-        <RowAction label="Cancel" tint="var(--cta-danger)" disabled={saving} onClick={e.cancel}>
+        <RowAction size="icon-sm" tint="danger" label="Cancel" disabled={saving} onClick={e.cancel}>
           <X aria-hidden />
         </RowAction>
       </div>
     );
   }
   return (
-    <RowAction label={`Edit limit for ${row.name}`} onClick={() => e.edit(row)}>
+    <RowAction size="icon-sm" label={`Edit limit for ${row.name}`} onClick={() => e.edit(row)}>
       <Pencil aria-hidden />
     </RowAction>
   );

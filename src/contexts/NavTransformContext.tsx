@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Tooltip } from '@mui/material';
 import { WtIconButton, type WtIconButtonProps } from '@app/modules/common/components/ui/buttons';
 import { KTIcon } from '@metronic/helpers';
 import { useIsMobile } from '@components/navigation/BottomNavigation/useIsMobile';
 import { isWorkspacePath } from '@components/workspace/appSlug';
+import { Tooltip } from '@/ds/ui/tooltip';
 
 /**
  * "Transform" — swaps the left sidebar for container-based navigation on the Dashboard.
@@ -166,7 +166,7 @@ export function NavTransformToggle(props: WtIconButtonProps) {
   if (isMobile) return null;
 
   return (
-    <Tooltip title={enabled ? 'Switch to the sidebar (Ctrl+I)' : 'Switch to the workspace shell (Ctrl+I)'}>
+    <Tooltip content={enabled ? 'Switch to the sidebar (Ctrl+I)' : 'Switch to the workspace shell (Ctrl+I)'}>
       <WtIconButton
         size="medium"
         onClick={handleClick}

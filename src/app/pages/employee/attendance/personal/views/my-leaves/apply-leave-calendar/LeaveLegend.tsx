@@ -1,25 +1,29 @@
 import { Badge } from "@/ds/ui/badge";
 
+import type { UnpaidColors } from "./leave-day";
 import {
   type AttendanceAppearance, legendPaintOf, paintStyle,
 } from "@/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/attendance-day";
+import { DayStatus } from "@/types/attendance/attendance-calendar";
+import { FillMode } from "@/app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
 
-interface LeaveLegendProps {
+interface LeaveLegendProps extends UnpaidColors {
+  hasUnpaid: boolean;
   hasSandwich: boolean;
   appearance: AttendanceAppearance;
-  sandwichColor: string;
 }
 
-const solid = (tone: string) => ({ variant: "custom" as const, style: paintStyle({ tone, fill: "solid" }) });
+const solid = (tone: string) => ({ variant: "custom" as const, style: paintStyle({ tone, fill: FillMode.SOLID }) });
 
-/** The entries of the live leave calendar, in its order. Saturdays, Sundays and holidays look alike, so one entry names them all. */
-export function LeaveLegend({ hasSandwich, appearance, sandwichColor }: LeaveLegendProps) {
+/** Saturdays, Sundays and holidays look alike, so one entry names them all. */
+export function LeaveLegend({ hasUnpaid, hasSandwich, appearance, unpaidColor, sandwichColor }: LeaveLegendProps) {
   const { colors, labels } = appearance;
   const entries = [
-    { label: labels.today, look: solid(colors.today) },
+    { label: labels.today, look: { variant: "default" as const } },
     { label: "Charged", look: { variant: "tinted" as const } },
     { label: labels.team_off, look: solid(colors.team_off) },
-    { label: labels.holiday, look: solid(legendPaintOf("weekly_off", appearance).tone) },
+    { label: labels.holiday, look: solid(legendPaintOf(DayStatus.WEEKLY_OFF, appearance).tone) },
+    ...(hasUnpaid ? [{ label: "Unpaid leave", look: solid(unpaidColor) }] : []),
     ...(hasSandwich ? [{ label: "Sandwich · Unpaid", look: solid(sandwichColor) }] : []),
   ];
 

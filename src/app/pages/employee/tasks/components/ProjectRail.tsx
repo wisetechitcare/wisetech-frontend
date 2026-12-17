@@ -23,10 +23,11 @@ import { useMemo, useState } from 'react';
 import clsx from 'clsx';
 import {
     Box, Chip, CircularProgress, InputAdornment, Stack, TextField,
-    Tooltip, Typography, alpha, useTheme,
+    Typography, alpha, useTheme,
 } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { employeeName } from '../taskDomain';
 import { usePinnedProjects, partitionPinned } from '../usePinnedProjects';
 import { TaskStateBlock } from './primitives';
@@ -168,7 +169,7 @@ export const ProjectRail = ({
 
                 {/* Same wording, same icons, same aria as the sidebar's pin button — one pin
                     gesture in the product, learned once. */}
-                <Tooltip title={pinned ? 'Unpin from top' : 'Pin to top'}>
+                <Tooltip content={pinned ? 'Unpin from top' : 'Pin to top'}>
                     <Box
                         component="button" type="button"
                         className={clsx('rail-pin', { pinned })}
@@ -326,7 +327,7 @@ export const ProjectRail = ({
                             </Box>
 
                             {t.assignedTo && (
-                                <Tooltip title={employeeName(t.assignedTo)}>
+                                <Tooltip content={employeeName(t.assignedTo)}>
                                     <span className="inline-flex shrink-0">
                                         <SmartAvatar
                                             name={employeeName(t.assignedTo)}
