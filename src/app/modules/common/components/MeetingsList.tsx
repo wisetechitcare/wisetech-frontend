@@ -27,8 +27,9 @@ import { SmartAvatar } from '@/ds/ui/smart-avatar';
 // Same rule as AppIcon and SegmentedControl below — see ui/README.md.
 import { toneAlpha } from '@app/modules/common/components/ui/chips';
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
+import type { ColumnFiltersState } from '@tanstack/react-table';
 import { DataTableExport } from '@/ds/patterns/data-table-export';
-import { MeetingActionsMenu } from './MeetingActionsMenu';
+import { MeetingActionsBar, MeetingActionsMenu, MeetingActionsRow } from './MeetingActionsMenu';
 import { canManageMeetingRow, MEETING_MANAGE_DENIED, type MeetingRecordKind } from './meeting-actions';
 
 // Loaded on first use: it pulls in the Agenda page's editors.
@@ -42,6 +43,11 @@ import { errorConfirmation } from '@utils/modal';
 import { Button } from '@/ds/ui/button';
 import { Popover, PopoverTitle } from '@/ds/ui/popover';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/ds/ui/tooltip';
+import { useIsMobile } from '@/ds/hooks/use-mobile';
+import { textColumn } from '@app/modules/common/components/table/columns';
+import { MeetingStatusFilter } from '@/components/meetings/MeetingStatusFilter';
+import { MEETING_STATUS_META } from '@/lib/constants/meetings/meeting-colors';
+import { meetingStatusesOf, type MeetingStage } from '@/lib/utils/meetings/meeting-row';
 
 /**
  * MeetingsList — the meetings surface, shared by the project (entity), contact and employee
@@ -83,6 +89,10 @@ interface MeetingRow {
     endDate: string;
     /** SCHEDULED | COMPLETED | CANCELLED — derived server-side, never stored as COMPLETED. */
     lifecycle?: string;
+    /** How far its records are; absent on a row from an older server. */
+    stage?: MeetingStage | null;
+    /** Minutes lines that are tasks. */
+    tasksAssigned?: number;
     /** Time actually logged against this meeting, and by how many people. 0 = unrecorded. */
     loggedMinutes?: number;
     loggedBy?: number;
@@ -1075,6 +1085,12 @@ const HalfPill = ({ half, count, colors, labels = DEFAULT_HALF_LABELS, showCount
  * address, narrow enough that it cannot crowd out the columns people actually sort by.
  */
 const MODE_COL_W = 220;
+const STATUS_COL_ID = 'status';
+/** Fits the longest status on one line; two stack. */
+const STATUS_COL_W = 160;
+/** Eight icon buttons and the cell's padding; with the attendance answer in front of them. */
+const ACTIONS_COL_W = 286;
+const ACTIONS_WITH_ATTENDANCE_COL_W = 458;
 
 const dayKey = (d: Dayjs | string) => dayjs(d).format('YYYY-MM-DD');
 
@@ -1625,6 +1641,8 @@ const DayDetail: React.FC<{
 }) => {
     const openProject = useOpenProject();
     const isPhone = useMediaQuery(PHONE);
+    const isMobile = useIsMobile();
+    const actions = { viewerEmployeeId, onRemind, onLogTime, onEdit, onCancel, onDelete, onAttendance, onRecords };
     /** This day at the half's opening hour — what "new meeting here" means. */
     const startOfHalf = (half: 'am' | 'pm') =>
         dayjs(dayKeyValue).startOf('day').hour(HALF_OPENING_HOUR[half]).toISOString();
@@ -1713,7 +1731,7 @@ const DayDetail: React.FC<{
                         <div data-wt-control="row"
                             key={m.id}
                             style={{
-                                // Not clickable itself: every action, Edit included, lives in the ⋯ menu.
+                                // Not clickable itself: every action, Edit included, has its own button (the ⋯ menu on mobile).
                                 display: 'flex', flexDirection: 'column',
                                 // The half's own colour, tinted. Under a heading that already
                                 // names the half, this is confirmation rather than the only
@@ -1726,7 +1744,7 @@ const DayDetail: React.FC<{
                         >
                             <div style={{ padding: '10px 12px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
 
-                                {/* ROW 1 — time, state tags pinned right so a column of cards scans, then the ⋯ menu. */}
+                                {/* ROW 1 — time, state tags pinned right so a column of cards scans, then the ⋯ menu on mobile. */}
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                                     <span style={{
                                         display: 'inline-flex', alignItems: 'center', gap: 5,
@@ -1739,12 +1757,7 @@ const DayDetail: React.FC<{
                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
                                         {isCancelled(m) && <CancelledTag reason={m.cancelReason} color={stateColors.cancelled} />}
                                         {isAwaitingTime(m) && <AwaitingTag color={stateColors.awaiting} />}
-                                        <MeetingActionsMenu
-                                            meeting={m} viewerEmployeeId={viewerEmployeeId}
-                                            onRemind={onRemind} onLogTime={onLogTime} onEdit={onEdit} onCancel={onCancel} onDelete={onDelete}
-                                            onAttendance={onAttendance}
-                                            onRecords={onRecords}
-                                        />
+                                        {isMobile && <MeetingActionsMenu meeting={m} {...actions} />}
                                     </span>
                                 </div>
 
@@ -1823,6 +1836,7 @@ const DayDetail: React.FC<{
                                     showPending={isHeld(m) && !isCancelled(m)}
                                 />
                             ) : null}
+                            {!isMobile && <MeetingActionsBar meeting={m} {...actions} />}
                             </div>
                         </div>
                     ))}
@@ -2240,6 +2254,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
      * goes too: there is no drag gesture on a touch screen that is not also a scroll.
      */
     const isPhone = useMediaQuery(PHONE);
+    const isMobile = useIsMobile();
     const chipH = isPhone ? CHIP_H_PHONE : CHIP_H;
     const maxChipsDesktop = 4;
     const dragEnabled = !!onReschedule && !isPhone;
@@ -2337,6 +2352,8 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
     // Whose meetings are on screen. A reload of the same list refreshes in place — the loader
     // would unmount the grid and any open day dialog mid-read.
     const loadedFor = useRef<string | null>(null);
+    // An agenda or minutes just written changes a meeting's status, so closing that dialog refetches.
+    const [recordsSaved, setRecordsSaved] = useState<number>(0);
 
     useEffect(() => {
         if (!targetId) return;
@@ -2360,7 +2377,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
             });
 
         return () => { cancelled = true; };
-    }, [mode, targetId, reloadToken]);
+    }, [mode, targetId, reloadToken, recordsSaved]);
 
     useEffect(() => {
         if (mode !== 'project' || !targetId) { setAnalytics(null); return; }
@@ -2544,10 +2561,6 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
         {
             accessorKey: 'title',
             header: 'Meeting',
-            meta: {
-                exportValue: (m: MeetingRow) =>
-                    `${m.title}${isCancelled(m) ? ' (Cancelled)' : isAwaitingTime(m) ? ' (Awaiting timesheets)' : ''}`,
-            },
             cell: ({ row }) => {
                 const m = row.original;
                 return (
@@ -2558,8 +2571,6 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                             textDecoration: isCancelled(m) ? 'line-through' : 'none',
                         }}>
                             {m.title}
-                            {isCancelled(m) && <CancelledTag reason={m.cancelReason} color={stateColors.cancelled} />}
-                            {isAwaitingTime(m) && <AwaitingTag color={stateColors.awaiting} />}
                         </div>
                         {m.description && (
                             <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 3, maxWidth: 280, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={m.description}>
@@ -2570,6 +2581,26 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                 );
             },
         },
+        textColumn<MeetingRow>({
+            id: STATUS_COL_ID,
+            header: 'Status',
+            text: (m) => meetingStatusesOf(m, viewerEmployeeId).map((status) => MEETING_STATUS_META[status].label),
+            options: 'rows',
+            fallback: '—',
+            minSize: STATUS_COL_W,
+            cell: ({ row }) => {
+                const statuses = meetingStatusesOf(row.original, viewerEmployeeId);
+                if (!statuses.length) return '—';
+                return (
+                    <div data-slot="meeting-statuses" className="flex flex-col items-start gap-1" title={row.original.cancelReason || undefined}>
+                        {statuses.map((status) => {
+                            const { label, variant } = MEETING_STATUS_META[status];
+                            return <Badge key={status} variant={variant} dot={variant !== 'neutral'}>{label}</Badge>;
+                        })}
+                    </div>
+                );
+            },
+        }),
         {
             id: 'mode',
             // The same sentence the cell prints, so search and sort agree with the eye — and
@@ -2617,19 +2648,32 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
             cell: ({ row }) => namesCell(row.original.externalParticipantNames),
         },
         {
-            id: 'actions',
+            // Its own id on desktop: widths are remembered per id, and one saved for the ⋯ would clip the buttons.
+            id: isMobile ? 'actions' : 'rowActions',
             header: 'Actions',
             enableSorting: false,
-            cell: ({ row }) => (
-                <MeetingActionsMenu
-                    meeting={row.original} viewerEmployeeId={viewerEmployeeId}
-                    onRemind={onRemind} onLogTime={onLogTime} onEdit={onEdit} onCancel={onCancel} onDelete={onDelete}
-                    onAttendance={onAttendance}
-                                            onRecords={openRecords}
-                />
-            ),
+            minSize: isMobile ? undefined : onAttendance ? ACTIONS_WITH_ATTENDANCE_COL_W : ACTIONS_COL_W,
+            meta: { export: false, pin: isMobile ? undefined : 'end' },
+            cell: ({ row }) => {
+                const Actions = isMobile ? MeetingActionsMenu : MeetingActionsRow;
+                return (
+                    <Actions
+                        meeting={row.original} viewerEmployeeId={viewerEmployeeId}
+                        onRemind={onRemind} onLogTime={onLogTime} onEdit={onEdit} onCancel={onCancel} onDelete={onDelete}
+                        onAttendance={onAttendance}
+                        onRecords={openRecords}
+                    />
+                );
+            },
         },
-    ], [onDelete, onCancel, onEdit, onLogTime, onRemind, onAttendance, mode, openProject, viewerEmployeeId, stateColors, openRecords]);
+    ], [onDelete, onCancel, onEdit, onLogTime, onRemind, onAttendance, mode, openProject, viewerEmployeeId, openRecords, isMobile]);
+
+    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+    const pickedStatuses = columnFilters.find((f) => f.id === STATUS_COL_ID)?.value;
+    const pickStatuses = (next: string[]) => setColumnFilters((prev) => [
+        ...prev.filter((f) => f.id !== STATUS_COL_ID),
+        ...(next.length ? [{ id: STATUS_COL_ID, value: next }] : []),
+    ]);
 
     const pickedList = byDay.get(picked) ?? [];
     const dialogMeetings = openMeetingId ? pickedList.filter((m) => m.id === openMeetingId) : pickedList;
@@ -2742,6 +2786,15 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
                     data={meetings}
                     getRowId={(m) => String(m.id)}
                     groupableColumns={false}
+                    columnFilters={columnFilters}
+                    onColumnFiltersChange={setColumnFilters}
+                    filters={
+                        <MeetingStatusFilter
+                            statuses={meetings.flatMap((m) => meetingStatusesOf(m, viewerEmployeeId))}
+                            value={Array.isArray(pickedStatuses) ? pickedStatuses : []}
+                            onValueChange={pickStatuses}
+                        />
+                    }
                     // Colour comes from the state's ONE configured value — so the tint behind
                     // an unlogged meeting matches its AWAITING TIMESHEETS tag. A SCHEDULED row
                     // returns nothing and stays plain: it has no outcome yet.
@@ -3112,7 +3165,7 @@ const MeetingsList: React.FC<MeetingsListProps> = ({
 
             {records && (
                 <Suspense fallback={null}>
-                    <MeetingRecordsDialog meetingId={records.meetingId} kind={records.kind} onClose={() => setRecords(null)} />
+                    <MeetingRecordsDialog meetingId={records.meetingId} kind={records.kind} onClose={() => { setRecords(null); setRecordsSaved((n) => n + 1); }} />
                 </Suspense>
             )}
         </div>

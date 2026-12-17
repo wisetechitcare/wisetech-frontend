@@ -1,6 +1,8 @@
 import { SiteReportPanel } from '../SiteReportPanel';
 import { uid } from '@utils/uid';
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -41,7 +43,7 @@ import { apiErrorMessage } from '@utils/apiError';
 import { canTab } from '@utils/can';
 import { getTimeTokens } from '@utils/timeFormat';
 import { AuditDrawer } from '@/modules/audit/AuditDrawer';
-import { Check, Download, History, Lock, Pencil, Plus, X } from 'lucide-react';
+import { Check, Download, Eye, History, Lock, Pencil, Plus, X } from 'lucide-react';
 import { cn } from 'cn';
 import { Button } from '@/ds/ui/button';
 import { Badge as DsBadge } from '@/ds/ui/badge';
@@ -75,6 +77,11 @@ import { getLeadById } from '@services/leadService';
 import { projectContactOptions, type ContactOption } from '@app/modules/common/components/ui/ContactPicker';
 import { sectioned } from '../momAttendeeOptions';
 import { useAgendaStatusOptions } from '../useAgendaStatusOptions';
+
+import { saveBlob } from '../../documents/saveBlob';
+
+// Loaded on first use: it brings the PDF renderer.
+const MomPdfPreviewDialog = lazy(() => import('../MomPdfPreviewDialog'));
 
 /** Assignee option values for external contacts carry this prefix, so the two id spaces never collide. */
 const EXT = 'contact:';
@@ -1889,6 +1896,7 @@ export function MomPanel({
   // Topics picked while editing — local drafts until Save (so they stay at the bottom, not A–Z sorted yet).
   const [pendingTopics, setPendingTopics] = useState<any[]>([]);
   const [finalizing, setFinalizing] = useState(false);
+  const [previewing, setPreviewing] = useState<boolean>(false);
   // Track when we auto-revised from a finalized revision so saveAll can skip the dialog.
   const [autoRevised, setAutoRevised] = useState(false);
   // Company statuses from Configure → Agenda statuses, A–Z.
@@ -2386,19 +2394,12 @@ export function MomPanel({
     }
   };
 
+  const pdfName = `${minutes?.documentNo || 'minutes-of-meeting'}.pdf`;
   const exportPdf = async () => {
     setBusy(true);
     try {
       const res = await downloadMeetingMinutesPdf(meetingId);
-      const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${minutes?.documentNo || 'minutes-of-meeting'}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      saveBlob(res.data, pdfName);
     } catch (e) {
       onError(errMsg(e));
     } finally {
@@ -2430,7 +2431,14 @@ export function MomPanel({
       sx={interactive ? { pb: { xs: 8, sm: 0 } } : undefined}
     >
       <Box sx={{ p: 2, bgcolor: C.paper, border: `1px solid ${C.line}`, borderRadius: 2.5 }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" useFlexGap gap={1} sx={{ flexWrap: { xs: 'nowrap', sm: 'wrap' } }}>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          justifyContent="space-between"
+          alignItems={{ xs: 'stretch', sm: 'center' }}
+          useFlexGap
+          flexWrap="wrap"
+          gap={{ xs: 1.5, sm: 1 }}
+        >
           <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
             {isPhone ? (
               <Box>
@@ -2461,12 +2469,16 @@ export function MomPanel({
               </Stack>
             )}
           </Stack>
-          {/* Phones: the two actions share one row with the document number. */}
-          <Stack
-            direction="row"
-            useFlexGap
-            spacing={1}
-            sx={{ flexWrap: { xs: 'nowrap', sm: 'wrap' }, flexShrink: 0 }}
+          {/* Phones: two equal buttons a row under the document number; an odd last one takes the full row. */}
+          <Box
+            sx={{
+              display: { xs: 'grid', sm: 'flex' },
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              flexWrap: 'wrap',
+              gap: 1,
+              '& > :last-child:nth-child(odd)': { gridColumn: '1 / -1' },
+              '& button': { width: { xs: '100%', sm: 'auto' } },
+            }}
           >
             {rowsEditable && (
               <Tooltip>
@@ -2509,29 +2521,39 @@ export function MomPanel({
                 </Button>
               </Box>
             )}
-            {canExport && (
-              dirty ? (
-                <Tooltip>
-                  <TooltipTrigger render={<Box component="span" sx={{ display: { xs: 'flex', sm: 'inline' } }} />}>
-                    <Button type="button" size="sm" disabled className="min-[600px]:whitespace-normal">
-                      <Download data-icon="inline-start" />
-                      {isPhone ? 'PDF' : 'Download PDF'}
-                    </Button>
-                  </TooltipTrigger>
+            {canExport && [
+              { key: 'preview', icon: Eye, label: 'Preview', variant: 'inverted' as const, run: () => setPreviewing(true) },
+              { key: 'download', icon: Download, label: isPhone ? 'PDF' : 'Download PDF', variant: 'default' as const, run: exportPdf },
+            ].map(({ key, icon: Icon, label, variant, run }) => {
+              const button = (
+                <Button type="button" size="sm" variant={variant} disabled={busy || dirty} onClick={run}>
+                  <Icon data-icon="inline-start" />
+                  {label}
+                </Button>
+              );
+              const wrapper = <Box component="span" sx={{ display: { xs: 'flex', sm: 'inline' } }} />;
+              return dirty ? (
+                <Tooltip key={key}>
+                  <TooltipTrigger render={wrapper}>{button}</TooltipTrigger>
                   <TooltipContent>Save your changes first — the PDF is built from the saved MoM.</TooltipContent>
                 </Tooltip>
               ) : (
-                <Box component="span" sx={{ display: { xs: 'flex', sm: 'inline' } }}>
-                  <Button type="button" size="sm" disabled={busy} onClick={exportPdf} className="min-[600px]:whitespace-normal">
-                    <Download data-icon="inline-start" />
-                    {isPhone ? 'PDF' : 'Download PDF'}
-                  </Button>
-                </Box>
-              )
-            )}
-          </Stack>
+                <Box key={key} component="span" sx={{ display: { xs: 'flex', sm: 'inline' } }}>{button}</Box>
+              );
+            })}
+          </Box>
         </Stack>
       </Box>
+      {previewing && (
+        <Suspense fallback={null}>
+          <MomPdfPreviewDialog
+            meetingId={meetingId}
+            fileName={pdfName}
+            documentNo={momDocNoDisplay(minutes.documentNo)}
+            onClose={() => setPreviewing(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Attendees edit on their own — the Points Edit toggle does not gate this card. */}
       <MomAttendees
