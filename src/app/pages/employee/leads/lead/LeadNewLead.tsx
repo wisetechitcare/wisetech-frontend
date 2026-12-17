@@ -1,5 +1,5 @@
 import { DataTable } from '@/ds/patterns/data-table';
-import ExportButton from "@app/modules/common/components/ExportButton";
+import { DataTableExport } from "@/ds/patterns/data-table-export";
 import TimePeriodSelector from "@app/modules/common/components/TimePeriodSelector";
 import { PeriodMode } from "@/constants/common";
 import {
@@ -1083,7 +1083,7 @@ const LeadNewLead: React.FC = () => {
           accessorKey: "totalCost",
           header: "Total Cost",
           size: 130,
-          meta: { defaultVisible: false },
+          meta: { defaultVisible: false, exportType: "currency" as const, exportTotal: true },
           cell: ({ cell }: { cell: any }) => {
             const v = cell.getValue();
             return v !== undefined
@@ -1252,7 +1252,7 @@ const LeadNewLead: React.FC = () => {
           accessorKey: "cost",
           header: "Cost",
           size: 120,
-          meta: { defaultVisible: false },
+          meta: { defaultVisible: false, exportType: "currency" as const, exportTotal: true },
           cell: ({ cell }: { cell: any }) =>
             cell.getValue()
               ? `${currencyPrefix()}${Number(cell.getValue()).toLocaleString()}`
@@ -1333,57 +1333,6 @@ const LeadNewLead: React.FC = () => {
   function handleCloseChartSettingsModal() {
     setShowChartSettingsModal(false);
   }
-
-  const leadsExportColumns = useMemo(
-    () =>
-      [
-        { key: "inquiryDate", header: "Inquiry Date", type: "text" as const },
-        { key: "prefix", header: "Inquiry ID", type: "text" as const },
-        { key: "projectName", header: "Project Name", type: "text" as const },
-        { key: "reminder", header: "Reminder", type: "text" as const },
-        { key: "organization", header: "Organization", type: "text" as const },
-        {
-          key: "totalCost",
-          header: "Total Cost",
-          type: "currency" as const,
-          showTotal: true,
-        },
-        { key: "client", header: "Client", type: "text" as const },
-        { key: "service", header: "Service", type: "text" as const },
-        { key: "category", header: "Category", type: "text" as const },
-        { key: "subCategory", header: "Sub Category", type: "text" as const },
-        {
-          key: "status",
-          header: "Lead Status",
-          type: "text" as const,
-          format: (val: any) => val?.name || String(val || ""),
-        },
-        { key: "receivedDate", header: "Received Date", type: "text" as const },
-        { key: "poStatus", header: "PO Status", type: "text" as const },
-        { key: "assignedTo", header: "Assigned To", type: "text" as const },
-        { key: "startDate", header: "Start Date", type: "text" as const },
-        { key: "duration", header: "Duration", type: "text" as const },
-        { key: "contact", header: "Contact", type: "text" as const },
-        {
-          key: "cost",
-          header: "Cost",
-          type: "currency" as const,
-          showTotal: true,
-        },
-        { key: "country", header: "Country", type: "text" as const },
-        { key: "city", header: "City", type: "text" as const },
-        { key: "state", header: "State", type: "text" as const },
-        { key: "area", header: "Area", type: "text" as const },
-        { key: "createdAt", header: "Created Date", type: "text" as const },
-        { key: "createdBy", header: "Created By", type: "text" as const },
-        { key: "updatedBy", header: "Edited By", type: "text" as const },
-      ].filter(
-        (c) =>
-          canViewCommercial("crm.leads") ||
-          !["totalCost", "cost"].includes(c.key),
-      ),
-    [],
-  );
 
   // Organization filter options: every organization the user can see, plus an
   // "Unassigned" entry only when legacy leads without one are actually present —
@@ -1700,18 +1649,18 @@ const LeadNewLead: React.FC = () => {
         }
         rowLabel={(r: any) => r?.name || r?.companyName || "Open lead"}
         searchPlaceholder="Search leads…"
-        toolbar={() => (
-          <ExportButton
-            data={tableData}
-            getData={fetchAllRows}
-            columns={leadsExportColumns}
+        toolbar={(ctx) => (
+          <DataTableExport
+            columns={columns}
+            ctx={ctx}
+            // Column filters and browser sorts run in the table, so its own rows are the answer then.
+            getData={needAllRows ? undefined : fetchAllRows}
             filename="leads-management"
             title="Leads Management"
             subtitle="Inquiry-wise leads, costs, and status"
             sheetName="Leads"
-            showTotals
-            totalLabel="TOTAL"
-            disabled={!totalRecords}
+            // Until every lead is loaded the filter covers one page only.
+            disabled={!totalRecords || (needAllRows && (allRowsLoading || !localMode))}
           />
         )}
       />

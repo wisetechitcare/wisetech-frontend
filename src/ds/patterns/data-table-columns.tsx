@@ -1,11 +1,13 @@
 import * as React from "react"
 import { ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, Eye } from "lucide-react"
-import { cn } from "@/ds/lib/utils"
+
 import { Button } from "@/ds/ui/button"
 import { Label } from "@/ds/ui/label"
-import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from "@/ds/ui/popover"
+import { Popover, PopoverDescription, PopoverHeader, PopoverTitle } from "@/ds/ui/popover"
 import { Switch } from "@/ds/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip"
+
+import { cn } from "@/ds/lib/utils"
 
 /** Where a column is pinned: kept at the start (left) or end (right) edge while the rest scrolls sideways. */
 export type ColumnPin = false | "start" | "end"
@@ -90,85 +92,90 @@ export function ColumnsPanel({
         ? "Pin a column to keep it in view."
         : null
   return (
-    <Popover>
-      {/* A tooltip like every other table tool: the Tooltip and Popover triggers compose onto one Button. */}
-      <Tooltip>
-        <TooltipTrigger render={<PopoverTrigger render={<Button variant="outline" size="icon" aria-label="Show or hide columns" />} />}>
+    // A tooltip like every other table tool: both triggers compose onto one Button.
+    <Tooltip>
+      <Popover
+        align="end"
+        className="w-80 gap-0 p-0"
+        content={
+          <>
+            <PopoverHeader className="px-4 pt-4 pb-2">
+              <PopoverTitle>Columns</PopoverTitle>
+              {hint && <PopoverDescription className="text-xs">{hint}</PopoverDescription>}
+            </PopoverHeader>
+            <ul data-slot="columns-panel-list" aria-label="Columns" className="max-h-[min(60vh,420px)] overflow-y-auto px-2 pb-2">
+              {items.map((c) => {
+                const id = `${baseId}-${c.id}`
+                const onlyOne = c.visible && visibleCount <= 1
+                const showMove = reorderable && onMove && (c.canMoveLeft || c.canMoveRight)
+                return (
+                  <li key={c.id} data-slot="columns-panel-item" className="flex min-h-9 items-center gap-2.5 rounded-lg px-2 hover:bg-muted/60">
+                    <Switch
+                      id={id}
+                      size="sm"
+                      checked={c.visible}
+                      disabled={onlyOne}
+                      onCheckedChange={(on) => onToggle(c.id, !!on)}
+                    />
+                    <Label htmlFor={id} className={cn("min-w-0 flex-1 truncate font-normal", !c.visible && "text-muted-foreground")}>
+                      {c.label}
+                    </Label>
+                    {showMove && (
+                      <span className="flex shrink-0 items-center gap-0.5">
+                        <IconToolButton
+                          label={`Move ${c.label} left`}
+                          disabled={!c.canMoveLeft}
+                          onClick={() => onMove(c.id, -1)}
+                        >
+                          <ArrowLeft aria-hidden />
+                        </IconToolButton>
+                        <IconToolButton
+                          label={`Move ${c.label} right`}
+                          disabled={!c.canMoveRight}
+                          onClick={() => onMove(c.id, 1)}
+                        >
+                          <ArrowRight aria-hidden />
+                        </IconToolButton>
+                      </span>
+                    )}
+                    {pinnable && (
+                      <span className="flex shrink-0 items-center gap-0.5">
+                        <IconToolButton
+                          label={c.pin === "start" ? `Unpin ${c.label}` : `Pin ${c.label} to the left`}
+                          pressed={c.pin === "start"}
+                          onClick={() => onPin(c.id, c.pin === "start" ? false : "start")}
+                        >
+                          <ArrowLeftToLine aria-hidden />
+                        </IconToolButton>
+                        <IconToolButton
+                          label={c.pin === "end" ? `Unpin ${c.label}` : `Pin ${c.label} to the right`}
+                          pressed={c.pin === "end"}
+                          onClick={() => onPin(c.id, c.pin === "end" ? false : "end")}
+                        >
+                          <ArrowRightToLine aria-hidden />
+                        </IconToolButton>
+                      </span>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+            <div className="flex items-center justify-between gap-2 border-t border-border px-2 py-2">
+              <Button variant="ghost" size="sm" disabled={visibleCount <= 1} onClick={onHideAll}>
+                Hide All
+              </Button>
+              <Button variant="ghost" size="sm" disabled={visibleCount === items.length} onClick={onShowAll}>
+                Show All
+              </Button>
+            </div>
+          </>
+        }
+      >
+        <TooltipTrigger render={<Button variant="outline" size="icon" aria-label="Show or hide columns" />}>
           <Eye aria-hidden />
         </TooltipTrigger>
-        <TooltipContent>Show or hide columns</TooltipContent>
-      </Tooltip>
-      <PopoverContent align="end" className="w-80 gap-0 p-0">
-        <PopoverHeader className="px-4 pt-4 pb-2">
-          <PopoverTitle>Columns</PopoverTitle>
-          {hint && <PopoverDescription className="text-xs">{hint}</PopoverDescription>}
-        </PopoverHeader>
-        <ul data-slot="columns-panel-list" aria-label="Columns" className="max-h-[min(60vh,420px)] overflow-y-auto px-2 pb-2">
-          {items.map((c) => {
-            const id = `${baseId}-${c.id}`
-            const onlyOne = c.visible && visibleCount <= 1
-            const showMove = reorderable && onMove && (c.canMoveLeft || c.canMoveRight)
-            return (
-              <li key={c.id} data-slot="columns-panel-item" className="flex min-h-9 items-center gap-2.5 rounded-lg px-2 hover:bg-muted/60">
-                <Switch
-                  id={id}
-                  size="sm"
-                  checked={c.visible}
-                  disabled={onlyOne}
-                  onCheckedChange={(on) => onToggle(c.id, !!on)}
-                />
-                <Label htmlFor={id} className={cn("min-w-0 flex-1 truncate font-normal", !c.visible && "text-muted-foreground")}>
-                  {c.label}
-                </Label>
-                {showMove && (
-                  <span className="flex shrink-0 items-center gap-0.5">
-                    <IconToolButton
-                      label={`Move ${c.label} left`}
-                      disabled={!c.canMoveLeft}
-                      onClick={() => onMove(c.id, -1)}
-                    >
-                      <ArrowLeft aria-hidden />
-                    </IconToolButton>
-                    <IconToolButton
-                      label={`Move ${c.label} right`}
-                      disabled={!c.canMoveRight}
-                      onClick={() => onMove(c.id, 1)}
-                    >
-                      <ArrowRight aria-hidden />
-                    </IconToolButton>
-                  </span>
-                )}
-                {pinnable && (
-                  <span className="flex shrink-0 items-center gap-0.5">
-                    <IconToolButton
-                      label={c.pin === "start" ? `Unpin ${c.label}` : `Pin ${c.label} to the left`}
-                      pressed={c.pin === "start"}
-                      onClick={() => onPin(c.id, c.pin === "start" ? false : "start")}
-                    >
-                      <ArrowLeftToLine aria-hidden />
-                    </IconToolButton>
-                    <IconToolButton
-                      label={c.pin === "end" ? `Unpin ${c.label}` : `Pin ${c.label} to the right`}
-                      pressed={c.pin === "end"}
-                      onClick={() => onPin(c.id, c.pin === "end" ? false : "end")}
-                    >
-                      <ArrowRightToLine aria-hidden />
-                    </IconToolButton>
-                  </span>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-        <div className="flex items-center justify-between gap-2 border-t border-border px-2 py-2">
-          <Button variant="ghost" size="sm" disabled={visibleCount <= 1} onClick={onHideAll}>
-            Hide All
-          </Button>
-          <Button variant="ghost" size="sm" disabled={visibleCount === items.length} onClick={onShowAll}>
-            Show All
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
+      </Popover>
+      <TooltipContent>Show or hide columns</TooltipContent>
+    </Tooltip>
   )
 }

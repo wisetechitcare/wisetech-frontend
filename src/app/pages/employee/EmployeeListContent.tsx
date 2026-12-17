@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { KTIcon, PAGE_SIZE_OPTIONS } from "@metronic/helpers";
 import { fetchEmployeesPage, fetchEmployeeFacets } from "@services/employee";
 import { useServerPagination } from "@hooks/useServerPagination";
+import { fetchAllPages } from "@utils/fetchAllPages";
 import {
   buildEmployeeListParams,
   idForName,
@@ -583,6 +584,15 @@ const EmployeeListContent = () => {
     resetKey: `${employeeFilterKey(filters)}|${sorting.map((s) => `${s.id}:${s.desc}`).join()}`,
   });
 
+  /** Export: every employee matching the current filters, not just this page. 100 is the endpoint's page cap. */
+  const fetchAllRows = useCallback(
+    () => fetchAllPages(async (page, pageSize) => {
+      const { data, totalRecords: total } = await fetchPage(page, pageSize);
+      return { rows: data.map((obj: any) => mapEmployeeRow(obj, branches)), total };
+    }, 100),
+    [fetchPage, branches],
+  );
+
   // Preserve the page across navigation (opening an employee and coming back).
   // useServerPagination owns pagination now, so this restores THROUGH it rather than
   // holding a rival copy — restoring once, guarded, because a re-run would yank the user
@@ -847,7 +857,7 @@ const EmployeeListContent = () => {
       onRowClick={(employee) => navigate(`/employees/${employee.id}`)}
       rowLabel={(employee) => employee.users || "Open employee"}
       toolbar={(ctx) => (
-        <DataTableExport columns={columns} ctx={ctx} filename="Employees" />
+        <DataTableExport columns={columns} ctx={ctx} filename="Employees" getData={fetchAllRows} />
       )}
     />
     )}

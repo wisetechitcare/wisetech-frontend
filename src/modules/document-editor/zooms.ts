@@ -1,6 +1,6 @@
 /**
- * The zoom choices for a document page. 0 = Fit: the whole width, floored at a readable size (see `DocumentSheet`), so a
- * narrow screen pans sideways rather than showing a strip nobody can read. 50% is the deliberate whole-page overview.
+ * The zoom choices for a document page. 0 = Fit: the whole width on any screen; a fixed zoom pans sideways when the page
+ * is wider than the screen.
  */
 export const ZOOMS = [
   { label: "Fit", value: 0 },

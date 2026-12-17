@@ -55,6 +55,7 @@ const config: StorybookConfig = {
   "features": {
     "componentsManifest": true
   },
-  viteFinal: (viteConfig) => mergeConfig(viteConfig, { optimizeDeps: { include: kitDependencies() } }),
+  // react-router-dom comes in with app components that hold links (Meetings Calendar); the kit does not import it.
+  viteFinal: (viteConfig) => mergeConfig(viteConfig, { optimizeDeps: { include: [...kitDependencies(), 'react-router-dom'] } }),
 };
 export default config;

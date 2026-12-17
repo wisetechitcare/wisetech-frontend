@@ -73,11 +73,11 @@ export type { FacetMeta } from "./data-table-facets"
 
 /** What a toolbar control (Export, a bulk menu) needs to act on exactly what the table is showing. */
 export type DataTableToolbarContext<T> = {
-  /** Rows after search, all pages. */
+  /** Rows after search and filters, in the order shown, all pages. */
   rows: T[]
   /** Ticked rows (empty without `selectable`). */
   selected: T[]
-  /** Columns currently shown, by id — an export should leave out what the user hid. */
+  /** Columns currently shown, by id, left to right — an export should leave out what the user hid. */
   visibleColumnIds: string[]
 }
 
@@ -106,6 +106,10 @@ export function SortableHeader<T extends RowData>({ column, title }: { column: C
     </Button>
   )
 }
+
+/** The records of a row model in display order, without the group header rows. */
+const recordsOf = <T extends RowData>(rows: Row<T>[]): T[] =>
+  rows.flatMap((r) => (r.getIsGrouped() ? recordsOf(r.subRows) : [r.original]))
 
 const metaOf = (column: { columnDef: { meta?: unknown } }) =>
   colDefMeta(column.columnDef)
@@ -225,6 +229,9 @@ const SELECT_COLUMN_ID = "__select"
 const DRAG_COLUMN_ID = "__drag"
 /** One stable empty sizing, so "no widths yet" does not re-run the save effect every render. */
 const NO_SIZING: ColumnSizingState = Object.freeze({}) as ColumnSizingState
+// A stable empty grouping: a fresh `[]` per render reads as a state change to the table, which
+// auto-resets the page index — so with `groupableColumns={false}` no page past 1 would ever stick.
+const NO_GROUPING: GroupingState = []
 /** The one container id rows live in for the drag engine. */
 const ROWS_CONTAINER = "rows"
 const COLS_CONTAINER = "cols"
@@ -794,7 +801,7 @@ export function DataTable<T extends RowData>({
     data,
     columns: allColumns,
     getRowId,
-    state: { sorting, globalFilter, columnFilters, columnVisibility, rowSelection, pagination, columnOrder: effectiveOrder, columnPinning: effectivePinning, grouping: canGroupColumns ? grouping : [] },
+    state: { sorting, globalFilter, columnFilters, columnVisibility, rowSelection, pagination, columnOrder: effectiveOrder, columnPinning: effectivePinning, grouping: canGroupColumns ? grouping : NO_GROUPING },
     // Column sizing is OWNED by the table (v9): with an onColumnSizingChange the table stops writing its own
     // sizing and reads ours back a render late, so widths lagged behind the drag/keys. Start from what the
     // viewer saved; read the live value from table.state.
@@ -933,7 +940,17 @@ export function DataTable<T extends RowData>({
     }))
   const cellPad = cn(density === "compact" ? "py-1.5" : "py-3", cellAlign === "top" && "align-top")
   const hasFooter = table.getAllLeafColumns().some((c) => c.columnDef.footer !== undefined)
-  const visibleIds = table.getVisibleLeafColumns().map((c) => c.id)
+  // Pinned columns are drawn at the edges, whatever their place in the column order.
+  const visibleIds = [
+    ...table.getStartVisibleLeafColumns(),
+    ...table.getCenterVisibleLeafColumns(),
+    ...table.getEndVisibleLeafColumns(),
+  ].map((c) => c.id)
+  const toolbarContext: DataTableToolbarContext<T> = {
+    rows: recordsOf(table.getSortedRowModel().rows),
+    selected: selected.map((r) => r.original),
+    visibleColumnIds: visibleIds,
+  }
   const columnSizing: ColumnSizingState = table.state.columnSizing ?? NO_SIZING
   // Debounced: a drag fires a sizing change per pointer move; storage needs only where it ended.
   React.useEffect(() => {
@@ -1446,11 +1463,7 @@ export function DataTable<T extends RowData>({
             <span className="text-sm font-medium" aria-live="polite">
               {selected.length} selected
             </span>
-            <div className="flex flex-wrap items-center gap-2">{selectionActions(selected, () => table.resetRowSelection(), {
-                rows: table.getFilteredRowModel().rows.map((r) => r.original),
-                selected: selected.map((r) => r.original),
-                visibleColumnIds: visibleIds,
-              })}</div>
+            <div className="flex flex-wrap items-center gap-2">{selectionActions(selected, () => table.resetRowSelection(), toolbarContext)}</div>
             <Button size="sm" variant="ghost" className="ml-auto" onClick={() => table.resetRowSelection()}>
               Clear selection
             </Button>
@@ -1476,13 +1489,7 @@ export function DataTable<T extends RowData>({
             </div>
             {/* Wraps (right-aligned) on a phone, where exports + the tool group are wider than the screen. */}
             <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-              {typeof toolbar === "function"
-                ? toolbar({
-                    rows: table.getFilteredRowModel().rows.map((r) => r.original),
-                    selected: selected.map((r) => r.original),
-                    visibleColumnIds: table.getVisibleLeafColumns().map((c) => c.id),
-                  })
-                : toolbar}
+              {typeof toolbar === "function" ? toolbar(toolbarContext) : toolbar}
               {/* The table's tools, one joined group (ButtonGroup story): what the old table's icon strip had —
                   column filters, density, columns, reset layout, full screen. A tool is tinted only while ON. */}
               {tools && (

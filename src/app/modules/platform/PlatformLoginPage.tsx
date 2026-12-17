@@ -283,7 +283,7 @@ export default function PlatformLoginPage() {
                 size="lg"
                 required
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
+                onValueChange={setCode}
               />
               <FieldDescription>
                 Recovery codes were shown once when you enrolled. Using one clears MFA and requires a new

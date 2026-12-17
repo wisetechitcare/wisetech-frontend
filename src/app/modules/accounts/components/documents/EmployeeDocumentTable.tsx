@@ -234,10 +234,7 @@ function EmployeeDocumentTable({message1='No Documents Uploaded By User', messag
         {
             accessorKey: 'uploaded',
             header: 'Uploaded On',
-            cell: ({ getValue }) => {
-                const value = getValue() as string;
-                return value ? dayjs(value).format('D MMM, YYYY') : '-';
-            },
+            meta: { exportValue: (r: DocRow) => (r.uploaded ? dayjs(r.uploaded).format('D MMM, YYYY') : '-') },
         },
         {
             id: 'actions',

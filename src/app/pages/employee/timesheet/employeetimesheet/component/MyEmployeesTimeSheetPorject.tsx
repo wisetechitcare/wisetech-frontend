@@ -35,9 +35,12 @@ import { RowAction } from '@/ds/patterns/row-action';
 const MyEmployeesTimeSheetPorject = ({
   startDate,
   endDate,
+  onlyEmployeeId,
 }: {
   startDate: Dayjs | null;
   endDate: Dayjs | null;
+  /** Show one person's entries only. */
+  onlyEmployeeId?: string;
 }) => {
   const employeeId = useSelector(
     (state: RootState) => state?.employee?.currentEmployee?.id
@@ -175,10 +178,10 @@ const MyEmployeesTimeSheetPorject = ({
    * the table can sort, filter and group on — and which the employee page keeps and the personal
    * page does not, since on your own timesheet every row is you.
    */
-  const allTimeSheets = useMemo(
-    () => data?.timeSheets?.timeSheets ?? [],
-    [data?.timeSheets]
-  );
+  const allTimeSheets = useMemo(() => {
+    const sheets = data?.timeSheets?.timeSheets ?? [];
+    return onlyEmployeeId ? sheets.filter((t: any) => t?.employee?.id === onlyEmployeeId) : sheets;
+  }, [data?.timeSheets, onlyEmployeeId]);
 
   const startDates = startDate?.format("YYYY-MM-DD");
   const endDates = endDate?.format("YYYY-MM-DD");

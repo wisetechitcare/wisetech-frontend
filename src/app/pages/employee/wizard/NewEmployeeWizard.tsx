@@ -1,5 +1,7 @@
 import { resolveActiveOrgId } from '@utils/activeOrg';
-import { useCallback, useEffect, useRef, useState } from "react";
+import { safeJsonParse } from "@utils/safeJson";
+import { canViewCommercial } from "@utils/can";
+import { Fragment, useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Form, Formik, FormikValues, useFormikContext } from "formik";
 import { Box } from '@mui/material';
@@ -537,6 +539,8 @@ const allSchemaFields = newEmployeeWizardSchema.reduce(
   {}
 );
 const onboardingSchema = Yup.object().shape(allSchemaFields);
+// Without Commercials on People the pay step is not shown, so nothing in it can be required.
+const onboardingSchemaWithoutPay = onboardingSchema.omit(SECTION_FIELD_KEYS[3].financial);
 
 const createDefaultEducationInfo = () => createEducationRow();
 
@@ -687,6 +691,9 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
    */
   const draftFinalizedRef = useRef(false);
   const closeAfterSuccessfulSaveRef = useRef(false);
+  // Fixed when the form loads: access can change while it is open, and pay that was never loaded
+  // must not be saved back blank.
+  const [showPay, setShowPay] = useState(() => canViewCommercial("users"));
   const [defaultState, setDefaultState] = useState<typeof initialState>(() => ({
     ...initialState, ...(initialCase?.values ?? initialDraftRef.current),
   } as typeof initialState));
@@ -1379,6 +1386,7 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
         reimbursementLimitPerRequest: wizardData?.reimbursementLimitPerRequest != null ? String(wizardData.reimbursementLimitPerRequest) : "",
         approvalChains: approvalChainsFromConfigs((approvalConfigs as any)?.data ?? approvalConfigs),
       };
+      setShowPay(canViewCommercial("users") && wizardData?.tds2Enabled !== undefined);
       setDefaultState(newState);
     }
     wizard();
@@ -1463,7 +1471,7 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
     >
           <Formik
             initialValues={defaultState}
-            validationSchema={onboardingSchema}
+            validationSchema={showPay ? onboardingSchema : onboardingSchemaWithoutPay}
             onSubmit={handleFinalSubmit}
             enableReinitialize={true}
           >
@@ -1482,6 +1490,7 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
                   <OnboardingWorkspace
                     formikProps={formikProps}
                     editMode={editMode}
+                    showPay={showPay}
                     setFile={addFileToState}
                     removeFile={removeFileFromState}
                     setEducationFile={addEducationFileToState}

@@ -1,61 +1,102 @@
 import * as React from "react"
-import { titleCaseChildren } from "@/ds/lib/text"
 import { Popover as PopoverPrimitive } from "@animate-ui/react/primitives/base-ui/popover"
 import { cn } from "cn"
+
 import { useSettledRef } from "@/ds/lib/motion"
+import { titleCaseChildren } from "@/ds/lib/text"
 
-function Popover({ ...props }: PopoverPrimitive.Root.Props) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />
-}
-
-function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
-  return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
-}
-
-// WiseTech: the surface is exported so the React Aria date pickers' popover shares it; motion
-// classes stay per engine (Base UI data-open/closed vs React Aria data-entering/exiting).
-const popoverSurfaceClassName =
+// Exported so the React Aria date pickers' popovers share the surface.
+export const popoverSurfaceClassName =
   "rounded-2xl bg-popover text-sm text-popover-foreground shadow-2xl ring-1 ring-foreground/5 outline-hidden"
 
-function PopoverContent({
-  className,
-  align = "center",
-  alignOffset = 0,
+type PopoverPositionProps = Pick<
+  PopoverPrimitive.Positioner.Props,
+  | "side"
+  | "align"
+  | "sideOffset"
+  | "alignOffset"
+  | "collisionAvoidance"
+  | "collisionPadding"
+>
+
+export interface PopoverProps
+  extends
+    PopoverPositionProps,
+    Omit<PopoverPrimitive.Popup.Props, "children" | "content" | "className"> {
+  /** The trigger: one element that takes a ref and button props. */
+  children?: React.ReactElement
+  content: React.ReactNode
+  open?: boolean
+  defaultOpen?: boolean
+  onOpenChange?: (open: boolean) => void
+  className?: string
+  /** Replaces `children` when another library draws the trigger (a calendar's "+3 more" link). Control `open` with it. */
+  anchor?: PopoverPrimitive.Positioner.Props["anchor"]
+}
+
+export function Popover({
+  children,
+  content,
+  open,
+  defaultOpen,
+  onOpenChange,
+  anchor,
   side = "bottom",
+  align = "center",
   sideOffset = 4,
+  alignOffset = 0,
+  collisionAvoidance,
+  collisionPadding,
+  className,
   ...props
-}: PopoverPrimitive.Popup.Props &
-  Pick<
-    PopoverPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
-  >) {
+}: PopoverProps) {
   // Crisp at rest: see useSettledWhenOpen (src/ds/lib/motion.ts).
   const settledRef = useSettledRef()
   return (
-    <PopoverPrimitive.Portal>
-      <PopoverPrimitive.Positioner
-        align={align}
-        alignOffset={alignOffset}
-        side={side}
-        sideOffset={sideOffset}
-        className="isolate z-(--z-popover)"
-      >
-        <PopoverPrimitive.Popup
-          ref={settledRef}
-          data-slot="popover-content"
-          className={cn(
-            popoverSurfaceClassName,
-            "z-(--z-popover) flex w-72 origin-(--transform-origin) flex-col gap-4 p-4",
-            className
-          )}
-          {...props}
+    <PopoverPrimitive.Root
+      open={open}
+      defaultOpen={defaultOpen}
+      onOpenChange={onOpenChange}
+    >
+      {children && (
+        <PopoverPrimitive.Trigger
+          data-slot="popover-trigger"
+          render={children}
         />
-      </PopoverPrimitive.Positioner>
-    </PopoverPrimitive.Portal>
+      )}
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Positioner
+          anchor={anchor}
+          side={side}
+          align={align}
+          sideOffset={sideOffset}
+          alignOffset={alignOffset}
+          collisionAvoidance={collisionAvoidance}
+          collisionPadding={collisionPadding}
+          className="isolate z-(--z-popover)"
+        >
+          <PopoverPrimitive.Popup
+            ref={settledRef}
+            data-slot="popover-content"
+            className={cn(
+              popoverSurfaceClassName,
+              "z-(--z-popover) flex w-72 origin-(--transform-origin) flex-col gap-4 p-4",
+              className
+            )}
+            {...props}
+          >
+            {content}
+          </PopoverPrimitive.Popup>
+        </PopoverPrimitive.Positioner>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
   )
 }
 
-function PopoverHeader({ className, ...props }: React.ComponentProps<"div">) {
+export function PopoverHeader({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="popover-header"
@@ -65,18 +106,24 @@ function PopoverHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function PopoverTitle({ className, children, ...props }: PopoverPrimitive.Title.Props) {
+/** Also names the popover for screen readers. Without it, pass `aria-label` to `Popover`. */
+export function PopoverTitle({
+  className,
+  children,
+  ...props
+}: PopoverPrimitive.Title.Props) {
   return (
     <PopoverPrimitive.Title
       data-slot="popover-title"
       className={cn("text-base font-medium", className)}
       {...props}
-      children={titleCaseChildren(children)}
-    />
+    >
+      {titleCaseChildren(children)}
+    </PopoverPrimitive.Title>
   )
 }
 
-function PopoverDescription({
+export function PopoverDescription({
   className,
   ...props
 }: PopoverPrimitive.Description.Props) {
@@ -89,12 +136,4 @@ function PopoverDescription({
   )
 }
 
-export {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-  popoverSurfaceClassName,
-}
+export default Popover

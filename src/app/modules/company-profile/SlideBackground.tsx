@@ -1,6 +1,7 @@
 import type { ReactElement } from "react"
+
 import { WtColorPicker, type ColorSwatch } from "@app/modules/common/components/ui/WtColorPicker"
-import { Popover, PopoverContent, PopoverTrigger } from "@/ds/ui/popover"
+import { Popover } from "@/ds/ui/popover"
 
 /** Brochure-friendly backgrounds: four light, four dark (text turns white on the dark ones). */
 const SWATCHES: ColorSwatch[] = [
@@ -17,15 +18,21 @@ const SWATCHES: ColorSwatch[] = [
 /** The deck's background colour: a palette, any custom colour or an exact hex, behind the given trigger button. */
 export function SlideBackground({ value, onChange, trigger }: { value: string; onChange: (hex: string) => void; trigger: ReactElement }) {
   return (
-    <Popover>
-      <PopoverTrigger render={trigger} />
-      <PopoverContent align="end" className="w-auto gap-3">
-        <div>
-          <p className="text-sm font-semibold">Slide background</p>
-          <p className="text-xs text-muted-foreground">Every slide except the cover. Text switches to white on dark colours.</p>
-        </div>
-        <WtColorPicker label="Slide background" value={value} onChange={onChange} palette={SWATCHES} size={32} />
-      </PopoverContent>
+    <Popover
+      align="end"
+      aria-label="Slide background"
+      className="w-auto gap-3"
+      content={
+        <>
+          <div>
+            <p className="text-sm font-semibold">Slide background</p>
+            <p className="text-xs text-muted-foreground">Every slide except the cover. Text switches to white on dark colours.</p>
+          </div>
+          <WtColorPicker label="Slide background" value={value} onChange={onChange} palette={SWATCHES} size={32} />
+        </>
+      }
+    >
+      {trigger}
     </Popover>
   )
 }

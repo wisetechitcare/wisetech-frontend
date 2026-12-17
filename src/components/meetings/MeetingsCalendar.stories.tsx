@@ -1,0 +1,302 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import dayjs from "dayjs";
+import { MemoryRouter } from "react-router-dom";
+import { expect, fireEvent, fn, screen, userEvent, waitFor, within } from "storybook/test";
+
+import MeetingsCalendar from "./MeetingsCalendar";
+
+import { MeetingLifecycle, type MeetingRow, movedToDay } from "@/lib/utils/meetings/meeting-row";
+import portrait from "@/storybook/support/assets/portrait.svg";
+
+const VIEWER = "emp-1";
+const FOCUS_DATE = "2026-11-12";
+
+const PEOPLE = [
+  { id: VIEWER, name: "Aslam Khan", avatar: portrait, isOrganizer: true, pendingTimesheet: false },
+  { id: "emp-2", name: "Meera Joshi", pendingTimesheet: true },
+  { id: "emp-3", name: "Priya Nair", pendingTimesheet: false },
+];
+
+const meeting = (id: string, title: string, start: string, minutes: number, rest: Partial<MeetingRow> = {}): MeetingRow => ({
+  id,
+  title,
+  startDate: dayjs(start).toISOString(),
+  endDate: dayjs(start).add(minutes, "minute").toISOString(),
+  isOnline: false,
+  meetingMode: "OFFLINE",
+  location: "Head office, Andheri East, Mumbai",
+  meetingType: "GENERAL",
+  lifecycle: MeetingLifecycle.SCHEDULED,
+  employeeId: VIEWER,
+  organizerName: "Aslam Khan",
+  attendees: PEOPLE,
+  ...rest,
+});
+
+const PROJECT: Partial<MeetingRow> = { meetingType: "PROJECT", projectId: "p-1", projectName: "Lotus Tower HVAC" };
+const SITE_VISIT: Partial<MeetingRow> = {
+  ...PROJECT, meetingType: "SITE_VISIT", visitNo: 3, location: "Lotus Tower, Lower Parel, Mumbai",
+};
+const ONLINE: Partial<MeetingRow> = { meetingMode: "ONLINE", meetingLink: "https://meet.example.com/abc" };
+const HELD: Partial<MeetingRow> = { lifecycle: MeetingLifecycle.COMPLETED, loggedMinutes: 90, pendingTimesheetNames: ["Meera Joshi"] };
+
+const DESIGN_REVIEW = meeting("m-1", "Design review", "2026-11-12T10:00", 60, {
+  ...PROJECT, ...ONLINE, externalAttendees: [{ id: "c-1", name: "Rohan Mehta" }],
+});
+const BUDGET_REVIEW = meeting("m-4", "Budget review", "2026-11-17T14:00", 45, {
+  lifecycle: MeetingLifecycle.CANCELLED, cancelReason: "Client asked to move it to December",
+});
+const OTHERS_MEETING = meeting("m-8", "Vendor call", "2026-11-20T16:30", 30, { employeeId: "emp-2", organizerName: "Meera Joshi" });
+
+const PENDING_DAY = "2026-11-10";
+const PENDING_MEETINGS = [
+  meeting("t-1", "Client walkthrough", `${PENDING_DAY}T10:00`, 60, {
+    ...PROJECT,
+    lifecycle: MeetingLifecycle.COMPLETED,
+    loggedMinutes: 0,
+    pendingTimesheetNames: PEOPLE.map((person) => person.name),
+    attendees: PEOPLE.map((person) => ({ ...person, pendingTimesheet: true })),
+  }),
+  meeting("t-2", "Site measurement", `${PENDING_DAY}T15:00`, 90, { ...SITE_VISIT, ...HELD }),
+];
+
+const MEETINGS: MeetingRow[] = [
+  meeting("m-5", "Kick-off", "2026-11-03T09:30", 90, { ...PROJECT, ...HELD }),
+  meeting("m-6", "Duct route inspection", "2026-11-05T11:00", 120, { ...SITE_VISIT, ...HELD, pendingTimesheetNames: [] }),
+  DESIGN_REVIEW,
+  meeting("m-2", "Lower Parel site visit", "2026-11-12T10:30", 90, SITE_VISIT),
+  meeting("m-3", "Team sync", "2026-11-12T15:00", 30, { ...ONLINE, seriesId: "s-1" }),
+  BUDGET_REVIEW,
+  OTHERS_MEETING,
+  meeting("m-7", "Vendor summit", "2026-11-24T10:00", 3 * 24 * 60, PROJECT),
+];
+
+const BUSY_DAY = "2026-11-18";
+const BUSY_DAY_MEETINGS = ["Stand-up", "Tender review", "BOQ walkthrough", "Client call", "Shop drawings", "Safety briefing", "Handover"]
+  .map((title, index) => meeting(`b-${index}`, title, `${BUSY_DAY}T${String(9 + index).padStart(2, "0")}:00`, 45, index % 2 ? PROJECT : {}));
+
+const HANDLERS = {
+  onCreate: fn(),
+  onEdit: fn(),
+  onCancel: fn(),
+  onDelete: fn(),
+  onLogTime: fn(),
+  onRemind: fn(),
+  onAttendance: fn(),
+  onRecords: fn(),
+  onReschedule: fn(),
+};
+
+const NO_HANDLERS = Object.fromEntries(Object.keys(HANDLERS).map((name) => [name, undefined]));
+
+/**
+ * The meetings calendar for the employee, project and contact screens. No screen uses it yet. A page passes it the
+ * meetings and the handlers the viewer may use; a missing handler hides or blocks its action.
+ *
+ * - **Colours** are the meeting's category. A cancelled meeting is grey and struck out.
+ * - **Half-day and timesheet marks** take the page's `halfColors` and `stateColors`.
+ * - **Free time is not shown:** the list holds only some meetings, so an empty half says "No meetings", never "free".
+ */
+const meta = {
+  title: "Components/Calendar/Meetings Calendar",
+  component: MeetingsCalendar,
+  decorators: [(Story) => <MemoryRouter><Story /></MemoryRouter>],
+  args: { meetings: MEETINGS, viewerEmployeeId: VIEWER, focusDate: FOCUS_DATE, ...HANDLERS },
+} satisfies Meta<typeof MeetingsCalendar>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+interface Point {
+  clientX: number;
+  clientY: number;
+}
+
+/** Drags with real mouse events: FullCalendar reads the drop target from the pointer's position. */
+const dragTo = (event: HTMLElement, to: Point) => {
+  const { left, top, height } = event.getBoundingClientRect();
+  const from: Point = { clientX: left + 20, clientY: top + height / 2 };
+  fireEvent.mouseDown(event, from);
+  fireEvent.mouseMove(document, { clientX: from.clientX + 10, clientY: from.clientY + 10 });
+  fireEvent.mouseMove(document, to);
+  fireEvent.mouseUp(document, to);
+};
+
+const centerOf = (element: HTMLElement): Point => {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return { clientX: left + width / 2, clientY: top + height / 2 };
+};
+
+/** The summary counts the visible period, and the day panel opens on the focused day. */
+export const Month: Story = {
+  play: async ({ args, canvas }) => {
+    await expect(await canvas.findByText("November 2026 · 8 meetings", { exact: false })).toHaveTextContent("1 cancelled");
+    const panel = within(canvas.getByRole("region", { name: "Meetings on Thursday, 12 November 2026" }));
+    await expect(panel.getAllByRole("article")).toHaveLength(3);
+    await expect(canvas.getByRole("button", { name: /10am Design review/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Schedule Meeting" }));
+    await expect(args.onCreate).toHaveBeenCalledWith();
+  },
+};
+
+/** "+N more" lists the rest of a full day, and picking one there opens it in the day panel. */
+export const DenseMonth: Story = {
+  args: { meetings: [...MEETINGS, ...BUSY_DAY_MEETINGS] },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: /\d more/ }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await expect(dialog.getAllByRole("listitem")).toHaveLength(BUSY_DAY_MEETINGS.length);
+    await userEvent.click(dialog.getByRole("button", { name: /Handover/ }));
+    const card = await canvas.findByRole("article", { name: "Handover" });
+    await waitFor(() => expect(card).toHaveFocus());
+    await expect(card).toHaveAttribute("aria-current", "true");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  },
+};
+
+/** A free slot books a meeting at that time. */
+export const Week: Story = {
+  play: async ({ args, canvas }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: /week/i }));
+    const event = await canvas.findByRole("button", { name: /^(?!Actions).*Lower Parel site visit/ });
+    // Clicks again until the grid, which first measures its hours, knows which slot is under the pointer.
+    await waitFor(() => {
+      const { right, width, top } = event.getBoundingClientRect();
+      const nextDay: Point = { clientX: right + width / 2, clientY: top + 5 };
+      const slot = document.elementFromPoint(nextDay.clientX, nextDay.clientY)!;
+      fireEvent.mouseDown(slot, nextDay);
+      fireEvent.mouseUp(slot, nextDay);
+      expect(args.onCreate).toHaveBeenLastCalledWith(dayjs("2026-11-13T10:30").toISOString());
+    });
+  },
+};
+
+/** The day panel follows the day on screen. */
+export const Day: Story = {
+  args: { meetings: BUSY_DAY_MEETINGS, focusDate: BUSY_DAY },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: /day/i }));
+    await expect(await canvas.findByText("18 November 2026 · 7 meetings")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /next/i }));
+    await expect(await canvas.findByRole("region", { name: "Meetings on Thursday, 19 November 2026" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /previous/i }));
+  },
+};
+
+/** A cancelled meeting stays on the calendar with its reason in the panel, and can't be moved. */
+export const Cancelled: Story = {
+  args: { focusDate: "2026-11-17" },
+  play: async ({ args, canvas, canvasElement }) => {
+    const event = await canvas.findByRole("button", { name: /2pm Budget review/ });
+    await expect(within(event).getByRole("img", { name: "Cancelled" })).toBeVisible();
+    const card = within(canvas.getByRole("article", { name: "Budget review" }));
+    await expect(card.getByText("Reason: Client asked to move it to December")).toBeVisible();
+    dragTo(event, centerOf(canvasElement.querySelector<HTMLElement>('[data-date="2026-11-19"]')!));
+    await expect(args.onReschedule).not.toHaveBeenCalled();
+  },
+};
+
+/** One pending meeting is enough to mark the day. Someone on the meeting sees their own timesheet, everyone else the team's. */
+export const TimesheetPending: Story = {
+  args: { meetings: [...MEETINGS, ...PENDING_MEETINGS], focusDate: PENDING_DAY },
+  play: async ({ canvas, canvasElement }) => {
+    const untouched = within(await canvas.findByRole("article", { name: "Client walkthrough" }));
+    await expect(untouched.getByText("Awaiting Timesheets")).toBeVisible();
+    await expect(untouched.getByText("Timesheets pending (3)")).toBeVisible();
+    const partlyLogged = within(canvas.getByRole("article", { name: "Site measurement" }));
+    await expect(partlyLogged.queryByText("Awaiting Timesheets")).not.toBeInTheDocument();
+    await expect(partlyLogged.getAllByRole("img", { name: "Timesheet not logged yet" })).toHaveLength(1);
+
+    const markOn = (day: string, icon: string) => canvasElement.querySelector(`[data-date="${day}"] .lucide-${icon}`);
+    await waitFor(() => expect(markOn(PENDING_DAY, "clock-alert")).toBeVisible());
+    await expect(markOn("2026-11-05", "clock-check")).toBeVisible();
+    await expect(markOn("2026-11-05", "clock-alert")).not.toBeInTheDocument();
+  },
+};
+
+export const Empty: Story = {
+  args: { meetings: [] },
+  play: async ({ args, canvas }) => {
+    await expect(await canvas.findByText("November 2026 · No meetings")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Book PM On 2026.11.12" }));
+    await expect(args.onCreate).toHaveBeenCalledWith(dayjs("2026-11-12T14:00").toISOString());
+  },
+};
+
+/** The panel says how many meetings the filter hides. Pressing the category again shows all. */
+export const CategoryFilter: Story = {
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("button", { name: /10am Design review/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /Site Visit 2/ }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: /10am Design review/ })).not.toBeInTheDocument());
+    await expect(canvas.getByRole("button", { name: /10:30am Lower Parel site visit/ })).toBeVisible();
+    await expect(canvas.getAllByRole("article")).toHaveLength(1);
+    await expect(canvas.getAllByText("1 hidden by the filter")).toHaveLength(2);
+    await userEvent.click(canvas.getByRole("button", { name: /Site Visit 2/ }));
+    await expect(await canvas.findByRole("button", { name: /10am Design review/ })).toBeVisible();
+  },
+};
+
+export const DayDetails: Story = {
+  play: async ({ args, canvas }) => {
+    await userEvent.click(await canvas.findByRole("link", { name: "5 November 2026, 1 meeting" }));
+    await waitFor(() => expect(canvas.getByRole("region", { name: "Meetings on Thursday, 5 November 2026" })).toHaveFocus());
+
+    await userEvent.click(canvas.getByRole("button", { name: /10am Design review/ }));
+    const card = await canvas.findByRole("article", { name: "Design review" });
+    await waitFor(() => expect(card).toHaveFocus());
+    await expect(within(card).getByRole("link", { name: "Join online" })).toHaveAttribute("href", ONLINE.meetingLink);
+    await expect(within(card).getByRole("link", { name: "Lotus Tower HVAC" })).toHaveAttribute("href", "/project/p-1");
+
+    await userEvent.click(within(card).getByRole("button", { name: "Actions for Design review" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
+    await expect(args.onEdit).toHaveBeenCalledWith(DESIGN_REVIEW);
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+  },
+};
+
+/** Only meetings the viewer manages can be dragged, and they stay where they were until the list reloads. */
+export const Reschedule: Story = {
+  play: async ({ args, canvas, canvasElement }) => {
+    const target = centerOf(await waitFor(() => canvasElement.querySelector<HTMLElement>('[data-date="2026-11-19"]')!));
+    dragTo(await canvas.findByRole("button", { name: /4:30pm Vendor call/ }), target);
+    await expect(args.onReschedule).not.toHaveBeenCalled();
+
+    dragTo(canvas.getByRole("button", { name: /10am Design review/ }), target);
+    await waitFor(() => expect(args.onReschedule).toHaveBeenCalledTimes(1));
+    await expect(args.onReschedule).toHaveBeenCalledWith(DESIGN_REVIEW, movedToDay(DESIGN_REVIEW, "2026-11-19"));
+    await expect(canvas.getByRole("link", { name: "12 November 2026, 3 meetings" })).toBeVisible();
+  },
+};
+
+/** Without handlers nothing can be booked or moved, and the ⋯ menu says why an action is blocked. */
+export const ReadOnly: Story = {
+  args: { ...NO_HANDLERS, focusDate: "2026-11-20" },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("article", { name: OTHERS_MEETING.title })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /schedule|book|new meeting/i })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Actions for Vendor call" }));
+    await expect(await screen.findByRole("menuitem", { name: "Edit" })).toHaveAttribute("aria-disabled", "true");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+  },
+};
+
+export const Mobile: Story = {
+  globals: { viewport: { value: "mobile1" } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("button", { name: "Design review" })).toBeVisible();
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  },
+};
+
+/** On a screen wide enough for the day panel to sit beside the grid. */
+export const Dark: Story = {
+  parameters: { viewport: { options: { wide: { name: "Wide", styles: { width: "1440px", height: "1024px" } } } } },
+  globals: { mode: "dark", viewport: { value: "wide" } },
+  play: async ({ canvas }) => {
+    const panel = await canvas.findByRole("region", { name: "Meetings on Thursday, 12 November 2026" });
+    const grid = canvas.getByRole("link", { name: "15 November 2026, No meetings" });
+    await waitFor(() => expect(panel.getBoundingClientRect().left).toBeGreaterThan(grid.getBoundingClientRect().right));
+  },
+};

@@ -3,6 +3,8 @@ import { expect, fn, userEvent, waitFor } from "storybook/test";
 
 import OtpField, { OtpLength } from "./OtpField";
 
+import { MASK_CHAR } from "@/lib/utils/common/mask";
+
 const meta = {
   title: "Forms/Input/OTP Field",
   component: OtpField,
@@ -18,7 +20,7 @@ const meta = {
   argTypes: {
     length: {
       control: "radio",
-      options: [OtpLength.THREE, OtpLength.SIX],
+      options: [OtpLength.FOUR, OtpLength.SIX],
     },
   },
   decorators: [
@@ -42,11 +44,11 @@ export const Default: Story = {
   },
 };
 
-export const ThreeDigits: Story = {
+export const FourDigits: Story = {
   args: {
     label: "OTP",
-    length: OtpLength.THREE,
-    hint: "Enter the 3-digit code.",
+    length: OtpLength.FOUR,
+    hint: "Enter the 4-digit code.",
   },
   play: async ({ args, canvas }) => {
     const input = canvas.getByRole("textbox");
@@ -62,7 +64,9 @@ export const Invalid: Story = {
     error: { type: "validate", message: "Enter the complete code." },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Enter the complete code.")).toBeInTheDocument();
+    await expect(
+      canvas.getByText("Enter the complete code."),
+    ).toBeInTheDocument();
   },
 };
 
@@ -75,7 +79,7 @@ export const SecurityPin: Story = {
     value: "482913",
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByText("•")).toHaveLength(6);
+    await expect(canvas.getAllByText(MASK_CHAR)).toHaveLength(6);
     await expect(canvas.queryByText("482913")).not.toBeInTheDocument();
   },
 };

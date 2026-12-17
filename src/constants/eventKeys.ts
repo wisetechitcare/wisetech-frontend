@@ -101,6 +101,8 @@ export type AppEventMap = {
     leaveRequestUpdated: { leaveId: string };
     /** An approval instance was decided or cancelled — approvals queues and badges refetch. */
     approvalUpdated: { instanceId?: string };
+    /** An admin changed what the signed-in person may see. */
+    accessChanged: Record<string, never>;
     addonLeavesAllowanceUpdated: Record<string, never>;
     leaveOptionsUpdated: Record<string, never>;
     organizationConfigCreated: { type: string };
@@ -222,6 +224,7 @@ export type AppEventMap = {
     leaveRequestCreated: 'leaveRequestCreated',
     leaveRequestUpdated: 'leaveRequestUpdated',
     approvalUpdated: 'approvalUpdated',
+    accessChanged: 'accessChanged',
     addonLeavesAllowanceUpdated: 'addonLeavesAllowanceUpdated',
     leaveOptionsUpdated: 'leaveOptionsUpdated',
     organizationConfigCreated: 'organizationConfigCreated',

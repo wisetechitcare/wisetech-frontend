@@ -47,6 +47,9 @@ export const deleteCompanyAgendaStatus = async (statusId: string) => {
   return data;
 };
 
+/** Meetings and site visits each have their own purpose list. */
+export type PurposeKind = 'MEETING' | 'SITE_VISIT';
+
 export const getCompanyMeetingPurposes = async () => {
   const { data } = await axios.get(`${meetingsRoot}/purposes`);
   return data;
@@ -54,6 +57,7 @@ export const getCompanyMeetingPurposes = async () => {
 
 export const createCompanyMeetingPurpose = async (payload: {
   name: string;
+  kind?: PurposeKind;
   sortOrder?: number;
   requiresOther?: boolean;
 }) => {
@@ -71,6 +75,32 @@ export const updateCompanyMeetingPurpose = async (
 
 export const deleteCompanyMeetingPurpose = async (purposeId: string) => {
   const { data } = await axios.delete(`${meetingsRoot}/purposes/${purposeId}`);
+  return data;
+};
+
+/** The services a site visit report covers (company list; its code keys the report's fields). */
+export interface SiteVisitService {
+  code: string;
+  name: string;
+}
+
+export const getCompanySiteServices = async () => {
+  const { data } = await axios.get(`${meetingsRoot}/site-services`);
+  return data;
+};
+
+export const createCompanySiteService = async (payload: { name: string }) => {
+  const { data } = await axios.post(`${meetingsRoot}/site-services`, payload);
+  return data;
+};
+
+export const updateCompanySiteService = async (serviceId: string, payload: { name?: string; isActive?: boolean }) => {
+  const { data } = await axios.patch(`${meetingsRoot}/site-services/${serviceId}`, payload);
+  return data;
+};
+
+export const deleteCompanySiteService = async (serviceId: string) => {
+  const { data } = await axios.delete(`${meetingsRoot}/site-services/${serviceId}`);
   return data;
 };
 
@@ -283,6 +313,15 @@ export interface SiteReportScan {
   documentId?: string | null;
   versionId?: string | null;
   templateVersion?: number | null;
+  /** In the report: start a new page, even when the photo would fit in the room left on the current one. */
+  newPage?: boolean;
+}
+
+/** Someone the report can list; `field` is the document's Yes/No switch for them. */
+export interface SiteReportAttendee {
+  field: string;
+  name: string;
+  side: 'INTERNAL' | 'EXTERNAL';
 }
 
 export interface SiteReportInfo {
@@ -295,6 +334,9 @@ export interface SiteReportInfo {
   visitNo: number | null;
   scans: SiteReportScan[];
   canEdit: boolean;
+  /** The company's active services, A–Z: the report's "Services covered" switches. */
+  services: SiteVisitService[];
+  attendees: SiteReportAttendee[];
 }
 
 export const getSiteReport = async (meetingId: string): Promise<SiteReportInfo> => {

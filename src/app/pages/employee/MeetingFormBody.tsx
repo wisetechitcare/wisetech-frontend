@@ -9,7 +9,6 @@ import { Button } from '@/ds/ui/button';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { RootState } from '@redux/store';
 import { createMeetings, updateMeeting, fetchAllEmployees, getMyMeetingReminders, setMyMeetingReminders, getMeetingsByProject } from '@services/employee';
-import { getAllCompanyTypes, getAllClientCompanies } from '@services/companies';
 import { getAllProjects } from '@services/projects';
 // The projects this person is on the INTERNAL TEAM of (or manages). Its own endpoint, not
 // the task board's: that one is gated behind a `tasks.view` scope and also includes projects
@@ -17,7 +16,7 @@ import { getAllProjects } from '@services/projects';
 // permissions and offered ones they are not really on.
 import { getMeetingProjects } from '@services/employee';
 import { getLeadById } from '@services/leadService';
-import { getCompanyMeetingPurposes, createCompanyMeetingPurpose, createAgendaItemsBulk } from '@services/meetingAgendaMom';
+import { getCompanyMeetingPurposes, createCompanyMeetingPurpose, createAgendaItemsBulk, type PurposeKind } from '@services/meetingAgendaMom';
 import { openingRange, type SelectedDateTimeInfo } from './meetingOpening';
 import {
     MEETING_SWITCH_KINDS, MEETING_KIND_META, kindOfExisting, validateMeetingKind, type MeetingKind,
@@ -210,8 +209,6 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         const [otherTitle, setOtherTitle] = useState('');
         const [meetingLink, setMeetingLink] = useState('');
         const [location, setLocation] = useState('');
-        const [companyTypeId, setCompanyTypeId] = useState('');
-        const [companyId, setCompanyId] = useState('');
         const [projectId, setProjectId] = useState(defaultProjectId ?? '');
         /**
          * What kind of meeting this is.
@@ -243,8 +240,6 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         // `remarks` is the MoM line's "Description" — saved onto the agenda item on create.
         const [agendaItems, setAgendaItems] = useState<AgendaRow[]>([]);
 
-        const [companyTypes, setCompanyTypes] = useState<any[]>([]);
-        const [companies, setCompanies] = useState<any[]>([]);
         const [projects, setProjects] = useState<any[]>([]);
         const [myProjectIds, setMyProjectIds] = useState<Set<string>>(new Set());
         const [employeeById, setEmployeeById] = useState<Record<string, { name: string; avatar: string | null }>>({});
@@ -317,31 +312,38 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         const [touched, setTouched] = useState(false);
 
         /**
-         * Title suggestions come from Meetings → Configure → Meeting purposes.
+         * Title suggestions come from Meetings → Configure: Site visit purposes for a site visit,
+         * Meeting purposes for the rest.
          *
          * Free text stays allowed (`freeSolo`): a title that is not a purpose is still a title.
-         * The extra "Add … to meeting purposes" row is for when it SHOULD be one — it writes to
+         * The extra "Add …" row is for when it SHOULD be one — it writes to
          * the same company list Configure edits, so the next person gets it as a suggestion.
-         * "Other (please specify)" is left out: typing your own title already is that.
+         * "Other (please specify)" shows as "Others", which opens a field for your own words; the
+         * server saves them as the purpose too.
          * Best-effort — a failed read leaves a plain text box, never blocks the form.
          */
-        const [purposes, setPurposes] = useState<Array<{ name: string; isActive: boolean; requiresOther: boolean }>>([]);
+        const [purposes, setPurposes] = useState<Array<{ name: string; kind?: PurposeKind; isActive: boolean; requiresOther: boolean }>>([]);
+        const purposeKind: PurposeKind = siteVisit ? 'SITE_VISIT' : 'MEETING';
+        const purposeNoun = siteVisit ? 'site visit purposes' : 'meeting purposes';
+        const kindPurposes = useMemo(
+            () => purposes.filter((p) => (p.kind ?? 'MEETING') === purposeKind),
+            [purposes, purposeKind],
+        );
         useEffect(() => {
             getCompanyMeetingPurposes()
                 .then((res: any) => setPurposes(res?.purposes || []))
                 .catch(() => setPurposes([]));
         }, []);
-        const titleOptions: TitleOption[] = useMemo(() => {
-            const opts: TitleOption[] = purposes.filter((p) => p.isActive && !p.requiresOther).map((p) => ({ label: p.name }));
-            if (kind === 'GENERAL') opts.push({ label: 'Others', other: true });
-            return opts;
-        }, [purposes, kind]);
+        const titleOptions: TitleOption[] = useMemo(() => [
+            ...kindPurposes.filter((p) => p.isActive && !p.requiresOther).map((p) => ({ label: p.name })),
+            { label: 'Others', other: true },
+        ], [kindPurposes]);
         const addPurpose = async (name: string) => {
             setTitle(name);
             try {
-                const res = await createCompanyMeetingPurpose({ name });
+                const res = await createCompanyMeetingPurpose({ name, kind: purposeKind });
                 if (res?.purpose) setPurposes((prev) => [...prev, res.purpose]);
-                toast({ icon: 'success', title: `“${name}” added to meeting purposes` });
+                toast({ icon: 'success', title: `“${name}” added to ${purposeNoun}` });
             } catch (e: any) {
                 // The title is already set; only the shared list missed out.
                 toast({ icon: 'error', title: 'Could not add purpose', text: e?.response?.data?.message });
@@ -365,16 +367,12 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         useEffect(() => {
             (async () => {
                 try {
-                    const [types, comps, projs, mine, emps, active] = await Promise.all([
-                        getAllCompanyTypes(), getAllClientCompanies(), getAllProjects(),
+                    const [projs, mine, emps, active] = await Promise.all([
+                        getAllProjects(),
                         getMeetingProjects(), fetchAllEmployees(), fetchAllEmployees(true),
                     ]);
-                    setCompanyTypes(types?.companyTypes || []);
-                    setCompanies(comps?.data?.companies || []);
-                    // Intersected, not swapped: the full row carries fileLocationCompany /
-                    // fileLocationCompanyType, which the company filters below read and the
-                    // board's lighter list does not have. So the shape comes from one and the
-                    // MEMBERSHIP from the other.
+                    // Intersected, not swapped: the rows come from the full project list, the
+                    // MEMBERSHIP from the projects this person is on.
                     const myIds = new Set<string>(
                         ((mine?.data || []) as any[]).map((p) => String(p.id)),
                     );
@@ -393,27 +391,6 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                 }
             })();
         }, []);
-
-        /**
-         * A chosen project BACKFILLS the two selects above it.
-         *
-         * They exist to narrow a long list down to one project, but a project can also be picked
-         * straight from the search — and then they sat on "All types / All companies", describing
-         * nothing, while the field below them named a specific project. Read off the project's
-         * own `fileLocationCompanyType` / `fileLocationCompany`, the same columns the filter
-         * below already reads, so it is the project's answer rather than a guess.
-         *
-         * One rule, not a handler plus a seed path: it covers a manual pick and a project passed
-         * in from the task dialog alike, and it cannot fight the user — changing either select
-         * clears the project, so this only ever runs when there is a project to describe.
-         */
-        useEffect(() => {
-            if (!projectId || !projects.length) return;
-            const row = projects.find((p: any) => p.id === projectId);
-            if (!row) return;
-            setCompanyTypeId(row.fileLocationCompanyType || '');
-            setCompanyId(row.fileLocationCompany || '');
-        }, [projectId, projects]);
 
         // The list endpoint carries no roster, so the detail is fetched when a project is picked.
         // That is also what fills the participants below — the hint under the picker is a promise
@@ -643,9 +620,13 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         // Opening value for a meeting that has just acquired a room — offline OR hybrid, since
         // a hybrid needs an address exactly as much as an offline one does. The first option is
         // the project's own address where there is one and our office where there is not.
-        // Only when the field is still empty — never over a typed one.
+        // Never over a typed, picked or saved one; our own guess, though, follows the list — the office filled in
+        // before a project was chosen gives way to that project's site once it loads.
+        const autoLocation = useRef('');
         useEffect(() => {
-            if (!modeHasPlace(mode) || location || locationEdited.current || !addressOptions.length) return;
+            if (!modeHasPlace(mode) || locationEdited.current || !addressOptions.length) return;
+            if (location && location !== autoLocation.current) return;
+            autoLocation.current = addressOptions[0].value;
             setLocation(addressOptions[0].value);
         }, [mode, location, addressOptions]);
 
@@ -672,7 +653,6 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                 .sort((a: Option, b: Option) => a.label.localeCompare(b.label));
         }, [projectDetail, defaultExternalParticipant]);
 
-        const filteredCompanies = companies.filter((c: any) => !companyTypeId || c.companyTypeId === companyTypeId);
         /**
          * The project's CODE and its name — "WT/OFFER/24-25/515 — Tunga Hotel at Vashi".
          *
@@ -721,11 +701,6 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                     // has not arrived yet; filtering on it would blank the picker for a moment
                     // and read as "you are on nothing".
                     if (myProjectIds.size && !myProjectIds.has(String(p.id))) return false;
-                    // Only narrow by company once a company is actually chosen. This used to
-                    // drop every project with no file-location metadata even when nothing was
-                    // being filtered by, which hid most of the list for no stated reason.
-                    if (companyTypeId && p.fileLocationCompanyType !== companyTypeId) return false;
-                    if (companyId && p.fileLocationCompany !== companyId) return false;
                     return true;
                 })
                 .map((p: any) => ({ value: p.id, label: projectLabelOf(p) }));
@@ -742,7 +717,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                 });
             }
             return opts;
-        }, [projects, myProjectIds, companyTypeId, companyId, projectId, projectDetail, leadName]);
+        }, [projects, myProjectIds, projectId, projectDetail, leadName]);
 
         /**
          * Moving the start CARRIES the meeting: the end shifts with it and the duration holds.
@@ -847,14 +822,6 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
          * control that looks like a filter. The type now decides ONE thing, which field is
          * required (`validateMeetingKind`), and deciding that is not a reason to throw work away.
          */
-        const changeKind = (next: MeetingKind) => {
-            setKind(next);
-            if (next !== 'GENERAL' && isOtherTitle) {
-                setIsOtherTitle(false);
-                setTitle(otherTitle);
-                setOtherTitle('');
-            }
-        };
         const effectiveTitle = isOtherTitle ? otherTitle : title;
 
         /** The field a mistake belongs to — the toast scrolls there when clicked. */
@@ -871,7 +838,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         const validate = (): string | null => {
             const bad = (field: FieldKey, msg: string) => { fieldOfProblem.current = field; return msg; };
             fieldOfProblem.current = null;
-            if (!effectiveTitle.trim()) return bad('title', isOtherTitle ? 'Please enter a title for Others' : 'Title is required');
+            if (!effectiveTitle.trim()) return bad('title', isOtherTitle ? `Write the ${siteVisit ? 'purpose' : 'title'} for Others` : 'Title is required');
             // Every meeting belongs to a project. This reverses an earlier decision that let
             // a meeting stand alone — see the note above `projectOptions` for the cases that
             // choice was protecting, which are now expected to be filed against a project
@@ -1000,7 +967,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                             await createAgendaItemsBulk(response.data.id, agendaPayload);
                         } catch (e) {
                             console.error('Meeting saved, but its agenda items were not', e);
-                            toast({ icon: 'error', title: 'Agenda not saved', text: 'Meeting created, but add the agenda items from the Agenda tab.' });
+                            toast({ icon: 'error', title: 'Agenda not saved', text: 'Meeting created, but add the agenda items from the MOM tab.' });
                         }
                     }
                     // The calendar listens for this to drop the new meeting onto the grid without
@@ -1168,7 +1135,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                         if (
                             typed
                             && !opts.some((o) => o.label.trim().toLowerCase() === typed.toLowerCase())
-                            && !purposes.some((p) => p.name.trim().toLowerCase() === typed.toLowerCase())
+                            && !kindPurposes.some((p) => p.name.trim().toLowerCase() === typed.toLowerCase())
                         ) {
                             out.push({ label: typed, add: true });
                         }
@@ -1181,7 +1148,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                                 <>
                                     <KTIcon iconName="plus" className="fs-6" />
                                     <Typography variant="body2" noWrap>
-                                        Add “{o.label}” to meeting purposes
+                                        Add “{o.label}” to {purposeNoun}
                                     </Typography>
                                 </>
                             ) : (
@@ -1209,7 +1176,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                     )}
                 />
                 </div>
-                {kind === 'GENERAL' && isOtherTitle && (
+                {isOtherTitle && (
                     <Box sx={{ mt: 1, mb: 0.5 }} data-meeting-field="title">
                         <TextField
                             autoFocus
@@ -1217,12 +1184,14 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                             size="small"
                             value={otherTitle}
                             onChange={(e) => setOtherTitle(e.target.value)}
-                            placeholder={`Write your custom meeting title here (for this meeting only)`}
+                            placeholder={siteVisit
+                                ? 'Write the purpose of this site visit (for this visit only)'
+                                : 'Write your custom meeting title here (for this meeting only)'}
                             error={touched && !otherTitle.trim()}
                             helperText={otherTitle.length >= TITLE_MAX_CHARS - 5
                                 ? `${otherTitle.length} / ${TITLE_MAX_CHARS} characters`
                                 : ' '}
-                            inputProps={{ 'aria-label': 'Custom meeting title', maxLength: TITLE_MAX_CHARS }}
+                            inputProps={{ 'aria-label': siteVisit ? 'Custom site visit purpose' : 'Custom meeting title', maxLength: TITLE_MAX_CHARS }}
                         />
                     </Box>
                 )}
@@ -1261,7 +1230,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                                 icon: <KTIcon iconName={MEETING_KIND_META[k].icon} className="fs-5" />,
                             }))}
                             value={kind}
-                            onChange={changeKind}
+                            onChange={setKind}
                             ariaLabel="What kind of meeting"
                             fullWidth
                         />

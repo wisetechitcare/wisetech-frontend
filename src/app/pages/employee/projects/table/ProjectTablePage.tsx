@@ -470,60 +470,78 @@ const ProjectTablePage = () => {
     [projectServices, projectCategories, projectSubcategories, poStatuses, pmNames],
   );
 
+  // Memoised: DataTable resets to page 1 whenever its `data` array identity changes, so a
+  // fresh array per render (any state change, background refetch) kicked users off page 2+.
+  const quickFilteredData = useMemo(() => {
+    const baseFilteredData = tableData?.filter((item: any) => {
+      let dateMatch = true;
+      // Period filter runs on the project start date — the date the table shows.
+      const d =
+        item.projectStartDate && item.projectStartDate !== "N/A"
+          ? dayjs(item.projectStartDate)
+          : null;
+      if (alignment === "daily") {
+        dateMatch = d ? d.isSame(day, "day") : false;
+      } else if (alignment === "weekly") {
+        dateMatch = d
+          ? !d.isBefore(weekStart.startOf("day")) &&
+            !d.isAfter(weekEnd.endOf("day"))
+          : false;
+      } else if (alignment === "monthly") {
+        dateMatch = d
+          ? !d.isBefore(monthStart.startOf("day")) &&
+            !d.isAfter(monthEnd.endOf("day"))
+          : false;
+      } else if (alignment === "yearly" && yearStart && yearEnd) {
+        dateMatch = d
+          ? !d.isBefore(yearStart.startOf("day")) &&
+            !d.isAfter(yearEnd.endOf("day"))
+          : false;
+      } else if (alignment === "allyear") {
+        dateMatch = true;
+      } else if (alignment === "custom") {
+        if (customStartDate || customEndDate) {
+          if (!d) dateMatch = false;
+          else {
+            if (customStartDate && d.isBefore(customStartDate.startOf("day")))
+              dateMatch = false;
+            if (customEndDate && d.isAfter(customEndDate.endOf("day")))
+              dateMatch = false;
+          }
+        }
+      }
+
+      const projectStatusMatch = projectStatusFilter
+        ? item.projectStatus?.id === projectStatusFilter
+        : true;
+      // Matches if the picked person is ANY of the project's managers, not just the primary.
+      const projectManagerMatch = projectManagerFilter
+        ? rowManagerIds(item).includes(projectManagerFilter)
+        : true;
+
+      // Text search is the table's own "Search in All Columns" box now — this page
+      // no longer keeps a second search input (or a ?search= param) of its own.
+      return dateMatch && projectStatusMatch && projectManagerMatch;
+    });
+
+    return (
+      showMissingAddress || showMissingProjectView
+        ? (tableData ?? []).filter(
+            (i: any) =>
+              (!showMissingAddress || !i.hasAddress) &&
+              (!showMissingProjectView || !i.hasProjectViewMedia),
+          )
+        : baseFilteredData
+    );
+  }, [
+    tableData, alignment, day, weekStart, weekEnd, monthStart, monthEnd, yearStart, yearEnd,
+    customStartDate, customEndDate, projectStatusFilter, projectManagerFilter,
+    showMissingAddress, showMissingProjectView, rowManagerIds,
+  ]);
+
   // Full-page loader only for the very first load; background refetches keep
   // the table mounted (see hasLoadedOnceRef above).
   if (loading && !hasLoadedOnceRef.current) return <Loader />;
-
-  const baseFilteredData = tableData?.filter((item: any) => {
-    let dateMatch = true;
-    // Period filter runs on the project start date — the date the table shows.
-    const d =
-      item.projectStartDate && item.projectStartDate !== "N/A"
-        ? dayjs(item.projectStartDate)
-        : null;
-    if (alignment === "daily") {
-      dateMatch = d ? d.isSame(day, "day") : false;
-    } else if (alignment === "weekly") {
-      dateMatch = d
-        ? !d.isBefore(weekStart.startOf("day")) &&
-          !d.isAfter(weekEnd.endOf("day"))
-        : false;
-    } else if (alignment === "monthly") {
-      dateMatch = d
-        ? !d.isBefore(monthStart.startOf("day")) &&
-          !d.isAfter(monthEnd.endOf("day"))
-        : false;
-    } else if (alignment === "yearly" && yearStart && yearEnd) {
-      dateMatch = d
-        ? !d.isBefore(yearStart.startOf("day")) &&
-          !d.isAfter(yearEnd.endOf("day"))
-        : false;
-    } else if (alignment === "allyear") {
-      dateMatch = true;
-    } else if (alignment === "custom") {
-      if (customStartDate || customEndDate) {
-        if (!d) dateMatch = false;
-        else {
-          if (customStartDate && d.isBefore(customStartDate.startOf("day")))
-            dateMatch = false;
-          if (customEndDate && d.isAfter(customEndDate.endOf("day")))
-            dateMatch = false;
-        }
-      }
-    }
-
-    const projectStatusMatch = projectStatusFilter
-      ? item.projectStatus?.id === projectStatusFilter
-      : true;
-    // Matches if the picked person is ANY of the project's managers, not just the primary.
-    const projectManagerMatch = projectManagerFilter
-      ? rowManagerIds(item).includes(projectManagerFilter)
-      : true;
-
-    // Text search is the table's own "Search in All Columns" box now — this page
-    // no longer keeps a second search input (or a ?search= param) of its own.
-    return dateMatch && projectStatusMatch && projectManagerMatch;
-  });
 
   // Missing-* toggles ignore the period/other filters; both on = missing both.
   const missingAddressCount = (tableData ?? []).filter(
@@ -532,14 +550,6 @@ const ProjectTablePage = () => {
   const missingProjectViewCount = (tableData ?? []).filter(
     (i: any) => !i.hasProjectViewMedia,
   ).length;
-  const quickFilteredData =
-    showMissingAddress || showMissingProjectView
-      ? (tableData ?? []).filter(
-          (i: any) =>
-            (!showMissingAddress || !i.hasAddress) &&
-            (!showMissingProjectView || !i.hasProjectViewMedia),
-        )
-      : baseFilteredData;
 
   // Missing-* toggles clear themselves, so they stay out of hasAnyFilter.
   const hasAnyFilter = projectStatusFilter || projectManagerFilter;

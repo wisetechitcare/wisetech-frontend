@@ -41,6 +41,7 @@ import { formatPayRate } from '@utils/currency';
  */
 
 export interface OnboardingWorkspaceProps extends OnboardingSectionsProps {
+  showPay: boolean;
   /** Blank-form defaults, so progress counts entered data rather than defaults. */
   defaultValues?: any;
   isSubmitting: boolean;
@@ -553,7 +554,8 @@ export const OnboardingWorkspace: React.FC<OnboardingWorkspaceProps> = (props) =
             fields: ["reportsToId"],
             render: (p) => <S.ReportingSection {...p} />,
           },
-          {
+          // Pay: the server ignores it from anyone without Commercials on People.
+          ...(!props.showPay ? [] : [{
             id: "financial",
             label: "Financial Config",
             title: "Financial Configuration",
@@ -582,8 +584,8 @@ export const OnboardingWorkspace: React.FC<OnboardingWorkspaceProps> = (props) =
             // are radios that always hold a value, and the conditional amounts only exist
             // once their toggle is on, so CTC is the one that can actually be empty here.
             requiredFields: ["ctcInLpa"],
-            render: (p) => <S.FinancialSection {...p} />,
-          },
+            render: (p: any) => <S.FinancialSection {...p} />,
+          }]),
           {
             id: "reimbursement",
             label: "Reimbursement",
@@ -668,7 +670,8 @@ export const OnboardingWorkspace: React.FC<OnboardingWorkspaceProps> = (props) =
     ],
     // `editMode` decides whether System Access enforces the approval chains AND
     // controls whether the read-only Audit History group is included.
-    [props.editMode]
+    // `showPay` gates the pay sections, so the tree must be rebuilt when it changes too.
+    [props.editMode, props.showPay]
   );
 
   /**

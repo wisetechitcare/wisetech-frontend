@@ -1,6 +1,6 @@
 /**
  * Dedicated Meetings workspace (sidebar). Same MaterialHeaderTab / useTabRoute pattern as Calendar.
- * Reuses MeetingDialog + MeetingsList for scheduling; minutes live on the Agenda tab.
+ * Reuses MeetingDialog + MeetingsList for scheduling; minutes live on the MOM tab.
  */
 import { useMemo } from 'react';
 import MaterialHeaderTab, { TabItem } from '@app/modules/common/components/MaterialHeaderTab';
@@ -20,7 +20,7 @@ function MeetingsMain() {
     () => [
       { title: 'Overview', component: <MeetingsOverviewTab />, icon: 'bi-speedometer2' },
       { title: 'All Meetings', component: <CalendarMeetingsTab />, icon: 'bi-people' },
-      { title: 'Agenda', component: <MeetingsAgendaHubTab />, icon: 'bi-list-check' },
+      { title: 'Agenda', label: 'MOM', component: <MeetingsAgendaHubTab />, icon: 'bi-list-check' },
       { title: 'Configure', component: <MeetingsConfigureTab />, icon: 'bi-gear' },
     ],
     [],

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useSelector } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Download, Eye, FilePlus2, FileText, ImagePlus, PencilLine, Trash2, X } from 'lucide-react';
+import { Check, Download, Eye, FilePlus2, FileText, ImagePlus, PencilLine, Shrink, Trash2, X } from 'lucide-react';
 
 import type { RootState } from '@redux/store';
 import { Button } from '@/ds/ui/button';
@@ -15,6 +15,8 @@ import { Skeleton } from '@/ds/ui/skeleton';
 import { IconBox } from '@/ds/patterns/icon-box';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { EntityCard } from '@/ds/patterns/entity-card';
+import IconButton from '@/components/common/button/IconButton';
+import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
 import { DocumentEditor } from '@modules/document-editor';
 import { toast, confirmDialog } from '@app/modules/common/components/ui';
 import DocumentPreviewModal from '@pages/employee/reimbursement/components/DocumentPreviewModal';
@@ -34,13 +36,9 @@ import { siteVisitReportProfile } from './siteVisitReportProfile';
  */
 interface SiteReportPanelProps {
   meetingId: string;
-  /** Open the editor as soon as the report loads, creating it if needed (the calendar's ⋯ → Site Report). */
-  autoEdit?: boolean;
-  /** The editor closed, saved or not. */
-  onEditorClosed?: () => void;
 }
 
-export function SiteReportPanel({ meetingId, autoEdit = false, onEditorClosed }: SiteReportPanelProps) {
+export function SiteReportPanel({ meetingId }: SiteReportPanelProps) {
   const queryClient = useQueryClient();
   const userId = useSelector((s: RootState) => (s as any)?.auth?.currentUser?.id || (s as any)?.employee?.currentEmployee?.userId || '');
   const infoKey = ['site-report', meetingId];
@@ -54,7 +52,7 @@ export function SiteReportPanel({ meetingId, autoEdit = false, onEditorClosed }:
   // Plain edit-and-save: one Save button; leaving unsaved asks first. A report saved before asks the app's usual
   // Save Revision / Update Only before it writes anything.
   const baseProfile = useMemo(() => ({
-    ...siteVisitReportProfile(meetingId, info.data?.visitNo),
+    ...siteVisitReportProfile(meetingId, info.data?.visitNo, info.data?.services, info.data?.attendees),
     saveOnly: true,
     confirmSave: hasPublished
       ? async () => {
@@ -65,7 +63,7 @@ export function SiteReportPanel({ meetingId, autoEdit = false, onEditorClosed }:
         return mode === 'cancelled' ? null : mode;
       }
       : undefined,
-  }), [meetingId, hasPublished, info.data?.visitNo]);
+  }), [meetingId, hasPublished, info.data?.visitNo, info.data?.services, info.data?.attendees]);
   const [params, setParams] = useSearchParams();
   const editing = params.get('edit') === '1';
   const setEditing = useCallback((next: boolean) => {
@@ -124,33 +122,10 @@ export function SiteReportPanel({ meetingId, autoEdit = false, onEditorClosed }:
   useEffect(() => {
     if (!info.data || healedFor.current === meetingId) return;
     healedFor.current = meetingId;
-    if (autoEdit || editing || !canEdit || !isDraft || !hasPublished || !documentId) return;
+    if (editing || !canEdit || !isDraft || !hasPublished || !documentId) return;
     foldDocument(documentId, 'discard').then(() => refresh()).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a one-time check per meeting
   }, [info.data, meetingId]);
-
-  // autoEdit does the heal above itself, in order: drop a stale working copy, then open a fresh one.
-  const autoStarted = useRef(false);
-  useEffect(() => {
-    if (!autoEdit || !info.data || autoStarted.current) return;
-    autoStarted.current = true;
-    if (!canEdit) {
-      void toast({ icon: 'warning', title: "You can't edit this site report", text: 'Only the organizer or a manager of its project can.' });
-      onEditorClosed?.();
-      return;
-    }
-    if (!documentId) {
-      void create();
-      return;
-    }
-    void run('edit', async () => {
-      if (isDraft && hasPublished) await foldDocument(documentId, 'discard');
-      if (!isDraft || hasPublished) await reviseDocument(documentId, 'Edited from the site visit');
-      await refresh();
-      setEditing(true);
-    }, 'Could not open the report for editing');
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the report first loads
-  }, [autoEdit, info.data]);
 
   /**
    * Saved in the editor. `saveMode` is the answer to Save Revision / Update Only (asked before saving, see the
@@ -163,7 +138,6 @@ export function SiteReportPanel({ meetingId, autoEdit = false, onEditorClosed }:
     }
     await refresh();
     await queryClient.invalidateQueries({ queryKey: ['site-report-doc', documentId] });
-    onEditorClosed?.();
   };
 
   /** Left the editor without saving (after confirming): the working copy of a saved report is thrown away. */
@@ -173,7 +147,6 @@ export function SiteReportPanel({ meetingId, autoEdit = false, onEditorClosed }:
       await run('discard', () => foldDocument(documentId!, 'discard'), 'Could not discard the changes');
     }
     await refresh();
-    onEditorClosed?.();
   };
 
   /** Always the newest saved version. */
@@ -250,6 +223,12 @@ export function SiteReportPanel({ meetingId, autoEdit = false, onEditorClosed }:
       refreshPageRef.current?.();
     }, 'Could not reorder');
   };
+  /** A photo uses the room left on the page when there is enough; this gives it a page of its own instead. */
+  const toggleNewPage = (index: number) => run('scans', async () => {
+    await saveSiteReportScans(meetingId, scansRef.current.map((s, i) => (i === index ? { ...s, newPage: !s.newPage } : s)));
+    await refresh();
+    refreshPageRef.current?.();
+  }, 'Could not change where the photo goes');
   const scansRef = useRef<SiteReportScan[]>([]);
   scansRef.current = info.data?.scans ?? [];
 
@@ -330,7 +309,7 @@ export function SiteReportPanel({ meetingId, autoEdit = false, onEditorClosed }:
             <p className="text-xs text-muted-foreground">No photos yet. Upload images to include them as attachment pages in the report.</p>
           ) : (
             <>
-              <p className="text-[11px] text-muted-foreground">Drag to reorder. Each photo appears on its own page in the report.</p>
+              <p className="text-[11px] text-muted-foreground">Drag to reorder. A photo fills the space left on the page when there is enough, else it goes to the next page.</p>
               <SortableProvider surface="scan-sidebar" axis="x" itemsByContainer={{ scans: imageScans.map((s) => String(scans.indexOf(s))) }} onDrop={handleScanDrop}>
                 {(sp) => (
                   <div {...sp.listProps('scans')} className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
@@ -351,6 +330,17 @@ export function SiteReportPanel({ meetingId, autoEdit = false, onEditorClosed }:
                           >
                             <Checkbox checked={checked} aria-label={`Select ${s.fileName}`} />
                           </div>
+                          <IconButton
+                            icon={<Shrink className="size-3.5" />}
+                            label={s.newPage ? 'Starts a new page — click to use the space left instead' : 'Uses the space left on the page — click to start a new page'}
+                            tooltip
+                            aria-pressed={!s.newPage}
+                            variant={s.newPage ? ButtonVariant.OUTLINE : ButtonVariant.PRIMARY}
+                            size={ButtonSize.XS}
+                            disabled={busy === 'scans'}
+                            onClick={(e) => { e.stopPropagation(); void toggleNewPage(idx); }}
+                            className="absolute right-1.5 bottom-1.5 shadow-sm"
+                          />
                         </div>
                       );
                     })}
@@ -395,7 +385,8 @@ export function SiteReportPanel({ meetingId, autoEdit = false, onEditorClosed }:
           <h3 className="text-base font-semibold">Site Report</h3>
           <p className="text-sm text-muted-foreground">Fill in the observations on the digital sheet. Upload photos to include them in the report.</p>
         </div>
-        {canEdit && doc && (
+        {/* Once there are photos, their own row carries Upload. */}
+        {canEdit && doc && scans.length === 0 && (
           <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">
             <Button size="sm" variant="outline" className="flex-1 sm:flex-none" loading={busy === 'upload'} onClick={pickFile}>
               <ImagePlus data-icon="inline-start" /> Upload Photo
@@ -430,17 +421,17 @@ export function SiteReportPanel({ meetingId, autoEdit = false, onEditorClosed }:
               <div className="flex w-full flex-wrap gap-2">
                 {hasPublished && (
                   <Button size="sm" variant="outline" onClick={() => setPreviewReport(true)}>
-                    <Eye data-icon="inline-start" /> Preview
+                    <Eye data-icon="inline-start" /> <span className="max-sm:sr-only">Preview</span>
                   </Button>
                 )}
                 {canEdit && (
                   <Button size="sm" variant="outline" loading={busy === 'edit'} onClick={edit}>
-                    <PencilLine data-icon="inline-start" /> {hasPublished ? 'Edit' : 'Continue editing'}
+                    <PencilLine data-icon="inline-start" /> <span className="max-sm:sr-only">{hasPublished ? 'Edit' : 'Continue editing'}</span>
                   </Button>
                 )}
                 {hasPublished && (
                   <Button size="sm" variant="outline" loading={busy === 'pdf'} onClick={download}>
-                    <Download data-icon="inline-start" /> Download
+                    <Download data-icon="inline-start" /> <span className="max-sm:sr-only">Download</span>
                   </Button>
                 )}
                 {canEdit && (
@@ -466,7 +457,7 @@ export function SiteReportPanel({ meetingId, autoEdit = false, onEditorClosed }:
                     <div className="flex items-center gap-1.5">
                       {selected.size > 0 && (
                         <Button size="sm" variant="tinted" className="h-7 text-xs [--tint:var(--cta-danger)]" onClick={() => void removeSelected()} disabled={busy === 'scans'}>
-                          <Trash2 className="size-3.5" /> Remove {selected.size}
+                          <Trash2 className="size-3.5" /> <span className="max-sm:sr-only">Remove</span> {selected.size}
                         </Button>
                       )}
                       {scans.length > 1 && (
@@ -475,50 +466,45 @@ export function SiteReportPanel({ meetingId, autoEdit = false, onEditorClosed }:
                           onClick={() => setSelected((prev) => prev.size === scans.length ? new Set() : new Set(scans.map((_, i) => i)))}
                         >
                           {selected.size === scans.length ? (
-                            <><X className="size-3.5" /> Deselect</>
+                            <><X className="size-3.5" /> <span className="max-sm:sr-only">Deselect</span></>
                           ) : (
-                            <><Check className="size-3.5" /> Select all</>
+                            <><Check className="size-3.5" /> <span className="max-sm:sr-only">Select all</span></>
                           )}
                         </Button>
                       )}
                       <Button size="sm" variant="outline" className="h-7 text-xs" loading={busy === 'upload'} onClick={pickFile}>
-                        <ImagePlus className="size-3.5" /> Upload
+                        <ImagePlus className="size-3.5" /> <span className="max-sm:sr-only">Upload</span>
                       </Button>
                     </div>
                   )}
                 </div>
               </div>
-              <SortableProvider surface="scan-grid" axis="x" itemsByContainer={{ scans: scans.map((_, i) => String(i)) }} onDrop={handleScanDrop}>
-                {(sp) => (
-                  <div {...sp.listProps('scans')} className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(8rem,1fr))]">
-                    {scans.map((s, i) => {
-                      const checked = selected.has(i);
-                      return (
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(8rem,1fr))]">
+                {scans.map((s, i) => {
+                  const checked = selected.has(i);
+                  return (
+                    <div
+                      key={`${s.url}-${i}`}
+                      className={`group relative aspect-square cursor-pointer overflow-hidden rounded-lg border bg-muted transition-shadow ${checked ? 'ring-2 ring-primary border-primary' : 'border-border hover:shadow-md'}`}
+                      onClick={() => canEdit && selected.size > 0 ? toggleSelect(i) : setPreviewScan(s)}
+                    >
+                      {s.mime?.startsWith('image/') ? (
+                        <img src={s.url} alt={s.fileName} loading="lazy" draggable={false} className="size-full object-cover" />
+                      ) : (
+                        <div className="flex size-full items-center justify-center text-xs text-muted-foreground">PDF</div>
+                      )}
+                      {canEdit && (
                         <div
-                          key={`${s.url}-${i}`}
-                          {...(canEdit && scans.length > 1 ? sp.itemProps(String(i), 'scans') : {})}
-                          className={`group relative aspect-square cursor-pointer overflow-hidden rounded-lg border bg-muted transition-shadow ${checked ? 'ring-2 ring-primary border-primary' : 'border-border hover:shadow-md'}`}
-                          onClick={() => canEdit && selected.size > 0 ? toggleSelect(i) : setPreviewScan(s)}
+                          className={`absolute top-1.5 left-1.5 grid size-6 place-items-center rounded-md bg-background/90 shadow-sm transition-opacity ${checked || selected.size > 0 ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+                          onClick={(e) => { e.stopPropagation(); toggleSelect(i); }}
                         >
-                          {s.mime?.startsWith('image/') ? (
-                            <img src={s.url} alt={s.fileName} loading="lazy" draggable={false} className="size-full object-cover" />
-                          ) : (
-                            <div className="flex size-full items-center justify-center text-xs text-muted-foreground">PDF</div>
-                          )}
-                          {canEdit && (
-                            <div
-                              className={`absolute top-1.5 left-1.5 grid size-6 place-items-center rounded-md bg-background/90 shadow-sm transition-opacity ${checked || selected.size > 0 ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
-                              onClick={(e) => { e.stopPropagation(); toggleSelect(i); }}
-                            >
-                              <Checkbox checked={checked} aria-label={`Select ${s.fileName}`} />
-                            </div>
-                          )}
+                          <Checkbox checked={checked} aria-label={`Select ${s.fileName}`} />
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </SortableProvider>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>

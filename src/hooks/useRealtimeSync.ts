@@ -220,6 +220,7 @@ export function useRealtimeSync(
     const onAccessChanged = async () => {
       await store.dispatch(fetchAuthzCapabilities());
       queryClient.invalidateQueries();
+      eventBus.emit(EVENT_KEYS.accessChanged, {});
       eventBus.emit(EVENT_KEYS.leadUpdated, { id: '' });
       eventBus.emit(EVENT_KEYS.projectUpdated, { id: '' });
     };

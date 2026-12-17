@@ -64,8 +64,6 @@ function defaultConfig(): CourtesyConfig {
     deliveryStatuses: DEFAULT_DELIVERY_STATUSES.map((s) => ({ ...s })),
     giftRunStatuses: DEFAULT_GIFT_RUN_STATUSES.map((s) => ({ ...s })),
     deliveryModes: DEFAULT_DELIVERY_MODES.map((m) => ({ ...m })),
-    // Units always come from the API (configured per company) — none are hardcoded here.
-    units: [],
   };
 }
 
@@ -206,27 +204,6 @@ export function deleteDeliveryStatus(id: string) {
       ),
     },
   });
-}
-
-/**
- * Every unit incl. inactive (for Configure). Also refreshes the active list the Gift Run
- * forms read, so a unit saved in Configure appears in the dropdown immediately.
- */
-export async function fetchAllUnitsFromApi() {
-  requireApi();
-  const all = await giftsApi.fetchConfigOptionsApi("units", true);
-  setState({
-    ...state,
-    config: { ...state.config, units: all.filter((u) => u.isActive !== false) },
-  });
-  return all;
-}
-
-export async function saveUnitToApi(option: ConfigOption, isNew: boolean) {
-  requireApi();
-  if (isNew) await giftsApi.createConfigOptionApi("units", option);
-  else await giftsApi.updateConfigOptionApi("units", option);
-  return fetchAllUnitsFromApi();
 }
 
 export async function saveGiftRunStatusToApi(option: ConfigOption) {
