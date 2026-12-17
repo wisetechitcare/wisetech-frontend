@@ -449,7 +449,7 @@ const [open, setOpen] = useState<boolean>(false)
 
 File: `src/ds/ui/tooltip.tsx` · Storybook: **Components / Tooltip**
 
-It is shadcn's Base UI Tooltip in the Maia style. Do not import `@base-ui/react`, `@animate-ui/react`, `radix-ui` or MUI's `Tooltip` in new code.
+It is shadcn's Base UI Tooltip in the Maia style. Do not import `@base-ui/react`, `@animate-ui/react`, `radix-ui` or MUI's `Tooltip` in a feature.
 
 ```tsx
 import { InfoTooltip, Tooltip } from "@/ds/ui/tooltip"
@@ -485,7 +485,15 @@ Existing screens compose `TooltipTrigger` and `TooltipContent` inside `Tooltip`.
 
 **Don't**
 
-- Don't put links, buttons or anything the user must read in it: use `Popover`.
+- Don't put links, buttons or anything the user must read in it: use `Popover`. A tooltip does not open on a touch screen.
+
+**Exceptions**
+
+These keep their own component:
+
+- The day preview in the Attendance calendar (`AttendanceDayCell.tsx`) is a `HoverCard`.
+- Charts and maps draw their own hover bubble.
+- Menus, selects, autocompletes and date pickers open their own panel.
 
 ---
 

@@ -7,6 +7,9 @@
  * classes of bug the type-checker can't see (bad hook usage, unsafe optional
  * chaining, leftover debuggers).
  */
+const ONE_TOOLTIP_AND_POPOVER =
+  'Use Tooltip from @/ds/ui/tooltip or Popover from @/ds/ui/popover. See docs/Cleaning-docs/COMPONENT_USAGE.md.';
+
 module.exports = {
   root: true,
   env: { browser: true, es2021: true, node: true },
@@ -77,10 +80,17 @@ module.exports = {
       'error',
       {
         paths: [
+          /* One entry per package: ESLint keeps only the last one for the same `name`.
+           * MUI's own Menu / Select / Autocomplete keep using its Popover and Popper inside. */
           {
             name: '@mui/material',
-            importNames: ['Switch'],
-            message: 'Use WtSwitch / WtSwitchField from @app/modules/common/components/ui — not a raw MUI Switch. See CLAUDE.md → UI standard.',
+            importNames: ['Switch', 'Tooltip', 'Popover', 'Popper'],
+            message: `${ONE_TOOLTIP_AND_POPOVER} For a Switch, use WtSwitch / WtSwitchField from @app/modules/common/components/ui.`,
+          },
+          {
+            name: 'react-bootstrap',
+            importNames: ['OverlayTrigger', 'Tooltip', 'Popover'],
+            message: ONE_TOOLTIP_AND_POPOVER,
           },
           /* Raw SweetAlert is an XSS surface, not merely an inconsistent skin. Its `html`
            * option is assigned to the DOM as markup and, in its own typings, "SweetAlert2
@@ -122,6 +132,13 @@ module.exports = {
           {
             group: ['antd', 'antd/*', '@ant-design/*', '@mantine/*', '@chakra-ui/*', '@carbon/*'],
             message: 'Not part of the WiseTech design system (ADR-001). Use the kit: @app/modules/common/components/ui — add a component there if one is missing.',
+          },
+          {
+            group: [
+              '@mui/material/Tooltip', '@mui/material/Popover', '@mui/material/Popper',
+              'react-bootstrap/OverlayTrigger', 'react-bootstrap/Tooltip', 'react-bootstrap/Popover',
+            ],
+            message: ONE_TOOLTIP_AND_POPOVER,
           },
         ],
       },
@@ -166,21 +183,19 @@ module.exports = {
         message: 'Hardcoded background colour — this stays the same in dark mode. Use a theme token (`background.paper`, `background.default`, `action.hover`) or `toneSurface(trio, dark)` for tinted surfaces. See CLAUDE.md → Styling rules.',
       },
       // Native `title` on an interactive element renders the BROWSER's tooltip — pale, OS-styled,
-      // ~1s delay — which is why the app currently shows two different tooltip designs (79 MUI
-      // Tooltips vs 624 raw titles). Use the kit: WtIconButton takes `title` as a prop and turns
-      // it into a MUI Tooltip AND an aria-label, or wrap in <Tooltip> directly. `title` on
-      // <Tooltip> itself is its API and is unaffected.
+      // ~1s delay — a second tooltip design next to the kit's. Use IconButton (`label` + `tooltip`),
+      // or wrap in <Tooltip content> from @/ds/ui/tooltip.
       {
         selector: "JSXOpeningElement[name.name='button'] > JSXAttribute[name.name='title']",
-        message: 'Raw `title` renders the browser tooltip instead of the app style. Use WtIconButton (title prop) or wrap in MUI <Tooltip>. Keep aria-label for screen readers.',
+        message: 'Raw `title` renders the browser tooltip instead of the app style. Use IconButton (`tooltip` prop) from @/components/common/button/IconButton, or wrap in <Tooltip content> from @/ds/ui/tooltip. Keep aria-label for screen readers.',
       },
       {
         selector: "JSXOpeningElement[name.name='a'] > JSXAttribute[name.name='title']",
-        message: 'Raw `title` renders the browser tooltip instead of the app style. Wrap in MUI <Tooltip>. Keep aria-label for screen readers.',
+        message: 'Raw `title` renders the browser tooltip instead of the app style. Wrap in <Tooltip content> from @/ds/ui/tooltip. Keep aria-label for screen readers.',
       },
       {
         selector: "JSXOpeningElement[name.name='IconButton'] > JSXAttribute[name.name='title']",
-        message: 'MUI IconButton passes `title` to the DOM, giving the browser tooltip. Use WtIconButton, or wrap in <Tooltip>.',
+        message: 'MUI IconButton passes `title` to the DOM, giving the browser tooltip. Use IconButton (`tooltip` prop) from @/components/common/button/IconButton, or wrap in <Tooltip content> from @/ds/ui/tooltip.',
       },
       {
         selector: "JSXAttribute[name.name='type'][value.value='date']",

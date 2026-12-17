@@ -87,10 +87,9 @@ export default defineConfig({
       '@emotion/react',
       '@emotion/styled',
       '@mui/material',
-      // Force styles/Tooltip/Popper into the same prebundle crawl so init_styled()
+      // Force styles/Popper into the same prebundle crawl so init_styled()
       // runs before Popper evaluates styled_default (Vite+MUI known failure mode).
       '@mui/material/styles',
-      '@mui/material/Tooltip',
       '@mui/material/Popper',
       '@mui/icons-material',
       // Lazily `await import()`ed packages MUST be pre-bundled: if Vite only
