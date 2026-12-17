@@ -1274,6 +1274,15 @@ code change, one AWS Console toggle, findings surface in Security Hub. Block dow
 if the scan tag is THREATS_FOUND; allow download if CLEAN or if the scan result is not yet present
 (async scan). The download endpoint is in `handlers/recruitment.ts` → `getResumeUrl`.
 
+## Upload constraints on public careers apply form (Phase 5.5 remainder, found 2026-12-17)
+
+The admin candidate wizard now shows `RESUME_HINT` ("PDF · DOC · DOCX · Max 10 MB") beside the
+resume picker and `PHOTO_HINT` inside the photo dropzone. The backend handler
+`handlers/publicCareers.ts` supports the public apply flow, but its frontend page has not been
+built yet. When it is, import `RESUME_HINT` and `RESUME_ACCEPT` from `@utils/fileValidation` and
+place the hint text directly below the file input, following the same pattern used in
+`CandidateDocumentsSection.tsx`.
+
 ## IPv6-aware rate limiting on public apply route (H7 refinement, found 2026-12-15)
 
 The public `/apply` endpoint already has an `applyLimiter` at 5 req/min. It uses Express's default
