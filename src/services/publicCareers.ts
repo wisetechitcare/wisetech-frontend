@@ -3,6 +3,17 @@ import type { ApplyFormConfig } from "./recruitment";
 
 const BASE = import.meta.env.VITE_APP_WISE_TECH_BACKEND as string;
 
+// Isolated instance — public careers routes are unauthenticated.
+// withCredentials=false prevents auth cookies and Bearer tokens (attached to the global axios by
+// AuthHelpers.setupAxios) from being forwarded to these endpoints.
+const publicAxios = axios.create({ withCredentials: false });
+
+/** Reject slugs that don't look like valid URL-path segments to prevent path traversal. */
+function safeSlug(slug: string): string {
+    if (!/^[a-z0-9-]{1,120}$/i.test(slug)) throw new Error("Invalid job posting identifier.");
+    return encodeURIComponent(slug);
+}
+
 export interface ParsedResumeFields {
     firstName: string | null;
     lastName: string | null;
@@ -27,15 +38,15 @@ export interface PublicJobPosting {
 }
 
 export async function getPublicPosting(slug: string): Promise<PublicJobPosting> {
-    const { data } = await axios.get<PublicJobPosting>(`${BASE}/api/public/careers/${slug}`);
+    const { data } = await publicAxios.get<PublicJobPosting>(`${BASE}/api/public/careers/${safeSlug(slug)}`);
     return data;
 }
 
 export async function parsePublicResume(slug: string, file: File): Promise<ParsedResumeFields> {
     const form = new FormData();
     form.append("resume", file);
-    const { data } = await axios.post<{ hasError: false; fields: ParsedResumeFields }>(
-        `${BASE}/api/public/careers/${slug}/parse-resume`,
+    const { data } = await publicAxios.post<{ hasError: false; fields: ParsedResumeFields }>(
+        `${BASE}/api/public/careers/${safeSlug(slug)}/parse-resume`,
         form,
     );
     return data.fields ?? {};
@@ -78,6 +89,6 @@ export async function submitPublicApplication(slug: string, payload: ApplyPayloa
     // Honeypot: always blank for a legitimate browser user; bots may auto-fill it and get rejected.
     form.append("website", payload.honeypot);
     form.append("formLoadedAt", String(payload.formLoadedAt));
-    const { data } = await axios.post<{ message: string }>(`${BASE}/api/public/careers/${slug}/apply`, form);
+    const { data } = await publicAxios.post<{ message: string }>(`${BASE}/api/public/careers/${safeSlug(slug)}/apply`, form);
     return data.message;
 }
