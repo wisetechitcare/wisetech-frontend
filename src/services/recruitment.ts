@@ -729,6 +729,8 @@ export interface Interview {
 export interface InterviewPayload {
     applicationId: string; round?: number; type?: string; mode?: string;
     scheduledStart: string; scheduledEnd: string; meetingLink?: string | null; location?: string | null; panelistIds: string[];
+    /** "OFFERED" creates a self-scheduling slot — no invites sent until the candidate picks. */
+    status?: "OFFERED" | "SCHEDULED";
 }
 
 
@@ -919,15 +921,20 @@ export interface EvaluationAggregate {
     byRecommendation: Record<string, number>;
 }
 
-export const getApplicationInterviews = async (applicationId: string): Promise<Interview[]> => {
+export interface ApplicationInterviewsResult {
+    interviews: Interview[];
+    /** The public status-page token — present for all applications, used to build the self-scheduling link. */
+    statusToken: string | null;
+}
+export const getApplicationInterviews = async (applicationId: string): Promise<ApplicationInterviewsResult> => {
     const { data } = await axios.get(`${API_BASE_URL}/${RECRUITMENT.GET_APPLICATION_INTERVIEWS.replace(":id", applicationId)}`);
-    return data?.interviews ?? [];
+    return { interviews: data?.interviews ?? [], statusToken: data?.statusToken ?? null };
 };
 export const createInterview = async (payload: InterviewPayload) => {
     const { data } = await axios.post(`${API_BASE_URL}/${RECRUITMENT.CREATE_INTERVIEW}`, payload);
     return data;
 };
-export const updateInterview = async (id: string, payload: Partial<InterviewPayload> & { status?: string }) => {
+export const updateInterview = async (id: string, payload: Omit<Partial<InterviewPayload>, "status"> & { status?: string }) => {
     const { data } = await axios.put(`${API_BASE_URL}/${RECRUITMENT.UPDATE_INTERVIEW.replace(":id", id)}`, payload);
     return data;
 };
