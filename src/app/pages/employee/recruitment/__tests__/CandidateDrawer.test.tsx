@@ -114,9 +114,9 @@ beforeEach(() => {
         { id: 'n1', applicationId: 'app-1', authorId: 'emp-me', authorName: 'Me Myself', body: 'Strong on HVAC.', createdAt: '2026-09-04T08:00:00.000Z' },
         { id: 'n2', applicationId: 'app-1', authorId: 'emp-other', authorName: 'Someone Else', body: 'Notice period is long.', createdAt: '2026-09-04T09:00:00.000Z' },
     ]);
-    api.getApplicationInterviews.mockResolvedValue([
+    api.getApplicationInterviews.mockResolvedValue({ interviews: [
         { id: 'iv1', applicationId: 'app-1', round: 1, type: 'VIDEO', mode: 'ONLINE', scheduledStart: '2026-09-05T06:30:00.000Z', scheduledEnd: '2026-09-05T07:15:00.000Z', panelistIds: ['p1'], status: 'SCHEDULED', scorecards: [] },
-    ]);
+    ], statusToken: null });
     api.getApplicationEvaluation.mockResolvedValue({ scorecardCount: 0, averageOverall: null, averagePercent: null, verdict: null });
     api.getApplicationOffer.mockResolvedValue({ offer: null, currency: 'AED', requisitionBranchId: 'b-dubai' });
     api.getRecruitmentBranches.mockResolvedValue([{ id: 'b-dubai', name: 'Dubai', companyId: 'c1', companyName: 'Org', currency: 'AED' }]);
