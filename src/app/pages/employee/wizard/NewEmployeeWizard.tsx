@@ -1503,14 +1503,14 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       const r = documentInfo?.filter((doc: any) => doc?.documentId === aadharDocumentId)
         ?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
       aadharCardPath = r?.path; aadharNumber = r?.identityNumber;
-      if (r?.id && r?.identityNumber && r?.path) await updateDocumentDetails(r.id, { ...r, identityNumber: aadharNumber });
+      if (r?.id && r?.identityNumber && r?.path) await updateDocumentDetails(r.id, { identityNumber: aadharNumber });
     }
 
     if (documentInfo?.findIndex((doc: any) => doc?.documentId === panDocumentId) !== -1) {
       const r = documentInfo?.filter((doc: any) => doc?.documentId === panDocumentId)
         ?.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
       panCardPath = r?.path; panNumber = r?.identityNumber;
-      if (r?.id && r?.identityNumber && r?.path) await updateDocumentDetails(r.id, { ...r, identityNumber: panNumber });
+      if (r?.id && r?.identityNumber && r?.path) await updateDocumentDetails(r.id, { identityNumber: panNumber });
     }
 
     if (meal === "0") vegMealPreference = true;
@@ -1607,8 +1607,15 @@ function NewEmployeeWizard({ editMode, openModal }: any) {
       ? updateEmergencyDetails(emergencyDetails.id, emergencyDetails)
       : createEmergencyDetails({ ...(emergencyDetails.bloodGroup && { bloodGroup: emergencyDetails.bloodGroup }), ...(emergencyDetails.allergies && { allergies: emergencyDetails.allergies }), ...(emergencyDetails.emergencyContactName && { emergencyContactName: emergencyDetails.emergencyContactName }), ...(emergencyDetails.emergencyContactNumber && { emergencyContactNumber: emergencyDetails.emergencyContactNumber }), employeeId }));
 
-    values.documentInfo.filter(hasDocumentInfo).forEach((docInfo: any) =>
-      reqPromise.push(() => docInfo?.id ? updateDocumentDetails(docInfo?.id, { ...docInfo, employeeId }) : createDocumentsDetails([{ ...docInfo, employeeId }])));
+    values.documentInfo.filter(hasDocumentInfo).forEach((docInfo: any) => {
+      // Strip presigned URL query params — the wizard receives presigned URLs for preview
+      // and docInfo.path may still hold one when no new file was chosen for this slot.
+      const storedPath = typeof docInfo?.path === 'string' && docInfo.path.includes('X-Amz-')
+        ? docInfo.path.split('?')[0]
+        : docInfo?.path;
+      const payload = { ...docInfo, employeeId, path: storedPath };
+      reqPromise.push(() => docInfo?.id ? updateDocumentDetails(docInfo.id, payload) : createDocumentsDetails([payload]));
+    });
 
     try {
       await Promise.all(reqPromise.map((fn) => fn()));
