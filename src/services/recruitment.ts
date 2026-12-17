@@ -376,15 +376,17 @@ export const getApplications = async (
         cursor?: string;
         includeInactive?: boolean | string;
         archivedOnly?: boolean | string;
+        blind?: boolean;
     } = {},
     companyId?: string,
 ): Promise<PagedList<Application>> => {
-    const { includeInactive, archivedOnly, ...rest } = filters;
+    const { includeInactive, archivedOnly, blind, ...rest } = filters;
     const { data } = await axios.get(`${API_BASE_URL}/${RECRUITMENT.GET_ALL_APPLICATIONS}${listQuery({
         ...rest,
         companyId,
         includeInactive: includeInactive === true || includeInactive === "true" ? "true" : undefined,
         archivedOnly: archivedOnly === true || archivedOnly === "true" ? "true" : undefined,
+        blind: blind ? "true" : undefined,
     })}`);
     return pagedList<Application>(data?.applications, data);
 };
@@ -529,7 +531,7 @@ export const getApplicants = async (
     search?: string,
     companyId?: string,
     cursor?: string,
-    opts: { includeInactive?: boolean; archivedOnly?: boolean; sourceId?: string } = {},
+    opts: { includeInactive?: boolean; archivedOnly?: boolean; sourceId?: string; blind?: boolean } = {},
 ): Promise<PagedList<Applicant>> => {
     const { data } = await axios.get(`${API_BASE_URL}/${RECRUITMENT.GET_ALL_APPLICANTS}${listQuery({
         search,
@@ -538,6 +540,7 @@ export const getApplicants = async (
         sourceId: opts.sourceId,
         includeInactive: opts.includeInactive ? "true" : undefined,
         archivedOnly: opts.archivedOnly ? "true" : undefined,
+        blind: opts.blind ? "true" : undefined,
     })}`);
     return pagedList<Applicant>(data?.applicants, data);
 };

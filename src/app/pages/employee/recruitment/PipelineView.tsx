@@ -37,7 +37,9 @@ import CandidateDrawer from "./CandidateDrawer";
 import { DataTable } from '@/ds/patterns/data-table';
 
 import { Alert, AlertDescription } from "@/ds/ui/alert";
-import { Info } from "lucide-react";
+import { Eye, EyeOff, Info } from "lucide-react";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonVariant } from "@/components/common/button/button-variants";
 import { applicationColumns, applicantName, ScoreChip, WaitingChip } from "./applicationColumns";
 
 interface PendingMove {
@@ -75,7 +77,10 @@ const PipelineView = ({ companyId }: OrgScoped) => {
     const [interviewsFor, setInterviewsFor] = useState<Application | null>(null);
     const [offerFor, setOfferFor] = useState<Application | null>(null);
 
-    const appFilters = { companyId, requisitionId: requisitionId || undefined };
+    /** When on, names, photos and demographic-proxy fields are masked server-side. Session only. */
+    const [blind, setBlind] = useState(false);
+
+    const appFilters = { companyId, requisitionId: requisitionId || undefined, blind: blind || undefined };
     const {
         data: applicationPages,
         isLoading,
@@ -89,7 +94,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
         queryKey: queryKeys.recruitment.applications(appFilters),
         queryFn: ({ pageParam }) =>
             getApplications(
-                { requisitionId: requisitionId || undefined, cursor: pageParam },
+                { requisitionId: requisitionId || undefined, cursor: pageParam, blind },
                 companyId,
             ),
         initialPageParam: undefined as string | undefined,
@@ -304,6 +309,14 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                             value={mode}
                             onChange={setMode}
                         />
+                        <IconButton
+                            icon={blind ? <Eye size={16} /> : <EyeOff size={16} />}
+                            label={blind ? "Disable blind screening" : "Enable blind screening"}
+                            variant={blind ? ButtonVariant.TINTED : ButtonVariant.GHOST}
+                            tooltip
+                            onClick={() => setBlind((v) => !v)}
+                            style={blind ? { "--tint": "var(--primary)" } as React.CSSProperties : undefined}
+                        />
                         {canWrite && (
                             <WtButton size="small" startIcon={<KTIcon iconName="plus" className="fs-6" />} onClick={startAdd}>
                                 Add Candidate
@@ -312,6 +325,17 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                     </>
                 }
             />
+
+            {blind && (
+                <Box sx={{ mb: 1.5 }}>
+                    <Alert variant="info">
+                        <EyeOff size={16} aria-hidden />
+                        <AlertDescription>
+                            Blind screening is on — names, photos and demographic-proxy fields are hidden.
+                        </AlertDescription>
+                    </Alert>
+                </Box>
+            )}
 
             {/* Loading and a failed load are not "no stages": the notice waits until the list is known to be empty. */}
             {!statusesLoading && !statusesError && statuses.length === 0 && (

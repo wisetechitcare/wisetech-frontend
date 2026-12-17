@@ -20,7 +20,9 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ds/ui/select";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
 import { DataTable } from '@/ds/patterns/data-table';
-import { Info } from "lucide-react";
+import { Eye, EyeOff, Info } from "lucide-react";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonVariant } from "@/components/common/button/button-variants";
 
 import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
@@ -100,9 +102,11 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
     const [mode, setMode] = useRememberedChoice<CardsListView>(
         "recruitment:candidates-view", ["cards", "list"], "cards",
     );
+    /** When on, names, photos and demographic-proxy fields are masked server-side. Session only. */
+    const [blind, setBlind] = useState(false);
 
-    // The server does the searching; sourceId is also server-side. Key includes both so React
-    // Query refetches when either changes. Cursor pages append via Load more.
+    // The server does the searching; sourceId and blind are also server-side. Key includes all so
+    // React Query refetches when any changes. Cursor pages append via Load more.
     const {
         data: pages,
         isLoading,
@@ -114,8 +118,8 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
         hasNextPage,
         isFetchingNextPage,
     } = useInfiniteQuery({
-        queryKey: queryKeys.recruitment.applicants(search, companyId ?? "", false, sourceId),
-        queryFn: ({ pageParam }) => getApplicants(search || undefined, companyId, pageParam, { sourceId: sourceId || undefined }),
+        queryKey: queryKeys.recruitment.applicants(search, companyId ?? "", false, sourceId, blind),
+        queryFn: ({ pageParam }) => getApplicants(search || undefined, companyId, pageParam, { sourceId: sourceId || undefined, blind }),
         initialPageParam: undefined as string | undefined,
         getNextPageParam: (last) => last.nextCursor ?? undefined,
         placeholderData: keepPreviousData,
@@ -399,6 +403,16 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
 
     const listChrome = (
         <>
+            {blind && (
+                <Box sx={{ mb: 1.5 }}>
+                    <Alert variant="info">
+                        <EyeOff size={16} aria-hidden />
+                        <AlertDescription>
+                            Blind screening is on — names, photos and demographic-proxy fields are hidden.
+                        </AlertDescription>
+                    </Alert>
+                </Box>
+            )}
             {duplicateIdentityCount > 0 && (
                 <Box sx={{ mb: 1.5 }}>
                     <Alert variant="info">
@@ -455,6 +469,14 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                             ariaLabel="Candidates view"
                             value={mode}
                             onChange={setMode}
+                        />
+                        <IconButton
+                            icon={blind ? <Eye size={16} /> : <EyeOff size={16} />}
+                            label={blind ? "Disable blind screening" : "Enable blind screening"}
+                            variant={blind ? ButtonVariant.TINTED : ButtonVariant.GHOST}
+                            tooltip
+                            onClick={() => setBlind((v) => !v)}
+                            style={blind ? { "--tint": "var(--primary)" } as React.CSSProperties : undefined}
                         />
                         {canWrite && (
                             <WtButton size="small" startIcon={<KTIcon iconName="plus" className="fs-6" />} onClick={startAdd}>
