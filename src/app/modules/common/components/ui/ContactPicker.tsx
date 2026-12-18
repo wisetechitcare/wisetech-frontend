@@ -160,12 +160,14 @@ export interface ContactPickerProps {
     /** Anything else still loading, so the skeleton covers it too. */
     loading?: boolean;
     disabled?: boolean;
+    /** The picked contacts with their names, once known: for a caller that lists them elsewhere. */
+    onPickedChange?: (picked: ContactOption[]) => void;
 }
 
 export function ContactPicker({
     value, onChange, label, required = false, error = false, helperText,
     placeholder = 'Search by name, company, number or email',
-    extraOptions, rosterOnly = false, loading = false, disabled = false,
+    extraOptions, rosterOnly = false, loading = false, disabled = false, onPickedChange,
 }: ContactPickerProps) {
     /**
      * The list stays inside whatever sheet this picker is dropped into.
@@ -295,6 +297,12 @@ export function ContactPicker({
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [value, resolved],
     );
+
+    // Only ids whose names are known: a "Loading…" placeholder is not a person to show elsewhere.
+    useEffect(() => {
+        onPickedChange?.(picked.filter((o) => known.current.has(o.value)));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [picked]);
 
     const options: ContactOption[] = useMemo(() => {
         const term = query.trim().toLowerCase();
