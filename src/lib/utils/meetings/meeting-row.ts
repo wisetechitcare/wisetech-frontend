@@ -7,6 +7,11 @@ export enum MeetingsMode {
   EMPLOYEE = "employee",
 }
 
+export enum MeetingsLayout {
+  CALENDAR = "calendar",
+  TABLE = "table",
+}
+
 export enum MeetingLifecycle {
   SCHEDULED = "SCHEDULED",
   COMPLETED = "COMPLETED",

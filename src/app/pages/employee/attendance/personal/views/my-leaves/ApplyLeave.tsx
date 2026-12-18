@@ -13,6 +13,7 @@ import { Item } from '@/ds/ui/item';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { WtCloseButton } from '@/app/modules/common/components/ui/tw/WtCloseButton';
 
+import { LeaveTypes } from '@/constants/attendance';
 import { RootState } from '@/redux/store';
 import {
   type ApplyLeaveState, LatePenalty, type LeaveResult, type RawLeave, TodayPunch, useApplyLeave,
@@ -22,7 +23,7 @@ import { fetchSandwichPreview } from '@/services/sandwichRule';
 import { getSocket } from '@/utils/socketClient';
 import { parseWorkingDays } from '@/utils/workingDays';
 import { formatCurrencyDecimal, getCurrencyLocale, currencyPrefix } from '@/utils/currency';
-import { rgba, resolveLeaveTypeColor } from '@/utils/leaveTypeColors';
+import { rgba, resolveLeaveTypeColor, SANDWICH_DAY } from '@/utils/leaveTypeColors';
 import { accrualWindowAsOf, fiscalStartYearOfDay, poolAllowanceTillNow } from '@/utils/balanceProgressUtils';
 import { pressableProps } from '@/app/modules/common/components/ui/a11y';
 import { resolveCalendarAppearance } from '@/app/pages/employee/attendance/personal/views/overview/calendar/appearance';
@@ -412,7 +413,8 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
         onSelectionChange: isView ? undefined : (selection) => reshape({ ...selection, ...HALF_RESET }),
         onEditRequest: isView && canEditExisting ? startEditing : undefined,
         chargeableDays: N,
-        sandwichColor: colorOf('sandwich'),
+        unpaidColor: colorOf(LeaveTypes.UNPAID_LEAVE),
+        sandwichColor: colorOf(SANDWICH_DAY),
         appearance: calendarAppearance,
         today,
         fiscalYearStart: fyStart,

@@ -79,7 +79,7 @@ the attendance panel (D2) and `LeaveCalendar` (D3), with FullCalendar v6 and its
 **AD9 day entry.** Today each Meetings day is a `<button>` that opens the day dialog **[V]**. On FullCalendar that button would sit
 inside the `aria-hidden` top content (AD5). The documented accessible route is `navLinks` + `navLinkDayClick`, opening the same dialog.
 It gives one tab stop per day, the same count as today, but as a `role="link"`. The AM/PM pills are already `aria-hidden` **[V]**, so
-they stay decorative. `MeetingsCalendar` takes this route in its Month view; the link selects the day in the panel beside the calendar.
+they stay decorative. `MeetingsCalendar` takes this route in its Month view; the link opens the day in a dialog, or below the calendar under 992px.
 
 ### 0.3 Evidence (FullCalendar v7 trial, 2026-12-10)
 

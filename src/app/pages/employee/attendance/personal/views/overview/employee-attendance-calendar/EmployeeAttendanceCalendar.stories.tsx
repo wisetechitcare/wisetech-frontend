@@ -42,7 +42,7 @@ function AttendancePage(args: EmployeeAttendanceCalendarProps) {
  *
  * - **A day** is a circle in the colour of its state, with a dot under it for each mark (late, remote…). The legend names them.
  * - **A day off** (holiday, weekend, weekly off) is a light circle in the colour set for Sunday.
- * - **Today** has a blinking ring, green while the employee is at work.
+ * - **Today** pulses, in green while the employee is at work.
  * - **Hover or focus** previews a day. **A click** opens it, with the correction request where the server allows one.
  * - **Keys:** arrows by day and week, Home / End in the week, Page Up / Down by month, with Shift by year.
  */
@@ -111,21 +111,21 @@ export const Month: Story = {
   },
 };
 
-const todayRing = (today: HTMLElement) => today.querySelector('[data-slot="attendance-today-ring"]');
-const blinks = (ring: Element | null) => waitFor(() => expect(ring?.getAnimations()[0]?.effect?.getTiming().iterations).toBe(Infinity));
+const todayPulse = (today: HTMLElement) => today.querySelector('[data-slot="attendance-today-pulse"]');
+const pulses = (glow: Element | null) => waitFor(() => expect(glow?.getAnimations()[0]?.effect?.getTiming().iterations).toBe(Infinity));
 
 export const NotCheckedInToday: Story = {
   args: { data: attendanceMonth(MONTH, { ...ORDINARY_DAYS, [TODAY]: { status: DayStatus.PENDING, actual: punches(null, null), workMode: null } }) },
   play: async ({ canvas }) => {
-    await blinks(todayRing(dayButton(canvas, /^26 November, No check-in yet$/)));
+    await pulses(todayPulse(dayButton(canvas, /^26 November, No check-in yet$/)));
   },
 };
 
-/** The ring is green from check-in to check-out. */
+/** The pulse is green from check-in to check-out. */
 export const CurrentlyWorking: Story = {
   play: async ({ canvas }) => {
     const today = dayButton(canvas, /^26 November, Present, Currently working/);
-    await blinks(todayRing(today));
+    await pulses(todayPulse(today));
     await expect(within(today).getByText("26").getAnimations()).toHaveLength(0);
     await expect(canvas.getByRole("button", { name: "Currently working 1 day" })).toBeVisible();
   },

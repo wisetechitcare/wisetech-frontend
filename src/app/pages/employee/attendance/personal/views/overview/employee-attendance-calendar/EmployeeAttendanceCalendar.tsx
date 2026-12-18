@@ -9,7 +9,6 @@ import Button from "@/components/common/button/Button";
 import { CalendarMonthGrid } from "@/components/common/calendar/CalendarMonthGrid";
 import { EmptyState } from "@/ds/patterns/empty-state";
 import { PeriodNavigator } from "@/ds/patterns/period-navigator";
-import { SectionHeader } from "@/ds/patterns/section-header";
 import { StatCard } from "@/ds/patterns/stat-card";
 import { Card } from "@/ds/ui/card";
 import { Spinner } from "@/ds/ui/spinner";
@@ -76,20 +75,15 @@ export default function EmployeeAttendanceCalendar({
 
   return (
     <section data-slot="employee-attendance-calendar" aria-label="Attendance Calendar" className="@container flex flex-col gap-4">
-      <SectionHeader
-        title="Attendance Calendar"
-        action={
-          <PeriodNavigator
-            label={monthName}
-            onPrevious={() => onMonthChange(firstDay.subtract(1, "month").format(MONTH_FORMAT))}
-            onNext={() => onMonthChange(firstDay.add(1, "month").format(MONTH_FORMAT))}
-            onToday={today.startsWith(month) ? undefined : () => onMonthChange(today.slice(0, month.length))}
-            onPick={(date) => onMonthChange(date.slice(0, month.length))}
-            pickValue={`${month}-01`}
-            pickGranularity="month"
-            labelClassName="min-w-40"
-          />
-        }
+      <PeriodNavigator
+        fullWidth
+        label={monthName}
+        onPrevious={() => onMonthChange(firstDay.subtract(1, "month").format(MONTH_FORMAT))}
+        onNext={() => onMonthChange(firstDay.add(1, "month").format(MONTH_FORMAT))}
+        onToday={today.startsWith(month) ? undefined : () => onMonthChange(today.slice(0, month.length))}
+        onPick={(date) => onMonthChange(date.slice(0, month.length))}
+        pickValue={`${month}-01`}
+        pickGranularity="month"
       />
       {isError ? (
         <EmptyState

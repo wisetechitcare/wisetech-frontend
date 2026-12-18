@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -20,7 +20,8 @@ import { ViewerAttendance, viewerAttendanceOf, type MeetingActionTarget } from '
 
 /** The signed-in employee's own meetings: the ones they organize or attend. */
 const Meetings = () => {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const [focusDate] = useState<string | undefined>(params.get('date') || undefined);
   const currentEmployeeId = useSelector((state: RootState) => state.employee.currentEmployee.id);
   const [showMeetingForm, setShowMeetingForm] = useState<boolean>(false);
   const [reloadToken, setReloadToken] = useState<number>(0);
@@ -30,6 +31,16 @@ const Meetings = () => {
   const [logging, setLogging] = useState<MeetingActionTarget | null>(null);
   // A reminder is the reader's own, so it needs no permission.
   const [reminding, setReminding] = useState<MeetingRow | null>(null);
+
+  // Left in the URL, the date would open its day again on every refresh and tab change.
+  useEffect(() => {
+    if (!params.has('date')) return;
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.delete('date');
+      return next;
+    }, { replace: true });
+  }, [params, setParams]);
 
   const canCreate = hasPermission(resourceNameMapWithCamelCase.meeting, permissionConstToUseWithHasPermission.create);
   const canDelete = hasPermission(resourceNameMapWithCamelCase.meeting, permissionConstToUseWithHasPermission.deleteOwn);
@@ -76,7 +87,7 @@ const Meetings = () => {
         mode={MeetingsMode.EMPLOYEE}
         targetId={currentEmployeeId}
         reloadToken={reloadToken}
-        focusDate={params.get('date') || undefined}
+        focusDate={focusDate}
         viewerEmployeeId={currentEmployeeId}
         onCreate={canCreate ? (startIso) => { setEditing(null); setCreateOn(startIso ?? null); setShowMeetingForm(true); } : undefined}
         onEdit={(m) => { setEditing(toEditableMeeting(m)); setCreateOn(null); setShowMeetingForm(true); }}

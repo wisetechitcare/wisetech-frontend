@@ -19,8 +19,7 @@ const HALVES = [
   { half: DayHalf.PM, title: "Second half", hint: "from 12:00" },
 ];
 
-interface MeetingsDayPanelProps extends MeetingActionHandlers<MeetingRow> {
-  ref?: Ref<HTMLDivElement>;
+export interface DayMeetingsProps extends MeetingActionHandlers<MeetingRow> {
   /** `YYYY-MM-DD` */
   day: string;
   /** Every meeting on the day, also those the calendar's filter hides. */
@@ -34,12 +33,70 @@ interface MeetingsDayPanelProps extends MeetingActionHandlers<MeetingRow> {
   stateColors: LifecycleColors;
 }
 
-export function MeetingsDayPanel({
-  ref, day, meetings, isShown, highlightedId, viewerEmployeeId, onCreate, halfColors, halfLabels, stateColors,
-  ...actions
-}: MeetingsDayPanelProps) {
-  const date = dayjs(day);
+/** A day's meetings in its two halves: the content of the day panel and of the day dialog. */
+export function DayMeetings({
+  day, meetings, isShown, highlightedId, viewerEmployeeId, onCreate, halfColors, halfLabels, stateColors, ...actions
+}: DayMeetingsProps) {
   const halves = splitHalves(meetings);
+
+  if (meetings.length === 0) {
+    return (
+      <EmptyState
+        size="sm"
+        icon={<CalendarX2 />}
+        title="No meetings lined up"
+        description={onCreate ? "Use New Meeting to book one on this day." : "Pick another day on the calendar."}
+      />
+    );
+  }
+  return (
+    <div className="grid items-start gap-4 @3xl:grid-cols-2">
+      {HALVES.map(({ half, title, hint }) => {
+        const shown = halves[half].filter(isShown);
+        const hiddenCount = halves[half].length - shown.length;
+        return (
+          <section key={half} aria-label={title} className="flex flex-col gap-2">
+            <div className="flex items-center gap-2 text-xs">
+              <DayMark mark={half} color={halves[half].length ? halfColors[half] : halfColors.free} />
+              <h3 data-slot="meetings-half-title" className="heading-case text-sm">{title}</h3>
+              <span className="text-muted-foreground">{halfLabels[half]}, {hint}</span>
+            </div>
+            {shown.map((meeting) => (
+              <MeetingCard
+                key={meeting.id}
+                meeting={meeting}
+                viewerEmployeeId={viewerEmployeeId}
+                stateColors={stateColors}
+                isHighlighted={meeting.id === highlightedId}
+                {...actions}
+              />
+            ))}
+            {hiddenCount > 0 && <p data-slot="meetings-hidden" className="text-xs text-muted-foreground">{hiddenCount} hidden by the filter</p>}
+            {halves[half].length === 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
+                No meetings
+                {onCreate && (
+                  <Button variant={ButtonVariant.TINTED} size={ButtonSize.XS} onClick={() => onCreate(halfOpening(day, half))}>
+                    Book {halfLabels[half]} on {formatDate(day)}
+                  </Button>
+                )}
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+interface MeetingsDayPanelProps extends DayMeetingsProps {
+  ref?: Ref<HTMLDivElement>;
+}
+
+/** The picked day below the calendar, on small screens. */
+export function MeetingsDayPanel({ ref, ...dayProps }: MeetingsDayPanelProps) {
+  const { day, meetings, onCreate } = dayProps;
+  const date = dayjs(day);
 
   return (
     <Card
@@ -54,7 +111,7 @@ export function MeetingsDayPanel({
     >
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h3 data-slot="meetings-day-title" className="heading-case text-base">{formatDateLong(date)}</h3>
+          <h2 data-slot="meetings-day-title" className="heading-case text-base">{formatDateLong(date)}</h2>
           {meetings.length > 0 && (
             <p data-slot="meetings-day-count" className="text-xs text-muted-foreground">{meetingCountLabel(meetings.length)}</p>
           )}
@@ -70,51 +127,7 @@ export function MeetingsDayPanel({
           </Button>
         )}
       </div>
-      {meetings.length === 0 ? (
-        <EmptyState
-          size="sm"
-          icon={<CalendarX2 />}
-          title="No meetings lined up"
-          description={onCreate ? "Use New Meeting to book one on this day." : "Pick another day on the calendar."}
-        />
-      ) : (
-        <div className="grid items-start gap-4 @3xl:grid-cols-2">
-          {HALVES.map(({ half, title, hint }) => {
-            const shown = halves[half].filter(isShown);
-            const hiddenCount = halves[half].length - shown.length;
-            return (
-              <section key={half} aria-label={title} className="flex flex-col gap-2">
-                <div className="flex items-center gap-2 text-xs">
-                  <DayMark mark={half} color={halves[half].length ? halfColors[half] : halfColors.free} />
-                  <h4 data-slot="meetings-half-title" className="heading-case text-sm">{title}</h4>
-                  <span className="text-muted-foreground">{halfLabels[half]}, {hint}</span>
-                </div>
-                {shown.map((meeting) => (
-                  <MeetingCard
-                    key={meeting.id}
-                    meeting={meeting}
-                    viewerEmployeeId={viewerEmployeeId}
-                    stateColors={stateColors}
-                    isHighlighted={meeting.id === highlightedId}
-                    {...actions}
-                  />
-                ))}
-                {hiddenCount > 0 && <p data-slot="meetings-hidden" className="text-xs text-muted-foreground">{hiddenCount} hidden by the filter</p>}
-                {halves[half].length === 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
-                    No meetings
-                    {onCreate && (
-                      <Button variant={ButtonVariant.TINTED} size={ButtonSize.XS} onClick={() => onCreate(halfOpening(day, half))}>
-                        Book {halfLabels[half]} on {formatDate(date)}
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </section>
-            );
-          })}
-        </div>
-      )}
+      <DayMeetings {...dayProps} />
     </Card>
   );
 }

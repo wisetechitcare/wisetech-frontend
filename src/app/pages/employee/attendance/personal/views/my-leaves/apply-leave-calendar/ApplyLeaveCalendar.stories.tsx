@@ -74,6 +74,9 @@ const pick = (canvas: Canvas, name: RegExp) => press(dayButton(canvas, name));
 const feedback = (canvas: Canvas) => canvas.getByRole("status");
 const bandOf = (day: HTMLElement) => day.querySelector('[data-slot="leave-range"]');
 const isFilled = (day: HTMLElement) => !!day.querySelector("[data-range-end]");
+const fillOf = (day: HTMLElement) => getComputedStyle(day.querySelector('[data-slot="leave-day-circle"]')!).backgroundColor;
+const legendFill = (canvas: Canvas, label: string) =>
+  getComputedStyle(within(canvas.getByRole("list", { name: "Legend" })).getByText(label)).backgroundColor;
 const dotIn = (day: HTMLElement) => day.querySelector('[data-slot="leave-day-mark"]');
 const quickPick = (canvas: Canvas, name: string) => within(canvas.getByRole("group", { name: "Quick pick" })).getByRole("button", { name });
 const legendOf = (canvas: Canvas) =>
@@ -115,7 +118,7 @@ export const ApplyLeave: Story = {
   },
 };
 
-/** Days off are not charged, except that a weekend between two unpaid days is a sandwich. */
+/** Every day has its legend entry's colour: today, charged, unpaid and sandwich. Other days off are not charged. */
 export const DateRange: Story = {
   args: { selection: { from: "2026-11-12", to: "2026-11-23" } },
   play: async ({ canvas }) => {
@@ -128,9 +131,22 @@ export const DateRange: Story = {
 
     await expect(feedback(canvas)).toHaveTextContent("Chargeable: 8 days");
     await expect(canvas.getByRole("note")).toHaveTextContent("2 days of weekend/holiday between your dates");
-    await expect(legendOf(canvas)).toContain("Sandwich · Unpaid");
+    await expect(legendOf(canvas)).toEqual(["Today", "Charged", "Team off", "Holiday", "Unpaid leave", "Sandwich · Unpaid"]);
+    await expect(fillOf(dayButton(canvas, /^19 November/))).toBe(legendFill(canvas, "Unpaid leave"));
+    await expect(fillOf(end)).toBe(legendFill(canvas, "Unpaid leave"));
+    await expect(fillOf(dayButton(canvas, /^21 November/))).toBe(legendFill(canvas, "Sandwich · Unpaid"));
     const band = bandOf(dayButton(canvas, /^13 November/))!;
-    await expect(getComputedStyle(canvas.getByText("Charged")).backgroundColor).toBe(getComputedStyle(band).backgroundColor);
+    await expect(getComputedStyle(band).backgroundColor).toBe(legendFill(canvas, "Charged"));
+    await expect(fillOf(start)).toBe(legendFill(canvas, "Charged"));
+    await expect(fillOf(dayButton(canvas, /^4 November/))).toBe(legendFill(canvas, "Today"));
+  },
+};
+
+/** Today keeps the brand colour when it is picked. Its ring shows that it is charged. */
+export const TodayPicked: Story = {
+  args: { selection: { from: TODAY, to: TODAY } },
+  play: async ({ canvas }) => {
+    await expect(fillOf(dayButton(canvas, /^4 November 2026, Selected/))).toBe(legendFill(canvas, "Today"));
   },
 };
 

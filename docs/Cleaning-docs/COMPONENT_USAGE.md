@@ -517,11 +517,12 @@ import { EventCalendarView } from "@/ds/lib/event-calendar-view"
 ```
 
 - `dayIcons` are decorative icons, not text: never put a button or link in a day cell. Use `dateClick`, `navLinkDayClick` or `select` for day actions.
+- `legend` shows what your colours and icons mean, between the toolbar and the days.
 - `displayEventTime` puts each event's start time before its title in Month. Week and Day always show times.
 - Week and Day show all 24 hours. Give them a fixed `height` and a `scrollTime` to scroll inside it; keep Month on the default `"auto"`.
 - To pick a date in a form, use the Date Pickers below. For days that have a state instead of events (attendance, leave), use the Month Calendar below.
 
-### MeetingsCalendar — meetings on that calendar, with the selected day below it
+### MeetingsCalendar — meetings on that calendar, with the picked day's details
 
 File: `src/components/meetings/MeetingsCalendar.tsx`. Story: *Components / Calendar / Meetings Calendar*.
 
@@ -539,9 +540,15 @@ const MeetingsCalendar = lazy(() => import("@/components/meetings/MeetingsCalend
   onCreate={canWrite ? openMeetingForm : undefined} // gets the start time when a half day or a slot was picked
   onReschedule={canWrite ? moveMeeting : undefined} // dragging, in Month
   onEdit={canWrite ? editMeeting : undefined}
+  focusDate={date} // "YYYY-MM-DD"; add opensFocusDate to show that day's meetings at once
+  headerActions={ // beside Filters: the Calendar / Table switch and Schedule Meeting
+    <MeetingsHeaderActions layout={layout} onLayoutChange={setLayout} onCreate={canWrite ? openMeetingForm : undefined} />
+  }
 />
 ```
 
+- A picked day or meeting opens in a dialog with the Join link and the details. Under 992px the day is below the calendar instead.
+- **Filters** opens the kit's `FilterSheet`.
 - A handler you leave out hides or blocks its action. No handlers at all is the read-only calendar.
 - Import it with `lazy`: it brings FullCalendar with it.
 - A day without meetings shows the `EmptyState`. It never says the day is free: a list of meetings can't know that.
@@ -619,6 +626,8 @@ The Apply Leave dialog renders it. The user picks Today, Tomorrow or a range.
 import ApplyLeaveCalendar from "@/app/pages/employee/attendance/personal/views/my-leaves/apply-leave-calendar/ApplyLeaveCalendar"
 
 import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/personal/views/overview/calendar/appearance"
+import { LeaveTypes } from "@/constants/attendance"
+import { resolveLeaveTypeColor, SANDWICH_DAY } from "@/utils/leaveTypeColors"
 
 <ApplyLeaveCalendar
   month={month} // "YYYY-MM"
@@ -629,9 +638,11 @@ import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/perso
   onSelectionChange={setSelection}
   holidays={holidays} // Map of "YYYY-MM-DD" to the holiday's name
   blockedDates={blockedDates} // days of the employee's other requests
-  leaveByDate={leaveByDate}
+  leaveByDate={leaveByDate} // Map of "YYYY-MM-DD" to { leaveType, isPaid }; an unpaid day is filled in unpaidColor
   sandwichDates={sandwichDates}
   chargeableDays={chargeableDays}
+  unpaidColor={resolveLeaveTypeColor(LeaveTypes.UNPAID_LEAVE, customColors.leaveTypes)}
+  sandwichColor={resolveLeaveTypeColor(SANDWICH_DAY, customColors.leaveTypes)}
   appearance={resolveCalendarAppearance(customColors)}
 />
 ```

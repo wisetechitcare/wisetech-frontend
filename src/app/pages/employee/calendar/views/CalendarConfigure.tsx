@@ -220,7 +220,7 @@ function StatusRowPreview({ setting, item }: SettingPreviewProps) {
   return (
     <div
       style={toneStyle(color)}
-      className="flex min-w-0 items-center gap-2 rounded-md border-s-4 border-s-(--tone) bg-(--tone)/15 px-2 py-1.5 text-sm"
+      className="flex min-w-0 items-center gap-2 rounded-md border-s-4 border-s-tone-strong bg-(--tone)/15 px-2 py-1.5 text-sm"
     >
       <span className="truncate font-semibold">{item.sample}</span>
       {item.rowBadge && <MeetingStateBadge label={item.rowBadge} color={color} />}

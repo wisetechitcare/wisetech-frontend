@@ -1,22 +1,21 @@
-// The Calendar / Table switch is off for now. Uncomment every "TABLE VIEW" part in this file to bring it back.
-// TABLE VIEW: import { CalendarDays, CalendarPlus, Table2, VideoOff } from "lucide-react";
+import { VideoOff } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 
-// TABLE VIEW: import { MeetingsTable } from "./MeetingsTable";
+import { MeetingsHeaderActions } from "./MeetingsHeaderActions";
+import { MeetingsTable } from "./MeetingsTable";
 import { ProjectMeetingAnalytics } from "./ProjectMeetingAnalytics";
 import Button from "@/components/common/button/Button";
 import { EmptyState } from "@/ds/patterns/empty-state";
-// TABLE VIEW: import { SectionHeader } from "@/ds/patterns/section-header";
+import { SectionHeader } from "@/ds/patterns/section-header";
 import { toast } from "@/ds/ui/sonner";
 import { Spinner } from "@/ds/ui/spinner";
-// TABLE VIEW: import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
 
 import { type MeetingActionHandlers, MeetingRecordKind } from "@/app/modules/common/components/meeting-actions";
 import { ButtonVariant } from "@/components/common/button/button-variants";
 import { useMeetingAppearance } from "@/hooks/meetings/use-meeting-appearance";
-// TABLE VIEW: also import meetingCountLabel.
-import { type MeetingRow, MeetingsMode } from "@/lib/utils/meetings/meeting-row";
+import { meetingCountLabel, type MeetingRow, MeetingsLayout, MeetingsMode } from "@/lib/utils/meetings/meeting-row";
 import { getMeetingsByContact, getMeetingsByEmployee, getMeetingsByProject } from "@/services/employee";
 import { apiErrorMessage } from "@/utils/apiError";
 
@@ -24,26 +23,17 @@ const MeetingsCalendar = lazy(() => import("./MeetingsCalendar"));
 // Loaded on first use: it brings the Agenda page's editors.
 const MeetingRecordsDialog = lazy(() => import("@/app/pages/employee/meetings/MeetingRecordsDialog"));
 
-/* TABLE VIEW
-enum MeetingsLayout {
-  CALENDAR = "calendar",
-  TABLE = "table",
-}
-*/
-
 const FETCHERS = {
   [MeetingsMode.PROJECT]: getMeetingsByProject,
   [MeetingsMode.CONTACT]: getMeetingsByContact,
   [MeetingsMode.EMPLOYEE]: (employeeId: string) => getMeetingsByEmployee(employeeId, { includeAbsent: true }),
 };
 
-/* TABLE VIEW
 const EMPTY_HINTS: Record<MeetingsMode, string> = {
   [MeetingsMode.PROJECT]: "Meetings created for this project from the Calendar will appear here.",
   [MeetingsMode.CONTACT]: "Meetings where this contact is an external participant will appear here.",
   [MeetingsMode.EMPLOYEE]: "Meetings this employee organizes or attends will appear here.",
 };
-*/
 
 const loader = <div className="flex justify-center py-10"><Spinner className="size-8 text-primary" /></div>;
 
@@ -52,7 +42,7 @@ interface MeetingsListProps extends Omit<MeetingActionHandlers<MeetingRow>, "onR
   /** The project, contact or employee whose meetings are listed. */
   targetId: string;
   viewerEmployeeId?: string;
-  /** Opens on this day (`YYYY-MM-DD`), and follows it when it changes. */
+  /** Opens this day (`YYYY-MM-DD`) with its meetings, and follows it when it changes. */
   focusDate?: string;
   /** Bump to load the meetings again. */
   reloadToken?: number;
@@ -69,10 +59,11 @@ export default function MeetingsList({
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState<number>(0);
-  // TABLE VIEW: const [layout, setLayout] = useState<MeetingsLayout>(MeetingsLayout.CALENDAR);
+  const [layout, setLayout] = useState<MeetingsLayout>(MeetingsLayout.CALENDAR);
   const [searchParams, setSearchParams] = useSearchParams();
   const { halfColors, halfLabels, stateColors } = useMeetingAppearance();
   const loadedFor = useRef<string | null>(null);
+  const viewSwitchRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!targetId) return;
@@ -143,32 +134,53 @@ export default function MeetingsList({
     onRecords: (meeting, kind) => setRecords({ meetingId: meeting.id, kind }),
   };
 
+  const changeLayout = (next: MeetingsLayout) => {
+    flushSync(() => setLayout(next));
+    // The pressed button left with its header, so the same one in the new header takes the focus.
+    viewSwitchRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+  };
+
+  const isTable = layout === MeetingsLayout.TABLE;
+  const headerActions = (
+    <MeetingsHeaderActions
+      viewSwitchRef={viewSwitchRef}
+      layout={layout}
+      onLayoutChange={changeLayout}
+      onCreate={onCreate}
+    />
+  );
+
   return (
     <div className="flex flex-col gap-4">
       {mode === MeetingsMode.PROJECT && (
         <ProjectMeetingAnalytics projectId={targetId} reloadToken={reloadToken} stateColors={stateColors} />
       )}
 
-      {/* TABLE VIEW
-      <ToggleGroup
-        aria-label="View"
-        variant="outline"
-        spacing={0}
-        className="ms-auto"
-        value={[layout]}
-        onValueChange={([next]) => next && setLayout(next as MeetingsLayout)}
-      >
-        <ToggleGroupItem value={MeetingsLayout.CALENDAR}><CalendarDays aria-hidden /> Calendar</ToggleGroupItem>
-        <ToggleGroupItem value={MeetingsLayout.TABLE}><Table2 aria-hidden /> Table</ToggleGroupItem>
-      </ToggleGroup>
-      {layout === MeetingsLayout.TABLE && (
+      {/* Hidden, not removed, so the month, view and filter are still there after the table. */}
+      <div hidden={isTable}>
+        <Suspense fallback={loader}>
+          <MeetingsCalendar
+            meetings={meetings}
+            viewerEmployeeId={viewerEmployeeId}
+            ownerId={mode === MeetingsMode.EMPLOYEE ? targetId : undefined}
+            focusDate={focusDate}
+            opensFocusDate
+            onCreate={onCreate}
+            onReschedule={onReschedule}
+            halfColors={halfColors}
+            halfLabels={halfLabels}
+            stateColors={stateColors}
+            headerActions={!isTable && headerActions}
+            {...handlers}
+          />
+        </Suspense>
+      </div>
+      {isTable && (
         <>
           <SectionHeader
             title="Meetings"
             description={meetingCountLabel(meetings.length)}
-            action={onCreate && (
-              <Button startIcon={<CalendarPlus aria-hidden />} onClick={() => onCreate()}>Schedule meeting</Button>
-            )}
+            action={<div className="flex flex-wrap items-center gap-2">{headerActions}</div>}
           />
           {meetings.length ? (
             <MeetingsTable
@@ -183,21 +195,6 @@ export default function MeetingsList({
           )}
         </>
       )}
-      Then show the calendar below only for MeetingsLayout.CALENDAR. */}
-      <Suspense fallback={loader}>
-        <MeetingsCalendar
-          meetings={meetings}
-          viewerEmployeeId={viewerEmployeeId}
-          ownerId={mode === MeetingsMode.EMPLOYEE ? targetId : undefined}
-          focusDate={focusDate}
-          onCreate={onCreate}
-          onReschedule={onReschedule}
-          halfColors={halfColors}
-          halfLabels={halfLabels}
-          stateColors={stateColors}
-          {...handlers}
-        />
-      </Suspense>
 
       {recordKind && recordsMeetingId && (
         <Suspense fallback={null}>

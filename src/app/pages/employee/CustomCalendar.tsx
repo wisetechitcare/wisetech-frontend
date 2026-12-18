@@ -202,8 +202,6 @@ function CustomCalendar() {
     return (
         <>
             <div className="mrd">
-                <div className="mrd-eyebrow mrd-title">Workspace calendar</div>
-
                 {hasError && (
                     <Alert variant="warning" className="mb-4">
                         <TriangleAlert aria-hidden />

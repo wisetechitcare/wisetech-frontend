@@ -39,9 +39,11 @@ interface LeavePreview extends Required<Pick<LeaveRules, "leaveByDate" | "sandwi
 export function previewLeave({ from, to }: LeaveSelection, rules: LeaveRules): LeavePreview {
   const dates = from ? datesFrom(from, to ?? from) : [];
   const leaveByDate = new Map(
-    dates.filter((date) => !offDayKind(date, rules)).map((date, index) => [date, { leaveType: PAID_DAYS[index] ?? LeaveTypes.UNPAID_LEAVE }]),
+    dates.filter((date) => !offDayKind(date, rules)).map((date, index) => [
+      date, { leaveType: PAID_DAYS[index] ?? LeaveTypes.UNPAID_LEAVE, isPaid: index < PAID_DAYS.length },
+    ]),
   );
-  const isUnpaid = (date?: IsoDate) => !!date && leaveByDate.get(date)?.leaveType === LeaveTypes.UNPAID_LEAVE;
+  const isUnpaid = (date?: IsoDate) => !!date && leaveByDate.get(date)?.isPaid === false;
   const sandwichDates = new Set(dates.filter((date, index) =>
     !leaveByDate.has(date)
     && isUnpaid(dates.slice(0, index).reverse().find((before) => leaveByDate.has(before)))
