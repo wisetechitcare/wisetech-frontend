@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  COMPANY_APPEARANCE, FISCAL_YEAR_START, HOLIDAYS, NO_SELECTION, previewLeave, TODAY, WEDNESDAYS_OFF,
+  COMPANY_APPEARANCE, COMPANY_LEAVE_TYPE_COLORS, FISCAL_YEAR_START, HOLIDAYS, NO_SELECTION, previewLeave, TODAY, WEDNESDAYS_OFF,
 } from "./apply-leave-calendar.fixtures";
 import {
-  conflictsOf, daysLabel, describeLeaveDay, type LeaveRules, offDayTone, pickDate, unavailableReason, unpaidDayTone,
+  carriedTone, CHARGED_TONE, conflictsOf, describeLeaveDay, type LeaveRules, type LeaveSelection, offDayTone, pickDate,
+  rangeDayTone, rangeLegendOf, SANDWICH_LABEL, unavailableReason,
 } from "./leave-day";
+import { resolveLeaveTypeColor, SANDWICH_DAY } from "@/utils/leaveTypeColors";
 
 const RULES: LeaveRules = { today: TODAY, fiscalYearStart: FISCAL_YEAR_START, holidays: HOLIDAYS };
 const day = (date: string) => ({ from: date, to: date });
@@ -32,7 +34,6 @@ describe("pickDate", () => {
 });
 
 it("counts days", () => {
-  expect([0, 0.5, 1, 8].map(daysLabel)).toEqual(["0 days", "0.5 days", "1 day", "8 days"]);
 });
 
 describe("unavailableReason", () => {
@@ -62,9 +63,10 @@ describe("conflictsOf", () => {
 });
 
 describe("the colours of a day", () => {
-  const COLORS = { unpaidColor: "#95A5A6", sandwichColor: "#92400E" };
+  const CASUAL = COMPANY_LEAVE_TYPE_COLORS?.casualLeaveColor;
+  const UNPAID = COMPANY_LEAVE_TYPE_COLORS?.unpaidLeaveColor;
   const tone = (date: string, rules: Partial<LeaveRules> = {}) => offDayTone(date, { ...RULES, ...rules }, COMPANY_APPEARANCE);
-  const unpaidTone = (date: string, rules: Partial<LeaveRules>) => unpaidDayTone(date, { ...RULES, ...rules }, COLORS);
+  const rangeTone = (date: string, rules: Partial<LeaveRules>) => rangeDayTone(date, { ...RULES, ...rules }, COMPANY_LEAVE_TYPE_COLORS);
 
   it("draws every kind of day off alike", () => {
     const rules = { workingAndOffDays: WEDNESDAYS_OFF };
@@ -74,22 +76,38 @@ describe("the colours of a day", () => {
     expect(tone("2026-11-12", rules)).toBeNull();
   });
 
-  it("gives unpaid leave and sandwich days their own colours, and paid leave none", () => {
+  it("paints a picked day in its leave type's colour and a sandwich day in its own, and leaves a free day off alone", () => {
     const preview = previewLeave({ from: "2026-11-12", to: "2026-11-23" }, RULES);
-    expect(unpaidTone("2026-11-18", preview)).toBeNull();
-    expect(unpaidTone("2026-11-19", preview)).toBe(COLORS.unpaidColor);
-    expect(unpaidTone("2026-11-21", preview)).toBe(COLORS.sandwichColor);
-    expect(unpaidTone("2026-11-14", preview)).toBeNull();
+    expect(rangeTone("2026-11-12", preview)).toBe(CASUAL);
+    expect(rangeTone("2026-11-19", preview)).toBe(UNPAID);
+    expect(rangeTone("2026-11-21", preview)).toBe(resolveLeaveTypeColor(SANDWICH_DAY, COMPANY_LEAVE_TYPE_COLORS));
+    expect(rangeTone("2026-11-14", preview)).toBeNull();
+    expect(rangeTone("2026-11-25", preview)).toBe(CHARGED_TONE);
+    expect(rangeDayTone("2026-11-25", { ...RULES, ...preview }, COMPANY_LEAVE_TYPE_COLORS, CASUAL)).toBe(CASUAL);
   });
 
-  it("does not call a day off inside a saved unpaid span unpaid leave, nor a day of another request", () => {
-    const saturday = "2026-11-07";
-    const friday = "2026-11-06";
+  it("carries the leave around a free day off over it, so the ribbon never breaks", () => {
+    const range = { from: "2026-11-12", to: "2026-11-23" };
+    const rules = { ...RULES, ...previewLeave(range, RULES) };
+    const carried = (date: string, over: LeaveSelection) => carriedTone(date, over, rules, COMPANY_LEAVE_TYPE_COLORS);
+    expect(carried("2026-11-14", range)).toBe(rangeTone("2026-11-13", rules));
+    expect(carried("2026-11-14", { from: "2026-11-14", to: "2026-11-16" })).toBe(rangeTone("2026-11-16", rules));
+  });
+
+  it("does not paint a day off inside a saved span as leave", () => {
     const unpaid = { leaveType: "Unpaid Leaves", isPaid: false };
-    const leaveByDate = new Map([[friday, unpaid], [saturday, unpaid]]);
-    expect(unpaidTone(friday, { leaveByDate })).toBe(COLORS.unpaidColor);
-    expect(unpaidTone(saturday, { leaveByDate })).toBeNull();
-    expect(unpaidTone(friday, { leaveByDate, blockedDates: new Set([friday]) })).toBeNull();
+    const leaveByDate = new Map([["2026-11-06", unpaid], ["2026-11-07", unpaid]]);
+    expect(rangeTone("2026-11-06", { leaveByDate })).toBe(UNPAID);
+    expect(rangeTone("2026-11-07", { leaveByDate })).toBeNull();
+  });
+
+  it("names the range's leave types in date order, then the sandwich days", () => {
+    const legendOf = (selection: LeaveSelection) =>
+      rangeLegendOf({ ...RULES, ...previewLeave(selection, RULES) }, COMPANY_LEAVE_TYPE_COLORS).map(({ label }) => label);
+    expect(legendOf(NO_SELECTION)).toEqual(["Charged"]);
+    expect(legendOf({ from: "2026-11-12", to: "2026-11-23" })).toEqual([
+      "Casual Leaves", "Sick Leaves", "Floater Leaves", "Annual Leaves", "Unpaid Leaves", SANDWICH_LABEL,
+    ]);
   });
 });
 

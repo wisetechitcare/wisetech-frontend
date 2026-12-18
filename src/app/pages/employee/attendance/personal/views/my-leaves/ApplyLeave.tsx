@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import type { CSSProperties } from 'react';
+import { X } from 'lucide-react';
 
 import ApprovalStatusTracker from '@/app/pages/approvals/ApprovalStatusTracker';
 import {
@@ -8,12 +9,11 @@ import {
     isoOf, expandRange, errBoxOf, LockGlyph, Toggle, DRow,
 } from './apply-leave/tokens';
 import ApplyLeaveCalendar, { type ApplyLeaveCalendarProps } from './apply-leave-calendar/ApplyLeaveCalendar';
-import { Button } from '@/ds/ui/button';
+import Button from '@/components/common/button/Button';
+import IconButton from '@/components/common/button/IconButton';
 import { Item } from '@/ds/ui/item';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
-import { WtCloseButton } from '@/app/modules/common/components/ui/tw/WtCloseButton';
 
-import { LeaveTypes } from '@/constants/attendance';
 import { RootState } from '@/redux/store';
 import {
   type ApplyLeaveState, LatePenalty, type LeaveResult, type RawLeave, TodayPunch, useApplyLeave,
@@ -23,7 +23,7 @@ import { fetchSandwichPreview } from '@/services/sandwichRule';
 import { getSocket } from '@/utils/socketClient';
 import { parseWorkingDays } from '@/utils/workingDays';
 import { formatCurrencyDecimal, getCurrencyLocale, currencyPrefix } from '@/utils/currency';
-import { rgba, resolveLeaveTypeColor, SANDWICH_DAY } from '@/utils/leaveTypeColors';
+import { rgba, resolveLeaveTypeColor } from '@/utils/leaveTypeColors';
 import { accrualWindowAsOf, fiscalStartYearOfDay, poolAllowanceTillNow } from '@/utils/balanceProgressUtils';
 import { pressableProps } from '@/app/modules/common/components/ui/a11y';
 import { resolveCalendarAppearance } from '@/app/pages/employee/attendance/personal/views/overview/calendar/appearance';
@@ -32,8 +32,11 @@ import {
 } from './apply-leave/apply-leave-types';
 import { useLeavePalette, type LeavePalette } from './apply-leave/theme';
 import { HalfDaySession } from '@/models/employee';
+import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
+import { LeaveTypes } from '@/constants/attendance';
 
 const DANGER_TINT = { '--tint': 'var(--cta-danger)' } as CSSProperties;
+const ON_HEADER_TINT = { '--tint': 'white', '--tint-ink': 'white' } as CSSProperties;
 
 const BLANK: ApplyLeaveState = {
     from: null, to: null, isHalfDay: false, halfDaySession: null, firstDayHalf: null, lastDayHalf: null,
@@ -81,8 +84,8 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
     const isSelfTarget         = !target?.employeeId || target.employeeId === ceId;
     const dateOfJoiningRaw     = isSelfTarget ? (target?.dateOfJoining ?? ceDoj) : target?.dateOfJoining;
     const workingAndOffDaysRaw = target?.workingAndOffDays ?? ceWod;
-    const publicHolidays       = useSelector((s: RootState) => s.attendanceStats?.publicHolidays) || [];
-    const personalLeaves       = useSelector((s: RootState) => s.leaves.personalLeaves) || [];
+    const publicHolidays       = useSelector((s: RootState) => s.attendanceStats?.publicHolidays);
+    const personalLeaves       = useSelector((s: RootState) => s.leaves.personalLeaves);
     const customColors = useSelector((s: RootState) => s.customColors);
     const calendarAppearance = useMemo(() => resolveCalendarAppearance(customColors), [customColors]);
 
@@ -96,6 +99,7 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
         [publicHolidays],
     );
     const colorOf = (name: string): string => resolveLeaveTypeColor(name, customColors?.leaveTypes);
+    const autoSwatch = `linear-gradient(135deg, ${colorOf(LeaveTypes.CASUAL_LEAVE)}, ${colorOf(LeaveTypes.SICK_LEAVE)}, ${colorOf(LeaveTypes.ANNUAL_LEAVE)})`;
 
     const isMobile  = useIsMobile();
     const P = useLeavePalette();
@@ -229,7 +233,7 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
         const onRules = () => load();
         socket.on('sandwichRules:updated', onRules);
         return () => { alive = false; clearTimeout(t); socket.off('sandwichRules:updated', onRules); };
-    }, [s.from, s.to, s.isHalfDay, employeeId]);
+    }, [isView, s.from, s.to, s.isHalfDay, employeeId]);
 
     // The edited request's own days are credited back first, or its leave type looks used up.
     const creditBack = useMemo(
@@ -326,13 +330,13 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
 
     const TypeSelector = ({ compact }: CompactProps) => compact ? (
         <button aria-pressed onClick={() => reshape({ leaveTypeId: undefined, leaveTypeName: undefined })} style={pillSt(true, ACCENT, P)}>
-            <span style={{ width: 11, height: 11, borderRadius: '50%', background: 'linear-gradient(135deg,#2F5E8C,#C2606B,#3E8E6E)' }} />Auto · paid first
+            <span style={{ width: 11, height: 11, borderRadius: '50%', background: autoSwatch }} />Auto · paid first
         </button>
     ) : (
         <div style={{ borderRadius: 13, border: `1.5px solid ${ACCENT}`, background: rgba(ACCENT, 0.06), overflow: 'hidden' }}>
             <Item render={<button type="button" />} onClick={() => setPriorityOpen((o) => !o)} className="flex-nowrap"
                 style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '13px 14px', cursor: 'pointer', width: '100%', boxSizing: 'border-box', border: 'none', background: 'transparent' }}>
-                <span style={{ width: 13, height: 13, borderRadius: '50%', background: 'linear-gradient(135deg,#2F5E8C,#C2606B,#3E8E6E)', flexShrink: 0 }} />
+                <span style={{ width: 13, height: 13, borderRadius: '50%', background: autoSwatch, flexShrink: 0 }} />
                 <span style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 14.5, fontWeight: 700, color: P.ink }}>Auto · paid first</span>
                     <span style={{ display: 'block', fontSize: 12, color: P.inkFaint, marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -412,9 +416,7 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
         selection: { from: s.from, to: s.to },
         onSelectionChange: isView ? undefined : (selection) => reshape({ ...selection, ...HALF_RESET }),
         onEditRequest: isView && canEditExisting ? startEditing : undefined,
-        chargeableDays: N,
-        unpaidColor: colorOf(LeaveTypes.UNPAID_LEAVE),
-        sandwichColor: colorOf(SANDWICH_DAY),
+        leaveTypeColors: customColors?.leaveTypes,
         appearance: calendarAppearance,
         today,
         fiscalYearStart: fyStart,
@@ -520,15 +522,15 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
     );
 
     const SickConfirm = () => !sickPromptShow ? null : (
-        <div style={{ background: '#f4f6f9', border: '1px solid #e3e7ed', borderRadius: isMobile ? 12 : 13, padding: isMobile ? '12px 13px' : '13px 14px' }}>
+        <div className="bg-muted" style={{ border: '1px solid #e3e7ed', borderRadius: isMobile ? 12 : 13, padding: isMobile ? '12px 13px' : '13px 14px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                 <span style={{ width: 7, height: 7, borderRadius: '50%', background: RED, flexShrink: 0 }} />
                 <span style={{ fontSize: 12.5, fontWeight: 700, color: P.ink }}>Includes {daysLabel(sickDays)} of Sick{isMobile ? '' : ' Leave'}</span>
             </div>
             {!isMobile && <div style={{ fontSize: 12, color: '#6b7280', marginTop: 4, lineHeight: 1.45 }}>Sick leave is meant for illness. Use it for these days?</div>}
             <div style={{ display: 'flex', gap: 7, marginTop: isMobile ? 9 : 10 }}>
-                <Button size="sm" className="flex-1" onClick={() => setSickConfirmed(true)}>Yes, sick</Button>
-                <Button variant="outline" size="sm" className="flex-1" onClick={() => setSickConfirmed(false)}>Use other</Button>
+                <Button size={ButtonSize.SM} className="flex-1" onClick={() => setSickConfirmed(true)}>Yes, sick</Button>
+                <Button variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} className="flex-1" onClick={() => setSickConfirmed(false)}>Use other</Button>
             </div>
         </div>
     );
@@ -564,8 +566,8 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
                             {seg.status === 1 && <span style={{ fontSize: 10.5, fontWeight: 700, color: GREEN }}>✓ Approved</span>}
                             {seg.status === 2 && <span style={{ fontSize: 10.5, fontWeight: 700, color: RED }}>✕ Rejected</span>}
                             {existing?.canDelete && segs.length > 1 && (seg.status === 0 || seg.status === undefined) && seg.id && onDeleteSegment && (
-                                <Button variant="tinted" size="icon-xs" style={DANGER_TINT} onClick={() => onDeleteSegment(seg.id!)} title="Remove this segment"
-                                    aria-label="Remove this segment">×</Button>
+                                <IconButton icon={<X />} label="Remove this segment" tooltip variant={ButtonVariant.TINTED} size={ButtonSize.XS} style={DANGER_TINT}
+                                    onClick={() => onDeleteSegment(seg.id!)} />
                             )}
                         </div>
                     ))}
@@ -643,13 +645,13 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
                             <Item render={<button type="button" />} onClick={() => setPv({ url, name: f.name, isImage })} aria-label={`Preview ${f.name}`} className="flex-nowrap border-0 p-0 text-start" style={{ display: 'flex', alignItems: 'center', gap: 9, flex: 1, minWidth: 0, cursor: 'pointer' }}>
                                 {isImage
                                     ? <img src={url} alt={f.name} style={{ width: isMobile ? 28 : 30, height: isMobile ? 28 : 30, borderRadius: 7, objectFit: 'cover', border: `1px solid ${P.line}` }} />
-                                    : <span style={{ width: isMobile ? 28 : 30, height: isMobile ? 28 : 30, borderRadius: 7, background: '#eaf0f6', color: ACCENT, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>📄</span>}
+                                    : <span style={{ width: isMobile ? 28 : 30, height: isMobile ? 28 : 30, borderRadius: 7, background: rgba(ACCENT, 0.1), color: ACCENT, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>📄</span>}
                                 <span style={{ flex: 1, minWidth: 0, fontSize: isMobile ? 12.5 : 13, fontWeight: 600, color: P.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.name}</span>
                                 <span style={{ fontSize: 11.5, color: P.inkSubtle, flexShrink: 0 }}>{Math.round(f.size / 1024)} KB</span>
                                 {!isMobile && <span style={{ fontSize: 11, color: '#2F5E8C', fontWeight: 700, flexShrink: 0 }}>Preview</span>}
                             </Item>
-                            <Button variant="tinted" size="icon-xs" style={DANGER_TINT} onClick={() => setS(p => ({ ...p, files: p.files.filter((_, j) => j !== i) }))}
-                                aria-label={`Remove ${f.name}`}>×</Button>
+                            <IconButton icon={<X />} label={`Remove ${f.name}`} variant={ButtonVariant.TINTED} size={ButtonSize.XS} style={DANGER_TINT}
+                                onClick={() => setS(p => ({ ...p, files: p.files.filter((_, j) => j !== i) }))} />
                         </div>
                     );
                 })}
@@ -689,7 +691,7 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
                                         decorative
                                         className={first ? 'ring-[3px] ring-primary/15' : undefined}
                                     />
-                                    {!last && <div style={{ width: 2, flexGrow: 1, minHeight: 14, background: '#e6e8ec', margin: '3px 0' }} />}
+                                    {!last && <div style={{ width: 2, flexGrow: 1, minHeight: 14, background: P.line, margin: '3px 0' }} />}
                                 </div>
                                 <div style={{ paddingBottom: last ? 0 : 13, minWidth: 0, flex: 1 }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
@@ -735,7 +737,7 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
         <div style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(20,24,33,.74)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: isMobile ? 22 : 30, borderRadius: isMobile ? '24px 24px 0 0' : 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', maxWidth: 560, marginBottom: 12 }}>
                 <span style={{ color: '#fff', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pv.name}</span>
-                <WtCloseButton variant="dark" size={32} onClick={() => setPv(null)} aria-label="Close preview" />
+                <IconButton icon={<X />} label="Close preview" variant={ButtonVariant.TINTED} size={ButtonSize.SM} style={ON_HEADER_TINT} onClick={() => setPv(null)} />
             </div>
             {pv.isImage
                 ? <img src={pv.url} alt={pv.name} style={{ maxWidth: '100%', maxHeight: '62vh', borderRadius: 12, boxShadow: '0 18px 50px rgba(0,0,0,.45)' }} />
@@ -748,9 +750,9 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
     );
 
     const Header = () => (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '15px 22px', background: 'linear-gradient(120deg, #16224a 0%, #1E3A8A 100%)', borderBottom: '3px solid #3B82F6' }}>
+        <div className="bg-linear-120/srgb from-(--brand-deep) to-(--brand)" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '15px 22px', borderBottom: '3px solid #3B82F6' }}>
             <div style={{ color: '#fff', fontSize: 16.5, fontWeight: 700, fontFamily: PJK }}>{headerTitle}</div>
-            <WtCloseButton variant="dark" size={31} onClick={onClose} aria-label="Close" />
+            <IconButton icon={<X />} label="Close" variant={ButtonVariant.TINTED} size={ButtonSize.SM} style={ON_HEADER_TINT} onClick={onClose} />
         </div>
     );
 
@@ -779,7 +781,7 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
                     </div>
                 )}
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 20 }}>
-                    <Button variant="outline" onClick={applyAnother}>Apply Another</Button>
+                    <Button variant={ButtonVariant.OUTLINE} onClick={applyAnother}>Apply Another</Button>
                     <Button onClick={onClose}>Done</Button>
                 </div>
             </div>
@@ -806,7 +808,7 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
                     <div style={{ marginTop: 11 }}>{isView ? <ViewBreakdown /> : <Allocation compact />}</div>
                     <div style={{ marginTop: 11 }}><SickConfirm /></div>
                     {isPenaltyActive && sameDayPenalty && (
-                        <div style={{ marginTop: 11, padding: '11px 13px', borderRadius: 11, border: '1px solid #f5c518', background: '#fffbea' }}>
+                        <div className="bg-warning-soft" style={{ marginTop: 11, padding: '11px 13px', borderRadius: 11, border: '1px solid #f5c518' }}>
                             <div style={{ fontSize: 13, fontWeight: 700, color: '#7a5c00', marginBottom: 5 }}>Late Leave Apply Notice</div>
                             <p style={{ fontSize: 12, color: P.inkBody, margin: '0 0 8px' }}>
                                 This leave request is being submitted after the{' '}
@@ -842,7 +844,7 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
                     <BlockingAlerts spaced />
                     {isView && reviewActions && <div style={{ marginBottom: 10 }}>{reviewActions}</div>}
                     {error && <div style={{ ...errBoxOf(P.dark), marginBottom: 10 }}>{error}</div>}
-                    <Button size="lg" className="w-full" disabled={primaryDisabled} onClick={onPrimary}>
+                    <Button size={ButtonSize.LG} className="w-full" disabled={primaryDisabled} onClick={onPrimary}>
                         {primaryLabel}
                     </Button>
                 </div>
@@ -869,7 +871,7 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
                     <HalfDay />
                     {sickPromptShow && <div style={{ marginTop: 12 }}><SickConfirm /></div>}
                     {isPenaltyActive && sameDayPenalty && (
-                        <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 11, border: '1px solid #f5c518', background: '#fffbea' }}>
+                        <div className="bg-warning-soft" style={{ marginTop: 12, padding: '12px 14px', borderRadius: 11, border: '1px solid #f5c518' }}>
                             <div style={{ fontSize: 13, fontWeight: 700, color: '#7a5c00', marginBottom: 5 }}>Late Leave Apply Notice</div>
                             <p style={{ fontSize: 12.5, color: P.inkBody, margin: '0 0 9px' }}>
                                 This leave request is being submitted after the{' '}
@@ -895,15 +897,15 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
                     )}
                     {!isView && (
                         <div style={{ marginTop: 14 }}>
-                            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: P.inkBody, marginBottom: 6 }}>Remarks</label>
-                            <textarea value={s.reason} onChange={e => setS(p => ({ ...p, reason: e.target.value }))} placeholder="Add a note for your manager (optional)…"
+                            <label htmlFor="leave-remarks" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: P.inkBody, marginBottom: 6 }}>Remarks</label>
+                            <textarea id="leave-remarks" value={s.reason} onChange={e => setS(p => ({ ...p, reason: e.target.value }))} placeholder="Add a note for your manager (optional)…"
                                 style={{ width: '100%', minHeight: 58, resize: 'none', border: `1px solid ${P.line}`, borderRadius: 11, padding: '10px 13px', fontSize: 13.5, color: P.ink, outline: 'none', lineHeight: 1.5 }} />
                         </div>
                     )}
                     <div style={{ marginTop: 12 }}><Attachments idSuffix="d" /></div>
                 </div>
 
-                <div style={{ background: '#f6f7f9', borderLeft: '1px solid #ececed', padding: 20, display: 'flex', flexDirection: 'column', gap: 13, maxHeight: '78vh', overflowY: 'auto' }}>
+                <div className="bg-background" style={{ borderLeft: '1px solid #ececed', padding: 20, display: 'flex', flexDirection: 'column', gap: 13, maxHeight: '78vh', overflowY: 'auto' }}>
                     <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: P.inkFaint, fontFamily: PJK }}>Leave summary</div>
 
                     <div style={railCardSt()}>
@@ -918,9 +920,9 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
                     <ApprovalFlowView />
                     {error && <div style={errBoxOf(P.dark)}>{error}</div>}
 
-                    <div style={{ position: 'sticky', bottom: 0, zIndex: 2, marginTop: 'auto', paddingTop: 12, paddingBottom: 2, background: '#f6f7f9', borderTop: '1px solid #ececed' }}>
+                    <div className="bg-background" style={{ position: 'sticky', bottom: 0, zIndex: 2, marginTop: 'auto', paddingTop: 12, paddingBottom: 2, borderTop: '1px solid #ececed' }}>
                         {isView && reviewActions && <div style={{ marginBottom: 10 }}>{reviewActions}</div>}
-                        <Button size="lg" className="w-full" disabled={primaryDisabled} onClick={onPrimary}>
+                        <Button size={ButtonSize.LG} className="w-full" disabled={primaryDisabled} onClick={onPrimary}>
                             {primaryLabel}
                         </Button>
                     </div>
