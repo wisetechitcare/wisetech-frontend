@@ -227,6 +227,8 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
         const siteVisit = kind === 'SITE_VISIT';
         const [internal, setInternal] = useState<string[]>([]);
         // An edit overwrites this from the meeting itself (below).
+        // Names of the picked external contacts, as the contact picker resolved them.
+        const [pickedContacts, setPickedContacts] = useState<Option[]>([]);
         const [external, setExternal] = useState<string[]>(defaultExternalParticipant ? [defaultExternalParticipant.id] : []);
         const [startDate, setStartDate] = useState(opening.start);
         const [endDate, setEndDate] = useState(opening.end);
@@ -999,8 +1001,12 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
          */
         const notifyOptions: Option[] = useMemo(() => {
             const picked = new Set([...internal, ...external]);
-            return [...internalOptions, ...externalOptions].filter((o) => picked.has(o.value));
-        }, [internal, external, internalOptions, externalOptions]);
+            const seen = new Set<string>();
+            // `pickedContacts` too: a contact found by address-book search (any meeting without a
+            // project, e.g. General) is in neither roster, and was missing from this list.
+            return [...internalOptions, ...externalOptions, ...pickedContacts]
+                .filter((o) => picked.has(o.value) && !seen.has(o.value) && seen.add(o.value));
+        }, [internal, external, internalOptions, externalOptions, pickedContacts]);
 
         // Selecting nobody is a real answer, so the toggle carries "send at all" and the
         // picker carries "to whom" — collapsing the two would make an empty picker ambiguous.
@@ -1544,6 +1550,7 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                             // With a project chosen, ONLY its stakeholders are offered. Without
                             // one, the whole address book is searchable.
                             extraOptions={externalOptions}
+                            onPickedChange={setPickedContacts}
                             rosterOnly={!!projectId}
                             loading={teamLoading}
                         />
