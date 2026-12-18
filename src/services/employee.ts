@@ -1,4 +1,5 @@
 import axios from "axios";
+import { invalidateRequestCache } from "./_requestCache";
 import { api } from "@/lib/apiClient";
 import { EMPLOYEE } from "@constants/api-endpoint";
 import { ICheckInPayload, ICheckOutPayload, IValidateTokenInOut, ILeaveRequest, IReimbursementsCreate, IGrossPayDeductions, IPayment, AttendanceRequest, Attendance, ApprovedAttendanceRequest, IGrossPayConfiguration, IGrossPayConfigurationResponse, IGrossPayConfigurationHistoryResponse, IValidationResult, DynamicFieldConfig, IDeductionConfiguration, IDeductionConfigurationResponse, IDeductionConfigurationHistoryResponse, LeaveDocument } from "@models/employee";
@@ -2244,6 +2245,7 @@ export const updateEmployeeRolesById = async (employeeId: string, roles: any) =>
     try {
         const endpoint = `${API_BASE_URL}/${EMPLOYEE.UPDATE_EMPLOYEE_ROLES.replace(":id", employeeId)}`;
         const { data } = await axios.put(endpoint, roles);
+        invalidateRequestCache('roles'); // the roles list carries each role's members
         return data;
     } catch (err) {
         throw err;

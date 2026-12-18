@@ -1311,6 +1311,8 @@ export function DataTable<T extends RowData>({
                         fixedLayout && "relative",
                         movable && "cursor-grab active:cursor-grabbing",
                         pinClass(h.column),
+                        // Above the resize handles (z-2) of the columns scrolling beneath it.
+                        h.column.getIsPinned() && "z-[3]",
                         columnAlignClass(metaOf(h.column)),
                       )}
                     >

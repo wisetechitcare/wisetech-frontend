@@ -2,8 +2,8 @@ import dayjs from "dayjs";
 import { describe, expect, it } from "vitest";
 
 import {
-  DayHalf, dayTimesheetMarker, halfOpening, MeetingLifecycle, meetingsByDay, movedToDay, splitHalves, TimesheetState,
-  timesheetStateOf, toEditableMeeting,
+  DayHalf, dayTimesheetMarker, halfOpening, MeetingLifecycle, meetingsByDay, MeetingStage, MeetingStatus,
+  meetingStatusesOf, movedToDay, splitHalves, TimesheetState, timesheetStateOf, toEditableMeeting,
 } from "./meeting-row";
 
 const meeting = (id: string, start: string, end: string) => ({ id, startDate: start, endDate: end });
@@ -91,6 +91,30 @@ describe("dayTimesheetMarker", () => {
   it("is filled only when every held meeting is logged, and nothing for a day still to come", () => {
     expect(dayTimesheetMarker([{ lifecycle: MeetingLifecycle.COMPLETED, pendingTimesheetNames: [] }])).toBe(TimesheetState.FILLED);
     expect(dayTimesheetMarker([{ lifecycle: MeetingLifecycle.SCHEDULED, pendingTimesheetNames: undefined }])).toBeNull();
+  });
+});
+
+describe("meetingStatusesOf", () => {
+  const held = { lifecycle: MeetingLifecycle.COMPLETED, loggedMinutes: 30, pendingTimesheetNames: [] };
+  const owed = { ...held, loggedMinutes: 0, pendingTimesheetNames: ["Alex"] };
+
+  it("lists time and minutes together when both are owed", () => {
+    expect(meetingStatusesOf({ ...owed, stage: MeetingStage.MOM_PENDING }))
+      .toEqual([MeetingStatus.TIME_PENDING, MeetingStatus.MOM_PENDING]);
+  });
+
+  it("says tasks are assigned only when the minutes produced some", () => {
+    expect(meetingStatusesOf({ ...held, stage: MeetingStage.COMPLETED, tasksAssigned: 2 })).toEqual([MeetingStatus.TASKS_ASSIGNED]);
+    expect(meetingStatusesOf({ ...held, stage: MeetingStage.COMPLETED, tasksAssigned: 0 })).toEqual([MeetingStatus.COMPLETED]);
+  });
+
+  it("never calls a meeting completed while time is owed", () => {
+    expect(meetingStatusesOf({ ...owed, stage: MeetingStage.COMPLETED })).toEqual([MeetingStatus.TIME_PENDING]);
+  });
+
+  it("asks an upcoming meeting only for its agenda, and a cancelled one for nothing", () => {
+    expect(meetingStatusesOf({ lifecycle: MeetingLifecycle.SCHEDULED, stage: MeetingStage.AGENDA_NEEDED })).toEqual([MeetingStatus.AGENDA_PENDING]);
+    expect(meetingStatusesOf({ ...owed, lifecycle: MeetingLifecycle.CANCELLED, stage: MeetingStage.MOM_PENDING })).toEqual([MeetingStatus.CANCELLED]);
   });
 });
 

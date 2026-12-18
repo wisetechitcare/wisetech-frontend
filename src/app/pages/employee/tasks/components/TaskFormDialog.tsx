@@ -623,7 +623,7 @@ export const TaskFormDialog = ({
                     size="compact"
                     icon={<DynamicIcon name={isMeeting ? 'calendar-add' : parentTask ? 'abstract-26' : 'element-plus'} />}
                     title={step === 'choose' ? 'New task'
-                        : isMeeting ? 'New meeting'
+                        : isMeeting ? 'Schedule Meeting'
                         : progressLock ? 'Update progress'
                         : isEdit ? 'Edit task'
                         : parentTask ? 'New subtask'

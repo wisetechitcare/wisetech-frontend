@@ -7,11 +7,14 @@ import {
   UserRound,
   Video,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { MeetingStateBadge, MeetingWhen } from "./MeetingMarks";
-import { MeetingActionsMenu } from "@/app/modules/common/components/MeetingActionsMenu";
+import { MeetingActionsBar, MeetingActionsMenu } from "@/app/modules/common/components/MeetingActionsMenu";
+import { useIsMobile } from "@/ds/hooks/use-mobile";
+import Button from "@/components/common/button/Button";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { Badge } from "@/ds/ui/badge";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { SmartAvatar } from "@/ds/ui/smart-avatar";
@@ -158,30 +161,45 @@ function PersonChip({ person, role, owesTime }: PersonChipProps) {
   );
 }
 
+const ROSTER_LIMIT = 8;
+
 function Participants({ meeting }: MeetingSectionProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
   const { attendees = [], externalAttendees = [] } = meeting;
   const showsPending = isHeld(meeting);
   const pendingCount = showsPending
     ? attendees.filter((a) => a.pendingTimesheet).length
     : 0;
+  const people = [
+    ...attendees.map((person) => (
+      <PersonChip
+        key={person.id}
+        person={person}
+        role={person.isOrganizer ? "Organizer" : undefined}
+        owesTime={showsPending && person.pendingTimesheet}
+      />
+    )),
+    ...externalAttendees.map((person) => (
+      <PersonChip key={`client-${person.id}`} person={person} role="Client" />
+    )),
+  ];
+  // One over the limit still shows in full: "+1 more" takes the room of the chip it hides.
+  const isCollapsible = people.length > ROSTER_LIMIT + 1;
 
   return (
     <div className="flex flex-col gap-1.5 border-t pt-2.5">
       <span className="text-xs font-medium text-muted-foreground">
-        Participants
+        Participants ({people.length})
       </span>
-      <ul data-slot="meeting-people" className="flex flex-wrap gap-1.5">
-        {attendees.map((person) => (
-          <PersonChip
-            key={person.id}
-            person={person}
-            role={person.isOrganizer ? "Organizer" : undefined}
-            owesTime={showsPending && person.pendingTimesheet}
-          />
-        ))}
-        {externalAttendees.map((person) => (
-          <PersonChip key={person.id} person={person} role="Client" />
-        ))}
+      <ul data-slot="meeting-people" className="flex flex-wrap items-center gap-1.5">
+        {isCollapsible && !isExpanded ? people.slice(0, ROSTER_LIMIT) : people}
+        {isCollapsible && (
+          <li>
+            <Button variant={ButtonVariant.LINK} size={ButtonSize.XS} type="button" aria-expanded={isExpanded} onClick={() => setIsExpanded((v) => !v)}>
+              {isExpanded ? "Show less" : `+${people.length - ROSTER_LIMIT} more`}
+            </Button>
+          </li>
+        )}
       </ul>
       {pendingCount > 0 && (
         <Fact icon={Timer}>Timesheets pending ({pendingCount})</Fact>
@@ -204,6 +222,7 @@ export function MeetingCard({
   isHighlighted = false,
   ...actions
 }: MeetingCardProps) {
+  const isMobile = useIsMobile();
   const isCancelledMeeting = isCancelled(meeting);
   const kind = MEETING_KIND_META[kindOfExisting(meeting)];
   const hasRoster = !!(
@@ -228,11 +247,13 @@ export function MeetingCard({
           <Clock aria-hidden className="size-3.5 shrink-0" />
           <MeetingWhen meeting={meeting} />
         </span>
-        <MeetingActionsMenu
-          meeting={meeting}
-          viewerEmployeeId={viewerEmployeeId}
-          {...actions}
-        />
+        {isMobile && (
+          <MeetingActionsMenu
+            meeting={meeting}
+            viewerEmployeeId={viewerEmployeeId}
+            {...actions}
+          />
+        )}
       </div>
       <p
         data-slot="meeting-title"
@@ -283,6 +304,13 @@ export function MeetingCard({
         </Fact>
       )}
       {hasRoster && <Participants meeting={meeting} />}
+      {!isMobile && (
+        <MeetingActionsBar
+          meeting={meeting}
+          viewerEmployeeId={viewerEmployeeId}
+          {...actions}
+        />
+      )}
     </article>
   );
 }

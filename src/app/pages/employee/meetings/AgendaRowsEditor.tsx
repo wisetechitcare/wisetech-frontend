@@ -32,7 +32,7 @@ const COLS = 'grid grid-cols-[2rem_minmax(0,1fr)_2.5rem] gap-x-3 gap-y-2 px-3 sm
 
 /**
  * The agenda rows editor — No. / Tasks / Description + a full-width "Add agenda".
- * Shared by the New Meeting form and the Agenda tab, so both write agenda the same way.
+ * Shared by the Schedule Meeting form and the Agenda tab, so both write agenda the same way.
  */
 export function AgendaRowsEditor({
     rows, onChange, options, loading, showDescription = true, disabled, slotProps,
