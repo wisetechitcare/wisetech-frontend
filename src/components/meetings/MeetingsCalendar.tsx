@@ -441,6 +441,7 @@ export default function MeetingsCalendar({
         action={
           <div className="flex flex-wrap items-center gap-2">
             <FilterSheetButton
+              iconOnly={isPhone}
               count={filter === MeetingFilter.ALL ? 0 : 1}
               onClick={() => setIsFilterOpen(true)}
             />

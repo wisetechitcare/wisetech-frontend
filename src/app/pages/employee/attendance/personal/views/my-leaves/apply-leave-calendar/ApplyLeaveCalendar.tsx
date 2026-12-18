@@ -119,31 +119,33 @@ export default function ApplyLeaveCalendar({
       aria-label="Leave Dates"
       className="@container flex flex-col gap-4"
     >
-      <SectionHeader
-        title="Leave Dates"
-        description={fiscalYearHint(month)}
-        action={
-          <PeriodNavigator
-            label={monthName}
-            onPrevious={() =>
-              onMonthChange(firstDay.subtract(1, "month").format(MONTH_FORMAT))
-            }
-            onNext={() =>
-              onMonthChange(firstDay.add(1, "month").format(MONTH_FORMAT))
-            }
-            // While picking, "Today" is the quick pick below, which comes back to this month too.
-            onToday={
-              onSelectionChange || today.startsWith(month)
-                ? undefined
-                : () => onMonthChange(today.slice(0, month.length))
-            }
-            onPick={(date) => onMonthChange(date.slice(0, month.length))}
-            pickValue={`${month}-01`}
-            pickGranularity="month"
-            labelClassName="min-w-40"
-          />
-        }
-      />
+      {/* Not SectionHeader's action: that hugs its content, so on a phone the navigator could not fill its row. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <SectionHeader
+          className="min-w-0 flex-1 basis-48"
+          title="Leave Dates"
+          description={fiscalYearHint(month)}
+        />
+        <PeriodNavigator
+          label={monthName}
+          onPrevious={() =>
+            onMonthChange(firstDay.subtract(1, "month").format(MONTH_FORMAT))
+          }
+          onNext={() =>
+            onMonthChange(firstDay.add(1, "month").format(MONTH_FORMAT))
+          }
+          // While picking, "Today" is the quick pick below, which comes back to this month too.
+          onToday={
+            onSelectionChange || today.startsWith(month)
+              ? undefined
+              : () => onMonthChange(today.slice(0, month.length))
+          }
+          onPick={(date) => onMonthChange(date.slice(0, month.length))}
+          pickValue={`${month}-01`}
+          pickGranularity="month"
+          labelClassName="min-w-40"
+        />
+      </div>
       <Card variant="panel" hoverable={false} className="px-4 @md:px-6">
         {onSelectionChange && (
           <div role="group" aria-label="Quick pick" className="flex gap-2">
