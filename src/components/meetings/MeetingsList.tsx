@@ -1,5 +1,5 @@
 import { VideoOff } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 
@@ -53,11 +53,13 @@ interface MeetingsListProps extends Omit<MeetingActionHandlers<MeetingRow>, "onR
   onReschedule?: (meeting: MeetingRow, next: { startDate: string; endDate: string }) => void;
   /** Shows only this view, without the Calendar / Table switch. */
   fixedLayout?: MeetingsLayout;
+  /** More buttons for the header, before the view switch. */
+  headerExtra?: ReactNode;
 }
 
 /** A project's, contact's or employee's meetings. A missing handler hides or blocks its action. */
 export default function MeetingsList({
-  mode, targetId, viewerEmployeeId, focusDate, focusMeetingId, reloadToken, onCreate, onReschedule, fixedLayout, ...actions
+  mode, targetId, viewerEmployeeId, focusDate, focusMeetingId, reloadToken, onCreate, onReschedule, fixedLayout, headerExtra, ...actions
 }: MeetingsListProps) {
   const [meetings, setMeetings] = useState<MeetingRow[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -149,12 +151,15 @@ export default function MeetingsList({
 
   const isTable = layout === MeetingsLayout.TABLE;
   const headerActions = (
+    <>
+    {headerExtra}
     <MeetingsHeaderActions
       viewSwitchRef={viewSwitchRef}
       layout={layout}
       onLayoutChange={fixedLayout ? undefined : changeLayout}
       onCreate={onCreate}
     />
+    </>
   );
 
   return (
