@@ -67,6 +67,14 @@ export const queryKeys = {
     /** Which designations each department offers, plus suggested links. */
     departmentDesignations: () => [...queryKeys.masters.all, 'department-designations'] as const,
   },
+  workspaceCalendar: {
+    all: ['workspace-calendar'] as const,
+    sources: (employeeId: string, branchId: string, canSeeOthers: boolean) =>
+      [...queryKeys.workspaceCalendar.all, 'sources', employeeId, branchId, canSeeOthers] as const,
+    meetings: (employeeId: string) => [...queryKeys.workspaceCalendar.all, 'meetings', employeeId] as const,
+    holidays: (years: number[]) => [...queryKeys.workspaceCalendar.all, 'holidays', ...years] as const,
+    contacts: (years: number[]) => [...queryKeys.workspaceCalendar.all, 'contacts', ...years] as const,
+  },
   recruitment: {
     all: ['recruitment'] as const,
     requisitions: (scope = '', includeInactive = false) =>
@@ -76,8 +84,8 @@ export const queryKeys = {
     branches: () => [...queryKeys.recruitment.all, 'branches'] as const,
     applications: (filters: Record<string, unknown> = {}) =>
       [...queryKeys.recruitment.all, 'applications', filters] as const,
-    applicants: (search = '', scope = '', archivedOnly = false) =>
-      [...queryKeys.recruitment.all, 'applicants', search, scope, archivedOnly] as const,
+    applicants: (search = '', scope = '', archivedOnly = false, sourceId = '', blind = false) =>
+      [...queryKeys.recruitment.all, 'applicants', search, scope, archivedOnly, sourceId, blind] as const,
     applicationStatuses: () => [...queryKeys.recruitment.all, 'application-statuses'] as const,
     rejectionReasons: () => [...queryKeys.recruitment.all, 'rejection-reasons'] as const,
     applicantSources: () => [...queryKeys.recruitment.all, 'applicant-sources'] as const,
@@ -93,6 +101,12 @@ export const queryKeys = {
     scorecardTemplates: () => [...queryKeys.recruitment.all, 'scorecard-templates'] as const,
     scorecardTemplateFor: (interviewId: string) => [...queryKeys.recruitment.all, 'scorecard-template', interviewId] as const,
     overview: (range: Record<string, unknown> = {}) => [...queryKeys.recruitment.all, 'overview', range] as const,
+  },
+  /** People joining. The form refreshes `open()` only: reloading its own `case` would close it. */
+  onboarding: {
+    all: ['onboarding'] as const,
+    open: () => [...queryKeys.onboarding.all, 'open'] as const,
+    case: (id: string | null) => [...queryKeys.onboarding.all, 'case', id] as const,
   },
   /**
    * Salary revisions. Invalidation contract: a salary-history WRITE (create / update / delete) invalidates

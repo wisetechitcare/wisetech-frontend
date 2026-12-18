@@ -93,32 +93,6 @@ export function makeWisetechTheme(mode: 'light' | 'dark' = 'light', brand: Brand
 
   return createTheme(base, {
     components: {
-      // The headline unification — every MUI tooltip becomes the dark premium bubble.
-      // In dark mode the light-theme ink (#1B2230) is nearly the canvas colour, so the bubble
-      // vanishes; there it becomes a bordered elevated surface (the GitHub/VS Code treatment).
-      MuiTooltip: {
-        defaultProps: { arrow: true },
-        styleOverrides: {
-          tooltip: {
-            backgroundColor: dark ? GH_DARK.elevated : T.color.ink,
-            color: dark ? GH_DARK.fg : '#ffffff',
-            border: dark ? `1px solid ${GH_DARK.border}` : undefined,
-            fontFamily: T.font.family,
-            // 13, up from 11.5. A tooltip is read once, at speed, often to recover text a
-            // cell has clipped — so it is the wrong place to be economical with size. 11.5
-            // was below the app's own smallest body text while carrying content the reader
-            // came looking for. The padding moves with it so the bubble keeps its shape
-            // rather than tightening around bigger type.
-            fontSize: 13,
-            fontWeight: 600,
-            letterSpacing: 0.2,
-            padding: '7px 11px',
-            borderRadius: 7,
-            boxShadow: popShadow,
-          },
-          arrow: { color: dark ? GH_DARK.elevated : T.color.ink },
-        },
-      },
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {

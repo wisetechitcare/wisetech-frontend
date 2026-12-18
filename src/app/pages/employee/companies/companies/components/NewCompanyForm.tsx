@@ -22,7 +22,7 @@ import * as Yup from "yup";
 import PhoneNumberInput from "@app/components/PhoneNumberInput";
 import TextInput from "@app/modules/common/inputs/TextInput";
 import DropDownInput from "@app/modules/common/inputs/DropdownInput";
-import { AppIcon, useDiscardConfirm, WtButton, WtTooltip, WtSwitch, WtField, WtFieldFormik, FloatingLabels, FloatingLabelFrame } from "@app/modules/common/components/ui";
+import { AppIcon, useDiscardConfirm, WtButton, WtSwitch, WtField, WtFieldFormik, FloatingLabels, FloatingLabelFrame } from "@app/modules/common/components/ui";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
 import { Box } from "@mui/material";
 import { Button } from "@/ds/ui/button";
@@ -46,6 +46,7 @@ import { cloneCompanyDefaults, mergeCompanySchema } from "./companyFormSchema";
 import { sortOptionsAlphabetically } from "@utils/sortUtils";
 import { GST_VALIDATION, GstNumberField, GstStateField, PanNumberField, StatutoryDocumentField } from "./GstStatutory";
 import { FullscreenWizardModal } from "@/ds/patterns/fullscreen-wizard";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { WizardHeaderBadge } from "@/shared/form-engine";
 import { CompanyWorkspace } from "../../forms/CompanyWorkspace";
 import { CrmSection } from "../../forms/CrmSection";
@@ -1608,7 +1609,7 @@ const NewCompanyForm: React.FC<Props> = ({
                       {/* The kit Button (ds), as the button ratchet requires; the Box only decides
                           the breakpoint so it flips at the same width as the labelled one above. */}
                       <Box sx={{ display: { xs: "inline-flex", sm: "none" } }}>
-                        <WtTooltip title="Manage fields" wrap>
+                        <Tooltip content="Manage fields">
                           <Button
                             variant="ghost"
                             size="icon-sm"
@@ -1619,7 +1620,7 @@ const NewCompanyForm: React.FC<Props> = ({
                           >
                             <AppIcon name="bi-gear" />
                           </Button>
-                        </WtTooltip>
+                        </Tooltip>
                       </Box>
                     </>
                   }

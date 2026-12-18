@@ -1,5 +1,20 @@
 import dayjs, { type Dayjs } from "dayjs";
 
+import { kindOfExisting } from "./meeting-types";
+import { CANCELLED_TONE, MEETING_KIND_TONES } from "@/lib/constants/meetings/meeting-colors";
+
+/** Whose meetings a list shows. */
+export enum MeetingsMode {
+  PROJECT = "project",
+  CONTACT = "contact",
+  EMPLOYEE = "employee",
+}
+
+export enum MeetingsLayout {
+  CALENDAR = "calendar",
+  TABLE = "table",
+}
+
 export enum MeetingLifecycle {
   SCHEDULED = "SCHEDULED",
   COMPLETED = "COMPLETED",
@@ -87,6 +102,37 @@ const HALF_OPENING_HOUR: Record<DayHalf, number> = { [DayHalf.AM]: 9, [DayHalf.P
 /** A meeting that ends before this hour is not shown on that day too, so an overnight one stays on its first day. */
 export const NEXT_DAY_HOUR = 9;
 
+const storedIds = (raw?: string | null): string[] => {
+  if (!raw) return [];
+  try {
+    const ids: unknown = JSON.parse(raw);
+    return Array.isArray(ids) ? ids.filter(Boolean) : [];
+  } catch {
+    // Older rows hold a comma-separated list instead of JSON.
+    return raw.split(",").map((id) => id.trim()).filter(Boolean);
+  }
+};
+
+/** The shape the meeting form opens an existing meeting with. */
+export const toEditableMeeting = (m: MeetingRow) => ({
+  id: m.id,
+  title: m.title,
+  description: m.description,
+  isOnline: m.isOnline,
+  meetingMode: m.meetingMode,
+  meetingLink: m.meetingLink,
+  location: m.location,
+  startDate: m.startDate,
+  endDate: m.endDate,
+  projectId: m.projectId,
+  participantIds: storedIds(m.participants),
+  externalParticipantIds: storedIds(m.externalParticipants),
+  meetingType: m.meetingType ?? null,
+  visitNo: m.visitNo ?? null,
+  seriesId: m.seriesId ?? null,
+  recurrence: m.recurrence ?? null,
+});
+
 export const dayKey = (day: Dayjs | Date | string) => dayjs(day).format("YYYY-MM-DD");
 
 export const meetingCountLabel = (count: number) => `${count || "No"} ${count === 1 ? "meeting" : "meetings"}`;
@@ -137,6 +183,8 @@ export const isCancelled = (m: LifecycleRow) => m.lifecycle === MeetingLifecycle
 export const isHeld = (m: LifecycleRow) => m.lifecycle === MeetingLifecycle.COMPLETED;
 export const isAwaitingTime = (m: LifecycleRow & Pick<MeetingRow, "loggedMinutes">) => isHeld(m) && !m.loggedMinutes;
 
+export const meetingToneOf = (m: MeetingRow) => (isCancelled(m) ? CANCELLED_TONE : MEETING_KIND_TONES[kindOfExisting(m)]);
+
 type TimesheetRow = LifecycleRow & Pick<MeetingRow, "pendingTimesheetNames" | "attendees">;
 
 /** Someone on the meeting sees their own state, anyone else the whole team's. */
@@ -163,6 +211,20 @@ export enum MeetingStatus {
   SCHEDULED = "SCHEDULED",
   COMPLETED = "COMPLETED",
 }
+
+type StatusBadgeVariant = "success" | "warning" | "danger" | "info" | "brand" | "neutral";
+
+/** The same Badge colours the Agenda page gives each stage. Kept here, not in meeting-colors, to avoid an import cycle. */
+export const MEETING_STATUS_META: Record<MeetingStatus, { label: string; variant: StatusBadgeVariant }> = {
+  [MeetingStatus.TIME_PENDING]: { label: "Log time pending", variant: "warning" },
+  [MeetingStatus.AGENDA_PENDING]: { label: "Agenda pending", variant: "warning" },
+  [MeetingStatus.MOM_PENDING]: { label: "MoM pending", variant: "danger" },
+  [MeetingStatus.TASKS_PENDING]: { label: "Tasks pending", variant: "brand" },
+  [MeetingStatus.TASKS_ASSIGNED]: { label: "Task assigned", variant: "success" },
+  [MeetingStatus.SCHEDULED]: { label: "Scheduled", variant: "info" },
+  [MeetingStatus.COMPLETED]: { label: "Completed", variant: "success" },
+  [MeetingStatus.CANCELLED]: { label: "Cancelled", variant: "neutral" },
+};
 
 const STATUS_OF_STAGE: Record<MeetingStage, MeetingStatus> = {
   [MeetingStage.AGENDA_NEEDED]: MeetingStatus.AGENDA_PENDING,

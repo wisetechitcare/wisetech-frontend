@@ -8,7 +8,7 @@ import { Skeleton } from "@/ds/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ds/ui/dialog";
 import { DescriptionList, type DescriptionRow } from "@/ds/patterns/description-list";
 import { EmptyState } from "@/ds/patterns/empty-state";
-import { toEditableMeeting } from "@app/modules/common/components/MeetingsList";
+import { toEditableMeeting } from "@/lib/utils/meetings/meeting-row";
 import { getMeetingDetail } from "@services/meetingAgendaMom";
 import { useEventBus } from "@hooks/useEventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
@@ -16,7 +16,7 @@ import { formatDate } from "@utils/dateFormats";
 import { getTimeTokens } from "@utils/timeFormat";
 import { apiErrorMessage } from "@utils/apiError";
 import MeetingDialog from "./MeetingDialog";
-import { MEETING_MODE_META, modeOfExisting } from "./meetingModes";
+import { MEETING_MODE_META, modeOfExisting } from "@/lib/utils/meetings/meeting-modes";
 
 interface MeetingViewModalProps {
   show?: boolean;

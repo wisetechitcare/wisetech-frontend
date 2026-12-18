@@ -1,7 +1,11 @@
 import React, { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Button } from '@/ds/ui/button';
+import { Checkbox } from '@/ds/ui/checkbox';
+import { Label } from '@/ds/ui/label';
+import { Popover } from '@/ds/ui/popover';
 import { pressableProps } from '@app/modules/common/components/ui/a11y';
+import { cn } from '@/ds/lib/utils';
 
 /**
  * CompaniesByTypeChart — custom (no ApexCharts) horizontal bar tree.
@@ -110,7 +114,6 @@ const CompaniesByTypeChart: React.FC<Props> = ({
   const [group, setGroup] = useState<GroupKey>(() => lsRead<GroupKey>("group", "type"));
   // Inclusion filter: empty = show ALL types; non-empty = show ONLY the selected types.
   const [selectedTypes, setSelectedTypes] = useState<Set<string>>(() => new Set(lsRead<string[]>("selectedTypes", [])));
-  const [filterOpen, setFilterOpen] = useState(false);
   const [showAll, setShowAll] = useState(() => lsRead<boolean>("showAll", false));
 
   // Write each pref back whenever it changes.
@@ -134,19 +137,6 @@ const CompaniesByTypeChart: React.FC<Props> = ({
     return () => ro.disconnect();
   }, []);
   const isMobile = width > 0 && width < MOBILE_BP;
-
-  // Close the filter popover on outside click
-  const filterWrapRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!filterOpen) return;
-    const onDoc = (e: MouseEvent) => {
-      if (filterWrapRef.current && !filterWrapRef.current.contains(e.target as any)) {
-        setFilterOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, [filterOpen]);
 
   const toggle = useCallback((id: string) => {
     setExpanded((prev) => {
@@ -404,7 +394,7 @@ const CompaniesByTypeChart: React.FC<Props> = ({
       <div style={{ padding: isMobile ? "0 16px 12px" : "0 24px 14px", display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "stretch" : "center", gap: isMobile ? 8 : 10, flexWrap: "wrap" }}>
         <div style={{ display: "flex", background: "#f1f3f6", border: "1px solid #e6e9ee", borderRadius: 8, padding: 3, width: isMobile ? "100%" : undefined }}>
           <button data-wt-control="segmented" aria-pressed={group === "type"} style={segBtn(group === "type")} onClick={() => setGroup("type")}>By Type</button>
-          <button data-wt-control="segmented" aria-pressed={group === "service"} style={segBtn(group === "service")} onClick={() => { setGroup("service"); setFilterOpen(false); }}>By Sub-service</button>
+          <button data-wt-control="segmented" aria-pressed={group === "service"} style={segBtn(group === "service")} onClick={() => setGroup("service")}>By Sub-service</button>
         </div>
 
         <div style={{ position: "relative", width: isMobile ? "100%" : undefined, flex: isMobile ? undefined : "1", minWidth: isMobile ? undefined : 200, maxWidth: isMobile ? undefined : 300 }}>
@@ -417,32 +407,36 @@ const CompaniesByTypeChart: React.FC<Props> = ({
 
         <div style={{ display: "flex", gap: isMobile ? 8 : 10, alignItems: "center", flexWrap: "wrap", width: isMobile ? "100%" : undefined }}>
           {group === "type" && (
-            <div style={{ position: "relative" }} ref={filterWrapRef}>
-              <Button variant="outline" size="sm" type="submit" onClick={() => setFilterOpen((v) => !v)}>
-                <AppIcon name="bi-funnel" className="fs-7" /> Filter{selectedCount > 0 ? ` (${selectedCount}/${tree.length})` : ""}
-              </Button>
-              {filterOpen && (
-                <div style={{ position: "absolute", [isMobile ? "left" : "right"]: 0, top: 40, zIndex: 20, background: "#fff", border: "1px solid #e2e6ec", borderRadius: 10, boxShadow: "0 8px 28px rgba(16,24,40,.16)", padding: 8, width: 248, maxHeight: 300, overflow: "auto" } as React.CSSProperties}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 8px 8px" }}>
-                    <span style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".5px", color: "#9aa3b0", fontWeight: 600 }}>{selectedCount > 0 ? `Showing ${selectedCount} selected` : "Select types to show"}</span>
+            <Popover
+              align={isMobile ? "start" : "end"}
+              aria-label="Filter company types"
+              className="max-h-75 w-62 gap-0 overflow-y-auto p-2"
+              content={
+                <>
+                  <div className="flex items-center justify-between px-2 pt-1 pb-2">
+                    <span className="text-xs font-semibold text-muted-foreground">{selectedCount > 0 ? `Showing ${selectedCount} selected` : "Select types to show"}</span>
                     {selectedCount > 0 && (
-                      <Button variant="link" size="xs" type="submit" onClick={() => setSelectedTypes(new Set())}>Clear (show all)</Button>
+                      <Button variant="link" size="xs" type="button" onClick={() => setSelectedTypes(new Set())}>Clear (show all)</Button>
                     )}
                   </div>
                   {tree.map((t) => {
                     const on = selectedTypes.has(t.id);
                     return (
-                      <label key={t.id} style={{ display: "flex", alignItems: "center", gap: 9, padding: "7px 8px", borderRadius: 6, cursor: "pointer", fontSize: 13, background: on ? "#fbf3f3" : "transparent" }}>
-                        <input type="checkbox" checked={on} onChange={() => setSelectedTypes((prev) => { const n = new Set(prev); if (n.has(t.id)) n.delete(t.id); else n.add(t.id); return n; })} />
-                        <span style={{ width: 9, height: 9, borderRadius: "50%", background: t.color, flex: "none" }} />
-                        <span style={{ flex: 1, fontWeight: on ? 600 : 400, color: on ? ACCENT : "#1f2733" }}>{t.name}</span>
-                        <span style={{ color: "#aab2bd", fontSize: 12 }}>{t.count}</span>
-                      </label>
+                      <Label key={t.id} className={cn("cursor-pointer gap-2 rounded-md px-2 py-1.5 font-normal", on && "bg-accent font-semibold text-accent-foreground")}>
+                        <Checkbox checked={on} onCheckedChange={() => setSelectedTypes((prev) => { const n = new Set(prev); if (n.has(t.id)) n.delete(t.id); else n.add(t.id); return n; })} />
+                        <span className="size-2 flex-none rounded-full" style={{ background: t.color }} />
+                        <span className="flex-1">{t.name}</span>
+                        <span className="text-xs text-muted-foreground">{t.count}</span>
+                      </Label>
                     );
                   })}
-                </div>
-              )}
-            </div>
+                </>
+              }
+            >
+              <Button variant="outline" size="sm" type="button">
+                <AppIcon name="bi-funnel" className="fs-7" /> Filter{selectedCount > 0 ? ` (${selectedCount}/${tree.length})` : ""}
+              </Button>
+            </Popover>
           )}
           <button data-wt-control="segmented" aria-pressed={allExpanded}
             style={{ ...ctrlBtn, ...(allExpanded ? { background: "#fbf3f3", border: `1px solid ${ACCENT}`, color: ACCENT, fontWeight: 700 } : {}) }}

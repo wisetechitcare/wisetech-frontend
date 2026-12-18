@@ -229,6 +229,9 @@ const SELECT_COLUMN_ID = "__select"
 const DRAG_COLUMN_ID = "__drag"
 /** One stable empty sizing, so "no widths yet" does not re-run the save effect every render. */
 const NO_SIZING: ColumnSizingState = Object.freeze({}) as ColumnSizingState
+// A stable empty grouping: a fresh `[]` per render reads as a state change to the table, which
+// auto-resets the page index — so with `groupableColumns={false}` no page past 1 would ever stick.
+const NO_GROUPING: GroupingState = []
 /** The one container id rows live in for the drag engine. */
 const ROWS_CONTAINER = "rows"
 const COLS_CONTAINER = "cols"
@@ -798,7 +801,7 @@ export function DataTable<T extends RowData>({
     data,
     columns: allColumns,
     getRowId,
-    state: { sorting, globalFilter, columnFilters, columnVisibility, rowSelection, pagination, columnOrder: effectiveOrder, columnPinning: effectivePinning, grouping: canGroupColumns ? grouping : [] },
+    state: { sorting, globalFilter, columnFilters, columnVisibility, rowSelection, pagination, columnOrder: effectiveOrder, columnPinning: effectivePinning, grouping: canGroupColumns ? grouping : NO_GROUPING },
     // Column sizing is OWNED by the table (v9): with an onColumnSizingChange the table stops writing its own
     // sizing and reads ours back a render late, so widths lagged behind the drag/keys. Start from what the
     // viewer saved; read the live value from table.state.

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Box, Stack, Typography } from "@mui/material";
 import { KTIcon } from "@metronic/helpers";
@@ -46,6 +47,7 @@ export interface ApplicationsDrillDownProps {
 }
 
 const ApplicationsDrillDown = ({ open, onClose, title, statusId, sourceId, companyId, from, to }: ApplicationsDrillDownProps) => {
+    const navigate = useNavigate();
     const filters = {
         ...(statusId ? { statusId } : {}),
         ...(sourceId ? { sourceId } : {}),
@@ -119,13 +121,19 @@ const ApplicationsDrillDown = ({ open, onClose, title, statusId, sourceId, compa
                         data={rows}
                         getRowId={(r) => r.id}
                         loading={isLoading}
-                        // Named per chart so a recruiter's column choices on the stage drill-down do
-                        // not silently rearrange the source one.
                         stateKey={statusId ? "recruitment.byStage" : "recruitment.bySource"}
                         groupableColumns={false}
                         virtualized
                         virtualMaxHeight="52vh"
                         searchPlaceholder="Search applications…"
+                        onRowClick={(app) => {
+                            onClose();
+                            navigate(`/recruitment/candidates/${app.applicantId}/edit`);
+                        }}
+                        rowLabel={(app) => {
+                            const name = [app.applicant?.firstName, app.applicant?.lastName].filter(Boolean).join(" ").trim();
+                            return name ? `Open ${name}` : "Open candidate";
+                        }}
                     />
                 </>
             )}

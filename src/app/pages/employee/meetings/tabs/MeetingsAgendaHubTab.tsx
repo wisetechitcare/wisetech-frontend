@@ -19,7 +19,6 @@ import {
   Chip,
   Fab,
   InputAdornment,
-  Popover,
   Stack,
   TextField,
   Typography,
@@ -46,6 +45,7 @@ import { AuditDrawer } from '@/modules/audit/AuditDrawer';
 import { Check, Download, Eye, History, Lock, Pencil, Plus, X } from 'lucide-react';
 import { cn } from 'cn';
 import { Button } from '@/ds/ui/button';
+import { Popover } from '@/ds/ui/popover';
 import { Badge as DsBadge } from '@/ds/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ds/ui/tooltip';
 import { Skeleton } from '@/ds/ui/skeleton';
@@ -267,7 +267,7 @@ export default function MeetingsAgendaHubTab() {
   const [stages, setStages] = useState<MeetingStage[]>([]);
   const [agendaFilter, setAgendaFilter] = useState<AgendaFilter>('any');
   const [overdueOnly, setOverdueOnly] = useState(false);
-  const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
+  const [filterOpen, setFilterOpen] = useState<boolean>(false);
   const activeFilterCount =
     (when !== 'all' ? 1 : 0) + (kindFilter !== 'all' ? 1 : 0) + stages.length + (agendaFilter !== 'any' ? 1 : 0) + (overdueOnly ? 1 : 0);
   const clearFilters = () => {
@@ -668,27 +668,99 @@ export default function MeetingsAgendaHubTab() {
             }}
           />
           <Tooltip>
-            <TooltipTrigger render={<span className="inline-flex shrink-0" />}>
-            <Button
-              variant="outline"
-              size="icon"
-              type="button"
-              aria-label={`Filter meetings${activeFilterCount ? `, ${activeFilterCount} active` : ''}`}
-              aria-haspopup="dialog"
-              onClick={(e) => setFilterAnchor(e.currentTarget)}
-              className="shrink-0"
-              style={activeFilterCount ? { borderColor: C.blueEdge, background: C.blueSoft } : undefined}
+            <Popover
+              open={filterOpen}
+              onOpenChange={setFilterOpen}
+              align="end"
+              aria-label="Filter meetings"
+              className="max-h-(--available-height) w-80 overflow-y-auto"
+              content={
+                <Stack spacing={1.75}>
+                  <FilterGroup title="When">
+                    {([
+                      ['all', 'All', meetings.length],
+                      ['month', 'This month', optionCounts.month],
+                      ['upcoming', 'Upcoming', optionCounts.upcoming],
+                      ['past', 'Past', optionCounts.past],
+                    ] as const).map(([key, label, count]) => (
+                      <FilterOption key={key} active={when === key} onClick={() => setWhen(key)} label={label} count={count} />
+                    ))}
+                  </FilterGroup>
+                  <FilterGroup title="Type">
+                    {([
+                      ['all', 'All', meetings.length],
+                      ['meeting', 'Meetings', meetings.length - optionCounts.site],
+                      ['site', 'Site visits', optionCounts.site],
+                    ] as const).map(([key, label, count]) => (
+                      <FilterOption key={key} active={kindFilter === key} onClick={() => setKindFilter(key)} label={label} count={count} />
+                    ))}
+                  </FilterGroup>
+                  <FilterGroup title="Status" hint="Pick any number">
+                    {STAGES.map((st) => (
+                      <FilterOption
+                        key={st}
+                        active={stages.includes(st)}
+                        onClick={() =>
+                          setStages((prev) => (prev.includes(st) ? prev.filter((x) => x !== st) : [...prev, st]))
+                        }
+                        label={STAGE_META[st].label}
+                        count={optionCounts.stage[st]}
+                        tone={STAGE_META[st]}
+                        title={STAGE_META[st].hint}
+                      />
+                    ))}
+                  </FilterGroup>
+                  <FilterGroup title="Agenda">
+                    {([
+                      ['any', 'Any', meetings.length],
+                      ['with', 'With agenda', optionCounts.withAgenda],
+                      ['none', 'No agenda', optionCounts.noAgenda],
+                    ] as const).map(([key, label, count]) => (
+                      <FilterOption key={key} active={agendaFilter === key} onClick={() => setAgendaFilter(key)} label={label} count={count} />
+                    ))}
+                  </FilterGroup>
+                  <FilterGroup title="Follow-up">
+                    <FilterOption
+                      active={overdueOnly}
+                      onClick={() => setOverdueOnly((v) => !v)}
+                      label="Overdue items"
+                      count={optionCounts.overdue}
+                      title="Open points past their due date"
+                    />
+                  </FilterGroup>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ pt: 0.5 }}>
+                    <Button type="button" variant="link" size="sm" disabled={!activeFilterCount} onClick={clearFilters} className="px-0">
+                      Clear all
+                    </Button>
+                    <Button type="button" size="sm" onClick={() => setFilterOpen(false)}>
+                      {`Show ${filtered.length} meeting${filtered.length === 1 ? '' : 's'}`}
+                    </Button>
+                  </Stack>
+                </Stack>
+              }
             >
-              <Badge
-                badgeContent={activeFilterCount}
-                color="primary"
-                invisible={!activeFilterCount}
-                sx={{ '& .MuiBadge-badge': { fontSize: 10, height: 16, minWidth: 16 } }}
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    type="button"
+                    aria-label={`Filter meetings${activeFilterCount ? `, ${activeFilterCount} active` : ''}`}
+                    className="shrink-0"
+                    style={activeFilterCount ? { borderColor: C.blueEdge, background: C.blueSoft } : undefined}
+                  />
+                }
               >
-                <FilterListRounded sx={{ fontSize: 20, color: activeFilterCount ? C.blue : C.mute }} />
-              </Badge>
-            </Button>
-            </TooltipTrigger>
+                <Badge
+                  badgeContent={activeFilterCount}
+                  color="primary"
+                  invisible={!activeFilterCount}
+                  sx={{ '& .MuiBadge-badge': { fontSize: 10, height: 16, minWidth: 16 } }}
+                >
+                  <FilterListRounded sx={{ fontSize: 20, color: activeFilterCount ? C.blue : C.mute }} />
+                </Badge>
+              </TooltipTrigger>
+            </Popover>
             <TooltipContent>Filter meetings</TooltipContent>
           </Tooltip>
         </Stack>
@@ -728,84 +800,6 @@ export default function MeetingsAgendaHubTab() {
             </Box>
           </Stack>
         )}
-
-        <Popover
-          open={!!filterAnchor}
-          anchorEl={filterAnchor}
-          onClose={() => setFilterAnchor(null)}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-          slotProps={{ paper: { sx: { width: 320, p: 2, borderRadius: 2.5, border: `1px solid ${C.line}` } } }}
-        >
-          <Stack spacing={1.75}>
-            <FilterGroup title="When">
-              {([
-                ['all', 'All', meetings.length],
-                ['month', 'This month', optionCounts.month],
-                ['upcoming', 'Upcoming', optionCounts.upcoming],
-                ['past', 'Past', optionCounts.past],
-              ] as const).map(([key, label, count]) => (
-                <FilterOption key={key} active={when === key} onClick={() => setWhen(key)} label={label} count={count} />
-              ))}
-            </FilterGroup>
-            <FilterGroup title="Type">
-              {([
-                ['all', 'All', meetings.length],
-                ['meeting', 'Meetings', meetings.length - optionCounts.site],
-                ['site', 'Site visits', optionCounts.site],
-              ] as const).map(([key, label, count]) => (
-                <FilterOption key={key} active={kindFilter === key} onClick={() => setKindFilter(key)} label={label} count={count} />
-              ))}
-            </FilterGroup>
-            <FilterGroup title="Status" hint="Pick any number">
-              {STAGES.map((st) => (
-                <FilterOption
-                  key={st}
-                  active={stages.includes(st)}
-                  onClick={() =>
-                    setStages((prev) => (prev.includes(st) ? prev.filter((x) => x !== st) : [...prev, st]))
-                  }
-                  label={STAGE_META[st].label}
-                  count={optionCounts.stage[st]}
-                  tone={STAGE_META[st]}
-                  title={STAGE_META[st].hint}
-                />
-              ))}
-            </FilterGroup>
-            <FilterGroup title="Agenda">
-              {([
-                ['any', 'Any', meetings.length],
-                ['with', 'With agenda', optionCounts.withAgenda],
-                ['none', 'No agenda', optionCounts.noAgenda],
-              ] as const).map(([key, label, count]) => (
-                <FilterOption key={key} active={agendaFilter === key} onClick={() => setAgendaFilter(key)} label={label} count={count} />
-              ))}
-            </FilterGroup>
-            <FilterGroup title="Follow-up">
-              <FilterOption
-                active={overdueOnly}
-                onClick={() => setOverdueOnly((v) => !v)}
-                label="Overdue items"
-                count={optionCounts.overdue}
-                title="Open points past their due date"
-              />
-            </FilterGroup>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ pt: 0.5 }}>
-              <Box
-                component="button"
-                type="button"
-                onClick={clearFilters}
-                disabled={!activeFilterCount}
-                sx={{ border: 0, bgcolor: 'transparent', color: activeFilterCount ? C.blue : C.mute, fontSize: 12.5, fontWeight: 700, cursor: activeFilterCount ? 'pointer' : 'default', p: 0 }}
-              >
-                Clear all
-              </Box>
-              <Button type="button" size="sm" onClick={() => setFilterAnchor(null)}>
-                Show {filtered.length} meeting{filtered.length === 1 ? '' : 's'}
-              </Button>
-            </Stack>
-          </Stack>
-        </Popover>
 
         <Box ref={listRef} sx={{ flex: 1, overflowY: { lg: 'auto' }, px: 1.25, pb: 2 }}>
           {grouped.length === 0 ? (
@@ -1270,8 +1264,8 @@ function FilterGroup({ title, hint, children }: { title: string; hint?: string; 
   return (
     <Box role="group" aria-label={title}>
       <Stack direction="row" alignItems="baseline" gap={0.75} sx={{ mb: 0.75 }}>
-        <Typography sx={{ fontSize: 12, fontWeight: 800, color: C.ink }}>{title}</Typography>
-        {hint && <Typography sx={{ fontSize: 11, color: C.mute }}>{hint}</Typography>}
+        <Typography sx={{ fontSize: 12, fontWeight: 800, color: 'inherit' }}>{title}</Typography>
+        {hint && <Typography sx={{ fontSize: 11, color: 'var(--muted-foreground)' }}>{hint}</Typography>}
       </Stack>
       <Stack direction="row" flexWrap="wrap" useFlexGap gap={0.75}>
         {children}

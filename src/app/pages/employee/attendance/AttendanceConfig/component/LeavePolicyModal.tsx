@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo, useRef, type ReactNode } from 'react';
 import { RotateCw } from 'lucide-react';
 import { KTIcon } from '@metronic/helpers';
-import { Box, ButtonBase, CircularProgress, Grid, MenuItem, Popover, Stack, TextField, Typography, useTheme } from '@mui/material';
+import { Box, ButtonBase, CircularProgress, Grid, MenuItem, Stack, TextField, Typography, useTheme } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { createNewConfiguration, fetchConfiguration, updateConfigurationById } from '@services/company';
 import { successConfirmation, errorConfirmation } from '@utils/modal';

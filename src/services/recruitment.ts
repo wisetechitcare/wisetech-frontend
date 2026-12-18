@@ -214,7 +214,14 @@ export interface Applicant {
     expectedCtc?: number | string | null; noticePeriodDays?: number | null; resumeS3Url?: string | null;
     resumeFileName?: string | null;
     photoS3Url?: string | null; photoFileName?: string | null;
-    linkedInUrl?: string | null; sourceId?: string | null; referredById?: string | null;
+    linkedInUrl?: string | null;
+    /** Earliest date the candidate can start (ISO string). */
+    availabilityDate?: string | null;
+    /** Ordered list of preferred work locations. */
+    preferredLocations?: string[] | null;
+    /** Portfolio or personal site URL. */
+    portfolioUrl?: string | null;
+    sourceId?: string | null; referredById?: string | null;
     /** Resolved on application detail — display name of the referring employee. */
     referredByName?: string | null;
     source?: ApplicantSource | null;
@@ -310,6 +317,12 @@ export interface ApplicantPayload {
     sourceId?: string | null;
     referredById?: string | null;
     linkedInUrl?: string | null;
+    /** Earliest start date (ISO "YYYY-MM-DD"). */
+    availabilityDate?: string | null;
+    /** Ordered preferred work locations. */
+    preferredLocations?: string[] | null;
+    /** Portfolio or personal site URL (http/https). */
+    portfolioUrl?: string | null;
     /** Nested candidate-wizard profile — schemaVersion 1. */
     preHireProfile?: Record<string, unknown> | null;
 }
@@ -363,15 +376,17 @@ export const getApplications = async (
         cursor?: string;
         includeInactive?: boolean | string;
         archivedOnly?: boolean | string;
+        blind?: boolean;
     } = {},
     companyId?: string,
 ): Promise<PagedList<Application>> => {
-    const { includeInactive, archivedOnly, ...rest } = filters;
+    const { includeInactive, archivedOnly, blind, ...rest } = filters;
     const { data } = await axios.get(`${API_BASE_URL}/${RECRUITMENT.GET_ALL_APPLICATIONS}${listQuery({
         ...rest,
         companyId,
         includeInactive: includeInactive === true || includeInactive === "true" ? "true" : undefined,
         archivedOnly: archivedOnly === true || archivedOnly === "true" ? "true" : undefined,
+        blind: blind ? "true" : undefined,
     })}`);
     return pagedList<Application>(data?.applications, data);
 };
@@ -516,14 +531,16 @@ export const getApplicants = async (
     search?: string,
     companyId?: string,
     cursor?: string,
-    opts: { includeInactive?: boolean; archivedOnly?: boolean } = {},
+    opts: { includeInactive?: boolean; archivedOnly?: boolean; sourceId?: string; blind?: boolean } = {},
 ): Promise<PagedList<Applicant>> => {
     const { data } = await axios.get(`${API_BASE_URL}/${RECRUITMENT.GET_ALL_APPLICANTS}${listQuery({
         search,
         companyId,
         cursor,
+        sourceId: opts.sourceId,
         includeInactive: opts.includeInactive ? "true" : undefined,
         archivedOnly: opts.archivedOnly ? "true" : undefined,
+        blind: opts.blind ? "true" : undefined,
     })}`);
     return pagedList<Applicant>(data?.applicants, data);
 };
@@ -712,6 +729,8 @@ export interface Interview {
 export interface InterviewPayload {
     applicationId: string; round?: number; type?: string; mode?: string;
     scheduledStart: string; scheduledEnd: string; meetingLink?: string | null; location?: string | null; panelistIds: string[];
+    /** "OFFERED" creates a self-scheduling slot — no invites sent until the candidate picks. */
+    status?: "OFFERED" | "SCHEDULED";
 }
 
 
@@ -902,15 +921,20 @@ export interface EvaluationAggregate {
     byRecommendation: Record<string, number>;
 }
 
-export const getApplicationInterviews = async (applicationId: string): Promise<Interview[]> => {
+export interface ApplicationInterviewsResult {
+    interviews: Interview[];
+    /** The public status-page token — present for all applications, used to build the self-scheduling link. */
+    statusToken: string | null;
+}
+export const getApplicationInterviews = async (applicationId: string): Promise<ApplicationInterviewsResult> => {
     const { data } = await axios.get(`${API_BASE_URL}/${RECRUITMENT.GET_APPLICATION_INTERVIEWS.replace(":id", applicationId)}`);
-    return data?.interviews ?? [];
+    return { interviews: data?.interviews ?? [], statusToken: data?.statusToken ?? null };
 };
 export const createInterview = async (payload: InterviewPayload) => {
     const { data } = await axios.post(`${API_BASE_URL}/${RECRUITMENT.CREATE_INTERVIEW}`, payload);
     return data;
 };
-export const updateInterview = async (id: string, payload: Partial<InterviewPayload> & { status?: string }) => {
+export const updateInterview = async (id: string, payload: Omit<Partial<InterviewPayload>, "status"> & { status?: string }) => {
     const { data } = await axios.put(`${API_BASE_URL}/${RECRUITMENT.UPDATE_INTERVIEW.replace(":id", id)}`, payload);
     return data;
 };
@@ -1104,4 +1128,45 @@ export interface RecruitmentOverview {
 export const getRecruitmentOverview = async (range: { from?: string; to?: string } = {}, companyId?: string): Promise<RecruitmentOverview | null> => {
     const { data } = await axios.get(`${API_BASE_URL}/${RECRUITMENT.GET_OVERVIEW}${listQuery({ ...range, companyId })}`);
     return data?.overview ?? null;
+};
+
+// ─── Audit Log (Phase 7) ─────────────────────────────────────────────────────
+
+export interface RecruitmentAuditEntry {
+    id: string;
+    actorId: string | null;
+    actorType: string;
+    action: string;
+    targetType: string;
+    targetId: string;
+    summary: string;
+    changes: Record<string, { old: unknown; new: unknown }> | null;
+    outcome: string;
+    severity: string;
+    requestId: string | null;
+    metadata: Record<string, unknown> | null;
+    occurredAt: string;
+}
+
+export interface RecruitmentAuditPage {
+    entries: RecruitmentAuditEntry[];
+    nextCursor: string | null;
+    total: number;
+}
+
+export const getRecruitmentAuditLogByTarget = async (
+    targetType: string,
+    targetId: string,
+    params: { companyId?: string; cursor?: string; take?: number } = {},
+): Promise<RecruitmentAuditPage> => {
+    const { companyId, cursor, take } = params;
+    const url = `${API_BASE_URL}/${RECRUITMENT.AUDIT_LOG_BY_TARGET
+        .replace(":targetType", encodeURIComponent(targetType))
+        .replace(":targetId", encodeURIComponent(targetId))}${listQuery({
+        companyId,
+        cursor,
+        take: take != null ? String(take) : undefined,
+    })}`;
+    const { data } = await axios.get(url);
+    return data;
 };

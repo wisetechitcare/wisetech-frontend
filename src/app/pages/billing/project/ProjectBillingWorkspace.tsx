@@ -6,6 +6,7 @@ import { Button } from "@/ds/ui/button";
 import { Card } from "@/ds/ui/card";
 import { Progress } from "@/ds/ui/progress";
 import { Skeleton } from "@/ds/ui/skeleton";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { EmptyState } from "@/ds/patterns/empty-state";
 import { cn } from "@/ds/lib/utils";
 import { toast } from "@app/modules/common/components/ui";
@@ -20,7 +21,7 @@ import ProjectBillingTree from "./ProjectBillingTree";
 import ProjectBillingToolbar from "./ProjectBillingToolbar";
 import { FILTERS, billableStagesOf, liveBill, proformaApprovalOf, stepsOf, type BillingFilterTab, type BillingSortOption } from "./projectBillingRules";
 import ProformaApprovalDialog, { type ApprovalRequest } from "./ProformaApprovalDialog";
-import { NUM, Tip } from "./parts";
+import { NUM } from "./parts";
 
 const QUERY_KEY = (projectId: string) => ["project-billing", projectId];
 
@@ -40,11 +41,11 @@ const SummaryTile: React.FC<{
     return (
         <div className="min-w-0 rounded-xl bg-muted/50 px-2.5 py-2 ring-1 ring-border">
             <p className="mb-1 truncate text-xs leading-snug text-muted-foreground">{label}</p>
-            <Tip title={hint}>
+            <Tooltip content={hint}>
                 <span className={cn(NUM, "text-base leading-snug font-bold sm:text-lg", value === null ? "text-muted-foreground/60" : toneClass ?? "text-foreground")}>
                     {value === null ? "—" : formatCurrencyDecimal(value)}
                 </span>
-            </Tip>
+            </Tooltip>
             {done && value !== null && value > 0 && (
                 <div className="mt-1.5">
                     <Progress
@@ -397,9 +398,9 @@ const ProjectBillingWorkspace: React.FC<{ projectId: string }> = ({ projectId })
                             <span className="text-[12.5px] text-muted-foreground">Payment plan</span>
                             <span className="text-sm font-bold">{data.project.paymentPlan?.name ?? "No plan selected on the lead"}</span>
                             {data.project.stagesCustomised && (
-                                <Tip title="The plan's stages were edited on the lead for this project.">
-                                    <Badge variant="warning" className="border-warning/40">Customised for this project</Badge>
-                                </Tip>
+                                <Tooltip content="The plan's stages were edited on the lead for this project.">
+                                    <Badge variant="warning" tabIndex={0} className="border-warning/40">Customised for this project</Badge>
+                                </Tooltip>
                             )}
                             <span className="text-[12.5px] text-muted-foreground">{rows.length} stage{rows.length === 1 ? "" : "s"}</span>
                         </div>

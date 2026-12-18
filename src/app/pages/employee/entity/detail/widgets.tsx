@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
-import type { HealthResult, MissingItem } from './entityViewModel';
+import React from 'react';
+import type { HealthResult } from './entityViewModel';
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { Button } from '@/ds/ui/button';
 
 /** Compact circular health gauge with explainable factor list on hover. */
 export const HealthGauge: React.FC<{ health: HealthResult; probability?: number | null }> = ({
@@ -65,101 +64,6 @@ export const HealthGauge: React.FC<{ health: HealthResult; probability?: number 
           ))}
         </div>
       </div>
-    </div>
-  );
-};
-
-/** "N fields missing" chip → popover list, each item deep-links the edit form. */
-export const MissingInfoChip: React.FC<{ items: MissingItem[]; onJump: (step: number) => void }> = ({
-  items,
-  onJump,
-}) => {
-  const [open, setOpen] = useState(false);
-  if (!items.length) {
-    return (
-      <span
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          background: '#EDFDF3',
-          color: '#0A5C2A',
-          border: '1px solid #17C96433',
-          borderRadius: 999,
-          padding: '5px 12px',
-          fontFamily: 'Inter',
-          fontSize: 12,
-          fontWeight: 700,
-        }}
-      >
-        <AppIcon name="bi-check-circle-fill" /> Complete record
-      </span>
-    );
-  }
-  return (
-    <div style={{ position: 'relative' }}>
-      <Button
-        variant="tinted"
-        size="sm"
-        style={{ '--tint': 'var(--warning)' } as React.CSSProperties}
-        aria-expanded={open}
-        onClick={() => setOpen(o => !o)}
-      >
-        <span data-icon="inline-start" className="inline-flex"><AppIcon name="bi-exclamation-triangle-fill" /></span> {items.length} field{items.length === 1 ? '' : 's'} missing
-        <span data-icon="inline-end" className="inline-flex"><i className={`bi bi-chevron-${open ? 'up' : 'down'}`} style={{ fontSize: 10 }} /></span>
-      </Button>
-      {open && (
-        <div
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 6px)',
-            left: 0,
-            zIndex: 30,
-            background: '#fff',
-            border: '1px solid #E2E8F0',
-            borderRadius: 12,
-            boxShadow: '0 8px 28px rgba(0,0,0,0.12)',
-            padding: 8,
-            minWidth: 230,
-          }}
-        >
-          {items.map((it, i) => (
-            <button
-              key={i}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onJump(it.step);
-              }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                width: '100%',
-                gap: 10,
-                background: 'transparent',
-                border: 'none',
-                borderRadius: 8,
-                padding: '8px 10px',
-                cursor: 'pointer',
-                fontFamily: 'Inter',
-                fontSize: 13,
-                color: '#334155',
-                textAlign: 'left',
-              }}
-              onMouseEnter={e => ((e.currentTarget as HTMLButtonElement).style.background = '#F8FAFC')}
-              onMouseLeave={e => ((e.currentTarget as HTMLButtonElement).style.background = 'transparent')}
-            >
-              <span>
-                <AppIcon name="bi-dash-circle" className="me-2" color="#F5A623" />
-                {it.label}
-              </span>
-              <AppIcon name="bi-pencil-square" className="fs-7" color="#1E3A8A" />
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 };

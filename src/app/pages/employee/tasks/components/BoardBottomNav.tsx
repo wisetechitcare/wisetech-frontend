@@ -22,7 +22,8 @@
  *
  * The workspace reserves the band it occupies (its `pb` at lg), so it never covers a card.
  */
-import { Box, Stack, Tooltip, alpha, useTheme } from '@mui/material';
+import { Box, Stack, alpha, useTheme } from '@mui/material';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { KTIcon } from '@metronic/helpers';
 
 export type WorkspacePanel = 'projects' | 'board';
@@ -74,7 +75,7 @@ export const BoardBottomNav = ({ active, onToggle }: BoardBottomNavProps) => {
                     // The one remaining panel holds rather than turning off.
                     const locked = on && openCount === 1;
                     return (
-                        <Tooltip key={panel.key} title={locked ? 'At least one panel stays open' : panel.hint}>
+                        <Tooltip key={panel.key} content={locked ? 'At least one panel stays open' : panel.hint}>
                             <Box
                                 component="button"
                                 type="button"

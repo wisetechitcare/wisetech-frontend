@@ -4,13 +4,35 @@ import type { CSSProperties } from "react";
 
 import { AttendanceDaySummary } from "./AttendanceDaySummary";
 import { CalendarDayButton } from "@/components/common/calendar/CalendarDayButton";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/ds/ui/hover-card";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/ds/ui/hover-card";
 
-import { type AttendanceAppearance, type DayPaint, dayMarks, describeDay, isBlankDay, paintOf, paintStyle } from "./attendance-day";
-import type { FillMode } from "@app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
-import type { CalendarDay } from "@app/pages/employee/attendance/personal/views/overview/calendar/types";
-import type { DayButtonProps, GridDay } from "@/components/common/calendar/CalendarMonthGrid";
-import { DAY_OFF_CIRCLE, DAY_OFF_TEXT, dayOffStyle } from "@/components/common/calendar/day-off-style";
+import {
+  type AttendanceAppearance,
+  type DayPaint,
+  dayMarks,
+  describeDay,
+  isBlankDay,
+  paintOf,
+  paintStyle,
+} from "./attendance-day";
+import { FillMode } from "@/app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
+import {
+  type CalendarDay,
+  DayModifier,
+} from "@/types/attendance/attendance-calendar";
+import type {
+  DayButtonProps,
+  GridDay,
+} from "@/components/common/calendar/CalendarMonthGrid";
+import {
+  DAY_OFF_CIRCLE,
+  DAY_OFF_TEXT,
+  dayOffStyle,
+} from "@/components/common/calendar/day-off-style";
 import { useHourCycle } from "@/ds/hooks/use-hour-cycle";
 import { useReducedMotion } from "@/ds/lib/motion";
 import { toneStyle } from "@/ds/lib/tone";
@@ -18,8 +40,8 @@ import { cn } from "@/lib/utils";
 import { formatDateLong } from "@/utils/dateFormats";
 
 const PREVIEW_DELAY_MS = 300;
-const BLINK = { opacity: [1, 0.1, 1] };
-const BLINK_SECONDS = 1.4;
+const PULSE = { transform: ["scale(1)", "scale(1.4)"], opacity: [1, 0] };
+const PULSE_SECONDS = 1.6;
 
 const FILL_CLASS: Record<FillMode, string | undefined> = {
   solid: "bg-tone-strong text-event-contrast",
@@ -28,32 +50,43 @@ const FILL_CLASS: Record<FillMode, string | undefined> = {
   none: undefined,
 };
 
-const circleStyle = (paint: DayPaint) => ({
-  ...paintStyle(paint),
-  ...(paint.fill === "tint"
-    ? dayOffStyle(paint.tone)
-    : {
-      // text-event-contrast alone picks black on a red like #E11D48, which is below 4.5:1. It stays for older browsers.
-      ...(paint.fill !== "none" && { color: `contrast-color(${paint.tone})` }),
-      "--fc-event-color": paint.tone,
-      "--fc-event-contrast-color": "white",
-    }),
-}) as CSSProperties;
+const circleStyle = (paint: DayPaint) =>
+  ({
+    ...paintStyle(paint),
+    ...(paint.fill === FillMode.TINT
+      ? dayOffStyle(paint.tone)
+      : {
+          // text-event-contrast alone picks black on a red like #E11D48, which is below 4.5:1. It stays for older browsers.
+          ...(paint.fill !== FillMode.NONE && {
+            color: `contrast-color(${paint.tone})`,
+          }),
+          "--fc-event-color": paint.tone,
+          "--fc-event-contrast-color": "white",
+        }),
+  }) as CSSProperties;
 
-interface TodayRingProps {
+interface TodayPulseProps {
   color: string;
   className?: string;
 }
 
-function TodayRing({ color, className }: TodayRingProps) {
+/** Starts as a ring around the day, then spreads and fades. Under reduced motion the ring stands still. */
+function TodayPulse({ color, className }: TodayPulseProps) {
   const isStill = useReducedMotion();
   return (
     <motion.span
-      data-slot="attendance-today-ring"
-      animate={isStill ? undefined : BLINK}
-      transition={{ duration: BLINK_SECONDS, repeat: Infinity, ease: "easeInOut" }}
+      data-slot="attendance-today-pulse"
+      animate={isStill ? undefined : PULSE}
+      transition={{
+        duration: PULSE_SECONDS,
+        repeat: Infinity,
+        ease: "easeOut",
+      }}
       style={toneStyle(color)}
-      className={cn("absolute -inset-2 rounded-full border-4 border-tone-strong @md:-inset-2.5 @md:border-6", className)}
+      className={cn(
+        "absolute -inset-1 rounded-full border-2 border-tone-strong",
+        className,
+      )}
     />
   );
 }
@@ -69,11 +102,21 @@ interface AttendanceDayCellProps extends GridDay {
 }
 
 export function AttendanceDayCell({
-  date, isInMonth, isToday, isSelected, day, appearance, isFilteredOut, isCorrectable, buttonProps, onOpen,
+  date,
+  isInMonth,
+  isToday,
+  isSelected,
+  day,
+  appearance,
+  isFilteredOut,
+  isCorrectable,
+  buttonProps,
+  onOpen,
 }: AttendanceDayCellProps) {
   const hourCycle = useHourCycle();
-  const recorded = day && isInMonth && !isFilteredOut && !isBlankDay(day) ? day : undefined;
-  const isWorking = !!recorded?.modifiers.includes("in_progress");
+  const recorded =
+    day && isInMonth && !isFilteredOut && !isBlankDay(day) ? day : undefined;
+  const isWorking = !!recorded?.modifiers.includes(DayModifier.IN_PROGRESS);
   const paint = recorded && paintOf(recorded, appearance);
 
   return (
@@ -82,24 +125,35 @@ export function AttendanceDayCell({
       <HoverCardTrigger
         delay={PREVIEW_DELAY_MS}
         closeDelay={0}
-        render={<CalendarDayButton aria-disabled={!day || undefined} onClick={() => day && onOpen(day)} {...buttonProps} />}
+        render={
+          <CalendarDayButton
+            aria-disabled={!day || undefined}
+            onClick={() => day && onOpen(day)}
+            {...buttonProps}
+          />
+        }
         data-slot="attendance-day"
         className={cn(
-          day ? "cursor-pointer" : "cursor-default hover:bg-transparent dark:hover:bg-transparent",
-          isSelected && "bg-primary/10 hover:bg-primary/10 dark:hover:bg-primary/10",
+          day
+            ? "cursor-pointer"
+            : "cursor-default hover:bg-transparent dark:hover:bg-transparent",
+          isSelected &&
+            "bg-primary/10 hover:bg-primary/10 dark:hover:bg-primary/10",
         )}
       >
-        <span className="sr-only">{day ? describeDay(day, appearance, hourCycle) : dayjs(date).format("D MMMM")}</span>
-        <span
-          aria-hidden
-          style={isToday ? toneStyle(appearance.colors.today) : undefined}
-          className={cn(
-            "relative rounded-full",
-            isToday && "outline-2 outline-offset-2 outline-tone-strong dark:outline-(--tone-ink)",
+        <span className="sr-only">
+          {day
+            ? describeDay(day, appearance, hourCycle)
+            : dayjs(date).format("D MMMM")}
+        </span>
+        <span aria-hidden className="relative rounded-full">
+          {isWorking && <TodayPulse color={appearance.colors.in_progress} />}
+          {isToday && !isWorking && (
+            <TodayPulse
+              color={appearance.colors.today}
+              className="dark:border-(--tone-ink)"
+            />
           )}
-        >
-          {isWorking && <TodayRing color={appearance.colors.in_progress} />}
-          {isToday && !isWorking && <TodayRing color={appearance.colors.today} className="dark:border-(--tone-ink)" />}
           <span
             style={paint && circleStyle(paint)}
             className={cn(
@@ -112,18 +166,33 @@ export function AttendanceDayCell({
             {dayjs(date).date()}
           </span>
         </span>
-        <span aria-hidden className="flex min-h-2 items-center justify-center gap-1">
-          {recorded && dayMarks(recorded, appearance).map(({ key, color, size }) => (
-            <span key={key} style={{ ...toneStyle(color), width: size, height: size }} className="shrink-0 rounded-full bg-tone-strong" />
-          ))}
+        <span
+          aria-hidden
+          className="flex min-h-2 items-center justify-center gap-1"
+        >
+          {recorded &&
+            dayMarks(recorded, appearance).map(({ key, color, size }) => (
+              <span
+                key={key}
+                style={{ ...toneStyle(color), width: size, height: size }}
+                className="shrink-0 rounded-full bg-tone-strong"
+              />
+            ))}
         </span>
       </HoverCardTrigger>
       {day && (
         <HoverCardContent side="top" className="flex flex-col gap-3">
-          <p data-slot="attendance-preview-date" className="font-medium">{formatDateLong(date)}</p>
+          <p data-slot="attendance-preview-date" className="font-medium">
+            {formatDateLong(date)}
+          </p>
           <AttendanceDaySummary day={day} appearance={appearance} />
           {isCorrectable && (
-            <p data-slot="attendance-preview-hint" className="text-xs text-muted-foreground">Open the day to raise a request.</p>
+            <p
+              data-slot="attendance-preview-hint"
+              className="text-xs text-muted-foreground"
+            >
+              Open the day to raise a request.
+            </p>
           )}
         </HoverCardContent>
       )}

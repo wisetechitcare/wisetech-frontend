@@ -11,8 +11,7 @@ import {
 } from "@/ds/ui/dropdown-menu";
 
 import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
-import { MEETING_STATUS_META } from "@/lib/constants/meetings/meeting-colors";
-import { MeetingStatus } from "@/lib/utils/meetings/meeting-row";
+import { MEETING_STATUS_META, MeetingStatus } from "@/lib/utils/meetings/meeting-row";
 
 interface MeetingStatusFilterProps {
   /** Every listed meeting's statuses, for the options and their counts. */

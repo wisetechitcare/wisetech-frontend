@@ -1,34 +1,21 @@
-/**
- * AttendanceCorrectionDialog — the correction form in a dialog, for every screen
- * that is not the calendar.
- *
- * Replaces four separate modals: the report table's raise modal and the open-request
- * table's edit modal (both react-bootstrap + Formik, inside Graphs.tsx), the admin
- * overview's edit modal (Tailwind twin + Formik), and the admin raise-for-employee
- * modal (MUI). The calendar renders the same `AttendanceCorrectionForm` inline.
- *
- * The shell is the MUI kit's `GlassDialog` with `plain` on — frosted glass over a
- * column of inputs shows the page through the surface someone is trying to read —
- * which is the same shell the calendar's day panel uses, so a correction looks the
- * same wherever it is raised.
- */
 import { useState } from 'react';
 import dayjs from 'dayjs';
 import { Box } from '@mui/material';
-import { GlassDialog } from '@app/modules/common/components/ui/glass';
+
+import { GlassDialog } from '@/app/modules/common/components/ui/glass';
 import { BrandHeader } from '@/ds/patterns/brand-header';
 import { DynamicIcon } from '@/ds/ui/dynamic-icon';
-import { EmployeePickerField } from '@app/modules/common/components/EmployeePickerField';
+import { EmployeePickerField } from '@/app/modules/common/components/EmployeePickerField';
 import { AttendanceCorrectionForm } from './AttendanceCorrectionForm';
+
 import { useAttendanceCorrection, type UseAttendanceCorrectionArgs } from './useAttendanceCorrection';
 
 export interface AttendanceCorrectionDialogProps
   extends Omit<UseAttendanceCorrectionArgs, 'open' | 'employeeId'> {
   open: boolean;
   onClose: () => void;
-  /** Whose day. Omit together with `pickEmployee` to let an admin choose. */
+  /** Leave out with `pickEmployee`, so an admin can choose. */
   employeeId?: string;
-  /** Show an employee picker (admin raising on someone's behalf). */
   pickEmployee?: boolean;
   title?: string;
   subtitle?: string;
@@ -44,7 +31,7 @@ export function AttendanceCorrectionDialog({
   onSaved,
   ...args
 }: AttendanceCorrectionDialogProps) {
-  const [picked, setPicked] = useState('');
+  const [picked, setPicked] = useState<string>('');
   const employeeId = pickEmployee ? picked : fixedEmployeeId;
 
   const correction = useAttendanceCorrection({
@@ -69,10 +56,7 @@ export function AttendanceCorrectionDialog({
       onClose={close}
       maxWidth="sm"
       plain
-      /* The reason-picker is a react-select, whose menu renders in a portal OUTSIDE this dialog.
-         MUI's focus trap — now the kit default — would pull focus back the moment the menu opened
-         and the picker could not be used. Opted out here rather than app-wide, so every dialog
-         without a portaled menu still keeps its focus. */
+      // The reason picker's menu opens outside the dialog, where MUI's focus trap would close it.
       disableEnforceFocus
       header={
         <BrandHeader
@@ -109,24 +93,15 @@ export function AttendanceCorrectionDialog({
   );
 }
 
-/**
- * Who the request is for — one person, so a searchable single select, never a
- * checkbox dialog (a grid of every employee asks yes/no once per person to collect
- * one answer). Uses the shared EmployeePickerField (floating Sandwich + directory cache).
- */
-function EmployeeSlot({
-  value,
-  onChange,
-  attempted,
-  disabled,
-  nothingRecorded,
-}: {
+interface EmployeeSlotProps {
   value: string;
   onChange: (id: string) => void;
   attempted: boolean;
   disabled: boolean;
   nothingRecorded: boolean;
-}) {
+}
+
+function EmployeeSlot({ value, onChange, attempted, disabled, nothingRecorded }: EmployeeSlotProps) {
   return (
     <EmployeePickerField
       label="Employee"

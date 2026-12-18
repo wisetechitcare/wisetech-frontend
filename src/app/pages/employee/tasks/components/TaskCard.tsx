@@ -38,12 +38,13 @@
  * `dragend` and unmount are the belt-and-braces cleanups — never the primary one.
  */
 import { memo, useEffect, useRef } from 'react';
-import { Avatar, Box, Card, Divider, Stack, Tooltip, Typography, alpha, useTheme } from '@mui/material';
+import { Avatar, Box, Card, Divider, Stack, Typography, alpha, useTheme } from '@mui/material';
 import { type Attendee, ringFor } from '../../MeetingAttendeesDialog';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { KTIcon } from '@metronic/helpers';
 import { formatDate } from '@utils/dateFormats';
-import { meetingWhere, modeOfExisting } from '@app/pages/employee/meetingModes';
+import { meetingWhere, modeOfExisting } from '@/lib/utils/meetings/meeting-modes';
 import {
     TaskRow, isTaskOverdue, isTaskFinal, loggedSeconds, formatDuration, shortTaskId,
 } from '../taskDomain';
@@ -104,7 +105,7 @@ export interface TaskCardProps {
 const StatusDot = ({ done, title }: { done: boolean; title: string }) => {
     const color = done ? '#16A34A' : '#DC2626';
     return (
-        <Tooltip title={title}>
+        <Tooltip content={title}>
             <Box
                 aria-label={title}
                 sx={{
@@ -345,7 +346,7 @@ const TaskCardBase = ({
                             </Typography>
                         )}
                     {onRequestMove && (
-                        <Tooltip title="Move to stage">
+                        <Tooltip content="Move to stage">
                             <Box
                                 component="button"
                                 type="button"
@@ -457,9 +458,11 @@ const TaskCardBase = ({
                             {shownAttendees.map((a, i) => (
                                 <Tooltip
                                     key={a.employeeId}
-                                    title={`${a.name}${a.isOrganizer ? ' (organizer)' : ''} — ${ringFor(a).label}`}
+                                    content={`${a.name}${a.isOrganizer ? ' (organizer)' : ''} — ${ringFor(a).label}`}
                                 >
                                     <Box
+                                        role="img"
+                                        aria-label={`${a.name}${a.isOrganizer ? ' (organizer)' : ''} — ${ringFor(a).label}`}
                                         sx={{
                                             display: 'inline-flex', borderRadius: '50%', flexShrink: 0, position: 'relative',
                                             border: `2px solid ${ringFor(a).color}`,
@@ -473,7 +476,7 @@ const TaskCardBase = ({
                                 </Tooltip>
                             ))}
                             {overflowCount > 0 && (
-                                <Tooltip title={`${overflowCount} more — view attendance`}>
+                                <Tooltip content={`${overflowCount} more — view attendance`}>
                                     <Avatar
                                         sx={{
                                             width: 26, height: 26, fontSize: 9.5, fontWeight: 800,
@@ -514,7 +517,7 @@ const TaskCardBase = ({
                                 // `isOnline ? 'Online' : location`, which is a boolean asked
                                 // to describe three modes: a hybrid card read "Online" and
                                 // never named the room.
-                                <Tooltip title={meetingWhere(modeOfExisting(task as any), (task as any).location)}>
+                                <Tooltip content={meetingWhere(modeOfExisting(task as any), (task as any).location)}>
                                     {/* TWO lines, then an ellipsis. A single truncated line of
                                         a real address stops at the district and tells you
                                         nothing — "Uran, Uran Subdistrict, Raigad, Maharas…"
@@ -550,7 +553,7 @@ const TaskCardBase = ({
                     {/* A real <button>, which is also what keeps it from starting a drag —
                         the sortable engine ignores presses that land on something operable. */}
                     {held && onLogTime && (
-                        <Tooltip title="Log my time">
+                        <Tooltip content="Log my time">
                             <Box
                                 component="button"
                                 type="button"

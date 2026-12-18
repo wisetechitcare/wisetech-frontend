@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Box, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Box, Stack, TextField, Typography } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
 import { Badge } from '@/ds/ui/badge';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { toneAlpha } from '@app/modules/common/components/ui';
 import { tonePair } from '@app/theme/tokens';
 import { formatMaybeDate } from '@utils/dateFormats';
@@ -194,7 +195,7 @@ export function FieldDifferenceRow({
           </Typography>
           <Badge variant={meta.tone}>{meta.label}</Badge>
           {!difference.writable && (
-            <Tooltip title="This column is shown for context; migrations do not write it.">
+            <Tooltip content="This column is shown for context; migrations do not write it.">
               <Typography sx={{ fontSize: 11.5, color: 'text.disabled' }}>read-only</Typography>
             </Tooltip>
           )}
@@ -234,7 +235,7 @@ export function FieldDifferenceRow({
           </Typography>
         )}
         {!difference.writable && (
-          <Tooltip title="This column is shown for context; migrations do not write it.">
+          <Tooltip content="This column is shown for context; migrations do not write it.">
             <Typography sx={{ fontSize: 11.5, color: 'text.disabled' }}>read-only</Typography>
           </Tooltip>
         )}

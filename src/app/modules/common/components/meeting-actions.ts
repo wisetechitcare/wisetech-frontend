@@ -35,7 +35,11 @@ export const viewerAttendanceOf = (m: MeetingActionTarget, viewerEmployeeId?: st
 };
 
 /** The meeting records the ⋯ menu opens in place: agenda items, minutes, a site visit's report. */
-export type MeetingRecordKind = 'agenda' | 'mom' | 'report';
+export enum MeetingRecordKind {
+    AGENDA = 'agenda',
+    MOM = 'mom',
+    REPORT = 'report',
+}
 
 export interface MeetingActionHandlers<T extends MeetingActionTarget> {
     onRemind?: (m: T) => void;

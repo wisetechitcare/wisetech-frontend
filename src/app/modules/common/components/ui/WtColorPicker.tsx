@@ -1,5 +1,6 @@
 import React, { useId, useMemo, useState } from 'react';
-import { Box, Stack, TextField, Tooltip } from '@mui/material';
+import { Box, Stack, TextField } from '@mui/material';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { KTIcon } from '@metronic/helpers';
 import { TRIO, type Trio } from './patterns';
 
@@ -167,7 +168,7 @@ export function WtColorPicker({
                 {palette.map((swatch) => {
                     const selected = !isCustom && (value === swatch.value || value?.toLowerCase() === swatch.hex.toLowerCase());
                     return (
-                        <Tooltip key={swatch.value} title={swatch.label}>
+                        <Tooltip key={swatch.value} content={swatch.label}>
                             <Box
                                 component="button"
                                 type="button"
@@ -203,7 +204,7 @@ export function WtColorPicker({
                 })}
 
                 {allowCustom && (
-                    <Tooltip title="Custom colour">
+                    <Tooltip content="Custom colour">
                         <Box
                             component="label"
                             htmlFor={inputId}

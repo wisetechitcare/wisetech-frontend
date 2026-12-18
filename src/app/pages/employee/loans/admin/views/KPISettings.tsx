@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { Button, Container, OverlayTrigger, Tooltip as RBTooltip, Form } from "react-bootstrap";
+import { Button, Container, Form } from "react-bootstrap";
 import { kpiAttendanceIcons } from "@metronic/assets/sidepanelicons";
 import { getAllKpiFactors, updateKpiFactors, getAllKpiModules, createKpiFactor } from "@services/employee";
 import { successConfirmation, errorConfirmation } from "@utils/modal";
@@ -34,6 +34,7 @@ import {
   SelectValue,
 } from "@/ds/ui/select";
 import { Switch } from "@/ds/ui/switch";
+import { InfoTooltip, Tooltip } from "@/ds/ui/tooltip";
 import { Plus, SlidersHorizontal } from "lucide-react";
 
 const tooltipDescriptions: Record<string, string> = {
@@ -415,16 +416,10 @@ export default function KpiSettings() {
                                   {factor.name}
                                 </span>
                                 {factor.name in tooltipDescriptions && (
-                                  <OverlayTrigger
-                                    placement="top"
-                                    overlay={
-                                      <RBTooltip id={`tooltip-${section.category}-${factor.id}`}>
-                                        {tooltipDescriptions[factor.name]}
-                                      </RBTooltip>
-                                    }
-                                  >
-                                    <AppIcon name="bi-question-circle" className="fs-6" color={C.textMuted} style={{ cursor: 'help' }} />
-                                  </OverlayTrigger>
+                                  <InfoTooltip
+                                    label={factor.name}
+                                    content={<span className="whitespace-pre-line">{tooltipDescriptions[factor.name]}</span>}
+                                  />
                                 )}
                                 {!factor.isActive && (
                                   <span style={{ fontSize: '11px', color: C.textMuted, fontStyle: 'italic' }}>
@@ -473,30 +468,22 @@ export default function KpiSettings() {
                             <td style={{ padding: SP.md, textAlign: 'center' }}>
                               {canEdit ? (
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: SP.sm }}>
-                                  <OverlayTrigger
-                                    placement="top"
-                                    overlay={<RBTooltip id={`edit-${factor.id}`}>Edit</RBTooltip>}
-                                  >
+                                  <Tooltip content="Edit">
                                     <KitButton variant="outline" size="sm" type="submit"
+                                      aria-label={`Edit ${factor.name}`}
                                       onClick={() => openEditModal(factor, section.category)}
                                     >
                                       <AppIcon name="bi-pencil" />
                                     </KitButton>
-                                  </OverlayTrigger>
-                                  <OverlayTrigger
-                                    placement="top"
-                                    overlay={
-                                      <RBTooltip id={`deact-${factor.id}`}>
-                                        {factor.isActive ? "Disable" : "Enable"}
-                                      </RBTooltip>
-                                    }
-                                  >
+                                  </Tooltip>
+                                  <Tooltip content={factor.isActive ? "Disable" : "Enable"}>
                                     <KitButton variant="outline" size="sm" type="submit"
+                                      aria-label={`${factor.isActive ? "Disable" : "Enable"} ${factor.name}`}
                                       onClick={() => handleDeactivate(factor.id, factor.isActive)}
                                     >
                                       <AppIcon name={factor.isActive ? 'bi-toggle-on' : 'bi-toggle-off'} />
                                     </KitButton>
-                                  </OverlayTrigger>
+                                  </Tooltip>
                                 </div>
                               ) : (
                                 <span style={{ color: C.textMuted, fontSize: '13px' }}>-</span>

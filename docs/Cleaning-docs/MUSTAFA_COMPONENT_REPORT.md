@@ -41,8 +41,8 @@
 | 19 | Stepper & Fullscreen Wizard | Other developer | - | 🟡 In progress | 7 files | - |
 | 20 | Modal (Confirm Dialog) | Mustafa | Developed | 🟡 In progress | 60 files | 12 of 60 |
 | 21 | Sheet (Side Panel) | Mustafa | Storybook cleaned | 🟡 In progress | 2 files | 1 of 2 |
-| 22 | Popover | Mustafa | Storybook cleaned | 🟡 In progress | 2 files | No |
-| 23 | Tooltip | Other developer | - | 🟡 In progress | 42 files | - |
+| 22 | Popover (3) | Mustafa | Cleaned | ✅ **Done** | 6 files | 4 of 6 |
+| 23 | Tooltip (3) | Mustafa | Cleaned | ✅ **Done** | 105 files | 66 of 105 |
 | 24 | Dropdown Menu | Other developer | - | 🟡 In progress | 12 files | - |
 | 25 | Toast | Mustafa | Cleaned | ✅ **Done** | 141 files | 10 of 141 |
 | 26 | Skeleton & Spinner (Loader) | Other developer | - | 🟡 In progress | 64 files | - |
@@ -82,24 +82,25 @@
 
 (1) On `revamp/mustafa/fullcalendar-revamp-all`, not merged into `codebase-revamp` yet.
 (2) On `dev` and the calendar branch, not in `codebase-revamp` yet.
+(3) On `revamp/mustafa/cleancomponent-migration`, not merged into `codebase-revamp` yet. Counted on 17 Dec 2026 together with the calendar migration.
 
 ## Overview
 
 | Status | Mustafa | Other developers | Total |
 |---|---|---|---|
-| ✅ Done | 5 | 2 | **7** |
-| 🟡 In progress | 13 | 16 | **29** |
+| ✅ Done | 7 | 2 | **9** |
+| 🟡 In progress | 12 | 15 | **27** |
 | ⏳ Not applied | 13 | 5 | **18** |
-| **Total** | **31** | **23** | **54** |
+| **Total** | **32** | **22** | **54** |
 
 | Mustafa's work | Core | Fields | Total |
 |---|---|---|---|
 | Developed | 5 | 12 | **17** |
-| Cleaned | 5 | 2 | **7** |
-| Storybook cleaned | 6 | 1 | **7** |
-| **Total** | **16** | **15** | **31** |
+| Cleaned | 7 | 2 | **9** |
+| Storybook cleaned | 5 | 1 | **6** |
+| **Total** | **17** | **15** | **32** |
 
-- **Done from Mustafa's list (5):** Date Picker & Time Picker, Accordion, Toast, Password Field, OTP Field.
+- **Done from Mustafa's list (7):** Date Picker & Time Picker, Accordion, Popover, Tooltip, Toast, Password Field, OTP Field.
 - **Biggest work left (approx. files on the old version):** Button 480, Skeleton & Spinner 190, Cards 140, Modal 90, Badge 50.
 - **Next to apply:** the 11 fields Mustafa worked on that are not used in the app yet.
 

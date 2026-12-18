@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DayHalf, dayTimesheetMarker, halfOpening, MeetingLifecycle, meetingsByDay, MeetingStage, MeetingStatus,
-  meetingStatusesOf, movedToDay, splitHalves, TimesheetState,
+  meetingStatusesOf, movedToDay, splitHalves, TimesheetState, timesheetStateOf, toEditableMeeting,
 } from "./meeting-row";
 
 const meeting = (id: string, start: string, end: string) => ({ id, startDate: start, endDate: end });
@@ -115,5 +115,21 @@ describe("meetingStatusesOf", () => {
   it("asks an upcoming meeting only for its agenda, and a cancelled one for nothing", () => {
     expect(meetingStatusesOf({ lifecycle: MeetingLifecycle.SCHEDULED, stage: MeetingStage.AGENDA_NEEDED })).toEqual([MeetingStatus.AGENDA_PENDING]);
     expect(meetingStatusesOf({ ...owed, lifecycle: MeetingLifecycle.CANCELLED, stage: MeetingStage.MOM_PENDING })).toEqual([MeetingStatus.CANCELLED]);
+  });
+});
+
+describe("timesheetStateOf", () => {
+  it("does not guess for a cancelled meeting, or when an older server sends no pending list", () => {
+    expect(timesheetStateOf({ lifecycle: MeetingLifecycle.CANCELLED, pendingTimesheetNames: [] })).toBeNull();
+    expect(timesheetStateOf({ lifecycle: MeetingLifecycle.COMPLETED })).toBeNull();
+  });
+});
+
+describe("toEditableMeeting", () => {
+  it("reads the invited people from JSON, and from the comma list of older rows", () => {
+    const row = { ...meeting("m", "2026-11-12T10:00", "2026-11-12T11:00"), title: "Review", isOnline: false };
+    const editable = toEditableMeeting({ ...row, participants: '["a","b"]', externalParticipants: "c, d" });
+    expect(editable).toMatchObject({ participantIds: ["a", "b"], externalParticipantIds: ["c", "d"] });
+    expect(toEditableMeeting(row).participantIds).toEqual([]);
   });
 });

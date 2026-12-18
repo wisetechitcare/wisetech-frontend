@@ -1,10 +1,11 @@
 import React from "react";
-import { Box, Link, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Link, Stack, Typography } from "@mui/material";
 import { Star } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import SmartAvatar from "@app/modules/common/components/SmartAvatar";
 import { canSection } from "@utils/can";
 import { Badge } from '@/ds/ui/badge';
+import { Tooltip } from "@/ds/ui/tooltip";
 import {
   AppIcon,
   GlassSurface,
@@ -79,8 +80,8 @@ const ContactHeader: React.FC<Props> = ({ contact, onBack, onEdit, onScheduleMee
     missing: string,
     onClick?: () => void
   ) => (
-    <Tooltip title={href || onClick ? "" : missing} disableInteractive>
-      <Box component="span" sx={{ display: "inline-flex" }}>
+    <Tooltip content={href || onClick ? "" : missing}>
+      <Box component="span" tabIndex={href || onClick ? undefined : 0} sx={{ display: "inline-flex" }}>
         <WtButton
           inverted
           size="small"

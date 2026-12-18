@@ -1,12 +1,13 @@
 import React from "react";
 import { Badge } from "@/ds/ui/badge";
 import { TableCell, TableHead, TableRow } from "@/ds/ui/table";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { cn } from "@/ds/lib/utils";
 import type { ProjectBillingRow } from "@services/bills";
 import {
     billingStatusOf, collectionStatusOf, figuresOf, roundMoney, workHintOf, type StageViewProps, type totalsOf,
 } from "./projectBillingRules";
-import { Amount, Chevron, NUM, StageName, StatusBadge, Tip, WorkBar } from "./parts";
+import { Amount, Chevron, NUM, StageName, StatusBadge, WorkBar } from "./parts";
 import { BillPath } from "./BillPath";
 
 /** Shares of the table width. They sum to 100%, so the table fills the card. */
@@ -23,10 +24,10 @@ export const StageColumns: React.FC = () => (
     <TableRow className="bg-slate-100 hover:bg-slate-100 border-b border-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-800/80 dark:border-slate-700">
         <TableHead className={cn(HEAD, CHILD_PAD)}>Stage</TableHead>
         <TableHead className={cn(HEAD, "text-right!")}>
-            <Tip title="Share of the total contract value">Stage Share</Tip>
+            <Tooltip content="Share of the total contract value"><span>Stage Share</span></Tooltip>
         </TableHead>
         <TableHead className={cn(HEAD, "pl-5")}>
-            <Tip title="Work done / progress on deliverables">Work Done</Tip>
+            <Tooltip content="Work done / progress on deliverables"><span>Work Done</span></Tooltip>
         </TableHead>
         <TableHead className={cn(HEAD, "text-center!")}>Billing</TableHead>
         <TableHead className={cn(HEAD, "text-center!")}>Collection</TableHead>
@@ -79,9 +80,11 @@ export const PartsRow: React.FC<{ rows: ProjectBillingRow[]; open: boolean; onTo
                 {roundMoney(rows.reduce((a, r) => a + r.percentage, 0))}%
             </TableCell>
             <TableCell className={cn(CELL, "pl-5")}>
-                <Tip title={workHintOf(first)} className="flex w-full">
-                    <WorkBar percent={first.work.progress} />
-                </Tip>
+                <Tooltip content={workHintOf(first)}>
+                    <div>
+                        <WorkBar percent={first.work.progress} />
+                    </div>
+                </Tooltip>
             </TableCell>
             <TableCell colSpan={2} className={cn(CELL, "text-center")}>
                 <Badge variant="neutral" dot className="max-w-full">
@@ -131,9 +134,11 @@ export const StageRow: React.FC<StageViewProps & { nested?: boolean; isLastChild
                 <TableCell className={cn(CELL, "pl-5")}>
                     {/* Work belongs to the stage, so the parent row carries it. */}
                     {!nested && (
-                        <Tip title={workHintOf(row)} className="flex w-full">
-                            <WorkBar percent={row.work.progress} />
-                        </Tip>
+                        <Tooltip content={workHintOf(row)}>
+                            <div>
+                                <WorkBar percent={row.work.progress} />
+                            </div>
+                        </Tooltip>
                     )}
                 </TableCell>
                 <TableCell className={cn(CELL, "text-center")}>

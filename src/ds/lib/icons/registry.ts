@@ -97,7 +97,7 @@ const KEENICON: Record<string, AppIconComponent> = {
     'notification-bing': Bell, 'receipt-square': Receipt, 'share': Share2, 'share-1': Share2,
     'success': CircleCheck, 'technology-2': Cpu, 'user-cross': UserX, 'video': Video,
     'warning': TriangleAlert,
-    // A meeting attended BOTH ways at once — see meetingModes.ts. Two overlapping circles,
+    // A meeting attended BOTH ways at once — see meeting-modes.ts. Two overlapping circles,
     // because the mode is neither the screen nor the room but the overlap of the two; a
     // monitor-plus-phone glyph reads as "two devices", which is a different fact.
     'hybrid': Blend,

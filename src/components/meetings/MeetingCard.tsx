@@ -1,4 +1,3 @@
-import dayjs from "dayjs";
 import {
   Briefcase,
   Clock,
@@ -8,29 +7,30 @@ import {
   UserRound,
   Video,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { MeetingStateBadge } from "./MeetingMarks";
-import { MeetingActionsMenu } from "@app/modules/common/components/MeetingActionsMenu";
+import { MeetingStateBadge, MeetingWhen } from "./MeetingMarks";
+import { MeetingActionsBar, MeetingActionsMenu } from "@/app/modules/common/components/MeetingActionsMenu";
+import { useIsMobile } from "@/ds/hooks/use-mobile";
+import Button from "@/components/common/button/Button";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { Badge } from "@/ds/ui/badge";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { SmartAvatar } from "@/ds/ui/smart-avatar";
 
-import type { MeetingActionHandlers } from "@app/modules/common/components/meeting-actions";
-import { mapsUrl } from "@app/pages/employee/meetingAddress";
+import type { MeetingActionHandlers } from "@/app/modules/common/components/meeting-actions";
+import { mapsUrl } from "@/lib/utils/meetings/meeting-address";
 import {
   meetingWhere,
   modeHasLink,
   modeHasPlace,
   modeOfExisting,
-} from "@app/pages/employee/meetingModes";
+} from "@/lib/utils/meetings/meeting-modes";
 import {
   kindOfExisting,
   MEETING_KIND_META,
-} from "@app/pages/employee/meetingTypes";
-import { useHourCycle } from "@/ds/hooks/use-hour-cycle";
-import { CLOCK_FORMAT } from "@/lib/constants/common";
+} from "@/lib/utils/meetings/meeting-types";
 import {
   type LifecycleColors,
   MEETING_KIND_TONES,
@@ -45,7 +45,6 @@ import {
   TimesheetState,
   timesheetStateOf,
 } from "@/lib/utils/meetings/meeting-row";
-import { formatDate } from "@/utils/dateFormats";
 
 const LINK_CLASS =
   "font-medium text-primary underline-offset-2 hover:underline";
@@ -68,7 +67,25 @@ interface MeetingSectionProps {
   meeting: MeetingRow;
 }
 
-function MeetingPlace({ meeting }: MeetingSectionProps) {
+export function MeetingProject({ meeting }: MeetingSectionProps) {
+  return (
+    <>
+      {meeting.projectId ? (
+        <Link
+          to={`/${meeting.isLead ? "leads" : "project"}/${meeting.projectId}`}
+          className={LINK_CLASS}
+        >
+          {meeting.projectName}
+        </Link>
+      ) : (
+        meeting.projectName
+      )}
+      {meeting.isLead && " (Lead)"}
+    </>
+  );
+}
+
+export function MeetingPlace({ meeting }: MeetingSectionProps) {
   const mode = modeOfExisting(meeting);
   const joinUrl = modeHasLink(mode) ? meeting.meetingLink : null;
   const placeUrl = modeHasPlace(mode) ? mapsUrl(meeting.location) : null;
@@ -144,30 +161,45 @@ function PersonChip({ person, role, owesTime }: PersonChipProps) {
   );
 }
 
+const ROSTER_LIMIT = 8;
+
 function Participants({ meeting }: MeetingSectionProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
   const { attendees = [], externalAttendees = [] } = meeting;
   const showsPending = isHeld(meeting);
   const pendingCount = showsPending
     ? attendees.filter((a) => a.pendingTimesheet).length
     : 0;
+  const people = [
+    ...attendees.map((person) => (
+      <PersonChip
+        key={person.id}
+        person={person}
+        role={person.isOrganizer ? "Organizer" : undefined}
+        owesTime={showsPending && person.pendingTimesheet}
+      />
+    )),
+    ...externalAttendees.map((person) => (
+      <PersonChip key={`client-${person.id}`} person={person} role="Client" />
+    )),
+  ];
+  // One over the limit still shows in full: "+1 more" takes the room of the chip it hides.
+  const isCollapsible = people.length > ROSTER_LIMIT + 1;
 
   return (
     <div className="flex flex-col gap-1.5 border-t pt-2.5">
       <span className="text-xs font-medium text-muted-foreground">
-        Participants
+        Participants ({people.length})
       </span>
-      <ul data-slot="meeting-people" className="flex flex-wrap gap-1.5">
-        {attendees.map((person) => (
-          <PersonChip
-            key={person.id}
-            person={person}
-            role={person.isOrganizer ? "Organizer" : undefined}
-            owesTime={showsPending && person.pendingTimesheet}
-          />
-        ))}
-        {externalAttendees.map((person) => (
-          <PersonChip key={person.id} person={person} role="Client" />
-        ))}
+      <ul data-slot="meeting-people" className="flex flex-wrap items-center gap-1.5">
+        {isCollapsible && !isExpanded ? people.slice(0, ROSTER_LIMIT) : people}
+        {isCollapsible && (
+          <li>
+            <Button variant={ButtonVariant.LINK} size={ButtonSize.XS} type="button" aria-expanded={isExpanded} onClick={() => setIsExpanded((v) => !v)}>
+              {isExpanded ? "Show less" : `+${people.length - ROSTER_LIMIT} more`}
+            </Button>
+          </li>
+        )}
       </ul>
       {pendingCount > 0 && (
         <Fact icon={Timer}>Timesheets pending ({pendingCount})</Fact>
@@ -190,9 +222,7 @@ export function MeetingCard({
   isHighlighted = false,
   ...actions
 }: MeetingCardProps) {
-  const clock = CLOCK_FORMAT[useHourCycle()];
-  const start = dayjs(meeting.startDate);
-  const end = dayjs(meeting.endDate);
+  const isMobile = useIsMobile();
   const isCancelledMeeting = isCancelled(meeting);
   const kind = MEETING_KIND_META[kindOfExisting(meeting)];
   const hasRoster = !!(
@@ -200,9 +230,6 @@ export function MeetingCard({
   );
   // Only rows from an older server come without a roster; the roster itself marks who owes time.
   const timesheets = hasRoster ? null : timesheetStateOf(meeting);
-  const when = start.isSame(end, "day")
-    ? `${start.format(clock)} – ${end.format(clock)}`
-    : `${formatDate(start)} ${start.format(clock)} – ${formatDate(end)} ${end.format(clock)}`;
 
   return (
     <article
@@ -218,13 +245,15 @@ export function MeetingCard({
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs font-semibold tabular">
           <Clock aria-hidden className="size-3.5 shrink-0" />
-          {when}
+          <MeetingWhen meeting={meeting} />
         </span>
-        <MeetingActionsMenu
-          meeting={meeting}
-          viewerEmployeeId={viewerEmployeeId}
-          {...actions}
-        />
+        {isMobile && (
+          <MeetingActionsMenu
+            meeting={meeting}
+            viewerEmployeeId={viewerEmployeeId}
+            {...actions}
+          />
+        )}
       </div>
       <p
         data-slot="meeting-title"
@@ -259,17 +288,7 @@ export function MeetingCard({
       )}
       {meeting.projectName && (
         <Fact icon={Briefcase}>
-          {meeting.projectId ? (
-            <Link
-              to={`/${meeting.isLead ? "leads" : "project"}/${meeting.projectId}`}
-              className={LINK_CLASS}
-            >
-              {meeting.projectName}
-            </Link>
-          ) : (
-            meeting.projectName
-          )}
-          {meeting.isLead && " (Lead)"}
+          <MeetingProject meeting={meeting} />
         </Fact>
       )}
       <MeetingPlace meeting={meeting} />
@@ -285,6 +304,13 @@ export function MeetingCard({
         </Fact>
       )}
       {hasRoster && <Participants meeting={meeting} />}
+      {!isMobile && (
+        <MeetingActionsBar
+          meeting={meeting}
+          viewerEmployeeId={viewerEmployeeId}
+          {...actions}
+        />
+      )}
     </article>
   );
 }

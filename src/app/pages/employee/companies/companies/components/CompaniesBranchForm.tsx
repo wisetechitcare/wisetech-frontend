@@ -3,7 +3,7 @@ import { Formik, Form as FormikForm, type FormikProps } from "formik";
 import { toast } from '@/ds/ui/sonner';
 import { Box } from "@mui/material";
 import { Button } from "@/ds/ui/button";
-import { AppIcon, FloatingLabels, useDiscardConfirm, WtButton, WtField, WtTooltip } from "@app/modules/common/components/ui";
+import { AppIcon, FloatingLabels, useDiscardConfirm, WtButton, WtField } from "@app/modules/common/components/ui";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
 import FormSchemaManager from "@app/modules/common/components/FormSchemaManager";
 import DragDropFileField from "@app/modules/common/components/DragDropFileField";
@@ -12,6 +12,7 @@ import { uploadCompanyAsset } from "@services/uploader";
 import { BRANCH_BUILTIN_SECTIONS, cloneBranchDefaults, mergeBranchSchema } from "./branchFormSchema";
 import { missingCustomFields } from "@app/modules/common/components/FormSchemaManager/builtinSchema";
 import { FullscreenWizardModal } from "@/ds/patterns/fullscreen-wizard";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { CrmWorkspace } from "../../forms/CrmWorkspace";
 import { CrmSection } from "../../forms/CrmSection";
 import { ContactAddressSection } from "../../forms/ContactAddressSection";
@@ -567,7 +568,7 @@ const CompaniesBranchForm: React.FC<CompaniesBranchFormProps> = ({
                         </WtButton>
                         {/* Phones: icon only, the same 32px translucent square as the close button beside it. */}
                         <Box sx={{ display: { xs: "inline-flex", sm: "none" } }}>
-                          <WtTooltip title="Manage fields" wrap>
+                          <Tooltip content="Manage fields">
                             <Button
                               variant="ghost"
                               size="icon-sm"
@@ -578,7 +579,7 @@ const CompaniesBranchForm: React.FC<CompaniesBranchFormProps> = ({
                             >
                               <AppIcon name="bi-gear" />
                             </Button>
-                          </WtTooltip>
+                          </Tooltip>
                         </Box>
                       </>
                     }

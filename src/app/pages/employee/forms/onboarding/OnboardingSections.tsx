@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useFormikContext } from "formik";
 import { Box, Typography } from "@mui/material";
+import { AuditTimeline } from "@/modules/audit/AuditTimeline";
+import { ComparePanel } from "@/modules/audit/ComparePanel";
 
 import AddAnotherBtn from "@app/modules/common/utils/AddAnotherBtn";
 import { WtChoiceField, WtFieldFormik } from "@app/modules/common/components/ui";
@@ -20,6 +22,8 @@ import { Notice, ToggleRow } from "../shared/FormPrimitives";
 // changes the SHELL (one tree timeline, shared design system), not the fields.
 import AddressInfo from "../../wizard/forms/AddressInfo";
 import BasicInfo from "../../wizard/forms/BasicInfo";
+import type { UploadFile } from "@/hooks/use-onboarding-case";
+import type { UploadState } from "../../wizard/components/ObUploadStatus";
 import BankInfo from "../../wizard/forms/BankInfo";
 import EducationalInfo from "../../wizard/forms/EducationInfo";
 import EmergencyDetails from "../../wizard/forms/EmergencyDetails";
@@ -74,6 +78,10 @@ export interface OnboardingSectionsProps {
   setEducationFile?: (index: number, file: any) => void;
   /** Holds the bank proof until the employee exists to attach it to. */
   setBankFile?: (file: any) => void;
+  /** Stores a bank or education file at once. Absent: it waits for the employee to exist. */
+  uploadFile?: UploadFile;
+  /** Where each document's upload stands, by document type. Absent when files wait for the save. */
+  uploadStates?: Record<string, UploadState>;
   /**
    * Object-URL preview of a just-picked profile photo. Owned by the HOST, not
    * this section — the wizard renders one section at a time, so a preview held
@@ -85,6 +93,8 @@ export interface OnboardingSectionsProps {
    * optional until offer (family, address line 1, …).
    */
   softRequired?: boolean;
+  /** Present in edit mode — the HR employee's ID, used by EmployeeAuditSection. */
+  employeeId?: string;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -131,6 +141,7 @@ export const EducationSection: React.FC<OnboardingSectionsProps> = ({
   formikProps,
   setFile,
   setEducationFile,
+  uploadFile,
 }) => {
   const { values, setFieldValue } = useFormikContext<any>();
   const rows: any[] = Array.isArray(values.educationalInfo) ? values.educationalInfo : [];
@@ -186,6 +197,7 @@ export const EducationSection: React.FC<OnboardingSectionsProps> = ({
             qualificationOptions={qualificationOptions}
             onQualificationCreated={loadQualificationOptions}
             setEducationFile={setEducationFile}
+            uploadFile={uploadFile}
           />
         </div>
       ))}
@@ -226,9 +238,9 @@ export const EmergencySection: React.FC<OnboardingSectionsProps> = ({ formikProp
   <EmergencyDetails formikProps={formikProps} />
 );
 
-export const BankSection: React.FC<OnboardingSectionsProps> = ({ formikProps, setBankFile }) => {
+export const BankSection: React.FC<OnboardingSectionsProps> = ({ formikProps, setBankFile, uploadFile }) => {
   const { values } = useFormikContext<any>();
-  return <BankInfo formikProps={formikProps} userId={values?.userId} setBankFile={setBankFile} />;
+  return <BankInfo formikProps={formikProps} userId={values?.userId} setBankFile={setBankFile} uploadFile={uploadFile} />;
 };
 
 export const AddressSection: React.FC<OnboardingSectionsProps> = ({ formikProps, softRequired }) => (
@@ -565,7 +577,7 @@ export const PrivacySection: React.FC<OnboardingSectionsProps> = () => {
    GROUP 4 — Documents
    ═══════════════════════════════════════════════════════════════════════════ */
 
-export const DocumentsSection: React.FC<OnboardingSectionsProps> = ({ formikProps, setFile, removeFile }) => {
+export const DocumentsSection: React.FC<OnboardingSectionsProps> = ({ formikProps, setFile, removeFile, uploadStates }) => {
   const { values } = useFormikContext<any>();
   const documentFields: any[] = Array.isArray(values.documentFields) ? values.documentFields : [];
 
@@ -594,10 +606,63 @@ export const DocumentsSection: React.FC<OnboardingSectionsProps> = ({ formikProp
       <div className="ob-repeating-section mt-4">
         {documentFields.map((field: any, index: number) => (
           <div key={field?.id ?? `documentFields-${index}`}>
-            <Documents formikProps={formikProps} index={index} setFile={setFile} removeFile={removeFile} />
+            <Documents formikProps={formikProps} index={index} setFile={setFile} removeFile={removeFile} uploadState={uploadStates?.[field?.id]} />
           </div>
         ))}
       </div>
     </>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   GROUP 4 — Audit History (edit mode only)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+export const EmployeeAuditSection: React.FC<OnboardingSectionsProps> = ({ employeeId }) => {
+  const [compareFrom, setCompareFrom] = useState<number | null>(null);
+  const [compareTo, setCompareTo] = useState<number | null>(null);
+
+  if (!employeeId) {
+    return (
+      <Box sx={{ textAlign: "center", py: 4, color: "text.secondary", fontSize: 13 }}>
+        No employee selected.
+      </Box>
+    );
+  }
+
+  const isComparing = compareFrom !== null && compareTo !== null;
+
+  return (
+    <Box>
+      {isComparing ? (
+        <Box>
+          <Box sx={{ mb: 1 }}>
+            <Typography
+              component="button"
+              variant="caption"
+              onClick={() => { setCompareFrom(null); setCompareTo(null); }}
+              sx={{ cursor: "pointer", color: "primary.main", background: "none", border: "none", p: 0, fontSize: 12 }}
+            >
+              ← Back to timeline
+            </Typography>
+          </Box>
+          <ComparePanel
+            type="EMPLOYEE"
+            id={employeeId}
+            from={compareFrom}
+            to={compareTo}
+            onApply={(f, t) => { setCompareFrom(f); setCompareTo(t); }}
+            onReset={() => {}}
+            canReset={false}
+          />
+        </Box>
+      ) : (
+        <AuditTimeline
+          type="EMPLOYEE"
+          id={employeeId}
+          onCompare={(rev) => { setCompareFrom(Math.max(0, rev - 1)); setCompareTo(rev); }}
+        />
+      )}
+    </Box>
   );
 };

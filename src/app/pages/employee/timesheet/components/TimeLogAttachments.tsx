@@ -22,7 +22,7 @@
  * thing in the database within a month.
  */
 import { useRef, useState } from 'react';
-import { Box, CircularProgress, Stack, Tooltip, Typography, alpha, useTheme } from '@mui/material';
+import { Box, CircularProgress, Stack, Typography, alpha, useTheme } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
 import { toast } from '@app/modules/common/components/ui';
 import { canSection } from '@utils/can';
@@ -34,6 +34,7 @@ import {
 } from '@utils/fileValidation';
 import { uploadUserAsset } from '@services/uploader';
 import DocumentPreviewModal from '@pages/employee/reimbursement/components/DocumentPreviewModal';
+import { Tooltip } from '@/ds/ui/tooltip';
 import { apiErrorMessage } from '@utils/apiError';
 
 /** An attachment as the API stores and returns it. */
@@ -236,7 +237,7 @@ export const TimeLogAttachments = ({
                             </Box>
 
                             {!disabled && canWrite && (
-                                <Tooltip title={`Remove ${file.fileName}`}>
+                                <Tooltip content={`Remove ${file.fileName}`}>
                                     <Box
                                         component="button"
                                         type="button"
