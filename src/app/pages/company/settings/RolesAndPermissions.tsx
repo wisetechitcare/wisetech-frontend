@@ -1,13 +1,16 @@
 import { KTIcon } from '@metronic/helpers';
-import { createRole, fetchRoles, updateRoleById, deleteRoleById, addEmployeeToRole, removeEmployeeFromRole } from '@services/roles';
-import { fetchAllEmployees } from '@services/employee';
+import { createRole, fetchRoles, updateRoleById, deleteRoleById, addEmployeeToRole } from '@services/roles';
+import { fetchAllEmployees, fetchAllEmployeesSelectedData } from '@services/employee';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
 import { useEffect, useState } from 'react'
+import { useSelector } from 'react-redux';
+import type { RootState } from '@redux/store';
 import { Box, Stack, Typography } from '@mui/material';
 import { Badge } from '@/ds/ui/badge';
 import { BrandHeader } from '@/ds/patterns/brand-header';
 import {
   ActionIconButton,
+  ConfirmDialog,
   GlassDialog,
   SettingsSection,
   TRIO,
@@ -28,16 +31,20 @@ const serverMessage = (error: any, fallback: string) => error?.response?.data?.d
 
 const personName = (e: any) => `${e?.users?.firstName ?? ''} ${e?.users?.lastName ?? ''}`.trim();
 
+interface RoleOption { id: string; name: string }
+interface Person { id: string; users?: { firstName?: string | null; lastName?: string | null } | null }
+interface ListedPerson extends Person { isActive: boolean; roles?: { name: string }[] }
+
 /**
  * The second level of the Roles dialog. It carries no title or back control of its own — the
  * dialog's GlassHeader shows both, so there is one header on screen and one way back to the list.
  */
-function EditRole({ roleDetails, setRefetch }: { roleDetails: any, setRefetch: (show: boolean) => void }) {
+function EditRole({ roleDetails, roles, setRefetch }: { roleDetails: any, roles: RoleOption[], setRefetch: (show: boolean) => void }) {
   return (
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.7fr) minmax(320px, 1fr)' }, alignItems: 'start' }}>
       <RoleAccessEditor roleId={roleDetails?.id} roleName={roleDetails?.name} setRefetch={setRefetch} />
       <Stack spacing={2}>
-        <RoleMembers roleDetails={roleDetails} setRefetch={setRefetch} />
+        <RoleMembers roleDetails={roleDetails} roles={roles} setRefetch={setRefetch} />
         {/* Built-in roles (Super Admin, Admin, Employee) keep their names. */}
         {!roleDetails?.isSystem && <EditRoleName setRefetch={setRefetch} roleDetails={roleDetails} />}
       </Stack>
@@ -45,14 +52,84 @@ function EditRole({ roleDetails, setRefetch }: { roleDetails: any, setRefetch: (
   );
 }
 
+interface ChangeRoleDialogsProps {
+  person: Person;
+  /** The role they hold now; not offered as a choice. Absent for someone who holds none. */
+  from?: RoleOption;
+  /** The server lists only roles the caller may give (Super Admin is hidden from an Admin). */
+  roles: RoleOption[];
+  onClose: () => void;
+  onChanged: () => void;
+}
+
+/** Pick the person's new role, then confirm. Mounted while open. */
+function ChangeRoleDialogs({ person, from, roles, onClose, onChanged }: ChangeRoleDialogsProps) {
+  const [confirming, setConfirming] = useState<boolean>(false);
+  const [roleId, setRoleId] = useState<string>('');
+  const [saving, setSaving] = useState<boolean>(false);
+  const name = personName(person);
+  const choices = roles.filter((r) => r.id !== from?.id);
+  const roleName = choices.find((r) => r.id === roleId)?.name ?? '';
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await addEmployeeToRole(roleId, person.id);
+      onChanged();
+      toast({ icon: 'success', title: from ? `${name} moved to ${roleName}.` : `${name} is now ${roleName}.` });
+    } catch (error) {
+      errorConfirmation(serverMessage(error, 'Could not change this person\'s role.'));
+    } finally {
+      onClose();
+    }
+  };
+
+  return (
+    <>
+      <ConfirmDialog
+        open={!confirming}
+        icon="people"
+        title={from ? `Remove from ${from.name}` : 'Give a role'}
+        message={`Everyone holds one role. Choose the role ${name} should ${from ? 'move to' : 'have'}.`}
+        confirmLabel="Continue"
+        confirmDisabled={!roleId}
+        onClose={onClose}
+        onConfirm={() => setConfirming(true)}
+      >
+        <WtField
+          label="New role"
+          required
+          value={roleId}
+          onChange={setRoleId}
+          options={choices.map((r) => ({ value: r.id, label: r.name }))}
+        />
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={confirming}
+        variant="warning"
+        title="Confirm role change"
+        message={`${name} will ${from ? `move from ${from.name} to` : 'get the role'} ${roleName}. Their access changes immediately.`}
+        confirmLabel={from ? 'Move' : 'Give role'}
+        cancelLabel="Back"
+        loading={saving}
+        loadingLabel="Saving…"
+        onClose={onClose}
+        onDismiss={(reason) => (reason === 'cancel' ? setConfirming(false) : onClose())}
+        onConfirm={handleSave}
+      />
+    </>
+  );
+}
+
 /** Who holds the role. Adding goes through the shared employee picker, several people at once. */
-function RoleMembers({ setRefetch, roleDetails }: { setRefetch: (show: boolean) => void, roleDetails: any }) {
+function RoleMembers({ setRefetch, roleDetails, roles }: { setRefetch: (show: boolean) => void, roleDetails: any, roles: RoleOption[] }) {
   const [allEmployees, setAllEmployees] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>(roleDetails?.employees ?? []);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
-  const [removingId, setRemovingId] = useState<string | null>(null);
+  const [moving, setMoving] = useState<Person | null>(null);
+  const selfId = useSelector((st: RootState) => st.employee.currentEmployee?.id);
   const [query, setQuery] = useState('');
   const isSuperAdminRole = roleDetails?.code === 'SUPER_ADMIN';
   const q = query.trim().toLowerCase();
@@ -103,19 +180,6 @@ function RoleMembers({ setRefetch, roleDetails }: { setRefetch: (show: boolean) 
     }
   };
 
-  const handleRemove = async (employee: any) => {
-    setRemovingId(employee.id);
-    try {
-      await removeEmployeeFromRole(roleDetails.id, employee.id);
-      setMembers((prev) => prev.filter((m: any) => m.id !== employee.id));
-      setRefetch(true);
-    } catch (error) {
-      errorConfirmation(serverMessage(error, 'Could not remove this person from the role.'));
-    } finally {
-      setRemovingId(null);
-    }
-  };
-
   return (
     <SettingsSection
       tone={TRIO.purple}
@@ -161,13 +225,26 @@ function RoleMembers({ setRefetch, roleDetails }: { setRefetch: (show: boolean) 
                 size="sm"
                 tone="danger"
                 iconName="cross"
-                title={`Remove ${personName(employee)} from ${roleDetails?.name}`}
-                disabled={removingId === employee.id}
-                onClick={() => handleRemove(employee)}
+                title={employee.id === selfId ? "You can't change your own role" : `Remove ${personName(employee)} from ${roleDetails?.name}`}
+                disabled={employee.id === selfId}
+                onClick={() => setMoving(employee)}
               />
             </Stack>
           ))}
         </Stack>
+      )}
+
+      {moving && (
+        <ChangeRoleDialogs
+          person={moving}
+          from={roleDetails}
+          roles={roles}
+          onClose={() => setMoving(null)}
+          onChanged={() => {
+            setMembers((prev) => prev.filter((m: any) => m.id !== moving.id));
+            setRefetch(true);
+          }}
+        />
       )}
 
       <EmployeeSelectionDialog
@@ -276,9 +353,15 @@ function AddNewRole({ setShowAddNewRole, setRefetch }: { setShowAddNewRole: (sho
  * which role is open, because it titles the header and points Back at the list.
  */
 function RolesAndPermissions({ editingRole, onEditRole }: { editingRole: any, onEditRole: (role: any) => void }) {
-  const [allRoles, setallRoles] = useState([]);
+  const [allRoles, setallRoles] = useState<RoleOption[]>([]);
   const [showAddNewRole, setShowAddNewRole] = useState(false);
-  const [refetch, setRefetch] = useState(false);
+  // A counter, not a flag: a flag set to true twice reloads the list only once.
+  const [refetch, setRefetchCount] = useState<number>(0);
+  const setRefetch = () => setRefetchCount((n) => n + 1);
+  const [withoutRole, setWithoutRole] = useState<ListedPerson[]>([]);
+  const [givingRole, setGivingRole] = useState<Person | null>(null);
+  const [deleting, setDeleting] = useState<RoleOption | null>(null);
+  const [savingDelete, setSavingDelete] = useState<boolean>(false);
   useEffect(() => {
     const fetchAllRoles = async () => {
       const response = await fetchRoles();
@@ -287,31 +370,55 @@ function RolesAndPermissions({ editingRole, onEditRole }: { editingRole: any, on
       setallRoles(rolesData);
     };
     fetchAllRoles();
+    // People left with no role (the old "remove" did that) belong to no role's list, so show them here.
+    fetchAllEmployeesSelectedData()
+      .then((res) => {
+        const people: ListedPerson[] = res?.data?.employees ?? [];
+        setWithoutRole(people.filter((p) => p.isActive && !p.roles?.length));
+      })
+      .catch(() => setWithoutRole([]));
   }, [refetch])
 
   const handleDeleteRole = async (roleId: string) => {
+    setSavingDelete(true);
     try {
       const res = await deleteRoleById(roleId);
-      // console.log("res::: ", res);
       if (!res?.hasError) {
         successConfirmation("Role deleted.");
-        setRefetch(true);
+        setRefetch();
       }
       else {
         errorConfirmation("Error: Something went wrong please try again");
       }
     } catch (error) {
       errorConfirmation(serverMessage(error, "Error: Something went wrong please try again"));
+    } finally {
+      setSavingDelete(false);
+      setDeleting(null);
     }
   }
 
   if (editingRole) {
-    return <EditRole roleDetails={editingRole} setRefetch={setRefetch} />;
+    return <EditRole roleDetails={editingRole} roles={allRoles} setRefetch={setRefetch} />;
   }
 
   return (
     <>
       <div className='d-flex flex-column mt-12 mb-12 m-md-3 p-5 p-md-10' style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', fontFamily: 'Inter' }}>
+        {withoutRole.length > 0 && (
+          <Alert variant="warning" role="status" className="mb-4">
+            <Info aria-hidden />
+            <AlertDescription>
+              {withoutRole.length} active {withoutRole.length === 1 ? 'person has' : 'people have'} no role, so they can&apos;t open any section.
+              {withoutRole.map((p) => (
+                <div key={p.id} className="mt-2 flex items-center gap-3">
+                  <span className="font-semibold">{personName(p)}</span>
+                  <Button variant="outline" size="sm" aria-label={`Give ${personName(p)} a role`} onClick={() => setGivingRole(p)}>Give a role</Button>
+                </div>
+              ))}
+            </AlertDescription>
+          </Alert>
+        )}
         {/* <div>RolesAndPermissions</div> */}
         <div className='d-flex flex-row align-items-center justify-content-start w-full m-md-1' style={{ backgroundColor: '#FFFFFF', borderRadius: '10px', color: '#7A8597', fontSize: '13px' }}>
           {/* <div>RolesAndPermissions</div> */}
@@ -340,7 +447,7 @@ function RolesAndPermissions({ editingRole, onEditRole }: { editingRole: any, on
                 />
               </Button>
               {(!role?.isSystem) && <Button variant="ghost" size="icon-sm" aria-label="Delete role"
-                onClick={() => handleDeleteRole(String(role.id))}
+                onClick={() => setDeleting(role)}
               >
                 <KTIcon
                   iconName="trash"
@@ -356,6 +463,18 @@ function RolesAndPermissions({ editingRole, onEditRole }: { editingRole: any, on
           onClick={() => setShowAddNewRole(true)}
         >New Role</Button>
       </div>
+      {givingRole && (
+        <ChangeRoleDialogs person={givingRole} roles={allRoles} onClose={() => setGivingRole(null)} onChanged={setRefetch} />
+      )}
+      <ConfirmDialog
+        open={!!deleting}
+        variant="delete"
+        title={`Delete ${deleting?.name ?? 'role'}?`}
+        message="This can't be undone. Inactive employees who still hold this role move to Employee."
+        loading={savingDelete}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => deleting && handleDeleteRole(deleting.id)}
+      />
       {/* One field, so a small dialog rather than a third level — on the kit, so it stacks ABOVE
           the roles dialog instead of behind it. */}
       <GlassDialog

@@ -141,9 +141,23 @@ function LogTimeAutoCalc({ editTimeSheetData }: { editTimeSheetData: any }) {
   return null;
 }
 
+// A locked or untouched field has nowhere to show its error, so a blocked save says why out loud.
+function BlockedSaveAlert() {
+  const { submitCount, isSubmitting, errors } = useFormikContext<any>();
+  useEffect(() => {
+    const reasons = Object.values(errors).filter((e) => typeof e === "string");
+    if (!submitCount || isSubmitting || !reasons.length) return;
+    toast({ icon: "error", title: "Time log not saved", text: reasons.join(". ") });
+    // Once per attempt, not each time an error changes while the person is fixing it.
+  }, [submitCount, isSubmitting]);
+  return null;
+}
+
 const validationSchema = Yup.object()
   .shape({
-    projectId: Yup.string().required("Project is required"),
+    // Not required: it follows from the task or meeting, and a general one has none. Requiring it
+    // blocked the save behind a locked field, with nothing on screen saying why.
+    projectId: Yup.string().optional(),
     // A log belongs to a task OR a meeting — an hour was spent on one thing. Requiring `taskId`
     // outright made a meeting impossible to file at all.
     taskId: Yup.string().when("meetingId", {
@@ -623,6 +637,7 @@ const NewTimeLogForm = ({
               return (
                 <FormikForm>
                   <LogTimeAutoCalc editTimeSheetData={editTimeSheetData} />
+                  <BlockedSaveAlert />
                   {/* TASK FIRST, and the project follows from it.
                       A task belongs to exactly one project, so asking for both independently
                       invited them to disagree — and left Choose Project empty on an entry that
@@ -724,17 +739,18 @@ const NewTimeLogForm = ({
                       // field only reports it. It said "Set by the task above" while still
                       // letting itself be changed, which is how an entry could end up filed
                       // under a project its own task does not belong to.
-                      disabled={lockedToTask || !!values.taskId}
+                      disabled={lockedToTask || !!values.taskId || !!values.meetingId}
                       ListboxProps={{ style: { maxHeight: 240 } }}
                       noOptionsText="No matching project"
                       renderInput={(params) => (
                         <TextField
                           {...params}
-                          required
                           label="Project"
-                          helperText={values.taskId
-                            ? "Set by the task above"
-                            : "Only projects you are on"}
+                          helperText={!values.taskId && !values.meetingId
+                            ? "Only projects you are on"
+                            : values.projectId
+                              ? `Set by the ${values.taskId ? "task" : "meeting"} above`
+                              : `This ${values.taskId ? "task" : "meeting"} has no project`}
                         />
                       )}
                     />

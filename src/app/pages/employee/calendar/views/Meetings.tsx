@@ -16,11 +16,17 @@ import { hasPermission } from '@/utils/authAbac';
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from '@/constants/statistics';
 import { toast } from '@/ds/ui/sonner';
 import { MeetingLinkParam } from '@/lib/constants/meetings/meeting-link';
-import { type MeetingRow, MeetingsMode, toEditableMeeting } from '@/lib/utils/meetings/meeting-row';
+import { type MeetingRow, type MeetingsLayout, MeetingsMode, toEditableMeeting } from '@/lib/utils/meetings/meeting-row';
 import { ViewerAttendance, viewerAttendanceOf, type MeetingActionTarget } from '@/app/modules/common/components/meeting-actions';
 
+interface MeetingsProps {
+  /** Shows only the calendar or only the table, without the switch. */
+  fixedLayout?: MeetingsLayout;
+  className?: string;
+}
+
 /** The signed-in employee's own meetings: the ones they organize or attend. */
-const Meetings = () => {
+const Meetings = ({ fixedLayout, className = 'px-lg-0 px-2 pt-4' }: MeetingsProps) => {
   const [params, setParams] = useSearchParams();
   const [focusDate] = useState<string | undefined>(params.get(MeetingLinkParam.DATE) || undefined);
   const [focusMeetingId] = useState<string | undefined>(params.get(MeetingLinkParam.MEETING) || undefined);
@@ -84,8 +90,9 @@ const Meetings = () => {
   };
 
   return (
-    <div className="px-lg-0 px-2 pt-4">
+    <div className={className}>
       <MeetingsList
+        fixedLayout={fixedLayout}
         mode={MeetingsMode.EMPLOYEE}
         targetId={currentEmployeeId}
         reloadToken={reloadToken}

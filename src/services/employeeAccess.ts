@@ -73,16 +73,6 @@ export const setTabAccess = async (employeeId: string, section: string, tab: str
 };
 
 /**
- * Replace the full set of roles assigned to an employee.
- * @api "api/employee/:id/roles"
- */
-export const updateEmployeeRoles = async (employeeId: string, roleIds: string[]) => {
-    const endpoint = `${API_BASE_URL}/${EMPLOYEE.UPDATE_EMPLOYEE_ROLES.replace(":id", employeeId)}`;
-    const { data } = await axios.put(endpoint, { roleIds });
-    return data;
-};
-
-/**
  * Fetch the RBAC audit trail (optionally scoped to a target).
  * @api "api/audit/rbac"
  */
