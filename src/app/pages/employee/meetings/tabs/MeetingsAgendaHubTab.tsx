@@ -33,7 +33,6 @@ import FlagRounded from '@mui/icons-material/FlagRounded';
 import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
 import VideocamOutlined from '@mui/icons-material/VideocamOutlined';
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
-import AddRounded from '@mui/icons-material/AddRounded';
 import KeyboardArrowLeftRounded from '@mui/icons-material/KeyboardArrowLeftRounded';
 import KeyboardArrowRightRounded from '@mui/icons-material/KeyboardArrowRightRounded';
 import dayjs from 'dayjs';
@@ -42,7 +41,9 @@ import { apiErrorMessage } from '@utils/apiError';
 import { canTab } from '@utils/can';
 import { getTimeTokens } from '@utils/timeFormat';
 import { AuditDrawer } from '@/modules/audit/AuditDrawer';
-import { Check, Download, Eye, History, Lock, Pencil, Plus, X } from 'lucide-react';
+import { CalendarPlus, Check, Download, Eye, History, Lock, Pencil, Plus, X } from 'lucide-react';
+import { ScheduleMeetingButton } from '@/components/meetings/ScheduleMeetingButton';
+import { ButtonSize } from '@/components/common/button/button-variants';
 import { cn } from 'cn';
 import { Button } from '@/ds/ui/button';
 import { Popover } from '@/ds/ui/popover';
@@ -621,9 +622,7 @@ export default function MeetingsAgendaHubTab() {
           </Typography>
           <Stack direction="row" alignItems="center" spacing={0.75} sx={{ flexShrink: 0 }}>
             {canCreate && !isMobile && (
-              <Button type="button" size="sm" onClick={() => setShowNew(true)}>
-                + New Meeting
-              </Button>
+              <ScheduleMeetingButton size={ButtonSize.SM} onClick={() => setShowNew(true)} />
             )}
             {!isMobile && (
               <Tooltip>
@@ -932,7 +931,7 @@ export default function MeetingsAgendaHubTab() {
       {canCreate && isMobile && showList && (
         <Fab
           color="primary"
-          aria-label="New meeting"
+          aria-label="Schedule Meeting"
           onClick={() => setShowNew(true)}
           sx={{
             position: 'fixed',
@@ -944,7 +943,7 @@ export default function MeetingsAgendaHubTab() {
             zIndex: 8,
           }}
         >
-          <AddRounded />
+          <CalendarPlus aria-hidden />
         </Fab>
       )}
 
@@ -962,7 +961,7 @@ export default function MeetingsAgendaHubTab() {
   );
 }
 
-/** The Site Visit tag's amber — the same colour as on the New Meeting chooser. */
+/** The Site Visit tag's amber — the same colour as on the Schedule Meeting chooser. */
 const SITE_VISIT_TONE = { edge: '#D97706', soft: '#FEF3C7', ink: '#B45309' } as const;
 
 function SiteVisitChip({ visitNo }: { visitNo?: number | null }) {

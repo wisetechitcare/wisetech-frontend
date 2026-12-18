@@ -1,10 +1,11 @@
 import dayjs from "dayjs";
-import { CalendarX2, Plus } from "lucide-react";
+import { CalendarPlus, CalendarX2 } from "lucide-react";
 import type { Ref } from "react";
 
 import { MeetingCard } from "./MeetingCard";
 import { DayMark } from "./MeetingMarks";
 import Button from "@/components/common/button/Button";
+import { ScheduleMeetingButton } from "./ScheduleMeetingButton";
 import { EmptyState } from "@/ds/patterns/empty-state";
 import { Card } from "@/ds/ui/card";
 
@@ -54,7 +55,7 @@ export function DayMeetings({
         size="sm"
         icon={<CalendarX2 />}
         title="No meetings lined up"
-        description={onCreate ? "Use New Meeting to book one on this day." : "Pick another day on the calendar."}
+        description={onCreate ? "Use Schedule Meeting to book one on this day." : "Pick another day on the calendar."}
       />
     );
   }
@@ -84,7 +85,7 @@ export function DayMeetings({
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
                 No meetings
                 {onCreate && (
-                  <Button variant={ButtonVariant.TINTED} size={ButtonSize.XS} onClick={() => onCreate(halfOpening(day, half))}>
+                  <Button variant={ButtonVariant.TINTED} size={ButtonSize.XS} startIcon={<CalendarPlus aria-hidden />} onClick={() => onCreate(halfOpening(day, half))}>
                     Book {halfLabels[half]} on {formatDate(day)}
                   </Button>
                 )}
@@ -125,14 +126,7 @@ export function MeetingsDayPanel({ ref, ...dayProps }: MeetingsDayPanelProps) {
           )}
         </div>
         {onCreate && (
-          <Button
-            variant={ButtonVariant.OUTLINE}
-            size={ButtonSize.SM}
-            startIcon={<Plus aria-hidden />}
-            onClick={() => onCreate(halfOpening(day, DayHalf.AM))}
-          >
-            New meeting
-          </Button>
+          <ScheduleMeetingButton variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} onClick={() => onCreate(halfOpening(day, DayHalf.AM))} />
         )}
       </div>
       <DayMeetings {...dayProps} />

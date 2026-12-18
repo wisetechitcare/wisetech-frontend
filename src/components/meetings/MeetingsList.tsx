@@ -51,11 +51,13 @@ interface MeetingsListProps extends Omit<MeetingActionHandlers<MeetingRow>, "onR
   /** Receives the start time when a half day or a time slot was picked. */
   onCreate?: (startIso?: string) => void;
   onReschedule?: (meeting: MeetingRow, next: { startDate: string; endDate: string }) => void;
+  /** Shows only this view, without the Calendar / Table switch. */
+  fixedLayout?: MeetingsLayout;
 }
 
 /** A project's, contact's or employee's meetings. A missing handler hides or blocks its action. */
 export default function MeetingsList({
-  mode, targetId, viewerEmployeeId, focusDate, focusMeetingId, reloadToken, onCreate, onReschedule, ...actions
+  mode, targetId, viewerEmployeeId, focusDate, focusMeetingId, reloadToken, onCreate, onReschedule, fixedLayout, ...actions
 }: MeetingsListProps) {
   const [meetings, setMeetings] = useState<MeetingRow[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -63,7 +65,8 @@ export default function MeetingsList({
   const [retryCount, setRetryCount] = useState<number>(0);
   // An agenda or minutes just written changes a meeting's status, so closing that dialog refetches.
   const [recordsSaved, setRecordsSaved] = useState<number>(0);
-  const [layout, setLayout] = useState<MeetingsLayout>(MeetingsLayout.CALENDAR);
+  const [chosenLayout, setLayout] = useState<MeetingsLayout>(MeetingsLayout.CALENDAR);
+  const layout = fixedLayout ?? chosenLayout;
   const [searchParams, setSearchParams] = useSearchParams();
   const { halfColors, halfLabels, stateColors } = useMeetingAppearance();
   const loadedFor = useRef<string | null>(null);
@@ -149,7 +152,7 @@ export default function MeetingsList({
     <MeetingsHeaderActions
       viewSwitchRef={viewSwitchRef}
       layout={layout}
-      onLayoutChange={changeLayout}
+      onLayoutChange={fixedLayout ? undefined : changeLayout}
       onCreate={onCreate}
     />
   );
@@ -161,6 +164,7 @@ export default function MeetingsList({
       )}
 
       {/* Hidden, not removed, so the month, view and filter are still there after the table. */}
+      {fixedLayout !== MeetingsLayout.TABLE && (
       <div hidden={isTable}>
         <Suspense fallback={loader}>
           <MeetingsCalendar
@@ -179,6 +183,7 @@ export default function MeetingsList({
           />
         </Suspense>
       </div>
+      )}
       {isTable && (
         <>
           <SectionHeader

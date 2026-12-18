@@ -11,12 +11,16 @@ import { Badge } from "@/ds/ui/badge";
 import { type ColumnDef, DataTable } from "@/ds/patterns/data-table";
 import { DataTableExport } from "@/ds/patterns/data-table-export";
 
-import type { MeetingActionHandlers } from "@/app/modules/common/components/meeting-actions";
+import {
+  type MeetingActionHandlers, type MeetingActionKey, meetingActionBlocks, MeetingRecordKind,
+} from "@/app/modules/common/components/meeting-actions";
+import { toast } from "@/ds/ui/sonner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 import { meetingWhere, modeOfExisting } from "@/lib/utils/meetings/meeting-modes";
 import type { LifecycleColors } from "@/lib/constants/meetings/meeting-colors";
 import { cn } from "@/lib/utils";
 import {
-  isAwaitingTime, isCancelled, isHeld, MEETING_STATUS_META, type MeetingRow, meetingStatusesOf,
+  isAwaitingTime, isCancelled, isHeld, MEETING_STATUS_META, type MeetingRow, MeetingStatus, meetingStatusesOf,
 } from "@/lib/utils/meetings/meeting-row";
 import { formatDate, formatTime } from "@/utils/dateFormats";
 
@@ -24,9 +28,9 @@ const SHOWN_NAMES = 3;
 const STATUS_COL_ID = "status";
 /** Fits the longest status on one line; two stack. */
 const STATUS_COL_W = 160;
-/** Eight icon buttons and the cell's padding; with the attendance answer in front of them. */
-const ACTIONS_COL_W = 286;
-const ACTIONS_WITH_ATTENDANCE_COL_W = 458;
+/** Four record icons and the ⋯ menu, plus padding; with the attendance answer in front of them. */
+const ACTIONS_COL_W = 190;
+const ACTIONS_WITH_ATTENDANCE_COL_W = 370;
 
 interface NamesProps {
   names?: string[];
@@ -42,6 +46,14 @@ function Names({ names = [] }: NamesProps) {
     </span>
   );
 }
+
+/** A pending status opens the form that clears it; tasks come from the minutes. */
+const STATUS_ACTION: Partial<Record<MeetingStatus, MeetingActionKey>> = {
+  [MeetingStatus.TIME_PENDING]: "logTime",
+  [MeetingStatus.AGENDA_PENDING]: "agenda",
+  [MeetingStatus.MOM_PENDING]: "mom",
+  [MeetingStatus.TASKS_PENDING]: "mom",
+};
 
 const WHEN_COLUMNS: ColumnDef<MeetingRow>[] = [
   {
@@ -145,13 +157,49 @@ export function MeetingsTable({ meetings, viewerEmployeeId, stateColors, isProje
       fallback: "—",
       minSize: STATUS_COL_W,
       cell: ({ row }) => {
-        const statuses = meetingStatusesOf(row.original, viewerEmployeeId);
+        const m = row.original;
+        const statuses = meetingStatusesOf(m, viewerEmployeeId);
         if (!statuses.length) return "—";
+        const blocks = meetingActionBlocks(m, viewerEmployeeId, actions);
+        const run: Partial<Record<MeetingActionKey, () => void>> = {
+          logTime: () => actions.onLogTime?.(m),
+          agenda: () => actions.onRecords?.(m, MeetingRecordKind.AGENDA),
+          // MoM and task statuses come from the minutes, so a site visit opens its MoM too, not the site report.
+          mom: () => actions.onRecords?.(m, MeetingRecordKind.MOM),
+        };
         return (
           <div data-slot="meeting-statuses" className="flex flex-col items-start gap-1">
             {statuses.map((status) => {
               const { label, variant } = MEETING_STATUS_META[status];
-              return <Badge key={status} variant={variant} dot={variant !== "neutral"}>{label}</Badge>;
+              const key = STATUS_ACTION[status];
+              const badge = <Badge variant={variant} dot={variant !== "neutral"}>{label}</Badge>;
+              if (!key || !run[key]) return <span key={status}>{badge}</span>;
+              const reason = blocks[key];
+              return (
+                <Tooltip key={status}>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        aria-label={reason ? `${label}: ${reason}` : `Open ${label}`}
+                        aria-disabled={reason ? true : undefined}
+                        className={cn(
+                          "cursor-pointer rounded-full transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                          reason && "cursor-not-allowed opacity-60",
+                        )}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (reason) toast.warning(reason);
+                          else run[key]?.();
+                        }}
+                      />
+                    }
+                  >
+                    {badge}
+                  </TooltipTrigger>
+                  <TooltipContent>{reason ?? `Open ${label}`}</TooltipContent>
+                </Tooltip>
+              );
             })}
           </div>
         );

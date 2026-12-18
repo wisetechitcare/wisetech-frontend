@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import {
     Bell, BookOpen, Check, ClipboardCheck, FileText, ListChecks, MoreHorizontal, Pencil, RotateCcw, Timer, Trash2, X,
     XCircle, type LucideIcon,
@@ -285,13 +285,15 @@ function RowAttendance({ attendance, blocked, onAnswer }: Omit<AttendanceProps, 
     );
 }
 
-/** The same actions for a table row: one quiet line, attendance first, then icons named on hover. */
+/** The same actions for a table row: attendance, the record icons, and managing the meeting behind ⋯ so rows stay short. */
 export function MeetingActionsRow<T extends MeetingActionTarget>(props: MeetingActionsProps<T>) {
     const { meeting: m, onAttendance } = props;
     const { groups, blocks, attendance } = useMeetingActions(props);
+    const [records, ...more] = groups;
+    const manage = more.flatMap((group) => group.items);
 
     return (
-        <div data-slot="meeting-actions-row" className="flex items-center">
+        <div data-slot="meeting-actions-row" className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
             {onAttendance && (
                 // Fixed width, so the icons line up whether a row shows buttons or a word.
                 <div className="flex w-40 shrink-0 justify-center">
@@ -302,34 +304,60 @@ export function MeetingActionsRow<T extends MeetingActionTarget>(props: MeetingA
                     />
                 </div>
             )}
-            {groups.map((group, index) => (
-                <Fragment key={group.label}>
-                    {(index > 0 || onAttendance) && <Separator orientation="vertical" className="mx-1.5 my-1.5" />}
-                    <div role="group" aria-label={`${group.label}: ${m.title}`} className="flex gap-1">
-                        {group.items.map(({ key, label, icon: Icon, run, destructive }) => {
+            {onAttendance && <Separator orientation="vertical" className="my-1.5" />}
+            {records && (
+                <div role="group" aria-label={`${records.label}: ${m.title}`} className="flex gap-1">
+                    {records.items.map(({ key, label, icon: Icon, run }) => {
+                        const reason = blocks[key];
+                        return (
+                            <IconButton
+                                key={key}
+                                type="button"
+                                tooltip
+                                icon={<Icon aria-hidden />}
+                                label={label}
+                                variant={ButtonVariant.OUTLINE}
+                                size={ButtonSize.SM}
+                                aria-disabled={reason ? true : undefined}
+                                className={cn('size-7 [&_svg]:size-3.5', reason && 'opacity-50')}
+                                onClick={() => (reason ? toast.warning(reason) : run())}
+                            />
+                        );
+                    })}
+                </div>
+            )}
+            {manage.length > 0 && (
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        render={
+                            <IconButton
+                                icon={<MoreHorizontal />}
+                                label={`More actions for ${m.title}`}
+                                variant={ButtonVariant.OUTLINE}
+                                size={ButtonSize.SM}
+                                className="size-7 [&_svg]:size-3.5"
+                            />
+                        }
+                    />
+                    <DropdownMenuContent align="end" className="min-w-40">
+                        {manage.map(({ key, label, icon: Icon, run, destructive }) => {
                             const reason = blocks[key];
                             return (
-                                <IconButton
+                                <DropdownMenuItem
                                     key={key}
-                                    type="button"
-                                    tooltip
-                                    icon={<Icon aria-hidden />}
-                                    label={label}
-                                    variant={ButtonVariant.OUTLINE}
-                                    size={ButtonSize.SM}
+                                    variant={destructive ? 'destructive' : 'default'}
                                     aria-disabled={reason ? true : undefined}
-                                    className={cn(
-                                        'size-7 [&_svg]:size-3.5',
-                                        destructive && 'text-destructive-foreground hover:border-destructive/30 hover:bg-destructive-soft hover:text-destructive-foreground',
-                                        reason && 'opacity-50',
-                                    )}
+                                    closeOnClick={!reason}
+                                    className={cn(reason && 'opacity-60')}
                                     onClick={() => (reason ? toast.warning(reason) : run())}
-                                />
+                                >
+                                    <Icon aria-hidden /> {label}
+                                </DropdownMenuItem>
                             );
                         })}
-                    </div>
-                </Fragment>
-            ))}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            )}
         </div>
     );
 }
