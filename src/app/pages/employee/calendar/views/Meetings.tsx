@@ -8,6 +8,7 @@ import MeetingDialog from '@/app/pages/employee/MeetingDialog';
 import NewTimeLogForm from '@/app/pages/employee/timesheet/employeetimesheet/component/NewTimeLogForm';
 import MeetingRemindersDialog from '@/app/pages/employee/MeetingRemindersDialog';
 import MeetingsList from '@/components/meetings/MeetingsList';
+import { MeetingsArchiveButton } from '@/components/meetings/MeetingsArchive';
 
 import { useMeetingActions } from '@/hooks/meetings/use-meeting-actions';
 import { setMeetingAttendance } from '@/services/employee';
@@ -16,7 +17,7 @@ import { hasPermission } from '@/utils/authAbac';
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from '@/constants/statistics';
 import { toast } from '@/ds/ui/sonner';
 import { MeetingLinkParam } from '@/lib/constants/meetings/meeting-link';
-import { type MeetingRow, type MeetingsLayout, MeetingsMode, toEditableMeeting } from '@/lib/utils/meetings/meeting-row';
+import { type MeetingRow, MeetingsLayout, MeetingsMode, toEditableMeeting } from '@/lib/utils/meetings/meeting-row';
 import { ViewerAttendance, viewerAttendanceOf, type MeetingActionTarget } from '@/app/modules/common/components/meeting-actions';
 
 interface MeetingsProps {
@@ -93,6 +94,7 @@ const Meetings = ({ fixedLayout, className = 'px-lg-0 px-2 pt-4' }: MeetingsProp
     <div className={className}>
       <MeetingsList
         fixedLayout={fixedLayout}
+        headerExtra={fixedLayout === MeetingsLayout.TABLE && <MeetingsArchiveButton onRestored={reload} />}
         mode={MeetingsMode.EMPLOYEE}
         targetId={currentEmployeeId}
         reloadToken={reloadToken}
