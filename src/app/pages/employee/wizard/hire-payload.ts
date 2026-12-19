@@ -83,6 +83,13 @@ export const deductionsPayload = (values: Row): Row => {
 };
 
 /**
+ * What an EDIT save sends for the deductions. A form that never received the stored pay (the viewer lacks
+ * Commercials, or the record came back without it) starts with every deduction off, so sending the block
+ * would switch off what the employee actually has. Nothing is sent then, and the stored settings stay.
+ */
+export const deductionsToSave = (values: Row, payLoaded: boolean): Row => (payLoaded ? deductionsPayload(values) : {});
+
+/**
  * The API returns calendar dates as `2022-07-25T00:00:00.000Z`; the date pickers take only `YYYY-MM-DD` and
  * render anything else as an empty field. Stored at UTC midnight, so the first ten characters ARE the day
  * (reading it through a local timezone could shift it).

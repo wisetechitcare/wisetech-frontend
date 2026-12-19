@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { detailsPayload, employeePayload, newLoginPayload, restoreDraft, storedDatesForForm, type WizardValues } from "./hire-payload";
+import { deductionsToSave, detailsPayload, employeePayload, newLoginPayload, restoreDraft, storedDatesForForm, type WizardValues } from "./hire-payload";
 
 const values = (over: Partial<WizardValues> = {}): WizardValues => ({
   firstName: "Asha", lastName: "Rao", personalEmailId: "asha@home.example", personalPhoneNumber: "9811111111", dateOfBirth: "1995-05-05",
@@ -37,6 +37,26 @@ describe("employeePayload", () => {
   it("leaves out fields nobody filled in", () => {
     const payload = employeePayload(values(), "org-1");
     for (const key of ["designationId", "branchId", "dateOfExit", "avatar"]) expect(payload).not.toHaveProperty(key);
+  });
+});
+
+// An edit form that never received the stored pay starts with every deduction switched off. Saving that
+// back would turn off retention, TDS 2 and professional fees the employee actually has.
+describe("deductionsToSave", () => {
+  const DEDUCTION_KEYS = [
+    "professionalFeesEnabled", "professionalFeesAmount", "tds2Enabled", "tds2Amount",
+    "retentionEnabled", "retentionAmount", "retentionStartDate", "retentionEndDate",
+  ];
+
+  it("sends nothing when the stored pay was not loaded, so the saved deductions stay as they are", () => {
+    const blankForm = values({ professionalFeesEnabled: "false", tds2Enabled: "false", retentionEnabled: "false" });
+    expect(deductionsToSave(blankForm, false)).toEqual({});
+  });
+
+  it("sends the whole block once the stored pay was loaded, so switching one off still clears it", () => {
+    const payload = deductionsToSave(values({ retentionEnabled: "false" }), true);
+    for (const key of DEDUCTION_KEYS) expect(payload).toHaveProperty(key);
+    expect(payload).toMatchObject({ retentionEnabled: false, retentionAmount: null, professionalFeesEnabled: true });
   });
 });
 
