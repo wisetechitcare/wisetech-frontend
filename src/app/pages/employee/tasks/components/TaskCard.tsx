@@ -38,11 +38,15 @@
  * `dragend` and unmount are the belt-and-braces cleanups — never the primary one.
  */
 import { memo, useEffect, useRef } from 'react';
+import { EllipsisVertical, Timer } from 'lucide-react';
 import { Avatar, Box, Card, Divider, Stack, Typography, alpha, useTheme } from '@mui/material';
 import { type Attendee, ringFor } from '../../MeetingAttendeesDialog';
+import Button from '@/components/common/button/Button';
+import IconButton from '@/components/common/button/IconButton';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { Tooltip } from '@/ds/ui/tooltip';
 import { KTIcon } from '@metronic/helpers';
+import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
 import { formatDate } from '@utils/dateFormats';
 import { meetingWhere, modeOfExisting } from '@/lib/utils/meetings/meeting-modes';
 import {
@@ -346,26 +350,17 @@ const TaskCardBase = ({
                             </Typography>
                         )}
                     {onRequestMove && (
-                        <Tooltip content="Move to stage">
-                            <Box
-                                component="button"
-                                type="button"
-                                className="wt-card-menu"
-                                aria-label="Move to stage"
-                                onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
-                                    e.stopPropagation();
-                                    onRequestMove(task, e.currentTarget);
-                                }}
-                                sx={{
-                                    border: 0, p: 0.25, borderRadius: 0.75, cursor: 'pointer',
-                                    bgcolor: 'transparent', color: 'text.disabled', lineHeight: 0,
-                                    transition: 'opacity .15s, background-color .15s, color .15s',
-                                    '&:hover': { bgcolor: 'action.hover', color: 'text.primary' },
-                                }}
-                            >
-                                <KTIcon iconName="dots-vertical" className="fs-8" />
-                            </Box>
-                        </Tooltip>
+                        <IconButton
+                            icon={<EllipsisVertical />}
+                            label="Move to stage"
+                            tooltip
+                            size={ButtonSize.XS}
+                            className="wt-card-menu"
+                            onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                                e.stopPropagation();
+                                onRequestMove(task, e.currentTarget);
+                            }}
+                        />
                     )}
                 </Stack>
 
@@ -554,23 +549,16 @@ const TaskCardBase = ({
                         the sortable engine ignores presses that land on something operable. */}
                     {held && onLogTime && (
                         <Tooltip content="Log my time">
-                            <Box
-                                component="button"
-                                type="button"
+                            <Button
+                                variant={ButtonVariant.TINTED}
+                                size={ButtonSize.XS}
+                                startIcon={<Timer />}
                                 aria-label="Log my time in this meeting"
                                 onClick={(e: React.MouseEvent) => { e.stopPropagation(); onLogTime(task); }}
-                                sx={{
-                                    display: 'inline-flex', alignItems: 'center', gap: 0.3,
-                                    px: 0.6, py: 0.15, borderRadius: 1, cursor: 'pointer',
-                                    border: '1px solid', borderColor: alpha('#B45309', dark ? 0.45 : 0.3),
-                                    bgcolor: 'transparent', color: '#B45309',
-                                    fontFamily: 'inherit', fontSize: 10.5, fontWeight: 700,
-                                    '&:hover': { bgcolor: alpha('#B45309', dark ? 0.22 : 0.1) },
-                                }}
+                                style={{ '--tint': 'var(--warning)' } as React.CSSProperties}
                             >
-                                <KTIcon iconName="timer" className="fs-9" />
                                 Log time
-                            </Box>
+                            </Button>
                         </Tooltip>
                     )}
                 </Stack>

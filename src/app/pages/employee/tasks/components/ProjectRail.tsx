@@ -25,9 +25,12 @@ import {
     Box, Chip, CircularProgress, InputAdornment, Stack, TextField,
     Typography, alpha, useTheme,
 } from '@mui/material';
+import { Pin } from 'lucide-react';
 import { KTIcon } from '@metronic/helpers';
+import IconButton from '@/components/common/button/IconButton';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { Tooltip } from '@/ds/ui/tooltip';
+import { ButtonSize } from '@/components/common/button/button-variants';
 import { employeeName } from '../taskDomain';
 import { usePinnedProjects, partitionPinned } from '../usePinnedProjects';
 import { TaskStateBlock } from './primitives';
@@ -167,25 +170,17 @@ export const ProjectRail = ({
                     </Box>
                 </Box>
 
-                {/* Same wording, same icons, same aria as the sidebar's pin button — one pin
-                    gesture in the product, learned once. */}
+                {/* Same wording and aria as the sidebar's pin button — one pin gesture in the
+                    product, learned once. A filled pin means pinned. */}
                 <Tooltip content={pinned ? 'Unpin from top' : 'Pin to top'}>
-                    <Box
-                        component="button" type="button"
+                    <IconButton
+                        icon={<Pin fill={pinned ? 'currentColor' : 'none'} />}
+                        label={pinned ? `Unpin ${p.title || 'project'} from top` : `Pin ${p.title || 'project'} to top`}
+                        size={ButtonSize.XS}
                         className={clsx('rail-pin', { pinned })}
-                        aria-label={pinned ? `Unpin ${p.title || 'project'} from top` : `Pin ${p.title || 'project'} to top`}
                         aria-pressed={pinned}
                         onClick={() => togglePin(p.id)}
-                        sx={{
-                            flexShrink: 0, border: 0, p: 0.5, lineHeight: 0, borderRadius: 1,
-                            bgcolor: 'transparent', cursor: 'pointer',
-                            color: pinned ? 'primary.main' : 'text.disabled',
-                            '&:hover': { color: 'primary.main', bgcolor: alpha(theme.palette.primary.main, 0.1) },
-                            '&:focus-visible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: 1 },
-                        }}
-                    >
-                        <i className={clsx('bi', pinned ? 'bi-pin-angle-fill' : 'bi-pin-angle')} />
-                    </Box>
+                    />
                 </Tooltip>
             </Box>
         );
