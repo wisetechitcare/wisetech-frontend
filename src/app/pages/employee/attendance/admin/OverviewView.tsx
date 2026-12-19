@@ -80,7 +80,7 @@ interface LeaveRequestResponse {
     name: string;
     branchId?: string;
     dateOfJoining?: string;
-    reportsToId?: string | null;
+    teamLeaderIds?: string[];
   };
   leaveOptions: {
     leaveType: string;
@@ -107,7 +107,7 @@ export const transformLeaveRequests = (
   const leaveRequestData = leaveRequest.map((leave: LeaveRequestResponse) => {
     const {
       createdAt,
-      employee: { name, employeeCode, branchId, dateOfJoining, reportsToId },
+      employee: { name, employeeCode, branchId, dateOfJoining, teamLeaderIds },
       employeeId,
       id,
       reason,
@@ -144,7 +144,7 @@ export const transformLeaveRequests = (
       statusNumber: status,
       branchId,
       dateOfJoining,
-      reportsToId: reportsToId ?? null,
+      teamLeaderIds: teamLeaderIds ?? [],
       // Approved/Rejected by info
       approvedByName: leave.approvedByEmployee?.users
         ? `${leave.approvedByEmployee.users.firstName || ""} ${leave.approvedByEmployee.users.lastName || ""}`.trim()
@@ -222,6 +222,7 @@ function OverviewView() {
               true,
               dayjs().format("YYYY-MM-DD"),
               dayjs().format("YYYY-MM-DD"),
+              true,
             ),
             fetchConfiguration(DISABLE_LAUNCH_DEDUCTION_TIME_KEY),
             fetchConfiguration(LEAVE_MANAGEMENT),

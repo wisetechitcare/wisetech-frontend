@@ -6,10 +6,10 @@ import type { SecurityPinSubject } from "@app/modules/common/components/Security
 export type EffLevel = "view" | "edit" | "delete" | "none";
 export const atLeastWrite = (level: EffLevel) => level === "edit" || level === "delete";
 
-/** The per-employee record toggles a section may carry: both on Leads / Projects, Commercials alone on People. */
+/** The per-employee record toggles a section may carry: both on Leads / Projects, Commercials alone on People, Read all alone on Attendance & Leaves. */
 export interface RecordCells {
   readAll?: { checked: boolean; onChange: () => void; disabled?: boolean; title?: string };
-  commercial: { checked: boolean; onChange: () => void; disabled?: boolean; title?: string };
+  commercial?: { checked: boolean; onChange: () => void; disabled?: boolean; title?: string };
 }
 
 export interface AccessControlProps {

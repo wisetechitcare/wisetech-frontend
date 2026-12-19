@@ -117,7 +117,7 @@ const AccessControlTable: React.FC<AccessControlProps> = ({ levels, customModule
         {employee && <Cell>{rec?.readAll && <Checkbox {...rec.readAll} disabled={readOnly || rec.readAll.disabled} />}</Cell>}
         <Cell><Checkbox title={`Write ${label}`} checked={write} disabled={readOnly} onChange={() => setLevel(write ? "view" : "edit")} /></Cell>
         <Cell><Checkbox title={!deletable ? NOTHING_TO_DELETE : `${isFullAccess() ? "Delete" : "Only a Super Admin can give Delete on"} ${label}`} checked={del && deletable} disabled={readOnly || !deletable || !isFullAccess()} onChange={() => setLevel(del ? "edit" : "delete")} /></Cell>
-        {employee && <Cell>{rec && <Checkbox {...rec.commercial} disabled={readOnly || rec.commercial.disabled} />}</Cell>}
+        {employee && <Cell>{rec?.commercial && <Checkbox {...rec.commercial} disabled={readOnly || rec.commercial.disabled} />}</Cell>}
         {employee && (
           <Cell width={ACTION}>
             {isCustom && !readOnly && (

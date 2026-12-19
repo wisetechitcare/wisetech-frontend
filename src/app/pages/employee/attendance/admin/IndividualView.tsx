@@ -156,7 +156,7 @@ const IndividualView = ({ showPicker = true }: { showPicker?: boolean }) => {
 
     return (
         <>
-            {showPicker && <AllEmployeesSearchDropdown />}
+            {showPicker && <AllEmployeesSearchDropdown attendanceScope />}
             {showPicker && <div className='mt-8'></div>}
             {/* Sticky profile header. Was a <style jsx> block — banned by the UI standard,
                 and `jsx` is a Next.js-only attribute that React does not understand, so this

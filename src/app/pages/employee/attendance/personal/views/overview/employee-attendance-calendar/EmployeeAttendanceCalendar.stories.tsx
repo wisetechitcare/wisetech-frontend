@@ -225,7 +225,7 @@ export const Corrections: Story = {
   play: async ({ canvas }) => {
     const pending = await openDay(canvas, /^5 November, Present, Approval pending/);
     await expect(pending.getByText("requested 6:40 PM")).toBeVisible();
-    await expect(pending.getByText("Check-out · pending · Reporting manager")).toBeVisible();
+    await expect(pending.getByText("Check-out · pending · Team leader")).toBeVisible();
     await closeDay();
     const regularised = await openDay(canvas, /^6 November, Present, Regularised/);
     await expect(regularised.getByText("Check-out · approved")).toBeVisible();
@@ -348,7 +348,7 @@ export const BothTimesAwaitingApproval: Story = {
   play: async ({ canvas }) => {
     const day = await openDay(canvas, /^5 November, Absent, Approval pending/);
     await expect(day.getByText("Both times awaiting approval")).toBeVisible();
-    await expect(day.getByText("Check-in & check-out · pending · Reporting manager")).toBeVisible();
+    await expect(day.getByText("Check-in & check-out · pending · Team leader")).toBeVisible();
     await expect(day.queryByRole("button", { name: "Raise a Request" })).not.toBeInTheDocument();
   },
 };
