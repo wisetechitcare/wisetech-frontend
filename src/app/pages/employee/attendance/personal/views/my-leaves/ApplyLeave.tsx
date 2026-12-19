@@ -661,7 +661,7 @@ export default function ApplyLeave({ onClose, mode = LeaveDialogMode.APPLY, exis
     );
 
     const ApprovalChain = ({ compact }: CompactProps) => {
-        const displayChain: ApprovalChainLevel[] = chain.length ? chain : [{ level: 1, approverName: 'Reporting manager', approverRole: '', approverId: '', isActive: true }];
+        const displayChain: ApprovalChainLevel[] = chain.length ? chain : [{ level: 1, approverName: 'Team leader', approverRole: '', approverId: '', isActive: true }];
         return (
             <div style={compact ? { background: P.surface, border: `1px solid ${P.line}`, borderRadius: 11, padding: '11px 12px' } : railCardSt()}>
                 {compact ? (

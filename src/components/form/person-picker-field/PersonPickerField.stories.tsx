@@ -44,7 +44,7 @@ const meta = {
   title: "Forms/Select/Person Picker",
   component: PersonPickerField,
   args: {
-    label: "Reporting manager",
+    label: "Team leader",
     name: "manager",
     people: PEOPLE,
     required: true,
@@ -87,10 +87,10 @@ export const Multiple: Story = {
 export const Invalid: Story = {
   args: {
     value: [],
-    error: { type: "validate", message: "Pick a reporting manager." },
+    error: { type: "validate", message: "Pick a team leader." },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Pick a reporting manager.")).toBeInTheDocument();
+    await expect(canvas.getByText("Pick a team leader.")).toBeInTheDocument();
   },
 };
 

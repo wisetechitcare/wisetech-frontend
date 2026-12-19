@@ -9,15 +9,17 @@ import type { RootState } from "@redux/store";
  *   - Super Admin is given only by a Super Admin, Admin only by an Admin or above.
  * The role the employee holds now stays listed so it still reads correctly.
  */
+/** Roles this viewer may give (plus the one held now, so it still reads correctly). */
+export const assignableRoles = <R extends { id: string; code?: string | null }>(roles: R[], currentRoleId: string | null | undefined, tier: string | null): R[] =>
+    roles.filter((r) => r.id === currentRoleId || (r.code === "SUPER_ADMIN" ? tier === "SUPER_ADMIN" : r.code === "ADMIN" ? tier != null : true));
+
 export default function AppRoleField({ employeeId, roles, isRequired = true }: { employeeId?: string; roles: any[]; isRequired?: boolean }) {
     const { values } = useFormikContext<any>();
     const tier = useSelector((st: RootState) => (st as any).authz?.tier ?? null);
     const selfId = useSelector((st: RootState) => st.employee.currentEmployee?.id);
     const isSelf = !!employeeId && employeeId === selfId;
 
-    const options = roles
-        .filter((r) => r.id === values.appRole || (r.code === "SUPER_ADMIN" ? tier === "SUPER_ADMIN" : r.code === "ADMIN" ? tier != null : true))
-        .map((r) => ({ value: r.id, label: r.name }));
+    const options = assignableRoles(roles, values.appRole, tier).map((r) => ({ value: r.id, label: r.name }));
 
     return (
         <>

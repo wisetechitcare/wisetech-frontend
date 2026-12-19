@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useFormikContext } from "formik";
-import { fetchAllEmployees } from "@services/employee";
 import { Badge } from '@/ds/ui/badge';
 import { WtChoiceField, WtFieldFormik } from "@app/modules/common/components/ui";
 import { MonthPickerField } from "@/ds/ui/month-picker-field";
@@ -20,40 +19,6 @@ import { useDefaultPayBasis } from "@modules/payroll/hooks/useDefaultPayBasis";
 import { formatCurrencyRounded } from "@utils/currency";
 import { MIN_VALID_ANNUAL_CTC } from "@utils/ctc";
 import "./Step2.css";
-
-// ── 1. Reporting Config ───────────────────────────────────────────────────────
-function ReportingConfig() {
-  const [managerOptions, setManagerOptions] = useState<any[]>([]);
-
-  useEffect(() => {
-    async function getManagers() {
-      const {
-        data: { employees },
-      } = await fetchAllEmployees();
-      const options = employees.map((emp: any) => ({
-        value: emp.id,
-        label: `${emp.users.firstName} ${emp.users.lastName}`,
-      }));
-      setManagerOptions(options);
-    }
-    getManagers();
-  }, []);
-
-  return (
-    <div className="row">
-      <div className="col-lg-6 col-md-6 col-sm-12">
-        <WtFieldFormik
-          name="reportsToId"
-          label="Reporting Manager"
-          placeholder="Select reporting manager"
-          options={managerOptions}
-          searchable
-          clearable
-        />
-      </div>
-    </div>
-  );
-}
 
 // ── 2. Financial Config ───────────────────────────────────────────────────────
 function FinancialConfig({
@@ -454,10 +419,6 @@ function StepAppSettings({
   useEffect(() => {
     if (!formikProps.submitCount) return;
     const errors = formikProps.errors || {};
-    if (errors.reportsToId) {
-      onSectionChange("reporting");
-      return;
-    }
     if (
       errors.ctcInLpa ||
       errors.rateAmount ||
@@ -474,7 +435,6 @@ function StepAppSettings({
   }, [formikProps.submitCount, formikProps.errors, onSectionChange]);
 
   const sections = [
-    { id: "reporting", title: "Reporting Config", icon: "profile-user" },
     { id: "financial", title: "Financial Config", icon: "wallet" },
     // Leave Settings section removed — no longer needed
     // { id: "leaves", title: "Custom Leave Allocation (optional)", icon: "calendar" },
@@ -484,7 +444,6 @@ function StepAppSettings({
   ];
 
   const sectionContent: Record<string, any> = {
-    reporting: <ReportingConfig />,
     financial: (
       <FinancialConfig formikProps={formikProps} editMode={editMode} />
     ),
