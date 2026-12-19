@@ -100,16 +100,10 @@ export const deleteRoleById = async (roleId: string) => {
     }
 }
 
+/** Moves the employee to this role; it replaces the one they hold. */
 export const addEmployeeToRole = async (roleId: string, employeeId: string) => {
     const endpoint = `${API_BASE_URL}/${ROLES.ADD_EMPLOYEE_TO_ROLE.replace(":id", roleId)}`;
     const { data } = await axios.post(endpoint, { employeeId });
-    invalidateRequestCache('roles');
-    return data;
-}
-
-export const removeEmployeeFromRole = async (roleId: string, employeeId: string) => {
-    const endpoint = `${API_BASE_URL}/${ROLES.REMOVE_EMPLOYEE_FROM_ROLE.replace(":id", roleId).replace(":employeeId", employeeId)}`;
-    const { data } = await axios.delete(endpoint);
     invalidateRequestCache('roles');
     return data;
 }

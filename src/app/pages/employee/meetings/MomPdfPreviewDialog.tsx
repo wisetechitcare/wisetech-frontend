@@ -1,0 +1,112 @@
+import { useQuery } from '@tanstack/react-query';
+import { Download, ZoomIn, ZoomOut } from 'lucide-react';
+import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { useEffect, useState } from 'react';
+import { Document, Page, pdfjs } from 'react-pdf';
+import 'react-pdf/dist/Page/TextLayer.css';
+
+import Button from '@/components/common/button/Button';
+import IconButton from '@/components/common/button/IconButton';
+import { EmptyState } from '@/ds/patterns/empty-state';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/ds/ui/dialog';
+import { Skeleton } from '@/ds/ui/skeleton';
+
+import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
+import { saveBlob } from '@pages/employee/documents/saveBlob';
+import { downloadMeetingMinutesPdf } from '@services/meetingAgendaMom';
+import { apiErrorMessage } from '@utils/apiError';
+
+// react-pdf's own default path doesn't resolve under Vite.
+pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
+
+const PDF_OPTIONS = { isEvalSupported: false };
+const ZOOMS = [1, 1.5, 2, 3];
+
+interface MomPdfPreviewDialogProps {
+  meetingId: string;
+  fileName: string;
+  /** As shown on screen, without the revision. */
+  documentNo: string;
+  onClose: () => void;
+}
+
+/** The MoM's PDF drawn on the page: phone browsers show nothing for an embedded PDF. */
+export default function MomPdfPreviewDialog({ meetingId, fileName, documentNo, onClose }: MomPdfPreviewDialogProps) {
+  // State, not a ref: the dialog mounts its content after this component's first effects.
+  const [view, setView] = useState<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState<number>(0);
+  const [pageCount, setPageCount] = useState<number>(0);
+  const [zoomIndex, setZoomIndex] = useState<number>(0);
+  // Never reused: the minutes may have changed since the last preview.
+  const pdf = useQuery({
+    queryKey: ['mom-pdf', meetingId],
+    queryFn: async () => (await downloadMeetingMinutesPdf(meetingId)).data as Blob,
+    gcTime: 0,
+    staleTime: 0,
+  });
+
+  useEffect(() => {
+    if (!view) return;
+    const observer = new ResizeObserver(() => setWidth(view.clientWidth));
+    observer.observe(view);
+    return () => observer.disconnect();
+  }, [view]);
+
+  const loading = <Skeleton className="h-96 w-full rounded-xl" />;
+  const failed = (description: string) => <EmptyState title="Could not show the minutes" description={description} />;
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="flex max-h-[94dvh] max-w-[calc(100%-1rem)] flex-col gap-4 overflow-hidden p-3 sm:max-w-4xl sm:p-6">
+        <DialogHeader className="shrink-0 pr-10">
+          <DialogTitle>Minutes of Meeting</DialogTitle>
+          <DialogDescription>Document No. {documentNo}</DialogDescription>
+        </DialogHeader>
+        <div ref={setView} className="min-h-0 flex-1 overflow-auto overscroll-contain rounded-lg bg-muted">
+          {pdf.isError ? (
+            failed(apiErrorMessage(pdf.error))
+          ) : !pdf.data || !width ? (
+            loading
+          ) : (
+            <Document
+              file={pdf.data}
+              options={PDF_OPTIONS}
+              loading={loading}
+              error={failed('Download the PDF to read it instead.')}
+              onLoadSuccess={({ numPages }) => setPageCount(numPages)}
+              className="flex w-max min-w-full flex-col items-center gap-3"
+            >
+              {Array.from({ length: pageCount }, (_, i) => (
+                <Page key={i} pageNumber={i + 1} width={width * ZOOMS[zoomIndex]} renderAnnotationLayer={false} loading={loading} />
+              ))}
+            </Document>
+          )}
+        </div>
+        <DialogFooter className="shrink-0 items-center justify-between *:flex-none">
+          <div className="flex items-center gap-1.5">
+            <IconButton
+              type="button" variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} icon={<ZoomOut aria-hidden />} label="Zoom out"
+              disabled={!pageCount || zoomIndex === 0}
+              onClick={() => setZoomIndex((i) => i - 1)}
+            />
+            <span aria-live="polite" className="w-12 text-center text-xs tabular">{ZOOMS[zoomIndex] * 100}%</span>
+            <IconButton
+              type="button" variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} icon={<ZoomIn aria-hidden />} label="Zoom in"
+              disabled={!pageCount || zoomIndex === ZOOMS.length - 1}
+              onClick={() => setZoomIndex((i) => i + 1)}
+            />
+          </div>
+          <Button
+            type="button"
+            size={ButtonSize.SM}
+            startIcon={<Download aria-hidden />}
+            disabled={!pdf.data}
+            onClick={() => { if (pdf.data) saveBlob(pdf.data, fileName); }}
+          >
+            Download PDF
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
