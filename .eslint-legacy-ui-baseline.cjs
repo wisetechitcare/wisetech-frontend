@@ -115,7 +115,6 @@ module.exports = [
   "src/app/modules/common/inputs/DropdownInput.tsx",
   "src/app/modules/common/inputs/FileInput.tsx",
   "src/app/modules/common/inputs/NumberInput.tsx",
-  "src/app/modules/common/inputs/ReimbursementDropdown.tsx",
   "src/app/modules/common/inputs/SelectMenuAddRow.tsx",
   "src/app/modules/common/inputs/SignatureInput.tsx",
   "src/app/modules/common/utils/BirthdayConfetti.tsx",

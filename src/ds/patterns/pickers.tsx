@@ -109,34 +109,3 @@ export function ColorPicker({
     </div>
   )
 }
-
-/**
- * Choose an icon for something an admin configures (a module, a document category). Replaces the live
- * kit's `IconPicker`. Each option has a name, read out instead of the picture.
- */
-export function IconPicker({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  options: Array<{ value: string; label: string; icon: React.ReactNode }>
-}) {
-  return (
-    <TileGroup label={label} value={value} onValueChange={onChange}>
-      {options.map((o) => (
-        <ToggleGroupItem
-          key={o.value}
-          value={o.value}
-          aria-label={o.label}
-          className={cn(tileClass, "size-10 min-w-10 rounded-xl bg-muted text-muted-foreground aria-pressed:bg-accent aria-pressed:text-accent-foreground [&_svg]:size-5")}
-        >
-          {o.icon}
-        </ToggleGroupItem>
-      ))}
-    </TileGroup>
-  )
-}

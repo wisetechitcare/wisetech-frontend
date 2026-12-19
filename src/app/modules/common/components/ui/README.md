@@ -481,12 +481,8 @@ been got wrong:
 **If the engine is missing something you need, add it to the engine.** Do not work around
 it in a page — that is how the second table gets written.
 
-Icons are **KTIcon** (keenicons duotone). Verify a name exists before using it —
-an unknown name renders as an empty box:
-
-```bash
-grep -o "ki-[a-z0-9-]*" src/_metronic/assets/keenicons/duotone/style.css | sed 's/ki-//' | sort -u
-```
+Icon names (`KTIcon`, `AppIcon`) resolve through `src/ds/lib/icons/registry.ts` to Lucide. An
+unknown name renders nothing, so add a missing name there before using it.
 
 ## Composing a settings / config engine
 
@@ -678,7 +674,6 @@ The v3 prefix form is not the canonical syntax here.
 | Standalone / redux-bound | `SelectInput` | `WtSelect` |
 | Country / state field | `LocationDropdown` | `WtSelect` |
 | Address from a map pin | `SmartLocationPicker` | Leaflet + Nominatim |
-| Reimbursement type field | `ReimbursementDropdown` | `WtField` / `WtSelect` |
 
 Two engines remain correct — Sandwich MUI for labelled density, react-select for rich/windowed lists — with **one** menu-boundary SSOT. Do not invent a third.
 

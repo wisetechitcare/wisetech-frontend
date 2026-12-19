@@ -2,7 +2,7 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Buttons**, **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Buttons**, **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Forms / Select / Icon Picker** and **Forms / Date & Time**.
 
 ---
 
@@ -494,6 +494,56 @@ These keep their own component:
 - The day preview in the Attendance calendar (`AttendanceDayCell.tsx`) is a `HoverCard`.
 - Charts and maps draw their own hover bubble.
 - Menus, selects, autocompletes and date pickers open their own panel.
+
+---
+
+## Icons
+
+### Fixed icon — import it from Lucide
+
+```tsx
+import { Wallet } from "lucide-react"
+
+<Wallet className="size-4" aria-hidden />
+```
+
+### DynamicIcon — an icon chosen by a user and saved as text
+
+File: `src/ds/ui/dynamic-icon.tsx` · Storybook: **Foundations / Dynamic Icon**
+
+```tsx
+import { DynamicIcon } from "@/ds/ui/dynamic-icon"
+
+<DynamicIcon name={savedIcon} className="size-5" fallback={<Circle />} />
+```
+
+| Saved value | Draws |
+| --- | --- |
+| `kt:wallet` or `wallet` | A registry icon (`src/ds/lib/icons/registry.ts`) |
+| `lucide:piggy-bank` | Any Lucide icon, loaded the first time it shows |
+| `https://…` | The picture (Iconify, uploads) |
+
+- `fallback` shows for an unknown name or a picture that fails to load. Without it nothing shows.
+- Never read a saved icon yourself (`startsWith("kt:")`, `<img src>`): `DynamicIcon` handles every format.
+
+### IconPickerModal — let the user search and pick an icon
+
+File: `src/components/common/icon-picker/IconPickerModal.tsx` · Storybook: **Forms / Select / Icon Picker**
+
+```tsx
+import IconPickerModal from "@/components/common/icon-picker/IconPickerModal"
+
+import { savedIconCaption } from "@/lib/utils/common/saved-icon"
+
+<IconPickerModal show={open} onHide={close} value={icon} onSelect={setIcon} />
+<span>{savedIconCaption(icon)}</span> {/* "Lucide · Piggy Bank" */}
+```
+
+- `value` and `onSelect` use the saved string: store it as it comes.
+- The shared picker is Lucide-only for new selections: browse popular icons or search Lucide names locally.
+- When an icon is selected, the picker keeps a live preview at the top and offers the shared design-system palette plus custom HEX.
+- Existing `kt:` and picture URL values remain compatible in `DynamicIcon`; this modal does not migrate or expose those sources for new picks.
+- A short fixed list (FAQ sections) keeps the MUI `IconPicker` in `ui/SwatchPicker.tsx`.
 
 ---
 

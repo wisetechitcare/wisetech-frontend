@@ -5,7 +5,6 @@ import * as Yup from "yup";
 import { Info } from "lucide-react";
 
 import { KTIcon } from "@/_metronic/helpers";
-import IconPickerModal, { SelectedIcon } from "@/app/pages/employee/reimbursement/views/admin/IconPickerModal";
 import {
   ConfigureFormDialog,
   KIT_HEX_SWATCHES,
@@ -15,8 +14,11 @@ import {
   WtSwitchField,
   toast,
 } from "@/app/modules/common/components/ui";
+import IconPickerModal from "@/components/common/icon-picker/IconPickerModal";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 
+import { savedIconCaption } from "@/lib/utils/common/saved-icon";
 import { createNewConfiguration, updateConfigurationById } from "@/services/company";
 import { apiErrorMessage } from "@/utils/apiError";
 
@@ -35,7 +37,6 @@ interface IconPreviewProps {
 
 function IconPreview({ icon }: IconPreviewProps) {
   if (!icon) return null;
-  const isKtIcon = icon.startsWith("kt:");
   return (
     <Stack
       direction="row"
@@ -63,16 +64,12 @@ function IconPreview({ icon }: IconPreviewProps) {
           boxShadow: 1,
         }}
       >
-        {isKtIcon ? (
-          <KTIcon iconName={icon.slice(3)} className="fs-2 text-primary" />
-        ) : (
-          <Box component="img" src={icon} alt="" sx={{ width: 26, height: 26, objectFit: "contain" }} />
-        )}
+        <DynamicIcon name={icon} className="size-7 text-primary" />
       </Box>
       <Box>
         <Typography sx={{ fontSize: 11, color: "text.secondary", mb: 0.25 }}>Icon preview</Typography>
         <Typography sx={{ fontSize: 12.5, fontWeight: 500, color: "text.primary" }}>
-          {isKtIcon ? `System · ${icon.slice(3)}` : "Online icon"}
+          {savedIconCaption(icon)}
         </Typography>
       </Box>
     </Stack>
@@ -235,25 +232,8 @@ const CalendarConfigForm: React.FC<CalendarConfigFormProps> = ({
                 <IconPickerModal
                   show={showIconPicker}
                   onHide={() => setShowIconPicker(false)}
-                  onSelect={(icon: SelectedIcon) => {
-                    const storedValue = icon.source === "system" ? `kt:${icon.name}` : icon.url!;
-                    void fk.setFieldValue("icon", storedValue);
-                  }}
-                  currentIcon={
-                    fk.values.icon
-                      ? fk.values.icon.startsWith("kt:")
-                        ? {
-                            source: "system",
-                            name: fk.values.icon.slice(3),
-                            label: fk.values.icon.slice(3),
-                          }
-                        : {
-                            source: "iconify",
-                            url: fk.values.icon,
-                            label: "Online Icon",
-                          }
-                      : null
-                  }
+                  value={fk.values.icon}
+                  onSelect={(icon) => void fk.setFieldValue("icon", icon)}
                 />
               </Box>
             ) : null}

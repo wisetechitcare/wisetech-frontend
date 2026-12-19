@@ -13,6 +13,7 @@ import {
   AutoGrid, GlassCard, SettingsSection, StatusBadge, TRIO, WtButton, type Trio,
 } from '@/app/modules/common/components/ui'
 import { AppIcon } from '@/app/modules/common/components/ui/AppIcon'
+import { DynamicIcon } from '@/ds/ui/dynamic-icon'
 
 import {
   SHOW_BIRTHDAYS_INTERNAL,
@@ -179,21 +180,19 @@ const settingTitle = (section: EventSection, item: EventItem) =>
     : `${section.title} — ${item.label}`
 
 interface EventGlyphProps {
-  /** A system icon (`kt:name`) or an image URL; left out for a plain dot. */
+  /** A saved icon (`kt:<name>`, `lucide:<name>` or an image URL); left out for a plain dot. */
   icon?: string
   color: string
 }
 
 function EventGlyph({ icon, color }: EventGlyphProps) {
-  if (!icon) return <Box sx={{ width: 8, height: 8, borderRadius: 999, bgcolor: color, flexShrink: 0 }} />
-  if (icon.startsWith('kt:')) {
-    return (
-      <Box sx={{ color, display: 'inline-flex', flexShrink: 0 }}>
-        <KTIcon iconName={icon.slice(3)} className="fs-5" />
-      </Box>
-    )
-  }
-  return <Box component="img" src={icon} alt="" sx={{ width: 15, height: 15, objectFit: 'contain', flexShrink: 0 }} />
+  const dot = <Box sx={{ width: 8, height: 8, borderRadius: 999, bgcolor: color, flexShrink: 0 }} />
+  if (!icon) return dot
+  return (
+    <Box sx={{ color, display: 'inline-flex', flexShrink: 0 }}>
+      <DynamicIcon name={icon} className="size-5" fallback={dot} />
+    </Box>
+  )
 }
 
 interface SettingPreviewProps {

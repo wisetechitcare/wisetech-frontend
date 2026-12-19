@@ -34,7 +34,6 @@ import './CustomCalendar.premium.css';
 const HIDDEN_CATEGORIES_KEY = 'wt_calendar_hidden_cats';
 /** Same width as the 760px rules in the stylesheet. */
 const SHEET_QUERY = '(max-width: 760px)';
-const SYSTEM_ICON_PREFIX = 'kt:';
 
 const readHiddenCategories = (): Set<string> => {
     try {
@@ -75,14 +74,11 @@ const eventIcon = (event: EventApi, size: number) => {
     return Icon ? <Icon aria-hidden /> : null;
 };
 
-/** The icon picked in Calendar → Configure (a `kt:` name or an image), or the category's own. */
+/** The icon picked in Calendar → Configure (a saved icon value), or the category's own. */
 const renderDayIcon = (icon: string | LucideIcon, index: number) => {
-    if (typeof icon !== 'string') {
-        const Icon = icon;
-        return <Icon key={index} />;
-    }
-    if (icon.startsWith(SYSTEM_ICON_PREFIX)) return <DynamicIcon key={index} name={icon.slice(SYSTEM_ICON_PREFIX.length)} />;
-    return <img key={index} src={icon} alt="" className="object-contain" />;
+    if (typeof icon === 'string') return <DynamicIcon key={index} name={icon} />;
+    const Icon = icon;
+    return <Icon key={index} />;
 };
 
 function CustomCalendar() {
