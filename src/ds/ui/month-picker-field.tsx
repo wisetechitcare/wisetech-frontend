@@ -97,7 +97,7 @@ function MonthPickerField({
               aria-invalid={props.isInvalid || undefined}
               className="flex h-full min-w-0 flex-1 items-center justify-between gap-2 px-3 text-start outline-none disabled:cursor-not-allowed"
             >
-              <span className={cn("truncate", !month && "text-muted-foreground")}>{monthLabel || placeholder}</span>
+              <span data-slot={label ? "month-picker-value" : undefined} className={cn("truncate", !month && "text-muted-foreground")}>{monthLabel || placeholder}</span>
               <CalendarDaysIcon className="size-4 shrink-0 text-muted-foreground" />
             </Button>
           </Group>

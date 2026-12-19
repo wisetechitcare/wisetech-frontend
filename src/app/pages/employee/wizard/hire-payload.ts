@@ -82,6 +82,21 @@ export const deductionsPayload = (values: Row): Row => {
   };
 };
 
+/**
+ * The API returns calendar dates as `2022-07-25T00:00:00.000Z`; the date pickers take only `YYYY-MM-DD` and
+ * render anything else as an empty field. Stored at UTC midnight, so the first ten characters ARE the day
+ * (reading it through a local timezone could shift it).
+ */
+export const calendarDay = (raw: unknown): string => (raw ? String(raw).slice(0, 10) : "");
+
+/** The employee's stored dates, in the shape the form's pickers read. Birth date lives on the nested user. */
+export const storedDatesForForm = (stored: Row | undefined) => ({
+  dateOfBirth: calendarDay((stored?.users as Row | undefined)?.dateOfBirth ?? stored?.dateOfBirth),
+  dateOfJoining: calendarDay(stored?.dateOfJoining),
+  dateOfExit: calendarDay(stored?.dateOfExit),
+  anniversary: calendarDay(stored?.anniversary),
+});
+
 export const reimbursementLimit = (raw: unknown): number | null =>
   isFilled(raw) && !Number.isNaN(Number(raw)) ? Number(raw) : null;
 
