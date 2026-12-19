@@ -58,7 +58,9 @@ export function ItemCard({
             <Button
               variant="link"
               onClick={onClick}
-              className="h-auto shrink border-0 p-0 text-left text-sm leading-snug tracking-normal whitespace-normal text-foreground after:absolute after:inset-0 hover:no-underline focus-visible:outline-none"
+              // No press scale/translate: either makes the button the box its full-card ::after is sized to,
+              // so a press outside the title shrinks the target away from the cursor and the click is lost.
+              className="h-auto shrink border-0 p-0 text-left text-sm leading-snug tracking-normal whitespace-normal text-foreground after:absolute after:inset-0 hover:no-underline focus-visible:outline-none motion-safe:active:not-aria-[haspopup]:translate-none motion-safe:active:not-aria-[haspopup]:scale-none"
             >
               {title}
             </Button>

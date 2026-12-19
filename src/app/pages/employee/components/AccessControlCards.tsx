@@ -225,7 +225,7 @@ const AccessControlCards: React.FC<AccessControlProps> = ({ levels, customModule
               <span tabIndex={0} style={{ display: "inline-flex" }}><Toggle kind="delete" on={false} disabled tip={NOTHING_TO_DELETE} onClick={() => undefined} /></span>
             </Tooltip>
           )}
-          {employee && rec && <Toggle kind="commercial" on={rec.commercial.checked} disabled={readOnly || rec.commercial.disabled} tip={rec.commercial.title ?? "Commercials"} onClick={rec.commercial.onChange} />}
+          {employee && rec?.commercial && <Toggle kind="commercial" on={rec.commercial.checked} disabled={readOnly || rec.commercial.disabled} tip={rec.commercial.title ?? "Commercials"} onClick={rec.commercial.onChange} />}
         </Box>
       </Box>
     );

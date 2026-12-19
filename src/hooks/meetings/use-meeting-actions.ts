@@ -100,7 +100,8 @@ export function useMeetingActions({ employeeId, cancelMessage, onChanged }: Meet
     const choice = await confirmMeetingDeletion(meetingId);
     if (!choice) return;
     await save(
-      () => deleteMeeting(meetingId, employeeId, scope, choice), "Meeting deleted.", "Could not delete the meeting.",
+      () => deleteMeeting(meetingId, employeeId, scope, choice),
+      "Meeting deleted. Restore it from the archive on All Meetings.", "Could not delete the meeting.",
     );
   };
 

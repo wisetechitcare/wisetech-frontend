@@ -49,7 +49,6 @@ export interface Employee {
     companyPhoneExtension: string | null;
     employeeCode: string;
     employeeTypeId: string;
-    reportsToId: string | null;
     userId: string;
     designationId: string;
     branchId: string;

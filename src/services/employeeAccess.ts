@@ -22,7 +22,7 @@ export interface EmployeeAccessSummary {
     tabs?: Record<string, { denied: boolean; custom: boolean }>;
 }
 
-export type RecordSection = "crm.leads" | "projects" | "users";
+export type RecordSection = "crm.leads" | "projects" | "users" | "attendance.employees";
 export type RecordAccess = { readAll: boolean; commercial: boolean };
 
 /**
@@ -70,16 +70,6 @@ export const setTabAccess = async (employeeId: string, section: string, tab: str
     const endpoint = `${API_BASE_URL}/${EMPLOYEE.SET_TAB_ACCESS.replace(":id", employeeId)}`;
     const { data } = await axios.put(endpoint, { section, tab, allowed });
     return data?.data;
-};
-
-/**
- * Replace the full set of roles assigned to an employee.
- * @api "api/employee/:id/roles"
- */
-export const updateEmployeeRoles = async (employeeId: string, roleIds: string[]) => {
-    const endpoint = `${API_BASE_URL}/${EMPLOYEE.UPDATE_EMPLOYEE_ROLES.replace(":id", employeeId)}`;
-    const { data } = await axios.put(endpoint, { roleIds });
-    return data;
 };
 
 /**

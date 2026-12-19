@@ -116,7 +116,7 @@ export const employeePayload = (values: WizardValues, companyId: string): Row =>
     isActive: true,
     ...pick({ ...values, companyId, aadharCardPath, panCardPath, aadharNumber, panNumber },
       "avatar", "employeeTypeId", "employeeTypeConfigId", "sourceOfHireId", "employeeStatusId", "employeeStatusConfigId",
-      "companyId", "dateOfJoining", "branchId", "anniversary", "reportsToId", "aadharNumber", "aadharCardPath", "panNumber",
+      "companyId", "dateOfJoining", "branchId", "anniversary", "aadharNumber", "aadharCardPath", "panNumber",
       "panCardPath", "workingMethodId", "departmentId", "ctcInLpa", "payBasis", "designationId", "companyEmailId",
       "referredById", "referredByName", "companyPhoneNumber", "companyPhoneExtension", "employeeCode", "dateOfExit", "teamId",
       "shift", "experienceLevel", "employeeLevelId", "allowOverTime", "exemptFromSiteHybridApproval"),

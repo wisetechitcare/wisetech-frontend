@@ -105,8 +105,8 @@ export const meetingActionBlocks = <T extends MeetingActionTarget>(
         logTime: !h.onLogTime ? NOT_ON_THIS_PAGE
             : cancelled ? "Time can't be logged against a cancelled meeting."
             : !ended ? 'You can log time once the meeting has ended.'
-            : viewer === ViewerAttendance.UNANSWERED ? 'No time logged yet. Slide to Present below to log it.'
-            : viewer === ViewerAttendance.ABSENT ? "You're marked absent. Slide to Present below to log your time."
+            : viewer === ViewerAttendance.UNANSWERED ? 'No time logged yet. Answer Present to log it.'
+            : viewer === ViewerAttendance.ABSENT ? "You're marked absent. Answer Present to log your time."
             : null,
         remind: !h.onRemind ? NOT_ON_THIS_PAGE
             : cancelled ? 'This meeting is cancelled.'
@@ -120,8 +120,8 @@ export const meetingActionBlocks = <T extends MeetingActionTarget>(
             : null,
         attendance: !h.onAttendance ? NOT_ON_THIS_PAGE
             : !viewer ? "You aren't on this meeting."
-            : cancelled ? 'This meeting is cancelled.'
-            : !ended ? 'You can answer once the meeting has ended.'
+            : cancelled ? 'This meeting was cancelled, so there is no attendance to mark.'
+            : !ended ? "This meeting hasn't ended yet. You can mark yourself Present or Absent once it's over."
             : viewer === ViewerAttendance.LOGGED
                 ? 'Your time is logged, so you were there. Remove it from your timesheet to mark yourself absent.'
             : null,

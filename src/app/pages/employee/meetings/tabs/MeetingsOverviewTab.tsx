@@ -33,6 +33,8 @@ import { MEETING_TIMESHEET_PENDING } from '@constants/configurations-key';
 import { LIFECYCLE_DEFAULT_COLORS } from '@/lib/constants/meetings/meeting-colors';
 import { toneAlpha } from '@app/modules/common/components/ui/chips';
 import NewTimeLogForm from '@app/pages/employee/timesheet/employeetimesheet/component/NewTimeLogForm';
+import CalendarMeetingsTab from '@app/pages/employee/calendar/views/Meetings';
+import { MeetingsLayout } from '@/lib/utils/meetings/meeting-row';
 import { safeJsonParse } from '@utils/safeJson';
 import { getTimeTokens } from '@utils/timeFormat';
 import { toast } from '@/ds/ui/sonner';
@@ -184,6 +186,7 @@ export default function MeetingsOverviewTab() {
       className="px-lg-0 px-2 pt-4"
       sx={{ pb: 3, width: '100%', minWidth: 0, bgcolor: 'transparent' }}
     >
+      <CalendarMeetingsTab fixedLayout={MeetingsLayout.CALENDAR} className="mb-6" />
       {/* Summary strip */}
       <Box
         sx={{

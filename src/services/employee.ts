@@ -1,4 +1,5 @@
 import axios from "axios";
+import { invalidateRequestCache } from "./_requestCache";
 import { api } from "@/lib/apiClient";
 import { EMPLOYEE } from "@constants/api-endpoint";
 import { ICheckInPayload, ICheckOutPayload, IValidateTokenInOut, ILeaveRequest, IReimbursementsCreate, IGrossPayDeductions, IPayment, AttendanceRequest, Attendance, ApprovedAttendanceRequest, IGrossPayConfiguration, IGrossPayConfigurationResponse, IGrossPayConfigurationHistoryResponse, IValidationResult, DynamicFieldConfig, IDeductionConfiguration, IDeductionConfigurationResponse, IDeductionConfigurationHistoryResponse, LeaveDocument } from "@models/employee";
@@ -91,7 +92,8 @@ export const fetchEmployeeFacets = async (params: EmployeeListParams = {}) => {
  *                 showing 1-31 August must judge who was employed during August. Pass the
  *                 screen's real range, exactly as payroll passes its run month.
  */
-export const fetchAllEmployees = async (isActive?: boolean, from?: string, to?: string) => {
+/** `attendanceScope`: only employees whose attendance the viewer may see (their team, or everyone with Read all). */
+export const fetchAllEmployees = async (isActive?: boolean, from?: string, to?: string, attendanceScope?: boolean) => {
     try {
         let endpoint = `${API_BASE_URL}/${EMPLOYEE.GET_ALL_EMPLOYEE}`;
 
@@ -106,6 +108,7 @@ export const fetchAllEmployees = async (isActive?: boolean, from?: string, to?: 
         // historical month still hid people who had since left, and why the
         // caller in admin Overview that already passed a range had no effect.
         if (from && to) { params.set('startDate', from); params.set('endDate', to); }
+        if (attendanceScope) params.set('attendanceScope', 'true');
         if ([...params].length) endpoint += `?${params.toString()}`;
 
         const { data } = await axios.get(endpoint);
@@ -350,23 +353,55 @@ export const updateMeeting = async (meetingId: string, employeeId: string, updat
     }
 };
 
+export interface MeetingDeletionImpact {
+    meetingTitle: string;
+    attendanceCount: number;
+    agendaItemCount: number;
+    timesheetCount: number;
+    momLineCount: number;
+    minutesCount: number;
+    siteReportCount: number;
+    /** What must be removed before the meeting can be deleted. Empty = it can be. */
+    blockers: string[];
+    /** How long a deleted meeting stays restorable. */
+    archiveDays: number;
+}
+
 export const getMeetingDeletionImpact = async (meetingId: string) => {
     const endpoint = `${API_BASE_URL}/api/employee/meetings/deletion-impact?meetingId=${meetingId}`;
     const response = await axios.get(endpoint);
-    return response.data?.data as {
-        meetingTitle: string;
-        timesheetCount: number;
-        attendanceCount: number;
-        agendaItemCount: number;
-        minutesCount: number;
-    };
+    return response.data?.data as MeetingDeletionImpact;
+};
+
+export interface ArchivedMeeting {
+    id: string;
+    title: string;
+    startDate: string;
+    endDate: string;
+    meetingType: string;
+    visitNo: number | null;
+    seriesId: string | null;
+    archivedAt: string;
+    archiveReason: string | null;
+    /** When the purge job removes it for good. */
+    purgeOn: string;
+}
+
+export const getArchivedMeetings = async () => {
+    const response = await axios.get(`${API_BASE_URL}/api/employee/meetings/archived`);
+    return response.data;
+};
+
+export const restoreArchivedMeeting = async (meetingId: string) => {
+    const response = await axios.post(`${API_BASE_URL}/api/employee/meetings/archived/${meetingId}/restore`);
+    return response.data;
 };
 
 export const deleteMeeting = async (
     meetingId: string,
     employeeId: string,
     scope?: string,
-    opts?: { deleteTimesheets?: boolean; reason?: string },
+    opts?: { reason?: string },
 ) => {
     try {
         const endpoint = `${API_BASE_URL}/api/employee/meetings?meetingId=${meetingId}&employeeId=${employeeId}${scope ? `&scope=${scope}` : ''}`;
@@ -426,49 +461,6 @@ export const fetchCurrentEmployeeByEmpId = async (employeeId: string) => {
     }
 }
 
-export const sendAttendanceRequestResetLimit = async (payload: any) => {
-    try {
-        const endpoint = `${API_BASE_URL}/${EMPLOYEE.EMAIL_ATTENDANCE_REQUEST_LIMIT_RESET}`;
-        const { data } = await axios.post(endpoint, payload);
-        return data;
-    }
-    catch (err) {
-        throw err;
-    }
-}
-
-export const getAttendanceRequestLimitResetRequests = async (companyId: string) => {
-    try {
-        const endpoint = `${API_BASE_URL}/${EMPLOYEE.GET_ATTENDANCE_REQUEST_LIMIT_RESET_REQUESTS}?companyId=${companyId}`;
-        const { data } = await axios.get(endpoint);
-        return data;
-    }
-    catch (err) {
-        throw err;
-    }
-}
-
-export const approveAttendanceRequestLimitReset = async (requestId: string) => {
-    try {
-        const endpoint = `${API_BASE_URL}/${EMPLOYEE.APPROVE_ATTENDANCE_REQUEST_LIMIT_RESET}`;
-        const { data } = await axios.post(endpoint, { requestId });
-        return data;
-    }
-    catch (err) {
-        throw err;
-    }
-}
-
-export const rejectAttendanceRequestLimitReset = async (requestId: string) => {
-    try {
-        const endpoint = `${API_BASE_URL}/${EMPLOYEE.REJECT_ATTENDANCE_REQUEST_LIMIT_RESET}`;
-        const { data } = await axios.post(endpoint, { requestId });
-        return data;
-    }
-    catch (err) {
-        throw err;
-    }
-}
 
 /**
  * The company's configured onboarding document types — the SAME list the
@@ -2244,6 +2236,7 @@ export const updateEmployeeRolesById = async (employeeId: string, roles: any) =>
     try {
         const endpoint = `${API_BASE_URL}/${EMPLOYEE.UPDATE_EMPLOYEE_ROLES.replace(":id", employeeId)}`;
         const { data } = await axios.put(endpoint, roles);
+        invalidateRequestCache('roles'); // the roles list carries each role's members
         return data;
     } catch (err) {
         throw err;

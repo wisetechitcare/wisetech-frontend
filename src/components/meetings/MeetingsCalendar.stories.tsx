@@ -103,7 +103,7 @@ const NO_HANDLERS = Object.fromEntries(Object.keys(HANDLERS).map((name) => [name
  * - **`headerActions`** is the page's `MeetingsHeaderActions`: the Calendar / Table switch and Schedule Meeting.
  * - **A picked meeting** opens alone in a dialog, with the Join link and the details.
  * - **A picked day**, or its "+N more", lists several meetings by time in that dialog. Each opens its details, and Back
- *   to List returns. New Meeting is on the list and on a day without meetings, not on a meeting's details.
+ *   to List returns. Schedule Meeting is on the list and on a day without meetings, not on a meeting's details.
  * - **On a small screen** (under 992px) there is no dialog: the whole day is below the calendar.
  * - **Free time is not shown:** the list holds only some meetings, so it says "no meetings", never "free".
  */
@@ -176,13 +176,13 @@ export const DenseMonth: Story = {
     await expect(dialog.getAllByRole("listitem")).toHaveLength(BUSY_DAY_MEETINGS.length + 1);
     await userEvent.click(dialog.getByRole("button", { name: "Vendor summit" }));
     await expect(dialog.getByRole("article", { name: "Vendor summit" })).toHaveFocus();
-    await expect(dialog.queryByRole("button", { name: "New Meeting" })).not.toBeInTheDocument();
+    await expect(dialog.queryByRole("button", { name: "Schedule Meeting" })).not.toBeInTheDocument();
     await expect(screen.getByRole("dialog", { name: /25 November 2026/ })).toBeVisible();
     await userEvent.click(dialog.getByRole("button", { name: "Back to List" }));
     await expect(dialog.queryByRole("article")).not.toBeInTheDocument();
     await expect(dialog.getAllByRole("listitem")).toHaveLength(BUSY_DAY_MEETINGS.length + 1);
     await expect(dialog.getByRole("button", { name: "Vendor summit" })).toHaveFocus();
-    await expect(dialog.getByRole("button", { name: "New Meeting" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Schedule Meeting" })).toBeVisible();
     await animationsSettled();
   },
 };
@@ -257,7 +257,7 @@ export const Empty: Story = {
     const dialog = await openDay(canvas, "12 November 2026, No meetings");
     await expect(dialog.getByText("No Meetings Lined Up")).toBeVisible();
     await expect(dialog.queryByRole("heading", { name: /half/i })).not.toBeInTheDocument();
-    await userEvent.click(dialog.getByRole("button", { name: "New Meeting" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Schedule Meeting" }));
     await expect(args.onCreate).toHaveBeenCalledWith(dayjs("2026-11-12T09:00").toISOString());
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   },
