@@ -65,7 +65,7 @@ import { hireFromBrowser } from "./browser-hire";
 import { documentUploadName, filesNotUploaded, PROFILE_PHOTO, storedFileFields } from "./draft-snapshot";
 import { hireFromCase } from "./case-hire";
 import {
-  calendarDay, deductionsPayload, storedDatesForForm, hasDocumentInfo, hasFamilyInfo, hasWorkExpInfo, readProfessionalFeesEnabled, reimbursementLimit,
+  calendarDay, deductionsToSave, storedDatesForForm, hasDocumentInfo, hasFamilyInfo, hasWorkExpInfo, readProfessionalFeesEnabled, reimbursementLimit,
   type WizardValues,
 } from "./hire-payload";
 import { identityFromDocuments } from "./identityDocuments";
@@ -1085,8 +1085,9 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
       if (key === "avatar" || key === "gender" || key === "maritalStatus") return;
       if (!employeeUpdate[key] && employeeUpdate[key] !== 0 && employeeUpdate[key] !== false) delete employeeUpdate[key];
     });
-    // Sent whole, empty or not: a cleared fee or limit has to reach the server.
-    Object.assign(employeeUpdate, deductionsPayload(values), {
+    // Sent whole, empty or not: a cleared fee or limit has to reach the server. Only when the stored pay
+    // was loaded; otherwise the form's blank defaults would switch off the employee's real deductions.
+    Object.assign(employeeUpdate, deductionsToSave(values, showPay), {
       isHiddenFromStaff: values.isHiddenFromStaff === true,
       reimbursementLimitPerRequest: reimbursementLimit(values.reimbursementLimitPerRequest),
     });
