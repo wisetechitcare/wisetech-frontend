@@ -333,7 +333,7 @@ function DailyAttendance({ date }: DailyAttendanceProps) {
                 // TIMELINE — dates, plus rejoin history — so a rehire is
                 // included and a leaver drops off the day after they left.
                 const iso = date.format('YYYY-MM-DD');
-                const employeesRes = await fetchAllEmployees(true, iso, iso);
+                const employeesRes = await fetchAllEmployees(true, iso, iso, true);
                 if (cancelled) return;
                 // Ids as-is: the server already scoped this roster to the viewed
                 // day. Re-applying the isActive flag would drop anyone whose flag

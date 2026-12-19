@@ -49,8 +49,11 @@ function StatusLabel({ value }: { value: EmployeeStatus }) {
  * - the team filter (TeamFilterContext) narrows the list;
  * - arriving with `location.state.employeeId` (a row clicked on Reimbursement Details / payroll)
  *   selects that employee once the list has loaded.
+ *
+ * `attendanceScope`: list only the employees whose attendance the viewer may see (their team, or
+ * everyone with Read all on Attendance & Leaves).
  */
-const AllEmployeesSearchDropdown = () => {
+const AllEmployeesSearchDropdown = ({ attendanceScope = false }: { attendanceScope?: boolean }) => {
   const location = useLocation();
   const dispatch = useDispatch();
   const loggedInEmployee = useSelector((state: RootState) => state.employee.currentEmployee);
@@ -69,7 +72,7 @@ const AllEmployeesSearchDropdown = () => {
   useEffect(() => {
     let cancelled = false;
     const isActive = statusFilter === "active" ? true : statusFilter === "inactive" ? false : undefined;
-    fetchAllEmployees(isActive)
+    fetchAllEmployees(isActive, undefined, undefined, attendanceScope)
       .then(({ data }) => {
         if (cancelled) return;
         const employees: Employee[] = data?.employees ?? [];

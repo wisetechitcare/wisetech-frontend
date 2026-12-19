@@ -7,7 +7,7 @@ const meta = {
   title: "Forms/Choice/Switch Field",
   component: SwitchField,
   args: {
-    label: "Notify reporting manager",
+    label: "Notify team leader",
     name: "notify",
     onCheckedChange: fn(),
   },
@@ -25,7 +25,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ args, canvas }) => {
-    const sw = canvas.getByRole("switch", { name: /Notify Reporting Manager/i });
+    const sw = canvas.getByRole("switch", { name: /Notify Team Leader/i });
     await userEvent.click(sw);
     await expect(sw).toBeChecked();
     await expect(args.onCheckedChange).toHaveBeenCalledWith(true);

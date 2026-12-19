@@ -6,10 +6,9 @@ import { WtChoiceField } from "@app/modules/common/components/ui";
 import { FormDialog } from "@/ds/patterns/form-dialog";
 import { Formik, Form as FormikForm, useFormikContext } from "formik";
 import * as Yup from "yup";
-import { fetchWizardData, updateEmployee, fetchAllEmployees, saveEmployeeAccessSettings } from "@services/employee";
+import { fetchWizardData, updateEmployee, saveEmployeeAccessSettings } from "@services/employee";
 import { fetchRoles } from "@services/roles";
 import { successConfirmation, errorConfirmation } from "@utils/modal";
-import DropDownInput from "@app/modules/common/inputs/DropdownInput";
 import TextInput from "@app/modules/common/inputs/TextInput";
 import AppRoleField from "@pages/employee/wizard/forms/AppRoleField";
 import { MonthPickerField } from "@/ds/ui/month-picker-field";
@@ -137,21 +136,6 @@ function ApprovalSection({ employeeId }: { employeeId: string }) {
             value={values.approvalChains ?? emptyApprovalChains()}
             onChange={(next) => setFieldValue('approvalChains', next)}
         />
-    );
-}
-
-function ReportingSection({ managerOptions }: { managerOptions: any[] }) {
-    return (
-        <div className="row">
-            <div className="col-sm-8">
-                <DropDownInput
-                    isRequired={false}
-                    formikField="reportsToId"
-                    inputLabel="Reporting Manager"
-                    options={managerOptions}
-                />
-            </div>
-        </div>
     );
 }
 
@@ -378,7 +362,6 @@ const SECTIONS = [
     // Leave Settings section removed — no longer needed
     // { id: "leaves",    label: "Leave Allocation",                  icon: "calendar"    },
     { id: "approval",  label: "Approval Workflow",                 icon: "verify"      },
-    { id: "reporting", label: "Reporting Config",                  icon: "profile-user" },
     { id: "financial", label: "Financial Config",                  icon: "wallet"      },
     { id: "reimbursement",  label: "Reimbursement Config",    icon: "wallet"       },
     { id: "access",    label: "System Access",                     icon: "setting-2"   },
@@ -387,10 +370,9 @@ const SECTIONS = [
 
 // ─── Inner modal content (inside Formik) ─────────────────────────────────────
 function ModalContent({
-    employeeId, managerOptions, roleOptions, isSubmitting, error, onClose,
+    employeeId, roleOptions, isSubmitting, error, onClose,
 }: {
     employeeId: string;
-    managerOptions: any[];
     roleOptions: any[];
     isSubmitting: boolean;
     error: string | null;
@@ -405,7 +387,6 @@ function ModalContent({
         // Leave Settings section removed — no longer needed
         // leaves:    <LeaveSection />,
         approval:  <ApprovalSection employeeId={employeeId} />,
-        reporting: <ReportingSection managerOptions={managerOptions} />,
         financial: showPay ? <FinancialSection /> : null,
         reimbursement:  <ReimbursementSection />,
         access:    <AccessSection employeeId={employeeId} roleOptions={roleOptions} />,
@@ -467,7 +448,6 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [managerOptions, setManagerOptions] = useState<any[]>([]);
     const [roleOptions, setRoleOptions] = useState<any[]>([]);
 
     const [initialValues, setInitialValues] = useState<any>({
@@ -482,8 +462,6 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
         leaveAllocations: [],
         branchId: "",
         employeeId: "",
-        // reporting
-        reportsToId: "",
         // financial — payLoaded: the server sent it, so saving it back cannot blank it
         payLoaded: false,
         ctcInLpa: "",
@@ -522,10 +500,9 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
 
         Promise.all([
             fetchWizardData(employeeId, false),
-            fetchAllEmployees().catch(() => ({ data: { employees: [] } })),
             fetchRoles().catch(() => ({ data: [] })),
         ])
-            .then(([wizardRes, empRes, rolesRes]) => {
+            .then(([wizardRes, rolesRes]) => {
                 const w = wizardRes?.data?.wizardData ?? {};
 
                 setInitialValues({
@@ -540,8 +517,6 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                     leaveAllocations: [],
                     branchId: w?.branchId ?? "",
                     employeeId,
-                    // reporting
-                    reportsToId: w?.reportsToId ?? "",
                     // financial
                     payLoaded: w?.tds2Enabled !== undefined,
                     ctcInLpa: w?.ctcInLpa ?? "",
@@ -573,17 +548,6 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                     userId: w?.userId ?? "",
                 });
 
-                // manager options
-                const employees: any[] = empRes?.data?.employees ?? empRes?.data ?? [];
-                setManagerOptions(
-                    employees
-                        .filter((e: any) => e?.id && e.id !== employeeId)
-                        .map((e: any) => ({
-                            value: e.id,
-                            label: `${e.users?.firstName || e.firstName || ""} ${e.users?.lastName || e.lastName || ""}`.trim(),
-                        }))
-                );
-
                 // role options
                 const roles: any[] = rolesRes?.data ?? [];
                 setRoleOptions(roles); // raw roles: AppRoleField decides which can be given
@@ -611,7 +575,6 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                 allowOverTime: values.allowOverTime,
                 paymentMode: values.paymentMode || "inherit",
                 exemptFromSiteHybridApproval: values.exemptFromSiteHybridApproval,
-                reportsToId: values.reportsToId || null,
                 isActive: values.isEmployeeActive === "1",
                 isHiddenFromStaff: values.isHiddenFromStaff === true,
                 reimbursementLimitPerRequest,
@@ -700,7 +663,6 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                         <FormikForm id={formId}>
                             <ModalContent
                                 employeeId={employeeId}
-                                managerOptions={managerOptions}
                                 roleOptions={roleOptions}
                                 isSubmitting={isSubmitting}
                                 error={error}

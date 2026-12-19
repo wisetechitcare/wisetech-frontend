@@ -114,10 +114,10 @@ function OpenLeaveRequests() {
                     isAccessible = Array.isArray(maternal) && maternal.includes(empId);
                 }
 
-                // Reporting manager: visible regardless of canApprove list
-                const isReportingManager = el.reportsToId === empId;
+                // Team leader: visible regardless of canApprove list
+                const isTeamLeader = (el.teamLeaderIds ?? []).includes(empId);
 
-                return (isAccessible || isReportingManager) && el.status === LeaveStatus.ApprovalPending;
+                return (isAccessible || isTeamLeader) && el.status === LeaveStatus.ApprovalPending;
             }),
         }
  
@@ -322,10 +322,10 @@ function OpenLeaveRequests() {
             minSize: 100,
             maxSize: 150,
             cell: ({ row }: any) => {
-              const isReportingManager = row.original.reportsToId === employeeId;
+              const isTeamLeader = (row.original.teamLeaderIds ?? []).includes(employeeId);
 
-              if (!isReportingManager) {
-                return <StatusBadge trio={TRIO.amber} label="Awaiting Manager" pulse title="Pending the reporting manager's review" />;
+              if (!isTeamLeader) {
+                return <StatusBadge trio={TRIO.amber} label="Awaiting Team Leader" pulse title="Pending the team leader's review" />;
               }
 
               const busy = processingRowId === row.original.id;

@@ -8,8 +8,7 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import StopCircleIcon from "@mui/icons-material/StopCircle";
 
 import { RootState, AppDispatch } from '@redux/store';
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import { AnimatePresence, motion } from "framer-motion";
 import NewTimeLogForm from '@app/pages/employee/timesheet/employeetimesheet/component/NewTimeLogForm';
@@ -255,8 +254,10 @@ export default function GlobalTimerModal() {
             component="button"
             type="button"
             aria-label="Show the timer"
+            data-wt-control="tile"
             onClick={() => setCollapsed(false)}
-            sx={{
+            // '&&' outranks main.css's kit reset, which the Tooltip's data-slot opts this element into.
+            sx={{ "&&": {
               display: "flex",
               alignItems: "center",
               gap: 0.5,
@@ -272,7 +273,7 @@ export default function GlobalTimerModal() {
               color: isTimerRunning ? "success.main" : "warning.main",
               boxShadow: 3,
               cursor: "pointer",
-            }}
+            } }}
           >
             {/* An arrow, not an eye: this control MOVES the timer back onto the screen, and
                 the direction it points is the direction it travels. The eye stays on the card,
@@ -280,8 +281,8 @@ export default function GlobalTimerModal() {
             {/* An arrow, not an eye: this control MOVES the timer back onto the screen, and it
                 points the way it will travel — inward from whichever edge it is parked on. */}
             {dockSide === "right"
-              ? <ChevronLeftIcon sx={{ fontSize: 20 }} />
-              : <ChevronRightIcon sx={{ fontSize: 20 }} />}
+              ? <ChevronLeft className="size-5" />
+              : <ChevronRight className="size-5" />}
             {/* The elapsed time stays visible while parked: a hidden timer you cannot see
                 running is how an afternoon ends up on one task. */}
             <Box

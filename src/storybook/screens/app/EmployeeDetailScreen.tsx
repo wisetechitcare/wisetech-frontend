@@ -103,7 +103,7 @@ export function EmployeeDetailScreen({ person, onBack }: { person: Person; onBac
             <div className="grid gap-6 md:grid-cols-2 xl:col-span-2">
               <InfoCard title="Employment" icon={<Briefcase />}>
                 <Row k="Date of joining" v={person.joined} />
-                <Row k="Reporting manager" v={person.manager} />
+                <Row k="Team leader" v={person.manager} />
                 <Row k="Employment type" v="Full-time" />
                 <Row k="Work mode" v="Office" />
               </InfoCard>

@@ -1,10 +1,12 @@
 import React from "react";
 import { Box } from "@mui/material";
-import RestartAltRounded from "@mui/icons-material/RestartAltRounded";
-import TuneRounded from "@mui/icons-material/TuneRounded";
+import { RotateCcw, SlidersHorizontal } from "lucide-react";
 import { GlassDialog, T, WtButton, WtSwitch } from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import IconButton from "@/components/common/button/IconButton";
 import { BrandHeader } from "@/ds/patterns/brand-header";
 import { Tooltip } from "@/ds/ui/tooltip";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { coloredActionBtn } from "@app/modules/configuration";
 import { navIcon } from "@components/navigation/NavContainers/navIcons";
 import { SECTION_TABS, tabKey } from "@utils/sectionTabs";
@@ -129,10 +131,12 @@ const AccessTabsDialog: React.FC<Props> = ({ open, onClose, label, icon, readOnl
               </Box>
               {r.custom && r.reset && !readOnly && (
                 <Tooltip content="Follow their roles again">
-                  <Box component="button" type="button" aria-label={`Reset ${r.label} to role`} onClick={r.reset}
-                    sx={{ border: "none", bgcolor: "transparent", color: "text.secondary", cursor: "pointer", p: 0.5, borderRadius: "8px", display: "inline-flex", "&:hover": { bgcolor: "action.hover", color: "text.primary" } }}>
-                    <RestartAltRounded sx={{ fontSize: 18 }} />
-                  </Box>
+                  <IconButton
+                    icon={<RotateCcw />}
+                    label={`Reset ${r.label} to role`}
+                    size={ButtonSize.XS}
+                    onClick={r.reset}
+                  />
                 </Tooltip>
               )}
               <WtSwitch
@@ -178,7 +182,7 @@ export const AdvancedTabsButton: React.FC<Omit<Props, "open" | "onClose"> & { co
             aria-label={tip}
             style={{ ...coloredActionBtn(off ? "#d97706" : "#64748B"), position: "relative" }}
           >
-            <TuneRounded sx={{ fontSize: 16 }} />
+            <SlidersHorizontal className="size-4" />
             {off > 0 && (
               <Box component="span" sx={{ position: "absolute", top: -5, right: -5, minWidth: 14, height: 14, px: "3px", borderRadius: 999, bgcolor: T.color.warning, color: "#fff", fontSize: 9, fontWeight: 700, lineHeight: "14px", textAlign: "center" }}>
                 {off}
@@ -186,23 +190,16 @@ export const AdvancedTabsButton: React.FC<Omit<Props, "open" | "onClose"> & { co
             )}
           </Box>
         ) : (
-          <Box
-            component="button"
-            type="button"
+          <Button
+            variant={off ? ButtonVariant.TINTED : ButtonVariant.OUTLINE}
+            size={ButtonSize.XS}
+            startIcon={<SlidersHorizontal />}
             onClick={() => setOpen(true)}
             aria-label={`Advanced: ${props.label} tabs`}
-            sx={{
-              display: "inline-flex", alignItems: "center", gap: 0.5, height: 26, px: 1, borderRadius: "8px",
-              border: "1px solid", borderColor: off ? "rgba(168,116,26,0.35)" : "divider",
-              bgcolor: off ? "rgba(212,161,58,0.1)" : "transparent",
-              color: off ? "#8A5D12" : "text.secondary", fontSize: 11.5, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap",
-              transition: "all .15s ease",
-              "&:hover": { borderColor: "rgba(63,91,217,0.45)", color: "#2A3F9E" },
-            }}
+            style={off ? ({ "--tint": "var(--warning)" } as React.CSSProperties) : undefined}
           >
-            <TuneRounded sx={{ fontSize: 15 }} />
             Advanced{off ? ` · ${off} off` : ""}
-          </Box>
+          </Button>
         )}
       </Tooltip>
       <AccessTabsDialog {...props} open={open} onClose={() => setOpen(false)} />
