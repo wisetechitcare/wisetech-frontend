@@ -22,7 +22,7 @@ export interface EmployeeAccessSummary {
     tabs?: Record<string, { denied: boolean; custom: boolean }>;
 }
 
-export type RecordSection = "crm.leads" | "projects" | "users";
+export type RecordSection = "crm.leads" | "projects" | "users" | "attendance.employees";
 export type RecordAccess = { readAll: boolean; commercial: boolean };
 
 /**

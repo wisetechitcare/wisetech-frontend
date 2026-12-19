@@ -21,6 +21,7 @@ import {
     Alert, Box, Chip, CircularProgress, Collapse, Divider, Stack, Table, TableBody,
     TableCell, TableHead, TableRow, Typography, alpha, useTheme,
 } from '@mui/material';
+import { ChartColumn } from 'lucide-react';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 import { Tooltip } from '@/ds/ui/tooltip';
@@ -535,10 +536,12 @@ export const TaskTimePanel = ({ task, data, isLoading, isError, error }: TaskTim
                                     type="button"
                                     aria-pressed={showInvolvement}
                                     aria-label="Involvement chart"
+                                    data-wt-control="segmented"
                                     onClick={() => setShowInvolvement((open) => !open)}
-                                    sx={viewModeSwitchButtonSx(showInvolvement, theme)}
+                                    // '&&' outranks main.css's kit reset, which the Tooltip's data-slot opts this element into.
+                                    sx={{ '&&': viewModeSwitchButtonSx(showInvolvement, theme) }}
                                 >
-                                    <Box component="i" className="bi-bar-chart-fill" aria-hidden sx={{ fontSize: 13, lineHeight: 1 }} />
+                                    <ChartColumn className="size-3.5" />
                                 </Box>
                             </Tooltip>
                         </Box>

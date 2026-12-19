@@ -22,99 +22,100 @@
  *
  * The workspace reserves the band it occupies (its `pb` at lg), so it never covers a card.
  */
-import { Box, Stack, alpha, useTheme } from '@mui/material';
-import { Tooltip } from '@/ds/ui/tooltip';
-import { KTIcon } from '@metronic/helpers';
+import { Box, Stack, alpha, useTheme } from "@mui/material";
+import { Briefcase, LayoutGrid, type LucideIcon } from "lucide-react";
+import Button from "@/components/common/button/Button";
+import { Tooltip } from "@/ds/ui/tooltip";
+import {
+  ButtonSize,
+  ButtonVariant,
+} from "@/components/common/button/button-variants";
+import { cn } from "@/lib/utils";
 
-export type WorkspacePanel = 'projects' | 'board';
+export type WorkspacePanel = "projects" | "board";
 
 export interface BoardBottomNavProps {
-    /** Which panes are currently shown. At least one is always true. */
-    active: Record<WorkspacePanel, boolean>;
-    onToggle: (panel: WorkspacePanel) => void;
+  /** Which panes are currently shown. At least one is always true. */
+  active: Record<WorkspacePanel, boolean>;
+  onToggle: (panel: WorkspacePanel) => void;
 }
 
-const PANELS: Array<{ key: WorkspacePanel; icon: string; label: string; hint: string }> = [
-    { key: 'projects', icon: 'office-bag', label: 'Projects', hint: 'Show the project list beside the board' },
-    { key: 'board', icon: 'element-11', label: 'Task Board', hint: 'Show the task board' },
+const PANELS: Array<{
+  key: WorkspacePanel;
+  icon: LucideIcon;
+  label: string;
+  hint: string;
+}> = [
+  {
+    key: "projects",
+    icon: Briefcase,
+    label: "Projects",
+    hint: "Show the project list beside the board",
+  },
+  {
+    key: "board",
+    icon: LayoutGrid,
+    label: "Task Board",
+    hint: "Show the task board",
+  },
 ];
 
 export const BoardBottomNav = ({ active, onToggle }: BoardBottomNavProps) => {
-    const theme = useTheme();
-    const dark = theme.palette.mode === 'dark';
-    const openCount = PANELS.filter((p) => active[p.key]).length;
+  const theme = useTheme();
+  const dark = theme.palette.mode === "dark";
+  const openCount = PANELS.filter((p) => active[p.key]).length;
 
-    return (
-        // Phones/tablets: above the app bottom bar via the layout contract (bottom-app-sticky, ds/styles/tokens.css); on desktop that
-        // nav renders nothing, so the pill sits close to the board's own bottom edge.
-        <Box
-            className="pointer-events-none fixed inset-x-0 bottom-app-sticky z-[1200] flex justify-center px-3 lg:absolute lg:bottom-4"
-        >
-            <Stack
-                direction="row"
-                alignItems="center"
-                spacing={0.5}
-                role="group"
-                aria-label="Workspace panels"
-                className="pointer-events-auto max-w-full overflow-x-auto"
-                sx={{
-                    p: 0.6,
-                    borderRadius: 999,
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    bgcolor: alpha(theme.palette.background.paper, dark ? 0.92 : 0.96),
-                    // eslint-disable-next-line no-restricted-syntax -- legacy raw blur, migrate to glassSx
-                    backdropFilter: 'blur(12px)',
-                    boxShadow: `0 10px 30px ${alpha(theme.palette.common.black, dark ? 0.55 : 0.18)}`,
-                    scrollbarWidth: 'none',
-                    '&::-webkit-scrollbar': { display: 'none' },
-                }}
+  return (
+    // Phones/tablets: above the app bottom bar via the layout contract (bottom-app-sticky, ds/styles/tokens.css); on desktop that
+    // nav renders nothing, so the pill sits close to the board's own bottom edge.
+    <Box className="pointer-events-none fixed inset-x-0 bottom-app-sticky z-1200 flex justify-center px-3 lg:absolute lg:bottom-4">
+      <Stack
+        direction="row"
+        alignItems="center"
+        spacing={0.5}
+        role="group"
+        aria-label="Workspace panels"
+        className="pointer-events-auto max-w-full overflow-x-auto"
+        sx={{
+          p: 0.6,
+          borderRadius: 999,
+          border: "1px solid",
+          borderColor: "divider",
+          bgcolor: alpha(theme.palette.background.paper, dark ? 0.92 : 0.96),
+          // eslint-disable-next-line no-restricted-syntax -- legacy raw blur, migrate to glassSx
+          backdropFilter: "blur(12px)",
+          boxShadow: `0 10px 30px ${alpha(theme.palette.common.black, dark ? 0.55 : 0.18)}`,
+          scrollbarWidth: "none",
+          "&::-webkit-scrollbar": { display: "none" },
+        }}
+      >
+        {PANELS.map((panel) => {
+          const on = active[panel.key];
+          // The one remaining panel holds rather than turning off.
+          const locked = on && openCount === 1;
+          return (
+            <Tooltip
+              key={panel.key}
+              content={locked ? "At least one panel stays open" : panel.hint}
             >
-                {PANELS.map((panel) => {
-                    const on = active[panel.key];
-                    // The one remaining panel holds rather than turning off.
-                    const locked = on && openCount === 1;
-                    return (
-                        <Tooltip key={panel.key} content={locked ? 'At least one panel stays open' : panel.hint}>
-                            <Box
-                                component="button"
-                                type="button"
-                                aria-pressed={on}
-                                onClick={() => { if (!locked) onToggle(panel.key); }}
-                                sx={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: 0.75,
-                                    border: 0,
-                                    cursor: locked ? 'default' : 'pointer',
-                                    borderRadius: 999,
-                                    px: 1.75,
-                                    py: 0.9,
-                                    fontSize: 13,
-                                    fontWeight: 600,
-                                    lineHeight: 1,
-                                    whiteSpace: 'nowrap',
-                                    bgcolor: on ? alpha(theme.palette.primary.main, dark ? 0.32 : 0.14) : 'transparent',
-                                    color: on ? 'primary.main' : 'text.secondary',
-                                    transition: 'background-color .15s, color .15s',
-                                    '&:hover': {
-                                        bgcolor: on
-                                            ? alpha(theme.palette.primary.main, dark ? 0.38 : 0.18)
-                                            : 'action.hover',
-                                        color: on ? 'primary.main' : 'text.primary',
-                                    },
-                                    '&:focus-visible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: 2 },
-                                }}
-                            >
-                                <KTIcon iconName={panel.icon} className="fs-5" />
-                                {panel.label}
-                            </Box>
-                        </Tooltip>
-                    );
-                })}
-            </Stack>
-        </Box>
-    );
+              <Button
+                variant={on ? ButtonVariant.TINTED : ButtonVariant.GHOST}
+                size={ButtonSize.SM}
+                aria-pressed={on}
+                onClick={() => {
+                  if (!locked) onToggle(panel.key);
+                }}
+                startIcon={<panel.icon />}
+                className={cn(locked && "cursor-default")}
+              >
+                {panel.label}
+              </Button>
+            </Tooltip>
+          );
+        })}
+      </Stack>
+    </Box>
+  );
 };
 
 export default BoardBottomNav;

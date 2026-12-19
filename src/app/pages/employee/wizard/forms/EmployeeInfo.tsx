@@ -69,8 +69,6 @@ const [employeeTypeOptions, setEmployeeTypeOptions] = useState([]);
             // setEmployeeTypeOptions(options);
         }
 
-        // Reporting Manager (reportsToId) is now loaded in StepAppSettings > ReportingConfig
-
         async function getTeams() {
             const { data: { teams } } = await getAllTeams(1, 1000);
             const options = teams.map((team: any) => ({ value: team.id, label: team.name }));

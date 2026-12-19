@@ -1314,7 +1314,6 @@ export const StatisticsTable = ({
     const selectedEmployeeDetails = useSelector((state: RootState) => state.employee.selectedEmployee);
     const currentEmployeeDetails = useSelector((state: RootState) => state.employee.currentEmployee);
     const employeeDeatils = fromAdmin ? selectedEmployeeDetails : currentEmployeeDetails;
-    const reportsToId = employeeDeatils.reportsToId;
 
     // Weekend/holiday status must use the VIEWED employee's branch config (selected when admin,
     // else self) — NOT the logged-in admin's. Otherwise an employee on a Mon-working branch shows
@@ -1980,7 +1979,6 @@ export const ReportsTable = ({
     const currentEmployeeDetails = useSelector((state: RootState) => state.employee.currentEmployee);
     const employeeDeatils = fromAdmin ? selectedEmployeeDetails : currentEmployeeDetails;
 
-    const reportsToId = employeeDeatils.reportsToId;
     useEffect(() => {
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(

@@ -504,7 +504,6 @@ export interface IAttendanceRequests {
   approvedById?: string,
   rejectedById?: string,
   approvedOrRejectedDate?: string,
-  reportsToId?: string | null,
   hasApprovalInstance?: boolean,
   isAdminRaised?: boolean,
   /** Employee id of the admin who raised this request (only for admin-raised). */

@@ -1320,3 +1320,21 @@ Also noticed, not changed:
 - The Upload Documents notice says PDF only, while the picker also accepts other types.
 - In edit mode, a bank or education file that fails to upload leaves the old file under the new file's name.
 - The App Role select warns about an out-of-range value until the roles have loaded.
+
+## Employee edit form: stale and partial saves (found 2026-12-19)
+
+The edit form now sends the retention, TDS 2 and professional-fee block only when the stored pay was loaded
+(`deductionsToSave`). That closes "pay that never loaded is saved back blank", not "a loaded form holds an old value".
+
+- **Stale-form check** — an edit saved from a copy loaded earlier overwrites newer changes with no warning. —
+  Send the `updatedAt` the form loaded; the server refuses with 409 when the record has moved on.
+- **Send only the step's own fields** — `NewEmployeeWizard.tsx` sends the whole employee on every step save.
+  The step-to-fields map near the top of the file already knows what each step owns. — Build each save from it.
+- **Warn before switching off a deduction that has a stored amount** — one click on the switch clears the amount and
+  the dates (`clearOnDisable`). — Confirm dialog naming the amount that will be lost.
+- **Birth dates stored at local midnight** — four employees hired 21-24 Sep 2026 have a birth date stored at 18:30 UTC,
+  which a UTC reader shows as the day before. `toWireDate` (`src/utils/dateFormats.ts`) goes through dayjs and the
+  browser's timezone, the likely source (not proven). — Send calendar dates as plain `YYYY-MM-DD` strings and
+  normalise on the server.
+- **Placeholder birth dates** — a few staff carry a birth date of 1 January with an implausible age (1 and 13 years).
+  Nothing checks a minimum age. — Validate in the form and on the server.

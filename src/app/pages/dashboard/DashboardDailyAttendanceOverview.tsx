@@ -914,11 +914,14 @@ const DashboardDailyAttendanceOverview = () => {
                                 onClick={(e: React.MouseEvent) =>
                                   e.stopPropagation()
                                 }
+                                // '&&' outranks main.css's kit reset, which the Tooltip's data-slot opts this element into.
                                 sx={{
-                                  ml: 0.75,
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  textDecoration: "none",
+                                  "&&": {
+                                    ml: 0.75,
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    textDecoration: "none",
+                                  },
                                 }}
                               >
                                 <Box

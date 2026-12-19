@@ -7,7 +7,7 @@ import { ComparePanel } from "@/modules/audit/ComparePanel";
 import AddAnotherBtn from "@app/modules/common/utils/AddAnotherBtn";
 import { WtChoiceField, WtFieldFormik } from "@app/modules/common/components/ui";
 import { useSalaryMaster } from "@modules/payroll/hooks/useSalaryComponentNames";
-import { fetchAllEmployees, fetchQualificationMasters } from "@services/employee";
+import { fetchQualificationMasters } from "@services/employee";
 import { RateField } from "@/ds/patterns/rate-field";
 import { MonthPickerField } from "@/ds/ui/month-picker-field";
 import { PAY_BASIS_UNIT_OPTIONS, payRateHint, type PayBasis } from "@modules/payroll/payBasis";
@@ -321,46 +321,6 @@ export const LeaveSettingsSection: React.FC<OnboardingSectionsProps> = () => (
 /* ═══════════════════════════════════════════════════════════════════════════
    GROUP 3 — App Settings
    ═══════════════════════════════════════════════════════════════════════════ */
-
-export const ReportingSection: React.FC<OnboardingSectionsProps> = () => {
-  const [managerOptions, setManagerOptions] = useState<any[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function getManagers() {
-      try {
-        const {
-          data: { employees },
-        } = await fetchAllEmployees();
-        if (cancelled) return;
-        setManagerOptions(
-          employees.map((emp: any) => ({
-            value: emp.id,
-            label: `${emp.users.firstName} ${emp.users.lastName}`,
-          }))
-        );
-      } catch {
-        if (!cancelled) setManagerOptions([]);
-      }
-    }
-    getManagers();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return (
-    <Box className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <WtFieldFormik
-        name="reportsToId"
-        label="Reporting Manager"
-        placeholder="Select reporting manager"
-        options={managerOptions}
-        searchable
-      />
-    </Box>
-  );
-};
 
 export const FinancialSection: React.FC<OnboardingSectionsProps> = ({ formikProps, editMode }) => {
   const { resolveComponent } = useSalaryMaster();

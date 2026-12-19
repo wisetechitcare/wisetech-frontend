@@ -1,7 +1,7 @@
 import React, { useId, useMemo, useState } from 'react';
 import { Box, Stack, TextField } from '@mui/material';
+import { Check } from 'lucide-react';
 import { Tooltip } from '@/ds/ui/tooltip';
-import { KTIcon } from '@metronic/helpers';
 import { TRIO, type Trio } from './patterns';
 
 /**
@@ -177,7 +177,8 @@ export function WtColorPicker({
                                 aria-label={swatch.label}
                                 disabled={disabled}
                                 onClick={() => onChange(swatch.value)}
-                                sx={{
+                                // '&&' outranks main.css's kit reset, which the Tooltip's data-slot opts this element into.
+                                sx={{ '&&': {
                                     width: size,
                                     height: size,
                                     display: 'grid',
@@ -194,10 +195,10 @@ export function WtColorPicker({
                                     transition: 'transform .15s, border-color .15s',
                                     opacity: disabled ? 0.5 : 1,
                                     '&:focus-visible': { outline: '2px solid', outlineColor: 'text.primary', outlineOffset: 2 },
-                                }}
+                                } }}
                             >
                                 {/* A tick, not colour alone — colour-only state fails WCAG 1.4.1. */}
-                                {selected && <KTIcon iconName="check" className="fs-7" />}
+                                {selected && <Check className="size-3.5" />}
                             </Box>
                         </Tooltip>
                     );
@@ -208,7 +209,7 @@ export function WtColorPicker({
                         <Box
                             component="label"
                             htmlFor={inputId}
-                            sx={{
+                            sx={{ '&&': {
                                 width: size,
                                 height: size,
                                 display: 'grid',
@@ -226,9 +227,9 @@ export function WtColorPicker({
                                     : 'conic-gradient(#ef4444,#f59e0b,#22c55e,#06b6d4,#3b82f6,#a855f7,#ef4444)',
                                 color: '#fff',
                                 '&:focus-within': { outline: '2px solid', outlineColor: 'text.primary', outlineOffset: 2 },
-                            }}
+                            } }}
                         >
-                            {isCustom && <KTIcon iconName="check" className="fs-7" />}
+                            {isCustom && <Check className="size-3.5" />}
                             {/* Visually hidden, but still a real focusable input so
                                 the swatch is reachable by keyboard. */}
                             {nativeInput}
