@@ -142,7 +142,7 @@ export function PeriodNavigator({
 
       {secondaryLabel && <span className="text-balance text-xs whitespace-normal text-muted-foreground">{secondaryLabel}</span>}
       {onToday && (
-        <Button variant="ghost" size="sm" onClick={onToday}>
+        <Button variant="outline" onClick={onToday}>
           Today
         </Button>
       )}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Time } from '@internationalized/date';
 
-import { DayPeriod, dayPeriodOf, parseIsoTime, to12Hour, to24Hour, toIsoTime } from './iso-time';
+import { DayPeriod, dayPeriodOf, formatTwelveHour, parseIsoTime, to12Hour, to24Hour, toIsoTime } from './iso-time';
 
 describe('parseIsoTime', () => {
   it('reads HH:mm, and the HH:mm:ss and one-digit-hour values stored before', () => {
@@ -41,5 +41,12 @@ describe('12-hour ↔ 24-hour', () => {
     expect(to12Hour(21)).toBe(9);
     expect(dayPeriodOf(11)).toBe(DayPeriod.AM);
     expect(dayPeriodOf(12)).toBe(DayPeriod.PM);
+  });
+
+  it('writes a space before AM / PM and leaves out :00 on a whole hour', () => {
+    expect(formatTwelveHour(8, 0)).toBe('8 AM');
+    expect(formatTwelveHour(0, 0)).toBe('12 AM');
+    expect(formatTwelveHour(12, 30)).toBe('12:30 PM');
+    expect(formatTwelveHour(22, 5)).toBe('10:05 PM');
   });
 });

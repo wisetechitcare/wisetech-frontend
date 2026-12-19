@@ -1,5 +1,5 @@
 import { VideoOff } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 
@@ -51,17 +51,24 @@ interface MeetingsListProps extends Omit<MeetingActionHandlers<MeetingRow>, "onR
   /** Receives the start time when a half day or a time slot was picked. */
   onCreate?: (startIso?: string) => void;
   onReschedule?: (meeting: MeetingRow, next: { startDate: string; endDate: string }) => void;
+  /** Shows only this view, without the Calendar / Table switch. */
+  fixedLayout?: MeetingsLayout;
+  /** More buttons for the header, before the view switch. */
+  headerExtra?: ReactNode;
 }
 
 /** A project's, contact's or employee's meetings. A missing handler hides or blocks its action. */
 export default function MeetingsList({
-  mode, targetId, viewerEmployeeId, focusDate, focusMeetingId, reloadToken, onCreate, onReschedule, ...actions
+  mode, targetId, viewerEmployeeId, focusDate, focusMeetingId, reloadToken, onCreate, onReschedule, fixedLayout, headerExtra, ...actions
 }: MeetingsListProps) {
   const [meetings, setMeetings] = useState<MeetingRow[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState<number>(0);
-  const [layout, setLayout] = useState<MeetingsLayout>(MeetingsLayout.CALENDAR);
+  // An agenda or minutes just written changes a meeting's status, so closing that dialog refetches.
+  const [recordsSaved, setRecordsSaved] = useState<number>(0);
+  const [chosenLayout, setLayout] = useState<MeetingsLayout>(MeetingsLayout.CALENDAR);
+  const layout = fixedLayout ?? chosenLayout;
   const [searchParams, setSearchParams] = useSearchParams();
   const { halfColors, halfLabels, stateColors } = useMeetingAppearance();
   const loadedFor = useRef<string | null>(null);
@@ -102,7 +109,7 @@ export default function MeetingsList({
     return () => {
       isStale = true;
     };
-  }, [mode, targetId, reloadToken, retryCount]);
+  }, [mode, targetId, reloadToken, retryCount, recordsSaved]);
 
   // In the URL, so a refresh reopens the dialog.
   const recordKind = Object.values(MeetingRecordKind).find((kind) => kind === searchParams.get("records"));
@@ -144,12 +151,15 @@ export default function MeetingsList({
 
   const isTable = layout === MeetingsLayout.TABLE;
   const headerActions = (
+    <>
+    {headerExtra}
     <MeetingsHeaderActions
       viewSwitchRef={viewSwitchRef}
       layout={layout}
-      onLayoutChange={changeLayout}
+      onLayoutChange={fixedLayout ? undefined : changeLayout}
       onCreate={onCreate}
     />
+    </>
   );
 
   return (
@@ -159,6 +169,7 @@ export default function MeetingsList({
       )}
 
       {/* Hidden, not removed, so the month, view and filter are still there after the table. */}
+      {fixedLayout !== MeetingsLayout.TABLE && (
       <div hidden={isTable}>
         <Suspense fallback={loader}>
           <MeetingsCalendar
@@ -177,6 +188,7 @@ export default function MeetingsList({
           />
         </Suspense>
       </div>
+      )}
       {isTable && (
         <>
           <SectionHeader
@@ -200,7 +212,7 @@ export default function MeetingsList({
 
       {recordKind && recordsMeetingId && (
         <Suspense fallback={null}>
-          <MeetingRecordsDialog meetingId={recordsMeetingId} kind={recordKind} onClose={() => setRecords()} />
+          <MeetingRecordsDialog meetingId={recordsMeetingId} kind={recordKind} onClose={() => { setRecords(); setRecordsSaved((n) => n + 1); }} />
         </Suspense>
       )}
     </div>

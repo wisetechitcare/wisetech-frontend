@@ -36,7 +36,7 @@ export interface EventCalendarToolbarProps {
   actions?: ReactNode
 }
 
-/** The view tabs, then the kit PeriodNavigator (‹ label ›, the label jumps) and the page's actions. */
+/** The view tabs, then the kit PeriodNavigator (‹ label ›, the label jumps) and the page's actions; on a phone the navigator goes below. */
 export function EventCalendarToolbar({
   className,
   controller,
@@ -64,8 +64,10 @@ export function EventCalendarToolbar({
           </ToggleList>
         </Tabs>
       )}
-      <div className="flex items-center flex-wrap gap-3">
+      {/* On a phone the actions join the tabs' row, so the navigator gets a row of its own and its label never wraps. */}
+      <div className="contents sm:flex sm:items-center sm:flex-wrap sm:gap-3">
         <PeriodNavigator
+          className="max-sm:order-last"
           label={controller.view?.title ?? ''}
           unit={period.unit}
           onPrevious={() => controller.prev()}

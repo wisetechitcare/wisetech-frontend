@@ -241,7 +241,7 @@ const ContactHeader: React.FC<Props> = ({ contact, onBack, onEdit, onScheduleMee
       >
         {action("Call", "phone", tel, "No phone number on file")}
         {action("Send message", "sms", mail, "No email address on file")}
-        {action("Schedule meeting", "calendar-add", null, "", onScheduleMeeting)}
+        {action("Schedule Meeting", "calendar-add", null, "", onScheduleMeeting)}
         {canWrite && (
         <WtButton
           size="small"

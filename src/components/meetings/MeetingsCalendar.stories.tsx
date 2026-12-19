@@ -103,7 +103,7 @@ const NO_HANDLERS = Object.fromEntries(Object.keys(HANDLERS).map((name) => [name
  * - **`headerActions`** is the page's `MeetingsHeaderActions`: the Calendar / Table switch and Schedule Meeting.
  * - **A picked meeting** opens alone in a dialog, with the Join link and the details.
  * - **A picked day**, or its "+N more", lists several meetings by time in that dialog. Each opens its details, and Back
- *   to List returns. New Meeting is on the list and on a day without meetings, not on a meeting's details.
+ *   to List returns. Schedule Meeting is on the list and on a day without meetings, not on a meeting's details.
  * - **On a small screen** (under 992px) there is no dialog: the whole day is below the calendar.
  * - **Free time is not shown:** the list holds only some meetings, so it says "no meetings", never "free".
  */
@@ -160,7 +160,7 @@ const centerOf = (element: HTMLElement): Point => {
 export const Month: Story = {
   play: async ({ args, canvas }) => {
     await expect(await canvas.findByText("November 2026 · 8 meetings", { exact: false })).toHaveTextContent("1 cancelled");
-    await expect(await canvas.findByRole("button", { name: /10am Design review/ })).toBeVisible();
+    await expect(await canvas.findByRole("button", { name: /10 AM Design review/ })).toBeVisible();
     await expect(screen.queryByRole("article")).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Schedule Meeting" }));
     await expect(args.onCreate).toHaveBeenCalledWith();
@@ -176,13 +176,13 @@ export const DenseMonth: Story = {
     await expect(dialog.getAllByRole("listitem")).toHaveLength(BUSY_DAY_MEETINGS.length + 1);
     await userEvent.click(dialog.getByRole("button", { name: "Vendor summit" }));
     await expect(dialog.getByRole("article", { name: "Vendor summit" })).toHaveFocus();
-    await expect(dialog.queryByRole("button", { name: "New Meeting" })).not.toBeInTheDocument();
+    await expect(dialog.queryByRole("button", { name: "Schedule Meeting" })).not.toBeInTheDocument();
     await expect(screen.getByRole("dialog", { name: /25 November 2026/ })).toBeVisible();
     await userEvent.click(dialog.getByRole("button", { name: "Back to List" }));
     await expect(dialog.queryByRole("article")).not.toBeInTheDocument();
     await expect(dialog.getAllByRole("listitem")).toHaveLength(BUSY_DAY_MEETINGS.length + 1);
     await expect(dialog.getByRole("button", { name: "Vendor summit" })).toHaveFocus();
-    await expect(dialog.getByRole("button", { name: "New Meeting" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Schedule Meeting" })).toBeVisible();
     await animationsSettled();
   },
 };
@@ -219,7 +219,7 @@ export const Day: Story = {
 export const Cancelled: Story = {
   args: { focusDate: "2026-11-17" },
   play: async ({ args, canvas, canvasElement }) => {
-    const event = await canvas.findByRole("button", { name: /2pm Budget review/ });
+    const event = await canvas.findByRole("button", { name: /2 PM Budget review/ });
     await expect(within(event).getByRole("img", { name: "Cancelled" })).toBeVisible();
     dragTo(event, centerOf(canvasElement.querySelector<HTMLElement>('[data-date="2026-11-19"]')!));
     await expect(args.onReschedule).not.toHaveBeenCalled();
@@ -257,7 +257,7 @@ export const Empty: Story = {
     const dialog = await openDay(canvas, "12 November 2026, No meetings");
     await expect(dialog.getByText("No Meetings Lined Up")).toBeVisible();
     await expect(dialog.queryByRole("heading", { name: /half/i })).not.toBeInTheDocument();
-    await userEvent.click(dialog.getByRole("button", { name: "New Meeting" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Schedule Meeting" }));
     await expect(args.onCreate).toHaveBeenCalledWith(dayjs("2026-11-12T09:00").toISOString());
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   },
@@ -275,16 +275,16 @@ export const Filter: Story = {
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     };
 
-    await expect(await canvas.findByRole("button", { name: /10am Design review/ })).toBeVisible();
+    await expect(await canvas.findByRole("button", { name: /10 AM Design review/ })).toBeVisible();
     await filterBy("Invited (1)");
-    await expect(canvas.queryByRole("button", { name: /10am Design review/ })).not.toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: /4:30pm Vendor call/ })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /10 AM Design review/ })).not.toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /4:30 PM Vendor call/ })).toBeVisible();
     await filterBy("Organized (7)");
-    await expect(canvas.getByRole("button", { name: /10am Design review/ })).toBeVisible();
-    await expect(canvas.queryByRole("button", { name: /4:30pm Vendor call/ })).not.toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /10 AM Design review/ })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /4:30 PM Vendor call/ })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: /^Filters/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Reset" }));
-    await expect(await canvas.findByRole("button", { name: /4:30pm Vendor call/ })).toBeVisible();
+    await expect(await canvas.findByRole("button", { name: /4:30 PM Vendor call/ })).toBeVisible();
 
     await filterBy("Site Visit (2)");
     const dialog = await openDay(canvas, "12 November 2026, 1 meeting");
@@ -301,7 +301,7 @@ export const Filter: Story = {
 /** Picking a meeting opens only that one, also on a day with more. An action closes the dialog before it runs. */
 export const DayDetails: Story = {
   play: async ({ args, canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: /10am Design review/ }));
+    await userEvent.click(await canvas.findByRole("button", { name: /10 AM Design review/ }));
     const dialog = within(await screen.findByRole("dialog", { name: /12 November 2026/ }));
     await expect(dialog.getAllByRole("article")).toHaveLength(1);
     const card = dialog.getByRole("article", { name: "Design review" });
@@ -320,10 +320,10 @@ export const DayDetails: Story = {
 export const Reschedule: Story = {
   play: async ({ args, canvas, canvasElement }) => {
     const target = centerOf(await waitFor(() => canvasElement.querySelector<HTMLElement>('[data-date="2026-11-19"]')!));
-    dragTo(await canvas.findByRole("button", { name: /4:30pm Vendor call/ }), target);
+    dragTo(await canvas.findByRole("button", { name: /4:30 PM Vendor call/ }), target);
     await expect(args.onReschedule).not.toHaveBeenCalled();
 
-    dragTo(canvas.getByRole("button", { name: /10am Design review/ }), target);
+    dragTo(canvas.getByRole("button", { name: /10 AM Design review/ }), target);
     await waitFor(() => expect(args.onReschedule).toHaveBeenCalledTimes(1));
     await expect(args.onReschedule).toHaveBeenCalledWith(DESIGN_REVIEW, movedToDay(DESIGN_REVIEW, "2026-11-19"));
     await expect(canvas.getByRole("link", { name: "12 November 2026, 3 meetings" })).toBeVisible();

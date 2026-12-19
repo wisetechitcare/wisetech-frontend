@@ -22,7 +22,7 @@ import { ButtonSize, ButtonVariant } from '@/components/common/button/button-var
 import { useIsMobile } from '@/ds/hooks/use-mobile';
 import { useWorkspaceCalendarData } from '@/hooks/calendar/use-workspace-calendar-data';
 import {
-    PERSON_EVENT_TYPES, WORKSPACE_CALENDAR_ICONS, WORKSPACE_LEGEND_KEYS,
+    PERSON_EVENT_TYPES, WORKSPACE_CALENDAR_ICONS, WORKSPACE_LEGEND_KEYS, WorkspaceEventType,
 } from '@/lib/constants/calendar/workspace-event-type';
 import { MeetingLinkParam } from '@/lib/constants/meetings/meeting-link';
 import { evDateOf, evType, meetingOf, type WorkspaceEvent, type WorkspaceMeeting, yearsToLoad } from '@/lib/utils/calendar/workspace-events';
@@ -48,6 +48,7 @@ const readHiddenCategories = (): Set<string> => {
 };
 
 const filterKeyOf = (event: WorkspaceEvent) => event.extendedProps?.filterKey || evType(event);
+const isWeeklyOff = (event: WorkspaceEvent) => evType(event) === WorkspaceEventType.WEEKEND;
 
 const toWorkspaceEvent = (event: EventApi): WorkspaceEvent => ({
     title: event.title,
@@ -142,11 +143,14 @@ function CustomCalendar() {
         () => mergedEvents.filter((event) => !hiddenCats.has(filterKeyOf(event))),
         [mergedEvents, hiddenCats],
     );
+    // As in Storybook, a weekly off is only its tent in the day's corner, never a badge.
+    const gridEvents = useMemo(() => visibleEvents.filter((event) => !isWeeklyOff(event)), [visibleEvents]);
 
     const iconsByDay = useMemo(() => {
         const days = new Map<string, Set<string | LucideIcon>>();
         visibleEvents.forEach((event) => {
-            const icon = event.extendedProps?.icon || WORKSPACE_CALENDAR_ICONS[evType(event)];
+            const configuredIcon = isWeeklyOff(event) ? undefined : event.extendedProps?.icon;
+            const icon = configuredIcon || WORKSPACE_CALENDAR_ICONS[evType(event)];
             if (!icon) return;
             const day = toWireDate(evDateOf(event));
             days.set(day, (days.get(day) ?? new Set()).add(icon));
@@ -216,7 +220,7 @@ function CustomCalendar() {
 
                 <div className="mrd-main">
                     <EventCalendar
-                        events={visibleEvents}
+                        events={gridEvents}
                         eventIcon={eventIcon}
                         dayIcons={dayIcons}
                         displayEventTime

@@ -8,9 +8,10 @@ import type {
   EventInput,
 } from "@fullcalendar/react";
 import dayjs from "dayjs";
-import { CircleX } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
+import { renderMeetingChip } from "./MeetingChip";
+import { type LegendPick, matchesLegend, MeetingsLegend } from "./MeetingsLegend";
 import { DayMark, MeetingIcon } from "./MeetingMarks";
 import { MeetingsDayDialog } from "./MeetingsDayDialog";
 import { MeetingsDayPanel } from "./MeetingsDayPanel";
@@ -19,8 +20,6 @@ import RadioField from "@/components/form/radio-field/RadioField";
 import { EventCalendar } from "@/ds/patterns/event-calendar";
 import { FilterSheet, FilterSheetButton } from "@/ds/patterns/filter-sheet";
 import { SectionHeader } from "@/ds/patterns/section-header";
-import { Badge } from "@/ds/ui/badge";
-import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 
 import {
   canManageMeetingRow,
@@ -37,14 +36,12 @@ import { useIsMobile as useIsSmallScreen } from "@/components/navigation/BottomN
 import { useIsMobile } from "@/ds/hooks/use-mobile";
 import { EventCalendarView } from "@/ds/lib/event-calendar-view";
 import {
-  CANCELLED_TONE,
   DEFAULT_HALF_COLORS,
   DEFAULT_HALF_LABELS,
   type HalfColors,
   type HalfLabels,
   LIFECYCLE_DEFAULT_COLORS,
   type LifecycleColors,
-  MEETING_KIND_TONES,
 } from "@/lib/constants/meetings/meeting-colors";
 import {
   DayHalf,
@@ -58,7 +55,6 @@ import {
   movedToDay,
   NEXT_DAY_HOUR,
   splitHalves,
-  TimesheetState,
 } from "@/lib/utils/meetings/meeting-row";
 
 const VIEWS = [
@@ -171,6 +167,7 @@ export default function MeetingsCalendar({
   const [period, setPeriod] = useState<Period | null>(null);
   const [filterState, setFilterState] = useState<FilterState>(NO_FILTER);
   const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
+  const [legendPick, setLegendPick] = useState<LegendPick | null>(null);
   const [selection, setSelection] = useState<Selection>({
     day: dayKey(focusDate || dayjs()),
     isPicked: false,
@@ -216,7 +213,8 @@ export default function MeetingsCalendar({
   }, [selection]);
 
   const isShown = (meeting: MeetingRow) =>
-    matchesFilter(meeting, filter, ownerId);
+    matchesFilter(meeting, filter, ownerId) &&
+    matchesLegend(meeting, legendPick, viewerEmployeeId);
   const byDay = useMemo(() => meetingsByDay(meetings), [meetings]);
   const meetingsOn = (day: string) => byDay.get(day) ?? [];
   const shownOn = (date: Date) => meetingsOn(dayKey(date)).filter(isShown);
@@ -234,7 +232,11 @@ export default function MeetingsCalendar({
             },
           ]),
       ...meetings
-        .filter((meeting) => matchesFilter(meeting, filter, ownerId))
+        .filter(
+          (meeting) =>
+            matchesFilter(meeting, filter, ownerId) &&
+            matchesLegend(meeting, legendPick, viewerEmployeeId),
+        )
         .map((meeting) => ({
           id: meeting.id,
           title: meeting.title,
@@ -252,6 +254,7 @@ export default function MeetingsCalendar({
     [
       meetings,
       filter,
+      legendPick,
       ownerId,
       view,
       isDragOn,
@@ -370,63 +373,13 @@ export default function MeetingsCalendar({
   };
 
   const legend = (
-    <ul
-      data-slot="meetings-legend"
-      aria-label="Legend"
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-foreground"
-    >
-      {MEETING_KINDS.map((value) => (
-        <li key={value} data-slot="meetings-legend-item">
-          <Badge variant={MEETING_KIND_TONES[value]}>
-            <DynamicIcon name={MEETING_KIND_META[value].icon} aria-hidden />
-            {MEETING_KIND_META[value].label}
-          </Badge>
-        </li>
-      ))}
-      <li data-slot="meetings-legend-item">
-        <Badge variant={CANCELLED_TONE}>
-          <CircleX aria-hidden />
-          <span className="line-through">Cancelled</span>
-        </Badge>
-      </li>
-      {[
-        {
-          label: `${halfLabels.am} meetings`,
-          mark: <DayMark mark={DayHalf.AM} color={halfColors.am} />,
-        },
-        {
-          label: `${halfLabels.pm} meetings`,
-          mark: <DayMark mark={DayHalf.PM} color={halfColors.pm} />,
-        },
-        {
-          label: "Timesheets filled",
-          mark: (
-            <DayMark
-              mark={TimesheetState.FILLED}
-              color={stateColors.filled}
-            />
-          ),
-        },
-        {
-          label: "Timesheets pending",
-          mark: (
-            <DayMark
-              mark={TimesheetState.PENDING}
-              color={stateColors.pending}
-            />
-          ),
-        },
-      ].map(({ label, mark }) => (
-        <li
-          key={label}
-          data-slot="meetings-legend-item"
-          className="flex items-center gap-1.5"
-        >
-          {mark}
-          {label}
-        </li>
-      ))}
-    </ul>
+    <MeetingsLegend
+      value={legendPick}
+      onValueChange={setLegendPick}
+      halfColors={halfColors}
+      halfLabels={halfLabels}
+      stateColors={stateColors}
+    />
   );
 
   return (
@@ -441,6 +394,7 @@ export default function MeetingsCalendar({
         action={
           <div className="flex flex-wrap items-center gap-2">
             <FilterSheetButton
+              iconOnly={isPhone}
               count={filter === MeetingFilter.ALL ? 0 : 1}
               onClick={() => setIsFilterOpen(true)}
             />
@@ -474,6 +428,7 @@ export default function MeetingsCalendar({
         initialDate={focusDate}
         events={events}
         eventIcon={eventIcon}
+        eventContent={renderMeetingChip}
         dayIcons={dayIcons}
         onMoreDay={isSmallScreen ? undefined : pickDay}
         displayEventTime

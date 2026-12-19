@@ -1,4 +1,5 @@
 import axios from "axios";
+import { invalidateRequestCache } from "./_requestCache";
 import { api } from "@/lib/apiClient";
 import { EMPLOYEE } from "@constants/api-endpoint";
 import { ICheckInPayload, ICheckOutPayload, IValidateTokenInOut, ILeaveRequest, IReimbursementsCreate, IGrossPayDeductions, IPayment, AttendanceRequest, Attendance, ApprovedAttendanceRequest, IGrossPayConfiguration, IGrossPayConfigurationResponse, IGrossPayConfigurationHistoryResponse, IValidationResult, DynamicFieldConfig, IDeductionConfiguration, IDeductionConfigurationResponse, IDeductionConfigurationHistoryResponse, LeaveDocument } from "@models/employee";
@@ -350,23 +351,55 @@ export const updateMeeting = async (meetingId: string, employeeId: string, updat
     }
 };
 
+export interface MeetingDeletionImpact {
+    meetingTitle: string;
+    attendanceCount: number;
+    agendaItemCount: number;
+    timesheetCount: number;
+    momLineCount: number;
+    minutesCount: number;
+    siteReportCount: number;
+    /** What must be removed before the meeting can be deleted. Empty = it can be. */
+    blockers: string[];
+    /** How long a deleted meeting stays restorable. */
+    archiveDays: number;
+}
+
 export const getMeetingDeletionImpact = async (meetingId: string) => {
     const endpoint = `${API_BASE_URL}/api/employee/meetings/deletion-impact?meetingId=${meetingId}`;
     const response = await axios.get(endpoint);
-    return response.data?.data as {
-        meetingTitle: string;
-        timesheetCount: number;
-        attendanceCount: number;
-        agendaItemCount: number;
-        minutesCount: number;
-    };
+    return response.data?.data as MeetingDeletionImpact;
+};
+
+export interface ArchivedMeeting {
+    id: string;
+    title: string;
+    startDate: string;
+    endDate: string;
+    meetingType: string;
+    visitNo: number | null;
+    seriesId: string | null;
+    archivedAt: string;
+    archiveReason: string | null;
+    /** When the purge job removes it for good. */
+    purgeOn: string;
+}
+
+export const getArchivedMeetings = async () => {
+    const response = await axios.get(`${API_BASE_URL}/api/employee/meetings/archived`);
+    return response.data;
+};
+
+export const restoreArchivedMeeting = async (meetingId: string) => {
+    const response = await axios.post(`${API_BASE_URL}/api/employee/meetings/archived/${meetingId}/restore`);
+    return response.data;
 };
 
 export const deleteMeeting = async (
     meetingId: string,
     employeeId: string,
     scope?: string,
-    opts?: { deleteTimesheets?: boolean; reason?: string },
+    opts?: { reason?: string },
 ) => {
     try {
         const endpoint = `${API_BASE_URL}/api/employee/meetings?meetingId=${meetingId}&employeeId=${employeeId}${scope ? `&scope=${scope}` : ''}`;
@@ -2244,6 +2277,7 @@ export const updateEmployeeRolesById = async (employeeId: string, roles: any) =>
     try {
         const endpoint = `${API_BASE_URL}/${EMPLOYEE.UPDATE_EMPLOYEE_ROLES.replace(":id", employeeId)}`;
         const { data } = await axios.put(endpoint, roles);
+        invalidateRequestCache('roles'); // the roles list carries each role's members
         return data;
     } catch (err) {
         throw err;

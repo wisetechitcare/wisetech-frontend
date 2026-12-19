@@ -636,8 +636,6 @@ The Apply Leave dialog renders it. The user picks Today, Tomorrow or a range.
 import ApplyLeaveCalendar from "@/app/pages/employee/attendance/personal/views/my-leaves/apply-leave-calendar/ApplyLeaveCalendar"
 
 import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/personal/views/overview/calendar/appearance"
-import { LeaveTypes } from "@/constants/attendance"
-import { resolveLeaveTypeColor, SANDWICH_DAY } from "@/utils/leaveTypeColors"
 
 <ApplyLeaveCalendar
   month={month} // "YYYY-MM"
@@ -648,17 +646,16 @@ import { resolveLeaveTypeColor, SANDWICH_DAY } from "@/utils/leaveTypeColors"
   onSelectionChange={setSelection}
   holidays={holidays} // Map of "YYYY-MM-DD" to the holiday's name
   blockedDates={blockedDates} // days of the employee's other requests
-  leaveByDate={leaveByDate} // Map of "YYYY-MM-DD" to { leaveType, isPaid }; an unpaid day is filled in unpaidColor
+  leaveByDate={leaveByDate} // Map of "YYYY-MM-DD" to { leaveType, isPaid }; each day takes its leave type's colour
   sandwichDates={sandwichDates}
-  chargeableDays={chargeableDays}
-  unpaidColor={resolveLeaveTypeColor(LeaveTypes.UNPAID_LEAVE, customColors.leaveTypes)}
-  sandwichColor={resolveLeaveTypeColor(SANDWICH_DAY, customColors.leaveTypes)}
+  leaveTypeColors={customColors.leaveTypes} // the Leave Types colours of Appearance Settings
   appearance={resolveCalendarAppearance(customColors)}
 />
 ```
 
 - Leave out `onSelectionChange` to show a saved request. Add `onEditRequest` only when the viewer may edit it.
-- It calculates no leave: the leave types, the sandwich days and the chargeable days come from the page.
+- It calculates no leave: the leave types and the sandwich days come from the page.
+- The range is one band, like the Date Picker's: the start and the end are filled, a free day off carries on the leave around it, and each sandwich day is a solid circle.
 
 ---
 

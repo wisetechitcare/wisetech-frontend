@@ -1,9 +1,10 @@
-import { ArrowLeft, CalendarDays, Plus } from "lucide-react";
+import { ArrowLeft, CalendarDays } from "lucide-react";
 
 import { MeetingCard } from "./MeetingCard";
 import { MeetingIcon, MeetingWhen } from "./MeetingMarks";
 import { DayMeetings, type DayMeetingsProps, HiddenMeetings } from "./MeetingsDayPanel";
 import Button from "@/components/common/button/Button";
+import { ScheduleMeetingButton } from "./ScheduleMeetingButton";
 import { FormDialog } from "@/ds/patterns/form-dialog";
 import { ItemCard } from "@/ds/patterns/item-card";
 import { ItemGroup } from "@/ds/ui/item";
@@ -82,7 +83,7 @@ export function MeetingsDayDialog({
             <Button variant={ButtonVariant.OUTLINE} startIcon={<ArrowLeft aria-hidden />} onClick={onBackToList}>Back to list</Button>
           )}
           {create && (
-            <Button className="ms-auto" startIcon={<Plus aria-hidden />} onClick={() => create(halfOpening(day, DayHalf.AM))}>New meeting</Button>
+            <ScheduleMeetingButton className="ms-auto" onClick={() => create(halfOpening(day, DayHalf.AM))} />
           )}
         </>
       ) : null}

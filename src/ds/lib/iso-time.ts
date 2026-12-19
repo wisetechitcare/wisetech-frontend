@@ -43,6 +43,12 @@ export const dayPeriodOf = (hour: number): DayPeriod => (hour >= NOON ? DayPerio
 /** 24-hour hour → the 12-hour clock's 12, 1 … 11. */
 export const to12Hour = (hour: number): number => hour % NOON || NOON
 
+/** A 24-hour time on the 12-hour clock: `8 AM`, `8:30 PM`. Whole hours leave out `:00`. */
+export function formatTwelveHour(hour: number, minute: number): string {
+  const clock = minute ? `${to12Hour(hour)}:${twoDigits(minute)}` : `${to12Hour(hour)}`
+  return `${clock} ${dayPeriodOf(hour)}`
+}
+
 /** A 12-hour clock hour in a day period → the 24-hour hour: 12 AM is 0, 12 PM is 12. */
 export const to24Hour = (hour12: number, period: DayPeriod): number =>
   (hour12 % NOON) + (period === DayPeriod.PM ? NOON : 0)

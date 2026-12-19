@@ -103,12 +103,12 @@ export default function MeetingDialog({ open, onClose, onSaved, ...bodyProps }: 
                     size="compact"
                     icon={<DynamicIcon name="calendar-add" />}
                     // The header says which of the two things this is. A form pre-filled with
-                    // somebody's meeting under a heading that says "New meeting" is the kind of
+                    // somebody's meeting under a heading that says "Schedule Meeting" is the kind of
                     // detail that makes people close a dialog to check.
                     title={bodyProps.editing
                         ? (siteVisit ? 'Edit Site Visit' : 'Edit Meeting')
                         : bodyProps.leadName ? 'New Lead Meeting'
-                            : siteVisit ? 'New Site Visit' : 'New Meeting'}
+                            : siteVisit ? 'New Site Visit' : 'Schedule Meeting'}
                     onClose={requestClose}
                 />
             }

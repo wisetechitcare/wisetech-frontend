@@ -21,6 +21,15 @@ export enum MeetingLifecycle {
   CANCELLED = "CANCELLED",
 }
 
+/** How far the meeting's records are, derived server-side: agenda, then minutes, then tasks. */
+export enum MeetingStage {
+  AGENDA_NEEDED = "AGENDA_NEEDED",
+  SCHEDULED = "SCHEDULED",
+  MOM_PENDING = "MOM_PENDING",
+  TASKS_PENDING = "TASKS_PENDING",
+  COMPLETED = "COMPLETED",
+}
+
 /** A meeting as the by-project, by-contact and by-employee lists return it. */
 export interface MeetingRow {
   id: string;
@@ -34,6 +43,10 @@ export interface MeetingRow {
   startDate: string;
   endDate: string;
   lifecycle?: MeetingLifecycle;
+  /** Absent on rows from an older server. */
+  stage?: MeetingStage | null;
+  /** Minutes lines that are tasks. */
+  tasksAssigned?: number;
   loggedMinutes?: number;
   loggedBy?: number;
   /** Absent on rows from an older server. */
@@ -162,13 +175,17 @@ export const movedToDay = (meeting: Pick<MeetingRow, "startDate" | "endDate">, d
   };
 };
 
-export const isCancelled = (m: Pick<MeetingRow, "lifecycle">) => m.lifecycle === MeetingLifecycle.CANCELLED;
-export const isHeld = (m: Pick<MeetingRow, "lifecycle">) => m.lifecycle === MeetingLifecycle.COMPLETED;
-export const isAwaitingTime = (m: Pick<MeetingRow, "lifecycle" | "loggedMinutes">) => isHeld(m) && !m.loggedMinutes;
+interface LifecycleRow {
+  lifecycle?: string;
+}
+
+export const isCancelled = (m: LifecycleRow) => m.lifecycle === MeetingLifecycle.CANCELLED;
+export const isHeld = (m: LifecycleRow) => m.lifecycle === MeetingLifecycle.COMPLETED;
+export const isAwaitingTime = (m: LifecycleRow & Pick<MeetingRow, "loggedMinutes">) => isHeld(m) && !m.loggedMinutes;
 
 export const meetingToneOf = (m: MeetingRow) => (isCancelled(m) ? CANCELLED_TONE : MEETING_KIND_TONES[kindOfExisting(m)]);
 
-type TimesheetRow = Pick<MeetingRow, "lifecycle" | "pendingTimesheetNames" | "attendees">;
+type TimesheetRow = LifecycleRow & Pick<MeetingRow, "pendingTimesheetNames" | "attendees">;
 
 /** Someone on the meeting sees their own state, anyone else the whole team's. */
 export const timesheetStateOf = (m: TimesheetRow, viewerId?: string): TimesheetState | null => {
@@ -182,4 +199,51 @@ export const dayTimesheetMarker = (list: TimesheetRow[], viewerId?: string): Tim
   const states = list.map((m) => timesheetStateOf(m, viewerId));
   if (states.includes(TimesheetState.PENDING)) return TimesheetState.PENDING;
   return states.includes(TimesheetState.FILLED) ? TimesheetState.FILLED : null;
+};
+
+export enum MeetingStatus {
+  CANCELLED = "CANCELLED",
+  TIME_PENDING = "TIME_PENDING",
+  AGENDA_PENDING = "AGENDA_PENDING",
+  MOM_PENDING = "MOM_PENDING",
+  TASKS_PENDING = "TASKS_PENDING",
+  TASKS_ASSIGNED = "TASKS_ASSIGNED",
+  SCHEDULED = "SCHEDULED",
+  COMPLETED = "COMPLETED",
+}
+
+type StatusBadgeVariant = "success" | "warning" | "danger" | "info" | "brand" | "neutral";
+
+/** The same Badge colours the Agenda page gives each stage. Kept here, not in meeting-colors, to avoid an import cycle. */
+export const MEETING_STATUS_META: Record<MeetingStatus, { label: string; variant: StatusBadgeVariant }> = {
+  [MeetingStatus.TIME_PENDING]: { label: "Log time pending", variant: "warning" },
+  [MeetingStatus.AGENDA_PENDING]: { label: "Agenda pending", variant: "warning" },
+  [MeetingStatus.MOM_PENDING]: { label: "MoM pending", variant: "danger" },
+  [MeetingStatus.TASKS_PENDING]: { label: "Tasks pending", variant: "brand" },
+  [MeetingStatus.TASKS_ASSIGNED]: { label: "Task assigned", variant: "success" },
+  [MeetingStatus.SCHEDULED]: { label: "Scheduled", variant: "info" },
+  [MeetingStatus.COMPLETED]: { label: "Completed", variant: "success" },
+  [MeetingStatus.CANCELLED]: { label: "Cancelled", variant: "neutral" },
+};
+
+const STATUS_OF_STAGE: Record<MeetingStage, MeetingStatus> = {
+  [MeetingStage.AGENDA_NEEDED]: MeetingStatus.AGENDA_PENDING,
+  [MeetingStage.SCHEDULED]: MeetingStatus.SCHEDULED,
+  [MeetingStage.MOM_PENDING]: MeetingStatus.MOM_PENDING,
+  [MeetingStage.TASKS_PENDING]: MeetingStatus.TASKS_PENDING,
+  [MeetingStage.COMPLETED]: MeetingStatus.COMPLETED,
+};
+
+/** Everything still owed on a meeting; with nothing owed, how it stands. Time and minutes can be owed together. */
+export const meetingStatusesOf = (
+  m: TimesheetRow & Pick<MeetingRow, "loggedMinutes" | "stage" | "tasksAssigned">,
+  viewerId?: string,
+): MeetingStatus[] => {
+  if (isCancelled(m)) return [MeetingStatus.CANCELLED];
+  const owesTime = timesheetStateOf(m, viewerId) === TimesheetState.PENDING || isAwaitingTime(m);
+  const statuses = owesTime ? [MeetingStatus.TIME_PENDING] : [];
+  if (!m.stage) return statuses;
+  if (m.stage !== MeetingStage.COMPLETED) return [...statuses, STATUS_OF_STAGE[m.stage]];
+  if (m.tasksAssigned) return [...statuses, MeetingStatus.TASKS_ASSIGNED];
+  return owesTime ? statuses : [MeetingStatus.COMPLETED];
 };

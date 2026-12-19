@@ -1,7 +1,7 @@
-import { CalendarDays, CalendarPlus, Table2 } from "lucide-react";
+import { CalendarDays, Table2 } from "lucide-react";
 import type { Ref } from "react";
 
-import Button from "@/components/common/button/Button";
+import { ScheduleMeetingButton } from "./ScheduleMeetingButton";
 import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
 
 import { MeetingsLayout } from "@/lib/utils/meetings/meeting-row";
@@ -9,7 +9,8 @@ import { MeetingsLayout } from "@/lib/utils/meetings/meeting-row";
 interface MeetingsHeaderActionsProps {
   viewSwitchRef?: Ref<HTMLDivElement>;
   layout: MeetingsLayout;
-  onLayoutChange: (layout: MeetingsLayout) => void;
+  /** Leave out to hide the Calendar / Table switch. */
+  onLayoutChange?: (layout: MeetingsLayout) => void;
   /** Leave out to hide Schedule Meeting. */
   onCreate?: () => void;
 }
@@ -18,6 +19,7 @@ interface MeetingsHeaderActionsProps {
 export function MeetingsHeaderActions({ viewSwitchRef, layout, onLayoutChange, onCreate }: MeetingsHeaderActionsProps) {
   return (
     <>
+      {onLayoutChange && (
       <ToggleGroup
         ref={viewSwitchRef}
         aria-label="View"
@@ -27,10 +29,11 @@ export function MeetingsHeaderActions({ viewSwitchRef, layout, onLayoutChange, o
         value={[layout]}
         onValueChange={([next]) => next && onLayoutChange(next as MeetingsLayout)}
       >
-        <ToggleGroupItem value={MeetingsLayout.CALENDAR}><CalendarDays aria-hidden /> Calendar</ToggleGroupItem>
-        <ToggleGroupItem value={MeetingsLayout.TABLE}><Table2 aria-hidden /> Table</ToggleGroupItem>
+        <ToggleGroupItem value={MeetingsLayout.CALENDAR}><CalendarDays aria-hidden /><span className="max-sm:sr-only">Calendar</span></ToggleGroupItem>
+        <ToggleGroupItem value={MeetingsLayout.TABLE}><Table2 aria-hidden /><span className="max-sm:sr-only">Table</span></ToggleGroupItem>
       </ToggleGroup>
-      {onCreate && <Button startIcon={<CalendarPlus aria-hidden />} onClick={() => onCreate()}>Schedule meeting</Button>}
+      )}
+      {onCreate && <ScheduleMeetingButton onClick={() => onCreate()} />}
     </>
   );
 }

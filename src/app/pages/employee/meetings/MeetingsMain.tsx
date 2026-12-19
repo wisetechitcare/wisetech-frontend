@@ -10,6 +10,7 @@ import CalendarMeetingsTab from '../calendar/views/Meetings';
 import MeetingsOverviewTab from './tabs/MeetingsOverviewTab';
 import MeetingsAgendaHubTab from './tabs/MeetingsAgendaHubTab';
 import MeetingsConfigureTab from './tabs/MeetingsConfigureTab';
+import { MeetingsLayout } from '@/lib/utils/meetings/meeting-row';
 
 // Who may open this page is decided by the route's SectionGuard (Read on Meetings); which tabs
 // show is decided by MaterialHeaderTab from the same section (Access → Meetings → Advanced).
@@ -19,7 +20,7 @@ function MeetingsMain() {
   const tabItems: TabItem[] = useMemo(
     () => [
       { title: 'Overview', component: <MeetingsOverviewTab />, icon: 'bi-speedometer2' },
-      { title: 'All Meetings', component: <CalendarMeetingsTab />, icon: 'bi-people' },
+      { title: 'All Meetings', component: <CalendarMeetingsTab fixedLayout={MeetingsLayout.TABLE} />, icon: 'bi-people' },
       { title: 'Agenda', label: 'MOM', component: <MeetingsAgendaHubTab />, icon: 'bi-list-check' },
       { title: 'Configure', component: <MeetingsConfigureTab />, icon: 'bi-gear' },
     ],

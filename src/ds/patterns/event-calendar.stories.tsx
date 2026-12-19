@@ -90,7 +90,7 @@ export const Month: Story = {
 export const WithTimes: Story = {
   args: { displayEventTime: true },
   play: async ({ canvas }) => {
-    await waitFor(() => expect(canvas.getByText('10am')).toBeVisible())
+    await waitFor(() => expect(canvas.getByText('10 AM')).toBeVisible())
   },
 }
 

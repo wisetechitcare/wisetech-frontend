@@ -7,7 +7,7 @@ import { ItemCard } from './item-card'
 import { ItemGroup } from '@/ds/ui/item'
 
 import { useHourCycle } from '@/ds/hooks/use-hour-cycle'
-import { HourCycle } from '@/ds/lib/iso-time'
+import { formatTwelveHour, HourCycle } from '@/ds/lib/iso-time'
 
 export type MoreLinkClickInfo = Parameters<MoreLinkHandler>[0]
 
@@ -27,7 +27,9 @@ export interface EventCalendarDayDialogProps {
 /** A "+more" day: every event of that day in the kit's read-only FormDialog. Each row opens its event. */
 export function EventCalendarDayDialog({ open, day, onClose, onEventClick, eventIcon }: EventCalendarDayDialogProps) {
   const hour12 = useHourCycle() === HourCycle.TWELVE
-  const timeOf = (date: Date) => date.toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit', hour12 })
+  const timeOf = (date: Date) => hour12
+    ? formatTwelveHour(date.getHours(), date.getMinutes())
+    : date.toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit', hour12 })
   const whenOf = (event: EventApi) => {
     if (event.allDay || !event.start) return 'All day'
     return event.end ? `${timeOf(event.start)} – ${timeOf(event.end)}` : timeOf(event.start)
