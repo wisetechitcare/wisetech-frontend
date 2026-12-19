@@ -11,9 +11,11 @@
  */
 import React from 'react';
 import { Box, LinearProgress, Stack, Typography, alpha, useTheme, type Theme } from '@mui/material';
+import Button from '@/components/common/button/Button';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { KTIcon } from '@metronic/helpers';
 import { Badge } from '@/ds/ui/badge';
+import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
 import { Tooltip } from '@/ds/ui/tooltip';
 import { CheckCircle } from 'lucide-react';
 import { EASE_200, IconBox, SHADOW_HOVER, SHADOW_REST, TRIO, toneSurface } from '@app/modules/common/components/ui/patterns';
@@ -322,23 +324,9 @@ export const TeamAvatars = ({
 
     return (
         <Tooltip content={label}>
-            <Box
-                component="button" type="button" onClick={onClick} aria-label={label}
-                sx={{
-                    border: 0, p: 0.25, bgcolor: 'transparent', cursor: 'pointer',
-                    borderRadius: 999, display: 'inline-flex', alignItems: 'center',
-                    transition: 'background-color .15s, transform .15s',
-                    '&:hover': {
-                        bgcolor: alpha(theme.palette.primary.main, 0.08),
-                        // A stack that lifts slightly is the affordance — an avatar row is not
-                        // otherwise something anyone expects to be able to press.
-                        transform: 'translateY(-1px)',
-                    },
-                    '&:focus-visible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: 2 },
-                }}
-            >
+            <Button variant={ButtonVariant.GHOST} size={ButtonSize.SM} onClick={onClick} aria-label={label}>
                 {group}
-            </Box>
+            </Button>
         </Tooltip>
     );
 };
