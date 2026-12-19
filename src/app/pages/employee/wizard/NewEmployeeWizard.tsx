@@ -65,7 +65,7 @@ import { hireFromBrowser } from "./browser-hire";
 import { documentUploadName, filesNotUploaded, PROFILE_PHOTO, storedFileFields } from "./draft-snapshot";
 import { hireFromCase } from "./case-hire";
 import {
-  deductionsPayload, hasDocumentInfo, hasFamilyInfo, hasWorkExpInfo, readProfessionalFeesEnabled, reimbursementLimit,
+  calendarDay, deductionsPayload, storedDatesForForm, hasDocumentInfo, hasFamilyInfo, hasWorkExpInfo, readProfessionalFeesEnabled, reimbursementLimit,
   type WizardValues,
 } from "./hire-payload";
 import { identityFromDocuments } from "./identityDocuments";
@@ -1379,8 +1379,9 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
         retentionAmount: (() => { const v = (wizardData as any)?.retentionAmount; return v != null && v !== "" ? String(v) : ""; })(),
         retentionPercentage: (() => { const v = (wizardData as any)?.retentionPercentage; return v != null && v !== "" ? String(v) : ""; })(),
         // Dates arrive as ISO datetimes — keep only the date part for the pickers.
-        retentionStartDate: (() => { const v = (wizardData as any)?.retentionStartDate; return v ? String(v).slice(0, 10) : ""; })(),
-        retentionEndDate: (() => { const v = (wizardData as any)?.retentionEndDate; return v ? String(v).slice(0, 10) : ""; })(),
+        retentionStartDate: calendarDay((wizardData as any)?.retentionStartDate),
+        retentionEndDate: calendarDay((wizardData as any)?.retentionEndDate),
+        ...storedDatesForForm(wizardData as any),
         reimbursementLimitPerRequest: wizardData?.reimbursementLimitPerRequest != null ? String(wizardData.reimbursementLimitPerRequest) : "",
         approvalChains: approvalChainsFromConfigs((approvalConfigs as any)?.data ?? approvalConfigs),
       };
