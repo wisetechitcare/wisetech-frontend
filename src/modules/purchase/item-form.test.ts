@@ -9,7 +9,7 @@ describe('item form rules', () => {
   it('accepts a minimal material', () => expect(validateItem(material)).toEqual({}));
 
   it('flags a category and unit left over from another type', () => {
-    const errors = validateItem({ ...material, type: ItemType.LABOUR });
+    const errors = validateItem({ ...material, unit: 'Kg', type: ItemType.LABOUR });
     expect(errors.category).toBe('Choose a trade');
     expect(errors.unit).toBe('Choose a pay basis');
   });
