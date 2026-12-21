@@ -1338,3 +1338,11 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
   normalise on the server.
 - **Placeholder birth dates** — a few staff carry a birth date of 1 January with an implausible age (1 and 13 years).
   Nothing checks a minimum age. — Validate in the form and on the server.
+
+## Site & Hybrid attendance approval (found 2026-12-21)
+
+- **Admin boards have no "Pending approval" state** — a punch held for approval writes no attendance row, so the daily
+  attendance and dashboard boards show the person as not checked in. That is correct for pay, but reads as absent.
+  — Return pending punches with the day's board data and show a distinct status.
+- **Punch modal is still Bootstrap markup** — `WorkingMethodOptions.tsx` (1,000+ lines, five browser-side point
+  calculations) was changed only where approval needed it. — Move the points to the server, then rebuild on the kit.

@@ -262,6 +262,8 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
                 verificationId,
             }
 
+            // Today's check-in points: only for a punch that is marked now, so this runs after the save.
+            const scoreTodaysCheckIn = async () => {
             // calculation for Late Attendance Days
             const todaysAttendanceData = personalAttendance.find((el: any) => el.formattedDate == dayjs().format('DD/MM/YYYY'));
             const todayCheckin = checkinTimeToUse;
@@ -404,6 +406,7 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
 
                 await safeCreateKpiScore(onTimeAttendancePayLoad, 'On Time Attendance Days');
             }
+            };
 
             // Absent days calculation
             const todayDate = new Date();
@@ -503,6 +506,8 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
 
             // ----------------------
             const data = await saveCheckIn(payload);
+            const sentForApproval = !!data.data?.pendingApproval;
+            if (!sentForApproval) await scoreTodaysCheckIn();
             
             const now = new Date();
             const month = now.getMonth() + 1;
@@ -518,7 +523,7 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
             await fetchAttendance();
             if(sendNotification) sendNotification();
             eventBus.emit(EVENT_KEYS.userRaisedRequestSubmitted);
-            successConfirmation(data.message, 'Checked In');
+            successConfirmation(data.message, sentForApproval ? 'Sent for Approval' : 'Checked In');
             dispatch(toggleOpenModal(false));
         }
         catch (err: any) {
@@ -580,6 +585,8 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
             const todaysAttendanceForValidation = personalAttendance.find((el: any) => el.formattedDate == dayjs().format('DD/MM/YYYY'));
             const todayCheckinForValidation = todaysAttendanceForValidation?.checkIn;
 
+            // Today's check-out points, likewise only once the check-out is really marked.
+            const scoreTodaysCheckOut = async () => {
             if (!todayCheckinForValidation) {
                 console.warn('WARNING: No valid check-in found, skipping work-related KPIs');
             } else {
@@ -792,15 +799,18 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
                 }
 
             } // End of valid check-in validation block
+            };
 
             const res = await saveCheckOut(payload);
+            const sentForApproval = !!res.data?.pendingApproval;
+            if (!sentForApproval) await scoreTodaysCheckOut();
 
             if (sendNotification) {
                 sendNotification();
             }
 
             eventBus.emit(EVENT_KEYS.userRaisedRequestSubmitted);
-            successConfirmation(res.data.message, 'Checked Out');
+            successConfirmation(res.message, sentForApproval ? 'Sent for Approval' : 'Checked Out');
             dispatch(toggleOpenModal(false));
         }
         catch (err: any) {
@@ -912,7 +922,7 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
             const date = dayjs().format('YYYY/MM/DD');
             try {
                 const res = await checkAttendanceMarked(date, employeeId);
-                const { checkIn, checkOut } = res.data?.attendance ?? {};
+                const checkIn = res.data?.attendance?.checkIn ?? res.data?.pendingPunch?.checkIn;
                 if (checkIn) {
                     // Checked in and still out there. Whatever the punch came from — the face
                     // reader, another device, the app — the only thing left to do is check out.
