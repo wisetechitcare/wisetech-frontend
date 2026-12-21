@@ -10,6 +10,7 @@ import IconButton from '@/components/common/button/IconButton';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/ds/ui/dialog';
 import { Skeleton } from '@/ds/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
 import { saveBlob } from '@pages/employee/documents/saveBlob';
@@ -39,6 +40,10 @@ export default function MomPdfPreviewDialog({ meetingId, fileName, documentNo, o
   const [width, setWidth] = useState<number>(0);
   const [pageCount, setPageCount] = useState<number>(0);
   const [zoomIndex, setZoomIndex] = useState<number>(0);
+  // Pages stay hidden until all have drawn, so the dialog doesn't jump as each canvas lands.
+  const [drawn, setDrawn] = useState<number>(0);
+  const [broken, setBroken] = useState<boolean>(false);
+  const ready = broken || (pageCount > 0 && drawn >= pageCount);
   // Never reused: the minutes may have changed since the last preview.
   const pdf = useQuery({
     queryKey: ['mom-pdf', meetingId],
@@ -57,6 +62,9 @@ export default function MomPdfPreviewDialog({ meetingId, fileName, documentNo, o
   const loading = <Skeleton className="h-96 w-full rounded-xl" />;
   const failed = (description: string) => <EmptyState title="Could not show the minutes" description={description} />;
 
+  // Opens only once the PDF has downloaded: no skeleton-to-preview swap.
+  if (!pdf.data && !pdf.isError) return null;
+
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="flex max-h-[94dvh] max-w-[calc(100%-1rem)] flex-col gap-4 overflow-hidden p-3 sm:max-w-4xl sm:p-6">
@@ -64,7 +72,8 @@ export default function MomPdfPreviewDialog({ meetingId, fileName, documentNo, o
           <DialogTitle>Minutes of Meeting</DialogTitle>
           <DialogDescription>Document No. {documentNo}</DialogDescription>
         </DialogHeader>
-        <div ref={setView} className="min-h-0 flex-1 overflow-auto overscroll-contain rounded-lg bg-muted">
+        <div ref={setView} className="relative min-h-[60dvh] flex-1 overflow-auto overscroll-contain rounded-lg bg-muted">
+          {!ready && !pdf.isError && <div className="absolute inset-0 z-10 p-3">{loading}</div>}
           {pdf.isError ? (
             failed(apiErrorMessage(pdf.error))
           ) : !pdf.data || !width ? (
@@ -76,10 +85,12 @@ export default function MomPdfPreviewDialog({ meetingId, fileName, documentNo, o
               loading={loading}
               error={failed('Download the PDF to read it instead.')}
               onLoadSuccess={({ numPages }) => setPageCount(numPages)}
-              className="flex w-max min-w-full flex-col items-center gap-3"
+              onLoadError={() => setBroken(true)}
+              className={cn('flex w-max min-w-full flex-col items-center gap-3', !ready && 'invisible')}
             >
               {Array.from({ length: pageCount }, (_, i) => (
-                <Page key={i} pageNumber={i + 1} width={width * ZOOMS[zoomIndex]} renderAnnotationLayer={false} loading={loading} />
+                <Page key={i} pageNumber={i + 1} width={width * ZOOMS[zoomIndex]} renderAnnotationLayer={false} loading={null}
+                  onRenderSuccess={() => setDrawn((n) => n + 1)} />
               ))}
             </Document>
           )}

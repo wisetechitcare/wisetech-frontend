@@ -252,7 +252,7 @@ export function MeetingsTable({
           mom: () => actions.onRecords?.(
             m,
             status === MeetingStatus.REPORT_PENDING ? MeetingRecordKind.REPORT
-              : status === MeetingStatus.TASKS_PENDING || status === MeetingStatus.TASKS_ASSIGNED ? MeetingRecordKind.TASKS
+              : status === MeetingStatus.TASKS_PENDING || status === MeetingStatus.TASKS_ASSIGNED ? MeetingRecordKind.MOM_EDIT
               : MeetingRecordKind.MOM,
           ),
         };

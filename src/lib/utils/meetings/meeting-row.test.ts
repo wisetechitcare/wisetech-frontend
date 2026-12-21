@@ -104,11 +104,15 @@ describe("meetingStatusesOf", () => {
   });
 
   it("splits minutes and tasks into their own columns", () => {
-    expect(meetingStatusesOf({ ...held, stage: MeetingStage.COMPLETED, tasksAssigned: 2 }))
-      .toEqual([MeetingStatus.TIME_LOGGED, MeetingStatus.MOM_DONE, MeetingStatus.TASKS_ASSIGNED]);
-    expect(meetingStatusesOf({ ...held, stage: MeetingStage.TASKS_PENDING, tasksPending: 1 }))
-      .toEqual([MeetingStatus.TIME_LOGGED, MeetingStatus.MOM_DONE, MeetingStatus.TASKS_PENDING]);
+    // MoM lines exist but aren't finalized: still pending.
     expect(meetingStatusesOf({ ...held, stage: MeetingStage.COMPLETED }))
+      .toEqual([MeetingStatus.TIME_LOGGED, MeetingStatus.MOM_PENDING]);
+    const final = { ...held, momFinalized: true };
+    expect(meetingStatusesOf({ ...final, stage: MeetingStage.COMPLETED, tasksAssigned: 2 }))
+      .toEqual([MeetingStatus.TIME_LOGGED, MeetingStatus.MOM_DONE, MeetingStatus.TASKS_ASSIGNED]);
+    expect(meetingStatusesOf({ ...final, stage: MeetingStage.TASKS_PENDING, tasksPending: 1 }))
+      .toEqual([MeetingStatus.TIME_LOGGED, MeetingStatus.MOM_DONE, MeetingStatus.TASKS_PENDING]);
+    expect(meetingStatusesOf({ ...final, stage: MeetingStage.COMPLETED }))
       .toEqual([MeetingStatus.TIME_LOGGED, MeetingStatus.MOM_DONE]);
   });
 
