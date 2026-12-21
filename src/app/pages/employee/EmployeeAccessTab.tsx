@@ -328,7 +328,7 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
               }}
             >
               {roleChoices.map((r) => (
-                <DropdownMenuRadioItem key={r.id} value={r.id}>{r.name}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem key={r.id} value={r.id} closeOnClick>{r.name}</DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
             </DropdownMenuGroup>

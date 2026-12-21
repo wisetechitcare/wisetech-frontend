@@ -427,6 +427,7 @@ export default function MeetingsCalendar({
         initialDate={focusDate}
         events={events}
         eventIcon={eventIcon}
+        eventTitle={(event) => meetingOf(event).projectName}
         eventContent={renderMeetingChip}
         dayIcons={dayIcons}
         onMoreDay={isSmallScreen ? undefined : pickDay}
