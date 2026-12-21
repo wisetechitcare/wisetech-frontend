@@ -16,7 +16,7 @@ import { type MeetingActionHandlers, MeetingRecordKind } from "@/app/modules/com
 import { ButtonVariant } from "@/components/common/button/button-variants";
 import { useMeetingAppearance } from "@/hooks/meetings/use-meeting-appearance";
 import {
-  meetingCountLabel, MeetingNaKind, type MeetingRow, MeetingsLayout, MeetingsMode,
+  meetingCountLabel, MeetingNaKind, type MeetingRow, MeetingsLayout, MeetingsMode, MeetingStatus, recordsStatusOf,
 } from "@/lib/utils/meetings/meeting-row";
 import {
   getMeetingsByContact, getMeetingsByEmployee, getMeetingsByProject, setMeetingNotApplicable,
@@ -150,7 +150,11 @@ export default function MeetingsList({
 
   const handlers: MeetingActionHandlers<MeetingRow> = {
     ...actions,
-    onRecords: (meeting, kind) => setRecords({ meetingId: meeting.id, kind }),
+    // Only a finalized MoM opens as a preview; any other goes straight to the editor.
+    onRecords: (meeting, kind) => setRecords({
+      meetingId: meeting.id,
+      kind: kind === MeetingRecordKind.MOM && recordsStatusOf(meeting) !== MeetingStatus.MOM_DONE ? MeetingRecordKind.MOM_EDIT : kind,
+    }),
   };
 
   const markNotApplicable = async (meeting: MeetingRow, kind: MeetingNaKind, notApplicable: boolean) => {
