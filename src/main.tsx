@@ -40,8 +40,7 @@ import { MetronicI18nProvider } from './_metronic/i18n/Metronici18n'
 import './_metronic/assets/sass/style.react.scss'
 // The keenicons duotone font used to be loaded here. Every icon now renders as a Lucide
 // <svg> through AppIcon, so nothing references the `ki-*` classes and the 183KB font no
-// longer ships. The font files are still on disk under _metronic/assets/keenicons; they are
-// simply unreferenced, so Vite does not bundle them.
+// longer ships; its files were deleted on 19 Dec 2026.
 // import PauseCircleIcon from "@mui/icons-material/PauseCircle";
 /**
  * TIP: Replace this style import with rtl styles to enable rtl mode

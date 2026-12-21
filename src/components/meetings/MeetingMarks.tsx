@@ -1,6 +1,4 @@
 import dayjs from "dayjs";
-import { CircleX, ClockAlert, ClockCheck, Sun, Sunset } from "lucide-react";
-import type { ReactNode } from "react";
 
 import { IconBox } from "@/ds/patterns/icon-box";
 import { Badge } from "@/ds/ui/badge";
@@ -9,44 +7,38 @@ import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { useHourCycle } from "@/ds/hooks/use-hour-cycle";
 import { toneStyle } from "@/ds/lib/tone";
 import { CLOCK_FORMAT } from "@/lib/constants/common";
-import { DayHalf, isCancelled, type MeetingRow, meetingToneOf, TimesheetState } from "@/lib/utils/meetings/meeting-row";
+import type { MeetingLook } from "@/lib/constants/meetings/meeting-colors";
+import { isCancelled, type MeetingRow } from "@/lib/utils/meetings/meeting-row";
 import { kindOfExisting, MEETING_KIND_META } from "@/lib/utils/meetings/meeting-types";
 import { formatDate } from "@/utils/dateFormats";
 
-const MARK_ICONS: Record<DayHalf | TimesheetState, ReactNode> = {
-  [DayHalf.AM]: <Sun />,
-  [DayHalf.PM]: <Sunset />,
-  [TimesheetState.FILLED]: <ClockCheck />,
-  [TimesheetState.PENDING]: <ClockAlert />,
-};
-
 interface DayMarkProps {
-  mark: DayHalf | TimesheetState;
+  /** A saved icon, from the page's `markIcons`. */
+  icon: string;
   color: string;
 }
 
 /** Decorative: name the mark beside it. */
-export function DayMark({ mark, color }: DayMarkProps) {
-  return <IconBox tone={color} size="sm" className="size-6 rounded-md" icon={MARK_ICONS[mark]} />;
+export function DayMark({ icon, color }: DayMarkProps) {
+  return <IconBox tone={color} size="sm" className="size-6 rounded-md" icon={<DynamicIcon name={icon} />} />;
 }
 
 interface MeetingIconProps {
   meeting: MeetingRow;
+  /** The meeting's look: `meetingLookOf`. */
+  look: MeetingLook;
   /** In a tinted box, for a row of a list. */
   isBoxed?: boolean;
 }
 
 /** The meeting's category, or that it is cancelled. */
-export function MeetingIcon({ meeting, isBoxed = false }: MeetingIconProps) {
-  const kind = MEETING_KIND_META[kindOfExisting(meeting)];
-  const label = isCancelled(meeting) ? "Cancelled" : kind.label;
-  const icon = isCancelled(meeting)
-    ? <CircleX role="img" aria-label={label} />
-    : <DynamicIcon name={kind.icon} role="img" aria-label={label} className="size-4" />;
+export function MeetingIcon({ meeting, look, isBoxed = false }: MeetingIconProps) {
+  const label = isCancelled(meeting) ? "Cancelled" : MEETING_KIND_META[kindOfExisting(meeting)].label;
+  const icon = <DynamicIcon name={look.icon} role="img" aria-label={label} className="size-4" />;
   if (!isBoxed) return icon;
   return (
     <>
-      <IconBox icon={icon} tone={meetingToneOf(meeting)} size="sm" />
+      <IconBox icon={icon} tone={look.color} size="sm" />
       <span className="sr-only">{label}</span>
     </>
   );

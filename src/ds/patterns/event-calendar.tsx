@@ -62,8 +62,13 @@ export interface EventCalendarProps extends Omit<CalendarOptions, 'class' | 'cla
   actions?: ReactNode
   /** What the colours and icons mean, shown between the toolbar and the days. */
   legend?: ReactNode
-  /** Leading visual of an event (a person's photo, a category icon), `size` px: 16 in its Badge, 32 in the "+more" day dialog. */
+  /**
+   * Leading visual of an event (a person's photo, a category icon), `size` px: 16 in its Badge, 32 in the "+more" day dialog.
+   * An event without one starts its Badge with a dot.
+   */
   eventIcon?: (event: EventApi, size: number) => ReactNode
+  /** Heading of an event's row in the "+more" day dialog, in place of its title. */
+  eventTitle?: (event: EventApi) => string | null | undefined
   /** Decorative icons in the corner of a day cell (e.g. a cake on a birthday, a tent on a weekly off); not in Year. */
   dayIcons?: (date: Date) => ReactNode[]
   /** Opens your own view of a full day. Without it "+more" opens the built-in day dialog. */
@@ -82,6 +87,7 @@ export function EventCalendar({
   actions,
   legend,
   eventIcon,
+  eventTitle,
   dayIcons,
   onMoreDay,
   className,
@@ -104,8 +110,9 @@ export function EventCalendar({
 
   const renderEventContent = (info: EventDisplayInfo) => {
     const isColumn = !info.event.allDay && info.view.type.startsWith(EventCalendarViewFamily.TIME_GRID)
+    const leading = eventIcon?.(info.event, BADGE_ICON_PX)
     // A phone-width cell has room for the title or a photo, not both: the title wins; the dialog still shows the photo.
-    const icon = !info.isNarrow && eventIcon?.(info.event, BADGE_ICON_PX)
+    const icon = !info.isNarrow && leading
     const iconNode = icon && (
       <span data-icon='inline-start' className={cn('flex shrink-0 *:size-4 *:text-current', isColumn && 'me-1')}>{icon}</span>
     )
@@ -123,7 +130,7 @@ export function EventCalendar({
     return (
       <Badge
         variant='custom'
-        dot={!info.event.allDay && !icon}
+        dot={!leading}
         style={EVENT_TONE}
         className={cn(
           isBar ? 'w-full justify-start' : 'max-w-full',
@@ -257,6 +264,7 @@ export function EventCalendar({
         onClose={() => setIsMoreDayOpen(false)}
         onEventClick={openMoreDayEvent}
         eventIcon={eventIcon}
+        eventTitle={eventTitle}
       />
     </div>
   )

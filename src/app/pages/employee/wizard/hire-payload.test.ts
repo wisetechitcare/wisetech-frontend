@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { detailsPayload, employeePayload, newLoginPayload, restoreDraft, type WizardValues } from "./hire-payload";
+import { deductionsToSave, detailsPayload, employeePayload, newLoginPayload, restoreDraft, storedDatesForForm, type WizardValues } from "./hire-payload";
 
 const values = (over: Partial<WizardValues> = {}): WizardValues => ({
   firstName: "Asha", lastName: "Rao", personalEmailId: "asha@home.example", personalPhoneNumber: "9811111111", dateOfBirth: "1995-05-05",
@@ -37,6 +37,26 @@ describe("employeePayload", () => {
   it("leaves out fields nobody filled in", () => {
     const payload = employeePayload(values(), "org-1");
     for (const key of ["designationId", "branchId", "dateOfExit", "avatar"]) expect(payload).not.toHaveProperty(key);
+  });
+});
+
+// An edit form that never received the stored pay starts with every deduction switched off. Saving that
+// back would turn off retention, TDS 2 and professional fees the employee actually has.
+describe("deductionsToSave", () => {
+  const DEDUCTION_KEYS = [
+    "professionalFeesEnabled", "professionalFeesAmount", "tds2Enabled", "tds2Amount",
+    "retentionEnabled", "retentionAmount", "retentionStartDate", "retentionEndDate",
+  ];
+
+  it("sends nothing when the stored pay was not loaded, so the saved deductions stay as they are", () => {
+    const blankForm = values({ professionalFeesEnabled: "false", tds2Enabled: "false", retentionEnabled: "false" });
+    expect(deductionsToSave(blankForm, false)).toEqual({});
+  });
+
+  it("sends the whole block once the stored pay was loaded, so switching one off still clears it", () => {
+    const payload = deductionsToSave(values({ retentionEnabled: "false" }), true);
+    for (const key of DEDUCTION_KEYS) expect(payload).toHaveProperty(key);
+    expect(payload).toMatchObject({ retentionEnabled: false, retentionAmount: null, professionalFeesEnabled: true });
   });
 });
 
@@ -82,5 +102,26 @@ describe("restoreDraft", () => {
 
   it("is empty for a case nobody has filled in", () => {
     expect(restoreDraft(null, {})).toEqual({});
+  });
+});
+
+describe("storedDatesForForm", () => {
+  it("hands the pickers a plain YYYY-MM-DD for the dates the API returns as ISO datetimes", () => {
+    expect(
+      storedDatesForForm({
+        dateOfJoining: "2022-07-25T00:00:00.000Z",
+        dateOfExit: "2026-01-31T00:00:00.000Z",
+        anniversary: "2020-02-14T00:00:00.000Z",
+        users: { dateOfBirth: "2000-01-22T00:00:00.000Z" },
+      }),
+    ).toEqual({ dateOfBirth: "2000-01-22", dateOfJoining: "2022-07-25", dateOfExit: "2026-01-31", anniversary: "2020-02-14" });
+  });
+
+  it("reads the birth date from the nested user, and falls back to a top-level one", () => {
+    expect(storedDatesForForm({ dateOfBirth: "1995-05-05T00:00:00.000Z" }).dateOfBirth).toBe("1995-05-05");
+  });
+
+  it("leaves a date that is not set empty instead of inventing one", () => {
+    expect(storedDatesForForm({ dateOfJoining: null, users: {} })).toEqual({ dateOfBirth: "", dateOfJoining: "", dateOfExit: "", anniversary: "" });
   });
 });

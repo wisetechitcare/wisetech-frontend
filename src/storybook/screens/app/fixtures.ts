@@ -154,7 +154,7 @@ export const LEAVE_TEAM_OFF = new Map([
   ["2026-11-27", "Team Off · Rohan Mehta"],
 ]);
 
-export const LEAVE_APPROVER = { name: "Neha Iyer", role: "Reporting Manager" };
+export const LEAVE_APPROVER = { name: "Neha Iyer", role: "Team Leader" };
 
 /** Gross salary ÷ working days — what one unpaid day costs (demo figure). */
 export const LEAVE_DAILY_RATE = 2450;

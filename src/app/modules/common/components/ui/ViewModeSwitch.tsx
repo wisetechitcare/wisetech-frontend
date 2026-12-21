@@ -11,6 +11,7 @@
  */
 import { Box, useTheme } from '@mui/material';
 import { alpha, type SxProps, type Theme } from '@mui/material/styles';
+import type { SystemStyleObject } from '@mui/system';
 
 export interface ViewModeOption<T extends string> {
   value: T;
@@ -119,7 +120,7 @@ export function viewModeSwitchTrackSx(theme: Theme): SxProps<Theme> {
 }
 
 /** Active / idle cell inside the track. Shared with companion toggles. */
-export function viewModeSwitchButtonSx(active: boolean, theme: Theme): SxProps<Theme> {
+export function viewModeSwitchButtonSx(active: boolean, theme: Theme): SystemStyleObject<Theme> {
   return {
     // Hard reset — Metronic's unlayered Bootstrap `button` rules otherwise
     // inject padding/min-height and make the same kit control look different

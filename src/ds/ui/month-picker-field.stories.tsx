@@ -56,11 +56,23 @@ export const Default: Story = {
   },
 }
 
-/** Empty: the placeholder shows until a month is picked. */
+const COLOR_TRANSPARENT = 'rgba(0, 0, 0, 0)'
+
+/** Empty with a label: the label rests in the field and the placeholder stays hidden until the field is opened. */
 export const Empty: Story = {
   args: { value: '', placeholder: 'Auto-filled from joining month' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Auto-filled from joining month')).toBeInTheDocument()
+    const placeholder = canvas.getByText('Auto-filled from joining month')
+    await expect(placeholder).toBeInTheDocument()
+    await waitFor(() => expect(getComputedStyle(placeholder).color).toBe(COLOR_TRANSPARENT))
+  },
+}
+
+/** Empty without a label: nothing else names the field, so the placeholder shows. */
+export const EmptyWithoutLabel: Story = {
+  args: { label: undefined, 'aria-label': 'Retention month', value: '', placeholder: 'Pick a month' },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByText('Pick a month')).color).not.toBe(COLOR_TRANSPARENT)
   },
 }
 

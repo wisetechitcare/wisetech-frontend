@@ -28,6 +28,10 @@ import { enrollAttendancePasskey, getAttendanceIdentityStatus, type AttendanceId
 import { canSection } from '@utils/can';
 import { AttendanceFaceEnrollmentButton } from './components/AttendanceFaceEnrollmentButton';
 import { apiErrorMessage } from '@utils/apiError';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/ds/ui/dropdown-menu';
+import { fetchRoles } from '@services/roles';
+import { updateEmployeeRolesById } from '@services/employee';
+import { assignableRoles } from './wizard/forms/AppRoleField';
 
 interface Props {
   employeeId: string;
@@ -45,8 +49,13 @@ const getLeaves = (area: AccessArea): Array<{ module: string; label: string }> =
   return out;
 };
 
-const RECORD_SECTIONS: RecordSection[] = ["crm.leads", "projects", "users"];
-const RECORD_LABEL: Record<RecordSection, string> = { "crm.leads": "Leads", projects: "Projects", users: "People" };
+const RECORD_SECTIONS: RecordSection[] = ["crm.leads", "projects", "users", "attendance.employees"];
+const RECORD_LABEL: Record<RecordSection, string> = { "crm.leads": "Leads", projects: "Projects", users: "People", "attendance.employees": "Attendance & Leaves" };
+const READ_ALL_TITLE: Partial<Record<RecordSection, string>> = {
+  "crm.leads": "See every assigned lead, not only their own",
+  projects: "See every project, not only those whose team they are on",
+  "attendance.employees": "See every employee's attendance and leave, not only their team's",
+};
 const sameRecord = (a?: RecordAccess, b?: RecordAccess) => a?.readAll === b?.readAll && a?.commercial === b?.commercial;
 
 const levelText = (eff: EffLevel) => (eff === "delete" ? "Read + Write + Delete" : eff === "edit" ? "Read + Write" : eff === "view" ? "Read only" : "Blocked");
@@ -64,6 +73,13 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
   const [levels, setLevels] = useState<Record<string, EffLevel>>({});
   const [expiries, setExpiries] = useState<Record<string, string | null>>({});
   const [showConfirm, setShowConfirm] = useState(false);
+  const tier = useSelector((state: RootState) => (state as any).authz?.tier ?? null);
+  const [allRoles, setAllRoles] = useState<Array<{ id: string; name: string; code?: string | null }>>([]);
+  const [pendingRole, setPendingRole] = useState<{ id: string; name: string } | null>(null);
+  const [changingRole, setChangingRole] = useState(false);
+  useEffect(() => {
+    fetchRoles().then((res: any) => setAllRoles(res?.data ?? [])).catch(() => setAllRoles([]));
+  }, []);
 
   // Server-truth baselines, to detect "dirty".
   const [origLevels, setOrigLevels] = useState<Record<string, EffLevel>>({});
@@ -204,9 +220,9 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
       out[section] = {
         readAll: section === "users" ? undefined : {
           checked: r.readAll, disabled: blocked, onChange: () => set({ readAll: !r.readAll }),
-          title: blocked ? "Give Read first" : section === "crm.leads" ? "See every assigned lead, not only their own" : "See every project, not only those whose team they are on",
+          title: blocked ? "Give Read first" : READ_ALL_TITLE[section],
         },
-        commercial: {
+        commercial: section === "attendance.employees" ? undefined : {
           checked: r.commercial, disabled: blocked, onChange: () => set({ commercial: !r.commercial }),
           title: blocked ? "Give Read first" : section === "users" ? "See and edit colleagues' pay" : "See values, budgets and costs",
         },
@@ -254,6 +270,29 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
     }
   };
 
+  const currentRole = summary?.roles?.[0] ?? null;
+  const roleChoices = assignableRoles(allRoles, currentRole?.id, tier);
+  // Same rules the server enforces (assertRoleChangeAllowed); unsaved section edits would be lost on reload.
+  const roleLockReason = employeeId === currentEmployeeId
+    ? "You can't change your own role."
+    : dirty ? "Save or discard your changes first." : null;
+  const canChangeRole = !roleLockReason && roleChoices.length > 1;
+
+  const changeRole = async () => {
+    if (!pendingRole) return;
+    setChangingRole(true);
+    try {
+      await updateEmployeeRolesById(employeeId, { roleIds: [pendingRole.id] });
+      toast.success(`Role changed to ${pendingRole.name}`);
+      setPendingRole(null);
+      await load();
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Couldn't change the role"));
+    } finally {
+      setChangingRole(false);
+    }
+  };
+
   const onSaveClick = () => {
     if (dirty) setShowConfirm(true);
   };
@@ -262,24 +301,40 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
   if (!summary) return <div className="text-muted p-5">No access data.</div>;
 
   return (
-    <div style={{ width: "100%" }} className="pb-20">
-      {/* The roles this person holds — shown, not edited here (Settings -> Roles & Permissions). */}
+    <div style={{ width: "100%", paddingBottom: 112 }}>
+      {/* The role this person holds; the chip opens the roles this viewer may give. */}
       <div className="d-flex align-items-center flex-wrap gap-2 mb-6 mt-2">
-        <span className="text-muted fw-bold fs-7 me-2" style={{ letterSpacing: 1 }}>ROLE</span>
-        {(summary.roles || []).length === 0 ? (
-          <span className="text-muted fs-7">No role assigned</span>
-        ) : (
-          (summary.roles || []).map((role) => (
-            <span
-              key={role.id}
-              className="d-inline-flex align-items-center gap-1 rounded-pill px-3 py-1 fs-7 fw-semibold"
-              style={{ color: "#1E3A8A", background: "rgba(30,58,138,0.08)", border: "1px solid rgba(30,58,138,0.2)" }}
+        <span className="text-muted fw-semibold fs-7 me-1">Role</span>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            disabled={!canChangeRole}
+            title={roleLockReason ?? "Change role"}
+            className="d-inline-flex align-items-center gap-2 rounded-pill px-3 py-1 fs-7 fw-semibold"
+            style={{ color: "#1E3A8A", background: "rgba(30,58,138,0.08)", border: "1px solid rgba(30,58,138,0.2)", cursor: canChangeRole ? "pointer" : "default" }}
+          >
+            <AppIcon name="bi-person-badge" className="fs-7" />
+            {currentRole?.name ?? "No role assigned"}
+            {canChangeRole && <AppIcon name="bi-chevron-down" className="fs-8" />}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="min-w-[220px]">
+            {/* Base UI requires a label inside a group. */}
+            <DropdownMenuGroup>
+            <DropdownMenuLabel>Change role</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={currentRole?.id ?? ""}
+              onValueChange={(id) => {
+                const next = roleChoices.find((r) => r.id === id);
+                if (next && next.id !== currentRole?.id) setPendingRole(next);
+              }}
             >
-              <AppIcon name="bi-person-badge" className="fs-7" />
-              {role.name}
-            </span>
-          ))
-        )}
+              {roleChoices.map((r) => (
+                <DropdownMenuRadioItem key={r.id} value={r.id} closeOnClick>{r.name}</DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {roleLockReason && <span className="text-muted fs-8">{roleLockReason}</span>}
         <span className="ms-auto"><SecurityPinResetButton employeeId={employeeId} /></span>
       </div>
 
@@ -366,19 +421,46 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
         </div>
       </div>
 
-      {/* Sticky save bar */}
+      {/* Save bar pinned to the window, just above the fixed app footer and beside the sidebar
+          (same offsets the footer uses), so it stays visible however far the page is scrolled. */}
       <div
         className="d-flex align-items-center justify-content-between bg-white border-top px-6 py-4"
-        style={{ position: "sticky", bottom: 0, marginLeft: -12, marginRight: -12, boxShadow: "0 -4px 16px rgba(0,0,0,0.06)" }}
+        style={{
+          position: "fixed",
+          bottom: "var(--bs-app-footer-height, 0px)",
+          left: "calc(var(--bs-app-sidebar-width, 0px) + var(--bs-app-sidebar-gap-start, 0px) + var(--bs-app-sidebar-gap-end, 0px))",
+          right: 0,
+          // Clear of the floating scroll-to-top button (36px, 20px from the right edge).
+          paddingRight: 76,
+          zIndex: 100,
+          boxShadow: "0 -4px 16px rgba(0,0,0,0.06)",
+        }}
       >
         <div>
-          <div className="text-muted fs-8 fw-bold" style={{ letterSpacing: 1 }}>CURRENT ACCESS WEIGHT</div>
+          <div className="text-muted fs-8 fw-semibold">Current access</div>
           <div className="fs-5"><span className="fw-bolder">{activeModuleCount}</span> <span className="text-muted">Modules Active</span></div>
         </div>
         <WtButton disabled={!dirty || saving} onClick={onSaveClick} startIcon={<AppIcon name="bi-save" />}>
           {saving ? "Saving…" : "Save Changes"}
         </WtButton>
       </div>
+
+      {/* Role change confirmation */}
+      <FormDialog
+        open={!!pendingRole}
+        onOpenChange={(open) => { if (!open && !changingRole) setPendingRole(null); }}
+        title={`Change role to ${pendingRole?.name ?? ""}?`}
+        description={`Access follows the ${pendingRole?.name ?? "new"} role from now on. Sections set only for this employee keep their own setting.`}
+        icon={<AppIcon name="bi-person-badge" />}
+        size="default"
+        footer={(requestClose) => (
+          <FormDialogActions onCancel={requestClose}>
+            <Button type="button" onClick={changeRole} disabled={changingRole}>{changingRole ? "Changing…" : "Change role"}</Button>
+          </FormDialogActions>
+        )}
+      >
+        {null}
+      </FormDialog>
 
       {/* Save confirmation */}
       <FormDialog
@@ -410,8 +492,10 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
             <Alert key={section} variant="info">
               <Info aria-hidden />
               <AlertDescription>
-                {RECORD_LABEL[section]}: {section !== "users" && `read all ${records[section]?.readAll ? "on" : "off"}, `}commercials{" "}
-                {records[section]?.commercial ? "on" : "off"}.
+                {RECORD_LABEL[section]}: {[
+                  section !== "users" && `read all ${records[section]?.readAll ? "on" : "off"}`,
+                  section !== "attendance.employees" && `commercials ${records[section]?.commercial ? "on" : "off"}`,
+                ].filter(Boolean).join(", ")}.
               </AlertDescription>
             </Alert>
           ))}

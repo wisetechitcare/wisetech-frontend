@@ -544,16 +544,6 @@ export const OnboardingWorkspace: React.FC<OnboardingWorkspaceProps> = (props) =
         label: "App Settings",
         icon: "setting-2",
         children: [
-          {
-            id: "reporting",
-            label: "Reporting",
-            title: "Reporting",
-            subtitle: "Who this employee reports to",
-            icon: "profile-user",
-            tone: TRIO.blue,
-            fields: ["reportsToId"],
-            render: (p) => <S.ReportingSection {...p} />,
-          },
           // Pay: the server ignores it from anyone without Commercials on People.
           ...(!props.showPay ? [] : [{
             id: "financial",
@@ -756,8 +746,7 @@ export const OnboardingWorkspace: React.FC<OnboardingWorkspaceProps> = (props) =
     const workExpCount = (v.workExpInfo || []).filter((w: any) => w?.companyName).length;
     if (workExpCount > 0) push("Prior Employers", `${workExpCount}`);
 
-    // ── Reporting, pay and access ──
-    push("Reports To", named(lookups.employee, v.reportsToId));
+    // ── Pay and access ──
     if (v.ctcInLpa || v.rateAmount) {
       const amount = Number(String(v.rateAmount ?? v.ctcInLpa).replace(/,/g, ""));
       if (Number.isFinite(amount) && amount > 0) {

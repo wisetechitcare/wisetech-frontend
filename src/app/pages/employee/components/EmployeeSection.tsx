@@ -1,6 +1,5 @@
 import { lazy, Suspense, useState, type ComponentType } from "react";
 import { useNavigate } from "react-router-dom";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/ds/ui/dialog";
 import { SensitiveProvider, SensitiveToggle } from "@/ds/patterns/sensitive";
 import { SecurityPinGate } from "@app/modules/common/components/SecurityPin";
 import SensitiveDataProvider from "@app/modules/common/components/SensitiveData";
@@ -11,7 +10,7 @@ import { apiErrorMessage } from "../tasks/taskDomain";
 import { resourceNameMapWithCamelCase } from "@constants/statistics";
 
 /**
- * One employee's section (KPI, salary, leaves, …) in a popup on their page. Every body is the
+ * One employee's section (KPI, salary, leaves, …) shown inline under their page's tabs. Every body is the
  * section's own admin view, which reads `state.employee.selectedEmployee` — the caller selects
  * the employee before opening — so nothing here re-implements a section. Each body is its own
  * chunk, fetched on first open (or earlier, via `preloadEmployeeSections`).
@@ -28,7 +27,7 @@ const loaders = {
 };
 export type EmployeeSectionKey = keyof typeof loaders;
 
-/** Warm the chunks while the page is idle, so a popup opens without a code download. */
+/** Warm the chunks while the page is idle, so a tab opens without a code download. */
 export const preloadEmployeeSections = (keys: string[]) =>
   keys.forEach((k) => (loaders as Record<string, (() => Promise<unknown>) | undefined>)[k]?.());
 
@@ -95,35 +94,19 @@ const SECTION_BODIES: Record<EmployeeSectionKey, ComponentType<{ employeeId: str
   loans: () => <PersonalLoan resource={resourceNameMapWithCamelCase.loan} viewOthers viewOwn isSelecteEmployee />,
 };
 
-interface EmployeeSectionDialogProps {
-  section: EmployeeSectionKey | null;
-  /** The section's name, shown under the employee's. */
-  label?: string;
+interface EmployeeSectionProps {
+  section: EmployeeSectionKey;
   employeeId: string;
-  title: string;
-  onClose: () => void;
 }
 
-export default function EmployeeSectionDialog({ section, label, employeeId, title, onClose }: EmployeeSectionDialogProps) {
-  const Body = section ? SECTION_BODIES[section] : null;
+export const isEmployeeSectionKey = (key: string): key is EmployeeSectionKey => key in loaders;
+
+export default function EmployeeSection({ section, employeeId }: EmployeeSectionProps) {
+  const Body = SECTION_BODIES[section];
   return (
-    // Non-modal, no outside-press close: these views host legacy MUI pickers whose popups portal
-    // outside the dialog (same host settings as FormDialog / FullscreenWizard).
-    <Dialog open={!!Body} onOpenChange={(open) => !open && onClose()} modal={false} disablePointerDismissal>
-      {/* The body scrolls, not the dialog: inset from the rounded corners, so the scrollbar is a
-          straight track inside the card instead of one clipped by the curve. */}
-      <DialogContent className="flex max-h-11/12 flex-col gap-0 overflow-hidden p-3 sm:max-w-6xl">
-        {/* Each section shows the person itself, so the heading is for screen readers only. */}
-        <DialogTitle className="sr-only">{title}</DialogTitle>
-        <DialogDescription className="sr-only">{label}</DialogDescription>
-        {/* pt clears the close button, which sits over the top-right corner. */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-12 pb-3">
-          {/* Every period toggle inside opens on the month, without touching the saved preference. */}
-          <InitialPeriodContext.Provider value="monthly">
-            <Suspense fallback={<Loader />}>{Body && <Body employeeId={employeeId} />}</Suspense>
-          </InitialPeriodContext.Provider>
-        </div>
-      </DialogContent>
-    </Dialog>
+    // Every period toggle inside opens on the month, without touching the saved preference.
+    <InitialPeriodContext.Provider value="monthly">
+      <Suspense fallback={<Loader />}><Body employeeId={employeeId} /></Suspense>
+    </InitialPeriodContext.Provider>
   );
 }

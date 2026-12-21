@@ -83,7 +83,7 @@ const request = (changes: Partial<NonNullable<CalendarDay["request"]>>): Calenda
   checkOut: "18:40",
   kind: DayRequestKind.CHECK_OUT,
   status: DayRequestStatus.PENDING,
-  stage: "Reporting manager",
+  stage: "Team leader",
   ...changes,
 });
 

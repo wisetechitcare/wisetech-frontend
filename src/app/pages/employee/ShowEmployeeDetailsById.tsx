@@ -62,7 +62,7 @@ const ShowEmployeeDetailsById = ({ employee, part }: { employee: any; part: Empl
 
   const {
     users, departments, designations, branches, dateOfJoining, dateOfExit, companyPhoneNumber,
-    companyPhoneExtension, reportsToId, EmployeeAddressDetails, EmployeeBankDetails,
+    companyPhoneExtension, EmployeeAddressDetails, EmployeeBankDetails,
     EmployeeEducationalDetails, EmployeePreviousExperience, EmployeeRejoinHistory, EmergencyContacts,
     EmployeeEmergencyDetails, companyEmailId, roles, ctcInLpa, gender, maritalStatus,
     vegMealPreference, nonVegMealPreference, veganMealPreference, anniversary, method,
@@ -76,7 +76,6 @@ const ShowEmployeeDetailsById = ({ employee, part }: { employee: any; part: Empl
   const mealPreference = vegMealPreference ? "Vegetarian" : nonVegMealPreference ? "Non-Vegetarian" : veganMealPreference ? "Vegan" : DASH;
   const employeeType = employeeTypes.find((t: any) => t.id === employeeTypeId)?.type || employeeTypeConfig?.name || DASH;
   const nameOf = (id: any) => allEmployees.find((e: any) => e.employeeId?.toString() === id?.toString())?.employeeName;
-  const manager = nameOf(reportsToId) || "Not assigned";
 
   // The server leaves it out for anyone without Commercials on People; your own always comes.
   const canSeePackage = ctcInLpa !== undefined;
@@ -144,7 +143,6 @@ const ShowEmployeeDetailsById = ({ employee, part }: { employee: any; part: Empl
         items={[
           { label: "Date of Joining", value: fmtDate(dateOfJoining), icon: "bi bi-calendar-event", accent: "teal" },
           { label: "Department", value: val(departments?.name), icon: "bi bi-diagram-3", accent: "primary" },
-          { label: "Reporting Manager", value: manager, icon: "bi bi-person-badge", accent: "purple" },
           { label: "Branch", value: val(branches?.name), icon: "bi bi-geo-alt", accent: "blue" },
           { label: "Employee Type", value: employeeType, icon: "bi bi-briefcase", accent: "amber" },
           { label: "Work Mode", value: methodLabel, icon: "bi bi-building", accent: "green" },
@@ -169,7 +167,6 @@ const ShowEmployeeDetailsById = ({ employee, part }: { employee: any; part: Empl
             )}
             <DetailRow label="Date of Joining" value={fmtDate(dateOfJoining)} />
             <DetailRow label="Date of Exit" value={fmtDate(dateOfExit)} />
-            <DetailRow label="Reporting Manager" value={manager} />
             <DetailRow label="Referred By" value={val(nameOf(referredById))} />
             <DetailRow label="Account Role" value={val(roles?.[0]?.name)} isLast />
           </DetailCard>

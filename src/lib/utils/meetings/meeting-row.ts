@@ -1,7 +1,7 @@
 import dayjs, { type Dayjs } from "dayjs";
 
 import { kindOfExisting } from "./meeting-types";
-import { CANCELLED_TONE, MEETING_KIND_TONES } from "@/lib/constants/meetings/meeting-colors";
+import { LegendMark, type MeetingLooks } from "@/lib/constants/meetings/meeting-colors";
 
 /** Whose meetings a list shows. */
 export enum MeetingsMode {
@@ -47,10 +47,20 @@ export interface MeetingRow {
   stage?: MeetingStage | null;
   /** Minutes lines that are tasks. */
   tasksAssigned?: number;
+  /** Minutes lines with an assignee that are not a task yet. */
+  tasksPending?: number;
+  /** Site visits: a published site report, or its scans. */
+  reportFiled?: boolean;
   loggedMinutes?: number;
   loggedBy?: number;
   /** Absent on rows from an older server. */
   pendingTimesheetNames?: string[];
+  /** The organizer marked "Log pending" N/A: nobody owes time for it. */
+  logNotApplicable?: boolean;
+  /** The organizer marked "MoM pending" N/A: it needs no minutes. */
+  momNotApplicable?: boolean;
+  /** The organizer marked "Tasks" N/A: it produces no tasks. */
+  taskNotApplicable?: boolean;
   cancelReason?: string | null;
   /** The organizer. */
   employeeId?: string;
@@ -181,15 +191,17 @@ interface LifecycleRow {
 
 export const isCancelled = (m: LifecycleRow) => m.lifecycle === MeetingLifecycle.CANCELLED;
 export const isHeld = (m: LifecycleRow) => m.lifecycle === MeetingLifecycle.COMPLETED;
-export const isAwaitingTime = (m: LifecycleRow & Pick<MeetingRow, "loggedMinutes">) => isHeld(m) && !m.loggedMinutes;
+/** Nobody has logged yet. Counted by who logged: a 0 h 0 m entry on a short meeting still counts. */
+export const isAwaitingTime = (m: LifecycleRow & Pick<MeetingRow, "loggedMinutes" | "loggedBy" | "logNotApplicable">) =>
+  isHeld(m) && !(m.loggedBy ?? m.loggedMinutes) && !m.logNotApplicable;
 
-export const meetingToneOf = (m: MeetingRow) => (isCancelled(m) ? CANCELLED_TONE : MEETING_KIND_TONES[kindOfExisting(m)]);
+export const meetingLookOf = (m: MeetingRow, looks: MeetingLooks) => looks[isCancelled(m) ? LegendMark.CANCELLED : kindOfExisting(m)];
 
-type TimesheetRow = LifecycleRow & Pick<MeetingRow, "pendingTimesheetNames" | "attendees">;
+type TimesheetRow = LifecycleRow & Pick<MeetingRow, "pendingTimesheetNames" | "attendees" | "logNotApplicable">;
 
 /** Someone on the meeting sees their own state, anyone else the whole team's. */
 export const timesheetStateOf = (m: TimesheetRow, viewerId?: string): TimesheetState | null => {
-  if (!isHeld(m) || !m.pendingTimesheetNames) return null;
+  if (!isHeld(m) || !m.pendingTimesheetNames || m.logNotApplicable) return null;
   const me = viewerId ? m.attendees?.find((a) => a.id === viewerId) : undefined;
   const isPending = me ? me.pendingTimesheet : m.pendingTimesheetNames.length > 0;
   return isPending ? TimesheetState.PENDING : TimesheetState.FILLED;
@@ -204,46 +216,77 @@ export const dayTimesheetMarker = (list: TimesheetRow[], viewerId?: string): Tim
 export enum MeetingStatus {
   CANCELLED = "CANCELLED",
   TIME_PENDING = "TIME_PENDING",
+  TIME_LOGGED = "TIME_LOGGED",
   AGENDA_PENDING = "AGENDA_PENDING",
   MOM_PENDING = "MOM_PENDING",
+  MOM_DONE = "MOM_DONE",
+  REPORT_PENDING = "REPORT_PENDING",
+  REPORT_FILED = "REPORT_FILED",
   TASKS_PENDING = "TASKS_PENDING",
   TASKS_ASSIGNED = "TASKS_ASSIGNED",
   SCHEDULED = "SCHEDULED",
-  COMPLETED = "COMPLETED",
+  NOT_APPLICABLE = "NOT_APPLICABLE",
 }
 
 type StatusBadgeVariant = "success" | "warning" | "danger" | "info" | "brand" | "neutral";
 
 /** The same Badge colours the Agenda page gives each stage. Kept here, not in meeting-colors, to avoid an import cycle. */
 export const MEETING_STATUS_META: Record<MeetingStatus, { label: string; variant: StatusBadgeVariant }> = {
-  [MeetingStatus.TIME_PENDING]: { label: "Log time pending", variant: "warning" },
+  [MeetingStatus.TIME_PENDING]: { label: "Timesheet pending", variant: "warning" },
+  [MeetingStatus.TIME_LOGGED]: { label: "Timesheet filled", variant: "success" },
   [MeetingStatus.AGENDA_PENDING]: { label: "Agenda pending", variant: "warning" },
   [MeetingStatus.MOM_PENDING]: { label: "MoM pending", variant: "danger" },
+  [MeetingStatus.MOM_DONE]: { label: "MoM done", variant: "success" },
+  [MeetingStatus.REPORT_PENDING]: { label: "Report pending", variant: "danger" },
+  [MeetingStatus.REPORT_FILED]: { label: "Report filed", variant: "success" },
   [MeetingStatus.TASKS_PENDING]: { label: "Tasks pending", variant: "brand" },
-  [MeetingStatus.TASKS_ASSIGNED]: { label: "Task assigned", variant: "success" },
+  [MeetingStatus.TASKS_ASSIGNED]: { label: "Tasks assigned", variant: "success" },
   [MeetingStatus.SCHEDULED]: { label: "Scheduled", variant: "info" },
-  [MeetingStatus.COMPLETED]: { label: "Completed", variant: "success" },
   [MeetingStatus.CANCELLED]: { label: "Cancelled", variant: "neutral" },
+  [MeetingStatus.NOT_APPLICABLE]: { label: "N/A", variant: "neutral" },
 };
 
-const STATUS_OF_STAGE: Record<MeetingStage, MeetingStatus> = {
-  [MeetingStage.AGENDA_NEEDED]: MeetingStatus.AGENDA_PENDING,
-  [MeetingStage.SCHEDULED]: MeetingStatus.SCHEDULED,
-  [MeetingStage.MOM_PENDING]: MeetingStatus.MOM_PENDING,
-  [MeetingStage.TASKS_PENDING]: MeetingStatus.TASKS_PENDING,
-  [MeetingStage.COMPLETED]: MeetingStatus.COMPLETED,
-};
+/** Which pending status the organizer can mark N/A. Matches the API's `kind`. */
+export enum MeetingNaKind {
+  LOG = "LOG",
+  MOM = "MOM",
+  TASK = "TASK",
+}
 
-/** Everything still owed on a meeting; with nothing owed, how it stands. Time and minutes can be owed together. */
-export const meetingStatusesOf = (
-  m: TimesheetRow & Pick<MeetingRow, "loggedMinutes" | "stage" | "tasksAssigned">,
-  viewerId?: string,
-): MeetingStatus[] => {
-  if (isCancelled(m)) return [MeetingStatus.CANCELLED];
+type StatusRow = TimesheetRow & Pick<
+  MeetingRow,
+  | "loggedMinutes" | "loggedBy" | "stage" | "tasksAssigned" | "tasksPending" | "reportFiled"
+  | "momNotApplicable" | "taskNotApplicable" | "meetingType" | "projectId"
+>;
+
+/** Timesheet column: time still owed, filled once the meeting is held, or N/A. */
+export const logStatusOf = (m: StatusRow, viewerId?: string): MeetingStatus | null => {
+  if (isCancelled(m)) return null;
+  if (m.logNotApplicable) return MeetingStatus.NOT_APPLICABLE;
   const owesTime = timesheetStateOf(m, viewerId) === TimesheetState.PENDING || isAwaitingTime(m);
-  const statuses = owesTime ? [MeetingStatus.TIME_PENDING] : [];
-  if (!m.stage) return statuses;
-  if (m.stage !== MeetingStage.COMPLETED) return [...statuses, STATUS_OF_STAGE[m.stage]];
-  if (m.tasksAssigned) return [...statuses, MeetingStatus.TASKS_ASSIGNED];
-  return owesTime ? statuses : [MeetingStatus.COMPLETED];
+  if (owesTime) return MeetingStatus.TIME_PENDING;
+  return isHeld(m) ? MeetingStatus.TIME_LOGGED : null;
 };
+
+/** Records column: the agenda before, then the MoM (a meeting) or the site report (a site visit). */
+export const recordsStatusOf = (m: StatusRow): MeetingStatus | null => {
+  if (isCancelled(m)) return MeetingStatus.CANCELLED;
+  if (m.momNotApplicable) return MeetingStatus.NOT_APPLICABLE;
+  if (!m.stage) return null;
+  if (m.stage === MeetingStage.AGENDA_NEEDED) return MeetingStatus.AGENDA_PENDING;
+  if (m.stage === MeetingStage.SCHEDULED) return MeetingStatus.SCHEDULED;
+  if (kindOfExisting(m) === "SITE_VISIT") return m.reportFiled ? MeetingStatus.REPORT_FILED : MeetingStatus.REPORT_PENDING;
+  return m.stage === MeetingStage.MOM_PENDING ? MeetingStatus.MOM_PENDING : MeetingStatus.MOM_DONE;
+};
+
+/** Tasks column: once the minutes exist, whether their action lines became tasks. */
+export const tasksStatusOf = (m: StatusRow): MeetingStatus | null => {
+  if (isCancelled(m)) return null;
+  if (m.taskNotApplicable) return MeetingStatus.NOT_APPLICABLE;
+  if (m.stage === MeetingStage.TASKS_PENDING || (m.tasksPending ?? 0) > 0) return MeetingStatus.TASKS_PENDING;
+  return (m.tasksAssigned ?? 0) > 0 ? MeetingStatus.TASKS_ASSIGNED : null;
+};
+
+/** The values the Timesheet / Records / Tasks columns show, so the Status filter matches the screen. */
+export const meetingStatusesOf = (m: StatusRow, viewerId?: string): MeetingStatus[] =>
+  [logStatusOf(m, viewerId), recordsStatusOf(m), tasksStatusOf(m)].filter((s): s is MeetingStatus => !!s);

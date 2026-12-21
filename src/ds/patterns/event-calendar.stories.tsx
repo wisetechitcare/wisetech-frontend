@@ -1,5 +1,5 @@
 import type { EventApi } from '@fullcalendar/react'
-import { Cake, type LucideIcon, PartyPopper, Plus, TentTree } from 'lucide-react'
+import { Cake, Plus, TentTree } from 'lucide-react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, mocked, screen, userEvent, waitFor, within } from 'storybook/test'
 
@@ -17,7 +17,7 @@ const SATURDAY = 6
 const OTHER_MONTH_DAY = '2026-12-02'
 
 const EVENTS = [
-  { title: 'Diwali', start: '2026-11-08', allDay: true, color: 'var(--tone-amber-strong)', extendedProps: { icon: PartyPopper } },
+  { title: 'Diwali', start: '2026-11-08', allDay: true, color: 'var(--tone-amber-strong)' },
   { title: 'Design review', start: '2026-11-10T10:00:00', end: '2026-11-10T11:00:00' },
   { title: 'Offsite', start: '2026-11-17', end: '2026-11-20', allDay: true, color: 'var(--tone-purple-strong)' },
   { title: "Aslam's birthday", start: BIRTHDAY, allDay: true, color: 'var(--tone-green-strong)', extendedProps: { person: 'Aslam Khan', photo: portrait } },
@@ -31,9 +31,7 @@ const OTHER_MONTH_EVENTS = ['Audit prep', 'Vendor call', 'Training', 'Interviews
 
 function eventIcon(event: EventApi, size: number) {
   const { person, photo } = event.extendedProps
-  if (person) return <SmartAvatar name={person} src={photo} size={size} decorative />
-  const Icon: LucideIcon | undefined = event.extendedProps.icon
-  return Icon ? <Icon aria-hidden /> : null
+  return person ? <SmartAvatar name={person} src={photo} size={size} decorative /> : null
 }
 
 const dayIcons = (date: Date) => [
@@ -61,7 +59,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * A person's event carries their photo and the day a cake; weekly offs carry a tent (`eventIcon`, `dayIcons`).
+ * A person's event carries their photo and the day a cake; weekly offs carry a tent (`eventIcon`, `dayIcons`). An event
+ * without a photo or icon, like the Diwali holiday, starts with the Badge's dot.
  * The view toggle switches views: Week places the timed event by the hour. "+more" on a greyed December day opens
  * that day's dialog and the calendar stays on November, without reporting December through `datesSet`.
  */

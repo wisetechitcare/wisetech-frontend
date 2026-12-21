@@ -111,7 +111,7 @@ function PeriodAttendanceSummary({ range }: PeriodAttendanceSummaryProps) {
                 // A summary for August must cover whoever was employed during
                 // August — including someone who left on the 14th, for the days
                 // they were there — which is how payroll already reads a period.
-                fetchAllEmployees(true, startWire, endWire),
+                fetchAllEmployees(true, startWire, endWire, true),
                 fetchEmployeesOnLeaveRange(startWire, endWire),
                 // Same endpoint Overview cards use — non-fatal if it fails (falls
                 // back to the admin weekend map so the table still renders).

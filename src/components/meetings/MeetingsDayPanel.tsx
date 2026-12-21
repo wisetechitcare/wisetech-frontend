@@ -11,7 +11,7 @@ import { Card } from "@/ds/ui/card";
 
 import type { MeetingActionHandlers } from "@/app/modules/common/components/meeting-actions";
 import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
-import type { HalfColors, HalfLabels, LifecycleColors } from "@/lib/constants/meetings/meeting-colors";
+import type { MeetingAppearance } from "@/lib/utils/meetings/meeting-appearance";
 import { DayHalf, halfOpening, meetingCountLabel, type MeetingRow, splitHalves } from "@/lib/utils/meetings/meeting-row";
 import { formatDate, formatDateLong } from "@/utils/dateFormats";
 
@@ -29,9 +29,7 @@ export interface DayMeetingsProps extends MeetingActionHandlers<MeetingRow> {
   highlightedId?: string;
   viewerEmployeeId?: string;
   onCreate?: (startIso: string) => void;
-  halfColors: HalfColors;
-  halfLabels: HalfLabels;
-  stateColors: LifecycleColors;
+  appearance: MeetingAppearance;
 }
 
 interface HiddenMeetingsProps {
@@ -45,8 +43,9 @@ export function HiddenMeetings({ count }: HiddenMeetingsProps) {
 
 /** A day's meetings in its two halves, or the empty state. */
 export function DayMeetings({
-  day, meetings, isShown, highlightedId, viewerEmployeeId, onCreate, halfColors, halfLabels, stateColors, ...actions
+  day, meetings, isShown, highlightedId, viewerEmployeeId, onCreate, appearance, ...actions
 }: DayMeetingsProps) {
+  const { halfColors, halfLabels, markIcons } = appearance;
   const halves = splitHalves(meetings);
 
   if (meetings.length === 0) {
@@ -66,7 +65,7 @@ export function DayMeetings({
         return (
           <section key={half} aria-label={title} className="flex flex-col gap-2">
             <div className="flex items-center gap-2 text-xs">
-              <DayMark mark={half} color={halves[half].length ? halfColors[half] : halfColors.free} />
+              <DayMark icon={markIcons[half]} color={halves[half].length ? halfColors[half] : halfColors.free} />
               <h3 data-slot="meetings-half-title" className="heading-case text-sm">{title}</h3>
               <span className="text-muted-foreground">{halfLabels[half]}, {hint}</span>
             </div>
@@ -75,7 +74,7 @@ export function DayMeetings({
                 key={meeting.id}
                 meeting={meeting}
                 viewerEmployeeId={viewerEmployeeId}
-                stateColors={stateColors}
+                appearance={appearance}
                 isHighlighted={meeting.id === highlightedId}
                 {...actions}
               />

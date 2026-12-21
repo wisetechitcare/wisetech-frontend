@@ -96,8 +96,9 @@ const NO_HANDLERS = Object.fromEntries(Object.keys(HANDLERS).map((name) => [name
  * The meetings calendar of the employee, project and contact screens. A page passes it the meetings and the handlers
  * the viewer may use; a missing handler hides or blocks its action.
  *
- * - **Colours** are the meeting's category. A cancelled meeting is grey and struck out.
- * - **Half-day and timesheet marks** take the page's `halfColors` and `stateColors`.
+ * - **Colours and icons** are the meeting's category. A cancelled meeting is grey and struck out.
+ * - **`appearance`** is what Meetings → Configure saved (`useMeetingAppearance`): each category's colour and icon, the
+ *   half-day and timesheet marks. Left out, the built-in defaults show.
  * - **Filters** opens the kit's Filter Sheet. With an `ownerId` it also offers the meetings that person organized or was
  *   invited to.
  * - **`headerActions`** is the page's `MeetingsHeaderActions`: the Calendar / Table switch and Schedule Meeting.

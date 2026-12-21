@@ -2,13 +2,10 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { MeetingsAppearancePanel } from './CalendarConfigure';
+import { MeetingsAppearancePanel } from './MeetingsAppearancePanel';
 
 import { MEETING_HALF_AM } from '@/constants/configurations-key';
 
-vi.mock('./RenameHoliday', () => ({ default: () => null }));
-vi.mock('./WeekendsAndWorkingDays', () => ({ default: () => null }));
-vi.mock('./GreetingsSettings', () => ({ default: () => null }));
 vi.mock('@/services/company', () => ({
   createNewConfiguration: vi.fn(),
   updateConfigurationById: vi.fn(),

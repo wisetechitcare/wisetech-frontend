@@ -65,7 +65,7 @@ import { hireFromBrowser } from "./browser-hire";
 import { documentUploadName, filesNotUploaded, PROFILE_PHOTO, storedFileFields } from "./draft-snapshot";
 import { hireFromCase } from "./case-hire";
 import {
-  deductionsPayload, hasDocumentInfo, hasFamilyInfo, hasWorkExpInfo, readProfessionalFeesEnabled, reimbursementLimit,
+  calendarDay, deductionsToSave, storedDatesForForm, hasDocumentInfo, hasFamilyInfo, hasWorkExpInfo, readProfessionalFeesEnabled, reimbursementLimit,
   type WizardValues,
 } from "./hire-payload";
 import { identityFromDocuments } from "./identityDocuments";
@@ -102,7 +102,7 @@ const STEP_TITLES = ["Personal Details", "Company Details", "App Settings", "Doc
 const STEP_SECTIONS: Record<number, string[]> = {
   1: ALL_SECTION_IDS,
   2: ["employee_info", "contact_info", "hiring_info", "work_experience", "leave_settings"],
-  3: ["reporting", "financial", "reimbursement", "access", "privacy"],
+  3: ["financial", "reimbursement", "access", "privacy"],
   4: ["upload_docs"],
 };
 
@@ -128,7 +128,6 @@ const SECTION_FIELD_KEYS: Record<number, Record<string, string[]>> = {
     leave_settings: ["leaveAllocations"],
   },
   3: {
-    reporting: ["reportsToId"],
     financial: ["ctcInLpa", "professionalFeesEnabled", "professionalFeesType", "professionalFeesAmount", "professionalFeesPercentage", "tds2Enabled", "tds2Type", "tds2Amount", "tds2Percentage", "retentionEnabled", "retentionStartDate", "retentionEndDate", "retentionType", "retentionAmount", "retentionPercentage"],
     reimbursement: ["reimbursementLimitPerRequest"],
     access: ["appRole"],
@@ -453,7 +452,6 @@ const newEmployeeWizardSchema = [
     ),
   }),
   Yup.object({
-    reportsToId: optionalString().label("Reporting Manager"),
     // Marked required in the UI (AppSettings) — enforce it here so the asterisk is honest.
     // Defaults to "1" in initialState, so this never blocks a real submission.
     isEmployeeActive: Yup.string().required().label("Is Employee Active"),
@@ -556,7 +554,7 @@ const withDefaultFamilyInfo = (familyInfo: any) =>
 
 const initialState = {
   method: "0", avatar: "", firstName: "", isAdmin: "0", isEmployeeActive: "1",
-  lastName: "", gender: "", maritalStatus: "", reportsToId: "",
+  lastName: "", gender: "", maritalStatus: "",
   dateOfBirth: "", bloodGroup: "", personalEmailId: "", personalPhoneNumber: "",
   alternatePhoneNumber: "", personalPhoneNumberExtension: "", linkedInProfileUrl: "",
   instagramProfileUrl: "", facebookProfileUrl: "", hobbies: "", notes: "", meal: "",
@@ -721,7 +719,7 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
   // Section "required to visit" — sections with no field-level requirement of their own
   // (e.g. Leave Settings) but that must still be opened at least once before the step
   // can be completed.
-  const [visitedSections, setVisitedSections] = useState<Set<string>>(new Set(["personal-info", "employee_info", "reporting", "upload_docs"]));
+  const [visitedSections, setVisitedSections] = useState<Set<string>>(new Set(["personal-info", "employee_info", "financial", "upload_docs"]));
 
   // Every section change goes through here — sidebar clicks included, not just the floating
   // Continue button. If the requested section is AHEAD of an earlier section that still has
@@ -1023,7 +1021,7 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
       employeeTypeId, employeeTypeConfigId, maritalStatus, sourceOfHireId, workingMethodId,
       departmentId, companyEmailId, referredById, referredByName, method, employeeCode,
       companyPhoneNumber, companyPhoneExtension, employeeStatusId, employeeStatusConfigId,
-      meal, anniversary, reportsToId,
+      meal, anniversary,
       allowOverTime, paymentMode, isAdmin, rejoinHistory, teamId,
       shift, experienceLevel, employeeLevelId,
     } = values;
@@ -1051,7 +1049,7 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
       isActive: isEmployeeActive === "1",
       ...(employeeTypeId && { employeeTypeId }),
       ...(employeeTypeConfigId && { employeeTypeConfigId }),
-      maritalStatus: parseInt(maritalStatus), reportsToId, sourceOfHireId,
+      maritalStatus: parseInt(maritalStatus), sourceOfHireId,
       workingMethodId, departmentId, companyEmailId,
       ...(employeeStatusId && { employeeStatusId }),
       ...(employeeStatusConfigId && { employeeStatusConfigId }),
@@ -1085,8 +1083,9 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
       if (key === "avatar" || key === "gender" || key === "maritalStatus") return;
       if (!employeeUpdate[key] && employeeUpdate[key] !== 0 && employeeUpdate[key] !== false) delete employeeUpdate[key];
     });
-    // Sent whole, empty or not: a cleared fee or limit has to reach the server.
-    Object.assign(employeeUpdate, deductionsPayload(values), {
+    // Sent whole, empty or not: a cleared fee or limit has to reach the server. Only when the stored pay
+    // was loaded; otherwise the form's blank defaults would switch off the employee's real deductions.
+    Object.assign(employeeUpdate, deductionsToSave(values, showPay), {
       isHiddenFromStaff: values.isHiddenFromStaff === true,
       reimbursementLimitPerRequest: reimbursementLimit(values.reimbursementLimitPerRequest),
     });
@@ -1381,8 +1380,9 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
         retentionAmount: (() => { const v = (wizardData as any)?.retentionAmount; return v != null && v !== "" ? String(v) : ""; })(),
         retentionPercentage: (() => { const v = (wizardData as any)?.retentionPercentage; return v != null && v !== "" ? String(v) : ""; })(),
         // Dates arrive as ISO datetimes — keep only the date part for the pickers.
-        retentionStartDate: (() => { const v = (wizardData as any)?.retentionStartDate; return v ? String(v).slice(0, 10) : ""; })(),
-        retentionEndDate: (() => { const v = (wizardData as any)?.retentionEndDate; return v ? String(v).slice(0, 10) : ""; })(),
+        retentionStartDate: calendarDay((wizardData as any)?.retentionStartDate),
+        retentionEndDate: calendarDay((wizardData as any)?.retentionEndDate),
+        ...storedDatesForForm(wizardData as any),
         reimbursementLimitPerRequest: wizardData?.reimbursementLimitPerRequest != null ? String(wizardData.reimbursementLimitPerRequest) : "",
         approvalChains: approvalChainsFromConfigs((approvalConfigs as any)?.data ?? approvalConfigs),
       };

@@ -1,11 +1,12 @@
 import type { DatesSetInfo, EventApi } from '@fullcalendar/react';
-import { type LucideIcon, PartyPopper, Plus, TriangleAlert } from 'lucide-react';
+import { PartyPopper, Plus, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import ApplyLeave from './attendance/personal/views/my-leaves/ApplyLeave';
 import WorkspaceDayPanel, { Ico, resolveAvatarUrl, type BirthdayCardTarget } from './calendar/workspace/WorkspaceDayPanel';
+import { matchesLegendKey, WorkspaceLegend } from './calendar/workspace/WorkspaceLegend';
 import WorkspaceSummaryCards from './calendar/workspace/WorkspaceSummaryCards';
 import MeetingDialog from './MeetingDialog';
 import PublicHoliday from '@/app/pages/company/PublicHoliday';
@@ -20,10 +21,9 @@ import { SmartAvatar } from '@/ds/ui/smart-avatar';
 
 import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
 import { useIsMobile } from '@/ds/hooks/use-mobile';
+import { toneStyle } from '@/ds/lib/tone';
 import { useWorkspaceCalendarData } from '@/hooks/calendar/use-workspace-calendar-data';
-import {
-    PERSON_EVENT_TYPES, WORKSPACE_CALENDAR_ICONS, WORKSPACE_LEGEND_KEYS, WorkspaceEventType,
-} from '@/lib/constants/calendar/workspace-event-type';
+import { PERSON_EVENT_TYPES, WORKSPACE_LEGEND_KEYS, WorkspaceEventType } from '@/lib/constants/calendar/workspace-event-type';
 import { MeetingLinkParam } from '@/lib/constants/meetings/meeting-link';
 import { evDateOf, evType, meetingOf, type WorkspaceEvent, type WorkspaceMeeting, yearsToLoad } from '@/lib/utils/calendar/workspace-events';
 import type { RootState } from '@/redux/store';
@@ -34,7 +34,6 @@ import './CustomCalendar.premium.css';
 const HIDDEN_CATEGORIES_KEY = 'wt_calendar_hidden_cats';
 /** Same width as the 760px rules in the stylesheet. */
 const SHEET_QUERY = '(max-width: 760px)';
-const SYSTEM_ICON_PREFIX = 'kt:';
 
 const readHiddenCategories = (): Set<string> => {
     try {
@@ -57,32 +56,19 @@ const toWorkspaceEvent = (event: EventApi): WorkspaceEvent => ({
     extendedProps: event.extendedProps as WorkspaceEvent['extendedProps'],
 });
 
+/** A person's photo. Anything else, a holiday among them, starts its Badge with a dot. */
 const eventIcon = (event: EventApi, size: number) => {
-    const type = evType(toWorkspaceEvent(event));
-    if (PERSON_EVENT_TYPES.includes(type)) {
-        const { user, contact } = event.extendedProps;
-        return (
-            <SmartAvatar
-                name={user?.name || contact?.name || event.title}
-                seed={user?.id || contact?.id}
-                src={resolveAvatarUrl(user?.avatar || contact?.profilePhoto)}
-                size={size}
-                decorative
-            />
-        );
-    }
-    const Icon = WORKSPACE_CALENDAR_ICONS[type];
-    return Icon ? <Icon aria-hidden /> : null;
-};
-
-/** The icon picked in Calendar → Configure (a `kt:` name or an image), or the category's own. */
-const renderDayIcon = (icon: string | LucideIcon, index: number) => {
-    if (typeof icon !== 'string') {
-        const Icon = icon;
-        return <Icon key={index} />;
-    }
-    if (icon.startsWith(SYSTEM_ICON_PREFIX)) return <DynamicIcon key={index} name={icon.slice(SYSTEM_ICON_PREFIX.length)} />;
-    return <img key={index} src={icon} alt="" className="object-contain" />;
+    if (!PERSON_EVENT_TYPES.includes(evType(toWorkspaceEvent(event)))) return null;
+    const { user, contact } = event.extendedProps;
+    return (
+        <SmartAvatar
+            name={user?.name || contact?.name || event.title}
+            seed={user?.id || contact?.id}
+            src={resolveAvatarUrl(user?.avatar || contact?.profilePhoto)}
+            size={size}
+            decorative
+        />
+    );
 };
 
 function CustomCalendar() {
@@ -90,10 +76,11 @@ function CustomCalendar() {
     const isAdmin = useSelector((state: RootState) => state?.auth?.currentUser?.isAdmin);
     const [year, setYear] = useState<number>(new Date().getFullYear());
     const [years, setYears] = useState<number[]>([year]);
-    const { holidays, calendarEvents, meetings, hasError, reload, reloadHolidays, reloadMeetings } = useWorkspaceCalendarData(years);
+    const { holidays, calendarEvents, meetings, config, hasError, reload, reloadHolidays, reloadMeetings } = useWorkspaceCalendarData(years);
 
     const [birthdayCardTarget, setBirthdayCardTarget] = useState<BirthdayCardTarget | null>(null);
     const [hiddenCats, setHiddenCats] = useState<Set<string>>(readHiddenCategories);
+    const [legendPick, setLegendPick] = useState<string | null>(null);
     const [showOptionsModal, setShowOptionsModal] = useState<boolean>(false);
     const [showHolidayForm, setShowHolidayForm] = useState<boolean>(false);
     const [showMeetingsForm, setShowMeetingsForm] = useState<boolean>(false);
@@ -140,28 +127,40 @@ function CustomCalendar() {
 
     const mergedEvents = useMemo(() => [...holidays, ...calendarEvents], [holidays, calendarEvents]);
     const visibleEvents = useMemo(
-        () => mergedEvents.filter((event) => !hiddenCats.has(filterKeyOf(event))),
-        [mergedEvents, hiddenCats],
+        () => mergedEvents.filter((event) => !hiddenCats.has(filterKeyOf(event)) && matchesLegendKey(filterKeyOf(event), legendPick)),
+        [mergedEvents, hiddenCats, legendPick],
     );
     // As in Storybook, a weekly off is only its tent in the day's corner, never a badge.
     const gridEvents = useMemo(() => visibleEvents.filter((event) => !isWeeklyOff(event)), [visibleEvents]);
 
+    // The icons set in Calendar → Configure, or their defaults, in their event's colour; a holiday has none.
     const iconsByDay = useMemo(() => {
-        const days = new Map<string, Set<string | LucideIcon>>();
+        const days = new Map<string, Map<string, { icon: string; color?: string }>>();
         visibleEvents.forEach((event) => {
-            const configuredIcon = isWeeklyOff(event) ? undefined : event.extendedProps?.icon;
-            const icon = configuredIcon || WORKSPACE_CALENDAR_ICONS[evType(event)];
+            const icon = event.extendedProps?.icon;
             if (!icon) return;
+            // Weekends stay grey: they repeat on every Saturday and Sunday.
+            const color = event.extendedProps?.type === WorkspaceEventType.WEEKEND ? undefined : event.color;
             const day = toWireDate(evDateOf(event));
-            days.set(day, (days.get(day) ?? new Set()).add(icon));
+            days.set(day, (days.get(day) ?? new Map()).set(`${icon} ${color ?? ''}`, { icon, color }));
         });
         return days;
     }, [visibleEvents]);
-    const dayIcons = (date: Date) => Array.from(iconsByDay.get(toWireDate(date)) ?? [], renderDayIcon);
+    const dayIcons = (date: Date) =>
+        Array.from(iconsByDay.get(toWireDate(date)) ?? [], ([key, { icon, color }]) => (
+            <DynamicIcon
+                key={key}
+                name={icon}
+                className={color ? 'text-tone-strong dark:text-(--tone-ink)' : undefined}
+                style={color ? toneStyle(color) : undefined}
+            />
+        ));
 
     const saveHiddenCats = (next: Set<string>) => {
         localStorage.setItem(HIDDEN_CATEGORIES_KEY, JSON.stringify(Array.from(next)));
         setHiddenCats(next);
+        // The pick may have just been hidden, leaving the legend with no entry to undo it.
+        setLegendPick(null);
     };
     const toggleCats = (keys: string[]) => {
         const next = new Set(hiddenCats);
@@ -229,6 +228,9 @@ function CustomCalendar() {
                         dateClick={({ date }) => showDay(date)}
                         eventClick={({ event }) => showEvent(toWorkspaceEvent(event))}
                         datesSet={showYears}
+                        legend={config && (
+                            <WorkspaceLegend config={config} hiddenCats={hiddenCats} value={legendPick} onValueChange={setLegendPick} />
+                        )}
                         actions={isMobile ? (
                             // The legend is always visible on a larger screen, and "New" is in the bottom nav here.
                             <IconButton

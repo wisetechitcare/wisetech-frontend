@@ -1213,6 +1213,7 @@ function Overview({ date, range }: OverviewProps) {
                     true,
                     (useRange && range?.start ? range.start : date).format('YYYY-MM-DD'),
                     (useRange && range?.end ? range.end : date).format('YYYY-MM-DD'),
+                    true,
                 );
                 // Fetch data for the selected date
                 const response = await fetchEmployeesOnLeaveToday(date.format('YYYY-MM-DD'));
