@@ -45,11 +45,13 @@ import {
   type MeetingRow,
   MeetingStatus,
   meetingStatusesOf,
-  momStatusOf,
+  recordsStatusOf,
+  tasksStatusOf,
 } from "@/lib/utils/meetings/meeting-row";
 import { formatDate, formatTime } from "@/utils/dateFormats";
 
 const SHOWN_NAMES = 3;
+const STATUS_COL_ID = "status";
 /** Fits the longest status on one line. */
 const STATUS_COL_W = 150;
 /** Four record icons and the ⋯ menu, plus padding; with the attendance answer in front of them. */
@@ -81,6 +83,7 @@ const STATUS_ACTION: Partial<Record<MeetingStatus, MeetingActionKey>> = {
   [MeetingStatus.TIME_PENDING]: "logTime",
   [MeetingStatus.AGENDA_PENDING]: "agenda",
   [MeetingStatus.MOM_PENDING]: "mom",
+  [MeetingStatus.REPORT_PENDING]: "mom",
   [MeetingStatus.TASKS_PENDING]: "mom",
 };
 
@@ -166,17 +169,6 @@ interface StatusColumnSpec {
   statusOf: (m: MeetingRow) => MeetingStatus | null;
 }
 
-/** Header on two lines ("Log" / "pending") so the column stays narrow. */
-const StackedHeader = ({ label }: { label: string }) => {
-  const [first, ...rest] = label.split(" ");
-  return (
-    <span className="leading-tight">
-      {first}
-      <br />
-      {rest.join(" ")}
-    </span>
-  );
-};
 
 interface MeetingsTableProps extends MeetingActionHandlers<MeetingRow> {
   meetings: MeetingRow[];
@@ -204,17 +196,22 @@ export function MeetingsTable({
   const name = isProjectTab ? "Project Meetings" : "My Meetings";
   const isMobile = useIsMobile();
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  // The toolbar filter spans both status columns, so it filters the rows itself.
-  const [pickedStatuses, setPickedStatuses] = useState<string[]>([]);
   const labelsOf = (m: MeetingRow) =>
-    meetingStatusesOf(m, viewerEmployeeId).map(
-      (st) => MEETING_STATUS_META[st].label,
-    );
-  const shownMeetings = pickedStatuses.length
-    ? meetings.filter((m) =>
-        labelsOf(m).some((label) => pickedStatuses.includes(label)),
-      )
-    : meetings;
+    meetingStatusesOf(m, viewerEmployeeId).map((st) => MEETING_STATUS_META[st].label);
+  // The toolbar Status filter is a table filter on a hidden column holding both statuses,
+  // so it combines with search and the column filters like any other.
+  const pickedStatuses = columnFilters.find((f) => f.id === STATUS_COL_ID)?.value;
+  const pickStatuses = (next: string[]) => setColumnFilters((prev) => [
+    ...prev.filter((f) => f.id !== STATUS_COL_ID),
+    ...(next.length ? [{ id: STATUS_COL_ID, value: next }] : []),
+  ]);
+  const statusFilterColumn = textColumn<MeetingRow>({
+    id: STATUS_COL_ID,
+    header: "Status",
+    text: labelsOf,
+    options: "rows",
+    meta: { exportOnly: true, export: false },
+  });
 
   const statusColumn = ({
     id,
@@ -251,8 +248,11 @@ export function MeetingsTable({
         const run: Partial<Record<MeetingActionKey, () => void>> = {
           logTime: () => actions.onLogTime?.(m),
           agenda: () => actions.onRecords?.(m, MeetingRecordKind.AGENDA),
-          // MoM and task statuses come from the minutes, so a site visit opens its MoM too, not the site report.
-          mom: () => actions.onRecords?.(m, MeetingRecordKind.MOM),
+          // Task lines live in the minutes; a pending site report opens the report itself.
+          mom: () => actions.onRecords?.(
+            m,
+            status === MeetingStatus.REPORT_PENDING ? MeetingRecordKind.REPORT : MeetingRecordKind.MOM,
+          ),
         };
         const open =
           key && actions[key === "logTime" ? "onLogTime" : "onRecords"]
@@ -302,7 +302,7 @@ export function MeetingsTable({
       },
     }),
     // The menus and export read `meta.label`, which keeps the one-line name.
-    header: () => <StackedHeader label={label} />,
+    header: label,
   }) as ColumnDef<MeetingRow>;
 
   const columns: ColumnDef<MeetingRow>[] = [
@@ -338,17 +338,24 @@ export function MeetingsTable({
       ),
     },
     statusColumn({
-      id: "logStatus",
-      label: "Log pending",
+      id: "timesheetStatus",
+      label: "Timesheet",
       kind: MeetingNaKind.LOG,
       statusOf: (m) => logStatusOf(m, viewerEmployeeId),
     }),
     statusColumn({
-      id: "momStatus",
-      label: "MoM pending",
+      id: "recordsStatus",
+      label: "Records",
       kind: MeetingNaKind.MOM,
-      statusOf: momStatusOf,
+      statusOf: recordsStatusOf,
     }),
+    statusColumn({
+      id: "tasksStatus",
+      label: "Tasks",
+      kind: MeetingNaKind.TASK,
+      statusOf: tasksStatusOf,
+    }),
+    statusFilterColumn,
     ...PLACE_AND_PEOPLE_COLUMNS,
     {
       // Its own id on desktop: widths are remembered per id, and one saved for the ⋯ would clip the buttons.
@@ -376,7 +383,7 @@ export function MeetingsTable({
 
   const rowTone = (m: MeetingRow) => {
     if (isCancelled(m)) return stateColors.cancelled;
-    if (m.logNotApplicable || m.momNotApplicable) return stateColors.notApplicable;
+    if (m.logNotApplicable || m.momNotApplicable || m.taskNotApplicable) return stateColors.notApplicable;
     if (isAwaitingTime(m)) return stateColors.awaiting;
     return isHeld(m) ? stateColors.held : undefined;
   };
@@ -386,21 +393,20 @@ export function MeetingsTable({
       caption="Meetings"
       stateKey={name}
       columns={columns}
-      data={shownMeetings}
+      data={meetings}
       getRowId={(m) => m.id}
       groupableColumns={false}
       rowTone={rowTone}
       columnFilters={columnFilters}
       onColumnFiltersChange={setColumnFilters}
-      filters={
+      filters={(ctx) => (
         <MeetingStatusFilter
-          statuses={meetings.flatMap((m) =>
-            meetingStatusesOf(m, viewerEmployeeId),
-          )}
-          value={pickedStatuses}
-          onValueChange={setPickedStatuses}
+          available={meetings.flatMap((m) => meetingStatusesOf(m, viewerEmployeeId))}
+          statuses={ctx.rows.flatMap((m) => meetingStatusesOf(m, viewerEmployeeId))}
+          value={Array.isArray(pickedStatuses) ? pickedStatuses : []}
+          onValueChange={pickStatuses}
         />
-      }
+      )}
       toolbar={(ctx) => (
         <DataTableExport columns={columns} ctx={ctx} filename={name} />
       )}

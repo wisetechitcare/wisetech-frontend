@@ -23,6 +23,12 @@ import {
 } from "@/services/employee";
 import { apiErrorMessage } from "@/utils/apiError";
 
+const NA_FIELD = {
+  [MeetingNaKind.LOG]: "logNotApplicable",
+  [MeetingNaKind.MOM]: "momNotApplicable",
+  [MeetingNaKind.TASK]: "taskNotApplicable",
+} as const;
+
 const MeetingsCalendar = lazy(() => import("./MeetingsCalendar"));
 // Loaded on first use: it brings the Agenda page's editors.
 const MeetingRecordsDialog = lazy(() => import("@/app/pages/employee/meetings/MeetingRecordsDialog"));
@@ -149,7 +155,7 @@ export default function MeetingsList({
 
   const markNotApplicable = async (meeting: MeetingRow, kind: MeetingNaKind, notApplicable: boolean) => {
     if (!viewerEmployeeId) return;
-    const field = kind === MeetingNaKind.LOG ? "logNotApplicable" : "momNotApplicable";
+    const field = NA_FIELD[kind];
     const patch = (value: boolean) =>
       setMeetings((rows) => rows.map((row) => (row.id === meeting.id ? { ...row, [field]: value } : row)));
     patch(notApplicable);

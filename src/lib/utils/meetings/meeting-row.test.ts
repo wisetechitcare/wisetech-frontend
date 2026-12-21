@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import { describe, expect, it } from "vitest";
 
 import {
-  DayHalf, dayTimesheetMarker, halfOpening, MeetingLifecycle, meetingsByDay, MeetingStage, MeetingStatus,
+  DayHalf, dayTimesheetMarker, halfOpening, isAwaitingTime, MeetingLifecycle, meetingsByDay, MeetingStage, MeetingStatus,
   meetingStatusesOf, movedToDay, splitHalves, TimesheetState, timesheetStateOf, toEditableMeeting,
 } from "./meeting-row";
 
@@ -103,18 +103,28 @@ describe("meetingStatusesOf", () => {
       .toEqual([MeetingStatus.TIME_PENDING, MeetingStatus.MOM_PENDING]);
   });
 
-  it("says tasks are assigned only when the minutes produced some", () => {
-    expect(meetingStatusesOf({ ...held, stage: MeetingStage.COMPLETED, tasksAssigned: 2 })).toEqual([MeetingStatus.TASKS_ASSIGNED]);
-    expect(meetingStatusesOf({ ...held, stage: MeetingStage.COMPLETED, tasksAssigned: 0 })).toEqual([MeetingStatus.COMPLETED]);
+  it("splits minutes and tasks into their own columns", () => {
+    expect(meetingStatusesOf({ ...held, stage: MeetingStage.COMPLETED, tasksAssigned: 2 }))
+      .toEqual([MeetingStatus.TIME_LOGGED, MeetingStatus.MOM_DONE, MeetingStatus.TASKS_ASSIGNED]);
+    expect(meetingStatusesOf({ ...held, stage: MeetingStage.TASKS_PENDING, tasksPending: 1 }))
+      .toEqual([MeetingStatus.TIME_LOGGED, MeetingStatus.MOM_DONE, MeetingStatus.TASKS_PENDING]);
+    expect(meetingStatusesOf({ ...held, stage: MeetingStage.COMPLETED }))
+      .toEqual([MeetingStatus.TIME_LOGGED, MeetingStatus.MOM_DONE]);
   });
 
-  it("reports time owed and finished minutes side by side, as the Log / MoM columns show them", () => {
-    expect(meetingStatusesOf({ ...owed, stage: MeetingStage.COMPLETED })).toEqual([MeetingStatus.TIME_PENDING, MeetingStatus.COMPLETED]);
+  it("judges a site visit by its report, not its minutes", () => {
+    const visit = { ...held, meetingType: "SITE_VISIT", stage: MeetingStage.MOM_PENDING };
+    expect(meetingStatusesOf(visit)).toEqual([MeetingStatus.TIME_LOGGED, MeetingStatus.REPORT_PENDING]);
+    expect(meetingStatusesOf({ ...visit, reportFiled: true })).toEqual([MeetingStatus.TIME_LOGGED, MeetingStatus.REPORT_FILED]);
+  });
+
+  it("counts a 0 h 0 m entry as logged", () => {
+    expect(isAwaitingTime({ lifecycle: MeetingLifecycle.COMPLETED, loggedMinutes: 0, loggedBy: 1 })).toBe(false);
   });
 
   it("shows N/A in place of what the organizer marked not applicable", () => {
-    expect(meetingStatusesOf({ ...owed, stage: MeetingStage.MOM_PENDING, logNotApplicable: true, momNotApplicable: true }))
-      .toEqual([MeetingStatus.NOT_APPLICABLE, MeetingStatus.NOT_APPLICABLE]);
+    expect(meetingStatusesOf({ ...owed, stage: MeetingStage.MOM_PENDING, logNotApplicable: true, momNotApplicable: true, taskNotApplicable: true }))
+      .toEqual([MeetingStatus.NOT_APPLICABLE, MeetingStatus.NOT_APPLICABLE, MeetingStatus.NOT_APPLICABLE]);
   });
 
   it("asks an upcoming meeting only for its agenda, and a cancelled one for nothing", () => {
