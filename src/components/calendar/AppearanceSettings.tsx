@@ -1,17 +1,17 @@
 import { EyeOff, RotateCcw } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 
+import { AppearanceBadge } from "./AppearanceBadge";
 import { AppearanceSettingForm, type SavedSetting } from "./AppearanceSettingForm";
 import Button from "@/components/common/button/Button";
 import { AutoGrid } from "@/ds/patterns/auto-grid";
 import { EntityCard } from "@/ds/patterns/entity-card";
 import { SettingsSection } from "@/ds/patterns/settings-section";
 import { Badge } from "@/ds/ui/badge";
-import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { toast } from "@/ds/ui/sonner";
 
 import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
-import { type HueTone, toneStyle } from "@/ds/lib/tone";
+import type { HueTone } from "@/ds/lib/tone";
 import { APPEARANCE_DEFAULTS } from "@/lib/constants/calendar/appearance-defaults";
 import { type Appearance, modulesToRead, resolveAppearance } from "@/lib/utils/calendar/appearance-setting";
 import { createNewConfiguration, fetchConfiguration, updateConfigurationById } from "@/services/company";
@@ -43,25 +43,6 @@ const defaultsOf = (key: string) => resolveAppearance(key, {});
 
 const settingTitle = (section: AppearanceSection, item: AppearanceItem) =>
   section.title.toLowerCase() === item.label.toLowerCase() ? section.title : `${section.title} — ${item.label}`;
-
-interface EventPreviewProps {
-  setting: Appearance;
-  sample?: string;
-}
-
-/** An event as the workspace calendar lists it: its icon (or a dot) and title on a tint of its colour. */
-function EventPreview({ setting, sample }: EventPreviewProps) {
-  const dot = <span className="size-2 shrink-0 rounded-full bg-tone-strong" />;
-  return (
-    <div
-      style={toneStyle(setting.color)}
-      className="flex min-w-0 items-center gap-2 rounded-md border-s-3 border-s-tone-strong bg-tone-strong/10 px-2.5 py-2 text-xs font-semibold dark:bg-tone-strong/25"
-    >
-      {setting.icon ? <DynamicIcon name={setting.icon} className="size-5 shrink-0 text-tone-strong" fallback={dot} /> : dot}
-      <span className="truncate">{sample}</span>
-    </div>
-  );
-}
 
 function HiddenPreview() {
   return (
@@ -203,7 +184,7 @@ export function AppearanceSettings({ sections }: AppearanceSettingsProps) {
                 >
                   {canHide(item) && !setting.enabled
                     ? <HiddenPreview />
-                    : (item.preview?.(setting) ?? <EventPreview setting={setting} sample={item.sample} />)}
+                    : (item.preview?.(setting) ?? <AppearanceBadge color={setting.color} icon={setting.icon} label={item.sample ?? item.label} />)}
                 </EntityCard>
               );
             })}

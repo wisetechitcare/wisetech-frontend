@@ -1,12 +1,12 @@
 import { Box } from '@mui/material'
 import { Award, CalendarDays, Flag, Gift, Heart } from 'lucide-react'
-import { type CSSProperties, useState } from 'react'
+import { useState } from 'react'
 
 import GreetingsSettings from './GreetingsSettings'
 import RenameHoliday from './RenameHoliday'
 import WeekendsAndWorkingDays from './WeekendsAndWorkingDays'
+import { AppearanceBadge } from '@/components/calendar/AppearanceBadge'
 import { type AppearanceSection, AppearanceSettings } from '@/components/calendar/AppearanceSettings'
-import { Badge } from '@/ds/ui/badge'
 import { DynamicIcon } from '@/ds/ui/dynamic-icon'
 
 import { ConfigPageLayout, C, type ConfigTab } from '@/app/modules/configuration'
@@ -81,9 +81,7 @@ const SECTIONS: AppearanceSection[] = [
       {
         key: SHOW_HOLIDAYS_ON_CALENDAR, label: 'Public holidays', desc: 'Holidays from the list on the Public Holidays tab.',
         preview: ({ color }) => (
-          <Badge variant="custom" dot style={{ '--tone': color } as CSSProperties} className="max-w-full">
-            <span className="truncate">[Holiday name]</span>
-          </Badge>
+          <AppearanceBadge color={color} label="[Holiday name]" />
         ),
       },
     ],

@@ -3,10 +3,10 @@ import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import * as Yup from "yup";
 
-import { KIT_HEX_SWATCHES, WtColorPicker } from "@/app/modules/common/components/ui/WtColorPicker";
 import Button from "@/components/common/button/Button";
 import IconPickerModal from "@/components/common/icon-picker/IconPickerModal";
 import { FormDialog } from "@/ds/patterns/form-dialog";
+import { ColorPicker, HEX_SWATCHES } from "@/ds/patterns/pickers";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldTitle } from "@/ds/ui/field";
 import { Input } from "@/ds/ui/input";
@@ -119,13 +119,12 @@ export function AppearanceSettingForm({ onClose, onSaved, module, title, setting
                   )}
 
                   {isShown && defaults.color !== undefined && (
-                    <WtColorPicker
+                    <ColorPicker
                       label="Colour"
-                      palette={KIT_HEX_SWATCHES}
+                      palette={HEX_SWATCHES}
                       value={form.values.color}
                       onChange={(color) => void form.setFieldValue("color", color)}
                       disabled={isSubmitting}
-                      variant="row"
                     />
                   )}
 

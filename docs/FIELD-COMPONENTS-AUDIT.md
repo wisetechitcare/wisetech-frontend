@@ -20,7 +20,7 @@ One screenshot per component, taken from local Storybook (`http://localhost:6006
 |---|---|---|
 | Components/Calendar | Keyboard | <img src="images/field-components/components/calendar.png" alt="Components/Calendar" width="320"> |
 | Forms/Choice/Checkbox | Toggle | <img src="images/field-components/components/checkbox.png" alt="Forms/Choice/Checkbox" width="320"> |
-| Forms/Pickers/Color Picker | Palette | <img src="images/field-components/components/color-picker.png" alt="Forms/Pickers/Color Picker" width="320"> |
+| Legacy/Color Picker | Palette | <img src="images/field-components/components/color-picker.png" alt="Legacy/Color Picker" width="320"> |
 | Forms/Select/Combobox | Searchable | <img src="images/field-components/components/combobox.png" alt="Forms/Select/Combobox" width="320"> |
 | Forms/Date & Time/Date Field | Company Format | <img src="images/field-components/components/datefield.png" alt="Forms/Date & Time/Date Field" width="320"> |
 | Forms/Date & Time/Date Picker | Pick Day | <img src="images/field-components/components/datepicker.png" alt="Forms/Date & Time/Date Picker" width="320"> |
@@ -81,14 +81,14 @@ The v2 kit in `src/ds`, plus two application components that have stories.
 | Phone Field | `src/ds/patterns/phone-field.tsx` | Phone input | 0 |
 | Search Select | `src/ds/patterns/search-select.tsx` | Searchable select | 3 |
 | Person Picker | `src/ds/patterns/person-picker.tsx` | People picker | 1 |
-| Color Picker / Icon Picker (story removed) | `src/ds/patterns/pickers.tsx` | Colour / icon picker | 0 |
+| Color Picker (story: Forms/Pickers/Color Picker) | `src/ds/patterns/pickers.tsx` | Colour picker | 6 |
 | Image Field | `src/ds/patterns/image-field.tsx` | File / image upload | 3 |
 | Video Field | `src/ds/patterns/video-field.tsx` | Video upload | 1 |
 | Choice Cards | `src/ds/patterns/choice-cards.tsx` | Radio cards | 0 |
 | Segmented Filter | `src/ds/patterns/segmented-filter.tsx` | Segmented filter | 2 |
 | Option Picker Dialog | `src/ds/patterns/option-picker-dialog.tsx` | Picker dialog | 2 |
 | Period Navigator | `src/ds/patterns/period-navigator.tsx` | Period stepper | 4 |
-| WtColorPicker (story: Forms/Pickers/Color Picker) | `src/app/modules/common/components/ui/WtColorPicker.tsx` | Colour picker (MUI) | 11 |
+| WtColorPicker (story: Legacy/Color Picker) | `src/app/modules/common/components/ui/WtColorPicker.tsx` | Colour picker (MUI) | 11 |
 | FileUpload (story: Components/File Upload) | `src/app/modules/common/components/FileUpload.tsx` | File upload | 1 |
 
 ## Application Components

@@ -2,7 +2,7 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Buttons**, **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Forms / Select / Icon Picker** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Buttons**, **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Forms / Select / Icon Picker**, **Forms / Pickers / Color Picker** and **Forms / Date & Time**.
 
 ---
 
@@ -547,6 +547,29 @@ import { savedIconCaption } from "@/lib/utils/common/saved-icon"
 
 ---
 
+## Color Picker
+
+### ColorPicker — let an admin pick a colour
+
+File: `src/ds/patterns/pickers.tsx` · Storybook: **Forms / Pickers / Color Picker**
+
+```tsx
+import { ColorPicker, HEX_SWATCHES } from "@/ds/patterns/pickers"
+
+// Saved as hex and painted as it is: a calendar badge, an icon
+<ColorPicker label="Colour" palette={HEX_SWATCHES} value={color} onChange={setColor} />
+
+// A kit hue name ("blue"), which follows the theme and dark mode
+<ColorPicker label="Status colour" value={tone} onChange={setTone} />
+```
+
+- One full-width field (dot, "Choose Color", the hex) opens the palette, a colour square with a hue slider, and a hex field, all in the app's theme.
+- `value` is a palette value or an upper-case hex. Empty shows "Choose colour".
+- `allowCustom={false}` keeps the pick to the palette. `disabled` while the form saves.
+- `WtColorPicker` (MUI) is legacy: do not use it, or `<input type="color">`, in new code.
+
+---
+
 ## Event Calendar
 
 ### EventCalendar — events on a Day, Week, Month or Year calendar
@@ -576,7 +599,7 @@ import { EventCalendarView } from "@/ds/lib/event-calendar-view"
 
 - `eventIcon` is an event's leading visual. An event it returns nothing for, a holiday say, starts its Badge with a dot.
 - `dayIcons` are decorative icons, not text: never put a button or link in a day cell. Use `dateClick`, `navLinkDayClick` or `select` for day actions.
-- `legend` shows what your colours and icons mean, between the toolbar and the days.
+- `legend` shows what your colours and icons mean, between the toolbar and the days. For a key that also filters ("Show only"), pass `EventLegend` (`src/components/common/calendar/EventLegend.tsx`) with `AppearanceBadge` entries (`src/components/calendar/AppearanceBadge.tsx`), as the Meetings and workspace calendars do.
 - `onMoreDay` opens your own view of a full day. Without it "+more" opens the built-in day dialog.
 - `displayEventTime` puts each event's start time before its title in Month. Week and Day always show times.
 - Week and Day show all 24 hours. Give them a fixed `height` and a `scrollTime` to scroll inside it; keep Month on the default `"auto"`.

@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 
-import { DayMark, MeetingLookBadge } from "./MeetingMarks";
-import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
+import { DayMark } from "./MeetingMarks";
+import { AppearanceBadge } from "@/components/calendar/AppearanceBadge";
+import { EventLegend, type EventLegendEntry } from "@/components/common/calendar/EventLegend";
 
 import { LegendMark } from "@/lib/constants/meetings/meeting-colors";
-import { cn } from "@/lib/utils";
 import type { MeetingAppearance } from "@/lib/utils/meetings/meeting-appearance";
 import { isCancelled, type MeetingRow, splitHalves, TimesheetState, timesheetStateOf } from "@/lib/utils/meetings/meeting-row";
 import { kindOfExisting, MEETING_KIND_META, MEETING_KINDS, type MeetingKind } from "@/lib/utils/meetings/meeting-types";
@@ -31,12 +31,6 @@ export const matchesLegend = (meeting: MeetingRow, pick: LegendPick | null, view
   }
 };
 
-interface LegendEntry {
-  value: LegendPick;
-  label: string;
-  content: ReactNode;
-}
-
 interface MeetingsLegendProps {
   value: LegendPick | null;
   onValueChange: (pick: LegendPick | null) => void;
@@ -47,16 +41,16 @@ interface MeetingsLegendProps {
 export function MeetingsLegend({ value, onValueChange, appearance }: MeetingsLegendProps) {
   const { halfColors, halfLabels, stateColors, markIcons, looks } = appearance;
   const marked = (mark: ReactNode, label: string) => <>{mark}{label}</>;
-  const entries: LegendEntry[] = [
+  const entries: EventLegendEntry<LegendPick>[] = [
     ...MEETING_KINDS.map((kind) => ({
       value: kind,
       label: MEETING_KIND_META[kind].label,
-      content: <MeetingLookBadge look={looks[kind]} label={MEETING_KIND_META[kind].label} />,
+      content: <AppearanceBadge {...looks[kind]} label={MEETING_KIND_META[kind].label} />,
     })),
     {
       value: LegendMark.CANCELLED,
       label: "Cancelled",
-      content: <MeetingLookBadge look={looks[LegendMark.CANCELLED]} label="Cancelled" isCancelled />,
+      content: <AppearanceBadge {...looks[LegendMark.CANCELLED]} label="Cancelled" isStruck />,
     },
     {
       value: LegendMark.AM,
@@ -80,31 +74,5 @@ export function MeetingsLegend({ value, onValueChange, appearance }: MeetingsLeg
     },
   ];
 
-  return (
-    <ToggleGroup
-      data-slot="meetings-legend"
-      aria-label="Show only"
-      spacing={1}
-      className="flex-wrap"
-      value={value ? [value] : []}
-      onValueChange={([next]) => onValueChange((next as LegendPick | undefined) ?? null)}
-    >
-      {entries.map((entry) => (
-        <ToggleGroupItem
-          key={entry.value}
-          value={entry.value}
-          aria-label={`Show only ${entry.label}`}
-          data-slot="meetings-legend-item"
-          className={cn(
-            "h-auto gap-1.5 px-1.5 py-1 text-xs font-normal text-foreground",
-            "aria-pressed:border-transparent aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:ring-2 aria-pressed:ring-primary",
-            "aria-pressed:hover:bg-muted aria-pressed:hover:text-foreground",
-            value && value !== entry.value && "opacity-50 hover:opacity-100",
-          )}
-        >
-          {entry.content}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
-  );
+  return <EventLegend entries={entries} value={value} onValueChange={onValueChange} />;
 }

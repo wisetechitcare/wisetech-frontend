@@ -1,6 +1,11 @@
 import { Slider as SliderPrimitive } from "@animate-ui/react/primitives/base-ui/slider"
 import { cn } from "cn"
 
+interface SliderProps extends SliderPrimitive.Root.Props {
+  /** WiseTech: paints the track (a hue rainbow) in place of the filled range. */
+  track?: string
+}
+
 function Slider({
   className,
   defaultValue,
@@ -9,8 +14,9 @@ function Slider({
   max = 100,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
+  track,
   ...props
-}: SliderPrimitive.Root.Props) {
+}: SliderProps) {
   const _values = Array.isArray(value)
     ? value
     : Array.isArray(defaultValue)
@@ -32,11 +38,14 @@ function Slider({
         <SliderPrimitive.Track
           data-slot="slider-track"
           className="relative grow overflow-hidden rounded-4xl bg-muted select-none data-horizontal:h-3 data-horizontal:w-full data-vertical:h-full data-vertical:w-3"
+          style={track ? { background: track } : undefined}
         >
-          <SliderPrimitive.Indicator
-            data-slot="slider-range"
-            className="bg-primary select-none data-horizontal:h-full data-vertical:w-full"
-          />
+          {!track && (
+            <SliderPrimitive.Indicator
+              data-slot="slider-range"
+              className="bg-primary select-none data-horizontal:h-full data-vertical:w-full"
+            />
+          )}
         </SliderPrimitive.Track>
         {Array.from({ length: _values.length }, (_, index) => (
           <SliderPrimitive.Thumb

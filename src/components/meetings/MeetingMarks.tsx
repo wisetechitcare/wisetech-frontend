@@ -1,5 +1,4 @@
 import dayjs from "dayjs";
-import type { CSSProperties } from "react";
 
 import { IconBox } from "@/ds/patterns/icon-box";
 import { Badge } from "@/ds/ui/badge";
@@ -9,7 +8,6 @@ import { useHourCycle } from "@/ds/hooks/use-hour-cycle";
 import { toneStyle } from "@/ds/lib/tone";
 import { CLOCK_FORMAT } from "@/lib/constants/common";
 import type { MeetingLook } from "@/lib/constants/meetings/meeting-colors";
-import { cn } from "@/lib/utils";
 import { isCancelled, type MeetingRow } from "@/lib/utils/meetings/meeting-row";
 import { kindOfExisting, MEETING_KIND_META } from "@/lib/utils/meetings/meeting-types";
 import { formatDate } from "@/utils/dateFormats";
@@ -23,22 +21,6 @@ interface DayMarkProps {
 /** Decorative: name the mark beside it. */
 export function DayMark({ icon, color }: DayMarkProps) {
   return <IconBox tone={color} size="sm" className="size-6 rounded-md" icon={<DynamicIcon name={icon} />} />;
-}
-
-interface MeetingLookBadgeProps {
-  look: MeetingLook;
-  label: string;
-  isCancelled?: boolean;
-}
-
-/** A kind of meeting, or a cancelled one, as the calendar's legend and Meetings → Configure show it. */
-export function MeetingLookBadge({ look, label, isCancelled: isStruck = false }: MeetingLookBadgeProps) {
-  return (
-    <Badge variant="custom" style={{ "--tone": look.color } as CSSProperties}>
-      <DynamicIcon name={look.icon} aria-hidden />
-      <span className={cn(isStruck && "line-through")}>{label}</span>
-    </Badge>
-  );
 }
 
 interface MeetingIconProps {

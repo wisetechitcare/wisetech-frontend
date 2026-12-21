@@ -3,15 +3,15 @@ import { Check, Info, LayoutGrid, Search, X } from "lucide-react";
 
 import Button from "@/components/common/button/Button";
 import IconButton from "@/components/common/button/IconButton";
-import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
-import { KIT_HEX_SWATCHES, WtColorPicker } from "@/app/modules/common/components/ui/WtColorPicker";
 import { EmptyState } from "@/ds/patterns/empty-state";
 import { FormDialog } from "@/ds/patterns/form-dialog";
+import { ColorPicker, HEX_SWATCHES } from "@/ds/patterns/pickers";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/ds/ui/input-group";
 import { Spinner } from "@/ds/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
 
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { encodeLucideIcon, parseLucideIcon } from "@/ds/lib/icons/saved-icon";
 import { MUTED_TINT } from "@/lib/constants/common";
 import { LUCIDE_RESULT_LIMIT } from "@/lib/constants/common/icon-picker";
@@ -205,15 +205,9 @@ const IconPickerModal: React.FC<IconPickerModalProps> = ({ show, onHide, value =
               onClick={() => setSelectedName("")}
             />
           </div>
-          <p className="m-0 mb-2 mt-3 text-sm font-semibold">Icon color</p>
-          <WtColorPicker
-            label="Icon color"
-            value={selectedColor || "#2563EB"}
-            palette={KIT_HEX_SWATCHES}
-            allowCustom
-            variant="row"
-            onChange={updateSelectedColor}
-          />
+          <div className="mt-3">
+            <ColorPicker label="Icon color" value={selectedColor} palette={HEX_SWATCHES} onChange={updateSelectedColor} />
+          </div>
           {selectedColor && (
             <Button
               variant={ButtonVariant.OUTLINE}

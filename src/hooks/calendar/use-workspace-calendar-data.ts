@@ -154,6 +154,7 @@ export function useWorkspaceCalendarData(years: number[]) {
 
   return {
     ...events,
+    config,
     meetings: meetings.data ?? NO_MEETINGS,
     hasError: !!sources.data?.hasFailed || [sources, meetings, publicHolidays, contacts].some((query) => query.isError && isMissing(query.error)),
     reload: () => void queryClient.invalidateQueries({ queryKey: queryKeys.workspaceCalendar.all }),

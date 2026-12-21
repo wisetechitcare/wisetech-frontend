@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import ApplyLeave from './attendance/personal/views/my-leaves/ApplyLeave';
 import WorkspaceDayPanel, { Ico, resolveAvatarUrl, type BirthdayCardTarget } from './calendar/workspace/WorkspaceDayPanel';
+import { matchesLegendKey, WorkspaceLegend } from './calendar/workspace/WorkspaceLegend';
 import WorkspaceSummaryCards from './calendar/workspace/WorkspaceSummaryCards';
 import MeetingDialog from './MeetingDialog';
 import PublicHoliday from '@/app/pages/company/PublicHoliday';
@@ -75,10 +76,11 @@ function CustomCalendar() {
     const isAdmin = useSelector((state: RootState) => state?.auth?.currentUser?.isAdmin);
     const [year, setYear] = useState<number>(new Date().getFullYear());
     const [years, setYears] = useState<number[]>([year]);
-    const { holidays, calendarEvents, meetings, hasError, reload, reloadHolidays, reloadMeetings } = useWorkspaceCalendarData(years);
+    const { holidays, calendarEvents, meetings, config, hasError, reload, reloadHolidays, reloadMeetings } = useWorkspaceCalendarData(years);
 
     const [birthdayCardTarget, setBirthdayCardTarget] = useState<BirthdayCardTarget | null>(null);
     const [hiddenCats, setHiddenCats] = useState<Set<string>>(readHiddenCategories);
+    const [legendPick, setLegendPick] = useState<string | null>(null);
     const [showOptionsModal, setShowOptionsModal] = useState<boolean>(false);
     const [showHolidayForm, setShowHolidayForm] = useState<boolean>(false);
     const [showMeetingsForm, setShowMeetingsForm] = useState<boolean>(false);
@@ -125,8 +127,8 @@ function CustomCalendar() {
 
     const mergedEvents = useMemo(() => [...holidays, ...calendarEvents], [holidays, calendarEvents]);
     const visibleEvents = useMemo(
-        () => mergedEvents.filter((event) => !hiddenCats.has(filterKeyOf(event))),
-        [mergedEvents, hiddenCats],
+        () => mergedEvents.filter((event) => !hiddenCats.has(filterKeyOf(event)) && matchesLegendKey(filterKeyOf(event), legendPick)),
+        [mergedEvents, hiddenCats, legendPick],
     );
     // As in Storybook, a weekly off is only its tent in the day's corner, never a badge.
     const gridEvents = useMemo(() => visibleEvents.filter((event) => !isWeeklyOff(event)), [visibleEvents]);
@@ -157,6 +159,8 @@ function CustomCalendar() {
     const saveHiddenCats = (next: Set<string>) => {
         localStorage.setItem(HIDDEN_CATEGORIES_KEY, JSON.stringify(Array.from(next)));
         setHiddenCats(next);
+        // The pick may have just been hidden, leaving the legend with no entry to undo it.
+        setLegendPick(null);
     };
     const toggleCats = (keys: string[]) => {
         const next = new Set(hiddenCats);
@@ -224,6 +228,9 @@ function CustomCalendar() {
                         dateClick={({ date }) => showDay(date)}
                         eventClick={({ event }) => showEvent(toWorkspaceEvent(event))}
                         datesSet={showYears}
+                        legend={config && (
+                            <WorkspaceLegend config={config} hiddenCats={hiddenCats} value={legendPick} onValueChange={setLegendPick} />
+                        )}
                         actions={isMobile ? (
                             // The legend is always visible on a larger screen, and "New" is in the bottom nav here.
                             <IconButton

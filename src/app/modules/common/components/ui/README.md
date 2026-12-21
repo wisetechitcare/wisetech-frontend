@@ -129,7 +129,7 @@ Changed markers are opt-in through `editMode` and disappear after Formik
 | List / collection cards | **`EntityCard`** (title / subtitle / status / tags / actions) inside capped **`AutoGrid`**; raw **`GlassCard`** only when the layout is not an entity | Bootstrap `card`; hand-rolled title+chip stacks; unbounded `auto-fit`+`1fr` stretch; per-page grid forks |
 | Reorder (standalone) | `ReorderableGroup` + `DragHandle` | up/down buttons |
 | Icon choice | `IconPicker` | an inline grid of buttons |
-| Colour choice | `WtColorPicker` | `<input type="color">`, an inline swatch grid |
+| Colour choice | **`ColorPicker`** (`@/ds/patterns/pickers`) | `WtColorPicker` (legacy, being removed), `<input type="color">`, an inline swatch grid |
 | Single-select modal | `OptionPickerDialog` | a bespoke option list |
 | Date / time | Kit `DatePickerField` / `DateRangePickerField` / `TimePickerField` / `MonthPickerField` (`@/ds/ui`) | `<input type="date">`, `type="time"`, `type="month"` |
 | Wizard | `WtStepper` | hand-rolled circles |
@@ -621,16 +621,13 @@ the original case.
 
 ## Colour
 
-`WtColorPicker` — the kit palette plus a custom colour, in one control. It
-supersedes `TonePicker` (palette only) and the raw `<input type="color">` that
-the Public Holiday and Appearance forms still use with banned Bootstrap classes.
+`ColorPicker` from `@/ds/patterns/pickers` (Storybook: Forms / Pickers / Color
+Picker) — one full-width field that opens the preset palette, a colour square with
+a hue slider and a hex field, all in the kit theme. Pass `palette={HEX_SWATCHES}`
+where the record saves a hex. Usage: `docs/Cleaning-docs/COMPONENT_USAGE.md`.
 
-The custom swatch opens the browser's colour picker. Deliberate: it gives a
-real gradient + eyedropper on every platform, works on touch, is keyboard
-accessible, and adds nothing to the bundle. The popup is OS chrome and does not
-follow the app theme — accepted, because unlike `<input type="date">` it neither
-formats data by locale nor hides its value, so the mismatch is cosmetic and
-lasts only while picking.
+`WtColorPicker` is legacy and is being removed: do not use it, or a raw
+`<input type="color">`, in new code.
 
 Stored values are either a palette name (`blue`) or a hex (`#1E3A8A`). A palette
 name is preferred where it fits, because it carries the kit's coordinated

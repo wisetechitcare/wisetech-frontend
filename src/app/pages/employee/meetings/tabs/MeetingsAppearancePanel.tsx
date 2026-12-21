@@ -1,7 +1,8 @@
 import { CalendarCheck, CircleCheck, Clock, LayoutGrid, Users } from 'lucide-react';
 
 import { type AppearanceItem, type AppearanceSection, AppearanceSettings } from '@/components/calendar/AppearanceSettings';
-import { DayMark, MeetingLookBadge, MeetingStateBadge } from '@/components/meetings/MeetingMarks';
+import { AppearanceBadge } from '@/components/calendar/AppearanceBadge';
+import { DayMark, MeetingStateBadge } from '@/components/meetings/MeetingMarks';
 
 import {
   MEETING_HALF_AM,
@@ -43,7 +44,7 @@ const statusRowPreview = (sample: string, badge: string) => ({ color }: Appearan
 
 const kindItem = (key: string, label: string, desc: string, isCancelled = false): AppearanceItem => ({
   key, label, desc,
-  preview: ({ color, icon }) => <MeetingLookBadge look={{ color, icon }} label={label} isCancelled={isCancelled} />,
+  preview: ({ color, icon }) => <AppearanceBadge color={color} icon={icon} label={label} isStruck={isCancelled} />,
 });
 
 const SECTIONS: AppearanceSection[] = [
