@@ -1,7 +1,7 @@
 import dayjs, { type Dayjs } from "dayjs";
 
 import { kindOfExisting } from "./meeting-types";
-import { CANCELLED_TONE, MEETING_KIND_TONES } from "@/lib/constants/meetings/meeting-colors";
+import { LegendMark, type MeetingLooks } from "@/lib/constants/meetings/meeting-colors";
 
 /** Whose meetings a list shows. */
 export enum MeetingsMode {
@@ -195,7 +195,7 @@ export const isHeld = (m: LifecycleRow) => m.lifecycle === MeetingLifecycle.COMP
 export const isAwaitingTime = (m: LifecycleRow & Pick<MeetingRow, "loggedMinutes" | "loggedBy" | "logNotApplicable">) =>
   isHeld(m) && !(m.loggedBy ?? m.loggedMinutes) && !m.logNotApplicable;
 
-export const meetingToneOf = (m: MeetingRow) => (isCancelled(m) ? CANCELLED_TONE : MEETING_KIND_TONES[kindOfExisting(m)]);
+export const meetingLookOf = (m: MeetingRow, looks: MeetingLooks) => looks[isCancelled(m) ? LegendMark.CANCELLED : kindOfExisting(m)];
 
 type TimesheetRow = LifecycleRow & Pick<MeetingRow, "pendingTimesheetNames" | "attendees" | "logNotApplicable">;
 

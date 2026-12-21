@@ -63,8 +63,11 @@ export const SHOW_MARRIAGE_ANNIVERSARY_EXTERNAL='showMarriageAnniversaryExternal
  * Must match GREETINGS_KEY in the backend services/greetings/greetingConfig.ts.
  */
 export const GREETINGS_KEY = 'greetings';
+// Saturday and Sunday had a switch each. Weekends replaced them; they are read only until Weekends is saved.
 export const SHOW_SATURDAY_ON_CALENDAR='showSaturdayOnCalendar';
 export const SHOW_SUNDAY_ON_CALENDAR='showSundayOnCalendar';
+// One icon for every weekly off, Saturday and Sunday alike ({enabled, icon}).
+export const SHOW_WEEKENDS_ON_CALENDAR='showWeekendsOnCalendar';
 export const SHOW_MEETINGS_ON_CALENDAR='showMeetingsOnCalendar';
 // The meeting calendar's availability scale — the colour of a half-day at each load.
 // One key per step rather than one blob, so each reuses the same colour editor every
@@ -88,7 +91,12 @@ export const MEETING_STATUS_HELD='meetingStatusHeld';
 // time against it. Same {enabled, color} shape; the chip tint is derived from the colour.
 export const MEETING_TIMESHEET_FILLED='meetingTimesheetFilled';
 export const MEETING_TIMESHEET_PENDING='meetingTimesheetPending';
-// Public-holiday appearance on the workspace calendar ({enabled, color, icon}).
+// Each kind of meeting, and a cancelled one, on the meetings calendar and in its legend ({color, icon}).
+export const MEETING_KIND_PROJECT='meetingKindProject';
+export const MEETING_KIND_GENERAL='meetingKindGeneral';
+export const MEETING_KIND_SITE_VISIT='meetingKindSiteVisit';
+export const MEETING_KIND_CANCELLED='meetingKindCancelled';
+// Public-holiday appearance on the workspace calendar ({enabled, color}): a Badge with a dot.
 // enabled defaults to TRUE when unset — holidays always showed historically.
 export const SHOW_HOLIDAYS_ON_CALENDAR='showHolidaysOnCalendar';
 

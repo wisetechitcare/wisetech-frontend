@@ -84,7 +84,7 @@ describe("the create form and its onboarding case", () => {
     await userEvent.type(await firstName(), "Ashaa");
     await waitFor(() => expect(sent("/draft")).toHaveLength(1), { timeout: 4000 });
     expect(sent("/draft")[0].body).toMatchObject({ revision: 0, personName: "Ashaa", draft: { values: { firstName: "Ashaa" } } });
-    expect(address).toMatch(/^\/employees\/create-new\?case=/);
+    await waitFor(() => expect(address).toMatch(/^\/employees\/create-new\?case=/));
     expect(sessionStorage.getItem("employee-onboarding-draft")).toBeNull();
   });
 

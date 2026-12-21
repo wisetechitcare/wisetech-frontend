@@ -5,9 +5,9 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import ApplyLeaveCalendar, { type ApplyLeaveCalendarProps } from "./ApplyLeaveCalendar";
 
 import {
-  COMPANY_APPEARANCE, FISCAL_YEAR_START, HOLIDAYS, MONTH, NO_SELECTION, previewLeave, TODAY, WEDNESDAYS_OFF,
+  COMPANY_APPEARANCE, COMPANY_LEAVE_TYPE_COLORS, FISCAL_YEAR_START, HOLIDAYS, MONTH, NO_SELECTION, previewLeave, TODAY, WEDNESDAYS_OFF,
 } from "./apply-leave-calendar.fixtures";
-import type { LeaveSelection } from "./leave-day";
+import { CHARGED_LABEL, type LeaveSelection } from "./leave-day";
 import { animationsSettled } from "@/ds/lib/motion";
 
 /** Holds the month and the selection, and previews the leave, as the Apply Leave form would. */
@@ -36,8 +36,7 @@ function LeavePage(args: ApplyLeaveCalendarProps) {
 /**
  * Picks the days of a leave request, in the Apply Leave dialog.
  *
- * Leave out `onSelectionChange` to show a saved request. The leave types, the sandwich days and the chargeable days come from the
- * caller: here a fixture gives two casual, one sick, one floater and one annual day, and the rest is unpaid.
+ * Leave out `onSelectionChange` to show a saved request. The leave types and the sandwich days come from the caller: here a fixture gives two casual, one sick, one floater and one annual day, and the rest is unpaid.
  */
 const meta = {
   title: "Components/Calendar/Apply Leave Calendar",
@@ -49,6 +48,7 @@ const meta = {
     selection: NO_SELECTION,
     holidays: HOLIDAYS,
     appearance: COMPANY_APPEARANCE,
+    leaveTypeColors: COMPANY_LEAVE_TYPE_COLORS,
     onMonthChange: fn(),
     onSelectionChange: fn(),
   },
@@ -71,10 +71,11 @@ const press = async (button: HTMLElement) => {
   await animationsSettled();
 };
 const pick = (canvas: Canvas, name: RegExp) => press(dayButton(canvas, name));
-const feedback = (canvas: Canvas) => canvas.getByRole("status");
 const bandOf = (day: HTMLElement) => day.querySelector('[data-slot="leave-range"]');
 const isFilled = (day: HTMLElement) => !!day.querySelector("[data-range-end]");
 const fillOf = (day: HTMLElement) => getComputedStyle(day.querySelector('[data-slot="leave-day-circle"]')!).backgroundColor;
+const bandFill = (day: HTMLElement) => getComputedStyle(bandOf(day)!).backgroundColor;
+const rgbOf = (hex: string) => `rgb(${hex.match(/\w\w/g)!.map((pair) => parseInt(pair, 16)).join(", ")})`;
 const legendFill = (canvas: Canvas, label: string) =>
   getComputedStyle(within(canvas.getByRole("list", { name: "Legend" })).getByText(label)).backgroundColor;
 const dotIn = (day: HTMLElement) => day.querySelector('[data-slot="leave-day-mark"]');
@@ -85,15 +86,13 @@ const legendOf = (canvas: Canvas) =>
 /** Press Today or Tomorrow for one day, or click two days for a range. The same day again clears it, and a third pick starts over. */
 export const ApplyLeave: Story = {
   play: async ({ args, canvas }) => {
-    await expect(feedback(canvas)).toHaveTextContent("Pick a start date, then an end date.");
-    await expect(legendOf(canvas)).toEqual(["Today", "Charged", "Team off", "Holiday"]);
+    await expect(legendOf(canvas)).toEqual(["Today", CHARGED_LABEL, "Team off", "Holiday"]);
 
     await press(canvas.getByRole("button", { name: "Next month" }));
     await press(quickPick(canvas, "Tomorrow"));
     await expect(args.onMonthChange).toHaveBeenLastCalledWith(MONTH);
     await expect(args.onSelectionChange).toHaveBeenLastCalledWith({ from: "2026-11-05", to: "2026-11-05" });
     await expect(quickPick(canvas, "Tomorrow")).toHaveAttribute("aria-pressed", "true");
-    await expect(feedback(canvas)).toHaveTextContent("Chargeable: 1 day");
 
     await pick(canvas, /^3 November/);
     await expect(args.onSelectionChange).toHaveBeenLastCalledWith({ from: "2026-11-03", to: "2026-11-05" });
@@ -113,12 +112,11 @@ export const ApplyLeave: Story = {
     await waitFor(() => expect(dayButton(canvas, /^25 November/)).toHaveFocus());
     await userEvent.keyboard(" ");
     await expect(args.onSelectionChange).toHaveBeenLastCalledWith({ from: "2026-11-23", to: "2026-11-25" });
-    await expect(feedback(canvas)).toHaveTextContent("2026.11.23 – 2026.11.25");
     await animationsSettled();
   },
 };
 
-/** Every day has its legend entry's colour: today, charged, unpaid and sandwich. Other days off are not charged. */
+/** The range runs on as one ribbon, each day in its legend entry's colour, the start and the end filled. A free day off carries on the leave around it. */
 export const DateRange: Story = {
   args: { selection: { from: "2026-11-12", to: "2026-11-23" } },
   play: async ({ canvas }) => {
@@ -129,15 +127,16 @@ export const DateRange: Story = {
     await expect(dayButton(canvas, /^21 November 2026, In range · Sandwich — excluded from salary/)).toBeVisible();
     await expect(bandOf(dayButton(canvas, /^24 November/))).not.toBeInTheDocument();
 
-    await expect(feedback(canvas)).toHaveTextContent("Chargeable: 8 days");
-    await expect(canvas.getByRole("note")).toHaveTextContent("2 days of weekend/holiday between your dates");
-    await expect(legendOf(canvas)).toEqual(["Today", "Charged", "Team off", "Holiday", "Unpaid leave", "Sandwich · Unpaid"]);
-    await expect(fillOf(dayButton(canvas, /^19 November/))).toBe(legendFill(canvas, "Unpaid leave"));
-    await expect(fillOf(end)).toBe(legendFill(canvas, "Unpaid leave"));
-    await expect(fillOf(dayButton(canvas, /^21 November/))).toBe(legendFill(canvas, "Sandwich · Unpaid"));
-    const band = bandOf(dayButton(canvas, /^13 November/))!;
-    await expect(getComputedStyle(band).backgroundColor).toBe(legendFill(canvas, "Charged"));
-    await expect(fillOf(start)).toBe(legendFill(canvas, "Charged"));
+    await expect(canvas.getByRole("note")).toHaveTextContent("Sandwich rule · 2026.11.21, 2026.11.22: a weekend or holiday between your leave days is unpaid");
+    await expect(legendOf(canvas)).toEqual([
+      "Today", "Casual Leaves", "Sick Leaves", "Floater Leaves", "Annual Leaves", "Unpaid Leaves", "Sandwich · Unpaid weekend/holiday", "Team off", "Holiday",
+    ]);
+    await expect(bandFill(start)).toBe(legendFill(canvas, "Casual Leaves"));
+    await expect(bandFill(dayButton(canvas, /^18 November/))).toBe(legendFill(canvas, "Annual Leaves"));
+    await expect(bandFill(dayButton(canvas, /^14 November/))).toBe(bandFill(dayButton(canvas, /^13 November/)));
+    await expect(fillOf(start)).toBe(rgbOf(COMPANY_LEAVE_TYPE_COLORS.casualLeaveColor));
+    await expect(fillOf(end)).toBe(rgbOf(COMPANY_LEAVE_TYPE_COLORS.unpaidLeaveColor));
+    await expect(fillOf(dayButton(canvas, /^22 November/))).toBe(legendFill(canvas, "Sandwich · Unpaid weekend/holiday"));
     await expect(fillOf(dayButton(canvas, /^4 November/))).toBe(legendFill(canvas, "Today"));
   },
 };
@@ -150,22 +149,20 @@ export const TodayPicked: Story = {
   },
 };
 
-/** Days before joining, days of another leave, and today once it is worked. The line under the calendar says why. */
+/** Days before joining, days of another leave, and today once it is worked. Each day says why it cannot be picked. */
 export const UnavailableDates: Story = {
   args: { blockedDates: new Set(["2026-11-18", "2026-11-19"]), dateOfJoining: "2026-11-03", isTodayWorked: true },
   play: async ({ args, canvas }) => {
     await expect(quickPick(canvas, "Today")).toBeDisabled();
-    await pick(canvas, /^2 November/);
-    await expect(feedback(canvas)).toHaveTextContent("2026.11.02: Before joining date.");
-    await pick(canvas, /^4 November/);
-    await expect(feedback(canvas)).toHaveTextContent("nothing left to take as leave");
-    await pick(canvas, /^18 November/);
-    await expect(feedback(canvas)).toHaveTextContent("2026.11.18: Already have a leave here.");
+    await pick(canvas, /^2 November 2026, Before joining date$/);
+    await expect(canvas.getByRole("status")).toHaveTextContent("2026.11.02: Before joining date.");
+    await pick(canvas, /^4 November 2026, .*nothing left to take as leave$/);
+    await pick(canvas, /^18 November 2026, Already have a leave here$/);
     await expect(args.onSelectionChange).not.toHaveBeenCalled();
 
     await pick(canvas, /^16 November/);
     await pick(canvas, /^20 November/);
-    await expect(feedback(canvas)).toHaveTextContent("This range overlaps a leave you already have (2026.11.18, 2026.11.19).");
+    await expect(args.onSelectionChange).toHaveBeenLastCalledWith({ from: "2026-11-16", to: "2026-11-20" });
     await expect(bandOf(dayButton(canvas, /^18 November/))).toHaveAttribute("data-invalid");
   },
 };

@@ -39,7 +39,7 @@ import {
   updateCompanyMeetingPurpose,
   updateCompanySiteService,
 } from '@services/meetingAgendaMom';
-import { MeetingsAppearancePanel } from '../../calendar/views/CalendarConfigure';
+import { MeetingsAppearancePanel } from './MeetingsAppearancePanel';
 
 const CHIP_COLORS = [
   '#F59E0B',
@@ -261,7 +261,7 @@ function MeetingsConfigureTab() {
   const editTitle = `Edit ${edit?.kind ?? ''}`;
 
   return (
-    <Box className="px-lg-0 px-2 pt-4" sx={{ pb: 4, maxWidth: 1100 }}>
+    <Box className="px-lg-0 px-2 pt-4" sx={{ pb: 4 }}>
       {error && (
         <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
           {error}

@@ -10,8 +10,9 @@ import { ItemCard } from "@/ds/patterns/item-card";
 import { ItemGroup } from "@/ds/ui/item";
 
 import { ButtonVariant } from "@/components/common/button/button-variants";
+import type { MeetingLooks } from "@/lib/constants/meetings/meeting-colors";
 import { cn } from "@/lib/utils";
-import { DayHalf, halfOpening, isCancelled, meetingCountLabel, type MeetingRow } from "@/lib/utils/meetings/meeting-row";
+import { DayHalf, halfOpening, isCancelled, meetingCountLabel, meetingLookOf, type MeetingRow } from "@/lib/utils/meetings/meeting-row";
 import { formatDateLong } from "@/utils/dateFormats";
 
 const focusMeeting = (content: HTMLDivElement | null) => content?.querySelector<HTMLElement>("article")?.focus();
@@ -19,18 +20,19 @@ const focusRow = (row: HTMLDivElement | null) => row?.querySelector<HTMLElement>
 
 interface MeetingRowsProps {
   meetings: MeetingRow[];
+  looks: MeetingLooks;
   /** The meeting the viewer came back from. Its row takes the focus. */
   viewedId?: string;
   onOpen: (meetingId: string) => void;
 }
 
-function MeetingRows({ meetings, viewedId, onOpen }: MeetingRowsProps) {
+function MeetingRows({ meetings, looks, viewedId, onOpen }: MeetingRowsProps) {
   return (
     <ItemGroup>
       {meetings.map((meeting) => (
         <div role="listitem" key={meeting.id} ref={meeting.id === viewedId ? focusRow : undefined}>
           <ItemCard
-            avatar={<MeetingIcon meeting={meeting} isBoxed />}
+            avatar={<MeetingIcon meeting={meeting} look={meetingLookOf(meeting, looks)} isBoxed />}
             title={<span className={cn(isCancelled(meeting) && "text-muted-foreground line-through")}>{meeting.projectName || meeting.title}</span>}
             description={<><MeetingWhen meeting={meeting} />{meeting.projectName && ` · ${meeting.title}`}</>}
             onClick={() => onOpen(meeting.id)}
@@ -58,7 +60,7 @@ export function MeetingsDayDialog({
   open, onClose, isListOpen = false, onOpenMeeting, onBackToList,
   onCreate, onRemind, onLogTime, onEdit, onCancel, onDelete, onRecords, onAttendance, ...dayProps
 }: MeetingsDayDialogProps) {
-  const { day, meetings, isShown, highlightedId, viewerEmployeeId, stateColors } = dayProps;
+  const { day, meetings, isShown, highlightedId, viewerEmployeeId, appearance } = dayProps;
   const shown = meetings.filter(isShown);
   const hasList = shown.length > 1;
   const opened = hasList ? shown.find((m) => !isListOpen && m.id === highlightedId) : shown[0];
@@ -97,7 +99,7 @@ export function MeetingsDayDialog({
               <MeetingCard
                 meeting={opened}
                 viewerEmployeeId={viewerEmployeeId}
-                stateColors={stateColors}
+                appearance={appearance}
                 onRemind={closeThen(onRemind)}
                 onLogTime={closeThen(onLogTime)}
                 onEdit={closeThen(onEdit)}
@@ -108,7 +110,9 @@ export function MeetingsDayDialog({
               />
             </div>
           )}
-          {hasList && !opened && <MeetingRows meetings={shown} viewedId={highlightedId} onOpen={onOpenMeeting} />}
+          {hasList && !opened && (
+            <MeetingRows meetings={shown} looks={appearance.looks} viewedId={highlightedId} onOpen={onOpenMeeting} />
+          )}
           <HiddenMeetings count={meetings.length - shown.length} />
         </div>
       )}

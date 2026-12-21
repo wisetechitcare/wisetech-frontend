@@ -47,6 +47,7 @@ const STROKE = 1.75;
  * screen you were on. They also cost ~596KB of icon font on every route to draw ~400
  * distinct glyphs, because fonts ship whole and cannot be tree-shaken. This resolves every
  * name through one registry to one library, and only the glyphs named there get bundled.
+ * (Bootstrap Icons and FontAwesome still load for raw `bi-*` / `fa-*` classes; see registry.ts.)
  *
  * An unresolved name renders nothing rather than a wrong picture, and warns in development
  * naming the icon so it shows up while someone is looking at the screen. A blank gap is a
