@@ -1,12 +1,14 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Box, Stack, Typography, CircularProgress } from "@mui/material";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
-
 import { Badge } from '@/ds/ui/badge';
+import { Card } from "@/ds/ui/card";
+import { Spinner } from "@/ds/ui/spinner";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ds/ui/select";
+import { PageHeader } from "@/ds/patterns/page-header";
 
-import { GlassCard, ListHeader, WtField, toast, confirmDialog } from "@app/modules/common/components/ui";
+import { toast, confirmDialog } from "@app/modules/common/components/ui";
 import Button from "@/components/common/button/Button";
 import { ButtonSize } from "@/components/common/button/button-variants";
 import { queryKeys } from "@/lib/queryKeys";
@@ -59,12 +61,12 @@ const previewColumns: ColumnDef<PreviewRow>[] = [
         header: "State",
         size: 130,
         cell: ({ row }) => (
-            <Stack direction="row" spacing={0.75} alignItems="center">
-                <Box component="span" sx={{ display: "inline-flex", color: row.original.importable ? "success.main" : "error.main" }}>
+            <div className="flex items-center gap-1.5">
+                <span className={row.original.importable ? "inline-flex text-emerald-600 dark:text-emerald-400" : "inline-flex text-red-500 dark:text-red-400"}>
                     {row.original.importable ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
-                </Box>
-                <Typography sx={{ fontSize: 12.5 }}>{row.original.importable ? "Will import" : "Blocked"}</Typography>
-            </Stack>
+                </span>
+                <span className="text-[12.5px]">{row.original.importable ? "Will import" : "Blocked"}</span>
+            </div>
         ),
     },
     {
@@ -73,12 +75,12 @@ const previewColumns: ColumnDef<PreviewRow>[] = [
         header: "Row",
         size: 220,
         cell: ({ row }) => (
-            <Box sx={{ minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 600, fontSize: 13, overflowWrap: "anywhere" }}>{rowName(row.original)}</Typography>
+            <div className="min-w-0">
+                <p className="font-semibold text-[13px] break-words">{rowName(row.original)}</p>
                 {row.original.mapped.sourceRef && (
-                    <Typography sx={{ fontSize: 11.5, color: "text.disabled" }}>{row.original.mapped.sourceRef}</Typography>
+                    <p className="text-[11.5px] text-muted-foreground/60">{row.original.mapped.sourceRef}</p>
                 )}
-            </Box>
+            </div>
         ),
     },
     {
@@ -99,15 +101,15 @@ const previewColumns: ColumnDef<PreviewRow>[] = [
         size: 420,
         cell: ({ row }) =>
             row.original.issues.length === 0 ? (
-                <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>—</Typography>
+                <span className="text-[12.5px] text-muted-foreground/60">—</span>
             ) : (
-                <Stack spacing={0.4}>
+                <div className="flex flex-col gap-0.5">
                     {row.original.issues.map((issue, j) => (
-                        <Typography key={j} sx={{ fontSize: 12.5, color: issue.level === "error" ? "error.main" : "warning.main" }}>
+                        <p key={j} className={`text-[12.5px] ${issue.level === "error" ? "text-red-500 dark:text-red-400" : "text-amber-600 dark:text-amber-400"}`}>
                             {issue.field}: {issue.message}
-                        </Typography>
+                        </p>
                     ))}
-                </Stack>
+                </div>
             ),
     },
 ];
@@ -117,13 +119,13 @@ interface PreviewVars { file: File; sheet: TrackerSheet; answers: ImportAnswers 
 
 /** One question the importer cannot answer alone: a label on the left, a choice on the right. Stacks on a phone. */
 const QuestionRow = ({ label, meta, children }: { label: string; meta?: string; children: React.ReactNode }) => (
-    <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "stretch", sm: "center" }} spacing={{ xs: 0.75, sm: 1.5 }}>
-        <Typography sx={{ flex: 1, fontSize: 13.5, minWidth: 0, overflowWrap: "anywhere" }}>
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 sm:gap-3">
+        <p className="flex-1 text-[13.5px] min-w-0 break-words">
             {label}
-            {meta && <Typography component="span" sx={{ ml: 0.75, fontSize: 12, color: "text.disabled" }}>{meta}</Typography>}
-        </Typography>
-        <Box sx={{ width: { xs: "100%", sm: 260 }, flexShrink: 0 }}>{children}</Box>
-    </Stack>
+            {meta && <span className="ml-1.5 text-xs text-muted-foreground/60">{meta}</span>}
+        </p>
+        <div className="w-full sm:w-[260px] flex-shrink-0">{children}</div>
+    </div>
 );
 
 const ImportView = () => {
@@ -224,62 +226,65 @@ const ImportView = () => {
     const busy = previewMut.isPending || importMut.isPending;
 
     return (
-        <Box sx={{ p: { xs: 1.5, sm: 2 }, maxWidth: 1400, mx: "auto" }}>
-            <ListHeader
+        <div className="mx-auto max-w-[1400px] p-3 sm:p-4">
+            <PageHeader
                 title="Import from the HR Tracker"
-                subtitle="Upload one sheet at a time. Nothing is written until you press Import."
+                description="Upload one sheet at a time. Nothing is written until you press Import."
             />
 
             <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={onFile} />
 
-            <GlassCard preset="section" sx={{ p: { xs: 1.5, sm: 2 }, mb: 2 }}>
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ xs: "stretch", sm: "center" }}>
-                    <WtField
-                        label="Sheet"
-                        value={sheet}
-                        onChange={changeSheet}
-                        options={SHEETS.map((s) => ({ value: s.key, label: s.label }))}
-                        disabled={busy}
-                        fullWidth={false}
-                        sx={{ width: { xs: "100%", sm: 220 }, flexShrink: 0 }}
-                    />
-                    <Typography sx={{ flex: 1, fontSize: 13, color: "text.secondary" }}>
+            <Card variant="panel" size="sm" className="mb-4">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <Select value={sheet} onValueChange={(next) => { if (next) changeSheet(next); }} disabled={busy}>
+                        <SelectTrigger className="h-9 w-full sm:w-[220px] flex-shrink-0 text-[13px]" aria-label="Sheet">
+                            <SelectValue placeholder="Select sheet" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {SHEETS.map((s) => (
+                                <SelectItem key={s.key} value={s.key}>{s.label}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <p className="flex-1 text-[13px] text-muted-foreground">
                         {SHEETS.find((s) => s.key === sheet)?.hint}
-                    </Typography>
+                    </p>
                     {canWrite && (
                         <Button size={ButtonSize.SM} onClick={chooseFile} disabled={blockedByOrder || busy}>
                             {file ? "Choose a different file" : "Choose CSV"}
                         </Button>
                     )}
-                </Stack>
+                </div>
 
                 {blockedByOrder && (
-                    <Typography sx={{ mt: 1.5, fontSize: 13, color: "warning.main" }}>
+                    <p className="mt-3 text-[13px] text-amber-600 dark:text-amber-400">
                         Add or import requisitions first. A candidate is matched to an opening by position name,
                         so importing people with no requisitions leaves every one of them attached to nothing.
-                    </Typography>
+                    </p>
                 )}
 
                 {file && (
-                    <Typography sx={{ mt: 1.5, fontSize: 12.5, color: "text.secondary", overflowWrap: "anywhere" }}>
+                    <p className="mt-3 text-[12.5px] text-muted-foreground break-words">
                         {file.name}
                         {preview && ` · header found on line ${preview.headerLine} · ${plural(preview.headers.length, "column")}`}
-                    </Typography>
+                    </p>
                 )}
-            </GlassCard>
+            </Card>
 
             {previewMut.isPending && (
-                <Stack alignItems="center" sx={{ py: 4 }}><CircularProgress size={26} /></Stack>
+                <div className="flex items-center justify-center py-8">
+                    <Spinner className="size-6 text-primary" />
+                </div>
             )}
 
             {p && !previewMut.isPending && (
                 <>
-                    <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mb: 2 }} alignItems={{ xs: "stretch", sm: "center" }}>
-                        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ flex: 1 }}>
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mb-4">
+                        <div className="flex flex-row flex-wrap gap-2 flex-1">
                             <Badge variant='success'>{`${p.importable} will import`}</Badge>
                             {p.blocked > 0 && <Badge variant='danger'>{`${p.blocked} blocked`}</Badge>}
                             {!!p.withWarnings && <Badge variant='warning'>{`${p.withWarnings} with warnings`}</Badge>}
-                        </Stack>
+                        </div>
                         {canWrite && (
                             <Button
                                 disabled={p.importable === 0 || importMut.isPending}
@@ -288,85 +293,85 @@ const ImportView = () => {
                                 {importMut.isPending ? "Importing…" : `Import ${plural(p.importable, "row")}`}
                             </Button>
                         )}
-                    </Stack>
+                    </div>
 
                     {/* Questions first: answering one can unblock many rows at once. */}
                     {!!questions?.unmappedStatuses?.length && (
-                        <GlassCard preset="section" sx={{ p: 2, mb: 2 }}>
-                            <Typography sx={{ fontWeight: 700, fontSize: 14, mb: 0.5 }}>
-                                Some statuses do not match a stage
-                            </Typography>
-                            <Typography sx={{ fontSize: 12.5, color: "text.secondary", mb: 1.5 }}>
+                        <Card variant="panel" size="sm" className="mb-4">
+                            <p className="font-bold text-[14px] mb-1">Some statuses do not match a stage</p>
+                            <p className="text-[12.5px] text-muted-foreground mb-3">
                                 Point each at one of your stages. Your pipeline is not renamed — the sheet is mapped onto it.
-                            </Typography>
-                            <Stack spacing={1.25}>
+                            </p>
+                            <div className="flex flex-col gap-3">
                                 {questions.unmappedStatuses.map((q) => (
                                     <QuestionRow key={q.value} label={q.value} meta={plural(q.rowCount, "row")}>
-                                        <WtField
-                                            label="Maps To" fullWidth
+                                        <Select
                                             value={answers.statusAliases?.[q.value.toLowerCase()] ?? ""}
-                                            onChange={(v) => answer({
-                                                ...answers,
-                                                statusAliases: { ...(answers.statusAliases ?? {}), [q.value.toLowerCase()]: v },
-                                            })}
-                                            options={statuses.map((s: ApplicationStatus) => ({ value: s.id, label: s.name }))}
-                                            placeholder="Choose a stage"
-                                        />
+                                            onValueChange={(v) => { if (v) answer({ ...answers, statusAliases: { ...(answers.statusAliases ?? {}), [q.value.toLowerCase()]: v } }); }}
+                                        >
+                                            <SelectTrigger className="h-9 text-[13px] w-full" aria-label="Maps To">
+                                                <SelectValue placeholder="Choose a stage" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {statuses.map((s: ApplicationStatus) => (
+                                                    <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                     </QuestionRow>
                                 ))}
-                            </Stack>
-                        </GlassCard>
+                            </div>
+                        </Card>
                     )}
 
                     {!!questions?.ambiguousNames?.length && (
-                        <GlassCard preset="section" sx={{ p: 2, mb: 2 }}>
-                            <Typography sx={{ fontWeight: 700, fontSize: 14, mb: 0.5 }}>
-                                Some names match more than one person
-                            </Typography>
-                            <Typography sx={{ fontSize: 12.5, color: "text.secondary", mb: 1.5 }}>
+                        <Card variant="panel" size="sm" className="mb-4">
+                            <p className="font-bold text-[14px] mb-1">Some names match more than one person</p>
+                            <p className="text-[12.5px] text-muted-foreground mb-3">
                                 Left unanswered these import unassigned — the record is kept, the attribution is not.
-                            </Typography>
-                            <Stack spacing={1.25}>
+                            </p>
+                            <div className="flex flex-col gap-3">
                                 {questions.ambiguousNames.map((q) => (
                                     <QuestionRow key={q.name} label={q.name}>
-                                        <WtField
-                                            label="Is" fullWidth
+                                        <Select
                                             value={answers.nameOverrides?.[q.name.toLowerCase()] ?? ""}
-                                            onChange={(v) => answer({
-                                                ...answers,
-                                                nameOverrides: { ...(answers.nameOverrides ?? {}), [q.name.toLowerCase()]: v },
-                                            })}
-                                            options={q.employees.map((e) => ({ value: e.id, label: e.label }))}
-                                            placeholder="Choose the person"
-                                        />
+                                            onValueChange={(v) => { if (v) answer({ ...answers, nameOverrides: { ...(answers.nameOverrides ?? {}), [q.name.toLowerCase()]: v } }); }}
+                                        >
+                                            <SelectTrigger className="h-9 text-[13px] w-full" aria-label="Is">
+                                                <SelectValue placeholder="Choose the person" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {q.employees.map((e) => (
+                                                    <SelectItem key={e.id} value={e.id}>{e.label}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                     </QuestionRow>
                                 ))}
-                            </Stack>
-                        </GlassCard>
+                            </div>
+                        </Card>
                     )}
 
-                    <GlassCard preset="section" sx={{ p: 0, overflow: "hidden" }}>
-                        <Box sx={{ overflowX: "auto" }}>
-                            {/* The shared engine, so HR can search sixty rows and filter to just the
-                                blocked ones instead of scrolling. A preview is exactly where
-                                that matters: the point of it is finding what will fail. */}
-                            <DataTable
-                                caption={`Import Preview ${sheet}`}
-                                columns={previewColumns as any}
-                                data={p.rows}
-                                getRowId={(_r, i) => String(i)}
-                                stateKey={`recruitment.importPreview.${sheet}`}
-                                groupableColumns={false}
-                                tools={false}
-                                virtualized
-                                virtualMaxHeight={420}
-                                searchPlaceholder="Search preview…"
-                            />
-                        </Box>
-                    </GlassCard>
+                    <Card variant="panel" className="p-0 overflow-hidden">
+                        {/* The shared engine, so HR can search sixty rows and filter to just the
+                            blocked ones instead of scrolling. A preview is exactly where
+                            that matters: the point of it is finding what will fail. */}
+                        <DataTable
+                            caption={`Import Preview ${sheet}`}
+                            columns={previewColumns as any}
+                            data={p.rows}
+                            getRowId={(_r, i) => String(i)}
+                            stateKey={`recruitment.importPreview.${sheet}`}
+                            groupableColumns={false}
+                            tools={false}
+                            virtualized
+                            virtualMaxHeight={420}
+                            searchPlaceholder="Search preview…"
+                        />
+                    </Card>
                 </>
             )}
-        </Box>
+        </div>
     );
 };
 
