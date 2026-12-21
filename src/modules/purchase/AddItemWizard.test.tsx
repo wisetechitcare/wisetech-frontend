@@ -4,6 +4,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import AddItemWizard, { type AddItemWizardProps } from './AddItemWizard';
+import { ItemType } from './item-form';
+import { getCurrencySymbol } from '@utils/currency';
 
 beforeAll(() => {
   // jsdom lacks what the kit Select's popup uses to animate (same stand-ins as AddEditIncrementDialog.test).
@@ -61,5 +63,38 @@ describe('AddItemWizard: details step', () => {
     await click('Cancel');
     expect(screen.getByRole('button', { name: /keep editing/i })).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('AddItemWizard: units and tax step', () => {
+  const filled = { category: 'Electrical', name: 'Cable', unit: 'Mtr', gstRate: '18' };
+
+  it('shows the rate in rupees', async () => {
+    open({ initialValues: filled });
+    await click('Next');
+    await userEvent.type(await screen.findByLabelText(/Standard Rate/), '125000');
+    expect(screen.getByText(`${getCurrencySymbol('INR')}1,25,000`)).toBeTruthy();
+  });
+
+  it('adds and removes another unit', async () => {
+    open({ initialValues: filled });
+    await click('Next');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Unit' }));
+    await click('Remove Unit');
+    expect(screen.queryByRole('button', { name: 'Remove Unit' })).toBeNull();
+  });
+
+  it('shows the error on an unfinished unit row', async () => {
+    open({ initialValues: { ...filled, otherUnits: [{ unit: 'Set', factor: '0' }] } });
+    await click('Next');
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Enter a number greater than 0')).toBeTruthy();
+  });
+
+  it('shows TDS work type for service only', async () => {
+    open({ initialValues: { ...filled, type: ItemType.SERVICE, category: 'Site Survey', unit: 'Job' } });
+    await click('Next');
+    expect(await screen.findByText('Type of Work for TDS')).toBeTruthy();
+    expect(screen.queryByLabelText(/Minimum Stock/)).toBeNull();
   });
 });

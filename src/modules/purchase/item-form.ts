@@ -79,12 +79,14 @@ const NAME_MESSAGE: Record<ItemType, string> = {
   [ItemType.LABOUR]: 'Enter a work title',
 };
 
+export const isAmount = (value: string) => TWO_DECIMALS.test(value.trim());
+
 /** Keys are field paths, e.g. `otherUnits.0.factor`. */
 export function validateItem(v: ItemFormValues): Record<string, string> {
   const errors: Record<string, string> = {};
   const material = v.type === ItemType.MATERIAL;
   const labour = v.type === ItemType.LABOUR;
-  const badAmount = (value: string) => value.trim() !== '' && !TWO_DECIMALS.test(value.trim());
+  const badAmount = (value: string) => value.trim() !== '' && !isAmount(value);
 
   if (!CATEGORIES[v.type].includes(v.category)) errors.category = labour ? 'Choose a trade' : 'Choose a category';
   if (!v.name.trim()) errors.name = NAME_MESSAGE[v.type];

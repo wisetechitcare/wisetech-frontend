@@ -5,6 +5,7 @@ import Button from '@/components/common/button/Button';
 import { FullscreenWizardModal } from '@/ds/patterns/fullscreen-wizard';
 import { Stepper } from '@/ds/patterns/stepper';
 import ItemDetailsStep from './ItemDetailsStep';
+import UnitsTaxStep from './UnitsTaxStep';
 
 import { useDiscardConfirm } from '@app/modules/common/components/ui/useDiscardConfirm';
 import { ButtonVariant } from '@/components/common/button/button-variants';
@@ -52,7 +53,10 @@ export default function AddItemWizard({ show, onClose, initialValues }: AddItemW
             </header>
 
             <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8">
-              <div className="mx-auto max-w-5xl">{step === 0 && <ItemDetailsStep />}</div>
+              <div className="mx-auto max-w-5xl">
+                {step === 0 && <ItemDetailsStep />}
+                {step === 1 && <UnitsTaxStep />}
+              </div>
             </div>
 
             <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border px-4 py-3 sm:px-8">
