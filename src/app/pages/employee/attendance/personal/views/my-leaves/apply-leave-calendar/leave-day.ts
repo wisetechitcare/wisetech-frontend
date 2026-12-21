@@ -1,12 +1,15 @@
 import dayjs from "dayjs";
+import type { CSSProperties } from "react";
 
 import { structuralDayKind, StructuralDayKind } from "@/app/modules/common/components/ui/tw/calendarDayTones";
 import {
   type AttendanceAppearance, legendPaintOf,
 } from "@/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/attendance-day";
+import { toWireDate } from "@/utils/dateFormats";
 import { isNonWorkingWeekday, type WorkingDaysMap } from "@/utils/workingDays";
 import type { IsoDate } from "@/ds/lib/iso-date";
 import { DayStatus } from "@/types/attendance/attendance-calendar";
+import { type LeaveTypeColorConfig, resolveLeaveTypeColor, SANDWICH_DAY } from "@/utils/leaveTypeColors";
 
 /** Both ends are included. The same day twice is a single day. */
 export interface LeaveSelection {
@@ -35,7 +38,10 @@ export interface LeaveRules {
   workingAndOffDays?: WorkingDaysMap;
 }
 
-export const daysLabel = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
+export enum Weekday {
+  SUNDAY = 0,
+  MONDAY = 1,
+}
 
 export const isRange = ({ from, to }: LeaveSelection) => !!from && !!to && to !== from;
 
@@ -72,18 +78,79 @@ export function offDayTone(date: IsoDate, rules: LeaveRules, appearance: Attenda
   return legendPaintOf(DayStatus.WEEKLY_OFF, appearance).tone;
 }
 
-export interface UnpaidColors {
-  unpaidColor: string;
-  sandwichColor: string;
+export const CHARGED_TONE = "var(--primary)";
+export const INVALID_TONE = "var(--destructive)";
+export const CHARGED_LABEL = "Charged";
+export const SANDWICH_LABEL = "Sandwich · Unpaid weekend/holiday";
+
+/**
+ * A picked day takes the colour of what it is booked as, from the Leave Types colours of Appearance Settings.
+ * A day off that costs nothing has none: it keeps its Holiday look. A day not booked yet takes `unbookedTone`.
+ */
+export function rangeDayTone(
+  date: IsoDate,
+  rules: LeaveRules,
+  leaveTypeColors: LeaveTypeColorConfig,
+  unbookedTone: string = CHARGED_TONE,
+): string | null {
+  if (rules.sandwichDates?.has(date)) return resolveLeaveTypeColor(SANDWICH_DAY, leaveTypeColors);
+  // A saved request books a whole span, days off included.
+  if (offDayKind(date, rules)) return null;
+  const leaveType = rules.leaveByDate?.get(date)?.leaveType;
+  return leaveType ? resolveLeaveTypeColor(leaveType, leaveTypeColors) : unbookedTone;
 }
 
-/** The days that cost salary: unpaid leave, and a day off docked by the sandwich rule. */
-export function unpaidDayTone(date: IsoDate, rules: LeaveRules, { unpaidColor, sandwichColor }: UnpaidColors): string | null {
-  if (rules.blockedDates?.has(date)) return null;
-  if (rules.sandwichDates?.has(date)) return sandwichColor;
-  // A saved request books a whole span, days off included.
-  return rules.leaveByDate?.get(date)?.isPaid === false && !offDayKind(date, rules) ? unpaidColor : null;
+/** A free day off inside a range carries on in the colour of the leave before it (or after it), so the ribbon never breaks. */
+export function carriedTone(
+  date: IsoDate,
+  range: LeaveSelection,
+  rules: LeaveRules,
+  leaveTypeColors: LeaveTypeColorConfig,
+  unbookedTone?: string,
+): string | null {
+  const end = range.to ?? range.from;
+  const toneOf = (day: dayjs.Dayjs) => {
+    const iso = toWireDate(day);
+    return rules.sandwichDates?.has(iso) ? null : rangeDayTone(iso, rules, leaveTypeColors, unbookedTone);
+  };
+  for (let day = dayjs(date).subtract(1, "day"); range.from && !day.isBefore(range.from); day = day.subtract(1, "day")) {
+    const tone = toneOf(day);
+    if (tone) return tone;
+  }
+  for (let day = dayjs(date).add(1, "day"); end && !day.isAfter(end); day = day.add(1, "day")) {
+    const tone = toneOf(day);
+    if (tone) return tone;
+  }
+  return null;
 }
+
+export interface RangeLegendEntry {
+  label: string;
+  tone: string;
+  isSandwich?: boolean;
+}
+
+export function rangeLegendOf(rules: LeaveRules, leaveTypeColors: LeaveTypeColorConfig): RangeLegendEntry[] {
+  const leaveTypes = [...(rules.leaveByDate ?? [])]
+    .filter(([date]) => !offDayKind(date, rules) && !rules.sandwichDates?.has(date))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, { leaveType }]) => leaveType);
+  const entries: RangeLegendEntry[] = [...new Set(leaveTypes)].map((label) => ({ label, tone: resolveLeaveTypeColor(label, leaveTypeColors) }));
+  if (!entries.length) entries.push({ label: CHARGED_LABEL, tone: CHARGED_TONE });
+  if (rules.sandwichDates?.size) {
+    entries.push({ label: SANDWICH_LABEL, tone: resolveLeaveTypeColor(SANDWICH_DAY, leaveTypeColors), isSandwich: true });
+  }
+  return entries;
+}
+
+// Not toneStyle: its ink mixes toward the page text in oklch, which turns yellow green and misses 4.5:1 on the tint.
+export const rangeToneStyle = (tone: string) => ({
+  "--tone": tone,
+  "--tone-ink": `oklch(from ${tone} 0.4 min(c, 0.1) h)`,
+  "--tone-ink-dark": `oklch(from ${tone} 0.85 min(c, 0.1) h)`,
+}) as CSSProperties;
+
+export const RANGE_TEXT = "text-(--tone-ink) dark:text-(--tone-ink-dark)";
 
 function placeInSelection(date: IsoDate, selection: LeaveSelection): string | null {
   if (!isWithin(date, selection)) return null;

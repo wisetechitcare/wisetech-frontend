@@ -2,7 +2,7 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Buttons**, **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Buttons**, **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Forms / Select / Icon Picker**, **Forms / Pickers / Color Picker** and **Forms / Date & Time**.
 
 ---
 
@@ -497,6 +497,79 @@ These keep their own component:
 
 ---
 
+## Icons
+
+### Fixed icon — import it from Lucide
+
+```tsx
+import { Wallet } from "lucide-react"
+
+<Wallet className="size-4" aria-hidden />
+```
+
+### DynamicIcon — an icon chosen by a user and saved as text
+
+File: `src/ds/ui/dynamic-icon.tsx` · Storybook: **Foundations / Dynamic Icon**
+
+```tsx
+import { DynamicIcon } from "@/ds/ui/dynamic-icon"
+
+<DynamicIcon name={savedIcon} className="size-5" fallback={<Circle />} />
+```
+
+| Saved value | Draws |
+| --- | --- |
+| `kt:wallet` or `wallet` | A registry icon (`src/ds/lib/icons/registry.ts`) |
+| `lucide:piggy-bank` | Any Lucide icon, loaded the first time it shows |
+| `https://…` | The picture (Iconify, uploads) |
+
+- `fallback` shows for an unknown name or a picture that fails to load. Without it nothing shows.
+- Never read a saved icon yourself (`startsWith("kt:")`, `<img src>`): `DynamicIcon` handles every format.
+
+### IconPickerModal — let the user search and pick an icon
+
+File: `src/components/common/icon-picker/IconPickerModal.tsx` · Storybook: **Forms / Select / Icon Picker**
+
+```tsx
+import IconPickerModal from "@/components/common/icon-picker/IconPickerModal"
+
+import { savedIconCaption } from "@/lib/utils/common/saved-icon"
+
+<IconPickerModal show={open} onHide={close} value={icon} onSelect={setIcon} />
+<span>{savedIconCaption(icon)}</span> {/* "Lucide · Piggy Bank" */}
+```
+
+- `value` and `onSelect` use the saved string: store it as it comes.
+- The shared picker is Lucide-only for new selections: browse popular icons or search Lucide names locally.
+- When an icon is selected, the picker keeps a live preview at the top and offers the shared design-system palette plus custom HEX.
+- Existing `kt:` and picture URL values remain compatible in `DynamicIcon`; this modal does not migrate or expose those sources for new picks.
+- A short fixed list (FAQ sections) keeps the MUI `IconPicker` in `ui/SwatchPicker.tsx`.
+
+---
+
+## Color Picker
+
+### ColorPicker — let an admin pick a colour
+
+File: `src/ds/patterns/pickers.tsx` · Storybook: **Forms / Pickers / Color Picker**
+
+```tsx
+import { ColorPicker, HEX_SWATCHES } from "@/ds/patterns/pickers"
+
+// Saved as hex and painted as it is: a calendar badge, an icon
+<ColorPicker label="Colour" palette={HEX_SWATCHES} value={color} onChange={setColor} />
+
+// A kit hue name ("blue"), which follows the theme and dark mode
+<ColorPicker label="Status colour" value={tone} onChange={setTone} />
+```
+
+- One full-width field (dot, "Choose Color", the hex) opens the palette, a colour square with a hue slider, and a hex field, all in the app's theme.
+- `value` is a palette value or an upper-case hex. Empty shows "Choose colour".
+- `allowCustom={false}` keeps the pick to the palette. `disabled` while the form saves.
+- `WtColorPicker` (MUI) is legacy: do not use it, or `<input type="color">`, in new code.
+
+---
+
 ## Event Calendar
 
 ### EventCalendar — events on a Day, Week, Month or Year calendar
@@ -524,8 +597,9 @@ import { EventCalendarView } from "@/ds/lib/event-calendar-view"
 />
 ```
 
+- `eventIcon` is an event's leading visual. An event it returns nothing for, a holiday say, starts its Badge with a dot.
 - `dayIcons` are decorative icons, not text: never put a button or link in a day cell. Use `dateClick`, `navLinkDayClick` or `select` for day actions.
-- `legend` shows what your colours and icons mean, between the toolbar and the days.
+- `legend` shows what your colours and icons mean, between the toolbar and the days. For a key that also filters ("Show only"), pass `EventLegend` (`src/components/common/calendar/EventLegend.tsx`) with `AppearanceBadge` entries (`src/components/calendar/AppearanceBadge.tsx`), as the Meetings and workspace calendars do.
 - `onMoreDay` opens your own view of a full day. Without it "+more" opens the built-in day dialog.
 - `displayEventTime` puts each event's start time before its title in Month. Week and Day always show times.
 - Week and Day show all 24 hours. Give them a fixed `height` and a `scrollTime` to scroll inside it; keep Month on the default `"auto"`.
@@ -553,6 +627,7 @@ const MeetingsCalendar = lazy(() => import("@/components/meetings/MeetingsCalend
   headerActions={ // beside Filters: the Calendar / Table switch and Schedule Meeting
     <MeetingsHeaderActions layout={layout} onLayoutChange={setLayout} onCreate={canWrite ? openMeetingForm : undefined} />
   }
+  appearance={useMeetingAppearance()} // Meetings → Configure; leave it out for the defaults
 />
 ```
 
@@ -561,6 +636,7 @@ const MeetingsCalendar = lazy(() => import("@/components/meetings/MeetingsCalend
 - **Filters** opens the kit's `FilterSheet`.
 - A handler you leave out hides or blocks its action. No handlers at all is the read-only calendar.
 - Import it with `lazy`: it brings FullCalendar with it.
+- `appearance` colours and labels the halves, the timesheet marks and each type of meeting, and the legend with them. Its defaults are in `APPEARANCE_DEFAULTS` (`lib/constants/calendar/appearance-defaults.ts`), which Calendar → Configure and Meetings → Configure read too.
 - A day without meetings shows the `EmptyState`. It never says the day is free: a list of meetings can't know that.
 
 ---
@@ -636,8 +712,6 @@ The Apply Leave dialog renders it. The user picks Today, Tomorrow or a range.
 import ApplyLeaveCalendar from "@/app/pages/employee/attendance/personal/views/my-leaves/apply-leave-calendar/ApplyLeaveCalendar"
 
 import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/personal/views/overview/calendar/appearance"
-import { LeaveTypes } from "@/constants/attendance"
-import { resolveLeaveTypeColor, SANDWICH_DAY } from "@/utils/leaveTypeColors"
 
 <ApplyLeaveCalendar
   month={month} // "YYYY-MM"
@@ -648,17 +722,16 @@ import { resolveLeaveTypeColor, SANDWICH_DAY } from "@/utils/leaveTypeColors"
   onSelectionChange={setSelection}
   holidays={holidays} // Map of "YYYY-MM-DD" to the holiday's name
   blockedDates={blockedDates} // days of the employee's other requests
-  leaveByDate={leaveByDate} // Map of "YYYY-MM-DD" to { leaveType, isPaid }; an unpaid day is filled in unpaidColor
+  leaveByDate={leaveByDate} // Map of "YYYY-MM-DD" to { leaveType, isPaid }; each day takes its leave type's colour
   sandwichDates={sandwichDates}
-  chargeableDays={chargeableDays}
-  unpaidColor={resolveLeaveTypeColor(LeaveTypes.UNPAID_LEAVE, customColors.leaveTypes)}
-  sandwichColor={resolveLeaveTypeColor(SANDWICH_DAY, customColors.leaveTypes)}
+  leaveTypeColors={customColors.leaveTypes} // the Leave Types colours of Appearance Settings
   appearance={resolveCalendarAppearance(customColors)}
 />
 ```
 
 - Leave out `onSelectionChange` to show a saved request. Add `onEditRequest` only when the viewer may edit it.
-- It calculates no leave: the leave types, the sandwich days and the chargeable days come from the page.
+- It calculates no leave: the leave types and the sandwich days come from the page.
+- The range is one band, like the Date Picker's: the start and the end are filled, a free day off carries on the leave around it, and each sandwich day is a solid circle.
 
 ---
 

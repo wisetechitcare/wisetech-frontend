@@ -4,20 +4,26 @@ import { buildEventConfig, EVENT_SETTING_MODULES } from "./workspace-event-confi
 
 describe("buildEventConfig", () => {
   test("shows colleagues, meetings and holidays until someone configures them", () => {
-    const { people, saturday, sunday, meetings, holidays } = buildEventConfig({});
+    const { people, weekends, meetings, holidays } = buildEventConfig({});
 
     expect(Object.values(people).map((kind) => [kind.active.enabled, kind.inactive.enabled, kind.external.enabled]))
       .toEqual([[true, false, false], [true, false, false], [true, false, false]]);
-    expect([saturday.enabled, sunday.enabled, meetings.enabled, holidays.enabled]).toEqual([false, false, true, true]);
-    expect(holidays.color).toBeUndefined();
+    expect([weekends.enabled, meetings.enabled, holidays.enabled]).toEqual([false, true, true]);
+    expect(holidays.color).toBe("#1E3A8A");
   });
 
-  test("a saved colour wins over the company colour, which wins over the default", () => {
-    const company = { birthdaysColor: "#111111", anniversariesColor: "#222222" };
+  test("every event kind has its default icon until one is picked", () => {
+    const { people, weekends, meetings } = buildEventConfig({ showBirthdaysInternal: { icon: "lucide:star" } });
 
-    expect(buildEventConfig({}, company).people.birthday.active.color).toBe("#111111");
-    expect(buildEventConfig({}, company).people.birthday.external.color).toBe("#0288d1");
-    expect(buildEventConfig({ showBirthdaysInternal: { color: "#333333" } }, company).people.birthday.active.color).toBe("#333333");
+    expect([people.birthday.active.icon, people.birthday.external.icon, people.anniversary.active.icon, people.marriage.active.icon])
+      .toEqual(["lucide:star", "lucide:gift", "lucide:medal", "lucide:heart"]);
+    expect([weekends.icon, meetings.icon]).toEqual(["lucide:tent-tree", "lucide:video"]);
+  });
+
+  test("a saved colour wins over the default", () => {
+    expect(buildEventConfig({}).people.birthday.active.color).toBe("#AE4787");
+    expect(buildEventConfig({}).people.anniversary.active.color).toBe("#6E5DC6");
+    expect(buildEventConfig({ showBirthdaysInternal: { color: "#333333" } }).people.birthday.active.color).toBe("#333333");
   });
 
   test("rows saved before `enabled` existed keep their old switch", () => {
@@ -27,8 +33,14 @@ describe("buildEventConfig", () => {
     expect([birthday.active.enabled, birthday.external.enabled]).toEqual([false, false]);
   });
 
-  test("fetches each of the 13 modules once", () => {
-    expect(new Set(EVENT_SETTING_MODULES).size).toBe(13);
-    expect(EVENT_SETTING_MODULES).toHaveLength(13);
+  test("weekends follow the old Saturday and Sunday switches until Weekends is saved", () => {
+    expect(buildEventConfig({ showSundayOnCalendar: { enabled: true } }).weekends.enabled).toBe(true);
+    expect(buildEventConfig({ showSundayOnCalendar: { enabled: true }, showWeekendsOnCalendar: { enabled: false } }).weekends.enabled)
+      .toBe(false);
+  });
+
+  test("fetches each of the 14 modules once", () => {
+    expect(new Set(EVENT_SETTING_MODULES).size).toBe(14);
+    expect(EVENT_SETTING_MODULES).toHaveLength(14);
   });
 });

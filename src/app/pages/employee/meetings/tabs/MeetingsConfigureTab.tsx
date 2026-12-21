@@ -31,6 +31,7 @@ import {
   resetCompanyAgendaStatus,
   deleteCompanyMeetingPurpose,
   deleteCompanySiteService,
+  resetCompanyMeetingPurpose,
   getCompanyAgendaStatuses,
   getCompanyMeetingPurposes,
   getCompanySiteServices,
@@ -38,7 +39,7 @@ import {
   updateCompanyMeetingPurpose,
   updateCompanySiteService,
 } from '@services/meetingAgendaMom';
-import { MeetingsAppearancePanel } from '../../calendar/views/CalendarConfigure';
+import { MeetingsAppearancePanel } from './MeetingsAppearancePanel';
 
 const CHIP_COLORS = [
   '#F59E0B',
@@ -53,7 +54,7 @@ const CHIP_COLORS = [
 
 type EditTarget =
   | { kind: 'status'; id: string; name: string; color: string; isActive: boolean; builtin?: boolean }
-  | { kind: PurposeCard; id: string; name: string; isActive: boolean; requiresOther?: boolean }
+  | { kind: PurposeCard; id: string; name: string; isActive: boolean; requiresOther?: boolean; builtin?: boolean }
   | { kind: 'service'; id: string; name: string; isActive: boolean }
   | null;
 
@@ -64,6 +65,9 @@ type CreateKind = 'status' | PurposeCard | 'service';
 /** Agenda writes fall back to these codes, so they rename / reset but never delete or switch off. */
 const BUILTIN_STATUS_CODES = ['OPEN', 'CLOSED', 'INFORMATION'];
 const isBuiltinStatus = (code?: string) => !!code && BUILTIN_STATUS_CODES.includes(code);
+/** "Other (please specify)": the free-text box and the title → purpose fill depend on it. */
+const BUILTIN_PURPOSE_CODES = ['OTHER', 'SV_OTHER'];
+const isBuiltinPurpose = (code?: string) => !!code && BUILTIN_PURPOSE_CODES.includes(code);
 
 function byNameAz<T extends { name: string }>(rows: T[]): T[] {
   return [...rows].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
@@ -212,15 +216,11 @@ function MeetingsConfigureTab() {
     'Could not delete status',
   );
 
-  const resetStatus = async (status: any) => {
-    if (!await confirmDialog({
-      title: `Restore “${status.name}”?`,
-      text: 'Its default name and colour come back. The status stays — agenda items depend on it.',
-      confirmText: 'Restore',
-    })) return;
+  const resetItem = async (name: string, text: string, reset: () => Promise<unknown>) => {
+    if (!await confirmDialog({ title: `Restore “${name}”?`, text, confirmText: 'Restore' })) return;
     setBusy(true);
     try {
-      await resetCompanyAgendaStatus(status.id);
+      await reset();
       await load();
     } catch (e: any) {
       setError(apiErrorMessage(e, 'Could not restore the default'));
@@ -228,6 +228,18 @@ function MeetingsConfigureTab() {
       setBusy(false);
     }
   };
+
+  const resetStatus = (status: any) => resetItem(
+    status.name,
+    'Its default name and colour come back. The status stays — agenda items depend on it.',
+    () => resetCompanyAgendaStatus(status.id),
+  );
+
+  const resetPurpose = (purpose: any) => resetItem(
+    purpose.name,
+    'Its default name comes back. The purpose stays — meetings depend on it.',
+    () => resetCompanyMeetingPurpose(purpose.id),
+  );
 
   const removePurpose = (purpose: any) => removeItem(
     `Delete purpose “${purpose.name}”?`,
@@ -249,7 +261,7 @@ function MeetingsConfigureTab() {
   const editTitle = `Edit ${edit?.kind ?? ''}`;
 
   return (
-    <Box className="px-lg-0 px-2 pt-4" sx={{ pb: 4, maxWidth: 1100 }}>
+    <Box className="px-lg-0 px-2 pt-4" sx={{ pb: 4 }}>
       {error && (
         <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
           {error}
@@ -377,14 +389,22 @@ function MeetingsConfigureTab() {
                           name: purpose.name,
                           isActive: !!purpose.isActive,
                           requiresOther: !!purpose.requiresOther,
+                          builtin: isBuiltinPurpose(purpose.code),
                         }) : undefined
                       }
-                      action={canManage ? {
-                        icon: 'bi-trash',
-                        title: `Delete ${purpose.name}`,
-                        danger: true,
-                        onClick: () => removePurpose(purpose),
-                      } : undefined}
+                      action={!canManage ? undefined : isBuiltinPurpose(purpose.code)
+                        ? {
+                          icon: 'bi-arrow-counterclockwise',
+                          title: `Built in — restore ${purpose.name} to its default name`,
+                          tone: 'revert',
+                          onClick: () => resetPurpose(purpose),
+                        }
+                        : {
+                          icon: 'bi-trash',
+                          title: `Delete ${purpose.name}`,
+                          danger: true,
+                          onClick: () => removePurpose(purpose),
+                        }}
                     />
                   ))}
                 </ConfigChipGrid>
@@ -530,7 +550,7 @@ function MeetingsConfigureTab() {
               </Typography>
               <WtSwitch
                 checked={editActive}
-                disabled={busy || (edit?.kind === 'status' && !!edit.builtin)}
+                disabled={busy || (!!edit && 'builtin' in edit && !!edit.builtin)}
                 onChange={() => setEditActive((v) => !v)}
                 size="sm"
               />

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, afterEach } from 'vitest'
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Trash2 } from 'lucide-react'
 import { iconFor } from '@/ds/lib/icons/registry'
 import { DynamicIcon, IconSlot } from './dynamic-icon'
@@ -36,6 +36,44 @@ describe('DynamicIcon', () => {
     expect(container.innerHTML).toBe("")
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn).toHaveBeenCalledWith('[DynamicIcon] no icon registered for "no-such-icon"')
+  })
+})
+
+describe('DynamicIcon saved values', () => {
+  const FALLBACK = <span data-testid="fallback" />
+
+  it('resolves kt:<name> through the registry, the same glyph as the bare name', () => {
+    const bare = render(<DynamicIcon name="wallet" />).container.innerHTML
+    cleanup()
+    expect(render(<DynamicIcon name="kt:wallet" />).container.innerHTML).toBe(bare)
+  })
+
+  it('draws the fallback for an unknown kt:<name>', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(<DynamicIcon name="kt:no-such-icon" fallback={FALLBACK} />)
+    expect(screen.getByTestId('fallback')).toBeTruthy()
+  })
+
+  it('loads lucide:<name> from Lucide', async () => {
+    const { container } = render(<DynamicIcon name="lucide:piggy-bank" className="size-6" />)
+    await waitFor(() => expect(container.querySelector('svg.lucide.size-6')).not.toBeNull())
+  })
+
+  it('draws the fallback for an unknown lucide:<name>', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(<DynamicIcon name="lucide:no-such-icon" fallback={FALLBACK} />)
+    expect(await screen.findByTestId('fallback')).toBeTruthy()
+  })
+
+  it('draws a URL as an image, and the fallback once it fails to load', () => {
+    const url = 'https://api.iconify.design/mdi/car.svg?color=%23181C32'
+    const { container } = render(<DynamicIcon name={url} fallback={FALLBACK} />)
+    const img = container.querySelector('img')
+    expect(img?.getAttribute('src')).toBe(url)
+    expect(container.querySelector('svg')).toBeNull()
+    fireEvent.error(img!)
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByTestId('fallback')).toBeTruthy()
   })
 })
 

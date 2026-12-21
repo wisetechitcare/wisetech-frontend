@@ -588,7 +588,6 @@ function Appearance({ showAppearanceModal }: AppearanceProps) {
     initialValues = { ...initialValues, ...customColors };
     console.log('Loaded customColors:', customColors);
     console.log('Leave Types Colors:', customColors?.leaveTypes);
-    console.log('Moments That Matter Colors:', customColors?.momentsThatMatter);
     formik.setValues(initialValues);
   }, [customColors]);
 
@@ -852,12 +851,6 @@ function Appearance({ showAppearanceModal }: AppearanceProps) {
                 <ColorRow label="Office" fieldName="workingLocation.officeColor" value={formik.values.workingLocation?.officeColor} onClick={() => openColorPicker('Office', 'workingLocation.officeColor')} />
                 <ColorRow label="On Site" fieldName="workingLocation.onSiteColor" value={formik.values.workingLocation?.onSiteColor} onClick={() => openColorPicker('On Site', 'workingLocation.onSiteColor')} />
                 <ColorRow label="Remote" fieldName="workingLocation.remoteColor" value={formik.values.workingLocation?.remoteColor} onClick={() => openColorPicker('Remote', 'workingLocation.remoteColor')} />
-              </ColorSection>
-
-              {/* Moments That Matter */}
-              <ColorSection title="Moments That Matter Colors" subtitle="">
-                <ColorRow label="Birthdays" fieldName="momentsThatMatter.birthdaysColor" value={formik.values.momentsThatMatter?.birthdaysColor} onClick={() => openColorPicker('Birthdays', 'momentsThatMatter.birthdaysColor')} />
-                <ColorRow label="Work Anniversaries" fieldName="momentsThatMatter.anniversariesColor" value={formik.values.momentsThatMatter?.anniversariesColor} onClick={() => openColorPicker('Work Anniversaries', 'momentsThatMatter.anniversariesColor')} />
               </ColorSection>
 
               {/* Leave Types */}

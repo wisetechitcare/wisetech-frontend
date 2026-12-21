@@ -6,6 +6,7 @@ import type { AttendanceAppearance } from "@/app/pages/employee/attendance/perso
 import { LeaveTypes } from "@/constants/attendance";
 import type { IsoDate } from "@/ds/lib/iso-date";
 import { toWireDate } from "@/utils/dateFormats";
+import type { LeaveTypeColorConfig } from "@/utils/leaveTypeColors";
 
 export const MONTH = "2026-11";
 export const TODAY = "2026-11-04";
@@ -23,6 +24,17 @@ export const COMPANY_APPEARANCE: AttendanceAppearance = {
   colors: { ...BUILT_IN.colors, sunday: "#B45F5F" },
 };
 
+/** The Leave Types colours of Appearance Settings: one hue each, clear of Today's navy, Holiday's red and Team off's teal. */
+export const COMPANY_LEAVE_TYPE_COLORS = {
+  casualLeaveColor: "#0EA5E9",
+  sickLeaveColor: "#8B5CF6",
+  annualLeaveColor: "#16A34A",
+  floaterLeaveColor: "#EAB308",
+  maternalLeaveColor: "#EC4899",
+  unpaidLeaveColor: "#F97316",
+  sandwichColor: "#C2410C",
+} satisfies LeaveTypeColorConfig;
+
 /** One entry for each paid day left, in the order they are used. */
 const PAID_DAYS = [
   LeaveTypes.CASUAL_LEAVE, LeaveTypes.CASUAL_LEAVE, LeaveTypes.SICK_LEAVE, LeaveTypes.FLOATER_LEAVE, LeaveTypes.ANNUAL_LEAVE,
@@ -31,12 +43,8 @@ const PAID_DAYS = [
 const datesFrom = (from: IsoDate, to: IsoDate): IsoDate[] =>
   Array.from({ length: dayjs(to).diff(from, "day") + 1 }, (_, index) => toWireDate(dayjs(from).add(index, "day")));
 
-interface LeavePreview extends Required<Pick<LeaveRules, "leaveByDate" | "sandwichDates">> {
-  chargeableDays: number;
-}
-
 /** Stands in for the allocation and sandwich previews: paid days first, then unpaid, and a day off between two unpaid days is docked. */
-export function previewLeave({ from, to }: LeaveSelection, rules: LeaveRules): LeavePreview {
+export function previewLeave({ from, to }: LeaveSelection, rules: LeaveRules): Required<Pick<LeaveRules, "leaveByDate" | "sandwichDates">> {
   const dates = from ? datesFrom(from, to ?? from) : [];
   const leaveByDate = new Map(
     dates.filter((date) => !offDayKind(date, rules)).map((date, index) => [
@@ -48,5 +56,5 @@ export function previewLeave({ from, to }: LeaveSelection, rules: LeaveRules): L
     !leaveByDate.has(date)
     && isUnpaid(dates.slice(0, index).reverse().find((before) => leaveByDate.has(before)))
     && isUnpaid(dates.slice(index + 1).find((after) => leaveByDate.has(after)))));
-  return { leaveByDate, sandwichDates, chargeableDays: leaveByDate.size };
+  return { leaveByDate, sandwichDates };
 }

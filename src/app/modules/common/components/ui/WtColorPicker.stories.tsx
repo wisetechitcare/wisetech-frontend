@@ -5,11 +5,11 @@ import { expect, fn, userEvent } from 'storybook/test'
 import { KIT_HEX_SWATCHES, KIT_SWATCHES, WtColorPicker } from './WtColorPicker'
 
 /**
- * The app's colour control: a palette, a custom colour (the browser's picker) and a hex field.
- * Used by Gift / Leads / Calendar / Billing config, board backgrounds and the Company Showcase deck.
+ * The legacy colour control (MUI): a palette, a custom colour (the browser's picker) and a hex field. New code uses
+ * the kit `ColorPicker` (`src/ds/patterns/pickers.tsx`, story Forms/Pickers/Color Picker).
  */
 const meta = {
-  title: 'Forms/Pickers/Color Picker',
+  title: 'Legacy/Color Picker',
   component: WtColorPicker,
   args: { label: 'Colour', value: KIT_SWATCHES[0].value, onChange: fn() },
   // Controlled, so a click shows as selected in the canvas as well as in the Actions panel.

@@ -33,9 +33,9 @@ export interface MeetingDialogProps extends Pick<MeetingFormBodyProps, 'selected
 }
 
 /** The first question on a NEW booking: an ordinary meeting, or a numbered site visit. */
-const KIND_CHOICES: Array<{ kind: MeetingKind; title: string; caption: string; icon: string; trio: (typeof TRIO)[keyof typeof TRIO] }> = [
-    { kind: 'PROJECT', title: 'Meeting', caption: 'Project or general — online, in person or hybrid.', icon: 'calendar', trio: TRIO.blue },
-    { kind: 'SITE_VISIT', title: 'Site Visit', caption: 'On-site project inspection, numbered per project.', icon: MEETING_KIND_META.SITE_VISIT.icon, trio: TRIO.amber },
+const KIND_CHOICES: Array<{ kind: MeetingKind; title: string; icon: string; trio: (typeof TRIO)[keyof typeof TRIO] }> = [
+    { kind: 'PROJECT', title: 'Meeting', icon: 'calendar', trio: TRIO.blue },
+    { kind: 'SITE_VISIT', title: 'Site Visit Meeting',icon: MEETING_KIND_META.SITE_VISIT.icon, trio: TRIO.amber },
 ];
 
 export default function MeetingDialog({ open, onClose, onSaved, ...bodyProps }: MeetingDialogProps) {
@@ -125,7 +125,7 @@ export default function MeetingDialog({ open, onClose, onSaved, ...bodyProps }: 
                             <OptionCard
                                 key={c.kind}
                                 label={c.title}
-                                caption={c.caption}
+                                // caption={c.caption}
                                 color={c.trio.c}
                                 leading={<IconBox icon={c.icon} trio={c.trio} size={56} fs="fs-1" />}
                                 selected={false}

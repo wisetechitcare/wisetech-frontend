@@ -9,7 +9,8 @@
  * Three fonts shipped on every route (keenicons 183KB + bootstrap-icons 131KB +
  * FontAwesome 282KB = ~596KB) to draw ~400 distinct glyphs. Fonts cannot tree-shake, so
  * the other ~2600 glyphs shipped too. Lucide are per-icon SVG components: only what this
- * table names is bundled.
+ * table names is bundled. The keenicons font is gone; Bootstrap Icons and FontAwesome still load
+ * from `style.react.scss` for the raw `bi-*` / `fa-*` classes screens have not moved off yet.
  *
  * KEYS ARE WHOLE TOKENS, NEVER SUBSTRINGS. An earlier mapping matched substrings, so "x"
  * hit "grid-1x2", "inbox" and "exclamation" and pointed the dashboard, inbox and warning
@@ -175,8 +176,8 @@ const KEENICON: Record<string, AppIconComponent> = {
     // Keenicon names that only ever appeared through the bi-* map.
     'alarm': AlarmClock, 'archive': Archive, 'arrow-down-right': ArrowDownRight,
     'book': Book, 'calculator': Calculator, 'tag': Flag, 'award': Award,
-    // The reimbursement icon picker's system set (IconPickerModal SYSTEM_ICON_GROUPS). The
-    // picked name is STORED on the reimbursement type, so an unregistered one saved a
+    // The icon picker's system set (SYSTEM_ICON_GROUPS, src/lib/constants/common/icon-picker.ts). The
+    // picked name is STORED as `kt:<name>` (reimbursement types, calendar settings), so an unregistered one saved a
     // category with no icon — 24 of the 44 tiles were blank before these. Names that sit
     // side by side in one picker group get distinct glyphs (home-1 vs home-2, purchase vs
     // lots-shopping), or the admin is offering two identical tiles.

@@ -103,11 +103,11 @@ export interface EventAppearance {
 
 export interface WorkspaceEventConfig {
   people: Record<PersonDateKind, Record<PersonAudience, EventAppearance>>;
-  saturday: EventAppearance;
-  sunday: EventAppearance;
+  /** Every weekly off, Saturday or Sunday, is only this icon in its day's corner. */
+  weekends: { enabled: boolean; icon: string };
   meetings: EventAppearance;
-  /** No colour means each holiday's own `colorCode`. */
-  holidays: { enabled: boolean; color?: string; icon?: string };
+  /** A Badge with a dot. No colour means each holiday's own `colorCode`. */
+  holidays: { enabled: boolean; color?: string };
 }
 
 export interface WorkspaceEventSources {
@@ -235,27 +235,22 @@ export const buildWorkspaceEvents = (
           color: config.holidays.color || holiday?.colorCode || CALENDAR_ROW_COLOR,
           date: holiday?.date,
           allDay: true,
-          extendedProps: {
-            type: isWeekendRow ? WorkspaceEventType.WEEKEND : WorkspaceEventType.HOLIDAY,
-            filterKey: isWeekendRow ? `weekend:${weekendDay}` : "holiday",
-            icon: config.holidays.icon,
-          },
+          extendedProps: isWeekendRow
+            ? { type: WorkspaceEventType.WEEKEND, filterKey: `weekend:${weekendDay}`, icon: config.weekends.icon }
+            : { type: WorkspaceEventType.HOLIDAY, filterKey: "holiday" },
         };
       });
 
   const weekendRows: WorkspaceEvent[] = [];
-  for (const year of years) {
+  for (const year of config.weekends.enabled ? years : []) {
     for (let d = dayjs(`${year}-01-01`); d.year() === year; d = d.add(1, "day")) {
       const weekend = WEEKEND_DAYS.find((day) => day.dayIndex === d.day());
-      if (!weekend) continue;
-      const appearance = config[weekend.key];
-      if (sources.workingDays[weekend.key] !== "0" || !appearance.enabled) continue;
+      if (!weekend || sources.workingDays[weekend.key] !== "0") continue;
       weekendRows.push({
         title: weekend.title,
-        color: appearance.color,
         date: d.format(DAY_FORMAT),
         allDay: true,
-        extendedProps: { type: WorkspaceEventType.WEEKEND, filterKey: `weekend:${weekend.key}`, icon: appearance.icon },
+        extendedProps: { type: WorkspaceEventType.WEEKEND, filterKey: `weekend:${weekend.key}`, icon: config.weekends.icon },
       });
     }
   }

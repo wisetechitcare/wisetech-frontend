@@ -42,6 +42,12 @@ export const resetCompanyAgendaStatus = async (statusId: string) => {
   return data;
 };
 
+/** Restore a built-in purpose ("Other (please specify)") to its default name. */
+export const resetCompanyMeetingPurpose = async (purposeId: string) => {
+  const { data } = await axios.post(`${meetingsRoot}/purposes/${purposeId}/reset`);
+  return data;
+};
+
 export const deleteCompanyAgendaStatus = async (statusId: string) => {
   const { data } = await axios.delete(`${meetingsRoot}/agenda-statuses/${statusId}`);
   return data;
