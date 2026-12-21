@@ -3,8 +3,10 @@ import { useMatch, useNavigate, useParams, useSearchParams } from "react-router-
 import { Formik, Form, useFormikContext, type FormikProps } from "formik";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Box, CircularProgress, Stack } from "@mui/material";
-import { History } from "@mui/icons-material";
-import { toast, WtButton, useDiscardConfirm } from "@app/modules/common/components/ui";
+import { History } from "lucide-react";
+import { toast, useDiscardConfirm } from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import RecruitmentVersionHistoryDialog from "./RecruitmentVersionHistoryDialog";
 import type { AuditEntityType } from "@modules/audit/audit.service";
 import { queryKeys } from "@/lib/queryKeys";
@@ -440,11 +442,11 @@ export default function JobCreateWizardHost() {
                         >
                             <span>{subtitleText}</span>
                             {requisition?.id && (
-                                <WtButton
+                                <Button
                                     type="button"
-                                    size="small"
-                                    ghost
-                                    startIcon={<History fontSize="small" />}
+                                    size={ButtonSize.SM}
+                                    variant={ButtonVariant.GHOST}
+                                    startIcon={<History size={16} />}
                                     onClick={() =>
                                         setHistoryTarget({
                                             type: "REQUISITION",
@@ -454,14 +456,14 @@ export default function JobCreateWizardHost() {
                                     }
                                 >
                                     Role history
-                                </WtButton>
+                                </Button>
                             )}
                             {linkedPosting?.id && (
-                                <WtButton
+                                <Button
                                     type="button"
-                                    size="small"
-                                    ghost
-                                    startIcon={<History fontSize="small" />}
+                                    size={ButtonSize.SM}
+                                    variant={ButtonVariant.GHOST}
+                                    startIcon={<History size={16} />}
                                     onClick={() =>
                                         setHistoryTarget({
                                             type: "POSTING",
@@ -471,7 +473,7 @@ export default function JobCreateWizardHost() {
                                     }
                                 >
                                     Advert history
-                                </WtButton>
+                                </Button>
                             )}
                         </Stack>
                     ) : (

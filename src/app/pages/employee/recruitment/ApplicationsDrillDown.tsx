@@ -2,13 +2,12 @@ import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Box, Stack, Typography } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { Info, Users } from "lucide-react";
 import DrillDownDialog from "@app/modules/common/components/DrillDownDialog";
 import { DataTable } from '@/ds/patterns/data-table';
 
 import { WtEmptyState } from "@app/modules/common/components/ui";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
-import { Info } from "lucide-react";
 import { queryKeys } from "@/lib/queryKeys";
 import { getApplications } from "@services/recruitment";
 import { apiErrorMessage } from "@utils/apiError";
@@ -78,7 +77,7 @@ const ApplicationsDrillDown = ({ open, onClose, title, statusId, sourceId, compa
         <DrillDownDialog open={open} onClose={onClose} maxBodyHeight="70vh" bodyClassName="p-2">
             <Box sx={{ px: { xs: 0.5, sm: 1 }, pt: { xs: 1, sm: 1.5 } }}>
                 <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1.5 }}>
-                    <KTIcon iconName="people" className="fs-2" />
+                    <Users size={20} />
                     <Box sx={{ minWidth: 0 }}>
                         <Typography sx={{ fontWeight: 700, fontSize: { xs: 15, sm: 16.5 }, lineHeight: 1.3 }}>{title}</Typography>
                         <Typography sx={{ fontSize: 12.5, color: "text.secondary" }}>

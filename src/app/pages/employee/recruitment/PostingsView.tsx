@@ -2,14 +2,17 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Box, Stack, Typography, CircularProgress, DialogContent } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { Eye, Copy, Trash2, Plus } from "lucide-react";
 import {
-    AutoGrid, ListHeader, EntityCard, WtButton, TRIO,
+    AutoGrid, ListHeader, EntityCard, TRIO,
     type EntityCardTag,
-    WtSwitch, ActionIconButton, toast, confirmDialog, WtEmptyState,
+    WtSwitch, toast, confirmDialog, WtEmptyState,
     CardsListViewSwitch, type CardsListView,
     GlassDialog,
 } from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { DataTable } from '@/ds/patterns/data-table';
 import { BrandHeader } from "@/ds/patterns/brand-header";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
@@ -119,26 +122,16 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                     onChange={(e) => publishMut.mutate({ id: p.id, isPublished: e.target.checked })}
                 />
             )}
-            <ActionIconButton
-                iconName="eye"
-                title="Preview advert"
-                size="sm"
-                onClick={() => setPreview(p)}
-            />
+            <IconButton icon={<Eye size={16} />} label="Preview advert" variant={ButtonVariant.GHOST} tooltip onClick={() => setPreview(p)} />
             {p.publicUrl ? (
-                <ActionIconButton
-                    iconName="copy"
-                    title="Copy public link"
-                    size="sm"
-                    onClick={() => copyLink(p)}
-                />
+                <IconButton icon={<Copy size={16} />} label="Copy public link" variant={ButtonVariant.GHOST} tooltip onClick={() => copyLink(p)} />
             ) : null}
             {canRemove && (
-                <ActionIconButton
-                    iconName="trash"
-                    title="Archive"
-                    tone="danger"
-                    size="sm"
+                <IconButton
+                    icon={<Trash2 size={16} />}
+                    label="Archive"
+                    variant={ButtonVariant.DESTRUCTIVE}
+                    tooltip
                     disabled={busy(p.id)}
                     onClick={() => remove(p)}
                 />
@@ -170,26 +163,16 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                 </Stack>
             )}
             <Box sx={{ flex: 1 }} />
-            <ActionIconButton
-                iconName="eye"
-                title="Preview advert"
-                size="sm"
-                onClick={() => setPreview(p)}
-            />
+            <IconButton icon={<Eye size={16} />} label="Preview advert" variant={ButtonVariant.GHOST} tooltip onClick={() => setPreview(p)} />
             {p.publicUrl ? (
-                <ActionIconButton
-                    iconName="copy"
-                    title="Copy public link"
-                    size="sm"
-                    onClick={() => copyLink(p)}
-                />
+                <IconButton icon={<Copy size={16} />} label="Copy public link" variant={ButtonVariant.GHOST} tooltip onClick={() => copyLink(p)} />
             ) : null}
             {canRemove && (
-                <ActionIconButton
-                    iconName="trash"
-                    title="Archive"
-                    tone="danger"
-                    size="sm"
+                <IconButton
+                    icon={<Trash2 size={16} />}
+                    label="Archive"
+                    variant={ButtonVariant.DESTRUCTIVE}
+                    tooltip
                     disabled={busy(p.id)}
                     onClick={() => remove(p)}
                 />
@@ -219,9 +202,9 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                             onChange={setMode}
                         />
                         {canWrite && approved.length > 0 && (
-                            <WtButton size="small" startIcon={<KTIcon iconName="plus" className="fs-6" />} onClick={openAttach}>
+                            <Button size={ButtonSize.SM} startIcon={<Plus size={16} />} onClick={openAttach}>
                                 New Advert
-                            </WtButton>
+                            </Button>
                         )}
                     </Stack>
                 }
@@ -262,9 +245,9 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                     selectionActions={(rows) => {
                         const selected = rows.map((r) => r.original);
                         return (
-                            <WtButton
-                                size="small"
-                                tone="danger"
+                            <Button
+                                size={ButtonSize.SM}
+                                variant={ButtonVariant.DESTRUCTIVE}
                                 disabled={deleteMut.isPending}
                                 onClick={async () => {
                                     const ok = await confirmDialog({
@@ -278,7 +261,7 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                                 }}
                             >
                                 Archive selected
-                            </WtButton>
+                            </Button>
                         );
                     }}
                     onRowClick={canWrite ? (r) => openEdit(r) : undefined}

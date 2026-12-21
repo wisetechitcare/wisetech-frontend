@@ -4,22 +4,22 @@ import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tansta
 import {
     Box, Stack, Typography, CircularProgress, DialogContent, DialogActions,
 } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { UserCircle2, MessageSquare, Wallet, UserCheck, Trash2, Plus } from "lucide-react";
 import { Badge } from '@/ds/ui/badge';
 import { BrandHeader } from "@/ds/patterns/brand-header";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import {
     ListHeader,
     GlassDialog,
-    WtButton,
     WtField,
-    ActionIconButton,
     toast,
     WtEmptyState,
     BoardListViewSwitch,
     confirmDialog,
     type BoardListView,
 } from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import { ButtonSize } from "@/components/common/button/button-variants";
 import { apiErrorMessage } from "@utils/apiError";
 import { canDelete, canSection } from "@utils/can";
 import { COPY } from "./terms";
@@ -159,20 +159,20 @@ const PipelineView = ({ companyId }: OrgScoped) => {
             // also reach the row, which opens the candidate.
             actions: (a) => (
                 <Stack direction="row" spacing={0.75} alignItems="center" onClick={(e) => e.stopPropagation()}>
-                    <ActionIconButton iconName="profile-circle" size="sm" tone="brand" title="Open Candidate" onClick={() => setOpenCandidate(a)} />
-                    <ActionIconButton iconName="message-text-2" size="sm" tone="indigo" title="Interviews" onClick={() => setInterviewsFor(a)} />
-                    <ActionIconButton iconName="wallet" size="sm" tone="indigo" title="Offer" onClick={() => setOfferFor(a)} />
+                    <IconButton icon={<UserCircle2 size={16} />} label="Open Candidate" variant={ButtonVariant.TINTED} tooltip onClick={() => setOpenCandidate(a)} />
+                    <IconButton icon={<MessageSquare size={16} />} label="Interviews" variant={ButtonVariant.GHOST} tooltip onClick={() => setInterviewsFor(a)} />
+                    <IconButton icon={<Wallet size={16} />} label="Offer" variant={ButtonVariant.GHOST} tooltip onClick={() => setOfferFor(a)} />
                     {a.status?.isHiredOutcome && (a.convertedEmployeeId || canWrite) && (
                         a.convertedEmployeeId
                             ? <Badge variant='success'>Converted</Badge>
-                            : <ActionIconButton iconName="user-tick" size="sm" tone="success" title="Convert to Employee" onClick={() => convertToEmployee(a)} />
+                            : <IconButton icon={<UserCheck size={16} />} label="Convert to Employee" variant={ButtonVariant.SUCCESS} tooltip onClick={() => convertToEmployee(a)} />
                     )}
                     {canRemove && (
-                        <ActionIconButton
-                            iconName="trash"
-                            size="sm"
-                            tone="danger"
-                            title="Archive"
+                        <IconButton
+                            icon={<Trash2 size={16} />}
+                            label="Archive"
+                            variant={ButtonVariant.DESTRUCTIVE}
+                            tooltip
                             disabled={archiveMut.isPending}
                             onClick={() => archiveApp(a)}
                         />
@@ -331,9 +331,9 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                             style={blind ? { "--tint": "var(--primary)" } as React.CSSProperties : undefined}
                         />
                         {canWrite && (
-                            <WtButton size="small" startIcon={<KTIcon iconName="plus" className="fs-6" />} onClick={startAdd}>
+                            <Button size={ButtonSize.SM} startIcon={<Plus size={16} />} onClick={startAdd}>
                                 Add Candidate
-                            </WtButton>
+                            </Button>
                         )}
                     </>
                 }
@@ -378,14 +378,14 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                             </AlertDescription>
                         </Alert>
                         <Box sx={{ mt: 1 }}>
-                            <WtButton
-                                ghost
-                                size="small"
+                            <Button
+                                variant={ButtonVariant.GHOST}
+                                size={ButtonSize.SM}
                                 disabled={isFetchingNextPage}
                                 onClick={() => fetchNextPage()}
                             >
                                 {isFetchingNextPage ? "Loading…" : "Load more"}
-                            </WtButton>
+                            </Button>
                         </Box>
                     </Box>
                 )}
@@ -477,9 +477,9 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                     selectionActions={(rows) => {
                         const selected = rows.map((r) => r.original);
                         return (
-                            <WtButton
-                                size="small"
-                                tone="danger"
+                            <Button
+                                size={ButtonSize.SM}
+                                variant={ButtonVariant.DESTRUCTIVE}
                                 disabled={archiveMut.isPending}
                                 onClick={async () => {
                                     const ok = await confirmDialog({
@@ -493,7 +493,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                                 }}
                             >
                                 Archive selected
-                            </WtButton>
+                            </Button>
                         );
                     }}
                     // The whole row opens the candidate — stage, interviews, offer, convert.
@@ -526,8 +526,8 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                     </Stack>
                 </DialogContent>
                 <DialogActions sx={{ px: 3, pb: 2 }}>
-                    <WtButton ghost onClick={() => setPending(null)}>Cancel</WtButton>
-                    <WtButton tone="danger" disabled={!rejectReasonId || moveMut.isPending} onClick={confirmReject}>Confirm</WtButton>
+                    <Button variant={ButtonVariant.GHOST} onClick={() => setPending(null)}>Cancel</Button>
+                    <Button variant={ButtonVariant.DESTRUCTIVE} disabled={!rejectReasonId || moveMut.isPending} onClick={confirmReject}>Confirm</Button>
                 </DialogActions>
             </GlassDialog>
 

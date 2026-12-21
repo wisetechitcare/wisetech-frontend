@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Box, Stack, Typography, DialogContent, DialogActions, CircularProgress } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { Plus, X } from "lucide-react";
 import {
-    GlassDialog, WtButton, WtSwitchField, ActionIconButton,
+    GlassDialog, WtSwitchField,
     TRIO, WtEmptyState, toast, confirmDialog, WtField,
     ConfigColorChip, ConfigChipGrid, WeightSliderList,
 } from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { BrandHeader } from "@/ds/patterns/brand-header";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { ConfigSectionCard } from "@app/modules/configuration";
@@ -343,8 +346,11 @@ const ScorecardTemplateSection = () => {
                                             onChange={(v) => setFactorAt(f.key, { label: v })}
                                             disabled={saveMut.isPending}
                                         />
-                                        <ActionIconButton
-                                            iconName="cross" title="Remove Criterion" size="sm"
+                                        <IconButton
+                                            icon={<X size={16} />}
+                                            label="Remove Criterion"
+                                            variant={ButtonVariant.GHOST}
+                                            tooltip
                                             disabled={factors.length === 1 || saveMut.isPending}
                                             onClick={() => setFactors((rows) => {
                                                 const next = rows.filter((r) => r.key !== f.key);
@@ -361,14 +367,17 @@ const ScorecardTemplateSection = () => {
                                     </Stack>
                                 ))}
                             </Stack>
-                            <WtButton
-                                ghost size="small" sx={{ mt: 1, mb: 1.5 }}
-                                startIcon={<KTIcon iconName="plus" className="fs-6" />}
-                                onClick={() => setFactors((rows) => [...rows, newFactor()])}
-                                disabled={saveMut.isPending}
-                            >
-                                Add Criterion
-                            </WtButton>
+                            <Box sx={{ mt: 1, mb: 1.5 }}>
+                                <Button
+                                    variant={ButtonVariant.GHOST}
+                                    size={ButtonSize.SM}
+                                    startIcon={<Plus size={16} />}
+                                    onClick={() => setFactors((rows) => [...rows, newFactor()])}
+                                    disabled={saveMut.isPending}
+                                >
+                                    Add Criterion
+                                </Button>
+                            </Box>
                             {factors.some((f) => f.label.trim()) && (
                                 <WeightSliderList
                                     fields={factors
@@ -398,10 +407,10 @@ const ScorecardTemplateSection = () => {
                     </Stack>
                 </DialogContent>
                 <DialogActions sx={{ px: 3, pb: 2 }}>
-                    <WtButton ghost onClick={() => setOpen(false)} disabled={saveMut.isPending}>Cancel</WtButton>
-                    <WtButton disabled={!canSave} onClick={() => saveMut.mutate()}>
+                    <Button variant={ButtonVariant.GHOST} onClick={() => setOpen(false)} disabled={saveMut.isPending}>Cancel</Button>
+                    <Button disabled={!canSave} onClick={() => saveMut.mutate()}>
                         {saveMut.isPending ? "Saving…" : "Save"}
-                    </WtButton>
+                    </Button>
                 </DialogActions>
             </GlassDialog>
         </ConfigSectionCard>

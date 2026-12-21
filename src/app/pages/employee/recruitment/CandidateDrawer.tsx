@@ -3,22 +3,23 @@ import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Box, Stack, Typography, CircularProgress, LinearProgress, DialogContent, Link as MuiLink } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { Pencil, UserCheck, FileDown, FileText, ExternalLink, ArrowRight, Briefcase, Trash2 } from "lucide-react";
 import { Badge } from '@/ds/ui/badge';
 import { BrandHeader } from "@/ds/patterns/brand-header";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { Tooltip } from "@/ds/ui/tooltip";
 import {
     GlassDialog,
-    WtButton,
     WtField,
-    ActionIconButton,
     SettingsSection,
     TRIO,
     toast,
     confirmDialog,
     WtEmptyState,
 } from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import type { RootState } from "@redux/store";
 import { queryKeys } from "@/lib/queryKeys";
 import { COPY } from "./terms";
@@ -210,38 +211,38 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                             {a.convertedEmployeeId && <Badge variant='success'>Converted to Employee</Badge>}
                         </Stack>
                         {/* The same person can be considered for more than one role. */}
-                        {canWrite && <ActionIconButton iconName="briefcase" tone="brand" title="Add to Another Role" onClick={() => setAddingToRole(true)} />}
+                        {canWrite && <IconButton icon={<Briefcase size={16} />} label="Add to Another Role" variant={ButtonVariant.TINTED} tooltip onClick={() => setAddingToRole(true)} />}
                         {canWrite && a.applicantId && (
-                            <WtButton
-                                size="small"
-                                ghost
-                                startIcon={<KTIcon iconName="pencil" className="fs-6" />}
+                            <Button
+                                size={ButtonSize.SM}
+                                variant={ButtonVariant.GHOST}
+                                startIcon={<Pencil size={16} />}
                                 onClick={() => {
                                     onClose();
                                     navigate(`/recruitment/candidates/${a.applicantId}/edit`);
                                 }}
-                                sx={{ flexShrink: 0, whiteSpace: "nowrap" }}
+                                className="shrink-0 whitespace-nowrap"
                             >
                                 Edit profile
-                            </WtButton>
+                            </Button>
                         )}
                         {canWrite && onConvert && currentStatus?.isHiredOutcome && !a.convertedEmployeeId && (
-                            <WtButton size="small" tone="success" startIcon={<KTIcon iconName="user-tick" className="fs-6" />} onClick={() => onConvert(a)}
-                                sx={{ flexShrink: 0, whiteSpace: "nowrap" }}>
+                            <Button size={ButtonSize.SM} variant={ButtonVariant.SUCCESS} startIcon={<UserCheck size={16} />} onClick={() => onConvert(a)}
+                                className="shrink-0 whitespace-nowrap">
                                 Convert to Employee
-                            </WtButton>
+                            </Button>
                         )}
                         {canManage && a.applicantId && (
-                            <WtButton
-                                size="small"
-                                ghost
+                            <Button
+                                size={ButtonSize.SM}
+                                variant={ButtonVariant.GHOST}
                                 disabled={!loaded || exportMut.isPending}
-                                startIcon={<KTIcon iconName="file-down" className="fs-6" />}
+                                startIcon={<FileDown size={16} />}
                                 onClick={() => exportMut.mutate(a.applicantId!)}
-                                sx={{ flexShrink: 0, whiteSpace: "nowrap" }}
+                                className="shrink-0 whitespace-nowrap"
                             >
                                 {exportMut.isPending ? "Exporting…" : "Export data"}
-                            </WtButton>
+                            </Button>
                         )}
                         {canWrite && onMove && statuses.length > 0 ? (
                             <WtField
@@ -268,7 +269,7 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                             <Typography sx={{ flex: 1, fontSize: 13, color: "error.main" }}>
                                 {apiErrorMessage(detailQuery.error, "Could not load the full record.")}
                             </Typography>
-                            <WtButton size="small" ghost onClick={() => detailQuery.refetch()}>Retry</WtButton>
+                            <Button size={ButtonSize.SM} variant={ButtonVariant.GHOST} onClick={() => detailQuery.refetch()}>Retry</Button>
                         </Stack>
                     )}
 
@@ -307,17 +308,17 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                         {(a.applicant?.resumeS3Url || a.applicant?.linkedInUrl) && (
                             <Stack direction="row" spacing={1} sx={{ mt: 2 }} flexWrap="wrap" useFlexGap>
                                 {a.applicant?.resumeS3Url && (
-                                    <WtButton size="small" ghost disabled={!loaded} startIcon={<KTIcon iconName="document" className="fs-6" />}
+                                    <Button size={ButtonSize.SM} variant={ButtonVariant.GHOST} disabled={!loaded} startIcon={<FileText size={16} />}
                                         onClick={() => window.open(a.applicant!.resumeS3Url as string, "_blank", "noopener,noreferrer")}>
                                         Resume
-                                    </WtButton>
+                                    </Button>
                                 )}
                                 {a.applicant?.linkedInUrl && (
                                     // One control, not a button nested inside a link (two tab stops, invalid markup).
-                                    <WtButton size="small" ghost startIcon={<KTIcon iconName="entity" className="fs-6" />}
+                                    <Button size={ButtonSize.SM} variant={ButtonVariant.GHOST} startIcon={<ExternalLink size={16} />}
                                         onClick={() => window.open(externalUrl(a.applicant!.linkedInUrl as string), "_blank", "noopener,noreferrer")}>
                                         LinkedIn
-                                    </WtButton>
+                                    </Button>
                                 )}
                             </Stack>
                         )}
@@ -373,9 +374,9 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                                 fullWidth
                             />
                             <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1 }}>
-                                <WtButton size="small" disabled={!canAddNote || addNote.isPending} onClick={submitNote}>
+                                <Button size={ButtonSize.SM} disabled={!canAddNote || addNote.isPending} onClick={submitNote}>
                                     {addNote.isPending ? "Adding…" : "Add note"}
-                                </WtButton>
+                                </Button>
                             </Stack>
                         </Box>}
 
@@ -404,7 +405,7 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                                                     <Typography sx={{ fontSize: 13.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{n.body}</Typography>
                                                 </Box>
                                                 {canWrite && mine && (
-                                                    <ActionIconButton iconName="trash" title="Remove Note" tone="danger" size="sm"
+                                                    <IconButton icon={<Trash2 size={16} />} label="Remove Note" variant={ButtonVariant.DESTRUCTIVE} tooltip
                                                         disabled={removeNote.isPending} onClick={() => confirmRemove(n.id)} />
                                                 )}
                                             </Stack>
@@ -432,7 +433,7 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                                         <Box key={h.id} sx={{ minWidth: 0 }}>
                                             <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
                                                 {from && <Badge variant='neutral'>{from}</Badge>}
-                                                {from && <KTIcon iconName="arrow-right" className="fs-7" />}
+                                                {from && <ArrowRight size={14} aria-hidden />}
                                                 <Badge variant='brand'>{to}</Badge>
                                                 {h.isAutomated && <Badge variant='indigo'>Automated</Badge>}
                                             </Stack>

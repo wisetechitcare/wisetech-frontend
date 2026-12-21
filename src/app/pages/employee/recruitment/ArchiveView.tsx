@@ -1,10 +1,14 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Box, Stack, Typography } from "@mui/material";
+import { Undo2, Trash2 } from "lucide-react";
 import {
-  ActionIconButton, ListHeader,
-  WtButton, WtEmptyState, confirmDialog, toast,
+  ListHeader,
+  WtEmptyState, confirmDialog, toast,
 } from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { DataTable } from '@/ds/patterns/data-table';
 
 import { actionsColumn, dateColumn } from "@app/modules/common/components/table/columns";
@@ -239,20 +243,20 @@ const ArchiveView = ({ companyId }: OrgScoped) => {
     if (!canWrite) return null;
     return (
       <Stack direction="row" spacing={0.5} onClick={(e) => e.stopPropagation()}>
-        <ActionIconButton
-          iconName="arrow-circle-left"
-          size="sm"
-          tone="indigo"
-          title="Restore"
+        <IconButton
+          icon={<Undo2 size={16} />}
+          label="Restore"
+          variant={ButtonVariant.GHOST}
+          tooltip
           disabled={busy}
           onClick={() => void confirmRestore([row])}
         />
         {canRemove && (
-        <ActionIconButton
-          iconName="trash"
-          size="sm"
-          tone="danger"
-          title="Delete permanently"
+        <IconButton
+          icon={<Trash2 size={16} />}
+          label="Delete permanently"
+          variant={ButtonVariant.DESTRUCTIVE}
+          tooltip
           disabled={busy}
           onClick={() => void confirmPermanent([row])}
         />
@@ -351,23 +355,23 @@ const ArchiveView = ({ companyId }: OrgScoped) => {
               const selected = selRows.map((r) => r.original as ArchiveRow);
               return (
                 <>
-                  <WtButton
-                    size="small"
-                    ghost
+                  <Button
+                    size={ButtonSize.SM}
+                    variant={ButtonVariant.GHOST}
                     disabled={busy}
                     onClick={() => void confirmRestore(selected)}
                   >
                     Restore selected
-                  </WtButton>
+                  </Button>
                   {canRemove && (
-                    <WtButton
-                      size="small"
-                      tone="danger"
+                    <Button
+                      size={ButtonSize.SM}
+                      variant={ButtonVariant.DESTRUCTIVE}
                       disabled={busy}
                       onClick={() => void confirmPermanent(selected)}
                     >
                       Delete permanently
-                    </WtButton>
+                    </Button>
                   )}
                 </>
               );

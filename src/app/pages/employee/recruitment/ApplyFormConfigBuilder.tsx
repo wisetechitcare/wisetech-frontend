@@ -1,5 +1,9 @@
 import { Box, Stack, Typography } from "@mui/material";
-import { WtField, WtSwitchField, WtButton, ActionIconButton } from "@app/modules/common/components/ui";
+import { Trash2 } from "lucide-react";
+import { WtField, WtSwitchField } from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import type { ApplyFormConfig, ApplyFormField, ApplyFormFieldType } from "@services/recruitment";
 
 const TYPE_OPTIONS: { value: ApplyFormFieldType; label: string }[] = [
@@ -70,10 +74,11 @@ export function ApplyFormConfigBuilder({ value, onChange, disabled }: ApplyFormC
                                     placeholder="e.g. Do you need visa sponsorship?"
                                 />
                                 <Box sx={{ pt: 0.5 }}>
-                                    <ActionIconButton
-                                        iconName="trash"
-                                        title="Remove question"
-                                        tone="danger"
+                                    <IconButton
+                                        icon={<Trash2 size={16} />}
+                                        label="Remove question"
+                                        variant={ButtonVariant.DESTRUCTIVE}
+                                        tooltip
                                         onClick={() => remove(index)}
                                         disabled={disabled}
                                     />
@@ -171,14 +176,14 @@ export function ApplyFormConfigBuilder({ value, onChange, disabled }: ApplyFormC
             </Stack>
 
             <Box sx={{ mt: 1.5 }}>
-                <WtButton
-                    ghost
-                    size="small"
+                <Button
+                    variant={ButtonVariant.GHOST}
+                    size={ButtonSize.SM}
                     onClick={() => setFields([...fields, newField()])}
                     disabled={disabled || fields.length >= 20}
                 >
                     Add question
-                </WtButton>
+                </Button>
             </Box>
         </Box>
     );

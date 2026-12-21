@@ -2,14 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { Box, Stack, Typography, CircularProgress, LinearProgress } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { Briefcase, RefreshCw, CloudUpload, FileText, CheckCircle2, ShieldOff, Pencil, Trash2, Plus } from "lucide-react";
 import { Badge } from '@/ds/ui/badge';
 import {
     AutoGrid,
     ListHeader,
     GlassCard,
-    WtButton,
-    ActionIconButton,
     toast,
     confirmDialog,
     WtEmptyState,
@@ -17,6 +15,8 @@ import {
     CardsListViewSwitch,
     type CardsListView,
 } from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import { ButtonSize } from "@/components/common/button/button-variants";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ds/ui/select";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
 import { DataTable } from '@/ds/patterns/data-table';
@@ -282,44 +282,43 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
             sx={{ whiteSpace: "nowrap" }}
         >
             {canWrite && (
-                <ActionIconButton iconName="briefcase" size="sm" tone="brand" title="Add to a Role" onClick={() => setAddToRole(a)} />
+                <IconButton icon={<Briefcase size={16} />} label="Add to a Role" variant={ButtonVariant.TINTED} tooltip onClick={() => setAddToRole(a)} />
             )}
             {canWrite && (
-                <ActionIconButton
-                    iconName={a.resumeS3Url ? "arrows-circle" : "cloud-add"}
-                    icon={uploadingId === a.id ? <CircularProgress size={14} color="inherit" /> : undefined}
-                    size="sm"
-                    tone="indigo"
-                    title={uploadingId === a.id ? "Uploading…" : a.resumeS3Url ? "Replace resume" : "Attach resume"}
+                <IconButton
+                    icon={uploadingId === a.id ? <CircularProgress size={14} color="inherit" /> : (a.resumeS3Url ? <RefreshCw size={16} /> : <CloudUpload size={16} />)}
+                    label={uploadingId === a.id ? "Uploading…" : a.resumeS3Url ? "Replace resume" : "Attach resume"}
+                    variant={ButtonVariant.GHOST}
+                    tooltip
                     disabled={uploadingId === a.id}
                     onClick={() => pickResume(a)}
                 />
             )}
             {a.resumeS3Url ? (
-                <ActionIconButton
-                    iconName="document"
-                    size="sm"
-                    tone="indigo"
-                    title={a.resumeFileName ? `Open resume — ${a.resumeFileName}` : "Open resume"}
+                <IconButton
+                    icon={<FileText size={16} />}
+                    label={a.resumeFileName ? `Open resume — ${a.resumeFileName}` : "Open resume"}
+                    variant={ButtonVariant.GHOST}
+                    tooltip
                     onClick={() => openResume(a)}
                 />
             ) : null}
             {canWrite && (
-                <ActionIconButton
-                    iconName={a.isBlacklisted ? "check" : "shield-cross"}
-                    size="sm"
-                    tone={a.isBlacklisted ? "success" : "danger"}
-                    title={a.isBlacklisted ? "Remove from blacklist" : "Blacklist"}
+                <IconButton
+                    icon={a.isBlacklisted ? <CheckCircle2 size={16} /> : <ShieldOff size={16} />}
+                    label={a.isBlacklisted ? "Remove from blacklist" : "Blacklist"}
+                    variant={a.isBlacklisted ? ButtonVariant.SUCCESS : ButtonVariant.DESTRUCTIVE}
+                    tooltip
                     disabled={blacklistMut.isPending}
                     onClick={() => toggleBlacklist(a)}
                 />
             )}
             {canRemove && (
-                <ActionIconButton
-                    iconName="trash"
-                    size="sm"
-                    tone="danger"
-                    title="Archive"
+                <IconButton
+                    icon={<Trash2 size={16} />}
+                    label="Archive"
+                    variant={ButtonVariant.DESTRUCTIVE}
+                    tooltip
                     disabled={archiveMut.isPending}
                     onClick={() => archive(a)}
                 />
@@ -342,47 +341,46 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
             </Typography>
             <Box sx={{ flex: 1 }} />
             {canWrite && (
-                <ActionIconButton iconName="briefcase" size="sm" tone="brand" title="Add to a Role" onClick={() => setAddToRole(a)} />
+                <IconButton icon={<Briefcase size={16} />} label="Add to a Role" variant={ButtonVariant.TINTED} tooltip onClick={() => setAddToRole(a)} />
             )}
             {canWrite && (
-                <ActionIconButton
-                    iconName={a.resumeS3Url ? "arrows-circle" : "cloud-add"}
-                    icon={uploadingId === a.id ? <CircularProgress size={14} color="inherit" /> : undefined}
-                    size="sm"
-                    tone="indigo"
-                    title={uploadingId === a.id ? "Uploading…" : a.resumeS3Url ? "Replace resume" : "Attach resume"}
+                <IconButton
+                    icon={uploadingId === a.id ? <CircularProgress size={14} color="inherit" /> : (a.resumeS3Url ? <RefreshCw size={16} /> : <CloudUpload size={16} />)}
+                    label={uploadingId === a.id ? "Uploading…" : a.resumeS3Url ? "Replace resume" : "Attach resume"}
+                    variant={ButtonVariant.GHOST}
+                    tooltip
                     disabled={uploadingId === a.id}
                     onClick={() => pickResume(a)}
                 />
             )}
             {a.resumeS3Url ? (
-                <ActionIconButton
-                    iconName="document"
-                    size="sm"
-                    tone="indigo"
-                    title={a.resumeFileName ? `Open resume — ${a.resumeFileName}` : "Open resume"}
+                <IconButton
+                    icon={<FileText size={16} />}
+                    label={a.resumeFileName ? `Open resume — ${a.resumeFileName}` : "Open resume"}
+                    variant={ButtonVariant.GHOST}
+                    tooltip
                     onClick={() => openResume(a)}
                 />
             ) : null}
             {canWrite && (
-                <ActionIconButton iconName="pencil" size="sm" tone="indigo" title="Edit" onClick={() => openEdit(a)} />
+                <IconButton icon={<Pencil size={16} />} label="Edit" variant={ButtonVariant.GHOST} tooltip onClick={() => openEdit(a)} />
             )}
             {canWrite && (
-                <ActionIconButton
-                    iconName={a.isBlacklisted ? "check" : "shield-cross"}
-                    size="sm"
-                    tone={a.isBlacklisted ? "success" : "danger"}
-                    title={a.isBlacklisted ? "Remove from blacklist" : "Blacklist"}
+                <IconButton
+                    icon={a.isBlacklisted ? <CheckCircle2 size={16} /> : <ShieldOff size={16} />}
+                    label={a.isBlacklisted ? "Remove from blacklist" : "Blacklist"}
+                    variant={a.isBlacklisted ? ButtonVariant.SUCCESS : ButtonVariant.DESTRUCTIVE}
+                    tooltip
                     disabled={blacklistMut.isPending}
                     onClick={() => toggleBlacklist(a)}
                 />
             )}
             {canRemove && (
-                <ActionIconButton
-                    iconName="trash"
-                    size="sm"
-                    tone="danger"
-                    title="Archive"
+                <IconButton
+                    icon={<Trash2 size={16} />}
+                    label="Archive"
+                    variant={ButtonVariant.DESTRUCTIVE}
+                    tooltip
                     disabled={archiveMut.isPending}
                     onClick={() => archive(a)}
                 />
@@ -435,13 +433,13 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                         </AlertDescription>
                     </Alert>
                     <Box sx={{ mt: 1 }}>
-                        <WtButton
-                            size="small"
+                        <Button
+                            size={ButtonSize.SM}
                             disabled={isFetchingNextPage}
                             onClick={() => fetchNextPage()}
                         >
                             {isFetchingNextPage ? "Loading…" : "Load more"}
-                        </WtButton>
+                        </Button>
                     </Box>
                 </Box>
             )}
@@ -479,9 +477,9 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                             style={blind ? { "--tint": "var(--primary)" } as React.CSSProperties : undefined}
                         />
                         {canWrite && (
-                            <WtButton size="small" startIcon={<KTIcon iconName="plus" className="fs-6" />} onClick={startAdd}>
+                            <Button size={ButtonSize.SM} startIcon={<Plus size={16} />} onClick={startAdd}>
                                 Add Candidate
-                            </WtButton>
+                            </Button>
                         )}
                     </Stack>
                 }
@@ -543,9 +541,9 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                     />
 
                     {hasAnyFilter && (
-                        <WtButton size="small" tone="danger" onClick={clearFilters}>
+                        <Button size={ButtonSize.SM} variant={ButtonVariant.DESTRUCTIVE} onClick={clearFilters}>
                             Clear filters
-                        </WtButton>
+                        </Button>
                     )}
                 </Stack>
                 {hasClientFilters && hasNextPage && (
@@ -588,9 +586,9 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                         selectionActions={(rows) => {
                             const selected = rows.map((r) => r.original);
                             return (
-                                <WtButton
-                                    size="small"
-                                    tone="danger"
+                                <Button
+                                    size={ButtonSize.SM}
+                                    variant={ButtonVariant.DESTRUCTIVE}
                                     disabled={archiveMut.isPending}
                                     onClick={async () => {
                                         const ok = await confirmDialog({
@@ -604,7 +602,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                                     }}
                                 >
                                     Archive selected
-                                </WtButton>
+                                </Button>
                             );
                         }}
                         onRowClick={canWrite ? (r) => openEdit(r) : undefined}

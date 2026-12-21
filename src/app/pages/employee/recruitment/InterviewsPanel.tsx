@@ -2,21 +2,21 @@ import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { Box, Stack, Typography, CircularProgress, DialogContent, DialogActions } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
-import { Link2 } from "lucide-react";
+import { Link2, Plus, X, Pencil, ClipboardList, Clock } from "lucide-react";
 import { Switch } from "@/ds/ui/switch";
 import { Badge } from '@/ds/ui/badge';
 import {
     GlassDialog,
     GlassCard,
-    WtButton,
-    WtIconButton,
     WtField,
     SettingsSection,
     TRIO,
     toast,
     WtEmptyState,
 } from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { EmployeePickerField } from "@app/modules/common/components/EmployeePickerField";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
 import { BrandHeader } from "@/ds/patterns/brand-header";
@@ -335,19 +335,20 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
             action={canWrite && (
                 <Stack direction="row" spacing={1} alignItems="center">
                     {hasOfferedSlots && statusToken && (
-                        <WtIconButton
-                            title="Copy scheduling link — send to the candidate so they can pick their slot"
+                        <IconButton
+                            icon={<Link2 size={16} />}
+                            label="Copy scheduling link — send to the candidate so they can pick their slot"
+                            variant={ButtonVariant.GHOST}
+                            tooltip
                             onClick={() => {
                                 const link = `${import.meta.env.VITE_APP_WISE_TECH_BACKEND}/api/public/careers/status/${statusToken}`;
                                 void navigator.clipboard.writeText(link).then(() => toast({ icon: "success", title: "Scheduling link copied" }));
                             }}
-                        >
-                            <Link2 size={16} />
-                        </WtIconButton>
+                        />
                     )}
-                    <WtButton size="small" startIcon={<KTIcon iconName="plus" className="fs-6" />} onClick={openSchedule} aria-label={`Schedule an interview with ${applicantName}`}>
+                    <Button size={ButtonSize.SM} startIcon={<Plus size={16} />} onClick={openSchedule} aria-label={`Schedule an interview with ${applicantName}`}>
                         Schedule
-                    </WtButton>
+                    </Button>
                 </Stack>
             )}
         >
@@ -387,13 +388,14 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                                         // status selector. No scorecard until the slot becomes a booked interview.
                                         <>
                                             <Badge variant="warning">Awaiting candidate</Badge>
-                                            <WtIconButton
-                                                title="Cancel this offered slot"
+                                            <IconButton
+                                                icon={<X size={16} />}
+                                                label="Cancel this offered slot"
+                                                variant={ButtonVariant.GHOST}
+                                                tooltip
                                                 onClick={() => statusMut.mutate({ id: iv.id, status: "CANCELLED" })}
                                                 disabled={statusMut.isPending}
-                                            >
-                                                <KTIcon iconName="cross" className="fs-5" />
-                                            </WtIconButton>
+                                            />
                                         </>
                                     ) : (
                                         <>
@@ -409,18 +411,12 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                                                 left to move, and an edit would mail a panel about a slot
                                                 that has already been and gone. */}
                                             {!CLOSED_STATUSES.has(iv.status) && (
-                                                <WtIconButton title="Reschedule or Edit" onClick={() => openEdit(iv)}>
-                                                    <KTIcon iconName="pencil" className="fs-5" />
-                                                </WtIconButton>
+                                                <IconButton icon={<Pencil size={16} />} label="Reschedule or Edit" variant={ButtonVariant.GHOST} tooltip onClick={() => openEdit(iv)} />
                                             )}
-                                            <WtIconButton title="Add Scorecard" onClick={() => openScorecard(iv)}>
-                                                <KTIcon iconName="questionnaire-tablet" className="fs-5" />
-                                            </WtIconButton>
+                                            <IconButton icon={<ClipboardList size={16} />} label="Add Scorecard" variant={ButtonVariant.GHOST} tooltip onClick={() => openScorecard(iv)} />
                                         </>
                                     )}
-                                    <WtIconButton title="Version History" onClick={() => setHistoryId(iv.id)}>
-                                        <KTIcon iconName="time" className="fs-5" />
-                                    </WtIconButton>
+                                    <IconButton icon={<Clock size={16} />} label="Version History" variant={ButtonVariant.GHOST} tooltip onClick={() => setHistoryId(iv.id)} />
                                 </Stack>
                             </Stack>
                         </GlassCard>
@@ -506,12 +502,12 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                     </Stack>
                 </DialogContent>
                 <DialogActions sx={{ px: 3, pb: 2 }}>
-                    <WtButton ghost onClick={closeSchedule}>Cancel</WtButton>
-                    <WtButton disabled={!canSchedule || scheduleMut.isPending} onClick={() => scheduleMut.mutate()}>
+                    <Button variant={ButtonVariant.GHOST} onClick={closeSchedule}>Cancel</Button>
+                    <Button disabled={!canSchedule || scheduleMut.isPending} onClick={() => scheduleMut.mutate()}>
                         {scheduleMut.isPending
                             ? (editingId ? "Saving…" : offered ? "Offering…" : "Scheduling…")
                             : (editingId ? "Save & Notify" : offered ? "Offer slot" : "Schedule & Invite")}
-                    </WtButton>
+                    </Button>
                 </DialogActions>
             </GlassDialog>
 
@@ -613,13 +609,13 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                     </Stack>
                 </DialogContent>
                 <DialogActions sx={{ px: 3, pb: 2 }}>
-                    <WtButton ghost onClick={() => setScoreFor(null)}>Cancel</WtButton>
+                    <Button variant={ButtonVariant.GHOST} onClick={() => setScoreFor(null)}>Cancel</Button>
                     {/* Held until the rubric is in AND a rating has actually been given: the server
                         validates the rating against the scale, so an unset one was an enabled button
                         that failed on press. */}
-                    <WtButton disabled={scoreMut.isPending || !ratingGiven || !decisions || !score.recommendation} onClick={() => scoreMut.mutate()}>
+                    <Button disabled={scoreMut.isPending || !ratingGiven || !decisions || !score.recommendation} onClick={() => scoreMut.mutate()}>
                         {scoreMut.isPending ? "Saving…" : "Save Scorecard"}
-                    </WtButton>
+                    </Button>
                 </DialogActions>
             </GlassDialog>
 

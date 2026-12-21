@@ -1,13 +1,16 @@
 import { useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Box, Stack, CircularProgress } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { Check, Trash2, Plus } from "lucide-react";
 import {
-    AutoGrid, ListHeader, EntityCard, WtButton, ActionIconButton, TRIO,
+    AutoGrid, ListHeader, EntityCard, TRIO,
     toast, confirmDialog,
     WtEmptyState, CardsListViewSwitch, type CardsListView,
     type EntityCardTag,
 } from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { DataTable } from '@/ds/patterns/data-table';
 
 import { queryKeys } from "@/lib/queryKeys";
@@ -97,21 +100,21 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
                 sx={{ whiteSpace: "nowrap" }}
             >
                 {canOpen && (
-                    <ActionIconButton
-                        iconName="check"
-                        size="sm"
-                        tone="brand"
-                        title="Open for hiring"
+                    <IconButton
+                        icon={<Check size={16} />}
+                        label="Open for hiring"
+                        variant={ButtonVariant.TINTED}
+                        tooltip
                         disabled={openRoleMut.isPending}
                         onClick={() => openRoleMut.mutate(r)}
                     />
                 )}
                 {canRemove && (
-                <ActionIconButton
-                    iconName="trash"
-                    size="sm"
-                    tone="danger"
-                    title="Archive"
+                <IconButton
+                    icon={<Trash2 size={16} />}
+                    label="Archive"
+                    variant={ButtonVariant.DESTRUCTIVE}
+                    tooltip
                     disabled={archiveMut.isPending}
                     onClick={() => archive(r)}
                 />
@@ -127,21 +130,24 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
         return (
             <Stack direction="row" alignItems="center" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ width: "100%" }}>
                 {canOpen && (
-                    <WtButton
-                        ghost size="small"
-                        startIcon={<KTIcon iconName="check" className="fs-7" />}
+                    <Button
+                        variant={ButtonVariant.GHOST}
+                        size={ButtonSize.SM}
+                        startIcon={<Check size={16} />}
                         disabled={openRoleMut.isPending}
                         onClick={() => openRoleMut.mutate(r)}
-                        sx={{ minHeight: 32, px: 1.25 }}
+                        className="min-h-8"
                     >
                         Open
-                    </WtButton>
+                    </Button>
                 )}
                 <Box sx={{ flex: 1 }} />
                 {canRemove && (
-                <ActionIconButton
-                    iconName="trash" size="sm" tone="danger"
-                    title="Archive"
+                <IconButton
+                    icon={<Trash2 size={16} />}
+                    label="Archive"
+                    variant={ButtonVariant.DESTRUCTIVE}
+                    tooltip
                     disabled={archiveMut.isPending}
                     onClick={() => archive(r)}
                 />
@@ -174,9 +180,9 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
                             onChange={setMode}
                         />
                         {canWrite && (
-                            <WtButton size="small" startIcon={<KTIcon iconName="plus" className="fs-6" />} onClick={openCreate}>
+                            <Button size={ButtonSize.SM} startIcon={<Plus size={16} />} onClick={openCreate}>
                                 Create Role
-                            </WtButton>
+                            </Button>
                         )}
                     </Stack>
                 }
@@ -207,9 +213,9 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
                     selectionActions={(rows) => {
                         const selected = rows.map((r) => r.original);
                         return (
-                            <WtButton
-                                size="small"
-                                tone="danger"
+                            <Button
+                                size={ButtonSize.SM}
+                                variant={ButtonVariant.DESTRUCTIVE}
                                 disabled={archiveMut.isPending}
                                 onClick={async () => {
                                     const ok = await confirmDialog({
@@ -223,7 +229,7 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
                                 }}
                             >
                                 Archive selected
-                            </WtButton>
+                            </Button>
                         );
                     }}
                     onRowClick={canWrite ? (r) => openEdit(r) : undefined}

@@ -1,12 +1,14 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Box, Stack, Typography, CircularProgress } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { CheckCircle2, XCircle } from "lucide-react";
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 
 import { Badge } from '@/ds/ui/badge';
 
-import { GlassCard, ListHeader, WtButton, WtField, toast, confirmDialog } from "@app/modules/common/components/ui";
+import { GlassCard, ListHeader, WtField, toast, confirmDialog } from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import { ButtonSize } from "@/components/common/button/button-variants";
 import { queryKeys } from "@/lib/queryKeys";
 import { apiErrorMessage } from "@utils/apiError";
 import { canSection } from "@utils/can";
@@ -59,7 +61,7 @@ const previewColumns: ColumnDef<PreviewRow>[] = [
         cell: ({ row }) => (
             <Stack direction="row" spacing={0.75} alignItems="center">
                 <Box component="span" sx={{ display: "inline-flex", color: row.original.importable ? "success.main" : "error.main" }}>
-                    <KTIcon iconName={row.original.importable ? "check-circle" : "cross-circle"} className="fs-4" />
+                    {row.original.importable ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
                 </Box>
                 <Typography sx={{ fontSize: 12.5 }}>{row.original.importable ? "Will import" : "Blocked"}</Typography>
             </Stack>
@@ -245,9 +247,9 @@ const ImportView = () => {
                         {SHEETS.find((s) => s.key === sheet)?.hint}
                     </Typography>
                     {canWrite && (
-                        <WtButton size="small" onClick={chooseFile} disabled={blockedByOrder || busy}>
+                        <Button size={ButtonSize.SM} onClick={chooseFile} disabled={blockedByOrder || busy}>
                             {file ? "Choose a different file" : "Choose CSV"}
-                        </WtButton>
+                        </Button>
                     )}
                 </Stack>
 
@@ -279,12 +281,12 @@ const ImportView = () => {
                             {!!p.withWarnings && <Badge variant='warning'>{`${p.withWarnings} with warnings`}</Badge>}
                         </Stack>
                         {canWrite && (
-                            <WtButton
+                            <Button
                                 disabled={p.importable === 0 || importMut.isPending}
                                 onClick={commit}
                             >
                                 {importMut.isPending ? "Importing…" : `Import ${plural(p.importable, "row")}`}
-                            </WtButton>
+                            </Button>
                         )}
                     </Stack>
 

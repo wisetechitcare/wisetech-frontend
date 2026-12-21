@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Stack, Typography, CircularProgress } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { Send, CloudDownload } from "lucide-react";
 import { Badge } from '@/ds/ui/badge';
 import {
-    WtButton,
     WtField,
     WtMoneyField,
     SettingsSection,
@@ -13,6 +12,8 @@ import {
     confirmDialog,
     type SemanticTone,
 } from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
 import { VersionHistory } from "@modules/audit/VersionHistory";
 import { annualAmountError } from "@utils/ctc";
@@ -228,26 +229,25 @@ const OfferPanel = ({ applicationId, applicantName, companyId }: Props) => {
 
                     <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                         {!locked && (
-                            <WtButton size="small" disabled={!canSave || saveMut.isPending} onClick={() => saveMut.mutate()}>
+                            <Button size={ButtonSize.SM} disabled={!canSave || saveMut.isPending} onClick={() => saveMut.mutate()}>
                                 {saveMut.isPending ? "Saving…" : offer ? "Save offer" : "Create offer"}
-                            </WtButton>
+                            </Button>
                         )}
                         {/* Submit what is SAVED: an unsaved edit would otherwise go to the approver as the old terms. */}
                         {offer && !locked && (
-                            <WtButton size="small" tone="accent" disabled={submitMut.isPending || dirty || !termsComplete(offer)} onClick={() => submitMut.mutate()} startIcon={<KTIcon iconName="send" className="fs-6" />}>
+                            <Button size={ButtonSize.SM} disabled={submitMut.isPending || dirty || !termsComplete(offer)} onClick={() => submitMut.mutate()} startIcon={<Send size={16} />}>
                                 {submitMut.isPending ? "Submitting…" : "Submit for approval"}
-                            </WtButton>
+                            </Button>
                         )}
                         {offer?.offerLetterUrl && (
-                            <WtButton size="small" ghost onClick={() => window.open(offer.offerLetterUrl as string, "_blank", "noopener,noreferrer")} startIcon={<KTIcon iconName="cloud-download" className="fs-6" />}>
+                            <Button size={ButtonSize.SM} variant={ButtonVariant.GHOST} onClick={() => window.open(offer.offerLetterUrl as string, "_blank", "noopener,noreferrer")} startIcon={<CloudDownload size={16} />}>
                                 Offer Letter
-                            </WtButton>
+                            </Button>
                         )}
                         {canWrite && offer && offer.status === 1 && offer.acceptanceStatus === "PENDING" && (
                             <>
-                                <WtButton size="small" tone="success" disabled={respondMut.isPending} onClick={() => respond("ACCEPTED")}>Mark accepted</WtButton>
-                                {/* Solid, not ghost: a ghost WtButton ignores its tone and rendered this grey. */}
-                                <WtButton size="small" tone="danger" disabled={respondMut.isPending} onClick={() => respond("DECLINED")}>Mark declined</WtButton>
+                                <Button size={ButtonSize.SM} variant={ButtonVariant.SUCCESS} disabled={respondMut.isPending} onClick={() => respond("ACCEPTED")}>Mark accepted</Button>
+                                <Button size={ButtonSize.SM} variant={ButtonVariant.DESTRUCTIVE} disabled={respondMut.isPending} onClick={() => respond("DECLINED")}>Mark declined</Button>
                             </>
                         )}
                     </Stack>

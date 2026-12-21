@@ -1,15 +1,15 @@
 import { useRef } from "react";
 import { Box, Stack, Typography } from "@mui/material";
 import { useFormikContext } from "formik";
-import { FileCheck2, FileText } from "lucide-react";
-import { CloudUploadOutlined } from "@mui/icons-material";
+import { FileCheck2, FileText, CloudUpload, Info } from "lucide-react";
 import FileInput from "@app/modules/common/inputs/FileInput";
 import { RESUME_HINT, RESUME_ACCEPT } from "@utils/fileValidation";
 import {
-  FormSection, FORM_SPACE, TRIO, WtButton, WtEmptyState, WtFieldFormik,
+  FormSection, FORM_SPACE, TRIO, WtEmptyState, WtFieldFormik,
 } from "@app/modules/common/components/ui";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
-import { Info } from "lucide-react";
+import Button from "@/components/common/button/Button";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import type { OnboardingSectionsProps } from "../forms/onboarding/OnboardingSections";
 import type { CandidateFormValues } from "./candidateProfile";
 
@@ -139,11 +139,11 @@ export function CandidateDocumentsSection({
               aria-label="Attach resume"
               onChange={(e) => onResumeFile(e.target.files?.[0] ?? null)}
             />
-            <WtButton
-              ghost
-              size="small"
+            <Button
+              variant={ButtonVariant.GHOST}
+              size={ButtonSize.SM}
               disabled={disabled}
-              startIcon={<CloudUploadOutlined fontSize="small" />}
+              startIcon={<CloudUpload size={16} />}
               onClick={() => {
                 if (fileRef.current) fileRef.current.value = "";
                 fileRef.current?.click();
@@ -151,7 +151,7 @@ export function CandidateDocumentsSection({
               aria-controls="candidate-resume-upload"
             >
               {resumeFile ? "Choose a different resume" : existingResumeName ? "Replace resume" : "Attach resume"}
-            </WtButton>
+            </Button>
             <Typography sx={{ fontSize: 12.5, color: "text.secondary", minWidth: 0, flex: 1 }} noWrap>
               {resumeFile?.name ?? existingResumeName ?? "No file chosen yet"}
             </Typography>
