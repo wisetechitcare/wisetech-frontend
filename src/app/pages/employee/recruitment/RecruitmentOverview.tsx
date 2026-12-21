@@ -116,6 +116,10 @@ const dayWord = (n: number): string => {
   return `${whole} ${whole === 1 ? "day" : "days"}`;
 };
 
+/** Compact form for the KPI tile: "< 1 d", "7 d", "14 d". */
+const compactDay = (n: number): string =>
+  n < 0.5 ? "< 1 d" : `${Math.round(n)} d`;
+
 /**
  * One step of the hiring process.
  */
@@ -307,12 +311,12 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
   }> = [
     { label: "Open Roles", value: kpis.openRequisitions, tone: "blue", icon: <ClipboardList size={20} /> },
     { label: "In Process", value: kpis.activeCandidates, tone: "purple", icon: <UserCircle2 size={20} /> },
-    { label: "Interviews Booked", value: kpis.interviewsScheduled, tone: "cyan", icon: <MessageSquare size={20} /> },
+    { label: "Scheduled", value: kpis.interviewsScheduled, tone: "cyan", icon: <MessageSquare size={20} /> },
     { label: "Offers Out", value: kpis.offersOutstanding, tone: "amber", icon: <CurrencySymbol /> },
     { label: "Hired", value: kpis.hires, tone: "green", icon: <UserCheck size={20} /> },
     {
       label: "Time to Hire",
-      value: timeToHire.medianDays == null ? "—" : dayWord(timeToHire.medianDays),
+      value: timeToHire.medianDays == null ? "—" : compactDay(timeToHire.medianDays),
       tone: "slate",
       icon: <BarChart2 size={20} />,
     },
@@ -368,19 +372,20 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
         </Card>
       )}
 
-      {/* KPI strip */}
-      <AutoGrid min={160} max={220} stretch className="mb-4">
+      {/* KPI strip — single scrollable row; each tile shrinks to 185 px before triggering scroll */}
+      <div className="mb-4 flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {kpiTiles.map((t) => (
           <StatCard
             key={t.label}
             size="sm"
+            className="flex-1 min-w-[185px]"
             label={t.label}
             value={t.value}
             tone={t.tone}
             icon={t.icon}
           />
         ))}
-      </AutoGrid>
+      </div>
 
       <Card variant="panel" className="mb-4 p-4">
         <CardTitle
