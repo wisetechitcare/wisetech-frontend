@@ -7,7 +7,7 @@ import {
   UserRound,
   Video,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { MeetingIcon, MeetingStateBadge, MeetingWhen } from "./MeetingMarks";
@@ -30,16 +30,14 @@ import {
   kindOfExisting,
   MEETING_KIND_META,
 } from "@/lib/utils/meetings/meeting-types";
-import {
-  type LifecycleColors,
-  MEETING_KIND_TONES,
-} from "@/lib/constants/meetings/meeting-colors";
 import { cn } from "@/lib/utils";
+import type { MeetingAppearance } from "@/lib/utils/meetings/meeting-appearance";
 import {
   isAwaitingTime,
   isCancelled,
   isHeld,
   type MeetingAttendee,
+  meetingLookOf,
   type MeetingRow,
   TimesheetState,
   timesheetStateOf,
@@ -210,19 +208,20 @@ function Participants({ meeting }: MeetingSectionProps) {
 interface MeetingCardProps extends MeetingActionHandlers<MeetingRow> {
   meeting: MeetingRow;
   viewerEmployeeId?: string;
-  stateColors: LifecycleColors;
+  appearance: MeetingAppearance;
   isHighlighted?: boolean;
 }
 
 export function MeetingCard({
   meeting,
   viewerEmployeeId,
-  stateColors,
+  appearance,
   isHighlighted = false,
   ...actions
 }: MeetingCardProps) {
   const isMobile = useIsMobile();
   const isCancelledMeeting = isCancelled(meeting);
+  const { stateColors, looks } = appearance;
   const kind = MEETING_KIND_META[kindOfExisting(meeting)];
   const hasRoster = !!(
     meeting.attendees?.length || meeting.externalAttendees?.length
@@ -242,7 +241,7 @@ export function MeetingCard({
       )}
     >
       <div data-slot="meeting-head" className="flex items-start gap-3">
-        <MeetingIcon meeting={meeting} isBoxed />
+        <MeetingIcon meeting={meeting} look={meetingLookOf(meeting, looks)} isBoxed />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex items-start justify-between gap-2">
             <p
@@ -255,7 +254,7 @@ export function MeetingCard({
               {meeting.title}
             </p>
             <div className="flex shrink-0 items-center gap-1.5">
-              <Badge variant={MEETING_KIND_TONES[kindOfExisting(meeting)]}>
+              <Badge variant="custom" style={{ "--tone": looks[kindOfExisting(meeting)].color } as CSSProperties}>
                 {kind.label}
                 {meeting.visitNo ? ` · No. ${meeting.visitNo}` : ""}
               </Badge>

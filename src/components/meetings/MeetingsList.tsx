@@ -70,7 +70,8 @@ export default function MeetingsList({
   const [chosenLayout, setLayout] = useState<MeetingsLayout>(MeetingsLayout.CALENDAR);
   const layout = fixedLayout ?? chosenLayout;
   const [searchParams, setSearchParams] = useSearchParams();
-  const { halfColors, halfLabels, stateColors } = useMeetingAppearance();
+  const appearance = useMeetingAppearance();
+  const { stateColors } = appearance;
   const loadedFor = useRef<string | null>(null);
   const viewSwitchRef = useRef<HTMLDivElement>(null);
 
@@ -180,9 +181,7 @@ export default function MeetingsList({
             focusMeetingId={focusMeetingId}
             onCreate={onCreate}
             onReschedule={onReschedule}
-            halfColors={halfColors}
-            halfLabels={halfLabels}
-            stateColors={stateColors}
+            appearance={appearance}
             headerActions={!isTable && headerActions}
             {...handlers}
           />

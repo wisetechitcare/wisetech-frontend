@@ -574,6 +574,7 @@ import { EventCalendarView } from "@/ds/lib/event-calendar-view"
 />
 ```
 
+- `eventIcon` is an event's leading visual. An event it returns nothing for, a holiday say, starts its Badge with a dot.
 - `dayIcons` are decorative icons, not text: never put a button or link in a day cell. Use `dateClick`, `navLinkDayClick` or `select` for day actions.
 - `legend` shows what your colours and icons mean, between the toolbar and the days.
 - `onMoreDay` opens your own view of a full day. Without it "+more" opens the built-in day dialog.
@@ -603,6 +604,7 @@ const MeetingsCalendar = lazy(() => import("@/components/meetings/MeetingsCalend
   headerActions={ // beside Filters: the Calendar / Table switch and Schedule Meeting
     <MeetingsHeaderActions layout={layout} onLayoutChange={setLayout} onCreate={canWrite ? openMeetingForm : undefined} />
   }
+  appearance={useMeetingAppearance()} // Meetings → Configure; leave it out for the defaults
 />
 ```
 
@@ -611,6 +613,7 @@ const MeetingsCalendar = lazy(() => import("@/components/meetings/MeetingsCalend
 - **Filters** opens the kit's `FilterSheet`.
 - A handler you leave out hides or blocks its action. No handlers at all is the read-only calendar.
 - Import it with `lazy`: it brings FullCalendar with it.
+- `appearance` colours and labels the halves, the timesheet marks and each type of meeting, and the legend with them. Its defaults are in `APPEARANCE_DEFAULTS` (`lib/constants/calendar/appearance-defaults.ts`), which Calendar → Configure and Meetings → Configure read too.
 - A day without meetings shows the `EmptyState`. It never says the day is free: a list of meetings can't know that.
 
 ---

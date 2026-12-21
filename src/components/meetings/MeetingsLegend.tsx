@@ -1,29 +1,13 @@
-import { CircleX } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { DayMark } from "./MeetingMarks";
-import { Badge } from "@/ds/ui/badge";
-import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import { DayMark, MeetingLookBadge } from "./MeetingMarks";
 import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
 
-import {
-  CANCELLED_TONE,
-  type HalfColors,
-  type HalfLabels,
-  type LifecycleColors,
-  MEETING_KIND_TONES,
-} from "@/lib/constants/meetings/meeting-colors";
+import { LegendMark } from "@/lib/constants/meetings/meeting-colors";
 import { cn } from "@/lib/utils";
-import { DayHalf, isCancelled, type MeetingRow, splitHalves, TimesheetState, timesheetStateOf } from "@/lib/utils/meetings/meeting-row";
+import type { MeetingAppearance } from "@/lib/utils/meetings/meeting-appearance";
+import { isCancelled, type MeetingRow, splitHalves, TimesheetState, timesheetStateOf } from "@/lib/utils/meetings/meeting-row";
 import { kindOfExisting, MEETING_KIND_META, MEETING_KINDS, type MeetingKind } from "@/lib/utils/meetings/meeting-types";
-
-export enum LegendMark {
-  CANCELLED = "CANCELLED",
-  AM = "AM",
-  PM = "PM",
-  TIMESHEETS_FILLED = "TIMESHEETS_FILLED",
-  TIMESHEETS_PENDING = "TIMESHEETS_PENDING",
-}
 
 export type LegendPick = MeetingKind | LegendMark;
 
@@ -56,54 +40,43 @@ interface LegendEntry {
 interface MeetingsLegendProps {
   value: LegendPick | null;
   onValueChange: (pick: LegendPick | null) => void;
-  halfColors: HalfColors;
-  halfLabels: HalfLabels;
-  stateColors: LifecycleColors;
+  appearance: MeetingAppearance;
 }
 
 /** The calendar's key, and a quick filter: picking an entry shows only its meetings, picking it again shows all. */
-export function MeetingsLegend({ value, onValueChange, halfColors, halfLabels, stateColors }: MeetingsLegendProps) {
+export function MeetingsLegend({ value, onValueChange, appearance }: MeetingsLegendProps) {
+  const { halfColors, halfLabels, stateColors, markIcons, looks } = appearance;
   const marked = (mark: ReactNode, label: string) => <>{mark}{label}</>;
   const entries: LegendEntry[] = [
     ...MEETING_KINDS.map((kind) => ({
       value: kind,
       label: MEETING_KIND_META[kind].label,
-      content: (
-        <Badge variant={MEETING_KIND_TONES[kind]}>
-          <DynamicIcon name={MEETING_KIND_META[kind].icon} aria-hidden />
-          {MEETING_KIND_META[kind].label}
-        </Badge>
-      ),
+      content: <MeetingLookBadge look={looks[kind]} label={MEETING_KIND_META[kind].label} />,
     })),
     {
       value: LegendMark.CANCELLED,
       label: "Cancelled",
-      content: (
-        <Badge variant={CANCELLED_TONE}>
-          <CircleX aria-hidden />
-          <span className="line-through">Cancelled</span>
-        </Badge>
-      ),
+      content: <MeetingLookBadge look={looks[LegendMark.CANCELLED]} label="Cancelled" isCancelled />,
     },
     {
       value: LegendMark.AM,
       label: `${halfLabels.am} meetings`,
-      content: marked(<DayMark mark={DayHalf.AM} color={halfColors.am} />, `${halfLabels.am} meetings`),
+      content: marked(<DayMark icon={markIcons.am} color={halfColors.am} />, `${halfLabels.am} meetings`),
     },
     {
       value: LegendMark.PM,
       label: `${halfLabels.pm} meetings`,
-      content: marked(<DayMark mark={DayHalf.PM} color={halfColors.pm} />, `${halfLabels.pm} meetings`),
+      content: marked(<DayMark icon={markIcons.pm} color={halfColors.pm} />, `${halfLabels.pm} meetings`),
     },
     {
       value: LegendMark.TIMESHEETS_FILLED,
       label: "Timesheets filled",
-      content: marked(<DayMark mark={TimesheetState.FILLED} color={stateColors.filled} />, "Timesheets filled"),
+      content: marked(<DayMark icon={markIcons.filled} color={stateColors.filled} />, "Timesheets filled"),
     },
     {
       value: LegendMark.TIMESHEETS_PENDING,
       label: "Timesheets pending",
-      content: marked(<DayMark mark={TimesheetState.PENDING} color={stateColors.pending} />, "Timesheets pending"),
+      content: marked(<DayMark icon={markIcons.pending} color={stateColors.pending} />, "Timesheets pending"),
     },
   ];
 

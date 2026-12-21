@@ -1,5 +1,5 @@
 import type { DatesSetInfo, EventApi } from '@fullcalendar/react';
-import { type LucideIcon, PartyPopper, Plus, TriangleAlert } from 'lucide-react';
+import { PartyPopper, Plus, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -20,10 +20,9 @@ import { SmartAvatar } from '@/ds/ui/smart-avatar';
 
 import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
 import { useIsMobile } from '@/ds/hooks/use-mobile';
+import { toneStyle } from '@/ds/lib/tone';
 import { useWorkspaceCalendarData } from '@/hooks/calendar/use-workspace-calendar-data';
-import {
-    PERSON_EVENT_TYPES, WORKSPACE_CALENDAR_ICONS, WORKSPACE_LEGEND_KEYS, WorkspaceEventType,
-} from '@/lib/constants/calendar/workspace-event-type';
+import { PERSON_EVENT_TYPES, WORKSPACE_LEGEND_KEYS, WorkspaceEventType } from '@/lib/constants/calendar/workspace-event-type';
 import { MeetingLinkParam } from '@/lib/constants/meetings/meeting-link';
 import { evDateOf, evType, meetingOf, type WorkspaceEvent, type WorkspaceMeeting, yearsToLoad } from '@/lib/utils/calendar/workspace-events';
 import type { RootState } from '@/redux/store';
@@ -56,29 +55,19 @@ const toWorkspaceEvent = (event: EventApi): WorkspaceEvent => ({
     extendedProps: event.extendedProps as WorkspaceEvent['extendedProps'],
 });
 
+/** A person's photo. Anything else, a holiday among them, starts its Badge with a dot. */
 const eventIcon = (event: EventApi, size: number) => {
-    const type = evType(toWorkspaceEvent(event));
-    if (PERSON_EVENT_TYPES.includes(type)) {
-        const { user, contact } = event.extendedProps;
-        return (
-            <SmartAvatar
-                name={user?.name || contact?.name || event.title}
-                seed={user?.id || contact?.id}
-                src={resolveAvatarUrl(user?.avatar || contact?.profilePhoto)}
-                size={size}
-                decorative
-            />
-        );
-    }
-    const Icon = WORKSPACE_CALENDAR_ICONS[type];
-    return Icon ? <Icon aria-hidden /> : null;
-};
-
-/** The icon picked in Calendar → Configure (a saved icon value), or the category's own. */
-const renderDayIcon = (icon: string | LucideIcon, index: number) => {
-    if (typeof icon === 'string') return <DynamicIcon key={index} name={icon} />;
-    const Icon = icon;
-    return <Icon key={index} />;
+    if (!PERSON_EVENT_TYPES.includes(evType(toWorkspaceEvent(event)))) return null;
+    const { user, contact } = event.extendedProps;
+    return (
+        <SmartAvatar
+            name={user?.name || contact?.name || event.title}
+            seed={user?.id || contact?.id}
+            src={resolveAvatarUrl(user?.avatar || contact?.profilePhoto)}
+            size={size}
+            decorative
+        />
+    );
 };
 
 function CustomCalendar() {
@@ -142,18 +131,28 @@ function CustomCalendar() {
     // As in Storybook, a weekly off is only its tent in the day's corner, never a badge.
     const gridEvents = useMemo(() => visibleEvents.filter((event) => !isWeeklyOff(event)), [visibleEvents]);
 
+    // The icons set in Calendar → Configure, or their defaults, in their event's colour; a holiday has none.
     const iconsByDay = useMemo(() => {
-        const days = new Map<string, Set<string | LucideIcon>>();
+        const days = new Map<string, Map<string, { icon: string; color?: string }>>();
         visibleEvents.forEach((event) => {
-            const configuredIcon = isWeeklyOff(event) ? undefined : event.extendedProps?.icon;
-            const icon = configuredIcon || WORKSPACE_CALENDAR_ICONS[evType(event)];
+            const icon = event.extendedProps?.icon;
             if (!icon) return;
+            // Weekends stay grey: they repeat on every Saturday and Sunday.
+            const color = event.extendedProps?.type === WorkspaceEventType.WEEKEND ? undefined : event.color;
             const day = toWireDate(evDateOf(event));
-            days.set(day, (days.get(day) ?? new Set()).add(icon));
+            days.set(day, (days.get(day) ?? new Map()).set(`${icon} ${color ?? ''}`, { icon, color }));
         });
         return days;
     }, [visibleEvents]);
-    const dayIcons = (date: Date) => Array.from(iconsByDay.get(toWireDate(date)) ?? [], renderDayIcon);
+    const dayIcons = (date: Date) =>
+        Array.from(iconsByDay.get(toWireDate(date)) ?? [], ([key, { icon, color }]) => (
+            <DynamicIcon
+                key={key}
+                name={icon}
+                className={color ? 'text-tone-strong dark:text-(--tone-ink)' : undefined}
+                style={color ? toneStyle(color) : undefined}
+            />
+        ));
 
     const saveHiddenCats = (next: Set<string>) => {
         localStorage.setItem(HIDDEN_CATEGORIES_KEY, JSON.stringify(Array.from(next)));

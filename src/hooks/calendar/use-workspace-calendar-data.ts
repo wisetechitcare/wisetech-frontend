@@ -6,7 +6,8 @@ import { useSelector } from "react-redux";
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from "@/constants/statistics";
 import { PersonAudience } from "@/lib/constants/calendar/workspace-event-type";
 import { queryKeys } from "@/lib/queryKeys";
-import { buildEventConfig, EVENT_SETTING_MODULES, type SavedEventSetting } from "@/lib/utils/calendar/workspace-event-config";
+import type { SavedAppearance } from "@/lib/utils/calendar/appearance-setting";
+import { buildEventConfig, EVENT_SETTING_MODULES } from "@/lib/utils/calendar/workspace-event-config";
 import {
   buildWorkspaceEvents, type WorkspaceCalendarRow, type WorkspaceContact, type WorkspaceEmployee, type WorkspaceEvent,
   type WorkspaceMeeting, type WorkspacePublicHoliday, type WorkspaceUser,
@@ -29,7 +30,7 @@ interface WorkspaceSources {
   calendarRows: WorkspaceCalendarRow[];
   users: WorkspaceUser[];
   employees: WorkspaceEmployee[];
-  settings: Record<string, SavedEventSetting>;
+  settings: Record<string, SavedAppearance>;
   hasFailed: boolean;
 }
 
@@ -82,7 +83,6 @@ export function useWorkspaceCalendarData(years: number[]) {
   const queryClient = useQueryClient();
   const user = useSelector((state: RootState) => state.auth.currentUser);
   const employee = useSelector((state: RootState) => state.employee.currentEmployee);
-  const momentColors = useSelector((state: RootState) => state.customColors?.momentsThatMatter);
   const { id: employeeId, branchId } = employee;
   const isReady = Boolean(employeeId && branchId);
 
@@ -117,8 +117,8 @@ export function useWorkspaceCalendarData(years: number[]) {
   });
 
   const config = useMemo(
-    () => sources.data && buildEventConfig(sources.data.settings, momentColors),
-    [sources.data, momentColors],
+    () => sources.data && buildEventConfig(sources.data.settings),
+    [sources.data],
   );
   const hasContactDates = !!config && Object.values(config.people).some((kind) => kind[PersonAudience.EXTERNAL].enabled);
   const contacts = useQuery({

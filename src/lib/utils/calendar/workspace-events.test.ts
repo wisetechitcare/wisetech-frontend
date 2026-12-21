@@ -28,8 +28,7 @@ const makeConfig = (overrides: Partial<WorkspaceEventConfig> = {}): WorkspaceEve
     anniversary: { active: on("#a1"), inactive: on("#a2"), external: on("#a3") },
     marriage: { active: on("#m1"), inactive: on("#m2"), external: on("#m3") },
   },
-  saturday: on("#sat"),
-  sunday: on("#sun"),
+  weekends: { enabled: true, icon: "lucide:tent-tree" },
   meetings: on("#meet", "kt:video"),
   holidays: { enabled: true },
   ...overrides,
@@ -183,14 +182,15 @@ describe("buildWorkspaceEvents — holidays and weekly offs", () => {
       { holiday: { name: "Sunday" }, date: "2026-01-04" },
     ];
 
-    const { holidays } = build({ publicHolidays }, makeConfig({ holidays: { enabled: true, icon: "sun.svg" } }));
+    const { holidays } = build({ publicHolidays });
 
     expect(holidays.map((h) => [h.title, h.color, h.extendedProps?.type, h.extendedProps?.filterKey])).toEqual([
       ["Diwali (10:00 - 14:00)", "#f00", WorkspaceEventType.HOLIDAY, "holiday"],
       [" Saturday ", "#1E3A8A", WorkspaceEventType.WEEKEND, "weekend:saturday"],
       ["Sunday", "#1E3A8A", WorkspaceEventType.WEEKEND, "weekend:sunday"],
     ]);
-    expect(holidays[0]).toMatchObject({ allDay: true, extendedProps: { icon: "sun.svg" } });
+    // A holiday is a Badge with a dot; a weekend row carries the one weekend icon.
+    expect(holidays.map((h) => h.extendedProps?.icon)).toEqual([undefined, "lucide:tent-tree", "lucide:tent-tree"]);
   });
 
   test("the configured holiday colour wins over each holiday's own", () => {
@@ -206,7 +206,7 @@ describe("buildWorkspaceEvents — holidays and weekly offs", () => {
 
     expect(holidays).toHaveLength(52);
     expect(holidays.every((h) => dayjs(h.date).day() === 6 && h.extendedProps?.filterKey === "weekend:saturday")).toBe(true);
-    expect(holidays[0]).toMatchObject({ title: "Saturday", color: "#sat", date: "2026-01-03", allDay: true });
+    expect(holidays[0]).toMatchObject({ title: "Saturday", date: "2026-01-03", allDay: true, extendedProps: { icon: "lucide:tent-tree" } });
   });
 
   test("a weekly off on 31 December counts", () => {
@@ -231,7 +231,7 @@ describe("buildWorkspaceEvents — holidays and weekly offs", () => {
   });
 
   test("no rows when holidays and weekly offs are switched off", () => {
-    const config = makeConfig({ holidays: { enabled: false }, saturday: off("#sat"), sunday: off("#sun") });
+    const config = makeConfig({ holidays: { enabled: false }, weekends: { enabled: false, icon: "lucide:tent-tree" } });
 
     const { holidays } = build(
       { publicHolidays: [{ holiday: { name: "Diwali" }, date: "2026-11-08" }], workingDays: { saturday: "0", sunday: "0" } },

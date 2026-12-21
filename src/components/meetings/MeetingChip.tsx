@@ -22,7 +22,7 @@ export function renderMeetingChip(info: EventDisplayInfo) {
   const label = chipLabelOf(meeting);
   const icon = !info.isNarrow && (
     <span data-icon="inline-start" className="flex shrink-0 pt-px *:size-4 *:text-current">
-      <MeetingIcon meeting={meeting} />
+      <MeetingIcon meeting={meeting} look={info.event.extendedProps.look} />
     </span>
   );
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Form, Formik, FormikValues } from "formik";
 import * as Yup from "yup";
-import { ChevronRight, Flag, LayoutGrid, Pencil, Plus, Receipt, Trash2 } from "lucide-react";
+import { ChevronRight, Flag, Pencil, Plus, Receipt, Trash2 } from "lucide-react";
 import IconPickerModal from "@/components/common/icon-picker/IconPickerModal";
 import { Button } from "@/ds/ui/button";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
@@ -29,7 +29,9 @@ import {
 import { useEventBus } from "@hooks/useEventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import { formatCurrency, getCurrencySymbol } from "@utils/currency";
+import { DEFAULT_CATEGORY_ICON } from "@/lib/constants/reimbursement/category-icons";
 import { savedIconCaption } from "@/lib/utils/common/saved-icon";
+import { categoryIconOf } from "@/lib/utils/reimbursement/category-icon";
 
 // ─── Validation ───────────────────────────────────────────────────────────────
 
@@ -56,25 +58,22 @@ const FORM_ID = "employee_reimbursement_form";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const DEFAULT_ICON_URL =
-  "https://wise-tech-asset-store.s3.ap-south-1.amazonaws.com/15658e56-ee9c-4ac3-abfa-ce8734f7978a/0aa9fbc3296053c60f12004b96021ab31ba20d3650";
-
-const DEFAULT_ICON = <DynamicIcon name={DEFAULT_ICON_URL} />;
+const DEFAULT_ICON = <DynamicIcon name={DEFAULT_CATEGORY_ICON} />;
 
 interface IconAvatarProps {
   /** A saved icon: `kt:<name>`, `lucide:<name>` or a picture URL. */
-  value?: string;
+  value: string;
 }
 
 /**
- * A category's icon in a round brand tile. No icon, or one that cannot be drawn, shows the default
- * picture. Pictures fill the tile; online icons are drawn dark (#181C32), and the light disc behind
+ * A category's icon in a round brand tile; one that cannot be drawn shows the receipt. Pictures fill the
+ * tile; online icons are drawn dark (#181C32), and the light disc behind
  * them keeps them visible in dark mode.
  */
 function IconAvatar({ value }: IconAvatarProps) {
   return (
     <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-accent text-primary [&>img]:size-full [&>img]:object-cover">
-      <DynamicIcon name={value || DEFAULT_ICON_URL} fallback={DEFAULT_ICON} />
+      <DynamicIcon name={value} fallback={DEFAULT_ICON} />
     </span>
   );
 }
@@ -95,7 +94,7 @@ function CategoryTile({ category, canManage, onEdit, onDelete }: CategoryTilePro
   return (
     <Item size="sm" variant="outline" className="h-full bg-card hover:bg-muted/40">
       <ItemMedia>
-        <IconAvatar value={category.icon} />
+        <IconAvatar value={category.icon || categoryIconOf(category.type)} />
       </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle className="truncate">{category.type}</ItemTitle>
@@ -352,9 +351,9 @@ function Settings() {
                       className="w-full justify-start"
                       onClick={() => setShowIconPicker(true)}
                     >
-                      {iconToPreview ? <IconAvatar value={iconToPreview} /> : <LayoutGrid data-icon="inline-start" aria-hidden />}
+                      <IconAvatar value={iconToPreview || categoryIconOf(values.type)} />
                       <span className="min-w-0 flex-1 truncate text-left">
-                        {iconToPreview ? savedIconCaption(iconToPreview) : "Pick an Icon…"}
+                        {iconToPreview ? savedIconCaption(iconToPreview) : "Default icon, pick another…"}
                       </span>
                       <span className="text-xs text-muted-foreground">{values.icon ? "Change" : ""}</span>
                       <ChevronRight data-icon="inline-end" aria-hidden />
