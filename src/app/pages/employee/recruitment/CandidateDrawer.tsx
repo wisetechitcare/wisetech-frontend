@@ -2,20 +2,18 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Box, Stack, Typography, CircularProgress, LinearProgress, DialogContent, Link as MuiLink } from "@mui/material";
-import { Pencil, UserCheck, FileDown, FileText, ExternalLink, ArrowRight, Briefcase, Trash2 } from "lucide-react";
+import { Pencil, UserCheck, FileDown, FileText, ExternalLink, ArrowRight, Briefcase, Trash2, UserCircle2, BarChart2, ClipboardList, Clock, History } from "lucide-react";
 import { Badge } from '@/ds/ui/badge';
-import { BrandHeader } from "@/ds/patterns/brand-header";
-import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import { Card } from "@/ds/ui/card";
+import { Spinner } from "@/ds/ui/spinner";
+import { Textarea } from "@/ds/ui/textarea";
 import { Tooltip } from "@/ds/ui/tooltip";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ds/ui/select";
+import { SectionHeader } from "@/ds/patterns/section-header";
+import { EmptyState } from "@/ds/patterns/empty-state";
+import { FormDialog } from "@/ds/patterns/form-dialog";
 import {
-    GlassDialog,
-    WtField,
-    SettingsSection,
-    TRIO,
-    toast,
-    confirmDialog,
-    WtEmptyState,
+    toast, confirmDialog,
 } from "@app/modules/common/components/ui";
 import Button from "@/components/common/button/Button";
 import IconButton from "@/components/common/button/IconButton";
@@ -80,23 +78,22 @@ const externalUrl = (url: string) => (/^https?:\/\//i.test(url) ? url : `https:/
 /** One labelled fact. Renders nothing when there is no value, so the grid stays dense. */
 const Fact = ({ label, value, href }: { label: string; value?: string | number | null; href?: string }) =>
     value === null || value === undefined || value === "" ? null : (
-        <Box sx={{ minWidth: 0 }}>
-            <Typography sx={{ fontSize: 11.5, color: "text.secondary", lineHeight: 1.4 }}>{label}</Typography>
-            <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: "text.primary", overflowWrap: "anywhere" }}>
+        <div className="min-w-0">
+            <p className="text-[11.5px] text-muted-foreground leading-[1.4]">{label}</p>
+            <p className="text-[13.5px] font-semibold break-words">
                 {href ? (
-                    <MuiLink
+                    <a
                         href={href}
-                        underline="hover"
-                        color="inherit"
+                        className="underline-offset-2 hover:underline"
                         {...(href.startsWith("http")
                             ? { target: "_blank", rel: "noopener noreferrer" }
                             : {})}
                     >
                         {value}
-                    </MuiLink>
+                    </a>
                 ) : value}
-            </Typography>
-        </Box>
+            </p>
+        </div>
     );
 
 /**
@@ -104,8 +101,8 @@ const Fact = ({ label, value, href }: { label: string; value?: string | number |
  * team thinks, and the two workflows that follow — interviews and the offer.
  *
  * Interviews and Offer stay as their own panels rather than being reimplemented; this screen
- * composes them. Every block is a kit `SettingsSection`, so each one has the same frame, heading
- * and action slot, and the panels no longer print a second heading under the modal's own.
+ * composes them. Every block is a kit Card + SectionHeader, so each one has the same frame,
+ * heading and action slot.
  */
 const downloadJson = (payload: unknown, fileName: string) => {
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -187,291 +184,319 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
     const salary = (v?: number | string | null) => (v != null && v !== "" ? `${formatCurrency(Number(v), a.currency)} per year` : null);
 
     return (
-        <GlassDialog
-            open
-            onClose={onClose}
-            maxWidth="md"
-            header={
-                <BrandHeader
-                    title={fullName(a)}
-                    subtitle={subtitle}
-                    icon={<DynamicIcon name="profile-circle" />}
-                    onClose={onClose}
-                />
-            }
-        >
-            <DialogContent sx={{ px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 } }}>
-                <Stack spacing={2}>
-                    {/* ── Where they stand, and the two actions that change it ── */}
-                    <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ xs: "stretch", sm: "center" }}>
-                        <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap sx={{ flex: 1, minWidth: 0 }}>
-                            <ScoreChip application={a} />
-                            {a.prefix && <Badge variant='neutral'>{a.prefix}</Badge>}
-                            {a.requisition?.title && <Badge variant='neutral'>{a.requisition.title}</Badge>}
-                            {a.convertedEmployeeId && <Badge variant='success'>Converted to Employee</Badge>}
-                        </Stack>
-                        {/* The same person can be considered for more than one role. */}
-                        {canWrite && <IconButton icon={<Briefcase size={16} />} label="Add to Another Role" variant={ButtonVariant.TINTED} tooltip onClick={() => setAddingToRole(true)} />}
-                        {canWrite && a.applicantId && (
-                            <Button
-                                size={ButtonSize.SM}
-                                variant={ButtonVariant.GHOST}
-                                startIcon={<Pencil size={16} />}
-                                onClick={() => {
-                                    onClose();
-                                    navigate(`/recruitment/candidates/${a.applicantId}/edit`);
-                                }}
-                                className="shrink-0 whitespace-nowrap"
-                            >
-                                Edit profile
-                            </Button>
-                        )}
-                        {canWrite && onConvert && currentStatus?.isHiredOutcome && !a.convertedEmployeeId && (
-                            <Button size={ButtonSize.SM} variant={ButtonVariant.SUCCESS} startIcon={<UserCheck size={16} />} onClick={() => onConvert(a)}
-                                className="shrink-0 whitespace-nowrap">
-                                Convert to Employee
-                            </Button>
-                        )}
-                        {canManage && a.applicantId && (
-                            <Button
-                                size={ButtonSize.SM}
-                                variant={ButtonVariant.GHOST}
-                                disabled={!loaded || exportMut.isPending}
-                                startIcon={<FileDown size={16} />}
-                                onClick={() => exportMut.mutate(a.applicantId!)}
-                                className="shrink-0 whitespace-nowrap"
-                            >
-                                {exportMut.isPending ? "Exporting…" : "Export data"}
-                            </Button>
-                        )}
-                        {canWrite && onMove && statuses.length > 0 ? (
-                            <WtField
-                                label="Stage"
-                                value={a.statusId ?? ""}
-                                onChange={moveTo}
-                                options={statuses.map((s) => ({ value: s.id, label: s.name }))}
-                                disabled={moving || !loaded}
-                                icon="abstract-26"
-                                fullWidth={false}
-                                sx={{ width: { xs: "100%" }, flexShrink: 0 }}
-                            />
-                        ) : (
-                            currentStatus && <Badge
-                                variant='custom'
-                                style={{
-                                    '--tone': currentStatus.color ?? undefined
-                                } as React.CSSProperties}>{currentStatus.name}</Badge>
-                        )}
-                    </Stack>
+        <FormDialog open onOpenChange={(o) => { if (!o) onClose(); }} title={fullName(a)} description={subtitle} size="xl">
+            <div className="flex flex-col gap-4">
+                {/* ── Where they stand, and the two actions that change it ── */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-wrap">
+                    <div className="flex flex-row items-center flex-wrap gap-1.5 flex-1 min-w-0">
+                        <ScoreChip application={a} />
+                        {a.prefix && <Badge variant='neutral'>{a.prefix}</Badge>}
+                        {a.requisition?.title && <Badge variant='neutral'>{a.requisition.title}</Badge>}
+                        {a.convertedEmployeeId && <Badge variant='success'>Converted to Employee</Badge>}
+                    </div>
+                    {/* The same person can be considered for more than one role. */}
+                    {canWrite && <IconButton icon={<Briefcase size={16} />} label="Add to Another Role" variant={ButtonVariant.TINTED} tooltip onClick={() => setAddingToRole(true)} />}
+                    {canWrite && a.applicantId && (
+                        <Button
+                            size={ButtonSize.SM}
+                            variant={ButtonVariant.GHOST}
+                            startIcon={<Pencil size={16} />}
+                            onClick={() => {
+                                onClose();
+                                navigate(`/recruitment/candidates/${a.applicantId}/edit`);
+                            }}
+                            className="shrink-0 whitespace-nowrap"
+                        >
+                            Edit profile
+                        </Button>
+                    )}
+                    {canWrite && onConvert && currentStatus?.isHiredOutcome && !a.convertedEmployeeId && (
+                        <Button size={ButtonSize.SM} variant={ButtonVariant.SUCCESS} startIcon={<UserCheck size={16} />} onClick={() => onConvert(a)}
+                            className="shrink-0 whitespace-nowrap">
+                            Convert to Employee
+                        </Button>
+                    )}
+                    {canManage && a.applicantId && (
+                        <Button
+                            size={ButtonSize.SM}
+                            variant={ButtonVariant.GHOST}
+                            disabled={!loaded || exportMut.isPending}
+                            startIcon={<FileDown size={16} />}
+                            onClick={() => exportMut.mutate(a.applicantId!)}
+                            className="shrink-0 whitespace-nowrap"
+                        >
+                            {exportMut.isPending ? "Exporting…" : "Export data"}
+                        </Button>
+                    )}
+                    {canWrite && onMove && statuses.length > 0 ? (
+                        <Select
+                            value={a.statusId ?? ""}
+                            onValueChange={(val) => { if (val) moveTo(val); }}
+                            disabled={moving || !loaded}
+                        >
+                            <SelectTrigger className="h-9 w-full sm:w-[200px] flex-shrink-0 text-[13px]" aria-label="Stage">
+                                <SelectValue placeholder="Select stage" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {statuses.map((s) => (
+                                    <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    ) : (
+                        currentStatus && <Badge
+                            variant='custom'
+                            style={{
+                                '--tone': currentStatus.color ?? undefined
+                            } as React.CSSProperties}>{currentStatus.name}</Badge>
+                    )}
+                </div>
 
-                    {detailQuery.isError && (
-                        <Stack direction="row" spacing={1} alignItems="center" sx={{ p: 1.25, borderRadius: 1.5, bgcolor: "action.hover" }}>
-                            <Typography sx={{ flex: 1, fontSize: 13, color: "error.main" }}>
-                                {apiErrorMessage(detailQuery.error, "Could not load the full record.")}
-                            </Typography>
-                            <Button size={ButtonSize.SM} variant={ButtonVariant.GHOST} onClick={() => detailQuery.refetch()}>Retry</Button>
-                        </Stack>
+                {detailQuery.isError && (
+                    <div className="flex items-center gap-2 rounded-xl p-3 bg-muted/40">
+                        <p className="flex-1 text-[13px] text-destructive">
+                            {apiErrorMessage(detailQuery.error, "Could not load the full record.")}
+                        </p>
+                        <Button size={ButtonSize.SM} variant={ButtonVariant.GHOST} onClick={() => detailQuery.refetch()}>Retry</Button>
+                    </div>
+                )}
+
+                {/* ── Profile ── */}
+                <Card variant="panel" size="sm" className="gap-3">
+                    <SectionHeader icon={<UserCircle2 size={18} />} tone="blue" title="Profile" />
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <Fact label="Email" value={a.applicant?.email} href={a.applicant?.email ? `mailto:${a.applicant.email}` : undefined} />
+                        <Fact label="Phone" value={a.applicant?.phone} href={a.applicant?.phone ? `tel:${a.applicant.phone.replace(/\s+/g, "")}` : undefined} />
+                        <Fact label="Location" value={a.applicant?.currentLocation} />
+                        <Fact label="Experience" value={experience(a.applicant?.totalExperienceMonths)} />
+                        <Fact label="Notice Period" value={a.applicant?.noticePeriodDays != null ? (a.applicant.noticePeriodDays === 0 ? "Immediate" : `${a.applicant.noticePeriodDays} days`) : null} />
+                        {/* Only once the record is in: the row does not know the requisition's currency. */}
+                        {loaded && <Fact label="Current CTC" value={salary(a.applicant?.currentCtc)} />}
+                        {loaded && <Fact label="Expected CTC" value={salary(a.applicant?.expectedCtc)} />}
+                        <Fact label="Source" value={a.applicant?.source?.name} />
+                        <Fact
+                            label="Referred by"
+                            value={
+                                a.applicant?.referredByName
+                                    ?? (a.applicant?.referredById ? "Employee (name unavailable)" : null)
+                            }
+                        />
+                        {/* A date, not a time: applied dates are stored at midnight, which a time-of-day turned into "5:30 AM". */}
+                        <Fact label="Applied" value={formatDate(a.appliedDate ?? a.createdAt)} />
+                        <Fact label="Consent" value={a.consentAt ? formatDate(a.consentAt) : null} />
+                        <Fact
+                            label="Applied via posting"
+                            value={
+                                a.appliedPosting?.title
+                                    ?? (a.appliedPostingId ? "Careers posting (title unavailable)" : null)
+                            }
+                            href={a.appliedPosting?.publicUrl ?? undefined}
+                        />
+                    </div>
+
+                    {(a.applicant?.resumeS3Url || a.applicant?.linkedInUrl) && (
+                        <div className="flex flex-wrap gap-2 mt-1">
+                            {a.applicant?.resumeS3Url && (
+                                <Button size={ButtonSize.SM} variant={ButtonVariant.GHOST} disabled={!loaded} startIcon={<FileText size={16} />}
+                                    onClick={() => window.open(a.applicant!.resumeS3Url as string, "_blank", "noopener,noreferrer")}>
+                                    Resume
+                                </Button>
+                            )}
+                            {a.applicant?.linkedInUrl && (
+                                // One control, not a button nested inside a link (two tab stops, invalid markup).
+                                <Button size={ButtonSize.SM} variant={ButtonVariant.GHOST} startIcon={<ExternalLink size={16} />}
+                                    onClick={() => window.open(externalUrl(a.applicant!.linkedInUrl as string), "_blank", "noopener,noreferrer")}>
+                                    LinkedIn
+                                </Button>
+                            )}
+                        </div>
                     )}
 
-                    {/* ── Profile ── */}
-                    <SettingsSection tone={TRIO.blue} icon="profile-user" title="Profile">
-                        <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" } }}>
-                            <Fact label="Email" value={a.applicant?.email} href={a.applicant?.email ? `mailto:${a.applicant.email}` : undefined} />
-                            <Fact label="Phone" value={a.applicant?.phone} href={a.applicant?.phone ? `tel:${a.applicant.phone.replace(/\s+/g, "")}` : undefined} />
-                            <Fact label="Location" value={a.applicant?.currentLocation} />
-                            <Fact label="Experience" value={experience(a.applicant?.totalExperienceMonths)} />
-                            <Fact label="Notice Period" value={a.applicant?.noticePeriodDays != null ? (a.applicant.noticePeriodDays === 0 ? "Immediate" : `${a.applicant.noticePeriodDays} days`) : null} />
-                            {/* Only once the record is in: the row does not know the requisition's currency. */}
-                            {loaded && <Fact label="Current CTC" value={salary(a.applicant?.currentCtc)} />}
-                            {loaded && <Fact label="Expected CTC" value={salary(a.applicant?.expectedCtc)} />}
-                            <Fact label="Source" value={a.applicant?.source?.name} />
-                            <Fact
-                                label="Referred by"
-                                value={
-                                    a.applicant?.referredByName
-                                        ?? (a.applicant?.referredById ? "Employee (name unavailable)" : null)
-                                }
-                            />
-                            {/* A date, not a time: applied dates are stored at midnight, which a time-of-day turned into "5:30 AM". */}
-                            <Fact label="Applied" value={formatDate(a.appliedDate ?? a.createdAt)} />
-                            <Fact label="Consent" value={a.consentAt ? formatDate(a.consentAt) : null} />
-                            <Fact
-                                label="Applied via posting"
-                                value={
-                                    a.appliedPosting?.title
-                                        ?? (a.appliedPostingId ? "Careers posting (title unavailable)" : null)
-                                }
-                                href={a.appliedPosting?.publicUrl ?? undefined}
-                            />
-                        </Box>
-
-                        {(a.applicant?.resumeS3Url || a.applicant?.linkedInUrl) && (
-                            <Stack direction="row" spacing={1} sx={{ mt: 2 }} flexWrap="wrap" useFlexGap>
-                                {a.applicant?.resumeS3Url && (
-                                    <Button size={ButtonSize.SM} variant={ButtonVariant.GHOST} disabled={!loaded} startIcon={<FileText size={16} />}
-                                        onClick={() => window.open(a.applicant!.resumeS3Url as string, "_blank", "noopener,noreferrer")}>
-                                        Resume
-                                    </Button>
-                                )}
-                                {a.applicant?.linkedInUrl && (
-                                    // One control, not a button nested inside a link (two tab stops, invalid markup).
-                                    <Button size={ButtonSize.SM} variant={ButtonVariant.GHOST} startIcon={<ExternalLink size={16} />}
-                                        onClick={() => window.open(externalUrl(a.applicant!.linkedInUrl as string), "_blank", "noopener,noreferrer")}>
-                                        LinkedIn
-                                    </Button>
-                                )}
-                            </Stack>
-                        )}
-
-                        {/* Only while they are actually rejected: the reason stays on the record after a candidate is moved back. */}
-                        {a.rejectionReason && currentStatus?.isRejectedOutcome && (
-                            <Box sx={{ mt: 2 }}>
-                                <Badge variant='danger'>{`Rejected — ${a.rejectionReason.reason}`}</Badge>
-                                {a.rejectionNote && <Typography sx={{ mt: 0.75, fontSize: 13, color: "text.secondary", overflowWrap: "anywhere" }}>{a.rejectionNote}</Typography>}
-                            </Box>
-                        )}
-                    </SettingsSection>
-
-                    {/*
-                      * The score has to be defensible to the person it rejected, so the four
-                      * factors are shown with the number each contributed rather than hidden
-                      * behind a total. Recomputed server-side from the weights in force, so
-                      * this can never explain a score with weights that have since changed.
-                      */}
-                    {a.scoreBreakdown && (
-                        <SettingsSection tone={TRIO.cyan} icon="chart-simple" title="How This Score Was Reached"
-                            description="Each factor is scored out of 100 and weighted by your scoring settings.">
-                            <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" } }}>
-                                {SCORE_FACTORS.map((f) => {
-                                    const v = Math.round(a.scoreBreakdown![f.key]);
-                                    return (
-                                        <Tooltip key={f.key} content={f.hint}><Box>
-                                            <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
-                                                <Typography sx={{ fontSize: 12.5 }}>{f.label}</Typography>
-                                                <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: "text.secondary" }}>{v}</Typography>
-                                            </Stack>
-                                            <LinearProgress variant="determinate" value={v} sx={{ height: 6, borderRadius: 3 }} aria-label={`${f.label}: ${v} out of 100`} />
-                                        </Box></Tooltip>
-                                    );
-                                })}
-                            </Box>
-                        </SettingsSection>
+                    {/* Only while they are actually rejected: the reason stays on the record after a candidate is moved back. */}
+                    {a.rejectionReason && currentStatus?.isRejectedOutcome && (
+                        <div className="mt-1">
+                            <Badge variant='danger'>{`Rejected — ${a.rejectionReason.reason}`}</Badge>
+                            {a.rejectionNote && <p className="mt-1.5 text-[13px] text-muted-foreground break-words">{a.rejectionNote}</p>}
+                        </div>
                     )}
+                </Card>
 
-                    {/* ── Notes ── */}
-                    <SettingsSection tone={TRIO.amber} icon="notepad" title="Notes"
-                        description={notes.length ? `${notes.length} ${notes.length === 1 ? "note" : "notes"}` : undefined}>
-                        {/* Ctrl/Cmd+Enter adds the note: typing one and reaching for the mouse is the slow path. */}
-                        {canWrite && <Box onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submitNote(); } }}>
-                            <WtField
-                                label="Add a Note"
-                                multiline minRows={2}
-                                placeholder="What did you learn about this candidate?"
-                                value={draft}
-                                onChange={setDraft}
-                                error={noteTooLong ? `Keep it under ${NOTE_MAX.toLocaleString()} characters (${draft.length.toLocaleString()} now)` : undefined}
-                                hint="Ctrl + Enter to add"
-                                fullWidth
-                            />
-                            <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1 }}>
+                {/*
+                  * The score has to be defensible to the person it rejected, so the four
+                  * factors are shown with the number each contributed rather than hidden
+                  * behind a total. Recomputed server-side from the weights in force, so
+                  * this can never explain a score with weights that have since changed.
+                  */}
+                {a.scoreBreakdown && (
+                    <Card variant="panel" size="sm" className="gap-3">
+                        <SectionHeader
+                            icon={<BarChart2 size={18} />}
+                            tone="cyan"
+                            title="How This Score Was Reached"
+                            description="Each factor is scored out of 100 and weighted by your scoring settings."
+                        />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {SCORE_FACTORS.map((f) => {
+                                const v = Math.round(a.scoreBreakdown![f.key]);
+                                return (
+                                    <Tooltip key={f.key} content={f.hint}>
+                                        <div>
+                                            <div className="flex justify-between mb-1">
+                                                <p className="text-[12.5px]">{f.label}</p>
+                                                <p className="text-[12.5px] font-bold text-muted-foreground">{v}</p>
+                                            </div>
+                                            <div
+                                                className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+                                                role="progressbar"
+                                                aria-valuenow={v}
+                                                aria-valuemin={0}
+                                                aria-valuemax={100}
+                                                aria-label={`${f.label}: ${v} out of 100`}
+                                            >
+                                                <div className="h-full rounded-full bg-primary/70 transition-[width]" style={{ width: `${v}%` }} />
+                                            </div>
+                                        </div>
+                                    </Tooltip>
+                                );
+                            })}
+                        </div>
+                    </Card>
+                )}
+
+                {/* ── Notes ── */}
+                <Card variant="panel" size="sm" className="gap-3">
+                    <SectionHeader
+                        icon={<ClipboardList size={18} />}
+                        tone="amber"
+                        title="Notes"
+                        description={notes.length ? `${notes.length} ${notes.length === 1 ? "note" : "notes"}` : undefined}
+                    />
+                    {/* Ctrl/Cmd+Enter adds the note: typing one and reaching for the mouse is the slow path. */}
+                    {canWrite && (
+                        <div onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submitNote(); } }}>
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-sm font-medium leading-none" htmlFor="candidate-note">
+                                    Add a Note
+                                </label>
+                                <Textarea
+                                    id="candidate-note"
+                                    rows={2}
+                                    placeholder="What did you learn about this candidate?"
+                                    value={draft}
+                                    onChange={(e) => setDraft(e.target.value)}
+                                    aria-describedby={noteTooLong ? "note-error" : "note-hint"}
+                                />
+                                {noteTooLong ? (
+                                    <p id="note-error" className="text-xs text-destructive">
+                                        Keep it under {NOTE_MAX.toLocaleString()} characters ({draft.length.toLocaleString()} now)
+                                    </p>
+                                ) : (
+                                    <p id="note-hint" className="text-xs text-muted-foreground">Ctrl + Enter to add</p>
+                                )}
+                            </div>
+                            <div className="flex justify-end mt-2">
                                 <Button size={ButtonSize.SM} disabled={!canAddNote || addNote.isPending} onClick={submitNote}>
                                     {addNote.isPending ? "Adding…" : "Add note"}
                                 </Button>
-                            </Stack>
-                        </Box>}
+                            </div>
+                        </div>
+                    )}
 
-                        {notesLoading ? (
-                            <Stack alignItems="center" sx={{ py: 2 }}><CircularProgress size={20} /></Stack>
-                        ) : notesError ? (
-                            <Typography sx={{ mt: 2, fontSize: 13, color: "error.main" }}>Could not load notes.</Typography>
-                        ) : notes.length === 0 ? (
-                            <Box sx={{ mt: 1 }}>
-                                <WtEmptyState icon="notepad" title={COPY.noNotes.title} hint={COPY.noNotes.hint} dense />
-                            </Box>
-                        ) : (
-                            <Stack spacing={1} sx={{ mt: 2 }}>
-                                {notes.map((n) => {
-                                    // Only the author may remove a note (the server enforces it); offering
-                                    // Remove to everyone else would only lead to a refusal.
-                                    const mine = !n.authorId || n.authorId === viewerId;
-                                    return (
-                                        <Box key={n.id} sx={{ p: 1.5, borderRadius: 2, bgcolor: "action.hover" }}>
-                                            <Stack direction="row" spacing={1} alignItems="flex-start">
-                                                <Box sx={{ flex: 1, minWidth: 0 }}>
-                                                    <Typography sx={{ fontSize: 12, color: "text.secondary", mb: 0.5 }}>
-                                                        <Box component="span" sx={{ fontWeight: 700, color: "text.primary" }}>{n.authorName ?? "Former user"}</Box>
-                                                        {" · "}{formatDateTime(n.createdAt)}
-                                                    </Typography>
-                                                    <Typography sx={{ fontSize: 13.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{n.body}</Typography>
-                                                </Box>
-                                                {canWrite && mine && (
-                                                    <IconButton icon={<Trash2 size={16} />} label="Remove Note" variant={ButtonVariant.DESTRUCTIVE} tooltip
-                                                        disabled={removeNote.isPending} onClick={() => confirmRemove(n.id)} />
-                                                )}
-                                            </Stack>
-                                        </Box>
-                                    );
-                                })}
-                            </Stack>
-                        )}
-                    </SettingsSection>
+                    {notesLoading ? (
+                        <div className="flex items-center justify-center py-4"><Spinner className="size-5 text-primary" /></div>
+                    ) : notesError ? (
+                        <p className="mt-3 text-[13px] text-destructive">Could not load notes.</p>
+                    ) : notes.length === 0 ? (
+                        <EmptyState icon={<ClipboardList size={20} />} title={COPY.noNotes.title} description={COPY.noNotes.hint} size="sm" />
+                    ) : (
+                        <div className="flex flex-col gap-2 mt-1">
+                            {notes.map((n) => {
+                                // Only the author may remove a note (the server enforces it); offering
+                                // Remove to everyone else would only lead to a refusal.
+                                const mine = !n.authorId || n.authorId === viewerId;
+                                return (
+                                    <div key={n.id} className="rounded-xl p-3 bg-muted/40">
+                                        <div className="flex items-start gap-2">
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-xs text-muted-foreground mb-1">
+                                                    <span className="font-bold text-foreground">{n.authorName ?? "Former user"}</span>
+                                                    {" · "}{formatDateTime(n.createdAt)}
+                                                </p>
+                                                <p className="text-[13.5px] whitespace-pre-wrap break-words">{n.body}</p>
+                                            </div>
+                                            {canWrite && mine && (
+                                                <IconButton icon={<Trash2 size={16} />} label="Remove Note" variant={ButtonVariant.DESTRUCTIVE} tooltip
+                                                    disabled={removeNote.isPending} onClick={() => confirmRemove(n.id)} />
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </Card>
 
-                    {/* ── Stage history ── */}
-                    <SettingsSection tone={TRIO.purple} icon="time" title="Stage History">
-                        {!loaded ? (
-                            detailQuery.isError
-                                ? <Typography sx={{ fontSize: 13, color: "text.secondary" }}>Unavailable until the record loads.</Typography>
-                                : <Stack alignItems="center" sx={{ py: 1.5 }}><CircularProgress size={20} /></Stack>
-                        ) : !a.stageHistory?.length ? (
-                            <Typography sx={{ fontSize: 13, color: "text.secondary" }}>No stage changes recorded yet.</Typography>
-                        ) : (
-                            <Stack spacing={1.25}>
-                                {a.stageHistory.map((h: StageHistoryEntry) => {
-                                    const from = statusName(h.fromStatusId);
-                                    const to = statusName(h.toStatusId) ?? "A removed stage";
-                                    return (
-                                        <Box key={h.id} sx={{ minWidth: 0 }}>
-                                            <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
-                                                {from && <Badge variant='neutral'>{from}</Badge>}
-                                                {from && <ArrowRight size={14} aria-hidden />}
-                                                <Badge variant='brand'>{to}</Badge>
-                                                {h.isAutomated && <Badge variant='indigo'>Automated</Badge>}
-                                            </Stack>
-                                            <Typography sx={{ mt: 0.5, fontSize: 12, color: "text.secondary", overflowWrap: "anywhere" }}>
-                                                {formatDateTime(h.changedAt)}
-                                                {!h.isAutomated && h.changedByName ? ` · by ${h.changedByName}` : ""}
-                                                {h.note ? ` — ${h.note}` : ""}
-                                            </Typography>
-                                        </Box>
-                                    );
-                                })}
-                            </Stack>
-                        )}
-                    </SettingsSection>
+                {/* ── Stage history ── */}
+                <Card variant="panel" size="sm" className="gap-3">
+                    <SectionHeader icon={<Clock size={18} />} tone="purple" title="Stage History" />
+                    {!loaded ? (
+                        detailQuery.isError
+                            ? <p className="text-[13px] text-muted-foreground">Unavailable until the record loads.</p>
+                            : <div className="flex items-center justify-center py-3"><Spinner className="size-5 text-primary" /></div>
+                    ) : !a.stageHistory?.length ? (
+                        <p className="text-[13px] text-muted-foreground">No stage changes recorded yet.</p>
+                    ) : (
+                        <div className="flex flex-col gap-3">
+                            {a.stageHistory.map((h: StageHistoryEntry) => {
+                                const from = statusName(h.fromStatusId);
+                                const to = statusName(h.toStatusId) ?? "A removed stage";
+                                return (
+                                    <div key={h.id} className="min-w-0">
+                                        <div className="flex flex-row items-center flex-wrap gap-1.5">
+                                            {from && <Badge variant='neutral'>{from}</Badge>}
+                                            {from && <ArrowRight size={14} aria-hidden />}
+                                            <Badge variant='brand'>{to}</Badge>
+                                            {h.isAutomated && <Badge variant='indigo'>Automated</Badge>}
+                                        </div>
+                                        <p className="mt-1 text-xs text-muted-foreground break-words">
+                                            {formatDateTime(h.changedAt)}
+                                            {!h.isAutomated && h.changedByName ? ` · by ${h.changedByName}` : ""}
+                                            {h.note ? ` — ${h.note}` : ""}
+                                        </p>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </Card>
 
-                    <SettingsSection tone={TRIO.slate} icon="abstract-26" title="Change History"
-                        description="Notes, stage moves, and other edits on this application.">
-                        <VersionHistory type="APPLICATION" id={a.id} isAdmin={false} />
-                    </SettingsSection>
-
-                    <RecruitmentAuditSection
-                        targetType="Application"
-                        targetId={a.id}
-                        companyId={companyId ?? a.applicant?.companyId ?? undefined}
+                <Card variant="panel" size="sm" className="gap-3">
+                    <SectionHeader
+                        icon={<History size={18} />}
+                        tone="slate"
+                        title="Change History"
+                        description="Notes, stage moves, and other edits on this application."
                     />
+                    <VersionHistory type="APPLICATION" id={a.id} isAdmin={false} />
+                </Card>
 
-                    <InterviewsPanel applicationId={a.id} applicantName={fullName(a)} />
-                    <OfferPanel
-                        applicationId={a.id}
-                        applicantName={fullName(a)}
-                        companyId={companyId ?? a.applicant?.companyId ?? undefined}
-                    />
-                </Stack>
-                {addingToRole && (
-                    <AddToRoleDialog open onClose={() => setAddingToRole(false)} applicantId={a.applicantId} applicantName={fullName(a)} />
-                )}
-            </DialogContent>
-        </GlassDialog>
+                <RecruitmentAuditSection
+                    targetType="Application"
+                    targetId={a.id}
+                    companyId={companyId ?? a.applicant?.companyId ?? undefined}
+                />
+
+                <InterviewsPanel applicationId={a.id} applicantName={fullName(a)} />
+                <OfferPanel
+                    applicationId={a.id}
+                    applicantName={fullName(a)}
+                    companyId={companyId ?? a.applicant?.companyId ?? undefined}
+                />
+            </div>
+            {addingToRole && (
+                <AddToRoleDialog open onClose={() => setAddingToRole(false)} applicantId={a.applicantId} applicantName={fullName(a)} />
+            )}
+        </FormDialog>
     );
 };
 
