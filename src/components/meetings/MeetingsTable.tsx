@@ -251,7 +251,9 @@ export function MeetingsTable({
           // Task lines live in the minutes; a pending site report opens the report itself.
           mom: () => actions.onRecords?.(
             m,
-            status === MeetingStatus.REPORT_PENDING ? MeetingRecordKind.REPORT : MeetingRecordKind.MOM,
+            status === MeetingStatus.REPORT_PENDING ? MeetingRecordKind.REPORT
+              : status === MeetingStatus.TASKS_PENDING || status === MeetingStatus.TASKS_ASSIGNED ? MeetingRecordKind.TASKS
+              : MeetingRecordKind.MOM,
           ),
         };
         const open =

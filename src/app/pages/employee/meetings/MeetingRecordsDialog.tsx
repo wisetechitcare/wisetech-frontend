@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 
 import { FormDialog } from '@/ds/patterns/form-dialog';
-import { Skeleton } from '@/ds/ui/skeleton';
 import { AddAgendaItemsDialog } from './AddAgendaItemsDialog';
 import { SiteReportPanel } from './SiteReportPanel';
-import { MomPanel } from './tabs/MeetingsAgendaHubTab';
+import { MomPanel, momDocNoDisplay } from './tabs/MeetingsAgendaHubTab';
 
 import { MeetingRecordKind } from '@app/modules/common/components/meeting-actions';
 import { toast } from '@/ds/ui/sonner';
@@ -21,6 +20,8 @@ interface MeetingRecordsDialogProps {
 const RECORDS_DENIED =
   'Only the meeting organizer, a manager of its project, or someone with Write access to Meetings can change the agenda and minutes.';
 
+const MomPdfPreviewDialog = lazy(() => import('./MomPdfPreviewDialog'));
+
 const close = (onClose: () => void) => (open: boolean) => { if (!open) onClose(); };
 
 /**
@@ -29,6 +30,8 @@ const close = (onClose: () => void) => (open: boolean) => { if (!open) onClose()
  */
 export default function MeetingRecordsDialog({ meetingId, kind, onClose }: MeetingRecordsDialogProps) {
   const [records, setRecords] = useState<MeetingRecords | null>(null);
+  // MoM opens as its PDF first; Edit switches to the editor.
+  const [editingMom, setEditingMom] = useState<boolean>(false);
   const onError = useCallback((message: string) => { toast.error(message); }, []);
   const reload = useCallback(async () => setRecords(await getMeetingRecords(meetingId)), [meetingId]);
 
@@ -38,7 +41,9 @@ export default function MeetingRecordsDialog({ meetingId, kind, onClose }: Meeti
     getMeetingRecords(meetingId)
       .then((r) => {
         if (!live) return;
-        const allowed = kind === MeetingRecordKind.AGENDA ? r.permissions?.canEditAgenda : r.permissions?.canEditMom;
+        const allowed = kind === MeetingRecordKind.AGENDA
+          ? r.permissions?.canEditAgenda
+          : r.permissions?.canEditMom || (r.minutes && r.permissions?.canExportPdf);
         if (!allowed) {
           toast.warning(RECORDS_DENIED);
           onClose();
@@ -80,6 +85,24 @@ export default function MeetingRecordsDialog({ meetingId, kind, onClose }: Meeti
     );
   }
 
+  // Open nothing until loaded, so the dialog doesn't swap from skeleton to preview mid-open.
+  if (!records) return null;
+
+  // Nothing to preview until minutes exist: go straight to the editor.
+  if (kind === MeetingRecordKind.MOM && records.minutes && records.permissions?.canExportPdf && !editingMom) {
+    return (
+      <Suspense fallback={null}>
+        <MomPdfPreviewDialog
+          meetingId={meetingId}
+          fileName={`${records.minutes.documentNo || 'minutes-of-meeting'}.pdf`}
+          documentNo={momDocNoDisplay(records.minutes.documentNo)}
+          onClose={onClose}
+          onEdit={records.permissions?.canEditMom ? () => setEditingMom(true) : undefined}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <FormDialog
       open
@@ -90,28 +113,21 @@ export default function MeetingRecordsDialog({ meetingId, kind, onClose }: Meeti
       // Assignee and status pickers are MUI: their lists portal outside the dialog.
       modal={false}
     >
-      {records ? (
-        <MomPanel
-          meetingId={meetingId}
-          meeting={records.meeting}
-          items={records.items}
-          minutes={records.minutes}
-          canEdit={!!records.permissions?.canEditMom}
-          canExport={!!records.permissions?.canExportPdf}
-          onRefresh={reload}
-          onPatchItem={(_id, itemId, patch) => setRecords((r) => r && {
-            ...r,
-            items: r.items.map((it) => (it.id === itemId ? { ...it, ...patch } : it)),
-          })}
-          onError={onError}
-          startEditing
+      <MomPanel
+        meetingId={meetingId}
+        meeting={records.meeting}
+        items={records.items}
+        minutes={records.minutes}
+        canEdit={!!records.permissions?.canEditMom}
+        canExport={!!records.permissions?.canExportPdf}
+        onRefresh={reload}
+        onPatchItem={(_id, itemId, patch) => setRecords((r) => r && {
+          ...r,
+          items: r.items.map((it) => (it.id === itemId ? { ...it, ...patch } : it)),
+        })}
+        onError={onError}
+        startEditing
         />
-      ) : (
-        <div className="grid gap-3">
-          <Skeleton className="h-16 w-full rounded-xl" />
-          <Skeleton className="h-40 w-full rounded-xl" />
-        </div>
-      )}
     </FormDialog>
   );
 }

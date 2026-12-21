@@ -139,7 +139,7 @@ type KindFilter = 'all' | 'meeting' | 'site';
 type AgendaFilter = 'any' | 'with' | 'none';
 
 /** Doc. No. on screen without `-revxx` — the download filename still uses the full value. */
-const momDocNoDisplay = (documentNo?: string | null) =>
+export const momDocNoDisplay = (documentNo?: string | null) =>
   documentNo ? documentNo.replace(/-rev\d+.*$/i, '') || documentNo : '—';
 
 const C = {
