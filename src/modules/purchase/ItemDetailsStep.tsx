@@ -1,0 +1,118 @@
+import { Controller, useFormContext, useWatch } from 'react-hook-form';
+
+import Input from '@/components/form/input/Input';
+import RadioField from '@/components/form/radio-field/RadioField';
+import SelectField from '@/components/form/select-field/SelectField';
+import TextArea from '@/components/form/text-area/TextArea';
+
+import { ItemType, type ItemFormValues } from './item-form';
+import { CATEGORIES, SUB_CATEGORIES, toOptions } from './sample-lists';
+
+const TYPE_OPTIONS = [
+  { value: ItemType.MATERIAL, label: 'Material' },
+  { value: ItemType.SERVICE, label: 'Service' },
+  { value: ItemType.LABOUR, label: 'Labour' },
+];
+
+const LABELS: Record<ItemType, Record<'category' | 'name' | 'code' | 'taxCode' | 'description', string>> = {
+  [ItemType.MATERIAL]: {
+    category: 'Category', name: 'Item Name', code: 'Item Code', taxCode: 'HSN', description: 'Specification',
+  },
+  [ItemType.SERVICE]: {
+    category: 'Category', name: 'Service Name', code: 'Service Code', taxCode: 'SAC', description: 'Scope of Work',
+  },
+  [ItemType.LABOUR]: {
+    category: 'Trade', name: 'Work Title', code: 'Labour Code', taxCode: 'SAC', description: 'Work Description',
+  },
+};
+
+export default function ItemDetailsStep() {
+  const { control, setValue } = useFormContext<ItemFormValues>();
+  const [type, category, subCategory] = useWatch({ control, name: ['type', 'category', 'subCategory'] });
+  const labels = LABELS[type];
+  const subCategories = SUB_CATEGORIES[category] ?? [];
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div className="sm:col-span-2">
+        <Controller
+          control={control}
+          name="type"
+          render={({ field }) => (
+            <RadioField
+              label="Type"
+              name={field.name}
+              options={TYPE_OPTIONS}
+              value={field.value}
+              onValueChange={field.onChange}
+            />
+          )}
+        />
+      </div>
+      <Controller
+        control={control}
+        name="category"
+        render={({ field, fieldState }) => (
+          <SelectField
+            name={field.name}
+            label={labels.category}
+            required
+            options={toOptions(CATEGORIES[type])}
+            value={field.value}
+            onValueChange={(next) => {
+              field.onChange(next);
+              // A sub-category belongs to one category; keeping it would save a wrong pair.
+              if (next !== field.value) setValue('subCategory', '', { shouldDirty: true });
+            }}
+            error={fieldState.error}
+          />
+        )}
+      />
+      {type === ItemType.MATERIAL && (
+        <Controller
+          control={control}
+          name="subCategory"
+          render={({ field }) => (
+            <SelectField
+              creatable
+              name={field.name}
+              label="Sub-Category"
+              placeholder="Choose or add a sub-category"
+              options={toOptions(
+                subCategory && !subCategories.includes(subCategory) ? [...subCategories, subCategory] : subCategories,
+              )}
+              value={field.value}
+              onValueChange={field.onChange}
+            />
+          )}
+        />
+      )}
+      <Controller
+        control={control}
+        name="name"
+        render={({ field, fieldState }) => (
+          <Input {...field} label={labels.name} required error={fieldState.error} />
+        )}
+      />
+      <Controller
+        control={control}
+        name="code"
+        render={({ field }) => <Input {...field} label={labels.code} hint="Assigned on save if left blank" />}
+      />
+      <Controller
+        control={control}
+        name="taxCode"
+        render={({ field, fieldState }) => (
+          <Input {...field} label={labels.taxCode} inputMode="numeric" error={fieldState.error} />
+        )}
+      />
+      <div className="sm:col-span-2">
+        <Controller
+          control={control}
+          name="description"
+          render={({ field }) => <TextArea {...field} label={labels.description} rows={3} />}
+        />
+      </div>
+    </div>
+  );
+}

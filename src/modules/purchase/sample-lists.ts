@@ -34,3 +34,5 @@ export function gstRatesOn(date: string): string[] {
 export const TDS_WORK_TYPES = ['Contract', 'Professional', 'Technical'];
 
 export const SAMPLE_SUPPLIERS = ['Sample Supplier A', 'Sample Supplier B', 'Sample Supplier C'];
+
+export const toOptions = (values: string[]) => values.map((value) => ({ value, label: value }));
