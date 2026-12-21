@@ -284,6 +284,8 @@ export interface ICheckInPayload {
   checkInLocation?: string;
   /** Device-reported accuracy in metres. The server caps how much of it the fence believes. */
   accuracyMeters?: number;
+  /** Why an On-site or Hybrid punch was made. */
+  remarks?: string;
 }
 
 export interface ICheckOutPayload {
@@ -293,6 +295,8 @@ export interface ICheckOutPayload {
   checkOut: Date;
   checkOutLocation?: string;
   verificationId?: string;
+  /** Why an On-site or Hybrid punch was made. */
+  remarks?: string;
 }
 
 export interface IValidateTokenInOut {

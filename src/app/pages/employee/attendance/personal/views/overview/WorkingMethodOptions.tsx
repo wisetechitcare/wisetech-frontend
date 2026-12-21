@@ -30,6 +30,7 @@ import { IAttendanceRequests } from '@models/employee';
 import { usePunchIdentity } from './PunchIdentityDialog';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { Button } from '@/ds/ui/button';
+import TextArea from '@/components/form/text-area/TextArea';
 import { TriangleAlert } from 'lucide-react';
 dayjs.extend(customParseFormat);
 dayjs.extend(isSameOrBefore);
@@ -83,6 +84,16 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
      * button may do. It starts 'unknown', which must never be treated as "blocked".
      */
     const [dayState, setDayState] = useState<'unknown' | 'not-in' | 'in'>('unknown');
+    /** The purpose already given today, which the check-out box starts from. */
+    const [savedPurpose, setSavedPurpose] = useState<string>('');
+    /** Null until the person types, so their words win over the saved ones. */
+    const [purposeDraft, setPurposeDraft] = useState<string | null>(null);
+    const [purposeRequested, setPurposeRequested] = useState<boolean>(false);
+    // HR asks why, for every On-site or Hybrid punch.
+    const needsPurpose = [onSiteMethod?.type, hybridMethod?.type].some((type) => !!type && type === selectedWorkingMethod);
+    const purpose = purposeDraft ?? savedPurpose;
+    const purposeMissing = purposeRequested && !purpose.trim();
+    const purposeRemarks = needsPurpose ? { remarks: purpose.trim() } : {};
     const { verify: verifyPunchIdentity, dialog: identityDialog } = usePunchIdentity();
     const [graceTimeOnSite, setGraceTimeOnSite] = useState<string>('');
     const allEmpDetails = useSelector((state: RootState) => state.employee.currentEmployee);
@@ -260,6 +271,7 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
                 checkInLocation: currentAddress,
                 workingMethodId: values.workingMethod,
                 verificationId,
+                ...purposeRemarks,
             }
 
             // Today's check-in points: only for a punch that is marked now, so this runs after the save.
@@ -579,6 +591,7 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
                 checkOutLocation: currentAddress,
                 checkoutWorkingMethodId:values.workingMethod,
                 verificationId,
+                ...purposeRemarks,
             }
 
             // Check if today's check-in exists before proceeding
@@ -820,6 +833,12 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
     }
 
     const handleSubmit = async (values: any, actions: FormikValues) => {
+        // The button stays enabled; the box says what is missing.
+        if (needsPurpose && !purpose.trim()) {
+            setPurposeRequested(true);
+            return;
+        }
+
         // Debounce: Prevent submissions within 5 seconds of each other
         const now = Date.now();
         if (now - lastSubmitTime < 5000) {
@@ -923,6 +942,7 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
             try {
                 const res = await checkAttendanceMarked(date, employeeId);
                 const checkIn = res.data?.attendance?.checkIn ?? res.data?.pendingPunch?.checkIn;
+                setSavedPurpose(res.data?.purpose ?? '');
                 if (checkIn) {
                     // Checked in and still out there. Whatever the punch came from — the face
                     // reader, another device, the app — the only thing left to do is check out.
@@ -1060,6 +1080,19 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
                     <div className="row">
                         <h6>Location: {currentAddress} </h6>
                     </div>
+                    {needsPurpose && (
+                        <TextArea
+                            name="purpose"
+                            label={`Purpose of ${selectedWorkingMethod} attendance`}
+                            placeholder="For example: client meeting at their office"
+                            maxLength={200}
+                            aria-required
+                            value={purpose}
+                            onChange={(event) => setPurposeDraft(event.target.value)}
+                            error={purposeMissing}
+                            hint={purposeMissing ? 'Mention the purpose to continue.' : undefined}
+                        />
+                    )}
                     <div className="d-flex flex-wrap justify-content-between">
                         <div>
                             {disableBtn && fenceRefusal && (
