@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Download, ZoomIn, ZoomOut } from 'lucide-react';
+import { Download, Pencil, ZoomIn, ZoomOut } from 'lucide-react';
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { useEffect, useState } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
@@ -28,10 +28,12 @@ interface MomPdfPreviewDialogProps {
   /** As shown on screen, without the revision. */
   documentNo: string;
   onClose: () => void;
+  /** Shown as an Edit button when the viewer may change the minutes. */
+  onEdit?: () => void;
 }
 
 /** The MoM's PDF drawn on the page: phone browsers show nothing for an embedded PDF. */
-export default function MomPdfPreviewDialog({ meetingId, fileName, documentNo, onClose }: MomPdfPreviewDialogProps) {
+export default function MomPdfPreviewDialog({ meetingId, fileName, documentNo, onClose, onEdit }: MomPdfPreviewDialogProps) {
   // State, not a ref: the dialog mounts its content after this component's first effects.
   const [view, setView] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState<number>(0);
@@ -96,6 +98,12 @@ export default function MomPdfPreviewDialog({ meetingId, fileName, documentNo, o
               onClick={() => setZoomIndex((i) => i + 1)}
             />
           </div>
+          <div className="flex items-center gap-2">
+          {onEdit && (
+            <Button type="button" size={ButtonSize.SM} variant={ButtonVariant.OUTLINE} startIcon={<Pencil aria-hidden />} onClick={onEdit}>
+              Edit
+            </Button>
+          )}
           <Button
             type="button"
             size={ButtonSize.SM}
@@ -105,6 +113,7 @@ export default function MomPdfPreviewDialog({ meetingId, fileName, documentNo, o
           >
             Download PDF
           </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

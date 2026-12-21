@@ -39,6 +39,8 @@ export enum MeetingRecordKind {
     AGENDA = 'agenda',
     MOM = 'mom',
     REPORT = 'report',
+    /** The minutes' editor, where lines are assigned as tasks: skips the PDF preview. */
+    TASKS = 'tasks',
 }
 
 export interface MeetingActionHandlers<T extends MeetingActionTarget> {
