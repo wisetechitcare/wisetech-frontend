@@ -1,12 +1,17 @@
 import { useState } from "react";
 import { withDeleteSection } from '@app/modules/common/components/ui/DeleteSection';
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Box, Stack, Typography, CircularProgress } from "@mui/material";
 import {
-    WtField, WtSwitchField, TRIO, WtEmptyState, toast,
+    TRIO, toast,
     MasterListSection, WeightSliderList, type MasterListRow,
 } from "@app/modules/common/components/ui";
 import { ConfigPageLayout, ConfigSectionCard } from "@app/modules/configuration";
+import { NumberField } from "@/ds/ui/number-field";
+import { Switch } from "@/ds/ui/switch";
+import { Input } from "@/ds/ui/input";
+import { Textarea } from "@/ds/ui/textarea";
+import { Spinner } from "@/ds/ui/spinner";
+import { EmptyState } from "@/ds/patterns/empty-state";
 import { queryKeys } from "@/lib/queryKeys";
 import { apiErrorMessage } from "@utils/apiError";
 import { TERMS } from "./terms";
@@ -49,6 +54,29 @@ const WEIGHT_FIELDS: { key: keyof ScoringWeights; label: string; hint: string }[
     { key: "keywordMatch", label: "Title match", hint: "The role's wording against current title and employer" },
 ];
 
+/** A row with a label on the left and a kit Switch on the right. */
+const SwitchRow = ({
+    title,
+    description,
+    checked,
+    onCheckedChange,
+    disabled,
+}: {
+    title: string;
+    description?: string;
+    checked: boolean;
+    onCheckedChange: (checked: boolean) => void;
+    disabled?: boolean;
+}) => (
+    <div className="flex items-start gap-3">
+        <div className="flex-1 min-w-0">
+            <p className="text-[13.5px] font-medium leading-snug">{title}</p>
+            {description && <p className="text-xs text-muted-foreground mt-0.5">{description}</p>}
+        </div>
+        <Switch checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} size="sm" />
+    </div>
+);
+
 /** Hiring defaults, scoring weights, and automation toggles. */
 const ScoringAutomationSection = () => {
     const qc = useQueryClient();
@@ -83,33 +111,32 @@ const ScoringAutomationSection = () => {
             loading={isLoading}
         >
             {isError ? (
-                <WtEmptyState
+                <EmptyState
                     variant="error"
-                    dense
+                    size="sm"
                     title="Could not load settings"
-                    hint={apiErrorMessage(error, "Check your connection and try again.")}
-                    actionLabel="Retry"
-                    onAction={() => refetch()}
+                    description={apiErrorMessage(error, "Check your connection and try again.")}
+                    action={<button onClick={() => refetch()} className="text-xs underline text-primary">Retry</button>}
                 />
             ) : !settings && !isLoading ? (
-                <WtEmptyState dense title="No settings" hint="Recruitment settings could not be loaded." />
+                <EmptyState size="sm" title="No settings" description="Recruitment settings could not be loaded." />
             ) : settings ? (
-                <Stack spacing={2.5}>
-                    <Box>
-                        <Typography sx={{ fontWeight: 600, fontSize: 13, mb: 1 }}>Scoring weights</Typography>
+                <div className="flex flex-col gap-5">
+                    <div>
+                        <p className="font-semibold text-[13px] mb-2">Scoring weights</p>
                         <WeightSliderList
                             fields={WEIGHT_FIELDS}
                             weights={settings.weights as unknown as Record<string, number>}
                             onChange={(next) => setDraft({ ...settings, weights: next as unknown as ScoringWeights })}
                             disabled={saveMut.isPending}
                         />
-                    </Box>
-                    <Box>
-                        <Typography sx={{ fontWeight: 600, fontSize: 13, mb: 0.5 }}>Score bands</Typography>
-                        <Typography sx={{ fontSize: 12, color: "text.secondary", mb: 1.5 }}>
+                    </div>
+                    <div>
+                        <p className="font-semibold text-[13px] mb-1">Score bands</p>
+                        <p className="text-xs text-muted-foreground mb-3">
                             Minimum scores for Excellent, Good, and Fair. Below Fair shows as Weak on every card.
-                        </Typography>
-                        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+                        </p>
+                        <div className="flex flex-col sm:flex-row gap-3">
                             {([
                                 { key: "excellent" as const, label: "Excellent ≥" },
                                 { key: "good" as const, label: "Good ≥" },
@@ -117,97 +144,81 @@ const ScoringAutomationSection = () => {
                             ]).map(({ key, label }) => {
                                 const bands = settings.scoreBands ?? DEFAULT_SCORE_BANDS;
                                 return (
-                                    <WtField
+                                    <NumberField
                                         key={key}
                                         label={label}
-                                        type="number"
-                                        inputMode="numeric"
-                                        min={0}
-                                        max={100}
+                                        value={bands[key] ?? NaN}
+                                        onChange={(n) => setDraft({
+                                            ...settings,
+                                            scoreBands: { ...bands, [key]: Number.isFinite(n) ? n : bands[key] },
+                                        })}
+                                        minValue={0}
+                                        maxValue={100}
                                         step={1}
-                                        sx={{ flex: 1 }}
-                                        value={String(bands[key] ?? "")}
-                                        onChange={(v) => {
-                                            const n = v === "" ? bands[key] : Number(v);
-                                            setDraft({
-                                                ...settings,
-                                                scoreBands: {
-                                                    ...bands,
-                                                    [key]: Number.isFinite(n) ? n : bands[key],
-                                                },
-                                            });
-                                        }}
-                                        disabled={saveMut.isPending}
+                                        isDisabled={saveMut.isPending}
+                                        className="flex-1"
                                     />
                                 );
                             })}
-                        </Stack>
-                    </Box>
-                    <Box>
-                        <Typography sx={{ fontWeight: 600, fontSize: 13, mb: 0.5 }}>Stage ageing</Typography>
-                        <Typography sx={{ fontSize: 12, color: "text.secondary", mb: 1.5 }}>
+                        </div>
+                    </div>
+                    <div>
+                        <p className="font-semibold text-[13px] mb-1">Stage ageing</p>
+                        <p className="text-xs text-muted-foreground mb-3">
                             Days sitting in one pipeline stage before the card ages, then stalls.
-                        </Typography>
-                        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+                        </p>
+                        <div className="flex flex-col sm:flex-row gap-3">
                             {([
                                 { key: "amberDays" as const, label: "Ageing (days)" },
                                 { key: "redDays" as const, label: "Stalled (days)" },
                             ]).map(({ key, label }) => {
                                 const ageing = settings.stageAgeing ?? DEFAULT_STAGE_AGEING;
                                 return (
-                                    <WtField
+                                    <NumberField
                                         key={key}
                                         label={label}
-                                        type="number"
-                                        inputMode="numeric"
-                                        min={1}
-                                        max={365}
+                                        value={ageing[key] ?? NaN}
+                                        onChange={(n) => setDraft({
+                                            ...settings,
+                                            stageAgeing: { ...ageing, [key]: Number.isFinite(n) ? n : ageing[key] },
+                                        })}
+                                        minValue={1}
+                                        maxValue={365}
                                         step={1}
-                                        sx={{ flex: 1 }}
-                                        value={String(ageing[key] ?? "")}
-                                        onChange={(v) => {
-                                            const n = v === "" ? ageing[key] : Number(v);
-                                            setDraft({
-                                                ...settings,
-                                                stageAgeing: {
-                                                    ...ageing,
-                                                    [key]: Number.isFinite(n) ? n : ageing[key],
-                                                },
-                                            });
-                                        }}
-                                        disabled={saveMut.isPending}
+                                        isDisabled={saveMut.isPending}
+                                        className="flex-1"
                                     />
                                 );
                             })}
-                        </Stack>
-                    </Box>
-                    <Stack spacing={1}>
-                        <Typography sx={{ fontWeight: 600, fontSize: 13 }}>Automations</Typography>
-                        <WtSwitchField
+                        </div>
+                    </div>
+                    <div className="flex flex-col gap-2">
+                        <p className="font-semibold text-[13px]">Automations</p>
+                        <SwitchRow
                             title="Auto-Advance on Threshold"
                             description="Not wired yet. Would move a candidate to the next stage when their score clears the stage threshold."
                             checked={settings.autoRules.autoAdvanceEnabled}
-                            onChange={(e) => setRule("autoAdvanceEnabled", e.target.checked)}
+                            onCheckedChange={(checked) => setRule("autoAdvanceEnabled", checked)}
                             disabled
                         />
-                        <WtSwitchField
+                        <SwitchRow
                             title="Auto-Reject Below Floor"
                             description="Not wired yet. Would reject a candidate scoring under the floor without a human looking."
                             checked={settings.autoRules.autoRejectEnabled}
-                            onChange={(e) => setRule("autoRejectEnabled", e.target.checked)}
+                            onCheckedChange={(checked) => setRule("autoRejectEnabled", checked)}
                             disabled
                         />
-                        <WtSwitchField
+                        <SwitchRow
                             title="AI Screening (Claude)"
                             description="Not wired yet. The scoring you see is the deterministic four-factor rule score, not a model."
                             checked={settings.autoRules.aiScreeningEnabled}
-                            onChange={(e) => setRule("aiScreeningEnabled", e.target.checked)}
+                            onCheckedChange={(checked) => setRule("aiScreeningEnabled", checked)}
                             disabled
                         />
-                    </Stack>
-                </Stack>
+                    </div>
+                </div>
             ) : (
-                <Stack alignItems="center" sx={{ py: 2 }}><CircularProgress size={22} /></Stack>
+                <div className="flex items-center justify-center py-4"><Spinner className="size-5 text-primary" /></div>
             )}
         </ConfigSectionCard>
     );
@@ -216,15 +227,7 @@ const ScoringAutomationSection = () => {
 /** Same shell as Gift / Billing Configure: ConfigPageLayout + column stack + chip sections. */
 const RecruitmentConfigurationMain = () => (
     <ConfigPageLayout>
-        <Box
-            sx={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 2,
-                px: { xs: 2, sm: 3 },
-                py: 2,
-            }}
-        >
+        <div className="flex flex-col gap-4 px-4 sm:px-6 py-4">
             <MasterListSection
                 title="Pipeline Stages"
                 description="Stages candidates move through. Order follows sort order from the server."
@@ -249,21 +252,39 @@ const RecruitmentConfigurationMain = () => (
                 extraToPayload={pipelineExtraToPayload}
                 renderExtraFields={({ disabled, extra, setExtra }) => (
                     <>
-                        <Typography sx={{ fontWeight: 600, fontSize: 13, color: "text.secondary", mt: 1 }}>Stage-Entry Email (Optional)</Typography>
-                        <WtField
-                            label="Email Subject" fullWidth disabled={disabled}
-                            value={extra.emailSubject ?? ""} onChange={(v) => setExtra((e) => ({ ...e, emailSubject: v }))}
-                        />
-                        <WtField
-                            label="Email Body" fullWidth multiline minRows={4} disabled={disabled}
-                            hint="Tokens: {first_name} {candidate_name} {job_title} {stage_name} {application_ref}. Leave empty to disable."
-                            value={extra.emailBody ?? ""} onChange={(v) => setExtra((e) => ({ ...e, emailBody: v }))}
-                        />
-                        <WtField
-                            label="Auto-Advance Threshold" type="number" inputMode="numeric" min={0} max={100} step={1}
-                            minWidth={240} disabled={disabled}
-                            value={extra.threshold ?? ""} onChange={(v) => setExtra((e) => ({ ...e, threshold: v }))}
-                            hint="Kept with the stage for when auto-advance is wired; nothing moves a candidate on its own today."
+                        <p className="font-semibold text-[13px] text-muted-foreground mt-2">Stage-Entry Email (Optional)</p>
+                        <div className="flex flex-col gap-1.5">
+                            <label htmlFor="pipeline-email-subject" className="text-sm font-medium">Email Subject</label>
+                            <Input
+                                id="pipeline-email-subject"
+                                value={extra.emailSubject ?? ""}
+                                onChange={(ev) => setExtra((prev) => ({ ...prev, emailSubject: ev.target.value }))}
+                                disabled={disabled}
+                            />
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                            <label htmlFor="pipeline-email-body" className="text-sm font-medium">Email Body</label>
+                            <Textarea
+                                id="pipeline-email-body"
+                                rows={4}
+                                value={extra.emailBody ?? ""}
+                                onChange={(ev) => setExtra((prev) => ({ ...prev, emailBody: ev.target.value }))}
+                                disabled={disabled}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Tokens: {"{first_name} {candidate_name} {job_title} {stage_name} {application_ref}"}. Leave empty to disable.
+                            </p>
+                        </div>
+                        <NumberField
+                            label="Auto-Advance Threshold"
+                            value={extra.threshold === "" ? NaN : Number(extra.threshold)}
+                            onChange={(n) => setExtra((prev) => ({ ...prev, threshold: isNaN(n) ? "" : String(n) }))}
+                            minValue={0}
+                            maxValue={100}
+                            step={1}
+                            steppers={false}
+                            isDisabled={disabled}
+                            description="Kept with the stage for when auto-advance is wired; nothing moves a candidate on its own today."
                         />
                     </>
                 )}
@@ -329,7 +350,7 @@ const RecruitmentConfigurationMain = () => (
             />
 
             <ScoringAutomationSection />
-        </Box>
+        </div>
     </ConfigPageLayout>
 );
 
