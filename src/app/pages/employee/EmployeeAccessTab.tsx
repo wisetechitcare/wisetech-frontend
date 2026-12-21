@@ -28,7 +28,7 @@ import { enrollAttendancePasskey, getAttendanceIdentityStatus, type AttendanceId
 import { canSection } from '@utils/can';
 import { AttendanceFaceEnrollmentButton } from './components/AttendanceFaceEnrollmentButton';
 import { apiErrorMessage } from '@utils/apiError';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/ds/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/ds/ui/dropdown-menu';
 import { fetchRoles } from '@services/roles';
 import { updateEmployeeRolesById } from '@services/employee';
 import { assignableRoles } from './wizard/forms/AppRoleField';
@@ -317,6 +317,8 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
             {canChangeRole && <AppIcon name="bi-chevron-down" className="fs-8" />}
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="min-w-[220px]">
+            {/* Base UI requires a label inside a group. */}
+            <DropdownMenuGroup>
             <DropdownMenuLabel>Change role</DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={currentRole?.id ?? ""}
@@ -329,6 +331,7 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
                 <DropdownMenuRadioItem key={r.id} value={r.id}>{r.name}</DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
         {roleLockReason && <span className="text-muted fs-8">{roleLockReason}</span>}
