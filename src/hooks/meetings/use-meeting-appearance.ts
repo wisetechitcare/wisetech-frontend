@@ -5,7 +5,7 @@ import {
 } from "@/lib/constants/meetings/meeting-colors";
 import {
   MEETING_HALF_AM, MEETING_HALF_FREE_COLOR, MEETING_HALF_PM, MEETING_STATUS_AWAITING, MEETING_STATUS_CANCELLED,
-  MEETING_STATUS_HELD, MEETING_TIMESHEET_FILLED, MEETING_TIMESHEET_PENDING,
+  MEETING_STATUS_HELD, MEETING_STATUS_NOT_APPLICABLE, MEETING_TIMESHEET_FILLED, MEETING_TIMESHEET_PENDING,
 } from "@/constants/configurations-key";
 import { fetchConfiguration } from "@/services/company";
 import { safeJsonParse } from "@/utils/safeJson";
@@ -24,7 +24,7 @@ interface SavedSetting {
 
 const SETTING_KEYS = [
   MEETING_HALF_FREE_COLOR, MEETING_HALF_AM, MEETING_HALF_PM, MEETING_STATUS_CANCELLED, MEETING_STATUS_AWAITING,
-  MEETING_STATUS_HELD, MEETING_TIMESHEET_FILLED, MEETING_TIMESHEET_PENDING,
+  MEETING_STATUS_HELD, MEETING_TIMESHEET_FILLED, MEETING_TIMESHEET_PENDING, MEETING_STATUS_NOT_APPLICABLE,
 ];
 
 /** A setting nobody has saved yet answers 400, which is not an error here. */
@@ -46,7 +46,7 @@ export const useMeetingAppearance = (): MeetingAppearance => {
 
   useEffect(() => {
     let isStale = false;
-    void Promise.all(SETTING_KEYS.map(readSetting)).then(([free, am, pm, cancelled, awaiting, held, filled, pending]) => {
+    void Promise.all(SETTING_KEYS.map(readSetting)).then(([free, am, pm, cancelled, awaiting, held, filled, pending, notApplicable]) => {
       if (isStale) return;
       setAppearance({
         halfColors: {
@@ -61,6 +61,7 @@ export const useMeetingAppearance = (): MeetingAppearance => {
           held: colorOf(held, LIFECYCLE_DEFAULT_COLORS.held),
           filled: colorOf(filled, LIFECYCLE_DEFAULT_COLORS.filled),
           pending: colorOf(pending, LIFECYCLE_DEFAULT_COLORS.pending),
+          notApplicable: colorOf(notApplicable, LIFECYCLE_DEFAULT_COLORS.notApplicable),
         },
       });
     });

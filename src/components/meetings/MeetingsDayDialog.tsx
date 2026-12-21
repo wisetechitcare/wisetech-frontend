@@ -31,8 +31,8 @@ function MeetingRows({ meetings, viewedId, onOpen }: MeetingRowsProps) {
         <div role="listitem" key={meeting.id} ref={meeting.id === viewedId ? focusRow : undefined}>
           <ItemCard
             avatar={<MeetingIcon meeting={meeting} isBoxed />}
-            title={<span className={cn(isCancelled(meeting) && "text-muted-foreground line-through")}>{meeting.title}</span>}
-            description={<><MeetingWhen meeting={meeting} />{meeting.projectName && ` · ${meeting.projectName}`}</>}
+            title={<span className={cn(isCancelled(meeting) && "text-muted-foreground line-through")}>{meeting.projectName || meeting.title}</span>}
+            description={<><MeetingWhen meeting={meeting} />{meeting.projectName && ` · ${meeting.title}`}</>}
             onClick={() => onOpen(meeting.id)}
           />
         </div>

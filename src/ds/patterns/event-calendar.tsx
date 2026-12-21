@@ -57,6 +57,8 @@ export interface EventCalendarProps extends Omit<CalendarOptions, 'class' | 'cla
   legend?: ReactNode
   /** Leading visual of an event (a person's photo, a category icon), `size` px: 16 in its Badge, 32 in the "+more" day dialog. */
   eventIcon?: (event: EventApi, size: number) => ReactNode
+  /** Heading of an event's row in the "+more" day dialog, in place of its title. */
+  eventTitle?: (event: EventApi) => string | null | undefined
   /** Decorative icons in the corner of a day cell (e.g. a cake on a birthday, a tent on a weekly off); not in Year. */
   dayIcons?: (date: Date) => ReactNode[]
   /** Opens your own view of a full day. Without it "+more" opens the built-in day dialog. */
@@ -75,6 +77,7 @@ export function EventCalendar({
   actions,
   legend,
   eventIcon,
+  eventTitle,
   dayIcons,
   onMoreDay,
   className,
@@ -251,6 +254,7 @@ export function EventCalendar({
         onClose={() => setIsMoreDayOpen(false)}
         onEventClick={openMoreDayEvent}
         eventIcon={eventIcon}
+        eventTitle={eventTitle}
       />
     </div>
   )
