@@ -51,6 +51,8 @@ export interface MeetingRow {
   tasksPending?: number;
   /** Site visits: a published site report, or its scans. */
   reportFiled?: boolean;
+  /** The latest MoM revision is finalized; until then the MoM is still pending. */
+  momFinalized?: boolean;
   loggedMinutes?: number;
   loggedBy?: number;
   /** Absent on rows from an older server. */
@@ -255,7 +257,7 @@ export enum MeetingNaKind {
 
 type StatusRow = TimesheetRow & Pick<
   MeetingRow,
-  | "loggedMinutes" | "loggedBy" | "stage" | "tasksAssigned" | "tasksPending" | "reportFiled"
+  | "loggedMinutes" | "loggedBy" | "stage" | "tasksAssigned" | "tasksPending" | "reportFiled" | "momFinalized"
   | "momNotApplicable" | "taskNotApplicable" | "meetingType" | "projectId"
 >;
 
@@ -276,7 +278,7 @@ export const recordsStatusOf = (m: StatusRow): MeetingStatus | null => {
   if (m.stage === MeetingStage.AGENDA_NEEDED) return MeetingStatus.AGENDA_PENDING;
   if (m.stage === MeetingStage.SCHEDULED) return MeetingStatus.SCHEDULED;
   if (kindOfExisting(m) === "SITE_VISIT") return m.reportFiled ? MeetingStatus.REPORT_FILED : MeetingStatus.REPORT_PENDING;
-  return m.stage === MeetingStage.MOM_PENDING ? MeetingStatus.MOM_PENDING : MeetingStatus.MOM_DONE;
+  return m.stage === MeetingStage.MOM_PENDING || !m.momFinalized ? MeetingStatus.MOM_PENDING : MeetingStatus.MOM_DONE;
 };
 
 /** Tasks column: once the minutes exist, whether their action lines became tasks. */
