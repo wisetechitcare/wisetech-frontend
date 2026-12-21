@@ -1,25 +1,21 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-    Box, Stack, Typography, CircularProgress, DialogContent, DialogActions,
-} from "@mui/material";
-import { UserCircle2, MessageSquare, Wallet, UserCheck, Trash2, Plus } from "lucide-react";
+import { UserCircle2, MessageSquare, Wallet, UserCheck, Trash2, Plus, Eye, EyeOff, Info, AlertCircle, Settings2, Users } from "lucide-react";
 import { Badge } from '@/ds/ui/badge';
-import { BrandHeader } from "@/ds/patterns/brand-header";
-import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import { Spinner } from "@/ds/ui/spinner";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/ds/ui/select";
+import { Textarea } from "@/ds/ui/textarea";
+import { PageHeader } from "@/ds/patterns/page-header";
+import { EmptyState } from "@/ds/patterns/empty-state";
+import { FormDialog, FormDialogActions } from "@/ds/patterns/form-dialog";
 import {
-    ListHeader,
-    GlassDialog,
-    WtField,
-    toast,
-    WtEmptyState,
+    toast, confirmDialog,
     BoardListViewSwitch,
-    confirmDialog,
     type BoardListView,
 } from "@app/modules/common/components/ui";
 import Button from "@/components/common/button/Button";
-import { ButtonSize } from "@/components/common/button/button-variants";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { apiErrorMessage } from "@utils/apiError";
 import { canDelete, canSection } from "@utils/can";
 import { COPY } from "./terms";
@@ -41,9 +37,7 @@ import CandidateDrawer from "./CandidateDrawer";
 import { DataTable } from '@/ds/patterns/data-table';
 
 import { Alert, AlertDescription } from "@/ds/ui/alert";
-import { Eye, EyeOff, Info } from "lucide-react";
 import IconButton from "@/components/common/button/IconButton";
-import { ButtonVariant } from "@/components/common/button/button-variants";
 import { applicationColumns, applicantName, ScoreChip, WaitingChip } from "./applicationColumns";
 
 interface PendingMove {
@@ -158,7 +152,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
             // did not fit the column and wrapped into a ragged stack on every row. Clicks here must not
             // also reach the row, which opens the candidate.
             actions: (a) => (
-                <Stack direction="row" spacing={0.75} alignItems="center" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                     <IconButton icon={<UserCircle2 size={16} />} label="Open Candidate" variant={ButtonVariant.TINTED} tooltip onClick={() => setOpenCandidate(a)} />
                     <IconButton icon={<MessageSquare size={16} />} label="Interviews" variant={ButtonVariant.GHOST} tooltip onClick={() => setInterviewsFor(a)} />
                     <IconButton icon={<Wallet size={16} />} label="Offer" variant={ButtonVariant.GHOST} tooltip onClick={() => setOfferFor(a)} />
@@ -177,7 +171,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                             onClick={() => archiveApp(a)}
                         />
                     )}
-                </Stack>
+                </div>
             ),
         }),
         // convertToEmployee is stable for the life of the component; the setters are
@@ -293,28 +287,29 @@ const PipelineView = ({ companyId }: OrgScoped) => {
         navigate("/employees/create-new");
     };
 
+    const noPipelineCopy = COPY.noPipelineApplications(!!requisitionId);
+
     return (
-        <Box sx={{ p: { xs: 1.5, sm: 2 }, maxWidth: 1600, mx: "auto" }}>
-            <ListHeader
+        <div className="mx-auto max-w-[1600px] p-3 sm:p-4">
+            <PageHeader
                 title="Candidate Pipeline"
-                subtitle="Track candidates across stages. Drag cards between columns, or open a candidate to change their stage."
+                description="Track candidates across stages. Drag cards between columns, or open a candidate to change their stage."
                 actions={
-                    <>
-                        <WtField
-                            label="Role"
-                            fullWidth={false}
-                            minWidth={160}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Select
                             value={requisitionId}
-                            onChange={setRequisitionId}
-                            // MUI `xs` alone applies at every breakpoint — `width: { xs: "100%" }`
-                            // was filling the actions row and wrapping Add Candidate under the filter.
-                            // Cap content-sized width so a long role title cannot shove the CTA down.
-                            sx={{ maxWidth: 240, flexShrink: 0 }}
-                            options={[
-                                { value: "", label: "All roles" },
-                                ...roles.map((r) => ({ value: r.id, label: r.title })),
-                            ]}
-                        />
+                            onValueChange={(val) => setRequisitionId(String(val ?? ""))}
+                        >
+                            <SelectTrigger size="sm" className="min-w-[160px] max-w-[240px] shrink-0" aria-label="Filter by role">
+                                <SelectValue placeholder="All roles" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="">All roles</SelectItem>
+                                {roles.map((r) => (
+                                    <SelectItem key={r.id} value={r.id}>{r.title}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                         {/* Kit layout switch — board glyph (kanban) ↔ list. Same chrome as
                             Roles/Adverts/Candidates CardsListViewSwitch; only the left icon differs. */}
                         <BoardListViewSwitch
@@ -335,40 +330,48 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                                 Add Candidate
                             </Button>
                         )}
-                    </>
+                    </div>
                 }
             />
 
             {blind && (
-                <Box sx={{ mb: 1.5 }}>
+                <div className="mb-3">
                     <Alert variant="info">
                         <EyeOff size={16} aria-hidden />
                         <AlertDescription>
                             Blind screening is on — names, photos and demographic-proxy fields are hidden.
                         </AlertDescription>
                     </Alert>
-                </Box>
+                </div>
             )}
 
             {/* Loading and a failed load are not "no stages": the notice waits until the list is known to be empty. */}
             {!statusesLoading && !statusesError && statuses.length === 0 && (
-                <WtEmptyState icon="setting-2" title={COPY.noStagesConfigured.title} hint={COPY.noStagesConfigured.hint} dense />
+                <EmptyState
+                    icon={<Settings2 size={24} />}
+                    title={COPY.noStagesConfigured.title}
+                    description={COPY.noStagesConfigured.hint}
+                    size="sm"
+                />
             )}
 
             {isLoading ? (
-                <Stack alignItems="center" sx={{ py: 6 }}><CircularProgress size={28} /></Stack>
+                <div className="flex items-center justify-center py-12">
+                    <Spinner className="size-7 text-primary" />
+                </div>
             ) : isError ? (
-                <WtEmptyState
+                <EmptyState
                     variant="error"
                     title="Could not load the pipeline"
-                    hint={apiErrorMessage(error, "Check your connection and try again.")}
-                    actionLabel="Retry"
-                    onAction={() => refetch()}
+                    description={apiErrorMessage(error, "Check your connection and try again.")}
+                    action={
+                        <Button size={ButtonSize.SM} onClick={() => refetch()}>Retry</Button>
+                    }
                 />
             ) : (
                 <>
                 {hasNextPage && (
-                    <Box sx={{ mb: 1.5 }}>
+                    <div className="mb-3">
                         <Alert variant="info">
                             <Info aria-hidden />
                             <AlertDescription>
@@ -377,7 +380,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                                 load the next page, or narrow by role above.
                             </AlertDescription>
                         </Alert>
-                        <Box sx={{ mt: 1 }}>
+                        <div className="mt-2">
                             <Button
                                 variant={ButtonVariant.GHOST}
                                 size={ButtonSize.SM}
@@ -386,33 +389,38 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                             >
                                 {isFetchingNextPage ? "Loading…" : "Load more"}
                             </Button>
-                        </Box>
-                    </Box>
+                        </div>
+                    </div>
                 )}
                 {mode === "board" ? (
-                <Box sx={{ display: "flex", gap: 1.5, overflowX: "auto", pb: 1 }}>
+                <div className="flex gap-3 overflow-x-auto pb-2">
                     {/* Candidates whose stage is missing or was removed are listed first rather than
                         silently left off the board — otherwise the column counts never add up to the list. */}
                     {[...(byStatus.unassigned.length ? [null] : []), ...statuses].map((s) => {
                         const cards = s ? byStatus.map.get(s.id) ?? [] : byStatus.unassigned;
                         return (
-                            <Box
+                            <div
                                 key={s?.id ?? "unassigned"}
                                 onDragOver={s && canWrite ? (e) => e.preventDefault() : undefined}
                                 onDrop={s && canWrite ? () => { const app = applications.find((a) => a.id === dragId); if (app) attemptMove(app, s); setDragId(null); } : undefined}
-                                sx={{ minWidth: { xs: 210, sm: 250 }, maxWidth: { xs: 240, sm: 280 }, flex: "0 0 auto", bgcolor: "action.hover", borderRadius: 2, p: 1 }}
+                                className="min-w-[210px] max-w-[240px] sm:min-w-[250px] sm:max-w-[280px] flex-none rounded-2xl bg-muted/50 p-2"
                             >
-                                <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1, px: 0.5 }}>
-                                    <Box sx={{ width: 10, height: 10, borderRadius: "50%", flexShrink: 0, bgcolor: s?.color ?? "text.disabled" }} />
-                                    <Typography sx={{ fontWeight: 600, fontSize: 13, flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{s ? s.name : "No stage"}</Typography>
+                                <div className="mb-2 flex items-center gap-2 px-0.5">
+                                    <span
+                                        className="size-2.5 shrink-0 rounded-full bg-muted-foreground"
+                                        style={s?.color ? { backgroundColor: s.color } : undefined}
+                                    />
+                                    <span className="min-w-0 flex-1 break-words text-[13px] font-semibold">
+                                        {s ? s.name : "No stage"}
+                                    </span>
                                     <Badge variant='neutral'>{String(cards.length)}</Badge>
-                                </Stack>
-                                <Stack spacing={1}>
+                                </div>
+                                <div className="flex flex-col gap-2">
                                     {/* Drag moves a candidate between stages; a plain click opens
                                         them. onClick is guarded on dragId so releasing a drag is
                                         never treated as a click. */}
                                     {cards.map((a) => (
-                                        <Box
+                                        <div
                                             key={a.id}
                                             draggable={canWrite}
                                             onDragStart={() => setDragId(a.id)}
@@ -438,26 +446,30 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                                                     attemptMove(a, statuses[idx - 1]);
                                                 }
                                             }}
-                                            sx={{ p: 1.25, borderRadius: 1.5, bgcolor: "background.paper", boxShadow: 1, cursor: canWrite ? "grab" : "pointer", opacity: dragId === a.id ? 0.5 : 1, "&:hover": { boxShadow: 3 } }}
+                                            className={`rounded-[6px] bg-background p-2.5 shadow-sm transition-shadow hover:shadow-md${canWrite ? " cursor-grab" : " cursor-pointer"}${dragId === a.id ? " opacity-50" : ""}`}
                                         >
-                                            <Typography sx={{ fontWeight: 600, fontSize: 13.5, overflowWrap: "anywhere" }}>
+                                            <p className="break-words text-[13.5px] font-semibold">
                                                 {applicantName(a)}
-                                            </Typography>
-                                            <Typography sx={{ fontSize: 12, color: "text.secondary", overflowWrap: "anywhere" }}>
+                                            </p>
+                                            <p className="break-words text-xs text-muted-foreground">
                                                 {a.requisition?.title ?? "No role"}
-                                            </Typography>
-                                            <Stack direction="row" useFlexGap sx={{ mt: 0.75, flexWrap: "wrap", gap: 0.5 }}>
+                                            </p>
+                                            <div className="mt-1.5 flex flex-wrap gap-1">
                                                 <ScoreChip application={a} />
                                                 <WaitingChip application={a} />
-                                            </Stack>
-                                        </Box>
+                                            </div>
+                                        </div>
                                     ))}
-                                    {cards.length === 0 && <Typography sx={{ fontSize: 12, color: "text.disabled", px: 0.5, py: 1 }}>{canWrite ? "No candidates. Drag one here." : "No candidates."}</Typography>}
-                                </Stack>
-                            </Box>
+                                    {cards.length === 0 && (
+                                        <p className="px-0.5 py-2 text-xs text-muted-foreground">
+                                            {canWrite ? "No candidates. Drag one here." : "No candidates."}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
                         );
                     })}
-                </Box>
+                </div>
             ) : (
                 /* The shared table engine, not a hand-written table. It brings sorting,
                        per-column search, column show/hide, export and per-user column
@@ -472,7 +484,14 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                     loading={isLoading}
                     stateKey="recruitment.pipeline"
                     groupableColumns={false}
-                    empty={<WtEmptyState icon="people" {...COPY.noPipelineApplications(!!requisitionId)} dense />}
+                    empty={
+                        <EmptyState
+                            icon={<Users size={24} />}
+                            title={noPipelineCopy.title}
+                            description={noPipelineCopy.hint}
+                            size="sm"
+                        />
+                    }
                     selectable={canRemove}
                     selectionActions={(rows) => {
                         const selected = rows.map((r) => r.original);
@@ -506,62 +525,91 @@ const PipelineView = ({ companyId }: OrgScoped) => {
             )}
 
             {/* Rejection reason capture on move to a terminal/requires-reason stage */}
-            <GlassDialog
+            <FormDialog
                 open={!!pending}
-                onClose={() => setPending(null)}
-                maxWidth="xs"
-                header={<BrandHeader title={`Move to "${pending?.status.name ?? ""}"`} subtitle="A reason is required for this stage" icon={<DynamicIcon name="cross" />} onClose={() => setPending(null)} />}
+                onOpenChange={(o) => !o && setPending(null)}
+                title={`Move to "${pending?.status.name ?? ""}"`}
+                description="A reason is required for this stage"
+                icon={<AlertCircle size={20} />}
+                size="sm"
+                footer={(requestClose) => (
+                    <FormDialogActions onCancel={requestClose} disabled={moveMut.isPending}>
+                        <Button
+                            variant={ButtonVariant.DESTRUCTIVE}
+                            disabled={!rejectReasonId || moveMut.isPending}
+                            onClick={confirmReject}
+                        >
+                            Confirm
+                        </Button>
+                    </FormDialogActions>
+                )}
             >
-                <DialogContent>
-                    <Stack spacing={2} sx={{ mt: 1 }}>
-                        <WtField
-                            label="Reason" required fullWidth
-                            value={rejectReasonId} onChange={setRejectReasonId}
-                            options={reasons.map((r) => ({ value: r.id, label: r.reason }))}
+                <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-1.5">
+                        <label className="text-sm font-medium">
+                            Reason <span aria-hidden>*</span>
+                        </label>
+                        <Select
+                            value={rejectReasonId}
+                            onValueChange={(val) => setRejectReasonId(String(val ?? ""))}
                             disabled={reasons.length === 0}
-                            placeholder={reasons.length ? "Choose a reason" : "No reasons set up yet"}
-                            hint={reasons.length ? undefined : "Add rejection reasons in Configure first."}
+                        >
+                            <SelectTrigger className="w-full" disabled={reasons.length === 0}>
+                                <SelectValue placeholder={reasons.length ? "Choose a reason" : "No reasons set up yet"} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {reasons.map((r) => (
+                                    <SelectItem key={r.id} value={r.id}>{r.reason}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        {reasons.length === 0 && (
+                            <p className="text-xs text-muted-foreground">Add rejection reasons in Configure first.</p>
+                        )}
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                        <label className="text-sm font-medium">Note</label>
+                        <Textarea
+                            value={rejectNote}
+                            onChange={(e) => setRejectNote(e.target.value)}
+                            placeholder="Optional — anything the next reviewer should know"
+                            rows={2}
                         />
-                        <WtField label="Note" fullWidth multiline minRows={2} value={rejectNote} onChange={setRejectNote} placeholder="Optional — anything the next reviewer should know" />
-                    </Stack>
-                </DialogContent>
-                <DialogActions sx={{ px: 3, pb: 2 }}>
-                    <Button variant={ButtonVariant.GHOST} onClick={() => setPending(null)}>Cancel</Button>
-                    <Button variant={ButtonVariant.DESTRUCTIVE} disabled={!rejectReasonId || moveMut.isPending} onClick={confirmReject}>Confirm</Button>
-                </DialogActions>
-            </GlassDialog>
+                    </div>
+                </div>
+            </FormDialog>
 
             {/* Interviews + scorecards for one application */}
-            <GlassDialog
+            <FormDialog
                 open={!!interviewsFor}
-                onClose={() => setInterviewsFor(null)}
-                maxWidth="md"
-                header={<BrandHeader title={interviewsFor ? applicantName(interviewsFor) : "Interviews"} subtitle="Interviews and Scorecards" icon={<DynamicIcon name="message-text-2" />} onClose={() => setInterviewsFor(null)} />}
+                onOpenChange={(o) => !o && setInterviewsFor(null)}
+                title={interviewsFor ? applicantName(interviewsFor) : "Interviews"}
+                description="Interviews and Scorecards"
+                icon={<MessageSquare size={20} />}
+                size="lg"
             >
-                <DialogContent>
-                    {interviewsFor && (
-                        <InterviewsPanel applicationId={interviewsFor.id} applicantName={applicantName(interviewsFor)} />
-                    )}
-                </DialogContent>
-            </GlassDialog>
+                {interviewsFor && (
+                    <InterviewsPanel applicationId={interviewsFor.id} applicantName={applicantName(interviewsFor)} />
+                )}
+            </FormDialog>
 
             {/* Offer for one application */}
-            <GlassDialog
+            <FormDialog
                 open={!!offerFor}
-                onClose={() => setOfferFor(null)}
-                maxWidth="sm"
-                header={<BrandHeader title={offerFor ? applicantName(offerFor) : "Offer"} subtitle="Offer and Approval" icon={<DynamicIcon name="wallet" />} onClose={() => setOfferFor(null)} />}
+                onOpenChange={(o) => !o && setOfferFor(null)}
+                title={offerFor ? applicantName(offerFor) : "Offer"}
+                description="Offer and Approval"
+                icon={<Wallet size={20} />}
+                size="default"
             >
-                <DialogContent>
-                    {offerFor && (
-                        <OfferPanel
-                            applicationId={offerFor.id}
-                            applicantName={applicantName(offerFor)}
-                            companyId={companyId ?? offerFor.applicant?.companyId ?? undefined}
-                        />
-                    )}
-                </DialogContent>
-            </GlassDialog>
+                {offerFor && (
+                    <OfferPanel
+                        applicationId={offerFor.id}
+                        applicantName={applicantName(offerFor)}
+                        companyId={companyId ?? offerFor.applicant?.companyId ?? undefined}
+                    />
+                )}
+            </FormDialog>
 
             {/* Full candidate record. Mounted only while open so its queries do not run for
                 every row in the pipeline. */}
@@ -578,7 +626,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                     companyId={companyId}
                 />
             )}
-        </Box>
+        </div>
     );
 };
 
