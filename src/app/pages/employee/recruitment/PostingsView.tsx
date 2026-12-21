@@ -1,21 +1,23 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Box, Stack, Typography, CircularProgress, DialogContent } from "@mui/material";
-import { Eye, Copy, Trash2, Plus } from "lucide-react";
+import { Eye, Copy, Trash2, Plus, Megaphone } from "lucide-react";
 import {
-    AutoGrid, ListHeader, EntityCard, TRIO,
-    type EntityCardTag,
-    WtSwitch, toast, confirmDialog, WtEmptyState,
+    toast, confirmDialog,
     CardsListViewSwitch, type CardsListView,
-    GlassDialog,
 } from "@app/modules/common/components/ui";
 import Button from "@/components/common/button/Button";
 import IconButton from "@/components/common/button/IconButton";
 import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
-import { DataTable } from '@/ds/patterns/data-table';
-import { BrandHeader } from "@/ds/patterns/brand-header";
-import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import { DataTable } from "@/ds/patterns/data-table";
+import { Spinner } from "@/ds/ui/spinner";
+import { Badge } from "@/ds/ui/badge";
+import { Switch } from "@/ds/ui/switch";
+import { AutoGrid } from "@/ds/patterns/auto-grid";
+import { PageHeader } from "@/ds/patterns/page-header";
+import { EntityCard } from "@/ds/patterns/entity-card";
+import { EmptyState } from "@/ds/patterns/empty-state";
+import { FormDialog } from "@/ds/patterns/form-dialog";
 import DOMPurify from "dompurify";
 
 import { queryKeys } from "@/lib/queryKeys";
@@ -105,21 +107,17 @@ const PostingsView = ({ companyId }: OrgScoped) => {
 
     /** List: switch + icons, one line. Edit is row-click; no "Publish" label (aria covers it). */
     const listActions = (p: JobPosting) => (
-        <Stack
-            direction="row"
-            alignItems="center"
-            spacing={0.5}
-            flexWrap="nowrap"
+        <div
+            className="flex items-center gap-1 flex-nowrap whitespace-nowrap cursor-default"
             onClick={(e) => e.stopPropagation()}
-            sx={{ whiteSpace: "nowrap", cursor: "default" }}
         >
             {canWrite && (
-                <WtSwitch
+                <Switch
                     size="sm"
                     checked={p.isPublished}
                     disabled={busy(p.id)}
                     aria-label={p.isPublished ? "Unpublish advert" : "Publish advert"}
-                    onChange={(e) => publishMut.mutate({ id: p.id, isPublished: e.target.checked })}
+                    onCheckedChange={(checked) => publishMut.mutate({ id: p.id, isPublished: checked })}
                 />
             )}
             <IconButton icon={<Eye size={16} />} label="Preview advert" variant={ButtonVariant.GHOST} tooltip onClick={() => setPreview(p)} />
@@ -136,33 +134,28 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                     onClick={() => remove(p)}
                 />
             )}
-        </Stack>
+        </div>
     );
 
-    /** Card footer: Publish + copy + Archive. Edit = whole-card click → wizard. */
+    /** Card footer: Publish toggle + copy + Archive. Edit = whole-card click → wizard. */
     const cardActions = (p: JobPosting) => (
-        <Stack
-            direction="row"
-            alignItems="center"
-            spacing={0.5}
-            flexWrap="wrap"
-            useFlexGap
+        <div
+            className="flex flex-wrap items-center gap-1 w-full cursor-default"
             onClick={(e) => e.stopPropagation()}
-            sx={{ width: "100%", cursor: "default" }}
         >
             {canWrite && (
-                <Stack direction="row" alignItems="center" spacing={0.75}>
-                    <WtSwitch
+                <div className="flex items-center gap-1.5">
+                    <Switch
                         size="sm"
                         checked={p.isPublished}
                         disabled={busy(p.id)}
                         aria-label={p.isPublished ? "Unpublish advert" : "Publish advert"}
-                        onChange={(e) => publishMut.mutate({ id: p.id, isPublished: e.target.checked })}
+                        onCheckedChange={(checked) => publishMut.mutate({ id: p.id, isPublished: checked })}
                     />
-                    <Typography sx={{ fontSize: 12, fontWeight: 600 }}>Publish</Typography>
-                </Stack>
+                    <span className="text-xs font-semibold">Publish</span>
+                </div>
             )}
-            <Box sx={{ flex: 1 }} />
+            <div className="flex-1" />
             <IconButton icon={<Eye size={16} />} label="Preview advert" variant={ButtonVariant.GHOST} tooltip onClick={() => setPreview(p)} />
             {p.publicUrl ? (
                 <IconButton icon={<Copy size={16} />} label="Copy public link" variant={ButtonVariant.GHOST} tooltip onClick={() => copyLink(p)} />
@@ -177,7 +170,7 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                     onClick={() => remove(p)}
                 />
             )}
-        </Stack>
+        </div>
     );
 
     const listColumns = useMemo(
@@ -190,12 +183,12 @@ const PostingsView = ({ companyId }: OrgScoped) => {
     );
 
     return (
-        <Box sx={{ p: { xs: 1.5, sm: 2 }, maxWidth: 1600, mx: "auto" }}>
-            <ListHeader
+        <div className="mx-auto max-w-[1600px] p-3 sm:p-4">
+            <PageHeader
                 title={TERMS.Postings}
-                subtitle="Public adverts for approved roles — shown on the careers page."
+                description="Public adverts for approved roles — shown on the careers page."
                 actions={
-                    <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                    <div className="flex flex-wrap items-center gap-2">
                         <CardsListViewSwitch
                             ariaLabel="Job adverts view"
                             value={mode}
@@ -206,31 +199,39 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                                 New Advert
                             </Button>
                         )}
-                    </Stack>
+                    </div>
                 }
             />
 
             {isLoading ? (
-                <Stack alignItems="center" sx={{ py: 6 }}><CircularProgress size={28} /></Stack>
+                <div className="flex items-center justify-center py-12">
+                    <Spinner className="size-7 text-primary" />
+                </div>
             ) : isError ? (
-                <WtEmptyState
+                <EmptyState
                     variant="error"
                     title="Could not load the adverts"
-                    hint={apiErrorMessage(error, "Check your connection and try again.")}
-                    actionLabel="Retry"
-                    onAction={() => refetch()}
+                    description={apiErrorMessage(error, "Check your connection and try again.")}
+                    action={
+                        <Button size={ButtonSize.SM} onClick={() => refetch()}>Retry</Button>
+                    }
                 />
             ) : postings.length === 0 ? (
-                <WtEmptyState
-                    icon="notification-status"
+                <EmptyState
+                    icon={<Megaphone size={24} />}
                     title={COPY.noPostings.title}
-                    hint={
+                    description={
                         canWrite && approved.length > 0
                             ? COPY.noPostings.hint
                             : "Raise a role under Roles first, then publish an advert here."
                     }
-                    actionLabel={canWrite && approved.length > 0 ? COPY.noPostings.action : undefined}
-                    onAction={canWrite && approved.length > 0 ? openAttach : undefined}
+                    action={
+                        canWrite && approved.length > 0 ? (
+                            <Button size={ButtonSize.SM} startIcon={<Plus size={16} />} onClick={openAttach}>
+                                {COPY.noPostings.action}
+                            </Button>
+                        ) : undefined
+                    }
                 />
             ) : mode === "list" ? (
                 <DataTable
@@ -270,92 +271,63 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                 />
             ) : (
                 <AutoGrid min={320}>
-                    {postings.map((p) => {
-                        const tags: EntityCardTag[] = [
-                            ...(p.location ? [{ label: p.location, tone: "neutral" as const }] : []),
-                            ...(p.isRemote ? [{ label: "Remote", tone: "cyan" as const }] : []),
-                            ...(p.showSalary ? [{ label: "Salary shown", tone: "success" as const }] : []),
-                            ...(p.employmentType ? [{ label: p.employmentType, tone: "neutral" as const }] : []),
-                        ];
-                        return (
-                            <EntityCard
-                                key={p.id}
-                                icon="notification-status"
-                                iconTrio={p.isPublished ? TRIO.green : TRIO.cyan}
-                                title={p.title}
-                                subtitle={p.requisition?.prefix || undefined}
-                                status={{
-                                    label: p.isPublished ? "Published" : "Draft",
-                                    tone: p.isPublished ? "success" : "warning",
-                                }}
-                                tags={tags}
-                                actions={cardActions(p)}
-                                onClick={canWrite ? () => openEdit(p) : undefined}
-                            />
-                        );
-                    })}
+                    {postings.map((p) => (
+                        <EntityCard
+                            key={p.id}
+                            icon={<Megaphone size={20} />}
+                            tone={p.isPublished ? "green" : "cyan"}
+                            title={p.title}
+                            subtitle={p.requisition?.prefix}
+                            status={
+                                <Badge variant={p.isPublished ? "success" : "warning"}>
+                                    {p.isPublished ? "Published" : "Draft"}
+                                </Badge>
+                            }
+                            meta={
+                                <>
+                                    {p.location && <Badge variant="neutral">{p.location}</Badge>}
+                                    {p.isRemote && <Badge variant="cyan">Remote</Badge>}
+                                    {p.showSalary && <Badge variant="success">Salary shown</Badge>}
+                                    {p.employmentType && <Badge variant="neutral">{p.employmentType}</Badge>}
+                                </>
+                            }
+                            actions={cardActions(p)}
+                            onOpen={canWrite ? () => openEdit(p) : undefined}
+                        />
+                    ))}
                 </AutoGrid>
             )}
 
             {preview && (
-                <GlassDialog
+                <FormDialog
                     open
-                    onClose={() => setPreview(null)}
-                    maxWidth="md"
-                    disableUnsavedChangesGuard
-                    header={
-                        <BrandHeader
-                            title={preview.title}
-                            subtitle={preview.isPublished ? "Published" : "Draft"}
-                            icon={<DynamicIcon name="notification-status" />}
-                            onClose={() => setPreview(null)}
-                        />
-                    }
+                    onOpenChange={(o) => !o && setPreview(null)}
+                    title={preview.title}
+                    description={preview.isPublished ? "Published" : "Draft"}
+                    icon={<Megaphone size={20} />}
+                    size="xl"
                 >
-                    <DialogContent sx={{ px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 } }}>
-                        <Stack spacing={2}>
-                            {(preview.location || preview.isRemote || preview.employmentType) && (
-                                <Stack direction="row" flexWrap="wrap" spacing={0.75} useFlexGap>
-                                    {preview.location && (
-                                        <Typography sx={{ fontSize: 12.5, px: 1, py: 0.25, borderRadius: 1, bgcolor: "action.hover" }}>
-                                            {preview.location}
-                                        </Typography>
-                                    )}
-                                    {preview.isRemote && (
-                                        <Typography sx={{ fontSize: 12.5, px: 1, py: 0.25, borderRadius: 1, bgcolor: "action.hover" }}>
-                                            Remote
-                                        </Typography>
-                                    )}
-                                    {preview.employmentType && (
-                                        <Typography sx={{ fontSize: 12.5, px: 1, py: 0.25, borderRadius: 1, bgcolor: "action.hover" }}>
-                                            {preview.employmentType}
-                                        </Typography>
-                                    )}
-                                </Stack>
-                            )}
-                            {/* descriptionHtml is sanitized server-side on save */}
-                            {preview.descriptionHtml ? (
-                                <Box
-                                    sx={{
-                                        fontSize: 14,
-                                        lineHeight: 1.65,
-                                        "& h1,& h2,& h3,& h4": { fontWeight: 700, mt: 1.5, mb: 0.5 },
-                                        "& ul,& ol": { pl: 2.5 },
-                                        "& p": { mb: 1 },
-                                        "& a": { color: "primary.main" },
-                                    }}
-                                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(preview.descriptionHtml) }}
-                                />
-                            ) : (
-                                <Typography sx={{ fontSize: 13, color: "text.disabled" }}>
-                                    No description added yet.
-                                </Typography>
-                            )}
-                        </Stack>
-                    </DialogContent>
-                </GlassDialog>
+                    <div className="flex flex-col gap-4">
+                        {(preview.location || preview.isRemote || preview.employmentType) && (
+                            <div className="flex flex-wrap gap-1.5">
+                                {preview.location && <Badge variant="outline">{preview.location}</Badge>}
+                                {preview.isRemote && <Badge variant="outline">Remote</Badge>}
+                                {preview.employmentType && <Badge variant="outline">{preview.employmentType}</Badge>}
+                            </div>
+                        )}
+                        {/* descriptionHtml is sanitized server-side on save; DOMPurify is a second pass */}
+                        {preview.descriptionHtml ? (
+                            <div
+                                className="text-sm leading-[1.65] [&_h1,&_h2,&_h3,&_h4]:font-bold [&_h1,&_h2,&_h3,&_h4]:mt-3 [&_h1,&_h2,&_h3,&_h4]:mb-1 [&_ul,&_ol]:pl-5 [&_p]:mb-2 [&_a]:text-primary"
+                                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(preview.descriptionHtml) }}
+                            />
+                        ) : (
+                            <p className="text-[13px] text-muted-foreground">No description added yet.</p>
+                        )}
+                    </div>
+                </FormDialog>
             )}
-        </Box>
+        </div>
     );
 };
 
