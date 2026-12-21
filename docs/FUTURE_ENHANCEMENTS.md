@@ -1341,8 +1341,8 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
 
 ## Site & Hybrid attendance approval (found 2026-12-21)
 
-- **Admin boards have no "Pending approval" state** — a punch held for approval writes no attendance row, so the daily
-  attendance and dashboard boards show the person as not checked in. That is correct for pay, but reads as absent.
-  — Return pending punches with the day's board data and show a distinct status.
+- **Weekly and monthly views have no "Pending approval" state** — the daily boards label a waiting request (shipped
+  2026-12-21), but the period summary and Overview week/month lists still read that day as absent until it is decided.
+  — Return pending requests for a range too and give the day its own mark in `periodSummary`.
 - **Punch modal is still Bootstrap markup** — `WorkingMethodOptions.tsx` (1,000+ lines, five browser-side point
   calculations) was changed only where approval needed it. — Move the points to the server, then rebuild on the kit.

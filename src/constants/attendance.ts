@@ -18,7 +18,8 @@ export const ATTENDANCE_STATUS = {
     RAISE_REQUEST: 'Present (Raise Request)',
     ADMIN_RAISE_REQUEST: 'Present (Admin Raised)',
     HOLIDAY: 'Holiday',
-    ON_LEAVE: 'Leave'
+    ON_LEAVE: 'Leave',
+    PENDING_APPROVAL: 'Pending approval'
 }
 
 export enum LeaveStatus {
