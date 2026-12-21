@@ -647,7 +647,7 @@ const LeadWizardModal = ({
         // Fixed: Respect initialFormData.leadInquiryDate if provided, otherwise auto-fill with today's date
         leadInquiryDate:
           initialFormData?.leadInquiryDate ||
-          new Date().toISOString().split("T")[0],
+          dayjs().format("YYYY-MM-DD"), // today in the user's own day, not UTC's
         leadAssignedTo: "",
         leadSourceType: "DIRECT",
         leadDirectSource: "",
@@ -1026,8 +1026,8 @@ const LeadWizardModal = ({
       leadInquiryDate:
         initialFormData?.leadInquiryDate ||
         (leadData.inquiryDate
-          ? new Date(leadData.inquiryDate).toISOString().split("T")[0]
-          : new Date().toISOString().split("T")[0]),
+          ? dayjs(leadData.inquiryDate).format("YYYY-MM-DD")
+          : dayjs().format("YYYY-MM-DD")),
       leadAssignedTo: leadData.assignedTo?.id || leadData.assignedToId || "",
       leadSourceType: leadData.leadSourceType || "DIRECT",
       leadDirectSource:
@@ -2988,7 +2988,7 @@ const LeadWizardModal = ({
                   ) {
                     const today =
                       values.leadInquiryDate ||
-                      new Date().toISOString().split("T")[0];
+                      dayjs().format("YYYY-MM-DD");
                     setFieldValue("handledByEntries", [
                       {
                         id: Date.now().toString(),

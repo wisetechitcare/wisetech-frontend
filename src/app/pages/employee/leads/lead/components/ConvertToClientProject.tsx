@@ -5,6 +5,7 @@ import { Add, Close } from '@mui/icons-material';
 import TextInput from '@app/modules/common/inputs/TextInput';
 import DropDownInput from '@app/modules/common/inputs/DropdownInput';
 import { WtIconButton, WtButton } from '@app/modules/common/components/ui/buttons';
+import dayjs from 'dayjs';
 
 interface ConvertToClientProjectProps {
     show: boolean;
@@ -25,7 +26,7 @@ const ConvertToClientProject: React.FC<ConvertToClientProjectProps> = ({
         service: '',
         category: '',
         subCategory: '',
-        startDate: new Date().toISOString().split('T')[0],
+        startDate: dayjs().format('YYYY-MM-DD'), // today in the user's own day, not UTC's
         endDate: '',
         rate: '',
         cost: '',
