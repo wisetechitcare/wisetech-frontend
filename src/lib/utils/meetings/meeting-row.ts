@@ -51,6 +51,10 @@ export interface MeetingRow {
   loggedBy?: number;
   /** Absent on rows from an older server. */
   pendingTimesheetNames?: string[];
+  /** The organizer marked "Log pending" N/A: nobody owes time for it. */
+  logNotApplicable?: boolean;
+  /** The organizer marked "MoM pending" N/A: it needs no minutes. */
+  momNotApplicable?: boolean;
   cancelReason?: string | null;
   /** The organizer. */
   employeeId?: string;
@@ -181,15 +185,16 @@ interface LifecycleRow {
 
 export const isCancelled = (m: LifecycleRow) => m.lifecycle === MeetingLifecycle.CANCELLED;
 export const isHeld = (m: LifecycleRow) => m.lifecycle === MeetingLifecycle.COMPLETED;
-export const isAwaitingTime = (m: LifecycleRow & Pick<MeetingRow, "loggedMinutes">) => isHeld(m) && !m.loggedMinutes;
+export const isAwaitingTime = (m: LifecycleRow & Pick<MeetingRow, "loggedMinutes" | "logNotApplicable">) =>
+  isHeld(m) && !m.loggedMinutes && !m.logNotApplicable;
 
 export const meetingToneOf = (m: MeetingRow) => (isCancelled(m) ? CANCELLED_TONE : MEETING_KIND_TONES[kindOfExisting(m)]);
 
-type TimesheetRow = LifecycleRow & Pick<MeetingRow, "pendingTimesheetNames" | "attendees">;
+type TimesheetRow = LifecycleRow & Pick<MeetingRow, "pendingTimesheetNames" | "attendees" | "logNotApplicable">;
 
 /** Someone on the meeting sees their own state, anyone else the whole team's. */
 export const timesheetStateOf = (m: TimesheetRow, viewerId?: string): TimesheetState | null => {
-  if (!isHeld(m) || !m.pendingTimesheetNames) return null;
+  if (!isHeld(m) || !m.pendingTimesheetNames || m.logNotApplicable) return null;
   const me = viewerId ? m.attendees?.find((a) => a.id === viewerId) : undefined;
   const isPending = me ? me.pendingTimesheet : m.pendingTimesheetNames.length > 0;
   return isPending ? TimesheetState.PENDING : TimesheetState.FILLED;
@@ -210,6 +215,7 @@ export enum MeetingStatus {
   TASKS_ASSIGNED = "TASKS_ASSIGNED",
   SCHEDULED = "SCHEDULED",
   COMPLETED = "COMPLETED",
+  NOT_APPLICABLE = "NOT_APPLICABLE",
 }
 
 type StatusBadgeVariant = "success" | "warning" | "danger" | "info" | "brand" | "neutral";
@@ -224,7 +230,14 @@ export const MEETING_STATUS_META: Record<MeetingStatus, { label: string; variant
   [MeetingStatus.SCHEDULED]: { label: "Scheduled", variant: "info" },
   [MeetingStatus.COMPLETED]: { label: "Completed", variant: "success" },
   [MeetingStatus.CANCELLED]: { label: "Cancelled", variant: "neutral" },
+  [MeetingStatus.NOT_APPLICABLE]: { label: "N/A", variant: "neutral" },
 };
+
+/** Which pending status the organizer can mark N/A. Matches the API's `kind`. */
+export enum MeetingNaKind {
+  LOG = "LOG",
+  MOM = "MOM",
+}
 
 const STATUS_OF_STAGE: Record<MeetingStage, MeetingStatus> = {
   [MeetingStage.AGENDA_NEEDED]: MeetingStatus.AGENDA_PENDING,
@@ -234,16 +247,27 @@ const STATUS_OF_STAGE: Record<MeetingStage, MeetingStatus> = {
   [MeetingStage.COMPLETED]: MeetingStatus.COMPLETED,
 };
 
-/** Everything still owed on a meeting; with nothing owed, how it stands. Time and minutes can be owed together. */
-export const meetingStatusesOf = (
-  m: TimesheetRow & Pick<MeetingRow, "loggedMinutes" | "stage" | "tasksAssigned">,
-  viewerId?: string,
-): MeetingStatus[] => {
-  if (isCancelled(m)) return [MeetingStatus.CANCELLED];
+type StatusRow = TimesheetRow & Pick<MeetingRow, "loggedMinutes" | "stage" | "tasksAssigned" | "momNotApplicable">;
+
+/** The "Log pending" column: time still owed, or N/A. */
+export const logStatusOf = (m: StatusRow, viewerId?: string): MeetingStatus | null => {
+  if (isCancelled(m)) return null;
+  if (m.logNotApplicable) return MeetingStatus.NOT_APPLICABLE;
   const owesTime = timesheetStateOf(m, viewerId) === TimesheetState.PENDING || isAwaitingTime(m);
-  const statuses = owesTime ? [MeetingStatus.TIME_PENDING] : [];
-  if (!m.stage) return statuses;
-  if (m.stage !== MeetingStage.COMPLETED) return [...statuses, STATUS_OF_STAGE[m.stage]];
-  if (m.tasksAssigned) return [...statuses, MeetingStatus.TASKS_ASSIGNED];
-  return owesTime ? statuses : [MeetingStatus.COMPLETED];
+  return owesTime ? MeetingStatus.TIME_PENDING : null;
+};
+
+/** The "MoM pending" column: how far agenda → minutes → tasks has got, or N/A. */
+export const momStatusOf = (m: StatusRow): MeetingStatus | null => {
+  if (isCancelled(m)) return MeetingStatus.CANCELLED;
+  if (m.momNotApplicable) return MeetingStatus.NOT_APPLICABLE;
+  if (!m.stage) return null;
+  if (m.stage !== MeetingStage.COMPLETED) return STATUS_OF_STAGE[m.stage];
+  return m.tasksAssigned ? MeetingStatus.TASKS_ASSIGNED : MeetingStatus.COMPLETED;
+};
+
+/** Everything still owed on a meeting; with nothing owed, how it stands. Time and minutes can be owed together. */
+export const meetingStatusesOf = (m: StatusRow, viewerId?: string): MeetingStatus[] => {
+  // The same two values the Log / MoM columns show, so the Status filter matches what is on screen.
+  return [logStatusOf(m, viewerId), momStatusOf(m)].filter((s): s is MeetingStatus => !!s);
 };

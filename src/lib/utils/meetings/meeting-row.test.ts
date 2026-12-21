@@ -108,8 +108,13 @@ describe("meetingStatusesOf", () => {
     expect(meetingStatusesOf({ ...held, stage: MeetingStage.COMPLETED, tasksAssigned: 0 })).toEqual([MeetingStatus.COMPLETED]);
   });
 
-  it("never calls a meeting completed while time is owed", () => {
-    expect(meetingStatusesOf({ ...owed, stage: MeetingStage.COMPLETED })).toEqual([MeetingStatus.TIME_PENDING]);
+  it("reports time owed and finished minutes side by side, as the Log / MoM columns show them", () => {
+    expect(meetingStatusesOf({ ...owed, stage: MeetingStage.COMPLETED })).toEqual([MeetingStatus.TIME_PENDING, MeetingStatus.COMPLETED]);
+  });
+
+  it("shows N/A in place of what the organizer marked not applicable", () => {
+    expect(meetingStatusesOf({ ...owed, stage: MeetingStage.MOM_PENDING, logNotApplicable: true, momNotApplicable: true }))
+      .toEqual([MeetingStatus.NOT_APPLICABLE, MeetingStatus.NOT_APPLICABLE]);
   });
 
   it("asks an upcoming meeting only for its agenda, and a cancelled one for nothing", () => {

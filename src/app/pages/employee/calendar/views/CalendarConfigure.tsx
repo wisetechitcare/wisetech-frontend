@@ -33,6 +33,7 @@ import {
   MEETING_HALF_PM,
   MEETING_STATUS_CANCELLED,
   MEETING_STATUS_AWAITING,
+  MEETING_STATUS_NOT_APPLICABLE,
   MEETING_STATUS_HELD,
   MEETING_TIMESHEET_FILLED,
   MEETING_TIMESHEET_PENDING,
@@ -152,6 +153,7 @@ const MEETING_SECTIONS: EventSection[] = [
       { key: MEETING_STATUS_CANCELLED, rowBadge: 'Cancelled', label: 'Cancelled', desc: 'Called off, and kept on the project record.', sample: 'Site walkthrough', defaultColor: LIFECYCLE_DEFAULT_COLORS.cancelled, defaultEnabled: true },
       { key: MEETING_STATUS_AWAITING, rowBadge: 'Awaiting Timesheets', label: 'Awaiting timesheets', desc: 'Held, but nobody has logged their time against it yet.', sample: 'Design review', defaultColor: LIFECYCLE_DEFAULT_COLORS.awaiting, defaultEnabled: true },
       { key: MEETING_STATUS_HELD, rowBadge: '', label: 'Held', desc: 'Went ahead, with time logged against it.', sample: 'Client call', defaultColor: LIFECYCLE_DEFAULT_COLORS.held, defaultEnabled: true },
+      { key: MEETING_STATUS_NOT_APPLICABLE, rowBadge: 'N/A', label: 'Marked N/A', desc: 'Its log or MoM was marked N/A, so nothing is owed.', sample: 'Quick sync', defaultColor: LIFECYCLE_DEFAULT_COLORS.notApplicable, defaultEnabled: true },
     ],
   },
   {
