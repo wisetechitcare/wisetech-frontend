@@ -20,6 +20,7 @@ export const LIFECYCLE_DEFAULT_COLORS = {
   held: "#15803D",
   filled: "#0F766E",
   pending: "#BE123C",
+  notApplicable: "#94A3B8",
 };
 
 export type LifecycleColors = typeof LIFECYCLE_DEFAULT_COLORS;

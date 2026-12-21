@@ -22,10 +22,12 @@ export interface EventCalendarDayDialogProps {
   onEventClick: (event: EventApi, clickEvent: MouseEvent<HTMLElement>) => void
   /** Leading visual of each row; defaults to a dot in the event's colour. */
   eventIcon?: (event: EventApi, size: number) => ReactNode
+  /** Row heading in place of the event's title, which then follows the time. */
+  eventTitle?: (event: EventApi) => string | null | undefined
 }
 
 /** A "+more" day: every event of that day in the kit's read-only FormDialog. Each row opens its event. */
-export function EventCalendarDayDialog({ open, day, onClose, onEventClick, eventIcon }: EventCalendarDayDialogProps) {
+export function EventCalendarDayDialog({ open, day, onClose, onEventClick, eventIcon, eventTitle }: EventCalendarDayDialogProps) {
   const hour12 = useHourCycle() === HourCycle.TWELVE
   const timeOf = (date: Date) => hour12
     ? formatTwelveHour(date.getHours(), date.getMinutes())
@@ -52,8 +54,8 @@ export function EventCalendarDayDialog({ open, day, onClose, onEventClick, event
             <ItemCard
               avatar={eventIcon?.(event, ITEM_ICON_PX)
                 ?? <span aria-hidden className="size-2.5 rounded-full bg-primary" style={event.color ? { backgroundColor: event.color } : undefined} />}
-              title={event.title}
-              description={whenOf(event)}
+              title={eventTitle?.(event) || event.title}
+              description={eventTitle?.(event) ? `${whenOf(event)} · ${event.title}` : whenOf(event)}
               onClick={(clickEvent) => onEventClick(event, clickEvent)}
             />
           </div>

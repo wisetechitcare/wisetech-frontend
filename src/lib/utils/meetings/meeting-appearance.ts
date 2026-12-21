@@ -9,6 +9,7 @@ import {
   MEETING_STATUS_AWAITING,
   MEETING_STATUS_CANCELLED,
   MEETING_STATUS_HELD,
+  MEETING_STATUS_NOT_APPLICABLE,
   MEETING_TIMESHEET_FILLED,
   MEETING_TIMESHEET_PENDING,
 } from "@/constants/configurations-key";
@@ -34,7 +35,7 @@ export interface MeetingAppearance {
 export const MEETING_APPEARANCE_MODULES = [
   MEETING_HALF_FREE_COLOR, MEETING_HALF_AM, MEETING_HALF_PM, MEETING_STATUS_CANCELLED, MEETING_STATUS_AWAITING,
   MEETING_STATUS_HELD, MEETING_TIMESHEET_FILLED, MEETING_TIMESHEET_PENDING, MEETING_KIND_PROJECT, MEETING_KIND_GENERAL,
-  MEETING_KIND_SITE_VISIT, MEETING_KIND_CANCELLED,
+  MEETING_KIND_SITE_VISIT, MEETING_KIND_CANCELLED, MEETING_STATUS_NOT_APPLICABLE,
 ];
 
 /** `saved` is keyed by module; anything not saved takes its default. */
@@ -57,6 +58,7 @@ export const buildMeetingAppearance = (saved: Record<string, SavedAppearance>): 
       held: of(MEETING_STATUS_HELD).color,
       filled: filled.color,
       pending: pending.color,
+      notApplicable: of(MEETING_STATUS_NOT_APPLICABLE).color,
     },
     markIcons: { am: am.icon, pm: pm.icon, filled: filled.icon, pending: pending.icon },
     looks: {

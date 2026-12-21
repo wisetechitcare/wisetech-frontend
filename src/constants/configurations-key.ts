@@ -85,6 +85,7 @@ export const MEETING_HALF_PM='meetingHalfPm';
 // disagree, and a dark pick cannot leave the badge unreadable.
 export const MEETING_STATUS_CANCELLED='meetingStatusCancelled';
 export const MEETING_STATUS_AWAITING='meetingStatusAwaiting';
+export const MEETING_STATUS_NOT_APPLICABLE='meetingStatusNotApplicable';
 export const MEETING_STATUS_HELD='meetingStatusHeld';
 // A PAST meeting on the meetings calendar, by whether every internal attendee has logged
 // time against it. Same {enabled, color} shape; the chip tint is derived from the colour.

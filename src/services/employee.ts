@@ -295,6 +295,16 @@ export const setMeetingCancelled = async (
     }
 };
 
+/** Mark a meeting's "Log pending" or "MoM pending" N/A, or clear it. Organizer / manager only. */
+export const setMeetingNotApplicable = async (
+    meetingId: string, employeeId: string, kind: string, notApplicable: boolean,
+) => {
+    const response = await axios.patch(`${API_BASE_URL}/api/employee/meetings/not-applicable`, {
+        meetingId, employeeId, kind, notApplicable,
+    });
+    return response.data;
+};
+
 /** Cost + attendance analysis of a project's meetings. Cost fields come back null when the
  *  caller lacks finance.view at an aggregate scope — the counts still arrive. */
 export const getProjectMeetingAnalytics = async (projectId: string) => {

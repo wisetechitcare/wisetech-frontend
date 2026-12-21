@@ -15,6 +15,7 @@ import {
   MEETING_STATUS_AWAITING,
   MEETING_STATUS_CANCELLED,
   MEETING_STATUS_HELD,
+  MEETING_STATUS_NOT_APPLICABLE,
   MEETING_TIMESHEET_FILLED,
   MEETING_TIMESHEET_PENDING,
   SHOW_MEETINGS_ON_CALENDAR,
@@ -83,6 +84,7 @@ const SECTIONS: AppearanceSection[] = [
       { key: MEETING_STATUS_CANCELLED, label: 'Cancelled', desc: 'Called off, and kept on the project record.', preview: statusRowPreview('Site walkthrough', 'Cancelled') },
       { key: MEETING_STATUS_AWAITING, label: 'Awaiting timesheets', desc: 'Held, but nobody has logged their time against it yet.', preview: statusRowPreview('Design review', 'Awaiting Timesheets') },
       { key: MEETING_STATUS_HELD, label: 'Held', desc: 'Went ahead, with time logged against it.', preview: statusRowPreview('Client call', '') },
+      { key: MEETING_STATUS_NOT_APPLICABLE, label: 'Marked N/A', desc: 'Its log or MoM was marked N/A, so nothing is owed.', preview: statusRowPreview('Quick sync', 'N/A') },
     ],
   },
   {

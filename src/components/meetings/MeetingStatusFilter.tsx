@@ -14,7 +14,9 @@ import { ButtonSize, ButtonVariant } from "@/components/common/button/button-var
 import { MEETING_STATUS_META, MeetingStatus } from "@/lib/utils/meetings/meeting-row";
 
 interface MeetingStatusFilterProps {
-  /** Every listed meeting's statuses, for the options and their counts. */
+  /** Every meeting's statuses: which options to offer. */
+  available: MeetingStatus[];
+  /** The statuses of the rows the table is showing (after search and filters): the counts. */
   statuses: MeetingStatus[];
   /** Picked status labels, as the Status column filters on them. */
   value: string[];
@@ -22,10 +24,10 @@ interface MeetingStatusFilterProps {
 }
 
 /** Pick any number of statuses; a meeting with any of them is listed. */
-export function MeetingStatusFilter({ statuses, value, onValueChange }: MeetingStatusFilterProps) {
+export function MeetingStatusFilter({ available, statuses, value, onValueChange }: MeetingStatusFilterProps) {
   const options = Object.values(MeetingStatus)
-    .map((status) => ({ label: MEETING_STATUS_META[status].label, count: statuses.filter((s) => s === status).length }))
-    .filter(({ label, count }) => count > 0 || value.includes(label));
+    .filter((status) => available.includes(status) || value.includes(MEETING_STATUS_META[status].label))
+    .map((status) => ({ label: MEETING_STATUS_META[status].label, count: statuses.filter((s) => s === status).length }));
 
   return (
     <DropdownMenu>
