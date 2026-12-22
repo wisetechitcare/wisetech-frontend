@@ -1,17 +1,17 @@
-import { Box, Stack } from "@mui/material";
 import { useFormikContext } from "formik";
-import {
-  FormSection, FORM_SPACE, TRIO, WtSwitchField,
-} from "@app/modules/common/components/ui";
+import { Briefcase } from "lucide-react";
+import { useEmployeeDirectory } from "@app/modules/common/components/useEmployeeDirectory";
+import { PersonPicker } from "@/ds/patterns/person-picker";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
-import { EmployeePickerField } from "@app/modules/common/components/EmployeePickerField";
+import { Field, FieldDescription, FieldLabel } from "@/ds/ui/field";
+import { Switch } from "@/ds/ui/switch";
 import type { CandidateFormValues } from "./candidateProfile";
+import { FormCard } from "./FormCard";
 
 /**
  * Candidate-only hiring subset: proposed joining + referred-by (+ blacklist on edit).
  * Source lives on the Application strip (ApplicantSource master, not employee Source of Hire).
- * Referred-by uses the shared EmployeePickerField (avatar + designation rows) —
- * same control as Gift Management / Requisitions / Interviews.
+ * Referred-by uses the kit Person Picker (avatar, code and role).
  */
 export function CandidateHiringSection({
   disabled,
@@ -22,15 +22,12 @@ export function CandidateHiringSection({
   showBlacklist?: boolean;
 }) {
   const { values, setFieldValue } = useFormikContext<CandidateFormValues>();
+  const { data: employees = [] } = useEmployeeDirectory();
+  const people = employees.map((e) => ({ id: e.id, name: e.name, code: e.employeeCode, subtitle: e.designation, avatarUrl: e.avatar }));
 
   return (
-    <FormSection
-      tone={TRIO.purple}
-      icon="briefcase"
-      title="Hiring information"
-      desc="Proposed joining and who referred them — optional until offer."
-    >
-      <Stack spacing={FORM_SPACE.fieldGap} sx={{ pt: FORM_SPACE.fieldGap / 2, maxWidth: { md: 520 } }}>
+    <FormCard icon={<Briefcase />} tone="purple" title="Hiring information" description="Proposed joining and who referred them — optional until offer.">
+      <div className="grid items-start gap-4 sm:grid-cols-2">
         <DatePickerField
           label="Proposed joining date"
           value={values.proposedJoiningDate || null}
@@ -38,28 +35,36 @@ export function CandidateHiringSection({
           isDisabled={disabled}
           description="Optional until an offer is made."
         />
-        <EmployeePickerField
-          label="Referred by"
-          value={values.referredById || null}
-          onChange={(ids) => setFieldValue("referredById", ids[0] ?? "")}
-          disabled={disabled}
-          placeholder="Not recorded"
-          helperText="Optional. A colleague who referred this candidate."
-          dialogTitle="Choose referrer"
-        />
+        <Field>
+          <FieldLabel id="candidate-referrer-label">Referred by</FieldLabel>
+          <PersonPicker
+            aria-labelledby="candidate-referrer-label"
+            placeholder="Not recorded"
+            people={people}
+            value={values.referredById ? [values.referredById] : []}
+            onChange={(ids) => setFieldValue("referredById", ids[0] ?? "")}
+            disabled={disabled}
+          />
+          <FieldDescription>Optional. A colleague who referred this candidate.</FieldDescription>
+        </Field>
         {showBlacklist && (
-          <Box>
-            <WtSwitchField
-              title="Blacklisted"
-              description="Keeps the record (and its audit trail) but blocks new pool/role adds — the server refuses them."
+          <div className="flex items-start gap-2.5">
+            <Switch
+              id="candidate-blacklisted"
               checked={values.isBlacklisted}
-              onChange={(e) => setFieldValue("isBlacklisted", e.target.checked)}
+              onCheckedChange={(on) => setFieldValue("isBlacklisted", on)}
               disabled={disabled}
             />
-          </Box>
+            <label htmlFor="candidate-blacklisted" className="cursor-pointer text-sm">
+              <span className="font-medium">Blacklisted</span>
+              <span className="block text-muted-foreground">
+                Keeps the record (and its audit trail) but blocks new pool/role adds — the server refuses them.
+              </span>
+            </label>
+          </div>
         )}
-      </Stack>
-    </FormSection>
+      </div>
+    </FormCard>
   );
 }
 

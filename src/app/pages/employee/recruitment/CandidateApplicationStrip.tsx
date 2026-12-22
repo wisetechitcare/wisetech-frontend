@@ -1,26 +1,25 @@
-import { type ReactNode } from "react";
 import { useFormikContext } from "formik";
 import { useParams } from "react-router-dom";
 import { EmailToggle, useNewApplicationHasEmail } from "./EmailToggle";
 import { useQuery } from "@tanstack/react-query";
-import { Stack } from "@mui/material";
-import {
-  FormSection, FORM_SPACE, TRIO, WtField, WtMoneyField,
-} from "@app/modules/common/components/ui";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
-import { Info } from "lucide-react";
+import { Briefcase, Info, MapPin, UserRound, Wallet } from "lucide-react";
+import { FormikTextField } from "@/ds/patterns/formik-fields";
+import { SearchSelect } from "@/ds/patterns/search-select";
+import { NumberField } from "@/ds/ui/number-field";
+import { currencyInputFormat } from "@utils/currency";
 import { queryKeys } from "@/lib/queryKeys";
 import { useEmployeeLevels } from "@/hooks/useEmployeeLevels";
 import { annualAmountError } from "@utils/ctc";
-import { isRoleOpenForCandidates, SEARCHABLE_FROM } from "@utils/requisitions";
+import { isRoleOpenForCandidates } from "@utils/requisitions";
 import { getApplicantSources, getRequisitions, type ApplicantSource, type JobRequisition } from "@services/recruitment";
 import type { CandidateFormValues } from "./candidateProfile";
+import { FormCard } from "./FormCard";
 
 /**
  * Hiring facts the employee onboarding wizard does not have — role, salary ask,
  * notice, seniority, recruitment source. Resume lives on the Documents leaf.
- * Layout follows Sandwich Add Rule: FormSection + FORM_SPACE + kit fields.
  */
 interface Props {
   roleRequired?: boolean;
@@ -50,9 +49,40 @@ export function CandidateApplicationStrip({
   const showRoleError = roleRequired && Boolean(touched.requisitionId) && !values.requisitionId;
   const noOpenRoles = !rolesLoading && openRoles.length === 0;
 
+  /** A yearly salary, typed as money in the viewer's currency; empty is "not given", never 0. */
+  const salary = (field: "currentCtc" | "expectedCtc", label: string, what: string) => {
+    const error = annualAmountError(what, values[field]);
+    return (
+      <NumberField
+        label={label}
+        steppers={false}
+        minValue={0}
+        isDisabled={disabled}
+        isInvalid={!!error}
+        errorMessage={error}
+        description="Full yearly amount"
+        formatOptions={currencyInputFormat()}
+        value={values[field] == null ? NaN : Number(values[field])}
+        onChange={(v) => setFieldValue(field, Number.isNaN(v) ? null : v)}
+      />
+    );
+  };
+  const whole = (field: "totalExperienceMonths" | "noticePeriodDays", label: string, hint: string) => (
+    <NumberField
+      label={label}
+      steppers={false}
+      minValue={0}
+      formatOptions={{ maximumFractionDigits: 0 }}
+      isDisabled={disabled}
+      description={hint}
+      value={values[field] == null || String(values[field]) === "" ? NaN : Number(values[field])}
+      onChange={(v) => setFieldValue(field, Number.isNaN(v) ? "" : v)}
+    />
+  );
+
   return (
-    <Stack spacing={FORM_SPACE.stackGap}>
-      <FormSection tone={TRIO.blue} icon="briefcase" title="Role" desc="Approved open roles only — full seats are hidden.">
+    <div className="flex flex-col gap-4">
+      <FormCard icon={<Briefcase />} tone="blue" title="Role" description="Approved open roles only — full seats are hidden.">
         {noOpenRoles && (
           <Alert variant="info">
             <Info aria-hidden />
@@ -63,19 +93,17 @@ export function CandidateApplicationStrip({
             </AlertDescription>
           </Alert>
         )}
-        <WtField
+        <SearchSelect
+          id="requisitionId"
           label="Role"
-          size="md"
           required={roleRequired}
-          fullWidth
           clearable={!roleRequired}
-          value={values.requisitionId}
-          onChange={(v) => setFieldValue("requisitionId", v)}
+          value={values.requisitionId || null}
+          onValueChange={(v) => setFieldValue("requisitionId", v ?? "")}
           options={openRoles.map((r) => ({
             value: r.id,
             label: r.prefix ? `${r.prefix} · ${r.title}` : r.title,
           }))}
-          searchable={openRoles.length >= SEARCHABLE_FROM}
           placeholder={rolesLoading ? "Loading roles…" : openRoles.length ? "Choose an approved role" : "No approved roles yet"}
           disabled={disabled || rolesLoading || noOpenRoles}
           error={showRoleError ? "Choose the role they are applying for" : undefined}
@@ -86,115 +114,47 @@ export function CandidateApplicationStrip({
         {isNew && hasEmail && values.requisitionId && (
           <EmailToggle checked={values.notifyCandidate} onChange={(v) => setFieldValue("notifyCandidate", v)} label="Email the candidate" />
         )}
-      </FormSection>
+      </FormCard>
 
-      <FormSection tone={TRIO.amber} icon="wallet" title="Compensation & notice">
-        <Stack spacing={FORM_SPACE.fieldGap}>
-          <BoxGrid>
-            <WtMoneyField
-              label="Current Salary"
-              size="md"
-              per="year"
-              hint="Full yearly amount"
-              sx={{ flex: 1 }}
-              value={values.currentCtc}
-              onChange={(v) => setFieldValue("currentCtc", v)}
-              error={annualAmountError("Current salary", values.currentCtc)}
-              disabled={disabled}
-            />
-            <WtMoneyField
-              label="Expected Salary"
-              size="md"
-              per="year"
-              hint="Full yearly amount"
-              sx={{ flex: 1 }}
-              value={values.expectedCtc}
-              onChange={(v) => setFieldValue("expectedCtc", v)}
-              error={annualAmountError("Expected salary", values.expectedCtc)}
-              disabled={disabled}
-            />
-          </BoxGrid>
-          <BoxGrid>
-            <WtField
-              label="Experience"
-              size="md"
-              type="number"
-              min={0}
-              inputMode="numeric"
-              hint="In months"
-              sx={{ flex: 1 }}
-              value={values.totalExperienceMonths ?? ""}
-              onChange={(v) => setFieldValue("totalExperienceMonths", v === "" ? "" : Number(v))}
-              disabled={disabled}
-            />
-            <WtField
-              label="Notice Period"
-              size="md"
-              type="number"
-              min={0}
-              inputMode="numeric"
-              hint="In days"
-              sx={{ flex: 1 }}
-              value={values.noticePeriodDays ?? ""}
-              onChange={(v) => setFieldValue("noticePeriodDays", v === "" ? "" : Number(v))}
-              disabled={disabled}
-            />
-          </BoxGrid>
-        </Stack>
-      </FormSection>
+      <FormCard icon={<Wallet />} tone="amber" title="Compensation & notice">
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          {salary("currentCtc", "Current Salary", "Current salary")}
+          {salary("expectedCtc", "Expected Salary", "Expected salary")}
+          {whole("totalExperienceMonths", "Experience", "In months")}
+          {whole("noticePeriodDays", "Notice Period", "In days")}
+        </div>
+      </FormCard>
 
-      <FormSection tone={TRIO.purple} icon="profile-user" title="Background" desc="Title, employer, seniority and source.">
-        <Stack spacing={FORM_SPACE.fieldGap}>
-          <BoxGrid>
-            {!noLevels && (
-              <WtField
-                label="Seniority"
-                size="md"
-                sx={{ flex: 1 }}
-                clearable
-                value={values.employeeLevelId ?? ""}
-                onChange={(v) => setFieldValue("employeeLevelId", v || "")}
-                options={levels.map((l) => ({ value: l.id, label: l.name }))}
-                placeholder="Not set"
-                disabled={disabled}
-              />
-            )}
-            <WtField
-              label="Where They Came From"
-              size="md"
-              sx={{ flex: 1 }}
-              clearable
-              value={values.sourceId ?? ""}
-              onChange={(v) => setFieldValue("sourceId", v || "")}
-              options={sources.map((s: ApplicantSource) => ({ value: s.id, label: s.name }))}
-              placeholder="Not recorded"
-              hint="Channel attribution for recruiting spend."
+      <FormCard icon={<UserRound />} tone="purple" title="Background" description="Title, employer, seniority and source.">
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          {!noLevels && (
+            <SearchSelect
+              id="employeeLevelId"
+              label="Seniority"
+              value={values.employeeLevelId || null}
+              onValueChange={(v) => setFieldValue("employeeLevelId", v ?? "")}
+              options={levels.map((l) => ({ value: l.id, label: l.name }))}
+              placeholder="Not set"
               disabled={disabled}
             />
-          </BoxGrid>
-          <BoxGrid>
-            <WtField
-              label="Current Title"
-              size="md"
-              sx={{ flex: 1 }}
-              value={values.currentTitle}
-              onChange={(v) => setFieldValue("currentTitle", v)}
-              disabled={disabled}
-            />
-            <WtField
-              label="Current Employer"
-              size="md"
-              sx={{ flex: 1 }}
-              value={values.currentEmployer}
-              onChange={(v) => setFieldValue("currentEmployer", v)}
-              disabled={disabled}
-            />
-          </BoxGrid>
-        </Stack>
-      </FormSection>
+          )}
+          <SearchSelect
+            id="sourceId"
+            label="Where They Came From"
+            value={values.sourceId || null}
+            onValueChange={(v) => setFieldValue("sourceId", v ?? "")}
+            options={sources.map((s: ApplicantSource) => ({ value: s.id, label: s.name }))}
+            placeholder="Not recorded"
+            hint="Channel attribution for recruiting spend."
+            disabled={disabled}
+          />
+          <FormikTextField name="currentTitle" label="Current Title" disabled={disabled} />
+          <FormikTextField name="currentEmployer" label="Current Employer" disabled={disabled} />
+        </div>
+      </FormCard>
 
-      <FormSection tone={TRIO.green} icon="geolocation" title="Availability & online presence" desc="When they can start, where they want to work, and their portfolio.">
-        <Stack spacing={FORM_SPACE.fieldGap} sx={{ maxWidth: { md: 520 } }}>
+      <FormCard icon={<MapPin />} tone="green" title="Availability & online presence" description="When they can start, where they want to work, and their portfolio.">
+        <div className="grid items-start gap-4 sm:grid-cols-2">
           <DatePickerField
             label="Available from"
             value={values.availabilityDate || null}
@@ -202,34 +162,21 @@ export function CandidateApplicationStrip({
             isDisabled={disabled}
             description="Earliest date the candidate can start."
           />
-          <WtField
+          <FormikTextField
+            name="preferredLocations"
             label="Preferred locations"
-            size="md"
-            value={values.preferredLocations}
-            onChange={(v) => setFieldValue("preferredLocations", v)}
             hint="Comma-separated, most preferred first — e.g. Mumbai, Pune, Remote"
             disabled={disabled}
           />
-          <WtField
+          <FormikTextField
+            name="portfolioUrl"
             label="Portfolio or personal site"
-            size="md"
-            value={values.portfolioUrl}
-            onChange={(v) => setFieldValue("portfolioUrl", v)}
             hint="A link to their work, e.g. https://jane.dev"
             disabled={disabled}
           />
-        </Stack>
-      </FormSection>
-    </Stack>
-  );
-}
-
-/** Two-up field row — Sandwich mid-density gap. */
-function BoxGrid({ children }: { children: ReactNode }) {
-  return (
-    <Stack direction={{ xs: "column", sm: "row" }} spacing={FORM_SPACE.rowGap}>
-      {children}
-    </Stack>
+        </div>
+      </FormCard>
+    </div>
   );
 }
 

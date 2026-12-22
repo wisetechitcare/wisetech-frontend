@@ -1360,4 +1360,7 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
 
 - The kit `Card` pads only top and bottom; content needs `CardContent` or side padding. Other modules may have flush cards.
 - Column filter chips are off in recruitment (`facet: { chips: false }`); other modules still show them beside the same column dropdown.
-- Recruitment forms still use the MUI `WtField` / `WtMoneyField`; the kit has no Formik binding yet.
+- The candidate sections are on the kit (`ds/patterns/formik-fields`, `file-field`). `RequisitionFormFields` still uses the MUI `WtField` / `WtMoneyField`.
+- The other candidate wizard steps are the shared employee onboarding sections, still in the old look, so one wizard shows both. Move them with the employee module.
+- At phone width the shared `WizardFooterActions` buttons overlap (Save Candidate, Save & Continue). Affects every wizard.
+- The identity-document notice says "PDF files only" while the uploader accepts PDF, JPG and PNG (candidate and employee onboarding). Decide the rule, then fix the notice or the accept list.
