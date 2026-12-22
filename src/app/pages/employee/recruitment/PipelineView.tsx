@@ -297,6 +297,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
                         <Select
+                            items={[{ value: "", label: "All roles" }, ...roles.map((r) => ({ value: r.id, label: r.title }))]}
                             value={requisitionId}
                             onValueChange={(val) => setRequisitionId(String(val ?? ""))}
                         >
@@ -550,6 +551,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                             Reason <span aria-hidden>*</span>
                         </label>
                         <Select
+                            items={reasons.map((r) => ({ value: r.id, label: r.reason }))}
                             value={rejectReasonId}
                             onValueChange={(val) => setRejectReasonId(String(val ?? ""))}
                             disabled={reasons.length === 0}

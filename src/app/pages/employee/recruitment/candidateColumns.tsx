@@ -134,9 +134,9 @@ export function candidateColumns(
   if (opts.actions) {
     kept.push(actionsColumn({
       // One compact row of icon buttons — never wrap (wrapping doubles row height).
-      size: 168,
-      minSize: 168,
-      maxSize: 200,
+      size: 232,
+      minSize: 232,
+      maxSize: 248,
       enableColumnFilter: false,
       enableGlobalFilter: false,
       cell: ({ row }) => opts.actions!(row.original),

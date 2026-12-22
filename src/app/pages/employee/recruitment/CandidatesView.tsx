@@ -45,6 +45,16 @@ const SEARCH_DEBOUNCE_MS = 300;
  * Soft archive moves them to the Archive tab (restore / hard delete there). Blacklist stays a
  * separate flag for future applications. DPDP erase remains manage-only on the API.
  */
+const EXPERIENCE_OPTIONS = [
+    { value: "0", label: "Any experience" },
+    { value: "12", label: "1+ year" },
+    { value: "24", label: "2+ years" },
+    { value: "36", label: "3+ years" },
+    { value: "60", label: "5+ years" },
+    { value: "84", label: "7+ years" },
+    { value: "120", label: "10+ years" },
+];
+
 const CandidatesView = ({ companyId }: OrgScoped) => {
     const canWrite = canSection("recruitment", "write");
     const canRemove = canDelete("recruitment");
@@ -495,7 +505,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
             <div className="mb-4">
                 <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-2">
                     {/* Source — server-side: changing this triggers a fresh API request */}
-                    <Select value={sourceId || "__all__"} onValueChange={(v) => setSourceId(v === "__all__" ? "" : (v ?? ""))}>
+                    <Select items={[{ value: "__all__", label: "All sources" }, ...sources.map((s) => ({ value: s.id, label: s.name }))]} value={sourceId || "__all__"} onValueChange={(v) => setSourceId(v === "__all__" ? "" : (v ?? ""))}>
                         <SelectTrigger className="h-9 w-[180px] text-[13px]" aria-label="Filter by source">
                             <SelectValue placeholder="All sources" />
                         </SelectTrigger>
@@ -508,18 +518,14 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                     </Select>
 
                     {/* Min experience — client-side */}
-                    <Select value={String(minExpMonths)} onValueChange={(v) => setMinExpMonths(Number(v))}>
+                    <Select items={EXPERIENCE_OPTIONS} value={String(minExpMonths)} onValueChange={(v) => setMinExpMonths(Number(v))}>
                         <SelectTrigger className="h-9 w-[160px] text-[13px]" aria-label="Filter by minimum experience">
                             <SelectValue placeholder="Any experience" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="0">Any experience</SelectItem>
-                            <SelectItem value="12">1+ year</SelectItem>
-                            <SelectItem value="24">2+ years</SelectItem>
-                            <SelectItem value="36">3+ years</SelectItem>
-                            <SelectItem value="60">5+ years</SelectItem>
-                            <SelectItem value="84">7+ years</SelectItem>
-                            <SelectItem value="120">10+ years</SelectItem>
+                            {EXPERIENCE_OPTIONS.map((o) => (
+                                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                            ))}
                         </SelectContent>
                     </Select>
 

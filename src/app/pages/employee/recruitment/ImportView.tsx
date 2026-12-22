@@ -236,7 +236,7 @@ const ImportView = () => {
 
             <Card variant="panel" size="sm" className="mb-4">
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                    <Select value={sheet} onValueChange={(next) => { if (next) changeSheet(next); }} disabled={busy}>
+                    <Select items={SHEETS.map((s) => ({ value: s.key, label: s.label }))} value={sheet} onValueChange={(next) => { if (next) changeSheet(next); }} disabled={busy}>
                         <SelectTrigger className="h-9 w-full sm:w-[220px] flex-shrink-0 text-[13px]" aria-label="Sheet">
                             <SelectValue placeholder="Select sheet" />
                         </SelectTrigger>
@@ -306,6 +306,7 @@ const ImportView = () => {
                                 {questions.unmappedStatuses.map((q) => (
                                     <QuestionRow key={q.value} label={q.value} meta={plural(q.rowCount, "row")}>
                                         <Select
+                                            items={statuses.map((s: ApplicationStatus) => ({ value: s.id, label: s.name }))}
                                             value={answers.statusAliases?.[q.value.toLowerCase()] ?? ""}
                                             onValueChange={(v) => { if (v) answer({ ...answers, statusAliases: { ...(answers.statusAliases ?? {}), [q.value.toLowerCase()]: v } }); }}
                                         >
@@ -334,6 +335,7 @@ const ImportView = () => {
                                 {questions.ambiguousNames.map((q) => (
                                     <QuestionRow key={q.name} label={q.name}>
                                         <Select
+                                            items={q.employees.map((e) => ({ value: e.id, label: e.label }))}
                                             value={answers.nameOverrides?.[q.name.toLowerCase()] ?? ""}
                                             onValueChange={(v) => { if (v) answer({ ...answers, nameOverrides: { ...(answers.nameOverrides ?? {}), [q.name.toLowerCase()]: v } }); }}
                                         >

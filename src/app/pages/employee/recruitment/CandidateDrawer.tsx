@@ -230,6 +230,7 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                     )}
                     {canWrite && onMove && statuses.length > 0 ? (
                         <Select
+                            items={statuses.map((s) => ({ value: s.id, label: s.name }))}
                             value={a.statusId ?? ""}
                             onValueChange={(val) => { if (val) moveTo(val); }}
                             disabled={moving || !loaded}
