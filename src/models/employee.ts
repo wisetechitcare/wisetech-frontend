@@ -1,3 +1,5 @@
+import { PunchPurposeType } from "@constants/attendance";
+
 export interface IAttendance {
   id: string | undefined;
   employeeId: string | undefined;
@@ -274,7 +276,30 @@ export interface ILeaves {
   hasApprovalInstance?: boolean;
 }
 
-export interface ICheckInPayload {
+/** What an On-site or Hybrid punch says it was for; the label is the server's, never sent. */
+export interface PunchPurposeFields {
+  purposeType?: PunchPurposeType;
+  purposeLeadId?: string;
+  /** The optional note, or the explanation when the purpose is Other. */
+  remarks?: string;
+}
+
+/** What the server reports a day's punch was for, so the check-out starts from it. */
+export interface SavedPunchPurpose {
+  purposeType: PunchPurposeType;
+  purposeLeadId: string | null;
+  purposeLabel: string | null;
+  note: string | null;
+}
+
+/** One project or lead the signed-in person may name as the purpose of a punch. */
+export interface PunchPurposeOption {
+  id: string;
+  label: string;
+  status: string | null;
+}
+
+export interface ICheckInPayload extends PunchPurposeFields {
   employeeId: string;
   latitude: number;
   longitude: number;
@@ -284,19 +309,15 @@ export interface ICheckInPayload {
   checkInLocation?: string;
   /** Device-reported accuracy in metres. The server caps how much of it the fence believes. */
   accuracyMeters?: number;
-  /** Why an On-site or Hybrid punch was made. */
-  remarks?: string;
 }
 
-export interface ICheckOutPayload {
+export interface ICheckOutPayload extends PunchPurposeFields {
   attendanceId: string | undefined;
   latitude: number;
   longitude: number;
   checkOut: Date;
   checkOutLocation?: string;
   verificationId?: string;
-  /** Why an On-site or Hybrid punch was made. */
-  remarks?: string;
 }
 
 export interface IValidateTokenInOut {

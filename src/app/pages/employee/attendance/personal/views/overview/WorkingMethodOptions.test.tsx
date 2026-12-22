@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { configureStore } from '@reduxjs/toolkit';
@@ -27,6 +27,14 @@ vi.mock('@services/company', () => ({
     fetchConfiguration: vi.fn(async () => ({ data: { configuration: { configuration: '{}' } } })),
 }));
 vi.mock('@services/dayWiseShift', () => ({ fetchDayWiseShifts: vi.fn(async () => ({ data: [] })) }));
+vi.mock('@services/attendancePurpose', () => ({
+    searchPunchPurposeOptions: vi.fn(async (type: string) => ({
+        options: type === 'PROJECT'
+            ? [{ id: 'lead-1', label: 'WT/PROJECT/1 - Kurla Hospital', status: 'Received' }]
+            : [{ id: 'lead-2', label: 'WT/OFFER/2 - Pune Survey', status: null }],
+        hasMore: false,
+    })),
+}));
 vi.mock('@services/options', () => ({ fetchMyCheckInGeofence: vi.fn(async () => null) }));
 vi.mock('@utils/modal', () => ({ errorConfirmation: vi.fn(), successConfirmation: vi.fn() }));
 vi.mock('@redux/store', () => ({ store: {} }));
@@ -68,12 +76,27 @@ const mount = (btnText: 'Check in' | 'Check out') => {
     );
 };
 
-const purposeBox = () => screen.queryByLabelText(/purpose of on-site attendance/i);
+const group = () => screen.queryByRole('group', { name: /what this on-site attendance is for/i });
+const kind = (name: string) => screen.getByRole('button', { name });
 const press = async (name: string) => {
-    const button = screen.getByRole('button', { name: new RegExp(name, 'i') });
+    const button = screen.getByRole('button', { name: new RegExp(`^${name}$`, 'i') });
     await waitFor(() => expect(button).toHaveProperty('disabled', false));
     await userEvent.click(button);
 };
+const pick = async (label: RegExp, option: string) => {
+    await userEvent.click(screen.getByLabelText(label));
+    await userEvent.click(await screen.findByRole('option', { name: option }));
+};
+
+beforeAll(() => {
+    // The kit's popups and toggle indicator animate through Motion, which jsdom cannot do: inert stand-ins (as AddEditIncrementDialog.test).
+    (globalThis as { SVGGeometryElement?: unknown }).SVGGeometryElement ??= class {};
+    Element.prototype.getAnimations ??= () => [];
+    Element.prototype.animate ??= function animate() {
+        const done = Promise.resolve();
+        return { finished: done, ready: done, cancel() {}, finish() {}, pause() {}, play() {}, onfinish: null, addEventListener() {}, removeEventListener() {} } as unknown as Animation;
+    };
+});
 
 beforeEach(() => {
     api.saveCheckIn.mockResolvedValue({ data: { pendingApproval: true }, message: 'Sent' });
@@ -89,31 +112,85 @@ describe('punch purpose', () => {
     it('is not asked for an Office punch', async () => {
         mount('Check in');
         await userEvent.click(screen.getByText('Office'));
-        expect(purposeBox()).toBeNull();
+        expect(group()).toBeNull();
     });
 
-    it('holds an On-site check-in until the purpose is mentioned, then sends it', async () => {
+    it('holds an On-site check-in until the kind is chosen, without disabling the button', async () => {
         mount('Check in');
         await userEvent.click(screen.getByText('On site'));
+        expect(group()).not.toBeNull();
+
+        await press('Check in');
+        expect(screen.getByText('Choose what this attendance is for.')).toBeDefined();
+        expect(api.saveCheckIn).not.toHaveBeenCalled();
+    });
+
+    it('offers only what the server returns for Project, asks for one, and sends its id but never a label', async () => {
+        mount('Check in');
+        await userEvent.click(screen.getByText('On site'));
+        await userEvent.click(kind('Project'));
+
+        await press('Check in');
+        expect(screen.getByText('Choose the project.')).toBeDefined();
+        expect(api.saveCheckIn).not.toHaveBeenCalled();
+
+        await pick(/select project/i, 'WT/PROJECT/1 - Kurla Hospital');
+        await userEvent.type(screen.getByLabelText(/additional remarks/i), ' site walk ');
+        await press('Check in');
+        await waitFor(() => expect(api.saveCheckIn).toHaveBeenCalled());
+        const sent = api.saveCheckIn.mock.calls[0][0];
+        expect(sent).toMatchObject({ purposeType: 'PROJECT', purposeLeadId: 'lead-1', remarks: 'site walk' });
+        expect('purposeLabel' in sent).toBe(false);
+    });
+
+    it('drops the project when the kind changes, and loads the leads instead', async () => {
+        mount('Check in');
+        await userEvent.click(screen.getByText('On site'));
+        await userEvent.click(kind('Project'));
+        await pick(/select project/i, 'WT/PROJECT/1 - Kurla Hospital');
+
+        await userEvent.click(kind('Lead'));
+        await press('Check in');
+        expect(screen.getByText('Choose the lead.')).toBeDefined();
+        expect(api.saveCheckIn).not.toHaveBeenCalled();
+
+        await pick(/select lead/i, 'WT/OFFER/2 - Pune Survey');
+        await press('Check in');
+        await waitFor(() => expect(api.saveCheckIn).toHaveBeenCalledWith(expect.objectContaining({ purposeType: 'LEAD', purposeLeadId: 'lead-2' })));
+    });
+
+    it('asks Other to be explained in words and sends no record', async () => {
+        mount('Check in');
+        await userEvent.click(screen.getByText('On site'));
+        await userEvent.click(kind('Other'));
 
         await press('Check in');
         expect(screen.getByText('Mention the purpose to continue.')).toBeDefined();
         expect(api.saveCheckIn).not.toHaveBeenCalled();
 
-        await userEvent.type(purposeBox()!, '  Client demo ');
+        await userEvent.type(screen.getByLabelText(/explain the purpose/i), 'Vendor visit');
         await press('Check in');
-        await waitFor(() => expect(api.saveCheckIn).toHaveBeenCalledWith(expect.objectContaining({ remarks: 'Client demo' })));
+        await waitFor(() => expect(api.saveCheckIn).toHaveBeenCalled());
+        const sent = api.saveCheckIn.mock.calls[0][0];
+        expect(sent).toMatchObject({ purposeType: 'OTHER', remarks: 'Vendor visit' });
+        expect('purposeLeadId' in sent).toBe(false);
     });
 
-    it('starts the check-out box from the purpose already given today', async () => {
+    it('starts the check-out from what the day already said, record included', async () => {
         api.checkAttendanceMarked.mockResolvedValue({
-            data: { attendance: { checkIn: '2026-12-21T03:30:00Z' }, purpose: 'Client demo' },
+            data: {
+                attendance: { checkIn: '2026-12-21T03:30:00Z' },
+                purpose: { purposeType: 'PROJECT', purposeLeadId: 'lead-9', purposeLabel: 'WT/PROJECT/9 - Old Site', note: 'Site walk' },
+            },
         });
         mount('Check out');
         await userEvent.click(screen.getByText('On site'));
-        await waitFor(() => expect(purposeBox()).toHaveProperty('value', 'Client demo'));
+        await waitFor(() => expect(kind('Project')).toHaveProperty('ariaPressed', 'true'));
+        expect(screen.getByLabelText(/additional remarks/i)).toHaveProperty('value', 'Site walk');
 
         await press('Check out');
-        await waitFor(() => expect(api.saveCheckOut).toHaveBeenCalledWith(expect.objectContaining({ remarks: 'Client demo' })));
+        await waitFor(() => expect(api.saveCheckOut).toHaveBeenCalledWith(
+            expect.objectContaining({ purposeType: 'PROJECT', purposeLeadId: 'lead-9', remarks: 'Site walk' }),
+        ));
     });
 });

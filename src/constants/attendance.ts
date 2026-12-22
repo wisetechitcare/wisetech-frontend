@@ -53,6 +53,19 @@ export enum WorkingMethod {
     REMOTE = 2,
 }
 
+/** What an On-site or Hybrid punch was for. The server accepts exactly these. */
+export enum PunchPurposeType {
+    PROJECT = 'PROJECT',
+    LEAD = 'LEAD',
+    OTHER = 'OTHER',
+}
+
+export const PUNCH_PURPOSE_LABEL: { [key in PunchPurposeType]: string } = {
+    [PunchPurposeType.PROJECT]: 'Project',
+    [PunchPurposeType.LEAD]: 'Lead',
+    [PunchPurposeType.OTHER]: 'Other',
+};
+
 export const WORKING_METHOD_STATUS: { [key in WorkingMethod]: string } = {
     [WorkingMethod.OFFICE]: 'Office',
     [WorkingMethod.ON_SITE]: 'On-site',
