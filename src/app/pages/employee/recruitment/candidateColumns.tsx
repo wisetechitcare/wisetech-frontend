@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { Box, Typography } from "@mui/material";
 import type { ColumnDef } from '@/ds/patterns/data-table';
 
 import { Badge } from '@/ds/ui/badge';
 
+import { PersonCell } from "@/ds/patterns/person";
+import { emptyCell } from "./applicationColumns";
 import { actionsColumn } from "@app/modules/common/components/table/columns";
 import type { Applicant } from "@services/recruitment";
 import { formatCurrencyCompact } from "@utils/currency";
@@ -43,12 +44,12 @@ export function candidateColumns(
       cell: ({ row }) => {
         const a = row.original;
         return (
-          <Box>
-            <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>{fullName(a)}</Typography>
+          <div className="flex min-w-0 flex-col items-start gap-0.5">
+            <PersonCell showAvatar={false} name={fullName(a)} className="self-stretch" />
             {a.isBlacklisted ? (
               <Badge variant='danger'>Blacklisted</Badge>
             ) : null}
-          </Box>
+          </div>
         );
       },
     },
@@ -80,7 +81,7 @@ export function candidateColumns(
         return label ? (
           <Badge variant='neutral'>{label}</Badge>
         ) : (
-          <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>—</Typography>
+          emptyCell
         );
       },
     },
@@ -93,7 +94,7 @@ export function candidateColumns(
         row.original.expectedCtc != null ? (
           <Badge variant='brand'>{`${formatCurrencyCompact(Number(row.original.expectedCtc))} expected`}</Badge>
         ) : (
-          <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>—</Typography>
+          emptyCell
         ),
     },
     {
@@ -103,7 +104,7 @@ export function candidateColumns(
       size: 130,
       cell: ({ row }) => {
         const d = row.original.noticePeriodDays;
-        if (d == null) return <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>—</Typography>;
+        if (d == null) return emptyCell;
         return <Badge variant={d === 0 ? "success" : "neutral"}>{d === 0 ? "Immediate joiner" : `${d} days notice`}</Badge>;
       },
     },
