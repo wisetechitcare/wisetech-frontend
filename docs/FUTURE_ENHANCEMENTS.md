@@ -1369,3 +1369,6 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
 - Candidates and Pipeline column filters other than Source and Position cover loaded rows only; move them to the server if lists outgrow one page.
 - "All organizations" lists same-named sources and roles twice in the column filters, and a pick matches one of them.
 - Card views of Roles and Job Adverts have no search.
+- Version history is on the kit, but the compare view (`DiffViewer`) and the restore dialog (`ResetModal`) behind it are still the old look.
+- The colour chips on the scorecard list (`ConfigColorChip`, `ConfigChipGrid`) are still MUI; about ten config screens share them, so move them together.
+- The scorecard dialog closes without asking about unsaved changes.
