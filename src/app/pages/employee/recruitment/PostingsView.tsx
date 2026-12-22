@@ -120,15 +120,15 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                     onCheckedChange={(checked) => publishMut.mutate({ id: p.id, isPublished: checked })}
                 />
             )}
-            <IconButton icon={<Eye size={16} />} label="Preview advert" variant={ButtonVariant.GHOST} tooltip onClick={() => setPreview(p)} />
+            <IconButton icon={<Eye size={16} />} label="Preview advert" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setPreview(p)} />
             {p.publicUrl ? (
-                <IconButton icon={<Copy size={16} />} label="Copy public link" variant={ButtonVariant.GHOST} tooltip onClick={() => copyLink(p)} />
+                <IconButton icon={<Copy size={16} />} label="Copy public link" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => copyLink(p)} />
             ) : null}
             {canRemove && (
                 <IconButton
                     icon={<Trash2 size={16} />}
                     label="Archive"
-                    variant={ButtonVariant.DESTRUCTIVE}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-danger)]"
                     tooltip
                     disabled={busy(p.id)}
                     onClick={() => remove(p)}
@@ -156,15 +156,15 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                 </div>
             )}
             <div className="flex-1" />
-            <IconButton icon={<Eye size={16} />} label="Preview advert" variant={ButtonVariant.GHOST} tooltip onClick={() => setPreview(p)} />
+            <IconButton icon={<Eye size={16} />} label="Preview advert" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setPreview(p)} />
             {p.publicUrl ? (
-                <IconButton icon={<Copy size={16} />} label="Copy public link" variant={ButtonVariant.GHOST} tooltip onClick={() => copyLink(p)} />
+                <IconButton icon={<Copy size={16} />} label="Copy public link" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => copyLink(p)} />
             ) : null}
             {canRemove && (
                 <IconButton
                     icon={<Trash2 size={16} />}
                     label="Archive"
-                    variant={ButtonVariant.DESTRUCTIVE}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-danger)]"
                     tooltip
                     disabled={busy(p.id)}
                     onClick={() => remove(p)}

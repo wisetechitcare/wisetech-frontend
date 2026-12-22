@@ -349,7 +349,7 @@ const ScorecardTemplateSection = () => {
                                         <IconButton
                                             icon={<X size={16} />}
                                             label="Remove Criterion"
-                                            variant={ButtonVariant.GHOST}
+                                            variant={ButtonVariant.TINTED} size={ButtonSize.SM}
                                             tooltip
                                             disabled={factors.length === 1 || saveMut.isPending}
                                             onClick={() => setFactors((rows) => {

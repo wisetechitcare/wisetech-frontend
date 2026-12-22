@@ -95,7 +95,7 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
                     <IconButton
                         icon={<Check size={16} />}
                         label="Open for hiring"
-                        variant={ButtonVariant.TINTED}
+                        variant={ButtonVariant.TINTED} size={ButtonSize.SM}
                         tooltip
                         disabled={openRoleMut.isPending}
                         onClick={() => openRoleMut.mutate(r)}
@@ -105,7 +105,7 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
                     <IconButton
                         icon={<Trash2 size={16} />}
                         label="Archive"
-                        variant={ButtonVariant.DESTRUCTIVE}
+                        variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-danger)]"
                         tooltip
                         disabled={archiveMut.isPending}
                         onClick={() => archive(r)}
@@ -137,7 +137,7 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
                     <IconButton
                         icon={<Trash2 size={16} />}
                         label="Archive"
-                        variant={ButtonVariant.DESTRUCTIVE}
+                        variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-danger)]"
                         tooltip
                         disabled={archiveMut.isPending}
                         onClick={() => archive(r)}

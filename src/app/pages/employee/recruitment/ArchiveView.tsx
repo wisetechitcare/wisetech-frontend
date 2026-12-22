@@ -250,7 +250,7 @@ const ArchiveView = ({ companyId }: OrgScoped) => {
         <IconButton
           icon={<Undo2 size={16} />}
           label="Restore"
-          variant={ButtonVariant.GHOST}
+          variant={ButtonVariant.TINTED} size={ButtonSize.SM}
           tooltip
           disabled={busy}
           onClick={() => void confirmRestore([row])}
@@ -259,7 +259,7 @@ const ArchiveView = ({ companyId }: OrgScoped) => {
           <IconButton
             icon={<Trash2 size={16} />}
             label="Delete permanently"
-            variant={ButtonVariant.DESTRUCTIVE}
+            variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-danger)]"
             tooltip
             disabled={busy}
             onClick={() => void confirmPermanent([row])}

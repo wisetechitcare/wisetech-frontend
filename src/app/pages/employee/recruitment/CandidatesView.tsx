@@ -275,13 +275,13 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
             onClick={(e) => e.stopPropagation()}
         >
             {canWrite && (
-                <IconButton icon={<Briefcase size={16} />} label="Add to a Role" variant={ButtonVariant.TINTED} tooltip onClick={() => setAddToRole(a)} />
+                <IconButton icon={<Briefcase size={16} />} label="Add to a Role" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setAddToRole(a)} />
             )}
             {canWrite && (
                 <IconButton
                     icon={uploadingId === a.id ? <Spinner className="size-3.5" /> : (a.resumeS3Url ? <RefreshCw size={16} /> : <CloudUpload size={16} />)}
                     label={uploadingId === a.id ? "Uploading…" : a.resumeS3Url ? "Replace resume" : "Attach resume"}
-                    variant={ButtonVariant.GHOST}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM}
                     tooltip
                     disabled={uploadingId === a.id}
                     onClick={() => pickResume(a)}
@@ -291,7 +291,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                 <IconButton
                     icon={<FileText size={16} />}
                     label={a.resumeFileName ? `Open resume — ${a.resumeFileName}` : "Open resume"}
-                    variant={ButtonVariant.GHOST}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM}
                     tooltip
                     onClick={() => openResume(a)}
                 />
@@ -300,7 +300,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                 <IconButton
                     icon={a.isBlacklisted ? <CheckCircle2 size={16} /> : <ShieldOff size={16} />}
                     label={a.isBlacklisted ? "Remove from blacklist" : "Blacklist"}
-                    variant={a.isBlacklisted ? ButtonVariant.SUCCESS : ButtonVariant.DESTRUCTIVE}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM} className={a.isBlacklisted ? "[--tint:var(--cta-success)]" : "[--tint:var(--cta-danger)]"}
                     tooltip
                     disabled={blacklistMut.isPending}
                     onClick={() => toggleBlacklist(a)}
@@ -310,7 +310,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                 <IconButton
                     icon={<Trash2 size={16} />}
                     label="Archive"
-                    variant={ButtonVariant.DESTRUCTIVE}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-danger)]"
                     tooltip
                     disabled={archiveMut.isPending}
                     onClick={() => archive(a)}
@@ -327,13 +327,13 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
             </span>
             <div className="flex-1" />
             {canWrite && (
-                <IconButton icon={<Briefcase size={16} />} label="Add to a Role" variant={ButtonVariant.TINTED} tooltip onClick={() => setAddToRole(a)} />
+                <IconButton icon={<Briefcase size={16} />} label="Add to a Role" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setAddToRole(a)} />
             )}
             {canWrite && (
                 <IconButton
                     icon={uploadingId === a.id ? <Spinner className="size-3.5" /> : (a.resumeS3Url ? <RefreshCw size={16} /> : <CloudUpload size={16} />)}
                     label={uploadingId === a.id ? "Uploading…" : a.resumeS3Url ? "Replace resume" : "Attach resume"}
-                    variant={ButtonVariant.GHOST}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM}
                     tooltip
                     disabled={uploadingId === a.id}
                     onClick={() => pickResume(a)}
@@ -343,19 +343,19 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                 <IconButton
                     icon={<FileText size={16} />}
                     label={a.resumeFileName ? `Open resume — ${a.resumeFileName}` : "Open resume"}
-                    variant={ButtonVariant.GHOST}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM}
                     tooltip
                     onClick={() => openResume(a)}
                 />
             ) : null}
             {canWrite && (
-                <IconButton icon={<Pencil size={16} />} label="Edit" variant={ButtonVariant.GHOST} tooltip onClick={() => openEdit(a)} />
+                <IconButton icon={<Pencil size={16} />} label="Edit" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => openEdit(a)} />
             )}
             {canWrite && (
                 <IconButton
                     icon={a.isBlacklisted ? <CheckCircle2 size={16} /> : <ShieldOff size={16} />}
                     label={a.isBlacklisted ? "Remove from blacklist" : "Blacklist"}
-                    variant={a.isBlacklisted ? ButtonVariant.SUCCESS : ButtonVariant.DESTRUCTIVE}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM} className={a.isBlacklisted ? "[--tint:var(--cta-success)]" : "[--tint:var(--cta-danger)]"}
                     tooltip
                     disabled={blacklistMut.isPending}
                     onClick={() => toggleBlacklist(a)}
@@ -365,7 +365,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                 <IconButton
                     icon={<Trash2 size={16} />}
                     label="Archive"
-                    variant={ButtonVariant.DESTRUCTIVE}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-danger)]"
                     tooltip
                     disabled={archiveMut.isPending}
                     onClick={() => archive(a)}

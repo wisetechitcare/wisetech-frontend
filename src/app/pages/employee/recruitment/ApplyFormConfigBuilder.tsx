@@ -77,7 +77,7 @@ export function ApplyFormConfigBuilder({ value, onChange, disabled }: ApplyFormC
                                     <IconButton
                                         icon={<Trash2 size={16} />}
                                         label="Remove question"
-                                        variant={ButtonVariant.DESTRUCTIVE}
+                                        variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-danger)]"
                                         tooltip
                                         onClick={() => remove(index)}
                                         disabled={disabled}

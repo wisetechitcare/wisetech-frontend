@@ -338,7 +338,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                         <IconButton
                             icon={<Link2 size={16} />}
                             label="Copy scheduling link — send to the candidate so they can pick their slot"
-                            variant={ButtonVariant.GHOST}
+                            variant={ButtonVariant.TINTED} size={ButtonSize.SM}
                             tooltip
                             onClick={() => {
                                 const link = `${import.meta.env.VITE_APP_WISE_TECH_BACKEND}/api/public/careers/status/${statusToken}`;
@@ -391,7 +391,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                                             <IconButton
                                                 icon={<X size={16} />}
                                                 label="Cancel this offered slot"
-                                                variant={ButtonVariant.GHOST}
+                                                variant={ButtonVariant.TINTED} size={ButtonSize.SM}
                                                 tooltip
                                                 onClick={() => statusMut.mutate({ id: iv.id, status: "CANCELLED" })}
                                                 disabled={statusMut.isPending}
@@ -411,12 +411,12 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                                                 left to move, and an edit would mail a panel about a slot
                                                 that has already been and gone. */}
                                             {!CLOSED_STATUSES.has(iv.status) && (
-                                                <IconButton icon={<Pencil size={16} />} label="Reschedule or Edit" variant={ButtonVariant.GHOST} tooltip onClick={() => openEdit(iv)} />
+                                                <IconButton icon={<Pencil size={16} />} label="Reschedule or Edit" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => openEdit(iv)} />
                                             )}
-                                            <IconButton icon={<ClipboardList size={16} />} label="Add Scorecard" variant={ButtonVariant.GHOST} tooltip onClick={() => openScorecard(iv)} />
+                                            <IconButton icon={<ClipboardList size={16} />} label="Add Scorecard" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => openScorecard(iv)} />
                                         </>
                                     )}
-                                    <IconButton icon={<Clock size={16} />} label="Version History" variant={ButtonVariant.GHOST} tooltip onClick={() => setHistoryId(iv.id)} />
+                                    <IconButton icon={<Clock size={16} />} label="Version History" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setHistoryId(iv.id)} />
                                 </Stack>
                             </Stack>
                         </GlassCard>

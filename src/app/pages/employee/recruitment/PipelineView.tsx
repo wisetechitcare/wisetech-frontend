@@ -153,19 +153,19 @@ const PipelineView = ({ companyId }: OrgScoped) => {
             // also reach the row, which opens the candidate.
             actions: (a) => (
                 <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                    <IconButton icon={<UserCircle2 size={16} />} label="Open Candidate" variant={ButtonVariant.TINTED} tooltip onClick={() => setOpenCandidate(a)} />
-                    <IconButton icon={<MessageSquare size={16} />} label="Interviews" variant={ButtonVariant.GHOST} tooltip onClick={() => setInterviewsFor(a)} />
-                    <IconButton icon={<Wallet size={16} />} label="Offer" variant={ButtonVariant.GHOST} tooltip onClick={() => setOfferFor(a)} />
+                    <IconButton icon={<UserCircle2 size={16} />} label="Open Candidate" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setOpenCandidate(a)} />
+                    <IconButton icon={<MessageSquare size={16} />} label="Interviews" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setInterviewsFor(a)} />
+                    <IconButton icon={<Wallet size={16} />} label="Offer" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setOfferFor(a)} />
                     {a.status?.isHiredOutcome && (a.convertedEmployeeId || canWrite) && (
                         a.convertedEmployeeId
                             ? <Badge variant='success'>Converted</Badge>
-                            : <IconButton icon={<UserCheck size={16} />} label="Convert to Employee" variant={ButtonVariant.SUCCESS} tooltip onClick={() => convertToEmployee(a)} />
+                            : <IconButton icon={<UserCheck size={16} />} label="Convert to Employee" variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-success)]" tooltip onClick={() => convertToEmployee(a)} />
                     )}
                     {canRemove && (
                         <IconButton
                             icon={<Trash2 size={16} />}
                             label="Archive"
-                            variant={ButtonVariant.DESTRUCTIVE}
+                            variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-danger)]"
                             tooltip
                             disabled={archiveMut.isPending}
                             onClick={() => archiveApp(a)}

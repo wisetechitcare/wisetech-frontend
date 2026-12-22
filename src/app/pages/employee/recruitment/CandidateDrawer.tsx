@@ -195,7 +195,7 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                         {a.convertedEmployeeId && <Badge variant='success'>Converted to Employee</Badge>}
                     </div>
                     {/* The same person can be considered for more than one role. */}
-                    {canWrite && <IconButton icon={<Briefcase size={16} />} label="Add to Another Role" variant={ButtonVariant.TINTED} tooltip onClick={() => setAddingToRole(true)} />}
+                    {canWrite && <IconButton icon={<Briefcase size={16} />} label="Add to Another Role" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setAddingToRole(true)} />}
                     {canWrite && a.applicantId && (
                         <Button
                             size={ButtonSize.SM}
@@ -425,7 +425,7 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                                                 <p className="text-[13.5px] whitespace-pre-wrap break-words">{n.body}</p>
                                             </div>
                                             {canWrite && mine && (
-                                                <IconButton icon={<Trash2 size={16} />} label="Remove Note" variant={ButtonVariant.DESTRUCTIVE} tooltip
+                                                <IconButton icon={<Trash2 size={16} />} label="Remove Note" variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-danger)]" tooltip
                                                     disabled={removeNote.isPending} onClick={() => confirmRemove(n.id)} />
                                             )}
                                         </div>
