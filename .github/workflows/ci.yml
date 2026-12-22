@@ -5,10 +5,10 @@ name: ✅ Frontend CI
 # ones. Wire the jobs below as REQUIRED status checks in Settings → Branches → main,
 # alongside "Require a pull request before merging".
 #
-# WHEN IT RUNS. To save Actions minutes, only on main and dev: pushes to them, and pull
-# requests into them. A feature branch is checked when its pull request opens (or on demand
-# with "Run workflow"). A dev -> main pull request runs them again on purpose: a job skipped
-# there would count as a passed check, even while the dev push run was red.
+# WHEN IT RUNS. Pull requests into dev and main only. Branch pushes and merge pushes don't
+# run it: the PR run already tested that code, and Amplify builds main on its own. On a PR,
+# `before` is empty, so the Checks job diffs against HEAD~1 (the base branch's tip), and
+# github.ref is refs/pull/N/merge, so every PR gets "Build + preview".
 #
 # TWO PARALLEL JOBS, not one long one. Steps inside a job run one after another, so a
 # single job cost the SUM of every check (~5 min). Split, the run costs the slowest job:
@@ -29,10 +29,8 @@ name: ✅ Frontend CI
 # A non-main run CANNOT deploy: Amplify is connected to `main` only, and nothing in this
 # workflow talks to Amplify — the two react to the same push independently.
 on:
-  push:
-    branches: [main, dev]
   pull_request:
-    branches: [main, dev]
+    branches: [dev, main]
   workflow_dispatch:
 
 # Least privilege: these jobs only read the repo. Without this block they would inherit

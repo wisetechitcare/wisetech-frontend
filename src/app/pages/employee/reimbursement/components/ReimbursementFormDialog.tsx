@@ -16,6 +16,7 @@ import { Field, FieldError, FieldLabel } from '@/ds/ui/field';
 import { Input } from '@/ds/ui/input';
 import { Textarea } from '@/ds/ui/textarea';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { useReimbursementFormLookups, type LookupSeed } from '../hooks/useReimbursementFormLookups';
 import {
   getReimbursementSchema,
@@ -25,6 +26,7 @@ import {
 } from '../utils/reimbursementSchema';
 import { fmtAmount } from '../utils/reimbursementFormat';
 import DocumentPreviewModal from './DocumentPreviewModal';
+import { categoryIconOf } from '@/lib/utils/reimbursement/category-icon';
 
 export interface ReimbursementFormValues {
   expenseDate: string;
@@ -204,7 +206,7 @@ function ReimbursementFields({
   const categoryOptions: SearchSelectOption[] = useMemo(
     () => [...reimbursementOptions]
       .sort((a: any, b: any) => String(a.label).localeCompare(String(b.label)))
-      .map((o: any) => ({ value: String(o.value), label: String(o.label), icon: o.icon || undefined })),
+      .map((o: any) => ({ value: String(o.value), label: String(o.label), icon: <DynamicIcon name={o.icon || categoryIconOf(o.label)} className="size-5" /> })),
     [reimbursementOptions],
   );
   const asOptions = (list: any[]): SearchSelectOption[] =>

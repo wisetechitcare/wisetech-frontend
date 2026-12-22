@@ -1,5 +1,3 @@
-import { Award, Cake, Heart, type LucideIcon, PartyPopper, TentTree } from "lucide-react";
-
 export enum WorkspaceEventType {
   HOLIDAY = "holiday",
   MEETING = "meeting",
@@ -46,18 +44,6 @@ export const WORKSPACE_EVENT_META: Record<WorkspaceEventType, WorkspaceEventMeta
   [WorkspaceEventType.CONTACT_MARRIAGE_ANNIVERSARY]: { color: "var(--mrd-amber)", tint: "var(--mrd-amber-tint)", icon: "heart", label: "Marriage anniversary · contact" },
   [WorkspaceEventType.EVENT]: { color: "var(--mrd-primary)", tint: "var(--mrd-primary-tint)", icon: "calendar", label: "Event" },
   [WorkspaceEventType.WEEKEND]: { color: "var(--mrd-amber)", tint: "var(--mrd-amber-tint)", icon: "sun", label: "Weekly off" },
-};
-
-/** What each all-day category draws on the calendar; meetings and timed events keep their dot. */
-export const WORKSPACE_CALENDAR_ICONS: Partial<Record<WorkspaceEventType, LucideIcon>> = {
-  [WorkspaceEventType.HOLIDAY]: PartyPopper,
-  [WorkspaceEventType.WEEKEND]: TentTree,
-  [WorkspaceEventType.BIRTHDAY]: Cake,
-  [WorkspaceEventType.CONTACT_BIRTHDAY]: Cake,
-  [WorkspaceEventType.ANNIVERSARY]: Award,
-  [WorkspaceEventType.CONTACT_ANNIVERSARY]: Award,
-  [WorkspaceEventType.MARRIAGE_ANNIVERSARY]: Heart,
-  [WorkspaceEventType.CONTACT_MARRIAGE_ANNIVERSARY]: Heart,
 };
 
 /** Events about a person: drawn with their avatar instead of a category icon. */

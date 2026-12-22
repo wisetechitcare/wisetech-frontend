@@ -5,6 +5,7 @@ import {
   type EventApi,
   type EventClickInfo,
   type EventDisplayInfo,
+  type FormatterInput,
   type MoreLinkSimpleAction,
   useCalendarController,
 } from '@fullcalendar/react'
@@ -24,7 +25,7 @@ import { Separator } from '@/ds/ui/separator'
 import { useHourCycle } from '@/ds/hooks/use-hour-cycle'
 import { useIsMobile } from '@/ds/hooks/use-mobile'
 import { EventCalendarView, EventCalendarViewFamily } from '@/ds/lib/event-calendar-view'
-import { HourCycle } from '@/ds/lib/iso-time'
+import { formatTwelveHour, HourCycle } from '@/ds/lib/iso-time'
 import { cn } from '@/ds/lib/utils'
 
 const PLUGINS = [
@@ -47,6 +48,12 @@ const MULTI_DAY_MS = 36 * 60 * 60 * 1000 // more than one day, give or take a DS
 // shortcut: FullCalendar 7 skips both its popover and its zoom for a non-text value, which its types don't list;
 // on an upgrade the Month and Year stories fail if that changes.
 const NO_MORE_LINK_ACTION = true as unknown as MoreLinkSimpleAction
+// FullCalendar always writes the 12-hour clock as "8am", so "8 AM" is written here.
+const TWELVE_HOUR_FORMAT: FormatterInput = ({ start, end }) => {
+  const startText = formatTwelveHour(start.hour, start.minute)
+  return end ? `${startText} – ${formatTwelveHour(end.hour, end.minute)}` : startText
+}
+const TWENTY_FOUR_HOUR_FORMAT: FormatterInput = { hour: 'numeric', minute: '2-digit', omitZeroMinute: true, hour12: false }
 
 export interface EventCalendarProps extends Omit<CalendarOptions, 'class' | 'className' | 'contentHeight' | 'headerToolbar' | 'footerToolbar'> {
   className?: string
@@ -55,8 +62,13 @@ export interface EventCalendarProps extends Omit<CalendarOptions, 'class' | 'cla
   actions?: ReactNode
   /** What the colours and icons mean, shown between the toolbar and the days. */
   legend?: ReactNode
-  /** Leading visual of an event (a person's photo, a category icon), `size` px: 16 in its Badge, 32 in the "+more" day dialog. */
+  /**
+   * Leading visual of an event (a person's photo, a category icon), `size` px: 16 in its Badge, 32 in the "+more" day dialog.
+   * An event without one starts its Badge with a dot.
+   */
   eventIcon?: (event: EventApi, size: number) => ReactNode
+  /** Heading of an event's row in the "+more" day dialog, in place of its title. */
+  eventTitle?: (event: EventApi) => string | null | undefined
   /** Decorative icons in the corner of a day cell (e.g. a cake on a birthday, a tent on a weekly off); not in Year. */
   dayIcons?: (date: Date) => ReactNode[]
   /** Opens your own view of a full day. Without it "+more" opens the built-in day dialog. */
@@ -75,6 +87,7 @@ export function EventCalendar({
   actions,
   legend,
   eventIcon,
+  eventTitle,
   dayIcons,
   onMoreDay,
   className,
@@ -93,12 +106,13 @@ export function EventCalendar({
   const hasBorderX = !(restOptions.borderlessX ?? restOptions.borderless)
   const hasBorderTop = !(restOptions.borderlessTop ?? restOptions.borderless)
   const hasBorderBottom = !(restOptions.borderlessBottom ?? restOptions.borderless)
-  const timeFormat = { hour: 'numeric', minute: '2-digit', omitZeroMinute: true, hour12 } as const
+  const timeFormat = hour12 ? TWELVE_HOUR_FORMAT : TWENTY_FOUR_HOUR_FORMAT
 
   const renderEventContent = (info: EventDisplayInfo) => {
     const isColumn = !info.event.allDay && info.view.type.startsWith(EventCalendarViewFamily.TIME_GRID)
+    const leading = eventIcon?.(info.event, BADGE_ICON_PX)
     // A phone-width cell has room for the title or a photo, not both: the title wins; the dialog still shows the photo.
-    const icon = !info.isNarrow && eventIcon?.(info.event, BADGE_ICON_PX)
+    const icon = !info.isNarrow && leading
     const iconNode = icon && (
       <span data-icon='inline-start' className={cn('flex shrink-0 *:size-4 *:text-current', isColumn && 'me-1')}>{icon}</span>
     )
@@ -116,7 +130,7 @@ export function EventCalendar({
     return (
       <Badge
         variant='custom'
-        dot={!info.event.allDay && !icon}
+        dot={!leading}
         style={EVENT_TONE}
         className={cn(
           isBar ? 'w-full justify-start' : 'max-w-full',
@@ -142,9 +156,8 @@ export function EventCalendar({
             className={cn(
               'flex shrink-0 items-center justify-center rounded-full whitespace-nowrap',
               info.isNarrow ? 'h-5 min-w-5 px-0.5' : 'h-7 min-w-7 px-1',
-              info.isToday && 'bg-primary text-primary-foreground font-semibold',
+              info.isToday && 'bg-primary text-primary-foreground',
               info.isOther && 'text-muted-foreground',
-              info.monthText && 'font-bold',
             )}
           >{info.text}</span>
         )}
@@ -251,6 +264,7 @@ export function EventCalendar({
         onClose={() => setIsMoreDayOpen(false)}
         onEventClick={openMoreDayEvent}
         eventIcon={eventIcon}
+        eventTitle={eventTitle}
       />
     </div>
   )

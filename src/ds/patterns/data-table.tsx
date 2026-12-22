@@ -606,7 +606,7 @@ export function DataTable<T extends RowData>({
    * Quick filters (org, branch, status) placed right after the search box — they narrow the same rows, so they
    * sit together; `toolbar` actions (export…) stay on the right.
    */
-  filters?: React.ReactNode
+  filters?: React.ReactNode | ((ctx: DataTableToolbarContext<T>) => React.ReactNode)
   /**
    * Drag a column header sideways to move the column (the same engine, ghost and reflow as row drag and the Task
    * board). On by default, like the old table. The order is remembered with `stateKey`.
@@ -1504,7 +1504,7 @@ export function DataTable<T extends RowData>({
                   />
                 </InputGroup>
               )}
-              {filters}
+              {typeof filters === "function" ? filters(toolbarContext) : filters}
             </div>
             {/* Wraps (right-aligned) on a phone, where exports + the tool group are wider than the screen. */}
             <div className="ml-auto flex flex-wrap items-center justify-end gap-2">

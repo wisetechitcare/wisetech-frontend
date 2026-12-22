@@ -14,7 +14,7 @@ const canManageOrg = vi.fn(() => true);
 vi.mock('@hooks/usePermission', () => ({
   usePermission: () => canManageOrg(),
 }));
-vi.mock('../../calendar/views/CalendarConfigure', () => ({
+vi.mock('./MeetingsAppearancePanel', () => ({
   MeetingsAppearancePanel: () => null,
 }));
 vi.mock('@app/modules/common/components/PerOrgPrefixSettings', () => ({

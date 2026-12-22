@@ -15,9 +15,19 @@ import { Spinner } from "@/ds/ui/spinner";
 import { type MeetingActionHandlers, MeetingRecordKind } from "@/app/modules/common/components/meeting-actions";
 import { ButtonVariant } from "@/components/common/button/button-variants";
 import { useMeetingAppearance } from "@/hooks/meetings/use-meeting-appearance";
-import { meetingCountLabel, type MeetingRow, MeetingsLayout, MeetingsMode } from "@/lib/utils/meetings/meeting-row";
-import { getMeetingsByContact, getMeetingsByEmployee, getMeetingsByProject } from "@/services/employee";
+import {
+  meetingCountLabel, MeetingNaKind, type MeetingRow, MeetingsLayout, MeetingsMode, MeetingStatus, recordsStatusOf,
+} from "@/lib/utils/meetings/meeting-row";
+import {
+  getMeetingsByContact, getMeetingsByEmployee, getMeetingsByProject, setMeetingNotApplicable,
+} from "@/services/employee";
 import { apiErrorMessage } from "@/utils/apiError";
+
+const NA_FIELD = {
+  [MeetingNaKind.LOG]: "logNotApplicable",
+  [MeetingNaKind.MOM]: "momNotApplicable",
+  [MeetingNaKind.TASK]: "taskNotApplicable",
+} as const;
 
 const MeetingsCalendar = lazy(() => import("./MeetingsCalendar"));
 // Loaded on first use: it brings the Agenda page's editors.
@@ -70,7 +80,8 @@ export default function MeetingsList({
   const [chosenLayout, setLayout] = useState<MeetingsLayout>(MeetingsLayout.CALENDAR);
   const layout = fixedLayout ?? chosenLayout;
   const [searchParams, setSearchParams] = useSearchParams();
-  const { halfColors, halfLabels, stateColors } = useMeetingAppearance();
+  const appearance = useMeetingAppearance();
+  const { stateColors } = appearance;
   const loadedFor = useRef<string | null>(null);
   const viewSwitchRef = useRef<HTMLDivElement>(null);
 
@@ -140,7 +151,26 @@ export default function MeetingsList({
 
   const handlers: MeetingActionHandlers<MeetingRow> = {
     ...actions,
-    onRecords: (meeting, kind) => setRecords({ meetingId: meeting.id, kind }),
+    // Only a finalized MoM opens as a preview; any other goes straight to the editor.
+    onRecords: (meeting, kind) => setRecords({
+      meetingId: meeting.id,
+      kind: kind === MeetingRecordKind.MOM && recordsStatusOf(meeting) !== MeetingStatus.MOM_DONE ? MeetingRecordKind.MOM_EDIT : kind,
+    }),
+  };
+
+  const markNotApplicable = async (meeting: MeetingRow, kind: MeetingNaKind, notApplicable: boolean) => {
+    if (!viewerEmployeeId) return;
+    const field = NA_FIELD[kind];
+    const patch = (value: boolean) =>
+      setMeetings((rows) => rows.map((row) => (row.id === meeting.id ? { ...row, [field]: value } : row)));
+    patch(notApplicable);
+    try {
+      const response = await setMeetingNotApplicable(meeting.id, viewerEmployeeId, kind, notApplicable);
+      toast.success(response?.message || (notApplicable ? "Marked N/A" : "N/A cleared"));
+    } catch (error) {
+      patch(!notApplicable);
+      toast.error(apiErrorMessage(error, "Could not update the status."));
+    }
   };
 
   const changeLayout = (next: MeetingsLayout) => {
@@ -175,14 +205,11 @@ export default function MeetingsList({
           <MeetingsCalendar
             meetings={meetings}
             viewerEmployeeId={viewerEmployeeId}
-            ownerId={mode === MeetingsMode.EMPLOYEE ? targetId : undefined}
             focusDate={focusDate}
             focusMeetingId={focusMeetingId}
             onCreate={onCreate}
             onReschedule={onReschedule}
-            halfColors={halfColors}
-            halfLabels={halfLabels}
-            stateColors={stateColors}
+            appearance={appearance}
             headerActions={!isTable && headerActions}
             {...handlers}
           />
@@ -202,6 +229,7 @@ export default function MeetingsList({
               viewerEmployeeId={viewerEmployeeId}
               stateColors={stateColors}
               isProjectTab={mode === MeetingsMode.PROJECT}
+              onNotApplicable={markNotApplicable}
               {...handlers}
             />
           ) : (

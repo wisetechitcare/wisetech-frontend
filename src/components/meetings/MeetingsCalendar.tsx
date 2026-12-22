@@ -16,42 +16,26 @@ import { DayMark, MeetingIcon } from "./MeetingMarks";
 import { MeetingsDayDialog } from "./MeetingsDayDialog";
 import { MeetingsDayPanel } from "./MeetingsDayPanel";
 import Button from "@/components/common/button/Button";
-import RadioField from "@/components/form/radio-field/RadioField";
 import { EventCalendar } from "@/ds/patterns/event-calendar";
-import { FilterSheet, FilterSheetButton } from "@/ds/patterns/filter-sheet";
 import { SectionHeader } from "@/ds/patterns/section-header";
 
 import {
   canManageMeetingRow,
   type MeetingActionHandlers,
 } from "@/app/modules/common/components/meeting-actions";
-import {
-  kindOfExisting,
-  MEETING_KIND_META,
-  MEETING_KINDS,
-  type MeetingKind,
-} from "@/lib/utils/meetings/meeting-types";
 import { ButtonVariant } from "@/components/common/button/button-variants";
 import { useIsMobile as useIsSmallScreen } from "@/components/navigation/BottomNavigation/useIsMobile";
 import { useIsMobile } from "@/ds/hooks/use-mobile";
 import { EventCalendarView } from "@/ds/lib/event-calendar-view";
+import { DEFAULT_MEETING_APPEARANCE, type MeetingAppearance } from "@/lib/utils/meetings/meeting-appearance";
 import {
-  DEFAULT_HALF_COLORS,
-  DEFAULT_HALF_LABELS,
-  type HalfColors,
-  type HalfLabels,
-  LIFECYCLE_DEFAULT_COLORS,
-  type LifecycleColors,
-} from "@/lib/constants/meetings/meeting-colors";
-import {
-  DayHalf,
   dayKey,
   dayTimesheetMarker,
   isCancelled,
   meetingCountLabel,
+  meetingLookOf,
   type MeetingRow,
   meetingsByDay,
-  meetingToneOf,
   movedToDay,
   NEXT_DAY_HOUR,
   splitHalves,
@@ -68,26 +52,6 @@ const TIME_AXIS_HEIGHT_PX = 720;
 const CALENDAR_SETTLE_MS = 1000;
 // shortcut: FullCalendar 7 scrolls before a phone's shorter hour rows are measured, so Week opens near 9:30 there; drop when fixed upstream.
 const TIME_AXIS_START = "07:30:00";
-
-enum MeetingFilter {
-  ALL = "ALL",
-  ORGANIZED = "ORGANIZED",
-  INVITED = "INVITED",
-}
-
-type Filter = MeetingFilter | MeetingKind;
-
-const FILTER_LABELS: Record<MeetingFilter, string> = {
-  [MeetingFilter.ALL]: "All",
-  [MeetingFilter.ORGANIZED]: "Organized",
-  [MeetingFilter.INVITED]: "Invited",
-};
-
-interface FilterState {
-  shown: Filter;
-}
-
-const NO_FILTER: FilterState = { shown: MeetingFilter.ALL };
 
 interface Selection {
   day: string;
@@ -108,8 +72,6 @@ interface Period {
 interface MeetingsCalendarProps extends MeetingActionHandlers<MeetingRow> {
   meetings: MeetingRow[];
   viewerEmployeeId?: string;
-  /** The employee whose meetings these are. Adds Organized and Invited to the filter. */
-  ownerId?: string;
   /** Opens on this day (`YYYY-MM-DD`), and follows it when it changes. */
   focusDate?: string;
   /** Opens this meeting of `focusDate` as if the viewer had picked it: for a link to a meeting. */
@@ -121,42 +83,27 @@ interface MeetingsCalendarProps extends MeetingActionHandlers<MeetingRow> {
     meeting: MeetingRow,
     next: { startDate: string; endDate: string },
   ) => void;
-  halfColors?: HalfColors;
-  halfLabels?: HalfLabels;
-  stateColors?: LifecycleColors;
-  /** Shown beside Filters: the page's `MeetingsHeaderActions`. */
+  /** Colours, icons and half-day names from Meetings → Configure: `useMeetingAppearance`. */
+  appearance?: MeetingAppearance;
+  /** Shown in the header: the page's `MeetingsHeaderActions`. */
   headerActions?: ReactNode;
 }
 
 const meetingOf = (event: EventApi): MeetingRow => event.extendedProps.meeting;
 
-const matchesFilter = (
-  meeting: MeetingRow,
-  filter: Filter,
-  ownerId?: string,
-) => {
-  if (filter === MeetingFilter.ALL) return true;
-  if (filter === MeetingFilter.ORGANIZED) return meeting.employeeId === ownerId;
-  if (filter === MeetingFilter.INVITED) return meeting.employeeId !== ownerId;
-  return kindOfExisting(meeting) === filter;
-};
-
 const eventIcon = (event: EventApi, size: number) => (
-  <MeetingIcon meeting={meetingOf(event)} isBoxed={size >= DIALOG_ICON_PX} />
+  <MeetingIcon meeting={meetingOf(event)} look={event.extendedProps.look} isBoxed={size >= DIALOG_ICON_PX} />
 );
 
 /** The page passes the meetings and the handlers the viewer may use: a missing handler hides or blocks its action. */
 export default function MeetingsCalendar({
   meetings,
   viewerEmployeeId,
-  ownerId,
   focusDate,
   focusMeetingId,
   onCreate,
   onReschedule,
-  halfColors = DEFAULT_HALF_COLORS,
-  halfLabels = DEFAULT_HALF_LABELS,
-  stateColors = LIFECYCLE_DEFAULT_COLORS,
+  appearance = DEFAULT_MEETING_APPEARANCE,
   headerActions,
   ...actions
 }: MeetingsCalendarProps) {
@@ -165,14 +112,11 @@ export default function MeetingsCalendar({
   const calendarRef = useRef<CalendarRef>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [period, setPeriod] = useState<Period | null>(null);
-  const [filterState, setFilterState] = useState<FilterState>(NO_FILTER);
-  const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
   const [legendPick, setLegendPick] = useState<LegendPick | null>(null);
   const [selection, setSelection] = useState<Selection>({
     day: dayKey(focusDate || dayjs()),
     isPicked: false,
   });
-  const filter = filterState.shown;
   const view = period?.view ?? EventCalendarView.MONTH;
   const isDragOn =
     !!onReschedule && !isPhone && view === EventCalendarView.MONTH;
@@ -213,7 +157,6 @@ export default function MeetingsCalendar({
   }, [selection]);
 
   const isShown = (meeting: MeetingRow) =>
-    matchesFilter(meeting, filter, ownerId) &&
     matchesLegend(meeting, legendPick, viewerEmployeeId);
   const byDay = useMemo(() => meetingsByDay(meetings), [meetings]);
   const meetingsOn = (day: string) => byDay.get(day) ?? [];
@@ -232,34 +175,34 @@ export default function MeetingsCalendar({
             },
           ]),
       ...meetings
-        .filter(
-          (meeting) =>
-            matchesFilter(meeting, filter, ownerId) &&
-            matchesLegend(meeting, legendPick, viewerEmployeeId),
+        .filter((meeting) =>
+          matchesLegend(meeting, legendPick, viewerEmployeeId),
         )
-        .map((meeting) => ({
-          id: meeting.id,
-          title: meeting.title,
-          start: meeting.startDate,
-          end: meeting.endDate,
-          color: `var(--tone-${meetingToneOf(meeting)}-strong)`,
-          class: isCancelled(meeting) ? "**:line-through" : undefined,
-          startEditable:
-            isDragOn &&
-            !isCancelled(meeting) &&
-            canManageMeetingRow(meeting, viewerEmployeeId),
-          extendedProps: { meeting },
-        })),
+        .map((meeting) => {
+          const look = meetingLookOf(meeting, appearance.looks);
+          return {
+            id: meeting.id,
+            title: meeting.title,
+            start: meeting.startDate,
+            end: meeting.endDate,
+            color: look.color,
+            class: isCancelled(meeting) ? "**:line-through" : undefined,
+            startEditable:
+              isDragOn &&
+              !isCancelled(meeting) &&
+              canManageMeetingRow(meeting, viewerEmployeeId),
+            extendedProps: { meeting, look },
+          };
+        }),
     ],
     [
       meetings,
-      filter,
       legendPick,
-      ownerId,
       view,
       isDragOn,
       selection.day,
       viewerEmployeeId,
+      appearance.looks,
     ],
   );
 
@@ -269,20 +212,6 @@ export default function MeetingsCalendar({
       dayjs(m.startDate).isBefore(period.end) &&
       !dayjs(m.startDate).isBefore(period.start),
   );
-  const countOf = (option: Filter) =>
-    inPeriod.filter((m) => matchesFilter(m, option, ownerId)).length;
-  const filterOptions = [
-    ...Object.values(MeetingFilter)
-      .filter((value) => value === MeetingFilter.ALL || !!ownerId)
-      .map((value) => ({
-        value,
-        label: `${FILTER_LABELS[value]} (${countOf(value)})`,
-      })),
-    ...MEETING_KINDS.map((value) => ({
-      value,
-      label: `${MEETING_KIND_META[value].label} (${countOf(value)})`,
-    })),
-  ];
   const upcomingCount = inPeriod.filter(
     (m) => !isCancelled(m) && dayjs(m.startDate).isAfter(dayjs()),
   ).length;
@@ -337,6 +266,7 @@ export default function MeetingsCalendar({
   };
 
   const dayIcons = (date: Date) => {
+    const { halfColors, stateColors, markIcons } = appearance;
     const shown = shownOn(date);
     const { am, pm } = splitHalves(shown);
     const timesheets = dayTimesheetMarker(shown, viewerEmployeeId);
@@ -345,16 +275,16 @@ export default function MeetingsCalendar({
         ? [
             <DayMark
               key="timesheets"
-              mark={timesheets}
+              icon={markIcons[timesheets]}
               color={stateColors[timesheets]}
             />,
           ]
         : []),
       ...(am.length && !isPhone
-        ? [<DayMark key="am" mark={DayHalf.AM} color={halfColors.am} />]
+        ? [<DayMark key="am" icon={markIcons.am} color={halfColors.am} />]
         : []),
       ...(pm.length && !isPhone
-        ? [<DayMark key="pm" mark={DayHalf.PM} color={halfColors.pm} />]
+        ? [<DayMark key="pm" icon={markIcons.pm} color={halfColors.pm} />]
         : []),
     ];
   };
@@ -366,9 +296,7 @@ export default function MeetingsCalendar({
     highlightedId: selection.meetingId,
     viewerEmployeeId,
     onCreate,
-    halfColors,
-    halfLabels,
-    stateColors,
+    appearance,
     ...actions,
   };
 
@@ -376,9 +304,9 @@ export default function MeetingsCalendar({
     <MeetingsLegend
       value={legendPick}
       onValueChange={setLegendPick}
-      halfColors={halfColors}
-      halfLabels={halfLabels}
-      stateColors={stateColors}
+      appearance={appearance}
+      meetings={inPeriod}
+      viewerId={viewerEmployeeId}
     />
   );
 
@@ -393,33 +321,10 @@ export default function MeetingsCalendar({
         description={summary}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <FilterSheetButton
-              count={filter === MeetingFilter.ALL ? 0 : 1}
-              onClick={() => setIsFilterOpen(true)}
-            />
             {headerActions}
           </div>
         }
       />
-      <FilterSheet
-        open={isFilterOpen}
-        onOpenChange={setIsFilterOpen}
-        value={filterState}
-        empty={NO_FILTER}
-        title="Filter meetings"
-        description={`Counts are for ${period?.title}.`}
-        onApply={setFilterState}
-      >
-        {(draft, set) => (
-          <RadioField
-            className="px-2"
-            label="Show"
-            value={draft.shown}
-            onValueChange={(next) => set("shown", next as Filter)}
-            options={filterOptions}
-          />
-        )}
-      </FilterSheet>
       <EventCalendar
         ref={calendarRef}
         legend={legend}
@@ -427,6 +332,7 @@ export default function MeetingsCalendar({
         initialDate={focusDate}
         events={events}
         eventIcon={eventIcon}
+        eventTitle={(event) => meetingOf(event).projectName}
         eventContent={renderMeetingChip}
         dayIcons={dayIcons}
         onMoreDay={isSmallScreen ? undefined : pickDay}

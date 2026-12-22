@@ -4,8 +4,8 @@ import { CalendarDayButton } from "@/components/common/calendar/CalendarDayButto
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 
 import {
-  conflictsOf, describeLeaveDay, isWithin, type LeaveRules, type LeaveSelection, offDayKind, offDayTone, unavailableReason,
-  type UnpaidColors, unpaidDayTone,
+  carriedTone, CHARGED_TONE, conflictsOf, describeLeaveDay, INVALID_TONE, isWithin, type LeaveRules, type LeaveSelection, offDayKind, offDayTone,
+  RANGE_TEXT, rangeDayTone, rangeToneStyle, unavailableReason, Weekday,
 } from "./leave-day";
 import { StructuralDayKind } from "@/app/modules/common/components/ui/tw/calendarDayTones";
 import type { AttendanceAppearance } from "@/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/attendance-day";
@@ -15,12 +15,11 @@ import type { IsoDate } from "@/ds/lib/iso-date";
 import { toneStyle } from "@/ds/lib/tone";
 import { cn } from "@/lib/utils";
 import { formatDate, formatDateLong } from "@/utils/dateFormats";
+import type { LeaveTypeColorConfig } from "@/utils/leaveTypeColors";
 
-const SUNDAY = 0;
-const MONDAY = 1;
-
-interface LeaveDayCellProps extends GridDay, UnpaidColors {
+interface LeaveDayCellProps extends GridDay {
   rules: LeaveRules;
+  leaveTypeColors: LeaveTypeColorConfig;
   selection: LeaveSelection;
   /** The range a click on the pointed day would make. */
   preview: LeaveSelection | null;
@@ -32,8 +31,7 @@ interface LeaveDayCellProps extends GridDay, UnpaidColors {
 }
 
 export function LeaveDayCell({
-  date, isInMonth, isToday, rules, selection, preview, appearance, unpaidColor, sandwichColor, isClickable, buttonProps, onPick,
-  onPoint,
+  date, isInMonth, isToday, rules, leaveTypeColors, selection, preview, appearance, isClickable, buttonProps, onPick, onPoint,
 }: LeaveDayCellProps) {
   const weekday = dayjs(date).day();
   const isUnavailable = unavailableReason(date, rules) !== null;
@@ -44,19 +42,36 @@ export function LeaveDayCell({
   const isInRange = isWithin(date, range);
   const isStart = date === range.from;
   const isEnd = date === (range.to ?? range.from);
-  // As in the Date Picker: the band starts and stops behind the two end circles, and a circle with no day beside it in its week has none.
-  const hasBand = isInRange && !(isStart && (isEnd || weekday === SUNDAY)) && !(isEnd && weekday === MONDAY);
+  // The range is one unbroken ribbon: each day in its legend entry's colour, rounded only at the range's and the week's ends.
+  const opensRow = isStart || weekday === Weekday.MONDAY;
+  const closesRow = isEnd || weekday === Weekday.SUNDAY;
   const isInvalid = conflictsOf(range, rules).length > 0;
-  const rangeLook = isInvalid ? "border-destructive bg-destructive/10 dark:bg-destructive/20" : "border-primary bg-primary/20";
+  const isShown = isInMonth || isInRange;
+  const isFilledToday = isToday && !isBlocked;
+  const isSandwich = isInRange && !!rules.sandwichDates?.has(date);
+  const offTone = isShown && !isFilledToday && !isSandwich ? offDayTone(date, rules, appearance) : null;
+  // While hovering, the days are not booked yet: they carry on in the picked day's colour until the end is clicked.
+  const unbookedTone = (preview && selection.from && rangeDayTone(selection.from, rules, leaveTypeColors)) || CHARGED_TONE;
+  const tone = !isInRange
+    ? null
+    : isInvalid
+      ? INVALID_TONE
+      : rangeDayTone(date, rules, leaveTypeColors, unbookedTone) ??
+        carriedTone(date, range, rules, leaveTypeColors, unbookedTone) ??
+        offTone;
 
   const isRangeEnd = isInRange && (isStart || isEnd);
   const teamOffTone = appearance.colors.team_off;
-  const isFilledToday = isToday && !isBlocked;
-  const unpaidTone = isInRange ? unpaidDayTone(date, rules, { unpaidColor, sandwichColor }) : null;
-
-  const isShown = isInMonth || isInRange;
-  const offTone = isShown && !isFilledToday && !unpaidTone ? offDayTone(date, rules, appearance) : null;
-  const isCharged = isInRange && !isInvalid && !isFilledToday && !unpaidTone && !offTone;
+  // The start and the end are filled with their colour; a day still without a leave type keeps a ring, or it would look like Today.
+  const isFilledEnd = isRangeEnd && !isFilledToday && tone !== CHARGED_TONE;
+  const isSandwichDisc = isSandwich && !isInvalid && !isFilledToday;
+  const isSolid = isFilledEnd || isSandwichDisc;
+  const isOpaque = isSolid || isFilledToday;
+  const isBooked = isInRange && !offTone && !isFilledToday && !isBlocked && !isSolid;
+  // A day off keeps its own colours, unless it ends the range: then it takes the range's.
+  const circleStyle = offTone && !isRangeEnd
+    ? dayOffStyle(offTone)
+    : tone ? { ...rangeToneStyle(tone), ...(isSolid && { color: `contrast-color(${tone})` }) } : undefined;
   const hasTeamOffDot = isInMonth && !isInRange && offDayKind(date, rules) === StructuralDayKind.TEAM_OFF;
 
   return (
@@ -84,44 +99,40 @@ export function LeaveDayCell({
           isUnavailable && "cursor-not-allowed",
         )}
       >
-        {hasBand && (
+        {isInRange && tone && (
           <span
             aria-hidden
             data-slot="leave-range"
             data-invalid={isInvalid ? "" : undefined}
+            style={rangeToneStyle(tone)}
             className={cn(
-              "absolute top-2 h-9 border-y @md:h-10",
-              rangeLook,
-              isStart ? "left-1/2" : "left-0",
-              !isStart && weekday === MONDAY && "rounded-l-full",
-              isEnd && "right-1/2",
-              !isEnd && (weekday === SUNDAY ? "right-0 rounded-r-full" : "right-0 @md:-right-1"),
+              "absolute top-2 h-9 bg-tone-strong/20 @md:h-10",
+              // A week's end is the band's own rounded end, lined up with the circle: a filled circle covers it instead.
+              opensRow ? cn("left-1/2", !isOpaque && "-ml-4.5 rounded-l-full @md:-ml-5") : "left-0",
+              closesRow ? cn("right-1/2", !isOpaque && "-mr-4.5 rounded-r-full @md:-mr-5") : "right-0 @md:-right-1",
             )}
           />
         )}
         <span className="sr-only">{`${formatDateLong(date)}, ${words}`}</span>
-        {/* The card colour keeps the band from showing through a light end circle. */}
-        <span aria-hidden className={cn("relative rounded-full", isRangeEnd && "bg-card")}>
+        <span aria-hidden className="relative rounded-full">
           <span
             data-slot="leave-day-circle"
             data-range-end={isRangeEnd ? "" : undefined}
-            style={unpaidTone
-              ? { ...toneStyle(unpaidTone), color: isFilledToday ? undefined : `contrast-color(${unpaidTone})` }
-              : offTone ? dayOffStyle(offTone) : undefined}
+            style={circleStyle}
             className={cn(
               "grid size-9 place-items-center rounded-full text-sm font-medium tabular @md:size-10",
-              offTone && cn("font-semibold", DAY_OFF_TEXT),
+              offTone && !isRangeEnd && cn("font-semibold", DAY_OFF_TEXT),
               offTone && !isInRange && DAY_OFF_CIRCLE,
               !isShown && "text-muted-foreground",
               isBlocked && "line-through",
               isBlocked && (isInRange ? "text-destructive" : "bg-muted text-muted-foreground"),
               isUnavailable && !isBlocked && "opacity-40",
-              isCharged && "font-semibold text-primary",
-              unpaidTone && "bg-tone-strong font-semibold text-white",
-              isRangeEnd && (unpaidTone ? cn("ring-2", isInvalid ? "ring-destructive" : "ring-primary") : cn("border", rangeLook)),
+              isBooked && cn("font-semibold", RANGE_TEXT),
+              isSolid && "bg-tone-strong font-semibold",
+              isRangeEnd && !isSolid && "border-2 border-tone-strong",
               // Today keeps the brand colour; once it is picked, a ring shows what it is booked as.
               isFilledToday && "bg-primary font-semibold text-primary-foreground",
-              isFilledToday && isInRange && cn("ring-4", isInvalid ? "ring-destructive/20" : unpaidTone ? "ring-tone-strong" : "ring-primary/20"),
+              isFilledToday && isInRange && "ring-4 ring-tone-strong/40",
             )}
           >
             {dayjs(date).date()}

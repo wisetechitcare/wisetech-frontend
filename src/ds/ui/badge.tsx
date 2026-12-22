@@ -30,8 +30,8 @@ const badgeVariants = cva(
         "danger-solid": "bg-destructive-foreground text-background",
         "info-solid": "bg-info-foreground text-background",
         brand: "bg-accent-strong text-white",
-        // The look of a picked date range (calendar.tsx, CalendarMonthGrid), for its legend entry.
-        tinted: "border-primary bg-primary/20 text-primary",
+        // The look of a picked date range, for its legend entry. Brand unless style sets --tone, --tone-ink and --tone-ink-dark.
+        tinted: "border-(--tone,var(--primary)) bg-(--tone,var(--primary))/20 text-(--tone-ink,var(--primary)) dark:text-(--tone-ink-dark,var(--primary))",
         neutral: "bg-muted-strong text-white",
         // WiseTech category hues — identity (leave type, department), never a status.
         blue: "bg-tone-blue-strong text-white",

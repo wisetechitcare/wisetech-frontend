@@ -31,6 +31,7 @@ import { getMeetingsWorkspaceSummary } from '@services/meetingAgendaMom';
 import { fetchConfiguration } from '@services/company';
 import { MEETING_TIMESHEET_PENDING } from '@constants/configurations-key';
 import { LIFECYCLE_DEFAULT_COLORS } from '@/lib/constants/meetings/meeting-colors';
+import { resolveAppearance } from '@/lib/utils/calendar/appearance-setting';
 import { toneAlpha } from '@app/modules/common/components/ui/chips';
 import NewTimeLogForm from '@app/pages/employee/timesheet/employeetimesheet/component/NewTimeLogForm';
 import CalendarMeetingsTab from '@app/pages/employee/calendar/views/Meetings';
@@ -99,7 +100,7 @@ export default function MeetingsOverviewTab() {
         if (cancelled) return;
         setSummary(res.summary);
         const cfg = safeJsonParse(cfgRes?.data?.configuration?.configuration || '{}');
-        if (cfg?.enabled !== false && cfg?.color) setPendingColor(cfg.color);
+        setPendingColor(resolveAppearance(MEETING_TIMESHEET_PENDING, { [MEETING_TIMESHEET_PENDING]: cfg }).color);
         const list = mine?.data || [];
         setMyMeetings(Array.isArray(list) ? list : []);
       } catch (e: any) {

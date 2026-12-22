@@ -382,7 +382,6 @@ module.exports = [
   "src/app/pages/employee/reimbursement/shared/ReimbursementBatchShared.tsx",
   "src/app/pages/employee/reimbursement/views/ReimbursementWorkspace.tsx",
   "src/app/pages/employee/reimbursement/views/SubmissionsTable.tsx",
-  "src/app/pages/employee/reimbursement/views/admin/IconPickerModal.tsx",
   "src/app/pages/employee/reimbursement/views/admin/PaymentTab.tsx",
   "src/app/pages/employee/reimbursement/views/admin/QueryTopics.tsx",
   "src/app/pages/employee/reimbursement/views/admin/ReimbursementEmployeeLimit.tsx",

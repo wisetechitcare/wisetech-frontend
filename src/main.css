@@ -106,13 +106,6 @@ body {
   background-color: var(--background);
 }
 
-/* socicon (style.react.scss) prints any [data-icon] attribute as an icon-font glyph; the kit uses
-   data-icon="inline-start|inline-end" to mark icon slots, which must not render as text — also on
-   plain links styled with buttonVariants, which carry no data-slot. */
-:is([data-slot] [data-icon], [data-icon="inline-start"], [data-icon="inline-end"])::before {
-  content: none;
-}
-
 /* The kit is designed (and shown in Storybook) at a 16px root; Metronic sets the app's root to
    13px, which would shrink every rem-based size ~19% (a 40px button renders 33px, text-sm 11.4px).
    Kit elements (only they carry data-slot) get px versions of the rem-based scales, so a kit

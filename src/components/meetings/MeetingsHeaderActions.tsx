@@ -29,8 +29,8 @@ export function MeetingsHeaderActions({ viewSwitchRef, layout, onLayoutChange, o
         value={[layout]}
         onValueChange={([next]) => next && onLayoutChange(next as MeetingsLayout)}
       >
-        <ToggleGroupItem value={MeetingsLayout.CALENDAR}><CalendarDays aria-hidden /> Calendar</ToggleGroupItem>
-        <ToggleGroupItem value={MeetingsLayout.TABLE}><Table2 aria-hidden /> Table</ToggleGroupItem>
+        <ToggleGroupItem value={MeetingsLayout.CALENDAR}><CalendarDays aria-hidden /><span className="max-sm:sr-only">Calendar</span></ToggleGroupItem>
+        <ToggleGroupItem value={MeetingsLayout.TABLE}><Table2 aria-hidden /><span className="max-sm:sr-only">Table</span></ToggleGroupItem>
       </ToggleGroup>
       )}
       {onCreate && <ScheduleMeetingButton onClick={() => onCreate()} />}

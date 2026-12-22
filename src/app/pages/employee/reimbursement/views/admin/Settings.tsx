@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Form, Formik, FormikValues } from "formik";
 import * as Yup from "yup";
-import { ChevronRight, Flag, LayoutGrid, Pencil, Plus, Receipt, Trash2 } from "lucide-react";
+import { ChevronRight, Flag, Pencil, Plus, Receipt, Trash2 } from "lucide-react";
+import IconPickerModal from "@/components/common/icon-picker/IconPickerModal";
 import { Button } from "@/ds/ui/button";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldTitle } from "@/ds/ui/field";
@@ -28,7 +29,9 @@ import {
 import { useEventBus } from "@hooks/useEventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import { formatCurrency, getCurrencySymbol } from "@utils/currency";
-import IconPickerModal, { SelectedIcon } from "./IconPickerModal";
+import { DEFAULT_CATEGORY_ICON } from "@/lib/constants/reimbursement/category-icons";
+import { savedIconCaption } from "@/lib/utils/common/saved-icon";
+import { categoryIconOf } from "@/lib/utils/reimbursement/category-icon";
 
 // ─── Validation ───────────────────────────────────────────────────────────────
 
@@ -55,30 +58,22 @@ const FORM_ID = "employee_reimbursement_form";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const DEFAULT_ICON_URL =
-  "https://wise-tech-asset-store.s3.ap-south-1.amazonaws.com/15658e56-ee9c-4ac3-abfa-ce8734f7978a/0aa9fbc3296053c60f12004b96021ab31ba20d3650";
+const DEFAULT_ICON = <DynamicIcon name={DEFAULT_CATEGORY_ICON} />;
+
+interface IconAvatarProps {
+  /** A saved icon: `kt:<name>`, `lucide:<name>` or a picture URL. */
+  value: string;
+}
 
 /**
- * A category's icon in a round brand tile.
- * Supports:
- *   - system icon names stored as  "kt:car"
- *   - Full URLs (http/https) stored directly
- *   - Empty / missing → default icon
+ * A category's icon in a round brand tile; one that cannot be drawn shows the receipt. Pictures fill the
+ * tile; online icons are drawn dark (#181C32), and the light disc behind
+ * them keeps them visible in dark mode.
  */
-function IconAvatar({ value, size = "default" }: { value?: string; size?: "default" | "lg" }) {
-  const box = size === "lg" ? "size-10" : "size-9";
-  if (value?.startsWith("kt:")) {
-    return (
-      <span className={`grid ${box} shrink-0 place-items-center rounded-full bg-accent text-primary`}>
-        <DynamicIcon name={value.slice(3)} className="size-[18px]" />
-      </span>
-    );
-  }
-  const src = value?.startsWith("http") ? value : DEFAULT_ICON_URL;
+function IconAvatar({ value }: IconAvatarProps) {
   return (
-    <span className={`grid ${box} shrink-0 place-items-center overflow-hidden rounded-full bg-accent`}>
-      {/* Online icons are drawn dark (#181C32); a light disc behind them keeps them visible in dark mode. */}
-      <img className="size-full object-cover" alt="" src={src} />
+    <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-accent text-primary [&>img]:size-full [&>img]:object-cover">
+      <DynamicIcon name={value} fallback={DEFAULT_ICON} />
     </span>
   );
 }
@@ -99,7 +94,7 @@ function CategoryTile({ category, canManage, onEdit, onDelete }: CategoryTilePro
   return (
     <Item size="sm" variant="outline" className="h-full bg-card hover:bg-muted/40">
       <ItemMedia>
-        <IconAvatar value={category.icon} />
+        <IconAvatar value={category.icon || categoryIconOf(category.type)} />
       </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle className="truncate">{category.type}</ItemTitle>
@@ -136,12 +131,12 @@ function Settings() {
   const [loading, setLoading] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [fetchAgain, setFetchAgain] = useState(false);
-  const [showIconPicker, setShowIconPicker] = useState(false);
+  const [showIconPicker, setShowIconPicker] = useState<boolean>(false);
 
   useEventBus(EVENT_KEYS.reimbursementChanged, () => { setFetchAgain((prev) => !prev); });
 
   // We track the Formik setFieldValue separately so the icon picker can write to Formik
-  const formikSetFieldRef = React.useRef<((field: string, value: any) => void) | null>(null);
+  const formikSetFieldRef = React.useRef<((field: string, value: string) => void) | null>(null);
   const [previewIconValue, setPreviewIconValue] = useState<string>("");
 
   const [selectedReimbursement, setSelectedReimbursement] =
@@ -218,22 +213,9 @@ function Settings() {
     }
   };
 
-  /**
-   * Called by IconPickerModal when the user confirms a selection.
-   * Converts the SelectedIcon into a storable string and writes it to Formik.
-   *
-   * Storage format:
-   *   System icons  →  "kt:<iconName>"          e.g.  "kt:car"
-   *   API icons     →  "<full URL>"              e.g.  "https://api.iconify.design/…"
-   */
-  const handleIconSelected = (icon: SelectedIcon) => {
-    const storedValue =
-      icon.source === "system" ? `kt:${icon.name}` : icon.url!;
-
-    if (formikSetFieldRef.current) {
-      formikSetFieldRef.current("icon", storedValue);
-    }
-    setPreviewIconValue(storedValue);
+  const handleIconSelected = (icon: string) => {
+    formikSetFieldRef.current?.("icon", icon);
+    setPreviewIconValue(icon);
   };
 
   // ── Data fetch ───────────────────────────────────────────────────────────────
@@ -369,11 +351,9 @@ function Settings() {
                       className="w-full justify-start"
                       onClick={() => setShowIconPicker(true)}
                     >
-                      {iconToPreview ? <IconAvatar value={iconToPreview} /> : <LayoutGrid data-icon="inline-start" aria-hidden />}
+                      <IconAvatar value={iconToPreview || categoryIconOf(values.type)} />
                       <span className="min-w-0 flex-1 truncate text-left">
-                        {iconToPreview
-                          ? iconToPreview.startsWith("kt:") ? `System · ${iconToPreview.slice(3)}` : "Online Icon"
-                          : "Pick an Icon…"}
+                        {iconToPreview ? savedIconCaption(iconToPreview) : "Default icon, pick another…"}
                       </span>
                       <span className="text-xs text-muted-foreground">{values.icon ? "Change" : ""}</span>
                       <ChevronRight data-icon="inline-end" aria-hidden />
@@ -387,26 +367,11 @@ function Settings() {
         }}
       </Formik>
 
-      {/* ── Hybrid Icon Picker ─────────────────────────────────────────── */}
       <IconPickerModal
         show={showIconPicker}
         onHide={() => setShowIconPicker(false)}
+        value={previewIconValue}
         onSelect={handleIconSelected}
-        currentIcon={
-          previewIconValue
-            ? previewIconValue.startsWith("kt:")
-              ? {
-                  source: "system",
-                  name: previewIconValue.slice(3),
-                  label: previewIconValue.slice(3),
-                }
-              : {
-                  source: "iconify",
-                  url: previewIconValue,
-                  label: "Online Icon",
-                }
-            : null
-        }
       />
     </>
   );
