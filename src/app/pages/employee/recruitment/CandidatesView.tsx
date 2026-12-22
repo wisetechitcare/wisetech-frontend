@@ -1,28 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
-import { Box, Stack, Typography, CircularProgress, LinearProgress } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { Briefcase, RefreshCw, CloudUpload, FileText, CheckCircle2, ShieldOff, Pencil, Trash2, Plus, Eye, EyeOff, Info, Search, X } from "lucide-react";
 import { Badge } from '@/ds/ui/badge';
-import {
-    AutoGrid,
-    ListHeader,
-    GlassCard,
-    WtButton,
-    ActionIconButton,
-    toast,
-    confirmDialog,
-    WtEmptyState,
-    WtField,
-    CardsListViewSwitch,
-    type CardsListView,
-} from "@app/modules/common/components/ui";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ds/ui/select";
+import { Card } from "@/ds/ui/card";
+import { Spinner } from "@/ds/ui/spinner";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/ds/ui/input-group";
+import { AutoGrid } from "@/ds/patterns/auto-grid";
+import { PageHeader } from "@/ds/patterns/page-header";
+import { EmptyState } from "@/ds/patterns/empty-state";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
 import { DataTable } from '@/ds/patterns/data-table';
-import { Eye, EyeOff, Info } from "lucide-react";
+import { pickedFilter } from "./columnFilters";
+import type { ColumnFiltersState } from "@tanstack/react-table";
 import IconButton from "@/components/common/button/IconButton";
 import { ButtonVariant } from "@/components/common/button/button-variants";
+import {
+    toast, confirmDialog,
+    CardsListViewSwitch, type CardsListView,
+} from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import { ButtonSize } from "@/components/common/button/button-variants";
 
 import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
@@ -65,36 +63,12 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
         return () => clearTimeout(t);
     }, [searchInput]);
 
-    // ── Filters ──────────────────────────────────────────────────────────────
-    // sourceId: server-side (backend accepts this param directly)
-    const [sourceId, setSourceId] = useState<string>("");
-    // Experience-min, location, qualification: client-side over loaded pages.
-    // Note: these only filter the already-loaded set; unloaded pages are not covered.
-    const [minExpMonths, setMinExpMonths] = useState<number>(0);
-    const [locationInput, setLocationInput] = useState("");
-    const [locationFilter, setLocationFilter] = useState("");
-    useEffect(() => {
-        const t = setTimeout(() => setLocationFilter(locationInput.trim().toLowerCase()), SEARCH_DEBOUNCE_MS);
-        return () => clearTimeout(t);
-    }, [locationInput]);
-    const [qualInput, setQualInput] = useState("");
-    const [qualFilter, setQualFilter] = useState("");
-    useEffect(() => {
-        const t = setTimeout(() => setQualFilter(qualInput.trim().toLowerCase()), SEARCH_DEBOUNCE_MS);
-        return () => clearTimeout(t);
-    }, [qualInput]);
-
-    const hasClientFilters = minExpMonths > 0 || locationFilter !== "" || qualFilter !== "";
-    const hasAnyFilter = hasClientFilters || sourceId !== "" || searchInput !== "";
+    /** The list's column filters. Cards have none, so nothing is filtered out of sight there. */
+    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const clearFilters = useCallback(() => {
         setSearchInput("");
         setSearch("");
-        setSourceId("");
-        setMinExpMonths(0);
-        setLocationInput("");
-        setLocationFilter("");
-        setQualInput("");
-        setQualFilter("");
+        setColumnFilters([]);
     }, []);
 
     const [addToRole, setAddToRole] = useState<Applicant | null>(null);
@@ -104,6 +78,9 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
     );
     /** When on, names, photos and demographic-proxy fields are masked server-side. Session only. */
     const [blind, setBlind] = useState(false);
+
+    const sourceId = mode === "list" ? pickedFilter(columnFilters, "source") : "";
+    const hasAnyFilter = searchInput !== "" || (mode === "list" && columnFilters.length > 0);
 
     // The server does the searching; sourceId and blind are also server-side. Key includes all so
     // React Query refetches when any changes. Cursor pages append via Load more.
@@ -124,28 +101,17 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
         getNextPageParam: (last) => last.nextCursor ?? undefined,
         placeholderData: keepPreviousData,
     });
-    const allApplicants = useMemo(() => pages?.pages.flatMap((p) => p.items) ?? [], [pages]);
+    const applicants = useMemo(() => pages?.pages.flatMap((p) => p.items) ?? [], [pages]);
 
-    // Client-side filters applied over the already-loaded pages (experience, location, qualification).
-    // These only cover loaded pages; unloaded pages may contain more matches — the "Load more" banner
-    // already tells users they are seeing a partial set.
-    const applicants = useMemo(() => {
-        let list = allApplicants;
-        if (minExpMonths > 0) list = list.filter((a) => (a.totalExperienceMonths ?? 0) >= minExpMonths);
-        if (locationFilter) list = list.filter((a) => a.currentLocation?.toLowerCase().includes(locationFilter));
-        if (qualFilter) list = list.filter((a) => a.qualification?.toLowerCase().includes(qualFilter));
-        return list;
-    }, [allApplicants, minExpMonths, locationFilter, qualFilter]);
     /**
      * Family-wide board + per-org unique keys → same email can appear twice under sister orgs.
      * Surface the count when viewing All so recruiters know (360 R3). Full merge is a later tool.
-     * Runs on all loaded data before client-side filters so the warning reflects the full set.
      */
     const duplicateIdentityCount = useMemo(() => {
         if (companyId) return 0;
         const emails = new Map<string, number>();
         const phones = new Map<string, number>();
-        for (const a of allApplicants) {
+        for (const a of applicants) {
             const em = a.email?.trim().toLowerCase();
             if (em) emails.set(em, (emails.get(em) ?? 0) + 1);
             const ph = a.phone?.replace(/\D/g, "");
@@ -155,7 +121,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
         for (const c of emails.values()) if (c > 1) n += 1;
         for (const c of phones.values()) if (c > 1) n += 1;
         return n;
-    }, [allApplicants, companyId]);
+    }, [applicants, companyId]);
     const { data: sources = [] } = useQuery({
         queryKey: queryKeys.recruitment.applicantSources(),
         queryFn: getApplicantSources,
@@ -273,127 +239,115 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
      * Edit is the row click (same as Pipeline list) so it is not repeated here.
      */
     const listActions = (a: Applicant) => (
-        <Stack
-            direction="row"
-            alignItems="center"
-            spacing={0.5}
-            flexWrap="nowrap"
+        <div
+            className="flex items-center gap-1 flex-nowrap whitespace-nowrap"
             onClick={(e) => e.stopPropagation()}
-            sx={{ whiteSpace: "nowrap" }}
         >
             {canWrite && (
-                <ActionIconButton iconName="briefcase" size="sm" tone="brand" title="Add to a Role" onClick={() => setAddToRole(a)} />
+                <IconButton icon={<Briefcase size={16} />} label="Add to a Role" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setAddToRole(a)} />
             )}
             {canWrite && (
-                <ActionIconButton
-                    iconName={a.resumeS3Url ? "arrows-circle" : "cloud-add"}
-                    icon={uploadingId === a.id ? <CircularProgress size={14} color="inherit" /> : undefined}
-                    size="sm"
-                    tone="indigo"
-                    title={uploadingId === a.id ? "Uploading…" : a.resumeS3Url ? "Replace resume" : "Attach resume"}
+                <IconButton
+                    icon={uploadingId === a.id ? <Spinner className="size-3.5" /> : (a.resumeS3Url ? <RefreshCw size={16} /> : <CloudUpload size={16} />)}
+                    label={uploadingId === a.id ? "Uploading…" : a.resumeS3Url ? "Replace resume" : "Attach resume"}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM}
+                    tooltip
                     disabled={uploadingId === a.id}
                     onClick={() => pickResume(a)}
                 />
             )}
             {a.resumeS3Url ? (
-                <ActionIconButton
-                    iconName="document"
-                    size="sm"
-                    tone="indigo"
-                    title={a.resumeFileName ? `Open resume — ${a.resumeFileName}` : "Open resume"}
+                <IconButton
+                    icon={<FileText size={16} />}
+                    label={a.resumeFileName ? `Open resume — ${a.resumeFileName}` : "Open resume"}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM}
+                    tooltip
                     onClick={() => openResume(a)}
                 />
             ) : null}
             {canWrite && (
-                <ActionIconButton
-                    iconName={a.isBlacklisted ? "check" : "shield-cross"}
-                    size="sm"
-                    tone={a.isBlacklisted ? "success" : "danger"}
-                    title={a.isBlacklisted ? "Remove from blacklist" : "Blacklist"}
+                <IconButton
+                    icon={a.isBlacklisted ? <CheckCircle2 size={16} /> : <ShieldOff size={16} />}
+                    label={a.isBlacklisted ? "Remove from blacklist" : "Blacklist"}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM} className={a.isBlacklisted ? "[--tint:var(--cta-success)]" : "[--tint:var(--cta-danger)]"}
+                    tooltip
                     disabled={blacklistMut.isPending}
                     onClick={() => toggleBlacklist(a)}
                 />
             )}
             {canRemove && (
-                <ActionIconButton
-                    iconName="trash"
-                    size="sm"
-                    tone="danger"
-                    title="Archive"
+                <IconButton
+                    icon={<Trash2 size={16} />}
+                    label="Archive"
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-danger)]"
+                    tooltip
                     disabled={archiveMut.isPending}
                     onClick={() => archive(a)}
                 />
             )}
-        </Stack>
+        </div>
     );
 
     /** Card footer: date + full action set (Edit stays visible — cards have no row-click). */
     const cardActions = (a: Applicant) => (
-        <Stack
-            direction="row"
-            alignItems="center"
-            spacing={0.5}
-            flexWrap="wrap"
-            useFlexGap
-            sx={{ width: "100%" }}
-        >
-            <Typography sx={{ fontSize: 11.5, color: "text.disabled", fontWeight: 600 }}>
+        <div className="flex flex-wrap items-center gap-1 w-full">
+            <span className="text-[11.5px] font-semibold text-muted-foreground">
                 Added {formatDate(a.createdAt)}
-            </Typography>
-            <Box sx={{ flex: 1 }} />
+            </span>
+            <div className="flex-1" />
             {canWrite && (
-                <ActionIconButton iconName="briefcase" size="sm" tone="brand" title="Add to a Role" onClick={() => setAddToRole(a)} />
+                <IconButton icon={<Briefcase size={16} />} label="Add to a Role" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setAddToRole(a)} />
             )}
             {canWrite && (
-                <ActionIconButton
-                    iconName={a.resumeS3Url ? "arrows-circle" : "cloud-add"}
-                    icon={uploadingId === a.id ? <CircularProgress size={14} color="inherit" /> : undefined}
-                    size="sm"
-                    tone="indigo"
-                    title={uploadingId === a.id ? "Uploading…" : a.resumeS3Url ? "Replace resume" : "Attach resume"}
+                <IconButton
+                    icon={uploadingId === a.id ? <Spinner className="size-3.5" /> : (a.resumeS3Url ? <RefreshCw size={16} /> : <CloudUpload size={16} />)}
+                    label={uploadingId === a.id ? "Uploading…" : a.resumeS3Url ? "Replace resume" : "Attach resume"}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM}
+                    tooltip
                     disabled={uploadingId === a.id}
                     onClick={() => pickResume(a)}
                 />
             )}
             {a.resumeS3Url ? (
-                <ActionIconButton
-                    iconName="document"
-                    size="sm"
-                    tone="indigo"
-                    title={a.resumeFileName ? `Open resume — ${a.resumeFileName}` : "Open resume"}
+                <IconButton
+                    icon={<FileText size={16} />}
+                    label={a.resumeFileName ? `Open resume — ${a.resumeFileName}` : "Open resume"}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM}
+                    tooltip
                     onClick={() => openResume(a)}
                 />
             ) : null}
             {canWrite && (
-                <ActionIconButton iconName="pencil" size="sm" tone="indigo" title="Edit" onClick={() => openEdit(a)} />
+                <IconButton icon={<Pencil size={16} />} label="Edit" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => openEdit(a)} />
             )}
             {canWrite && (
-                <ActionIconButton
-                    iconName={a.isBlacklisted ? "check" : "shield-cross"}
-                    size="sm"
-                    tone={a.isBlacklisted ? "success" : "danger"}
-                    title={a.isBlacklisted ? "Remove from blacklist" : "Blacklist"}
+                <IconButton
+                    icon={a.isBlacklisted ? <CheckCircle2 size={16} /> : <ShieldOff size={16} />}
+                    label={a.isBlacklisted ? "Remove from blacklist" : "Blacklist"}
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM} className={a.isBlacklisted ? "[--tint:var(--cta-success)]" : "[--tint:var(--cta-danger)]"}
+                    tooltip
                     disabled={blacklistMut.isPending}
                     onClick={() => toggleBlacklist(a)}
                 />
             )}
             {canRemove && (
-                <ActionIconButton
-                    iconName="trash"
-                    size="sm"
-                    tone="danger"
-                    title="Archive"
+                <IconButton
+                    icon={<Trash2 size={16} />}
+                    label="Archive"
+                    variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-danger)]"
+                    tooltip
                     disabled={archiveMut.isPending}
                     onClick={() => archive(a)}
                 />
             )}
-        </Stack>
+        </div>
     );
 
     const listColumns = useMemo(
         () => candidateColumns({
             orgName,
             sourceName,
+            sources,
             actions: listActions,
             omit: companyId ? ["org"] : undefined,
         }),
@@ -401,20 +355,54 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
         [companyId, sources, orgOptions, canWrite, canRemove, uploadingId, blacklistMut.isPending, archiveMut.isPending],
     );
 
+    const searchBox = (
+        <InputGroup className="w-full sm:w-72">
+            <InputGroupAddon align="inline-start">
+                <Search size={16} />
+            </InputGroupAddon>
+            <InputGroupInput
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Name, email, title or employer"
+                aria-label="Search Candidates"
+            />
+            {searchInput && (
+                <InputGroupAddon align="inline-end">
+                    <InputGroupButton size="icon-xs" onClick={() => setSearchInput("")} aria-label="Clear search">
+                        <X size={14} />
+                    </InputGroupButton>
+                </InputGroupAddon>
+            )}
+        </InputGroup>
+    );
+
+    const noMatch = (
+        <EmptyState
+            variant="no-match"
+            title="No candidates match"
+            description="Try clearing a filter, or search by a different term."
+            action={
+                <Button size={ButtonSize.SM} variant={ButtonVariant.DESTRUCTIVE} onClick={clearFilters}>
+                    Clear filters
+                </Button>
+            }
+        />
+    );
+
     const listChrome = (
         <>
             {blind && (
-                <Box sx={{ mb: 1.5 }}>
+                <div className="mb-3">
                     <Alert variant="info">
                         <EyeOff size={16} aria-hidden />
                         <AlertDescription>
                             Blind screening is on — names, photos and demographic-proxy fields are hidden.
                         </AlertDescription>
                     </Alert>
-                </Box>
+                </div>
             )}
             {duplicateIdentityCount > 0 && (
-                <Box sx={{ mb: 1.5 }}>
+                <div className="mb-3">
                     <Alert variant="info">
                         <Info aria-hidden />
                         <AlertDescription>
@@ -423,48 +411,42 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                                 : `${duplicateIdentityCount} emails or phones appear on more than one candidate card — usually the same people entered under two organizations. Filter by organization to tell them apart.`}
                         </AlertDescription>
                     </Alert>
-                </Box>
+                </div>
             )}
             {hasNextPage && (
-                <Box sx={{ mb: 1.5 }}>
+                <div className="mb-3">
                     <Alert variant="info">
                         <Info aria-hidden />
                         <AlertDescription>
                             Showing {applicants.length} candidates. More remain — load the next page,
-                            or search by name, email, job title or employer.
+                            or search by name, email, job title or employer. Column filters other than
+                            Source cover only the loaded candidates.
                         </AlertDescription>
                     </Alert>
-                    <Box sx={{ mt: 1 }}>
-                        <WtButton
-                            size="small"
+                    <div className="mt-2">
+                        <Button
+                            size={ButtonSize.SM}
                             disabled={isFetchingNextPage}
                             onClick={() => fetchNextPage()}
                         >
                             {isFetchingNextPage ? "Loading…" : "Load more"}
-                        </WtButton>
-                    </Box>
-                </Box>
+                        </Button>
+                    </div>
+                </div>
             )}
         </>
     );
 
     return (
-        <Box sx={{ p: { xs: 1.5, sm: 2 }, maxWidth: 1600, mx: "auto" }}>
+        <div className="mx-auto max-w-[1600px] p-3 sm:p-4">
             {/* One hidden picker for the whole grid — see pickResume. accept is a hint only;
                 the server re-validates type, extension and magic bytes before storing. */}
             <input ref={fileInputRef} type="file" accept=".pdf,.doc,.docx,application/pdf" hidden onChange={onResumeChosen} />
-            <ListHeader
+            <PageHeader
                 title="Candidates"
-                subtitle="Everyone on record — search by name, email, job title or employer."
+                description="Everyone on record — search by name, email, job title or employer."
                 actions={
-                    <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ width: { xs: "100%", sm: "auto" } }} alignItems={{ sm: "center" }}>
-                        <WtField
-                            label="Search Candidates" icon="magnifier" clearable
-                            value={searchInput} onChange={setSearchInput}
-                            placeholder="Name, email, title or employer"
-                            fullWidth={false}
-                            sx={{ width: { xs: "100%", sm: 280 } }}
-                        />
+                    <div className="flex flex-wrap items-center gap-2">
                         <CardsListViewSwitch
                             ariaLabel="Candidates view"
                             value={mode}
@@ -479,98 +461,49 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                             style={blind ? { "--tint": "var(--primary)" } as React.CSSProperties : undefined}
                         />
                         {canWrite && (
-                            <WtButton size="small" startIcon={<KTIcon iconName="plus" className="fs-6" />} onClick={startAdd}>
+                            <Button size={ButtonSize.SM} startIcon={<Plus size={16} />} onClick={startAdd}>
                                 Add Candidate
-                            </WtButton>
+                            </Button>
                         )}
-                    </Stack>
+                    </div>
                 }
             />
 
             {/* Refreshing a search keeps the last results readable; this line says it is updating. */}
-            <Box sx={{ height: 3, mb: 1 }}>{isFetching && !isLoading && <LinearProgress sx={{ height: 3, borderRadius: 2 }} aria-label="Updating" />}</Box>
-
-            {/* ── Filter bar ───────────────────────────────────────────────────────────
-                Source is server-side (backend accepts ?sourceId); experience, location
-                and qualification are client-side over already-loaded pages.             */}
-            <Box sx={{ mb: 2 }}>
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1} flexWrap="wrap" useFlexGap alignItems={{ sm: "center" }}>
-                    {/* Source — server-side: changing this triggers a fresh API request */}
-                    <Select value={sourceId || "__all__"} onValueChange={(v) => setSourceId(v === "__all__" ? "" : (v ?? ""))}>
-                        <SelectTrigger style={{ width: 180, height: 36, fontSize: 13 }} aria-label="Filter by source">
-                            <SelectValue placeholder="All sources" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="__all__">All sources</SelectItem>
-                            {sources.map((s) => (
-                                <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-
-                    {/* Min experience — client-side */}
-                    <Select value={String(minExpMonths)} onValueChange={(v) => setMinExpMonths(Number(v))}>
-                        <SelectTrigger style={{ width: 160, height: 36, fontSize: 13 }} aria-label="Filter by minimum experience">
-                            <SelectValue placeholder="Any experience" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="0">Any experience</SelectItem>
-                            <SelectItem value="12">1+ year</SelectItem>
-                            <SelectItem value="24">2+ years</SelectItem>
-                            <SelectItem value="36">3+ years</SelectItem>
-                            <SelectItem value="60">5+ years</SelectItem>
-                            <SelectItem value="84">7+ years</SelectItem>
-                            <SelectItem value="120">10+ years</SelectItem>
-                        </SelectContent>
-                    </Select>
-
-                    {/* Location — client-side text filter */}
-                    <WtField
-                        label="Location" icon="geolocation" clearable
-                        value={locationInput} onChange={setLocationInput}
-                        placeholder="Filter by location"
-                        fullWidth={false}
-                        sx={{ width: { xs: "100%", sm: 180 } }}
-                    />
-
-                    {/* Qualification — client-side text filter */}
-                    <WtField
-                        label="Qualification" icon="book" clearable
-                        value={qualInput} onChange={setQualInput}
-                        placeholder="Filter by qualification"
-                        fullWidth={false}
-                        sx={{ width: { xs: "100%", sm: 200 } }}
-                    />
-
-                    {hasAnyFilter && (
-                        <WtButton size="small" tone="danger" onClick={clearFilters}>
-                            Clear filters
-                        </WtButton>
-                    )}
-                </Stack>
-                {hasClientFilters && hasNextPage && (
-                    <Typography sx={{ fontSize: 11.5, color: "text.secondary", mt: 0.75 }}>
-                        Client filters apply only to loaded candidates — load more pages to include the full set.
-                    </Typography>
+            <div className="h-[3px] mb-2">
+                {isFetching && !isLoading && (
+                    <div className="h-full animate-pulse rounded-full bg-primary/60" aria-label="Updating" />
                 )}
-            </Box>
+            </div>
+
+            {mode === "cards" && <div className="mb-4">{searchBox}</div>}
 
             {isLoading ? (
-                <Stack alignItems="center" sx={{ py: 6 }}><CircularProgress size={28} /></Stack>
+                <div className="flex items-center justify-center py-12">
+                    <Spinner className="size-7 text-primary" />
+                </div>
             ) : isError ? (
-                <WtEmptyState variant="error" title="Could not load candidates" hint={apiErrorMessage(error, "Check your connection and try again.")} actionLabel="Retry" onAction={() => refetch()} />
-            ) : applicants.length === 0 ? (
-                // A failed search, active filters, and an empty list are three different problems.
-                search || hasAnyFilter ? (
-                    <WtEmptyState
-                        variant="no-match"
-                        title="No candidates match"
-                        hint={hasAnyFilter ? "Try clearing one or more filters, or search by a different term." : COPY.noSearchMatch(search).hint}
-                        actionLabel="Clear filters"
-                        onAction={clearFilters}
-                    />
+                <EmptyState
+                    variant="error"
+                    title="Could not load candidates"
+                    description={apiErrorMessage(error, "Check your connection and try again.")}
+                    action={<Button size={ButtonSize.SM} onClick={() => refetch()}>Retry</Button>}
+                />
+            ) : applicants.length === 0 && !(mode === "list" && hasAnyFilter) ? (
+                // A list with a search or filter keeps its table, or there would be nothing left to clear them with.
+                hasAnyFilter || search ? (
+                    noMatch
                 ) : (
-                    <WtEmptyState icon="people" title={COPY.noCandidates.title} hint={COPY.noCandidates.hint} actionLabel={canWrite ? "Add Candidate" : undefined} onAction={startAdd} />
+                    <EmptyState
+                        icon={<Briefcase size={24} />}
+                        title={COPY.noCandidates.title}
+                        description={COPY.noCandidates.hint}
+                        action={canWrite ? (
+                            <Button size={ButtonSize.SM} startIcon={<Plus size={16} />} onClick={startAdd}>
+                                Add Candidate
+                            </Button>
+                        ) : undefined}
+                    />
                 )
             ) : (
                 <>
@@ -588,9 +521,9 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                         selectionActions={(rows) => {
                             const selected = rows.map((r) => r.original);
                             return (
-                                <WtButton
-                                    size="small"
-                                    tone="danger"
+                                <Button
+                                    size={ButtonSize.SM}
+                                    variant={ButtonVariant.DESTRUCTIVE}
                                     disabled={archiveMut.isPending}
                                     onClick={async () => {
                                         const ok = await confirmDialog({
@@ -604,12 +537,17 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                                     }}
                                 >
                                     Archive selected
-                                </WtButton>
+                                </Button>
                             );
                         }}
                         onRowClick={canWrite ? (r) => openEdit(r) : undefined}
                         rowLabel={(r) => `${r.firstName ?? ""} ${r.lastName ?? ""}`.trim() || "Open candidate"}
-                        searchPlaceholder="Search candidates…"
+                        // The page's own search asks the server, so it covers every candidate, not just this page.
+                        searchable={false}
+                        filters={searchBox}
+                        columnFilters={columnFilters}
+                        onColumnFiltersChange={setColumnFilters}
+                        empty={noMatch}
                     />
                 ) : (
                 <AutoGrid min={320}>
@@ -620,33 +558,31 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                         // Phone-only candidates are the intake this form was built for; show whichever they have.
                         const contact = [a.email, a.phone].filter(Boolean).join(" · ");
                         return (
-                            <GlassCard key={a.id} preset="row" sx={{ display: "flex", flexDirection: "column", gap: 1, height: "100%", p: 1.75 }}>
-                                <Stack direction="row" alignItems="flex-start" spacing={1} sx={{ minWidth: 0 }}>
-                                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                                        <Typography sx={{ fontWeight: 700, fontSize: 15, lineHeight: 1.3, overflowWrap: "anywhere" }}>
+                            <Card key={a.id} variant="panel" className="h-full gap-2 p-3.5">
+                                <div className="flex items-start gap-2 min-w-0">
+                                    <div className="flex-1 min-w-0">
+                                        <p className="font-bold text-[15px] leading-[1.3] break-words">
                                             {fullName(a)}
-                                        </Typography>
+                                        </p>
                                         {org && !companyId && (
-                                            <Typography sx={{ fontSize: 12, color: "text.secondary", mt: 0.25 }}>
-                                                {org}
-                                            </Typography>
+                                            <p className="text-xs text-muted-foreground mt-0.5">{org}</p>
                                         )}
                                         {contact && (
-                                            <Typography sx={{ fontSize: 12, color: "text.secondary", overflowWrap: "anywhere", mt: 0.15 }}>
+                                            <p className="text-xs text-muted-foreground break-words mt-0.5">
                                                 {contact}
-                                            </Typography>
+                                            </p>
                                         )}
-                                    </Box>
+                                    </div>
                                     {a.isBlacklisted && <Badge variant='danger'>Blacklisted</Badge>}
-                                </Stack>
+                                </div>
 
                                 {(a.currentTitle || a.currentEmployer) && (
-                                    <Typography sx={{ fontSize: 12.5, color: "text.secondary", lineHeight: 1.45, overflowWrap: "anywhere" }}>
+                                    <p className="text-[12.5px] text-muted-foreground leading-[1.45] break-words">
                                         {[a.currentTitle, a.currentEmployer].filter(Boolean).join(" · ")}
-                                    </Typography>
+                                    </p>
                                 )}
 
-                                <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mt: 0.25 }}>
+                                <div className="flex flex-wrap gap-1.5 mt-0.5">
                                     {exp && <Badge variant='neutral'>{exp}</Badge>}
                                     {a.expectedCtc != null && (
                                         <Badge variant='brand'>{`${formatCurrencyCompact(Number(a.expectedCtc))} expected`}</Badge>
@@ -655,14 +591,14 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                                         <Badge variant={a.noticePeriodDays === 0 ? "success" : "neutral"}>{a.noticePeriodDays === 0 ? "Immediate joiner" : `${a.noticePeriodDays} days notice`}</Badge>
                                     )}
                                     {src && <Badge variant='indigo'>{src}</Badge>}
-                                </Stack>
+                                </div>
 
-                                <Box sx={{ flex: 1 }} />
+                                <div className="flex-1" />
 
-                                <Box sx={{ pt: 1, borderTop: "1px solid", borderColor: "divider" }}>
+                                <div className="pt-2 border-t border-border">
                                     {cardActions(a)}
-                                </Box>
-                            </GlassCard>
+                                </div>
+                            </Card>
                         );
                     })}
                 </AutoGrid>
@@ -679,7 +615,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                     companyId={companyId}
                 />
             )}
-        </Box>
+        </div>
     );
 };
 

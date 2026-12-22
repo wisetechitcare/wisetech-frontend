@@ -109,13 +109,13 @@ describe('RecruitmentOverview', () => {
         renderWithProviders(<RecruitmentOverview />);
         expect(await screen.findByText('Recruitment Overview')).toBeTruthy();
         // The loading state sits UNDER the header rather than replacing the page.
-        expect(screen.getByRole('progressbar')).toBeTruthy();
+        expect(screen.getByRole('status', { name: /loading overview/i })).toBeTruthy();
     });
 
     test('a failed load says so and offers Retry, under the same header', async () => {
         api.getRecruitmentOverview.mockRejectedValue({ response: { data: { detail: 'Overview is unavailable right now.' } } });
         renderWithProviders(<RecruitmentOverview />);
-        expect(await screen.findByText('Could not load the overview')).toBeTruthy();
+        expect(await screen.findByText(/^could not load the overview$/i)).toBeTruthy();
         expect(screen.getByText('Overview is unavailable right now.')).toBeTruthy();
         expect(screen.getByText('Recruitment Overview')).toBeTruthy();
         expect(screen.getByRole('button', { name: /retry/i })).toBeTruthy();

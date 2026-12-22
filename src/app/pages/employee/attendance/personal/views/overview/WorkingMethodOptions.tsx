@@ -30,6 +30,8 @@ import { IAttendanceRequests } from '@models/employee';
 import { usePunchIdentity } from './PunchIdentityDialog';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { Button } from '@/ds/ui/button';
+import PunchPurposeFields from './PunchPurposeFields';
+import { usePunchPurpose } from './usePunchPurpose';
 import { TriangleAlert } from 'lucide-react';
 dayjs.extend(customParseFormat);
 dayjs.extend(isSameOrBefore);
@@ -83,6 +85,10 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
      * button may do. It starts 'unknown', which must never be treated as "blocked".
      */
     const [dayState, setDayState] = useState<'unknown' | 'not-in' | 'in'>('unknown');
+    // HR asks what it was for, on every On-site or Hybrid punch.
+    const needsPurpose = [onSiteMethod?.type, hybridMethod?.type].some((type) => !!type && type === selectedWorkingMethod);
+    const purpose = usePunchPurpose(needsPurpose);
+    const purposePayload = purpose.payload;
     const { verify: verifyPunchIdentity, dialog: identityDialog } = usePunchIdentity();
     const [graceTimeOnSite, setGraceTimeOnSite] = useState<string>('');
     const allEmpDetails = useSelector((state: RootState) => state.employee.currentEmployee);
@@ -260,8 +266,11 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
                 checkInLocation: currentAddress,
                 workingMethodId: values.workingMethod,
                 verificationId,
+                ...purposePayload,
             }
 
+            // Today's check-in points: only for a punch that is marked now, so this runs after the save.
+            const scoreTodaysCheckIn = async () => {
             // calculation for Late Attendance Days
             const todaysAttendanceData = personalAttendance.find((el: any) => el.formattedDate == dayjs().format('DD/MM/YYYY'));
             const todayCheckin = checkinTimeToUse;
@@ -404,6 +413,7 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
 
                 await safeCreateKpiScore(onTimeAttendancePayLoad, 'On Time Attendance Days');
             }
+            };
 
             // Absent days calculation
             const todayDate = new Date();
@@ -503,6 +513,8 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
 
             // ----------------------
             const data = await saveCheckIn(payload);
+            const sentForApproval = !!data.data?.pendingApproval;
+            if (!sentForApproval) await scoreTodaysCheckIn();
             
             const now = new Date();
             const month = now.getMonth() + 1;
@@ -518,7 +530,7 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
             await fetchAttendance();
             if(sendNotification) sendNotification();
             eventBus.emit(EVENT_KEYS.userRaisedRequestSubmitted);
-            successConfirmation(data.message, 'Checked In');
+            successConfirmation(data.message, sentForApproval ? 'Sent for Approval' : 'Checked In');
             dispatch(toggleOpenModal(false));
         }
         catch (err: any) {
@@ -574,12 +586,15 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
                 checkOutLocation: currentAddress,
                 checkoutWorkingMethodId:values.workingMethod,
                 verificationId,
+                ...purposePayload,
             }
 
             // Check if today's check-in exists before proceeding
             const todaysAttendanceForValidation = personalAttendance.find((el: any) => el.formattedDate == dayjs().format('DD/MM/YYYY'));
             const todayCheckinForValidation = todaysAttendanceForValidation?.checkIn;
 
+            // Today's check-out points, likewise only once the check-out is really marked.
+            const scoreTodaysCheckOut = async () => {
             if (!todayCheckinForValidation) {
                 console.warn('WARNING: No valid check-in found, skipping work-related KPIs');
             } else {
@@ -792,15 +807,18 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
                 }
 
             } // End of valid check-in validation block
+            };
 
             const res = await saveCheckOut(payload);
+            const sentForApproval = !!res.data?.pendingApproval;
+            if (!sentForApproval) await scoreTodaysCheckOut();
 
             if (sendNotification) {
                 sendNotification();
             }
 
             eventBus.emit(EVENT_KEYS.userRaisedRequestSubmitted);
-            successConfirmation(res.data.message, 'Checked Out');
+            successConfirmation(res.message, sentForApproval ? 'Sent for Approval' : 'Checked Out');
             dispatch(toggleOpenModal(false));
         }
         catch (err: any) {
@@ -810,6 +828,9 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
     }
 
     const handleSubmit = async (values: any, actions: FormikValues) => {
+        // The button stays enabled; the fields say what is missing.
+        if (!purpose.check()) return;
+
         // Debounce: Prevent submissions within 5 seconds of each other
         const now = Date.now();
         if (now - lastSubmitTime < 5000) {
@@ -912,7 +933,8 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
             const date = dayjs().format('YYYY/MM/DD');
             try {
                 const res = await checkAttendanceMarked(date, employeeId);
-                const { checkIn, checkOut } = res.data?.attendance ?? {};
+                const checkIn = res.data?.attendance?.checkIn ?? res.data?.pendingPunch?.checkIn;
+                purpose.setSaved(res.data?.purpose ?? null);
                 if (checkIn) {
                     // Checked in and still out there. Whatever the punch came from — the face
                     // reader, another device, the app — the only thing left to do is check out.
@@ -1050,6 +1072,7 @@ function WorkingMethodOptions({sendNotification}: {sendNotification?:any}) {
                     <div className="row">
                         <h6>Location: {currentAddress} </h6>
                     </div>
+                    {needsPurpose && <PunchPurposeFields purpose={purpose} method={selectedWorkingMethod} />}
                     <div className="d-flex flex-wrap justify-content-between">
                         <div>
                             {disableBtn && fenceRefusal && (

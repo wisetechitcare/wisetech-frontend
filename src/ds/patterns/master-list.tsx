@@ -21,6 +21,10 @@ export type MasterItem = {
   badge?: string
   /** System rows cannot be renamed or deleted. */
   locked?: boolean
+  /** Hover text on the name, when the name alone does not say enough. Defaults to the name. */
+  hint?: string
+  /** A save or delete is running for this row: its actions cannot be pressed. */
+  disabled?: boolean
 }
 
 /** How names are compared: case, outer spaces and repeated inner spaces do not make a new value. */
@@ -28,10 +32,10 @@ export const masterNameKey = (s: string) => s.trim().replace(/\s+/g, " ").toLowe
 const cleanName = (s: string) => s.trim().replace(/\s+/g, " ")
 
 /** An icon-only row action: the label is its accessible name AND its Tooltip (every icon-only control). */
-function RowIcon({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+function RowIcon({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
   return (
     <Tooltip>
-      <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={label} onClick={onClick} />}>
+      <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={label} onClick={onClick} disabled={disabled} />}>
         {children}
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
@@ -52,6 +56,7 @@ function Row({
   reorderable,
   deleteIcon,
   deleteLabel,
+  wrapName,
 }: {
   item: MasterItem
   index: number
@@ -68,6 +73,7 @@ function Row({
   deleteIcon?: React.ReactNode | ((item: MasterItem) => React.ReactNode)
   /** Defaults to `Delete {name}`. */
   deleteLabel?: (item: MasterItem) => string
+  wrapName?: boolean
 }) {
   const controls = useDragControls()
   const [editing, setEditing] = React.useState<string | null>(null)
@@ -148,25 +154,26 @@ function Row({
         </div>
       ) : (
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 truncate text-sm font-medium">
-            <span className="truncate" title={item.name}>{item.name}</span>
+          <p className={cn("flex items-center gap-2 text-sm font-medium", wrapName ? "flex-wrap" : "truncate")}>
+            <span className={wrapName ? "min-w-0 wrap-anywhere" : "truncate"} title={item.hint ?? item.name}>{item.name}</span>
             {item.badge && <Badge variant="neutral">{item.badge}</Badge>}
           </p>
           {item.caption && <p className="truncate text-xs text-muted-foreground">{item.caption}</p>}
         </div>
       )}
       {!item.locked && editing === null && (
-        <div className="flex shrink-0 items-center gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-focus-within/row:opacity-100 sm:group-hover/row:opacity-100">
+        <div className="flex shrink-0 items-center gap-1 sm:pointer-fine:opacity-0 sm:pointer-fine:transition-opacity sm:group-focus-within/row:opacity-100 sm:group-hover/row:opacity-100">
           {(onRename || onEdit) && (
             <RowIcon
               label={onRename ? `Rename ${item.name}` : `Edit ${item.name}`}
+              disabled={item.disabled}
               onClick={() => (onRename ? setEditing(item.name) : onEdit?.(item))}
             >
               <Pencil aria-hidden />
             </RowIcon>
           )}
           {onDelete && (
-            <RowIcon label={deleteLabel?.(item) ?? `Delete ${item.name}`} onClick={() => onDelete(item)}>
+            <RowIcon label={deleteLabel?.(item) ?? `Delete ${item.name}`} disabled={item.disabled} onClick={() => onDelete(item)}>
               {(typeof deleteIcon === "function" ? deleteIcon(item) : deleteIcon) ?? <Trash2 aria-hidden />}
             </RowIcon>
           )}
@@ -187,6 +194,50 @@ function Row({
     >
       {body}
     </Item>
+  )
+}
+
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,210px),1fr))] gap-2.5"
+
+/** The tile grid of a master, for a screen that lays out its own `MasterTile`s. */
+export function MasterGrid({ className, ...props }: React.ComponentProps<"ol">) {
+  return <ol className={cn(GRID, className)} {...props} />
+}
+
+/**
+ * One value of a master, as a tile inside `MasterGrid`: the colour dot, the name and its actions.
+ * `MasterList` is the whole editable list; use this where each value carries its own actions.
+ */
+export function MasterTile({
+  item,
+  onEdit,
+  onDelete,
+  deleteIcon,
+  deleteLabel,
+  wrapName,
+}: {
+  item: MasterItem
+  onEdit?: (item: MasterItem) => void
+  onDelete?: (item: MasterItem) => void
+  deleteIcon?: React.ReactNode
+  deleteLabel?: (item: MasterItem) => string
+  /** Show a long name in full instead of cutting it off. */
+  wrapName?: boolean
+}) {
+  return (
+    <Row
+      item={item}
+      index={0}
+      total={1}
+      reorderable={false}
+      onMove={() => undefined}
+      isTaken={() => false}
+      onEdit={onEdit}
+      onDelete={onDelete}
+      deleteIcon={deleteIcon}
+      deleteLabel={deleteLabel}
+      wrapName={wrapName}
+    />
   )
 }
 
@@ -291,8 +342,7 @@ export function MasterList({
     />
   ))
 
-  const listClass =
-    layout === "grid" ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,210px),1fr))] gap-2.5" : "space-y-2"
+  const listClass = layout === "grid" ? GRID : "space-y-2"
 
   return (
     <div className="space-y-3">

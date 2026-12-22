@@ -3,6 +3,7 @@ import { resolveActiveOrgId } from '@utils/activeOrg';
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 import { PersonCell } from '@/ds/patterns/person';
 import { Card } from '@/ds/ui/card';
+import { Badge } from '@/ds/ui/badge';
 
 import EmployeeIdentityCell from "@app/modules/common/components/EmployeeIdentityCell";
 import AttendanceStatusBadge from "@app/modules/common/components/AttendanceStatusBadge";
@@ -42,6 +43,8 @@ import { setFeatureConfiguration } from "@redux/slices/featureConfiguration";
 import { fetchColorAndStoreInSlice } from "@utils/file";
 import { useTeamFilter } from '@/contexts/TeamFilterContext';
 import { useTimeFormat } from '@hooks/useTimeFormat';
+import PunchPurposeLine from "./PunchPurposeLine";
+import { withPendingApprovals } from '@utils/pendingApproval';
 
 interface IEmployeesAttendanceResponse {
     id: string;
@@ -51,6 +54,7 @@ interface IEmployeesAttendanceResponse {
     latitude: number;
     longitude: number;
     remarks: string | null;
+    purposeSummary?: string | null;
     workingMethod: ModelWorkingMethod;
     checkInLocation: string;
     checkOutLocation: string;
@@ -74,13 +78,15 @@ interface IEmployeesAttendanceResponse {
     checkoutWorkingMethod?: ModelWorkingMethod;
 }
 
-export const fetchEmpsAttendance = async (date: Dayjs) => {
-    const currDate = date.date();
-    const month = date.month() + 1;
-    const year = date.year();
-    const { data: { attendance } } = await fetchAllEmployeesAttendance(currDate, month, year);
+/** One day of the admin board: what is marked, and what is still waiting on an approver. */
+export const fetchAttendanceDay = async (date: Dayjs): Promise<{
+    attendance: IEmployeesAttendanceResponse[];
+    pendingRequests: IEmployeesAttendanceResponse[];
+}> => {
+    const { data: { attendance, pendingRequests = [] } } =
+        await fetchAllEmployeesAttendance(date.date(), date.month() + 1, date.year());
 
-    return attendance;
+    return { attendance, pendingRequests };
 }
 
 // Range variant (weekly/monthly Overview stats). Same row shape as the daily fetch.
@@ -213,6 +219,7 @@ export const transformAttendance = (attendance: IEmployeesAttendanceResponse[], 
             checkOutLatitude: empAttendance.checkOutLatitude,
             checkOutLongitude: empAttendance.checkOutLongitude,
             checkoutWorkingMethod: empAttendance.checkoutWorkingMethod?.type || '-NA-',
+            purposeSummary: empAttendance.purposeSummary ?? null,
             // Server verdict: late mark waived after a late-night shift the previous day.
             lateWaived: (empAttendance as any).lateWaived === true,
             // The SERVER's full late verdict and the day's kind. Carried through the
@@ -415,6 +422,10 @@ function DailyAttendance({ date }: DailyAttendanceProps) {
             return "#000";
         };
 
+        if (status === ATTENDANCE_STATUS.PENDING_APPROVAL) {
+            return <Badge variant="warning" dot>{status}</Badge>;
+        }
+
         const color = resolveStatusColor(status);
         return <AttendanceStatusBadge status={status} color={color} />;
     }, [colorValues, missingColor, workingOnWeekendColor, attendanceCalendarColor, leaveTypesColor]);
@@ -550,18 +561,21 @@ function DailyAttendance({ date }: DailyAttendanceProps) {
         const checkOutColor = resolveCheckOutColor(checkOut);
         return {
             checkIn: (
-                <AttendanceCheckCell
-                    layout={layout}
-                    label="Check-In"
-                    type="in"
-                    time={checkIn && checkIn !== '-NA-' ? formatTimeString(checkIn) : checkIn}
-                    method={workingMethodValue}
-                    location={employee.checkInLocation}
-                    fullAddress={employee.checkInLocation}
-                    coordinates={checkInCoords}
-                    timeTone={checkInColor.tone}
-                    timeTooltip={checkInColor.tooltip}
-                />
+                <div className="min-w-0">
+                    <AttendanceCheckCell
+                        layout={layout}
+                        label="Check-In"
+                        type="in"
+                        time={checkIn && checkIn !== '-NA-' ? formatTimeString(checkIn) : checkIn}
+                        method={workingMethodValue}
+                        location={employee.checkInLocation}
+                        fullAddress={employee.checkInLocation}
+                        coordinates={checkInCoords}
+                        timeTone={checkInColor.tone}
+                        timeTooltip={checkInColor.tooltip}
+                    />
+                    {employee.purposeSummary && <PunchPurposeLine purpose={employee.purposeSummary} className="max-w-52" />}
+                </div>
             ),
             checkOut: (
                 <AttendanceCheckCell
@@ -639,6 +653,14 @@ function DailyAttendance({ date }: DailyAttendanceProps) {
             minSize: 120,
             cell: ({ row }) => <StatusBadge status={row.original.status} />
         },
+        {
+            // Shown under the check-in (a sixth column does not fit a laptop-width board); a spreadsheet
+            // still gets it as its own column, and the search still matches it.
+            id: "purpose",
+            header: "Purpose",
+            accessorFn: (row) => row.purposeSummary ?? "",
+            meta: { exportOnly: true },
+        },
 
         // {
         //     accessorKey: "location",
@@ -657,7 +679,7 @@ function DailyAttendance({ date }: DailyAttendanceProps) {
 
     const reloadDailyAttendance = useCallback(async () => {
             try {
-                const attendance = await fetchEmpsAttendance(date);
+                const { attendance, pendingRequests } = await fetchAttendanceDay(date);
                 // Fetch today's leaves for all employees
                 const leavesResponse = await fetchEmployeesOnLeaveToday(date.format('YYYY-MM-DD'));
 
@@ -707,12 +729,20 @@ function DailyAttendance({ date }: DailyAttendanceProps) {
                     return att;
                 });
 
-                const attendanceEmployeeIds = new Set(transformedWithLeaveOverride.map(att => att.employeeId));
+                // Shaped like any other row; a check-out-only request still belongs to the viewed day.
+                const pendingRows = pendingRequests.length
+                    ? transformAttendance(pendingRequests, weekends).map((row) => (
+                        { ...row, date: date.format('YYYY-MM-DD'), day: date.format('dddd') }
+                    ))
+                    : [];
+                const boardRows = withPendingApprovals(transformedWithLeaveOverride, pendingRows);
+
+                const attendanceEmployeeIds = new Set(boardRows.map(att => att.employeeId));
                 const leavesForMissingEmployees = transformedLeaves.filter((leave: IEmployeesAttendance) =>
                     !attendanceEmployeeIds.has(leave.employeeId)
                 );
 
-                const mergedData = [...transformedWithLeaveOverride, ...leavesForMissingEmployees];
+                const mergedData = [...boardRows, ...leavesForMissingEmployees];
 
                 // Store merged data in local state
                 setMergedAttendanceData(mergedData);

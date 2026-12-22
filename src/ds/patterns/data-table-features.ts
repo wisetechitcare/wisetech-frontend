@@ -182,6 +182,8 @@ export const colDefId = (def: { id?: string }): string =>
 export const isExportOnly = (def: { meta?: unknown }): boolean =>
   !!(colDefMeta(def)?.exportOnly)
 
-/** A column's human name: `meta.label`, else its id. */
-export const columnLabel = (c: { id: string; columnDef: { meta?: unknown } }): string =>
-  colDefMeta(c.columnDef)?.label ?? c.id
+/** A column's human name: `meta.label`, else the text of its heading, else its id. */
+export const columnLabel = (c: { id: string; columnDef: { header?: unknown; meta?: unknown } }): string => {
+  const { header } = c.columnDef
+  return colDefMeta(c.columnDef)?.label ?? ((typeof header === "string" && header.trim()) || c.id)
+}

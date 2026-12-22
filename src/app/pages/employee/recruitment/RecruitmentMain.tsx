@@ -56,7 +56,8 @@ const RecruitmentMain = () => {
 
   const [searchOpen, setSearchOpen] = useState(false);
 
-  // Ctrl+K / ⌘K opens the global candidate search from anywhere in the module.
+  // Ctrl+K / ⌘K opens the global candidate search from anywhere in the module. Capture phase, so the
+  // key is claimed before the header search (which listens too) sees it.
   useEffect(() => {
     if (!canSearchCandidates) return;
     const handler = (e: KeyboardEvent) => {
@@ -65,8 +66,8 @@ const RecruitmentMain = () => {
         setSearchOpen(true);
       }
     };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
+    document.addEventListener("keydown", handler, true);
+    return () => document.removeEventListener("keydown", handler, true);
   }, [canSearchCandidates]);
 
   /**

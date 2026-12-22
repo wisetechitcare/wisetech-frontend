@@ -1,27 +1,29 @@
 import { useCallback, useState } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import {
-  Box,
-  Stack,
-  Typography,
-  CircularProgress,
-  LinearProgress,
-} from "@mui/material";
-import { Badge } from '@/ds/ui/badge';
+  Bell,
+  BarChart2,
+  Clock,
+  ExternalLink,
+  Users,
+  CheckCircle2,
+  ClipboardList,
+  UserCircle2,
+  MessageSquare,
+  UserCheck,
+} from "lucide-react";
+import { cn } from "@/ds/lib/utils";
+import type { StatusTone, Tone } from "@/ds/lib/tone";
+import { Badge } from "@/ds/ui/badge";
 import { Tooltip } from "@/ds/ui/tooltip";
-import {
-  AutoGrid,
-  ListHeader,
-  GlassCard,
-  StatTile,
-  Eyebrow,
-  TRIO,
-  SectionHead,
-  CurrencySymbol,
-  WtEmptyState,
-  type Trio,
-  type SemanticTone,
-} from "@app/modules/common/components/ui";
+import { Spinner } from "@/ds/ui/spinner";
+import { Card } from "@/ds/ui/card";
+import { AutoGrid } from "@/ds/patterns/auto-grid";
+import { StatCard } from "@/ds/patterns/stat-card";
+import { PageHeader } from "@/ds/patterns/page-header";
+import { SectionHeader } from "@/ds/patterns/section-header";
+import { EmptyState } from "@/ds/patterns/empty-state";
+import { CurrencySymbol } from "@app/modules/common/components/ui/CurrencySymbol";
 import PeriodFilter, {
   type PeriodRange,
 } from "@app/modules/common/components/PeriodFilter";
@@ -30,20 +32,22 @@ import ApplicationsDrillDown from "./ApplicationsDrillDown";
 import { apiErrorMessage } from "@utils/apiError";
 import { getRecruitmentOverview, type OrgScoped } from "@services/recruitment";
 import { PeriodMode } from "@/constants/common";
+import Button from "@/components/common/button/Button";
 
-/** A bar whose stage has no configured colour. A theme token, so it reads in dark mode too. */
-const FALLBACK_BAR = "text.disabled";
-const OFFER_TONE: Record<string, SemanticTone> = {
+/** A bar whose stage has no configured colour. */
+const FALLBACK_COLOR = "var(--muted-foreground)";
+
+const OFFER_TONE: Record<string, StatusTone> = {
   ACCEPTED: "success",
   PENDING: "warning",
   DECLINED: "danger",
   EXPIRED: "brand",
 };
+
 const titleCase = (s: string) =>
   s ? s.charAt(0) + s.slice(1).toLowerCase() : s;
 
-/** Horizontal magnitude bar. Fill uses the config (admin-set) identity colour; all
- *  text stays in ink tokens so the chart reads correctly in light AND dark mode. */
+/** Horizontal magnitude bar. Fill uses the config (admin-set) identity colour. */
 const BarRow = ({
   label,
   count,
@@ -59,29 +63,15 @@ const BarRow = ({
 }) => {
   const pct =
     max > 0 && count > 0 ? Math.max(5, Math.round((count / max) * 100)) : 0;
-  // A row with nobody in it has nothing to show, so it stays inert rather than opening an
-  // empty dialog — the cursor is the honest signal about which bars lead somewhere.
   const clickable = Boolean(onOpen) && count > 0;
   return (
-    <Stack
-      direction="row"
-      alignItems="center"
-      spacing={1.25}
-      sx={{
-        minWidth: 0,
-        ...(clickable && {
-          cursor: "pointer",
-          borderRadius: 1,
-          mx: -0.5,
-          px: 0.5,
-          py: 0.25,
-          transition: "background-color 150ms ease",
-          "&:hover": { bgcolor: "action.hover" },
-        }),
-      }}
+    <div
+      className={cn(
+        "flex min-w-0 items-center gap-2.5",
+        clickable &&
+          "cursor-pointer -mx-1 rounded px-1 py-0.5 transition-colors hover:bg-muted/60",
+      )}
       onClick={clickable ? onOpen : undefined}
-      // Keyboard reachable, because a chart that only responds to a mouse excludes
-      // anyone driving the app from the keyboard.
       role={clickable ? "button" : undefined}
       tabIndex={clickable ? 0 : undefined}
       onKeyDown={
@@ -96,93 +86,29 @@ const BarRow = ({
       }
       aria-label={clickable ? `${label}: ${count}. Open the list.` : undefined}
     >
-      {/* The full name stays reachable when the column truncates it — through the kit's
-                tooltip, not a native `title`, which never appears on a touch screen. */}
       <Tooltip content={label}>
-        <Typography
-          noWrap
-          sx={{
-            fontSize: 12.5,
-            fontWeight: 600,
-            width: { xs: 88, sm: 132 },
-            flexShrink: 0,
-            color: "text.secondary",
-          }}
-        >
+        <span className="w-[88px] shrink-0 truncate text-xs font-semibold text-muted-foreground sm:w-[132px]">
           {label}
-        </Typography>
+        </span>
       </Tooltip>
       <Tooltip content={clickable ? `${count} — click to see who` : `${count}`}>
-        <Box
-          sx={{
-            flex: 1,
-            minWidth: 0,
-            height: 20,
-            borderRadius: 999,
-            bgcolor: "action.hover",
-            overflow: "hidden",
-          }}
-        >
-          <Box
-            sx={{
+        <div className="flex-1 min-w-0 h-5 rounded-full bg-muted overflow-hidden">
+          <div
+            className="h-full rounded-full transition-[width] duration-500"
+            style={{
               width: `${pct}%`,
-              height: "100%",
-              borderRadius: 999,
-              bgcolor: color || FALLBACK_BAR,
-              transition: "width .5s cubic-bezier(0.4,0,0.2,1)",
+              backgroundColor: color ?? FALLBACK_COLOR,
             }}
           />
-        </Box>
+        </div>
       </Tooltip>
-      <Typography
-        sx={{
-          fontSize: 13,
-          fontWeight: 700,
-          width: 30,
-          textAlign: "right",
-          flexShrink: 0,
-        }}
-      >
-        {count}
-      </Typography>
-    </Stack>
+      <span className="w-7 shrink-0 text-right text-sm font-bold">{count}</span>
+    </div>
   );
 };
 
-/** Card lead-in. Delegates to the kit's SectionHead so every title is capitalised by the
- *  same rule as the rest of the app rather than by hand. */
-const CardTitle = ({
-  title,
-  hint,
-  tone,
-  icon,
-}: {
-  title: string;
-  hint?: string;
-  tone: Trio;
-  icon: string;
-}) => (
-  <Box sx={{ mb: 1.5 }}>
-    <SectionHead tone={tone} icon={icon} title={title} desc={hint} />
-  </Box>
-);
-
-const EmptyHint = ({ text }: { text: string }) => (
-  <Typography sx={{ fontSize: 12.5, color: "text.disabled", py: 1.5 }}>
-    {text}
-  </Typography>
-);
-
 /**
- * A duration, at a precision the data actually earns.
- *
- * The API rounds to one decimal, which is right for storage and wrong for reading: "21.1
- * days" across two hires claims a precision two data points cannot support, and "0.8 days"
- * is a number the reader has to convert in their head. Worse, a genuinely sub-day step
- * rounded to one decimal can print "0 days", which reads as instant when it means same-day.
- *
- * So: under a day is said in words, and anything longer is whole days. The precise value
- * stays on the server for anyone who needs it.
+ * A duration at the precision the data earns.
  */
 const dayWord = (n: number): string => {
   if (n < 0.5) return "less than a day";
@@ -190,10 +116,12 @@ const dayWord = (n: number): string => {
   return `${whole} ${whole === 1 ? "day" : "days"}`;
 };
 
+/** Compact form for the KPI tile: "< 1 d", "7 d", "14 d". */
+const compactDay = (n: number): string =>
+  n < 0.5 ? "< 1 d" : `${Math.round(n)} d`;
+
 /**
- * One step of the hiring process: how long it usually takes, and who is waiting there now.
- * Written for a reader who does not think in averages — "usually takes 3 days" rather than
- * "3d avg", and the small-sample caveat spelled out instead of a sample count.
+ * One step of the hiring process.
  */
 const StageRow = ({
   name,
@@ -212,57 +140,27 @@ const StageRow = ({
   oldestOpenDays: number | null;
   oldestOpenBand: "fresh" | "ageing" | "stalled" | null;
 }) => (
-  <Stack
-    direction="row"
-    alignItems="center"
-    spacing={1.25}
-    flexWrap="wrap"
-    useFlexGap
-    sx={{ py: 0.5 }}
-  >
-    <Box
-      sx={{
-        width: 8,
-        height: 8,
-        borderRadius: 999,
-        bgcolor: color || FALLBACK_BAR,
-        flexShrink: 0,
-      }}
+  <div className="flex flex-wrap items-center gap-2.5 py-1">
+    <span
+      className="size-2 shrink-0 rounded-full"
+      style={{ backgroundColor: color ?? FALLBACK_COLOR }}
     />
     <Tooltip content={name}>
-      <Typography
-        noWrap
-        sx={{
-          fontSize: 12.5,
-          fontWeight: 600,
-          width: { xs: 96, sm: 150 },
-          flexShrink: 0,
-        }}
-      >
+      <span className="w-[96px] shrink-0 truncate text-xs font-semibold sm:w-[150px]">
         {name}
-      </Typography>
+      </span>
     </Tooltip>
-    <Typography
-      sx={{ fontSize: 12.5, color: "text.secondary", flex: 1, minWidth: 0 }}
-    >
+    <span className="min-w-36 flex-1 text-xs text-muted-foreground">
       {avgDays == null
         ? "No one has moved past this step yet"
         : samples < 3
           ? `Usually takes ${dayWord(avgDays)} — but only ${samples === 1 ? "1 person has" : `${samples} people have`} gone through so far`
           : `Usually takes ${dayWord(avgDays)}`}
-    </Typography>
+    </span>
     {openCount > 0 && (
       <Tooltip
         content={`${openCount === 1 ? "1 person is" : `${openCount} people are`} waiting here. The one waiting longest has been here ${dayWord(oldestOpenDays ?? 0)}.`}
       >
-        {/* The longest wait is the number worth acting on: a step that usually takes
-                    2 days with someone sitting 40 days is one person being forgotten, and no
-                    average will ever show that.
-
-                    The TONE is the server's band, computed from this tenant's own ageing
-                    thresholds. It used to be `days >= 14` here — the default `redDays` — so a
-                    customer who moved the threshold was shown somebody else's policy, and the
-                    same wait could be amber on a candidate card and red here. */}
         <Badge
           tabIndex={0}
           variant={
@@ -271,21 +169,41 @@ const StageRow = ({
               : oldestOpenBand === "ageing"
                 ? "warning"
                 : "neutral"
-          }>{`${openCount} waiting · longest ${dayWord(oldestOpenDays ?? 0)}`}</Badge>
+          }
+        >{`${openCount} waiting · longest ${dayWord(oldestOpenDays ?? 0)}`}</Badge>
       </Tooltip>
     )}
-  </Stack>
+  </div>
+);
+
+const EmptyHint = ({ text }: { text: string }) => (
+  <p className="py-3 text-xs text-muted-foreground">{text}</p>
+);
+
+/** Card lead-in using the kit's SectionHeader. */
+const CardTitle = ({
+  title,
+  hint,
+  tone,
+  icon,
+}: {
+  title: string;
+  hint?: string;
+  tone: Tone | (string & {});
+  icon: React.ReactNode;
+}) => (
+  <div className="mb-3">
+    <SectionHeader tone={tone} icon={icon} title={title} description={hint} />
+  </div>
 );
 
 const RecruitmentOverview = ({ companyId }: OrgScoped) => {
-  // The shared PeriodFilter (Daily / Weekly / Monthly / Yearly / All Time) is the same
-  // control Attendance uses, so the period vocabulary is identical across the app.
-  // "All Time" emits no start/end, which the API reads as no window.
   const [period, setPeriod] = useState<{
     from?: string;
     to?: string;
     label: string;
   }>({ label: "All Time" });
+
   const onPeriodChange = useCallback((r: PeriodRange) => {
     setPeriod({
       from: r.start?.toISOString(),
@@ -293,34 +211,26 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
       label: r.label || "All Time",
     });
   }, []);
+
   const range = { from: period.from, to: period.to };
 
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: queryKeys.recruitment.overview({ ...range, companyId }),
     queryFn: () => getRecruitmentOverview(range, companyId),
-    // Moving between periods keeps the last figures on screen while the next ones load,
-    // instead of blanking the page to a spinner for every click of an arrow.
     placeholderData: keepPreviousData,
   });
 
-  /**
-   * Which bar the user opened. Every count on this page used to be a dead end: the
-   * tooltip repeated the number and nothing said WHO. One piece of state rather than one
-   * per chart, because only one drill-down can be open at a time.
-   */
   const [drillDown, setDrillDown] = useState<{
     title: string;
     statusId?: string;
     sourceId?: string;
   } | null>(null);
 
-  // NEVER return early above the header. The period filter lives in it, and an early-return
-  // spinner unmounted the filter on every change: it lost its place, snapped back to today, and a
-  // custom range could never be finished because picking "From" remounted it empty.
+  // NEVER return early above the header — the PeriodFilter lives in it and must stay mounted.
   const header = (
-    <ListHeader
+    <PageHeader
       title="Recruitment Overview"
-      subtitle={
+      description={
         period.label === "Pick a range"
           ? "Choose a start and end date to see that period."
           : `How hiring is going — showing ${period.label}.`
@@ -337,8 +247,6 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
             PeriodMode.CUSTOM,
           ]}
           storageKey="recruitment:overview:period"
-          // Compact labels: this control sits in a header that also carries a
-          // title, and its own docblock recommends compact where width is tight.
           dateStyle="compact"
           navMinWidth={150}
           onChange={onPeriodChange}
@@ -349,30 +257,30 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
 
   if (!data) {
     return (
-      <Box sx={{ p: { xs: 1, sm: 2 }, maxWidth: 1600, mx: "auto" }}>
+      <div className="mx-auto max-w-[1600px] p-2 sm:p-4">
         {header}
-        {isLoading ? (
-          <Stack alignItems="center" sx={{ py: 8 }}>
-            <CircularProgress size={30} />
-          </Stack>
-        ) : isError ? (
-          <WtEmptyState
-            variant="error"
-            title="Could not load the overview"
-            hint={apiErrorMessage(
-              error,
-              "Check your connection and try again.",
-            )}
-            actionLabel="Retry"
-            onAction={() => refetch()}
-          />
-        ) : (
-          <WtEmptyState
-            title="Nothing to Show Yet"
-            hint="Numbers appear here once requisitions and applications exist."
-          />
-        )}
-      </Box>
+        <div className="mt-4">
+          {isLoading ? (
+            <div className="flex justify-center py-16">
+              <Spinner className="size-8 text-primary" aria-label="Loading overview" />
+            </div>
+          ) : isError ? (
+            <EmptyState
+              variant="error"
+              title="Could not load the overview"
+              description={apiErrorMessage(error, "Check your connection and try again.")}
+              action={
+                <Button onClick={() => refetch()}>Retry</Button>
+              }
+            />
+          ) : (
+            <EmptyState
+              title="Nothing to Show Yet"
+              description="Numbers appear here once requisitions and applications exist."
+            />
+          )}
+        </div>
+      </div>
     );
   }
 
@@ -386,6 +294,7 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
     stageDurations,
     timeToHire,
   } = data;
+
   const funnelMax = Math.max(1, ...funnel.map((f) => f.count));
   const sourceMax = Math.max(1, ...candidatesBySource.map((s) => s.count));
   const referralMax = Math.max(1, ...referralsByEmployee.map((r) => r.count));
@@ -397,123 +306,98 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
   const kpiTiles: Array<{
     label: string;
     value: number | string;
-    trio: Trio;
+    tone: Tone;
     icon: React.ReactNode;
   }> = [
-    {
-      label: "Open Roles",
-      value: kpis.openRequisitions,
-      trio: TRIO.blue,
-      icon: "questionnaire-tablet",
-    },
-    {
-      label: "In Process",
-      value: kpis.activeCandidates,
-      trio: TRIO.purple,
-      icon: "profile-circle",
-    },
-    // "Interviews" sat directly above a funnel bar also called Interview and meant
-    // something else entirely: this counts BOOKINGS still to happen, the bar counts people
-    // parked in that stage. Reading 0 beside a bar of 5 looked broken and was not. The
-    // longer label is the fix — and the gap between the two is the useful signal, because
-    // five people waiting with nothing booked is the thing worth seeing.
-    {
-      label: "Interviews Booked",
-      value: kpis.interviewsScheduled,
-      trio: TRIO.cyan,
-      icon: "message-text-2",
-    },
-    // The branch's own currency, not the icon font's `dollar` — that glyph was showing a
-    // `$` to an office that pays in rupees purely because it is the only money shape the
-    // font ships.
-    {
-      label: "Offers Out",
-      value: kpis.offersOutstanding,
-      trio: TRIO.amber,
-      icon: <CurrencySymbol />,
-    },
-    { label: "Hired", value: kpis.hires, trio: TRIO.green, icon: "user-tick" },
-    // The median, not the average: one long-running role drags an average away from
-    // reality, so "typical" is both the plainer word and the accurate one.
+    { label: "Open Roles", value: kpis.openRequisitions, tone: "blue", icon: <ClipboardList size={20} /> },
+    { label: "In Process", value: kpis.activeCandidates, tone: "purple", icon: <UserCircle2 size={20} /> },
+    { label: "Scheduled", value: kpis.interviewsScheduled, tone: "cyan", icon: <MessageSquare size={20} /> },
+    { label: "Offers Out", value: kpis.offersOutstanding, tone: "amber", icon: <CurrencySymbol /> },
+    { label: "Hired", value: kpis.hires, tone: "green", icon: <UserCheck size={20} /> },
     {
       label: "Time to Hire",
-      value:
-        timeToHire.medianDays == null ? "—" : dayWord(timeToHire.medianDays),
-      trio: TRIO.slate,
-      icon: "chart-simple",
+      value: timeToHire.medianDays == null ? "—" : compactDay(timeToHire.medianDays),
+      tone: "slate",
+      icon: <BarChart2 size={20} />,
     },
   ];
 
   const stalledStages = stageDurations.filter((d) => d.oldestOpenBand === "stalled");
-  const needsAttentionItems: Array<{ text: string; tone: SemanticTone }> = [
+  const needsAttentionItems: Array<{ text: string; tone: StatusTone }> = [
     ...(requisitionsByStatus.pending > 0
       ? [{ text: `${requisitionsByStatus.pending} role${requisitionsByStatus.pending > 1 ? "s" : ""} waiting for approval`, tone: "warning" as const }]
       : []),
     ...(kpis.offersOutstanding > 0
       ? [{ text: `${kpis.offersOutstanding} offer${kpis.offersOutstanding > 1 ? "s" : ""} outstanding`, tone: "brand" as const }]
       : []),
-    ...stalledStages.map((d) => ({ text: `Someone stuck in "${d.name}"${d.oldestOpenDays != null ? ` — ${dayWord(d.oldestOpenDays)}` : ""}`, tone: "danger" as const })),
+    ...stalledStages.map((d) => ({
+      text: `Someone stuck in "${d.name}"${d.oldestOpenDays != null ? ` — ${dayWord(d.oldestOpenDays)}` : ""}`,
+      tone: "danger" as const,
+    })),
   ];
 
   return (
-    <Box sx={{ p: { xs: 1, sm: 2 }, maxWidth: 1600, mx: "auto" }}>
+    <div className="mx-auto max-w-[1600px] p-2 sm:p-4">
       {header}
-      {/* The previous period stays readable while the next loads; this line says it is updating. */}
-      <Box sx={{ height: 3, mb: 1 }}>
+
+      {/* Thin refresh indicator — stays mounted so the period filter doesn't remount. */}
+      <div className="mt-2 h-[3px] mb-2 overflow-hidden rounded-full">
         {isFetching && (
-          <LinearProgress
-            sx={{ height: 3, borderRadius: 2 }}
-            aria-label="Updating"
-          />
+          <div className="h-full w-full animate-pulse rounded-full bg-primary/60" />
         )}
-      </Box>
+      </div>
+
       {isError && (
-        <Typography sx={{ mb: 1.5, fontSize: 13, color: "error.main" }}>
+        <p className="mb-3 text-[13px] text-destructive">
           Could not load {period.label}. Showing the last figures that loaded.{" "}
           {apiErrorMessage(error, "")}
-        </Typography>
+        </p>
       )}
 
       {needsAttentionItems.length > 0 && (
-        <GlassCard preset="section" sx={{ mb: 2 }}>
+        <Card variant="panel" className="mb-4 p-4">
           <CardTitle
-            tone={TRIO.amber}
-            icon="notification"
+            tone="amber"
+            icon={<Bell size={20} />}
             title="Needs Attention"
             hint="Items that may need action today."
           />
-          <Stack direction="row" flexWrap="wrap" spacing={0.75} useFlexGap>
+          <div className="flex flex-wrap gap-1.5">
             {needsAttentionItems.map((item) => (
-              <Badge key={item.text} variant={item.tone}>{item.text}</Badge>
+              <Badge key={item.text} variant={item.tone}>
+                {item.text}
+              </Badge>
             ))}
-          </Stack>
-        </GlassCard>
+          </div>
+        </Card>
       )}
 
-      {/* KPI strip: stretch so tiles share the row; xs stays two-up via min. */}
-      <AutoGrid min={160} max={220} stretch sx={{ mb: 2 }}>
+      {/* KPI strip — single scrollable row; each tile shrinks to 185 px before triggering scroll */}
+      <div className="mb-4 flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {kpiTiles.map((t) => (
-          <StatTile
+          <StatCard
             key={t.label}
+            size="sm"
+            className="flex-1 min-w-[185px]"
             label={t.label}
             value={t.value}
-            trio={t.trio}
+            tone={t.tone}
             icon={t.icon}
           />
         ))}
-      </AutoGrid>
+      </div>
 
-      <GlassCard preset="section" sx={{ mb: 2 }}>
+      <Card variant="panel" className="mb-4 p-4">
         <CardTitle
-          tone={TRIO.blue}
-          icon="chart-simple"
+          tone="blue"
+          icon={<BarChart2 size={20} />}
           title="Where Candidates Are"
           hint={`${kpis.totalApplications} people applied · ${conversion} in every 100 were hired · ${kpis.publishedPostings} jobs live on the careers page`}
         />
         {funnel.length === 0 ? (
           <EmptyHint text="No hiring steps set up yet. Add them in the Configure tab." />
         ) : (
-          <Stack spacing={1}>
+          <div className="flex flex-col gap-2">
             {funnel.map((f) => (
               <BarRow
                 key={f.id}
@@ -529,19 +413,16 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
                 }
               />
             ))}
-          </Stack>
+          </div>
         )}
-      </GlassCard>
+      </Card>
 
-      <GlassCard preset="section" sx={{ mb: 2 }}>
+      <Card variant="panel" className="mb-4 p-4">
         <CardTitle
-          tone={TRIO.amber}
-          icon="time"
+          tone="amber"
+          icon={<Clock size={20} />}
           title="How Long Each Step Takes"
           hint={
-            // A 90th percentile needs enough hires to mean anything — "9 out of 10
-            // within 22 days" drawn from two people is a claim the data cannot make.
-            // Below that, report only what two hires can honestly say.
             timeToHire.count >= 5
               ? `Across ${timeToHire.count} hires, most people were hired within ${dayWord(timeToHire.medianDays ?? 0)}, and 9 out of 10 within ${dayWord(timeToHire.p90Days ?? 0)}.`
               : timeToHire.count > 0
@@ -552,7 +433,7 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
         {stageDurations.length === 0 ? (
           <EmptyHint text="Nobody has moved between steps yet, so there is nothing to measure." />
         ) : (
-          <Stack spacing={0.25}>
+          <div className="flex flex-col gap-1">
             {stageDurations.map((d) => (
               <StageRow
                 key={d.statusId}
@@ -565,24 +446,24 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
                 oldestOpenDays={d.oldestOpenDays}
               />
             ))}
-          </Stack>
+          </div>
         )}
-      </GlassCard>
+      </Card>
 
       <AutoGrid min={340}>
-        <GlassCard preset="section">
+        <Card variant="panel" className="p-4">
           <CardTitle
-            tone={TRIO.purple}
-            icon="entity"
+            tone="purple"
+            icon={<ExternalLink size={20} />}
             title="Where Applications Come From"
-            hint="The bar counts applications from each source; the line underneath is how many of them were hired — that is the number worth spending on. Applications, not people, so the bar and the list behind it agree."
+            hint="The bar counts applications from each source; hired is the number worth spending on."
           />
           {candidatesBySource.length === 0 ? (
             <EmptyHint text="No applications yet." />
           ) : (
-            <Stack spacing={1}>
+            <div className="flex flex-col gap-2">
               {candidatesBySource.map((s) => (
-                <Box key={s.id}>
+                <div key={s.id}>
                   <BarRow
                     label={s.name}
                     count={s.count}
@@ -596,36 +477,29 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
                     }
                   />
                   {s.hires > 0 && (
-                    <Typography
-                      sx={{
-                        fontSize: 11.5,
-                        color: "text.secondary",
-                        pl: { xs: 12.5, sm: 17 },
-                        mt: -0.25,
-                      }}
-                    >
+                    <p className="mt-0.5 pl-[100px] text-[11.5px] text-muted-foreground sm:pl-[136px]">
                       {s.hires} hired — {s.hireRatePct} in every 100 who applied
-                    </Typography>
+                    </p>
                   )}
-                </Box>
+                </div>
               ))}
-            </Stack>
+            </div>
           )}
-        </GlassCard>
+        </Card>
 
-        <GlassCard preset="section">
+        <Card variant="panel" className="p-4">
           <CardTitle
-            tone={TRIO.cyan}
-            icon="people"
-            title="Employee referrals"
-            hint="Who referred candidates — from the referrer named on the applicant record. Hire rate is applications that reached hired."
+            tone="cyan"
+            icon={<Users size={20} />}
+            title="Employee Referrals"
+            hint="Who referred candidates — from the referrer named on the applicant record."
           />
           {referralsByEmployee.length === 0 ? (
             <EmptyHint text="No employee referrals recorded in this period." />
           ) : (
-            <Stack spacing={1}>
+            <div className="flex flex-col gap-2">
               {referralsByEmployee.map((r) => (
-                <Box key={r.id}>
+                <div key={r.id}>
                   <BarRow
                     label={r.name}
                     count={r.count}
@@ -633,64 +507,54 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
                     color={null}
                   />
                   {r.hires > 0 && (
-                    <Typography
-                      sx={{
-                        fontSize: 11.5,
-                        color: "text.secondary",
-                        pl: { xs: 12.5, sm: 17 },
-                        mt: -0.25,
-                      }}
-                    >
-                      {r.hires} hired — {r.hireRatePct} in every 100 referred
-                      applications
-                    </Typography>
+                    <p className="mt-0.5 pl-[100px] text-[11.5px] text-muted-foreground sm:pl-[136px]">
+                      {r.hires} hired — {r.hireRatePct} in every 100 referred applications
+                    </p>
                   )}
-                </Box>
+                </div>
               ))}
-            </Stack>
+            </div>
           )}
-        </GlassCard>
+        </Card>
 
-        <GlassCard preset="section">
+        <Card variant="panel" className="p-4">
           <CardTitle
-            tone={TRIO.green}
-            icon="check-circle"
+            tone="success"
+            icon={<CheckCircle2 size={20} />}
             title="Approvals & Offers"
             hint="Roles waiting for sign-off, and how candidates have replied to their offers."
           />
-          <Stack spacing={2}>
-            <Box>
-              <Eyebrow sx={{ mb: 0.75 }}>Role Requests</Eyebrow>
-              <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
-                <Badge variant='warning'>{`Waiting for Approval ${requisitionsByStatus.pending}`}</Badge>
-                <Badge variant='success'>{`Open ${requisitionsByStatus.approved}`}</Badge>
-                <Badge variant='danger'>{`Turned Down ${requisitionsByStatus.rejected}`}</Badge>
-              </Stack>
-            </Box>
-            <Box>
-              <Eyebrow sx={{ mb: 0.75 }}>Offers</Eyebrow>
+          <div className="flex flex-col gap-4">
+            <div>
+              <p className="heading-case mb-1.5 text-xs font-medium text-muted-foreground">
+                Role Requests
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                <Badge variant="warning">{`Waiting for Approval ${requisitionsByStatus.pending}`}</Badge>
+                <Badge variant="success">{`Open ${requisitionsByStatus.approved}`}</Badge>
+                <Badge variant="danger">{`Turned Down ${requisitionsByStatus.rejected}`}</Badge>
+              </div>
+            </div>
+            <div>
+              <p className="heading-case mb-1.5 text-xs font-medium text-muted-foreground">
+                Offers
+              </p>
               {offersByAcceptance.length === 0 ? (
-                <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>
-                  No offers sent yet.
-                </Typography>
+                <p className="text-xs text-muted-foreground">No offers sent yet.</p>
               ) : (
-                <Stack
-                  direction="row"
-                  spacing={0.75}
-                  flexWrap="wrap"
-                  useFlexGap
-                >
+                <div className="flex flex-wrap gap-1.5">
                   {offersByAcceptance.map((o) => (
-                    <Badge variant={OFFER_TONE[o.status] ?? "brand"} key={o.status}>{`${titleCase(o.status)} ${o.count}`}</Badge>
+                    <Badge variant={OFFER_TONE[o.status] ?? "brand"} key={o.status}>
+                      {`${titleCase(o.status)} ${o.count}`}
+                    </Badge>
                   ))}
-                </Stack>
+                </div>
               )}
-            </Box>
-          </Stack>
-        </GlassCard>
+            </div>
+          </div>
+        </Card>
       </AutoGrid>
 
-      {/* Mounted only while a bar is open, so a closed drill-down costs nothing. */}
       {drillDown && (
         <ApplicationsDrillDown
           open
@@ -698,14 +562,12 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
           title={drillDown.title}
           statusId={drillDown.statusId}
           sourceId={drillDown.sourceId}
-          // The period these figures were counted in, so the list behind a bar contains
-          // the people that bar counted. Audit H8.
           from={period.from}
           to={period.to}
           companyId={companyId}
         />
       )}
-    </Box>
+    </div>
   );
 };
 

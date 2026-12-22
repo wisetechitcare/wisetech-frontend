@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMatch, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Formik, Form, useFormikContext, type FormikProps } from "formik";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Box, CircularProgress, Stack } from "@mui/material";
-import { History } from "@mui/icons-material";
-import { toast, WtButton, useDiscardConfirm } from "@app/modules/common/components/ui";
+import { Spinner } from "@/ds/ui/spinner";
+import { History } from "lucide-react";
+import { toast, useDiscardConfirm } from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import RecruitmentVersionHistoryDialog from "./RecruitmentVersionHistoryDialog";
 import type { AuditEntityType } from "@modules/audit/audit.service";
 import { queryKeys } from "@/lib/queryKeys";
@@ -346,6 +348,7 @@ export default function JobCreateWizardHost() {
             if (v.advert?.employmentType) rows.push({ label: "Employment type", value: v.advert.employmentType });
             rows.push({ label: "Remote", value: v.advert?.isRemote ? "Yes" : "No" });
             rows.push({ label: "Show salary", value: v.advert?.showSalary ? "Yes" : "No" });
+            rows.push({ label: "Confirmation email", value: v.advert?.confirmByEmail === false ? "No" : "Yes" });
         } else if (leafId === "screening") {
             const q = v.applyFormConfig?.fields?.filter((f) => f.label.trim()).length ?? 0;
             rows.push({ label: "Screening questions", value: q === 0 ? "None" : String(q) });
@@ -358,18 +361,18 @@ export default function JobCreateWizardHost() {
 
     if (loadingEdit) {
         return (
-            <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-                <CircularProgress size={28} />
-            </Box>
+            <div className="flex justify-center py-16">
+                <Spinner className="size-7" />
+            </div>
         );
     }
 
     if (isEdit && !loadingEdit && !requisition) {
         return (
             <WtWizardDialog title="Role and advert" open onClose={goBack} closeLabel="Close" className="onboarding-wizard-modal">
-                <Box sx={{ p: 4, textAlign: "center" }}>
+                <div className="p-8 text-center">
                     Could not load this role. It may have been removed.
-                </Box>
+                </div>
             </WtWizardDialog>
         );
     }
@@ -429,22 +432,14 @@ export default function JobCreateWizardHost() {
                           : "Role, careers advert and screening — then create or publish";
                     const showHistory = isEdit && Boolean(requisition?.id || linkedPosting?.id);
                     const headerSub: ReactNode = showHistory ? (
-                        <Stack
-                            component="span"
-                            direction="row"
-                            alignItems="center"
-                            flexWrap="wrap"
-                            useFlexGap
-                            spacing={1}
-                            sx={{ display: "inline-flex", maxWidth: "100%" }}
-                        >
+                        <span className="inline-flex max-w-full flex-wrap items-center gap-2">
                             <span>{subtitleText}</span>
                             {requisition?.id && (
-                                <WtButton
+                                <Button
                                     type="button"
-                                    size="small"
-                                    ghost
-                                    startIcon={<History fontSize="small" />}
+                                    size={ButtonSize.SM}
+                                    variant={ButtonVariant.GHOST}
+                                    startIcon={<History size={16} />}
                                     onClick={() =>
                                         setHistoryTarget({
                                             type: "REQUISITION",
@@ -454,14 +449,14 @@ export default function JobCreateWizardHost() {
                                     }
                                 >
                                     Role history
-                                </WtButton>
+                                </Button>
                             )}
                             {linkedPosting?.id && (
-                                <WtButton
+                                <Button
                                     type="button"
-                                    size="small"
-                                    ghost
-                                    startIcon={<History fontSize="small" />}
+                                    size={ButtonSize.SM}
+                                    variant={ButtonVariant.GHOST}
+                                    startIcon={<History size={16} />}
                                     onClick={() =>
                                         setHistoryTarget({
                                             type: "POSTING",
@@ -471,14 +466,14 @@ export default function JobCreateWizardHost() {
                                     }
                                 >
                                     Advert history
-                                </WtButton>
+                                </Button>
                             )}
-                        </Stack>
+                        </span>
                     ) : (
                         subtitleText
                     );
                     return (
-                        <Form noValidate style={{ height: "100%", display: "flex", flexDirection: "column" }}>
+                        <Form noValidate className="flex h-full flex-col">
                             {!isEdit && !isAttach && <BranchDefaultSync defaultBranchId={defaultBranchId} />}
                             <EnterpriseFormWizard layout="sections"
                                 groups={groups}
