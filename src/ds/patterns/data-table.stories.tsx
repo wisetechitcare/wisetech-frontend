@@ -151,6 +151,11 @@ export const Search: Story = {
   },
 }
 
+/** The page has its own (server) search, so the table draws none. */
+export const NoSearchBox: Story = {
+  args: { searchable: false },
+}
+
 /** Selecting rows swaps the toolbar for the bulk-action bar. */
 export const BulkSelection: Story = {
   args: {

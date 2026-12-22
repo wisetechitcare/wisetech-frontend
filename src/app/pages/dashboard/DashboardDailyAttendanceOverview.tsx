@@ -15,7 +15,7 @@ import {
   isNonWorkingForEmployee,
   type RangeNonWorking,
 } from "@pages/employee/attendance/admin/views/overview/rangeCalendar";
-import { fetchEmpsAttendance } from "@pages/employee/attendance/admin/views/overview/DailyAttendance";
+import { fetchAttendanceDay } from "@pages/employee/attendance/admin/views/overview/DailyAttendance";
 import {
   saveTotalEmployeeCount,
   saveEmployeesAttendance,
@@ -65,6 +65,8 @@ import {
   type EmployeeStatItem,
 } from "@app/modules/common/components/EmployeeStatGrid";
 import { Badge } from '@/ds/ui/badge';
+import { ATTENDANCE_STATUS } from '@constants/attendance';
+import { pendingEmployeeIds } from '@utils/pendingApproval';
 import { AppIcon } from "@app/modules/common/components/ui";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
 import { Tooltip } from "@/ds/ui/tooltip";
@@ -186,6 +188,7 @@ const DashboardDailyAttendanceOverview = () => {
   const [rangeNonWorking, setRangeNonWorking] = useState<RangeNonWorking | null>(null);
   const [employesLeaveDatas, setEmployesLeaveDatas] = useState<any[]>([]);
   const [attendance, setAttendance] = useState<Attendance[]>([]);
+  const [pendingApprovalIds, setPendingApprovalIds] = useState<Set<string>>(new Set());
   const [allEmployees, setAllEmployees] = useState<EmployeeWithAttendance[]>(
     [],
   );
@@ -842,7 +845,9 @@ const DashboardDailyAttendanceOverview = () => {
       // check-in/out colouring, working method — is computed here, because it depends
       // on this page's shifts, grace times and on-site settings.
       const statItems: EmployeeStatItem[] = sortedEmployees.map((emp) => {
+        const isPendingApproval = pendingApprovalIds.has(emp._id);
         const hasMeta = Boolean(
+          isPendingApproval ||
           additionalInfo[emp._id] ||
           emp.attendance?.checkIn ||
           emp.attendance?.checkOut,
@@ -855,6 +860,11 @@ const DashboardDailyAttendanceOverview = () => {
           designation: emp.designation,
           meta: hasMeta ? (
             <>
+              {isPendingApproval && (
+                <Badge variant="warning" dot>
+                  {ATTENDANCE_STATUS.PENDING_APPROVAL}
+                </Badge>
+              )}
               {additionalInfo[emp._id] && (
                 <Box
                   sx={{
@@ -1039,7 +1049,7 @@ const DashboardDailyAttendanceOverview = () => {
         setRangeNonWorking(hydrateNonWorking(calResp));
         const employeesOnLeave = response?.data?.employeesOnLeave || [];
         const employesLeaveData = response?.data?.employeeLeaveDetails || [];
-        const allAttendance = await fetchEmpsAttendance(dayjs(dateString));
+        const { attendance: allAttendance, pendingRequests } = await fetchAttendanceDay(dayjs(dateString));
 
         // Transform employees to match EmployeeWithAttendance interface
         const transformedEmployees = employees.map((emp: any) => ({
@@ -1072,6 +1082,7 @@ const DashboardDailyAttendanceOverview = () => {
         setEmployeesOnLeave(employeesOnLeave);
         setEmployesLeaveDatas(employesLeaveData);
         setAttendance(allAttendance);
+        setPendingApprovalIds(pendingEmployeeIds(pendingRequests));
         dispatch(saveTotalEmployeeCount(activeEmployees.length));
         dispatch(saveEmployeesAttendance(transformedAttendance));
       } catch (err) {
@@ -1395,7 +1406,7 @@ const DashboardDailyAttendanceOverview = () => {
                     absentEmployees.map((emp, index) => (
                       <div
                         key={emp._id || index}
-                        className="d-flex align-items-center gap-2"
+                        className="d-flex flex-wrap align-items-center gap-2"
                       >
                         <SmartAvatar
                           src={emp.avatar}
@@ -1407,6 +1418,11 @@ const DashboardDailyAttendanceOverview = () => {
                         <span style={{ fontSize: "15px", fontFamily: "Inter" }}>
                           {emp.firstName} {emp.lastName}
                         </span>
+                        {pendingApprovalIds.has(emp._id) && (
+                          <Badge variant="warning" dot>
+                            {ATTENDANCE_STATUS.PENDING_APPROVAL}
+                          </Badge>
+                        )}
                       </div>
                     ))
                   ) : (

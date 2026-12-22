@@ -18,7 +18,8 @@ export const ATTENDANCE_STATUS = {
     RAISE_REQUEST: 'Present (Raise Request)',
     ADMIN_RAISE_REQUEST: 'Present (Admin Raised)',
     HOLIDAY: 'Holiday',
-    ON_LEAVE: 'Leave'
+    ON_LEAVE: 'Leave',
+    PENDING_APPROVAL: 'Pending approval'
 }
 
 export enum LeaveStatus {
@@ -51,6 +52,19 @@ export enum WorkingMethod {
     ON_SITE = 1,
     REMOTE = 2,
 }
+
+/** What an On-site or Hybrid punch was for. The server accepts exactly these. */
+export enum PunchPurposeType {
+    PROJECT = 'PROJECT',
+    LEAD = 'LEAD',
+    OTHER = 'OTHER',
+}
+
+export const PUNCH_PURPOSE_LABEL: { [key in PunchPurposeType]: string } = {
+    [PunchPurposeType.PROJECT]: 'Project',
+    [PunchPurposeType.LEAD]: 'Lead',
+    [PunchPurposeType.OTHER]: 'Other',
+};
 
 export const WORKING_METHOD_STATUS: { [key in WorkingMethod]: string } = {
     [WorkingMethod.OFFICE]: 'Office',

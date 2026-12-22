@@ -205,7 +205,6 @@ export default function MeetingsList({
           <MeetingsCalendar
             meetings={meetings}
             viewerEmployeeId={viewerEmployeeId}
-            ownerId={mode === MeetingsMode.EMPLOYEE ? targetId : undefined}
             focusDate={focusDate}
             focusMeetingId={focusMeetingId}
             onCreate={onCreate}

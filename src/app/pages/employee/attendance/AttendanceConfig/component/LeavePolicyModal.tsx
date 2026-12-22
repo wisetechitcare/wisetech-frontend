@@ -463,14 +463,14 @@ export function LeavePolicyModal({ open, onClose, readOnly, scope }: LeavePolicy
               </TextField>
             </GlassSurface>
 
-            {/* Section 4: Late Leave Apply Penalty */}
+            {/* Section 4: Late Leave Apply Deduction */}
             <GlassSurface variant="thin" sx={{ p: { xs: 1.75, sm: 2.25 }, display: 'flex', flexDirection: 'column', gap: 1.75, borderTop: `3.5px solid ${TRIO.amber.c}` }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
                 <Stack direction="row" spacing={1.5} alignItems="center" sx={{ minWidth: 0 }}>
                   <IconBox icon="time" trio={TRIO.amber} size={36} fs="fs-3" />
                   <Box sx={{ minWidth: 0 }}>
-                    <Typography sx={titleSx}>Same-Day / Late Leave Application Penalty</Typography>
-                    <Typography sx={descSx}>Applies a penalty when an employee submits same-day leave after the configured daily cutoff time.</Typography>
+                    <Typography sx={titleSx}>Late Leave Apply Deduction</Typography>
+                    <Typography sx={descSx}>Deducts from salary when an employee applies for leave on the same day after the configured cutoff time.</Typography>
                   </Box>
                 </Stack>
                 <WtSwitch tone={TRIO.amber.c} checked={state.penaltyEnabled} disabled={readOnly}

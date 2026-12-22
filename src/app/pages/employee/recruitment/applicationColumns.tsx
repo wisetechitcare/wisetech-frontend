@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { Box, Typography } from "@mui/material";
 import type { ColumnDef } from '@/ds/patterns/data-table';
 
 import { Badge } from '@/ds/ui/badge';
 
+import { PersonCell } from "@/ds/patterns/person";
 import { actionsColumn } from "@app/modules/common/components/table/columns";
 import { SCORE_BAND_META, SCORE_FACTORS, type Application, type ScoreBand } from "@services/recruitment";
 import type { SemanticTone } from "@app/theme/tokens";
@@ -20,6 +20,9 @@ import { formatDate } from "@utils/dateFormats";
  * Every consumer feeds these to kit `DataTable` (sorting, search, show/hide, export,
  * `stateKey` prefs). Never a hand-rolled `<Table>`.
  */
+
+/** A cell with nothing to show, the same in every recruitment table. */
+export const emptyCell = <span className="text-muted-foreground">—</span>;
 
 /** The full name, or a dash — never a stray space from a missing surname. */
 export const applicantName = (a: Application): string =>
@@ -85,14 +88,7 @@ export function applicationColumns(opts: ApplicationColumnOptions = {}): ColumnD
             id: "candidate",
             header: "Candidate",
             size: 200,
-            cell: ({ row }) => (
-                <Box>
-                    <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>{applicantName(row.original)}</Typography>
-                    {row.original.applicant?.phone && (
-                        <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>{row.original.applicant.phone}</Typography>
-                    )}
-                </Box>
-            ),
+            cell: ({ row }) => <PersonCell showAvatar={false} name={applicantName(row.original)} subtitle={row.original.applicant?.phone} />,
         },
         {
             accessorFn: (a) => a.requisition?.title ?? "—",
@@ -104,7 +100,7 @@ export function applicationColumns(opts: ApplicationColumnOptions = {}): ColumnD
             accessorFn: (a) => a.status?.name ?? "—",
             id: "stage",
             header: "Stage",
-            meta: { label: "Stage", facet: true },
+            meta: { label: "Stage", facet: { chips: false } },
             size: 140,
             cell: ({ row }) => (
                 <Badge
@@ -124,7 +120,7 @@ export function applicationColumns(opts: ApplicationColumnOptions = {}): ColumnD
             cell: ({ row }) => {
                 const a = row.original;
                 // A hired or rejected application carries no band: it is finished, not waiting.
-                if (!a.stageAgeBand) return <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>—</Typography>;
+                if (!a.stageAgeBand) return emptyCell;
                 return <WaitingChip application={a} showFresh />;
             },
         },
@@ -135,7 +131,7 @@ export function applicationColumns(opts: ApplicationColumnOptions = {}): ColumnD
             size: 150,
             cell: ({ row }) => {
                 const a = row.original;
-                if ((a.aiScore ?? a.ruleScore) == null) return <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>—</Typography>;
+                if ((a.aiScore ?? a.ruleScore) == null) return emptyCell;
                 return <ScoreChip application={a} />;
             },
         },

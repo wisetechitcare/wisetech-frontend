@@ -35,43 +35,35 @@ interface MeetingsLegendProps {
   value: LegendPick | null;
   onValueChange: (pick: LegendPick | null) => void;
   appearance: MeetingAppearance;
+  /** The meetings each entry counts: those of the period on screen. */
+  meetings: MeetingRow[];
+  viewerId?: string;
 }
 
-/** The calendar's key, and a quick filter: picking an entry shows only its meetings, picking it again shows all. */
-export function MeetingsLegend({ value, onValueChange, appearance }: MeetingsLegendProps) {
+/** The calendar's key with each entry's count, and the filter: picking an entry shows only its meetings, picking it again shows all. */
+export function MeetingsLegend({ value, onValueChange, appearance, meetings, viewerId }: MeetingsLegendProps) {
   const { halfColors, halfLabels, stateColors, markIcons, looks } = appearance;
-  const marked = (mark: ReactNode, label: string) => <>{mark}{label}</>;
+  const counted = (pick: LegendPick, label: string) =>
+    `${label} (${meetings.filter((meeting) => matchesLegend(meeting, pick, viewerId)).length})`;
+  const marked = (pick: LegendPick, mark: ReactNode, label: string) => {
+    const text = counted(pick, label);
+    return { value: pick, label: text, content: <>{mark}{text}</> };
+  };
+  const cancelled = counted(LegendMark.CANCELLED, "Cancelled");
   const entries: EventLegendEntry<LegendPick>[] = [
-    ...MEETING_KINDS.map((kind) => ({
-      value: kind,
-      label: MEETING_KIND_META[kind].label,
-      content: <AppearanceBadge {...looks[kind]} label={MEETING_KIND_META[kind].label} />,
-    })),
+    ...MEETING_KINDS.map((kind) => {
+      const label = counted(kind, MEETING_KIND_META[kind].label);
+      return { value: kind, label, content: <AppearanceBadge {...looks[kind]} label={label} /> };
+    }),
     {
       value: LegendMark.CANCELLED,
-      label: "Cancelled",
-      content: <AppearanceBadge {...looks[LegendMark.CANCELLED]} label="Cancelled" isStruck />,
+      label: cancelled,
+      content: <AppearanceBadge {...looks[LegendMark.CANCELLED]} label={cancelled} isStruck />,
     },
-    {
-      value: LegendMark.AM,
-      label: `${halfLabels.am} meetings`,
-      content: marked(<DayMark icon={markIcons.am} color={halfColors.am} />, `${halfLabels.am} meetings`),
-    },
-    {
-      value: LegendMark.PM,
-      label: `${halfLabels.pm} meetings`,
-      content: marked(<DayMark icon={markIcons.pm} color={halfColors.pm} />, `${halfLabels.pm} meetings`),
-    },
-    {
-      value: LegendMark.TIMESHEETS_FILLED,
-      label: "Timesheets filled",
-      content: marked(<DayMark icon={markIcons.filled} color={stateColors.filled} />, "Timesheets filled"),
-    },
-    {
-      value: LegendMark.TIMESHEETS_PENDING,
-      label: "Timesheets pending",
-      content: marked(<DayMark icon={markIcons.pending} color={stateColors.pending} />, "Timesheets pending"),
-    },
+    marked(LegendMark.AM, <DayMark icon={markIcons.am} color={halfColors.am} />, `${halfLabels.am} meetings`),
+    marked(LegendMark.PM, <DayMark icon={markIcons.pm} color={halfColors.pm} />, `${halfLabels.pm} meetings`),
+    marked(LegendMark.TIMESHEETS_FILLED, <DayMark icon={markIcons.filled} color={stateColors.filled} />, "Timesheets filled"),
+    marked(LegendMark.TIMESHEETS_PENDING, <DayMark icon={markIcons.pending} color={stateColors.pending} />, "Timesheets pending"),
   ];
 
   return <EventLegend entries={entries} value={value} onValueChange={onValueChange} />;
