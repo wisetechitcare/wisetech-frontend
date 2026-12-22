@@ -9,6 +9,7 @@ import { queryKeys } from "@/lib/queryKeys";
 import { apiErrorMessage } from "@utils/apiError";
 import { createApplication, getApplications, getRequisitions, type JobRequisition } from "@services/recruitment";
 import { isRoleOpenForCandidates } from "@utils/requisitions";
+import { EmailToggle, useNewApplicationHasEmail } from "./EmailToggle";
 
 /**
  * Put someone already on file into a role.
@@ -28,7 +29,9 @@ interface Props {
 export function AddToRoleDialog({ open, onClose, applicantId, applicantName, companyId, onAdded }: Props) {
     const qc = useQueryClient();
     const [requisitionId, setRequisitionId] = useState("");
-    useEffect(() => { if (open) setRequisitionId(""); }, [open]);
+    const [notify, setNotify] = useState(false);
+    const hasEmail = useNewApplicationHasEmail();
+    useEffect(() => { if (open) { setRequisitionId(""); setNotify(false); } }, [open]);
 
     const { data: requisitions = [], isLoading: rolesLoading } = useQuery({
         queryKey: queryKeys.recruitment.requisitions(companyId),
@@ -51,7 +54,7 @@ export function AddToRoleDialog({ open, onClose, applicantId, applicantName, com
     const role = available.find((r) => r.id === requisitionId);
 
     const addMut = useMutation({
-        mutationFn: () => createApplication({ applicantId, requisitionId }, companyId),
+        mutationFn: () => createApplication({ applicantId, requisitionId, notify }, companyId),
         onSuccess: () => {
             toast({ icon: "success", title: `${applicantName} added to "${role?.title ?? "the role"}"` });
             qc.invalidateQueries({ queryKey: queryKeys.recruitment.all });
@@ -101,6 +104,7 @@ export function AddToRoleDialog({ open, onClose, applicantId, applicantName, com
                     disabled={loading || addMut.isPending || !available.length}
                     hint="Approved, open roles they are not already in."
                 />
+                {hasEmail && <EmailToggle checked={notify} onChange={setNotify} label="Email the candidate" />}
                 {alreadyIn.size > 0 && (
                     <p className="text-[12.5px] text-muted-foreground">
                         Already in {alreadyIn.size === 1 ? "1 role" : `${alreadyIn.size} roles`}.

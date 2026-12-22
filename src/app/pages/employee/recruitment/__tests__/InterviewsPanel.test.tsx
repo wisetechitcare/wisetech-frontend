@@ -96,10 +96,12 @@ describe('InterviewsPanel — rescheduling', () => {
     test('saving an edit PUTs to that interview and never creates a second one', async () => {
         wrap();
         await userEvent.click(await screen.findByRole('button', { name: /reschedule or edit/i }));
-        await userEvent.click(await screen.findByRole('button', { name: /save & notify/i }));
+        await userEvent.click(await screen.findByRole('button', { name: /^save$/i }));
 
         await waitFor(() => expect(api.updateInterview).toHaveBeenCalledTimes(1));
         expect(api.updateInterview.mock.calls[0][0]).toBe('iv-1');
+        // Nobody switched the email on, so the server is told to send none.
+        expect(api.updateInterview.mock.calls[0][1]).toMatchObject({ notify: false });
         // Cancelling and rebooking was the only way to move an interview before this.
         expect(api.createInterview).not.toHaveBeenCalled();
     });
@@ -117,7 +119,7 @@ describe('InterviewsPanel — rescheduling', () => {
         // A new booking is not submittable without a panel — the same rule that was already
         // there, and the reason the form is reset rather than carried over from the edit.
         await userEvent.click(screen.getByRole('button', { name: /pick panelist/i }));
-        await userEvent.click(screen.getByRole('button', { name: /schedule & invite/i }));
+        await userEvent.click(screen.getByRole('button', { name: /^schedule$/i }));
         await waitFor(() => expect(api.createInterview).toHaveBeenCalledTimes(1));
         // `openSchedule` clears the edit target along with the rest of the form. Without that
         // this would have quietly PUT over iv-1 instead of booking a new round.

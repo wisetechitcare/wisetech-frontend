@@ -27,6 +27,8 @@ import { formatDateTime } from "@utils/dateFormats";
 import { apiErrorMessage } from "@utils/apiError";
 import { canSection } from "@utils/can";
 import { COPY } from "./terms";
+import { EmailToggle } from "./EmailToggle";
+import { ConfirmDialog } from "@/ds/patterns/confirm-dialog";
 import {
     getApplicationInterviews, createInterview, updateInterview, submitScorecard, getApplicationEvaluation,
     type Interview, type InterviewPayload, type ScorecardPayload, type ApplicationInterviewsResult,
@@ -196,6 +198,9 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
     const [historyId, setHistoryId] = useState<string | null>(null);
     // When true, the slot is offered for self-scheduling instead of directly booked.
     const [offered, setOffered] = useState(false);
+    // Consent for the dialog in front of the user: scheduling, or cancelling.
+    const [notify, setNotify] = useState(false);
+    const [cancelFor, setCancelFor] = useState<Interview | null>(null);
 
     // The rubric for the interview being scored. Resolved server-side from the
     // requisition's designation, falling back to the tenant default; null is an ordinary
@@ -260,6 +265,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                 scheduledStart: form.scheduledStart ? new Date(form.scheduledStart).toISOString() : "",
                 scheduledEnd: form.scheduledEnd ? new Date(form.scheduledEnd).toISOString() : "",
                 status: offered ? "OFFERED" as const : "SCHEDULED" as const,
+                notify,
             };
             return editingId ? updateInterview(editingId, payload) : createInterview(payload);
         },
@@ -267,10 +273,10 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
             // The server decides whether this was a reschedule or an ordinary edit and words the
             // mail accordingly, so the toast says who was told rather than guessing which.
             const title = editingId
-                ? "Interview updated — the panel and the candidate were told"
+                ? notify ? "Interview updated — the panel and the candidate were emailed" : "Interview updated — no email sent"
                 : offered
                     ? "Slot offered — share the scheduling link with the candidate"
-                    : "Interview scheduled — invites sent";
+                    : notify ? "Interview scheduled — invites sent" : "Interview scheduled — no email sent";
             toast({ icon: "success", title });
             closeSchedule();
             invalidate();
@@ -282,7 +288,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
     });
 
     const statusMut = useMutation({
-        mutationFn: (vars: { id: string; status: string }) => updateInterview(vars.id, { status: vars.status }),
+        mutationFn: (vars: { id: string; status: string; notify?: boolean }) => updateInterview(vars.id, { status: vars.status, notify: vars.notify }),
         onSuccess: () => { toast({ icon: "success", title: "Interview updated" }); invalidate(); },
         onError: (err) => toast({ icon: "error", title: apiErrorMessage(err, "Could not update the interview") }),
     });
@@ -302,6 +308,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
         // without closing — a dependency on teardown order that nothing states.
         setEditingId(null);
         setOffered(false);
+        setNotify(false);
         setForm({ ...emptySchedule(), applicationId, scheduledStart: toLocalInput(start), scheduledEnd: toLocalInput(end) });
         setRound(interviews.length + 1);
         setScheduleOpen(true);
@@ -309,6 +316,8 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
 
     const openEdit = (iv: Interview) => {
         setEditingId(iv.id);
+        // What was chosen for this interview before, shown so it can be changed.
+        setNotify(iv.emailNotify ?? false);
         setForm({
             applicationId,
             type: iv.type,
@@ -324,6 +333,12 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
     };
 
     const closeSchedule = () => setScheduleOpen(false);
+    /** Cancelling is the one status change that mails people, so it asks first. */
+    const changeStatus = (iv: Interview, status: string) => {
+        if (status !== "CANCELLED") { statusMut.mutate({ id: iv.id, status }); return; }
+        setNotify(iv.emailNotify ?? false);
+        setCancelFor(iv);
+    };
     const openScorecard = (iv: Interview) => { setScore(blankScorecard()); setScoreFor(iv); };
 
     const endAfterStart = !!form.scheduledStart && !!form.scheduledEnd && dayjs(form.scheduledEnd).isAfter(dayjs(form.scheduledStart));
@@ -403,7 +418,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                                                 label="Cancel this offered slot"
                                                 variant={ButtonVariant.TINTED} size={ButtonSize.SM}
                                                 tooltip
-                                                onClick={() => statusMut.mutate({ id: iv.id, status: "CANCELLED" })}
+                                                onClick={() => changeStatus(iv, "CANCELLED")}
                                                 disabled={statusMut.isPending}
                                             />
                                         </>
@@ -413,7 +428,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                                                 ariaLabel="Status"
                                                 className="w-40"
                                                 value={iv.status}
-                                                onChange={(v) => statusMut.mutate({ id: iv.id, status: v })}
+                                                onChange={(v) => changeStatus(iv, v)}
                                                 options={STATUSES.some((o) => o.value === iv.status) ? STATUSES : [...STATUSES, { value: iv.status, label: iv.status }]}
                                                 disabled={statusMut.isPending}
                                             />
@@ -441,13 +456,13 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                 size="default"
                 icon={<MessageSquareText />}
                 title={editingId ? "Reschedule Interview" : "Schedule Interview"}
-                description={editingId
-                    ? `${applicantName} and the panel are emailed the change`
-                    : offered
-                        ? `${applicantName} will receive a link to pick their preferred slot`
-                        : `${applicantName} and the panel are emailed an invite with a calendar file`}
+                description={offered && !editingId
+                    ? `Share the scheduling link so ${applicantName} can pick a slot`
+                    : notify
+                        ? `${applicantName} and the panel are emailed`
+                        : "Nothing is emailed unless you switch it on below"}
                 formId="interview-schedule"
-                submitLabel={editingId ? "Save & Notify" : offered ? "Offer slot" : "Schedule & Invite"}
+                submitLabel={editingId ? (notify ? "Save & Notify" : "Save") : offered ? "Offer slot" : notify ? "Schedule & Invite" : "Schedule"}
                 submitting={scheduleMut.isPending}
                 submitDisabled={!canSchedule}
             >
@@ -516,8 +531,26 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                                 : "Interviewers to invite and who can score this round."}
                         </FieldDescription>
                     </Field>
+                    <EmailToggle
+                        checked={notify}
+                        onChange={setNotify}
+                        label={offered && !editingId ? "Email the candidate and panel once a slot is booked" : "Email the candidate and panel"}
+                    />
                 </form>
             </FormDialog>
+
+            <ConfirmDialog
+                open={!!cancelFor}
+                onOpenChange={(o) => { if (!o) setCancelFor(null); }}
+                variant="warning"
+                title="Cancel this interview?"
+                description={cancelFor ? `Round ${cancelFor.round} with ${applicantName}` : undefined}
+                confirmLabel="Cancel interview"
+                cancelLabel="Keep it"
+                onConfirm={() => { if (cancelFor) statusMut.mutate({ id: cancelFor.id, status: "CANCELLED", notify }); }}
+            >
+                <EmailToggle checked={notify} onChange={setNotify} label="Email the candidate and panel" />
+            </ConfirmDialog>
 
             {/* Scorecard capture */}
             <FormDialog

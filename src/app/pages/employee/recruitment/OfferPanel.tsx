@@ -21,6 +21,7 @@ import { formatDateTime } from "@utils/dateFormats";
 import { canSection } from "@utils/can";
 import { useRecruitmentBranches } from "@/hooks/useRecruitmentBranches";
 import { RecruitmentBranchField } from "./RecruitmentBranchField";
+import { EmailToggle } from "./EmailToggle";
 import { queryKeys } from "@/lib/queryKeys";
 import { DepartmentDesignationFields } from "@app/modules/common/components/DepartmentDesignationFields";
 import { useDepartmentDesignations } from "@/hooks/useDepartmentDesignations";
@@ -110,6 +111,7 @@ const OfferPanel = ({ applicationId, applicantName, companyId }: Props) => {
         });
     }, [offer, applicationId, data?.requisitionBranchId, data?.requisitionDepartmentId, data?.requisitionDesignationId]);
 
+    const [emailLetter, setEmailLetter] = useState(false);
     const invalidate = () => qc.invalidateQueries({ queryKey: queryKeys.recruitment.offer(applicationId) });
 
     const saveMut = useMutation({
@@ -118,7 +120,7 @@ const OfferPanel = ({ applicationId, applicantName, companyId }: Props) => {
         onError: (err) => toast({ icon: "error", title: apiErrorMessage(err, "Could not save the offer") }),
     });
     const submitMut = useMutation({
-        mutationFn: () => submitOfferApproval((offer as Offer).id),
+        mutationFn: () => submitOfferApproval((offer as Offer).id, emailLetter),
         onSuccess: () => { toast({ icon: "success", title: "Offer submitted for approval" }); invalidate(); },
         onError: (err) => toast({ icon: "error", title: apiErrorMessage(err, "Could not submit the offer for approval") }),
     });
@@ -163,10 +165,12 @@ const OfferPanel = ({ applicationId, applicantName, companyId }: Props) => {
         : offer.approvalPending
             ? "With the approver. The terms are locked until they decide."
             : offer.status === 1
-                ? "Approved. The offer letter was generated and emailed to the candidate."
+                ? offer.emailCandidate
+                    ? "Approved. The offer letter was generated and emailed to the candidate."
+                    : "Approved. The offer letter was generated; it was not emailed."
                 : offer.status === 2
                     ? "Rejected in approval. Adjust the terms and submit again."
-                    : "Draft. Submit it for approval to generate and email the offer letter.";
+                    : "Draft. Submit it for approval to generate the offer letter.";
 
     return (
         <SettingsSection
@@ -238,6 +242,9 @@ const OfferPanel = ({ applicationId, applicantName, companyId }: Props) => {
                         />
                     </Field>
 
+                    {offer && !locked && (
+                        <EmailToggle checked={emailLetter} onChange={setEmailLetter} label="Email the offer letter to the candidate once approved" />
+                    )}
                     <div className="flex flex-wrap gap-2">
                         {!locked && (
                             <Button size={ButtonSize.SM} disabled={!canSave || saveMut.isPending} onClick={() => saveMut.mutate()}>

@@ -1,5 +1,7 @@
 import { type ReactNode } from "react";
 import { useFormikContext } from "formik";
+import { useParams } from "react-router-dom";
+import { EmailToggle, useNewApplicationHasEmail } from "./EmailToggle";
 import { useQuery } from "@tanstack/react-query";
 import { Stack } from "@mui/material";
 import {
@@ -33,6 +35,9 @@ export function CandidateApplicationStrip({
 }: Props) {
   const { values, setFieldValue, touched } = useFormikContext<CandidateFormValues>();
   const { levels, isEmpty: noLevels } = useEmployeeLevels();
+  // Only a NEW candidate gets an application from this form; editing one mails nothing.
+  const isNew = !useParams().applicantId;
+  const hasEmail = useNewApplicationHasEmail();
   const { data: sources = [] } = useQuery({
     queryKey: queryKeys.recruitment.applicantSources(),
     queryFn: getApplicantSources,
@@ -78,6 +83,9 @@ export function CandidateApplicationStrip({
             ? "Only approved, open roles are listed."
             : "Optional. With a role they go onto its pipeline; without one they join the pool."}
         />
+        {isNew && hasEmail && values.requisitionId && (
+          <EmailToggle checked={values.notifyCandidate} onChange={(v) => setFieldValue("notifyCandidate", v)} label="Email the candidate" />
+        )}
       </FormSection>
 
       <FormSection tone={TRIO.amber} icon="wallet" title="Compensation & notice">

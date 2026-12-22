@@ -333,8 +333,11 @@ export interface ApplicationCreatePayload {
     statusId?: string | null;
     assignedRecruiterId?: string | null;
     coverLetter?: string | null;
+    /** Send the stage's email to the candidate. Absent means send nothing. */
+    notify?: boolean;
 }
 export interface StageMovePayload {
+    notify?: boolean;
     statusId: string; note?: string | null; rejectionReasonId?: string | null; rejectionNote?: string | null; expectedRevisionCount?: number;
 }
 
@@ -725,12 +728,15 @@ export interface Interview {
     id: string; applicationId: string; round: number; type: string; mode: string;
     scheduledStart: string; scheduledEnd: string; meetingLink?: string | null; location?: string | null;
     panelistIds: string[]; status: string; reminderSentAt?: string | null; scorecards?: InterviewScorecard[];
+    emailNotify?: boolean;
 }
 export interface InterviewPayload {
     applicationId: string; round?: number; type?: string; mode?: string;
     scheduledStart: string; scheduledEnd: string; meetingLink?: string | null; location?: string | null; panelistIds: string[];
     /** "OFFERED" creates a self-scheduling slot — no invites sent until the candidate picks. */
     status?: "OFFERED" | "SCHEDULED";
+    /** Email the candidate and panel. Kept on the interview for its reminder and later changes. */
+    notify?: boolean;
 }
 
 
@@ -960,6 +966,7 @@ export interface Offer {
     currency?: string;
     /** Out for sign-off right now. Status 0 is both a draft and a submitted offer; this says which. */
     approvalPending?: boolean;
+    emailCandidate?: boolean;
 }
 export interface OfferPayload {
     applicationId?: string;
@@ -999,8 +1006,8 @@ export const updateOffer = async (id: string, payload: OfferPayload) => {
     const { data } = await axios.put(`${API_BASE_URL}/${RECRUITMENT.UPDATE_OFFER.replace(":id", id)}`, payload);
     return data;
 };
-export const submitOfferApproval = async (id: string, approverIds?: string[]) => {
-    const { data } = await axios.post(`${API_BASE_URL}/${RECRUITMENT.SUBMIT_OFFER_APPROVAL.replace(":id", id)}`, approverIds && approverIds.length ? { approverIds } : {});
+export const submitOfferApproval = async (id: string, notify: boolean) => {
+    const { data } = await axios.post(`${API_BASE_URL}/${RECRUITMENT.SUBMIT_OFFER_APPROVAL.replace(":id", id)}`, { notify });
     return data;
 };
 export const respondToOffer = async (id: string, acceptanceStatus: "ACCEPTED" | "DECLINED") => {

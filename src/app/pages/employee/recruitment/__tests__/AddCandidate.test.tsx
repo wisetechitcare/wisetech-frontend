@@ -114,7 +114,7 @@ describe('AddToRoleDialog', () => {
         expect(names).toEqual(['MEP Supervisor']);
         await userEvent.click(screen.getByRole('option', { name: 'MEP Supervisor' }));
         await userEvent.click(screen.getByRole('button', { name: /add to role/i }));
-        await waitFor(() => expect(api.createApplication).toHaveBeenCalledWith({ applicantId: 'cand-1', requisitionId: 'r-other' }, undefined));
+        await waitFor(() => expect(api.createApplication).toHaveBeenCalledWith({ applicantId: 'cand-1', requisitionId: 'r-other', notify: false }, undefined));
         expect(lastToast()).toEqual({ icon: 'success', title: 'Suhel Pathan added to "MEP Supervisor"' });
     });
 });

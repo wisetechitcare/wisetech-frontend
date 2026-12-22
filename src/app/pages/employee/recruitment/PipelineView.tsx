@@ -20,6 +20,8 @@ import { apiErrorMessage } from "@utils/apiError";
 import { canDelete, canSection } from "@utils/can";
 import { COPY } from "./terms";
 import { applicantToFormikValues } from "./candidateProfile";
+import { EmailToggle } from "./EmailToggle";
+import { ConfirmDialog } from "@/ds/patterns/confirm-dialog";
 import { draftSnapshot } from "../wizard/draft-snapshot";
 import { CASE_PARAM } from "@/hooks/use-onboarding-case";
 import { openCandidateOnboarding } from "@services/onboarding";
@@ -68,6 +70,9 @@ const PipelineView = ({ companyId }: OrgScoped) => {
     const [pending, setPending] = useState<PendingMove | null>(null);
     const [rejectReasonId, setRejectReasonId] = useState("");
     const [rejectNote, setRejectNote] = useState("");
+    /** A move into a stage that has an email, waiting for the answer on whether to send it. */
+    const [emailAsk, setEmailAsk] = useState<PendingMove | null>(null);
+    const [notify, setNotify] = useState(false);
     const [dragId, setDragId] = useState<string | null>(null);
     // The candidate record the recruiter is looking at. The board card had no click
     // target at all before this, so the pipeline had no unit of work.
@@ -113,12 +118,13 @@ const PipelineView = ({ companyId }: OrgScoped) => {
     const invalidate = () => qc.invalidateQueries({ queryKey: queryKeys.recruitment.all });
 
     const moveMut = useMutation({
-        mutationFn: (vars: { id: string; statusId: string; revisionCount: number; rejectionReasonId?: string; rejectionNote?: string }) =>
+        mutationFn: (vars: { id: string; statusId: string; revisionCount: number; rejectionReasonId?: string; rejectionNote?: string; notify?: boolean }) =>
             moveApplicationStage(vars.id, {
                 statusId: vars.statusId,
                 expectedRevisionCount: vars.revisionCount,
                 rejectionReasonId: vars.rejectionReasonId ?? null,
                 rejectionNote: vars.rejectionNote ?? null,
+                notify: vars.notify ?? false,
             }),
         onSuccess: () => { toast({ icon: "success", title: "Moved" }); invalidate(); },
         onError: (err) => { toast({ icon: "error", title: apiErrorMessage(err, "Could not move the candidate") }); invalidate(); },
@@ -193,10 +199,15 @@ const PipelineView = ({ companyId }: OrgScoped) => {
 
     const attemptMove = (application: Application, status: ApplicationStatus) => {
         if (application.statusId === status.id) return;
+        setNotify(false);
         if (status.isRejectedOutcome || status.requiresReason) {
             setPending({ application, status });
             setRejectReasonId("");
             setRejectNote("");
+            return;
+        }
+        if (status.autoEmailBody) {
+            setEmailAsk({ application, status });
             return;
         }
         moveMut.mutate({ id: application.id, statusId: status.id, revisionCount: application.revisionCount });
@@ -210,6 +221,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
             revisionCount: pending.application.revisionCount,
             rejectionReasonId: rejectReasonId,
             rejectionNote: rejectNote || undefined,
+            notify,
         });
         setPending(null);
     };
@@ -525,6 +537,22 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                 </>
             )}
 
+            {/* A stage with an email asks before anything is sent */}
+            <ConfirmDialog
+                open={!!emailAsk}
+                onOpenChange={(o) => { if (!o) setEmailAsk(null); }}
+                title={`Move to "${emailAsk?.status.name ?? ""}"?`}
+                description="This stage has an email for the candidate. It is sent only if you switch it on."
+                confirmLabel="Move candidate"
+                onConfirm={() => {
+                    if (emailAsk) {
+                        moveMut.mutate({ id: emailAsk.application.id, statusId: emailAsk.status.id, revisionCount: emailAsk.application.revisionCount, notify });
+                    }
+                }}
+            >
+                <EmailToggle checked={notify} onChange={setNotify} label="Email the candidate" />
+            </ConfirmDialog>
+
             {/* Rejection reason capture on move to a terminal/requires-reason stage */}
             <FormDialog
                 open={!!pending}
@@ -546,6 +574,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                 )}
             >
                 <div className="flex flex-col gap-4">
+                    {pending?.status.autoEmailBody && <EmailToggle checked={notify} onChange={setNotify} label="Email the candidate" />}
                     <div className="flex flex-col gap-1.5">
                         <label className="text-sm font-medium">
                             Reason <span aria-hidden>*</span>
