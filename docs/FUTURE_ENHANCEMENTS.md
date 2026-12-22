@@ -1377,5 +1377,5 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
   - `OrganizationConfigure.tsx` uses the chip but nothing imports it.
   - `ConfigSectionCard` puts its loading `Skeleton` (a `div`) inside the `SectionHeader` `<p>`, which logs a console error.
   - Projects → Configure, dark: payment plan cards and project status pills stay white.
-  - Projects → Configure, 360px: the Fiscal Year range text overlaps itself, and the per-organization year/number selects are cut off.
+  - Projects → Configure, 360px: the per-organization year/number selects are cut off (the Fiscal Year overlap is fixed: a narrow `DateRangePicker` now wraps).
   - Meetings → Configure, 360px dark: "Meetings on the calendar" sits on a white surround.
