@@ -137,6 +137,12 @@ export const ConfigColorChip: React.FC<ConfigColorChipProps> = ({
                     '& .cfg-chip-edit': { bgcolor: toneAlpha(editTint, 0.1) },
                     '& .cfg-chip-action': { bgcolor: toneAlpha(actionTint, 0.1) },
                 },
+                // Touch screens never hover, so the actions rest as they look on a hovered row.
+                '@media (hover: none)': {
+                    '& .cfg-chip-actions': { opacity: 1 },
+                    '& .cfg-chip-edit': { bgcolor: toneAlpha(editTint, 0.1) },
+                    '& .cfg-chip-action': { bgcolor: toneAlpha(actionTint, 0.1) },
+                },
             }}
         >
             {/* Colour rail — the identity marker, read at a glance down a column. */}

@@ -83,3 +83,18 @@ describe("ConfigColorChip — the destructive-action gate", () => {
     expect(screen.getByRole("button", { name: "Delete Draft" })).toBeTruthy();
   });
 });
+
+describe("ConfigColorChip row actions", () => {
+  const emittedCss = () =>
+    Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules))
+      .map((rule) => rule.cssText)
+      .join("\n")
+      .replace(/\s+/g, "");
+
+  // Hover brightens them with a mouse; a touch screen has no hover, so they must start at full strength.
+  it("are at full strength where the pointer cannot hover", () => {
+    render(<ConfigColorChip name="Screening" onEdit={noop} />);
+    expect(emittedCss()).toMatch(/@media\(hover:none\)\{[^@]*\.cfg-chip-actions\{opacity:1;?\}/);
+  });
+});
