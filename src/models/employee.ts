@@ -73,6 +73,8 @@ export interface IEmployeesAttendance {
   date?: string;
   leaveType?: string;
   checkoutWorkingMethod?: string;
+  /** What the punch was for, worded by the server; null when no one stated one. */
+  purposeSummary?: string | null;
 }
 
 export interface WorkingMethod {
@@ -89,6 +91,8 @@ export interface Attendance {
   latitude: number,
   longitude: number,
   remarks: string | null,
+  /** What the punch was for, worded by the server on the admin boards; null when no one stated one. */
+  purposeSummary?: string | null,
   leaveTrackedId: string | null,
   checkInLocation: string,
   checkOutLocation?: string,

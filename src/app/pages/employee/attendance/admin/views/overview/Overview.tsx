@@ -45,6 +45,7 @@ import {
 } from '@app/modules/common/components/EmployeeStatGrid';
 import type { EmployeeStatGroup } from '@app/modules/common/components/employeeStatGrouping';
 import { computeAbsentEntries, computeLeaveDaysByDate } from "./absentDays";
+import PunchPurposeLine from "./PunchPurposeLine";
 import { getEmployeeStatus } from "@utils/employeeStatus";
 import { getTimeTokens } from '@utils/timeFormat';
 import { hydrateNonWorking, isNonWorkingForEmployee as isNonWorkingFromCalendar } from "./rangeCalendar";
@@ -1040,6 +1041,7 @@ function Overview({ date, range }: OverviewProps) {
                                             )
                                         )}
                                     </div>
+                                    {att?.purposeSummary && <PunchPurposeLine purpose={att.purposeSummary} />}
                                 </>
                             ),
                         };
@@ -1080,6 +1082,7 @@ function Overview({ date, range }: OverviewProps) {
                             isPendingApproval ||
                             leaveTypeLabel ||
                             additionalInfo[emp._id] ||
+                            emp.attendance?.purposeSummary ||
                             emp.attendance?.checkIn ||
                             emp.attendance?.checkOut,
                         );
@@ -1186,6 +1189,7 @@ function Overview({ date, range }: OverviewProps) {
                                             />
                                         );
                                     })()}
+                                    {emp.attendance?.purposeSummary && <PunchPurposeLine purpose={emp.attendance.purposeSummary} />}
                                 </>
                             ) : null,
                         };

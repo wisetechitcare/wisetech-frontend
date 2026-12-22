@@ -53,6 +53,7 @@ interface IEmployeesAttendanceResponse {
     latitude: number;
     longitude: number;
     remarks: string | null;
+    purposeSummary?: string | null;
     workingMethod: ModelWorkingMethod;
     checkInLocation: string;
     checkOutLocation: string;
@@ -217,6 +218,7 @@ export const transformAttendance = (attendance: IEmployeesAttendanceResponse[], 
             checkOutLatitude: empAttendance.checkOutLatitude,
             checkOutLongitude: empAttendance.checkOutLongitude,
             checkoutWorkingMethod: empAttendance.checkoutWorkingMethod?.type || '-NA-',
+            purposeSummary: empAttendance.purposeSummary ?? null,
             // Server verdict: late mark waived after a late-night shift the previous day.
             lateWaived: (empAttendance as any).lateWaived === true,
             // The SERVER's full late verdict and the day's kind. Carried through the
@@ -646,6 +648,16 @@ function DailyAttendance({ date }: DailyAttendanceProps) {
             size: 140,
             minSize: 120,
             cell: ({ row }) => <StatusBadge status={row.original.status} />
+        },
+        {
+            id: "purpose",
+            header: "Purpose",
+            size: 240,
+            minSize: 160,
+            accessorFn: (row) => row.purposeSummary ?? "",
+            cell: ({ row }) => row.original.purposeSummary
+                ? <span className="text-sm text-foreground whitespace-normal wrap-break-word">{row.original.purposeSummary}</span>
+                : <span className="text-sm text-muted-foreground">-NA-</span>,
         },
 
         // {

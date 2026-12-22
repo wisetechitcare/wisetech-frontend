@@ -1344,7 +1344,10 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
 - **Weekly and monthly views have no "Pending approval" state** — the daily boards label a waiting request (shipped
   2026-12-21), but the period summary and Overview week/month lists still read that day as absent until it is decided.
   — Return pending requests for a range too and give the day its own mark in `periodSummary`.
-- **HR cannot read the punch purpose on the daily boards** — it shows on the approver's card and the request lists, but
-  a marked day (approval off, or already approved) has no remarks column on the attendance boards. — Show it there.
+- **The punch purpose is worded in two places** — the admin boards read the server's `purposeSummary`
+  (`purposeForBoard`, which drops stand-in and biometric notes), while the request lists still build their own line with
+  `purposeText`, so a stand-in remark from an older client shows there as if it were a purpose. — Send `purposeSummary`
+  on the request-list endpoints too and delete `purposeText`.
+- **The employee's own attendance views do not show the purpose** — only the admin boards and request lists do.
 - **Punch modal is still Bootstrap markup** — `WorkingMethodOptions.tsx` (1,000+ lines, five browser-side point
   calculations) was changed only where approval needed it. — Move the points to the server, then rebuild on the kit.
