@@ -1,17 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DialogContent, Stack, Typography } from "@mui/material";
-import {
-  FORM_SPACE, GlassDialog, GlassDialogActions, WtField, toast,
-} from "@app/modules/common/components/ui";
-import { DynamicIcon } from "@/ds/ui/dynamic-icon";
-import { BrandHeader } from "@/ds/patterns/brand-header";
+import { toast } from "@app/modules/common/components/ui";
+import { FormDialog } from "@/ds/patterns/form-dialog";
+import { SearchSelect } from "@/ds/patterns/search-select";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
-import { Info } from "lucide-react";
+import { Briefcase, Info } from "lucide-react";
 import { queryKeys } from "@/lib/queryKeys";
 import { apiErrorMessage } from "@utils/apiError";
 import { createApplication, getApplications, getRequisitions, type JobRequisition } from "@services/recruitment";
-import { isRoleOpenForCandidates, SEARCHABLE_FROM } from "@utils/requisitions";
+import { isRoleOpenForCandidates } from "@utils/requisitions";
 
 /**
  * Put someone already on file into a role.
@@ -65,55 +62,52 @@ export function AddToRoleDialog({ open, onClose, applicantId, applicantName, com
     });
 
     return (
-        <GlassDialog
+        <FormDialog
             open={open}
-            onClose={addMut.isPending ? undefined : onClose}
-            maxWidth="xs"
-            preset="form"
-            header={
-                <BrandHeader
-                    title="Add to a Role"
-                    subtitle={applicantName}
-                    icon={<DynamicIcon name="briefcase" />}
-                    onClose={addMut.isPending ? undefined : onClose}
-                />
-            }
+            onOpenChange={(next) => { if (!next) onClose(); }}
+            size="sm"
+            icon={<Briefcase />}
+            title="Add to a Role"
+            description={applicantName}
+            formId="add-to-role"
+            submitLabel="Add to Role"
+            submitting={addMut.isPending}
+            submitDisabled={!requisitionId || addMut.isPending}
         >
-            <DialogContent sx={{ p: FORM_SPACE.bodyPad }}>
-                <Stack spacing={FORM_SPACE.fieldGap}>
-                    {!loading && available.length === 0 && (
-                        <Alert variant="info">
-                            <Info aria-hidden />
-                            <AlertDescription>
-                                No approved roles with open seats left to add them to.
-                            </AlertDescription>
-                        </Alert>
-                    )}
-                    <WtField
-                        label="Role" required fullWidth
-                        value={requisitionId} onChange={setRequisitionId}
-                        options={available.map((r) => ({ value: r.id, label: r.prefix ? `${r.prefix} · ${r.title}` : r.title }))}
-                        searchable={available.length >= SEARCHABLE_FROM}
-                        placeholder={loading ? "Loading roles…" : available.length ? "Choose an approved role" : "No roles left to add them to"}
-                        disabled={loading || addMut.isPending || !available.length}
-                        hint="Approved, open roles they are not already in."
-                    />
-                    {alreadyIn.size > 0 && (
-                        <Typography sx={{ fontSize: 12.5, color: "text.secondary" }}>
-                            Already in {alreadyIn.size === 1 ? "1 role" : `${alreadyIn.size} roles`}.
-                        </Typography>
-                    )}
-                </Stack>
-            </DialogContent>
-            <GlassDialogActions
-                onCancel={onClose}
-                cancelDisabled={addMut.isPending}
-                onSubmit={() => addMut.mutate()}
-                submitDisabled={!requisitionId || addMut.isPending}
-                submitting={addMut.isPending}
-                submitLabel="Add to Role"
-            />
-        </GlassDialog>
+            <form
+                id="add-to-role"
+                className="flex flex-col gap-4"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    if (requisitionId && !addMut.isPending) addMut.mutate();
+                }}
+            >
+                {!loading && available.length === 0 && (
+                    <Alert variant="info">
+                        <Info aria-hidden />
+                        <AlertDescription>
+                            No approved roles with open seats left to add them to.
+                        </AlertDescription>
+                    </Alert>
+                )}
+                <SearchSelect
+                    id="add-to-role-requisition"
+                    label="Role"
+                    required
+                    value={requisitionId}
+                    onValueChange={(value) => setRequisitionId(value ?? "")}
+                    options={available.map((r) => ({ value: r.id, label: r.prefix ? `${r.prefix} · ${r.title}` : r.title }))}
+                    placeholder={loading ? "Loading roles…" : available.length ? "Choose an approved role" : "No roles left to add them to"}
+                    disabled={loading || addMut.isPending || !available.length}
+                    hint="Approved, open roles they are not already in."
+                />
+                {alreadyIn.size > 0 && (
+                    <p className="text-[12.5px] text-muted-foreground">
+                        Already in {alreadyIn.size === 1 ? "1 role" : `${alreadyIn.size} roles`}.
+                    </p>
+                )}
+            </form>
+        </FormDialog>
     );
 }
 
