@@ -2,6 +2,7 @@ import * as React from "react"
 import { Eye, FileText, Trash2, Upload } from "lucide-react"
 import Button from "@/components/common/button/Button"
 import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
+import { Input } from "@/ds/ui/input"
 import { cn } from "@/ds/lib/utils"
 import { titleCase } from "@/ds/lib/text"
 
@@ -108,7 +109,7 @@ export function FileField({
             </Button>
           )}
         </div>
-        <input
+        <Input
           ref={inputRef}
           id={id}
           type="file"
