@@ -234,7 +234,7 @@ const ImportView = () => {
 
             <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={onFile} />
 
-            <Card variant="panel" size="sm" className="mb-4">
+            <Card variant="panel" size="sm" className="mb-4 px-(--card-spacing)">
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                     <Select items={SHEETS.map((s) => ({ value: s.key, label: s.label }))} value={sheet} onValueChange={(next) => { if (next) changeSheet(next); }} disabled={busy}>
                         <SelectTrigger className="h-9 w-full sm:w-[220px] flex-shrink-0 text-[13px]" aria-label="Sheet">
@@ -297,7 +297,7 @@ const ImportView = () => {
 
                     {/* Questions first: answering one can unblock many rows at once. */}
                     {!!questions?.unmappedStatuses?.length && (
-                        <Card variant="panel" size="sm" className="mb-4">
+                        <Card variant="panel" size="sm" className="mb-4 px-(--card-spacing)">
                             <p className="font-bold text-[14px] mb-1">Some statuses do not match a stage</p>
                             <p className="text-[12.5px] text-muted-foreground mb-3">
                                 Point each at one of your stages. Your pipeline is not renamed — the sheet is mapped onto it.
@@ -326,7 +326,7 @@ const ImportView = () => {
                     )}
 
                     {!!questions?.ambiguousNames?.length && (
-                        <Card variant="panel" size="sm" className="mb-4">
+                        <Card variant="panel" size="sm" className="mb-4 px-(--card-spacing)">
                             <p className="font-bold text-[14px] mb-1">Some names match more than one person</p>
                             <p className="text-[12.5px] text-muted-foreground mb-3">
                                 Left unanswered these import unassigned — the record is kept, the attribution is not.

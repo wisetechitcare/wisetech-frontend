@@ -1351,3 +1351,9 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
 - **The employee's own attendance views do not show the purpose** — only the admin boards and request lists do.
 - **Punch modal is still Bootstrap markup** — `WorkingMethodOptions.tsx` (1,000+ lines, five browser-side point
   calculations) was changed only where approval needed it. — Move the points to the server, then rebuild on the kit.
+
+## Recruitment (2026-12-22)
+
+- The kit `Card` pads only top and bottom; content needs `CardContent` or side padding. Other modules may have flush cards.
+- Column filter chips are off in recruitment (`facet: { chips: false }`); other modules still show them beside the same column dropdown.
+- Recruitment forms still use the MUI `WtField` / `WtMoneyField`; the kit has no Formik binding yet.

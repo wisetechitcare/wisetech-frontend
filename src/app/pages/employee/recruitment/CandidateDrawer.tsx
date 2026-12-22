@@ -263,7 +263,7 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                 )}
 
                 {/* ── Profile ── */}
-                <Card variant="panel" size="sm" className="gap-3">
+                <Card variant="panel" size="sm" className="gap-3 px-(--card-spacing)">
                     <SectionHeader icon={<UserCircle2 size={18} />} tone="blue" title="Profile" />
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         <Fact label="Email" value={a.applicant?.email} href={a.applicant?.email ? `mailto:${a.applicant.email}` : undefined} />
@@ -329,7 +329,7 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                   * this can never explain a score with weights that have since changed.
                   */}
                 {a.scoreBreakdown && (
-                    <Card variant="panel" size="sm" className="gap-3">
+                    <Card variant="panel" size="sm" className="gap-3 px-(--card-spacing)">
                         <SectionHeader
                             icon={<BarChart2 size={18} />}
                             tone="cyan"
@@ -365,7 +365,7 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                 )}
 
                 {/* ── Notes ── */}
-                <Card variant="panel" size="sm" className="gap-3">
+                <Card variant="panel" size="sm" className="gap-3 px-(--card-spacing)">
                     <SectionHeader
                         icon={<ClipboardList size={18} />}
                         tone="amber"
@@ -438,7 +438,7 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                 </Card>
 
                 {/* ── Stage history ── */}
-                <Card variant="panel" size="sm" className="gap-3">
+                <Card variant="panel" size="sm" className="gap-3 px-(--card-spacing)">
                     <SectionHeader icon={<Clock size={18} />} tone="purple" title="Stage History" />
                     {!loaded ? (
                         detailQuery.isError
@@ -471,7 +471,7 @@ const CandidateDrawer = ({ application, statuses, onClose, onMove, moving, onCon
                     )}
                 </Card>
 
-                <Card variant="panel" size="sm" className="gap-3">
+                <Card variant="panel" size="sm" className="gap-3 px-(--card-spacing)">
                     <SectionHeader
                         icon={<History size={18} />}
                         tone="slate"
