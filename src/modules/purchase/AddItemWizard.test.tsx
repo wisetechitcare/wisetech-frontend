@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import AddItemWizard, { type AddItemWizardProps } from './AddItemWizard';
@@ -147,5 +147,47 @@ describe('AddItemWizard: suppliers and saving', () => {
     await userEvent.keyboard('{Escape}');
     await click('Add Item');
     expect(onSave.mock.calls[0][0].preferredSupplier).toBe('Sample Supplier B');
+  });
+});
+
+describe('AddItemWizard: review fixes', () => {
+  const filled = { category: 'Electrical', name: 'Cable', unit: 'Mtr', gstRate: '18' };
+
+  it('clears an error as soon as the field is fixed', async () => {
+    open();
+    await click('Next');
+    await screen.findByText('Enter an item name');
+    await userEvent.type(screen.getByLabelText(/Item Name/), 'Cable');
+    await waitFor(() => expect(screen.queryByText('Enter an item name')).toBeNull());
+    expect(screen.getByText('Choose a category')).toBeTruthy();
+  });
+
+  it('focuses the first invalid field, and the first field of a new step', async () => {
+    open({ initialValues: { ...filled, name: '' } });
+    await click('Next');
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/Item Name/)));
+    await userEvent.type(screen.getByLabelText(/Item Name/), 'Cable');
+    await click('Next');
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/Base Unit/)));
+  });
+
+  it('ignores the second click of a double click on the save button', async () => {
+    const onSave = vi.fn();
+    open({ initialValues: filled, onSave });
+    await click('Next');
+    await click('Next');
+    fireEvent.click(screen.getByRole('button', { name: 'Add Item' }), { detail: 2 });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('blocks Next on a half-typed number', async () => {
+    open({ initialValues: filled });
+    await click('Next');
+    const stock = await screen.findByLabelText(/Minimum Stock/);
+    Object.defineProperty(stock, 'validity', { value: { badInput: true } });
+    await click('Next');
+    expect(await screen.findByText('Enter zero or more, up to 2 decimals')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add Item' })).toBeNull();
   });
 });

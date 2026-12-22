@@ -74,7 +74,7 @@ export const firstStepWithError = (errors: object) =>
 const TWO_DECIMALS = /^\d+(\.\d{1,2})?$/;
 const HSN = /^(\d{4}|\d{6}|\d{8})$/;
 const SAC = /^99\d{4}$/;
-const AMOUNT_MESSAGE = 'Enter zero or more, up to 2 decimals';
+export const AMOUNT_MESSAGE = 'Enter zero or more, up to 2 decimals';
 
 const NAME_MESSAGE: Record<ItemType, string> = {
   [ItemType.MATERIAL]: 'Enter an item name',
