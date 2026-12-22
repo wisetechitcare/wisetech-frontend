@@ -1351,7 +1351,7 @@ Added 2026-12-22. The wizard validates an item but does not save it.
 - **Quick add in a purchase order** — add an item without leaving the order.
 - **Excel import** — bulk items.
 - **Barcode preview** — show the barcode that will print.
-- **Money formatting inside `NumberField`** — the rupee value is shown as a hint. `type="number"` also turns
-  half-typed input such as `1e` into an empty value, which is then treated as blank.
+- **Money formatting inside `NumberField`** — the rupee value is shown as a hint. The check that blocks half-typed
+  input such as `1e` lives in the wizard; move it into the field when a second screen uses it.
 - **Photo upload** — the photo is a browser-only object URL and is never released.
 - **Test stand-ins** — move the jsdom animation stubs into `src/test-setup.ts`; several test files copy them.
