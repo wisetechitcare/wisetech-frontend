@@ -23,6 +23,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { useEventBus } from "@hooks/useEventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
+import { purposeText } from "@utils/punchPurpose";
 
 function HRPendingAttendanceRequests() {
     const employeeIdCurrent = useSelector((state: RootState) => state.employee.currentEmployee.id);
@@ -154,7 +155,7 @@ function HRPendingAttendanceRequests() {
             // plus the sort icon on one line.
             size: 150,
             minSize: 140,
-            cell: ({ cell }: any) => cell.getValue(),
+            cell: ({ row }: any) => purposeText(row.original),
         },
         {
             accessorKey: 'status',

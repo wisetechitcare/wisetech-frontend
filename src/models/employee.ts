@@ -520,6 +520,9 @@ export interface IAttendanceRequests {
   workingMethod: string,
   workingMethodId: string,
   remarks: string,
+  /** What an On-site/Hybrid punch was for; absent on requests from before purposes were structured. */
+  purposeType?: PunchPurposeType | null,
+  purposeLabel?: string | null,
   employeeId: string,
   employeeCode?: string,
   employeeName?: string,

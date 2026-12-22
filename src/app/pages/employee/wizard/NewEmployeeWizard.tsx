@@ -1022,7 +1022,7 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
       departmentId, companyEmailId, referredById, referredByName, method, employeeCode,
       companyPhoneNumber, companyPhoneExtension, employeeStatusId, employeeStatusConfigId,
       meal, anniversary,
-      allowOverTime, paymentMode, isAdmin, rejoinHistory, teamId,
+      allowOverTime, exemptFromSiteHybridApproval, paymentMode, isAdmin, rejoinHistory, teamId,
       shift, experienceLevel, employeeLevelId,
     } = values;
 
@@ -1056,6 +1056,7 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
       companyId, method: parseInt(method), companyPhoneNumber, companyPhoneExtension, employeeCode,
       ...(isAdmin && { isAdmin: isAdmin === "1" }),
       ...(allowOverTime && { allowOverTime }),
+      ...(exemptFromSiteHybridApproval !== undefined && { exemptFromSiteHybridApproval }),
       paymentMode: paymentMode || "inherit",
       ...(aadharNumber && { aadharNumber }), ...(aadharCardPath && { aadharCardPath }),
       ...(panNumber && { panNumber }), ...(panCardPath && { panCardPath }),

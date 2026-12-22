@@ -1,4 +1,4 @@
-import { PunchPurposeType } from '@constants/attendance';
+import { PUNCH_PURPOSE_LABEL, PunchPurposeType } from '@constants/attendance';
 import type { PunchPurposeFields, SavedPunchPurpose } from '@models/employee';
 
 /**
@@ -62,4 +62,19 @@ export const purposePayload = (value: PunchPurposeValue): PunchPurposeFields => 
         ...(isReferenced(value.type) && value.leadId ? { purposeLeadId: value.leadId } : {}),
         ...(note ? { remarks: note } : {}),
     };
+};
+
+/**
+ * A request's purpose in one line for a person to read: "Project: WT/PROJECT/1 - Kurla — site walk".
+ * A request from before purposes were structured has none, so its remarks stand as they were.
+ */
+export const purposeText = (row: {
+    purposeType?: PunchPurposeType | null;
+    purposeLabel?: string | null;
+    remarks?: string | null;
+}): string | null => {
+    if (!row.purposeType) return row.remarks || null;
+    const kind = PUNCH_PURPOSE_LABEL[row.purposeType];
+    const subject = row.purposeLabel ? `${kind}: ${row.purposeLabel}` : kind;
+    return row.remarks ? `${subject} — ${row.remarks}` : subject;
 };
