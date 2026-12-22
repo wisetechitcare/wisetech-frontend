@@ -5,11 +5,20 @@ import Button from '@/components/common/button/Button';
 import { FullscreenWizardModal } from '@/ds/patterns/fullscreen-wizard';
 import { Stepper } from '@/ds/patterns/stepper';
 import ItemDetailsStep from './ItemDetailsStep';
+import SuppliersStep from './SuppliersStep';
 import UnitsTaxStep from './UnitsTaxStep';
 
 import { useDiscardConfirm } from '@app/modules/common/components/ui/useDiscardConfirm';
 import { ButtonVariant } from '@/components/common/button/button-variants';
-import { EMPTY_ITEM, STEP_FIELDS, itemResolver, type ItemFormValues, type ItemPayload } from './item-form';
+import {
+  EMPTY_ITEM,
+  STEP_FIELDS,
+  firstStepWithError,
+  itemResolver,
+  toItemPayload,
+  type ItemFormValues,
+  type ItemPayload,
+} from './item-form';
 
 export interface AddItemWizardProps {
   show: boolean;
@@ -20,12 +29,12 @@ export interface AddItemWizardProps {
 
 const STEPS = [{ label: 'Item' }, { label: 'Units & Tax' }, { label: 'Suppliers' }];
 
-export default function AddItemWizard({ show, onClose, initialValues }: AddItemWizardProps) {
+export default function AddItemWizard({ show, onClose, onSave, initialValues }: AddItemWizardProps) {
   const form = useForm<ItemFormValues>({
     defaultValues: { ...EMPTY_ITEM, ...initialValues },
     resolver: itemResolver,
   });
-  const { isDirty } = form.formState;
+  const { isDirty, isSubmitting } = form.formState;
   const [step, setStep] = useState<number>(0);
   const bodyRef = useRef<HTMLDivElement>(null);
   const discard = useDiscardConfirm(() => isDirty, onClose, { title: 'Discard this item?' });
@@ -42,6 +51,23 @@ export default function AddItemWizard({ show, onClose, initialValues }: AddItemW
     else focusFirstError();
   };
 
+  const save = (afterSave: (values: ItemFormValues) => void) =>
+    form.handleSubmit(
+      async (values) => {
+        await onSave(toItemPayload(values));
+        afterSave(values);
+      },
+      (errors) => {
+        setStep(firstStepWithError(errors));
+        focusFirstError();
+      },
+    );
+
+  const startNextItem = ({ type, category, subCategory }: ItemFormValues) => {
+    form.reset({ ...EMPTY_ITEM, type, category, subCategory });
+    setStep(0);
+  };
+
   return (
     <>
       <FullscreenWizardModal show={show} onClose={discard.requestClose} closeLabel="Close Add Item">
@@ -56,6 +82,7 @@ export default function AddItemWizard({ show, onClose, initialValues }: AddItemW
               <div className="mx-auto max-w-5xl">
                 {step === 0 && <ItemDetailsStep />}
                 {step === 1 && <UnitsTaxStep />}
+                {step === 2 && <SuppliersStep />}
               </div>
             </div>
 
@@ -68,7 +95,22 @@ export default function AddItemWizard({ show, onClose, initialValues }: AddItemW
                   Back
                 </Button>
               )}
-              {!isLastStep && (
+              {isLastStep ? (
+                <>
+                  <Button
+                    key="save-another"
+                    type="button"
+                    variant={ButtonVariant.OUTLINE}
+                    loading={isSubmitting}
+                    onClick={save(startNextItem)}
+                  >
+                    Save and Add Another
+                  </Button>
+                  <Button key="save" type="button" loading={isSubmitting} onClick={save(onClose)}>
+                    Add Item
+                  </Button>
+                </>
+              ) : (
                 <Button key="next" type="submit">
                   Next
                 </Button>

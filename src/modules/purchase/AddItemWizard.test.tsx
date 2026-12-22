@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import AddItemWizard, { type AddItemWizardProps } from './AddItemWizard';
@@ -96,5 +96,56 @@ describe('AddItemWizard: units and tax step', () => {
     await click('Next');
     expect(await screen.findByText('Type of Work for TDS')).toBeTruthy();
     expect(screen.queryByLabelText(/Minimum Stock/)).toBeNull();
+  });
+});
+
+describe('AddItemWizard: suppliers and saving', () => {
+  const filled = { category: 'Electrical', name: 'Cable', unit: 'Mtr', gstRate: '18' };
+  const next = () => click('Next');
+  const toStep3 = async () => {
+    await next();
+    await next();
+  };
+
+  it('saves once on a double click, then closes', async () => {
+    const onSave = vi.fn(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+    const onClose = vi.fn();
+    open({ initialValues: filled, onSave, onClose });
+    await toStep3();
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Add Item' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledWith({ type: 'material', category: 'Electrical', name: 'Cable', unit: 'Mtr', gstRate: 18 });
+  });
+
+  it('keeps type and category for the next item', async () => {
+    open({ initialValues: filled });
+    await toStep3();
+    await click('Save and Add Another');
+    const name = await screen.findByLabelText(/Item Name/);
+    expect((name as HTMLInputElement).value).toBe('');
+    await userEvent.type(name, 'Pipe');
+    await next();
+    expect(screen.queryByText('Choose a category')).toBeNull();
+    expect(await screen.findByLabelText(/Standard Rate/)).toBeTruthy();
+  });
+
+  it('clears a preferred supplier that was removed', async () => {
+    const onSave = vi.fn();
+    open({ initialValues: { ...filled, suppliers: [], preferredSupplier: 'Sample Supplier A' }, onSave });
+    await toStep3();
+    await click('Add Item');
+    expect(onSave.mock.calls[0][0].preferredSupplier).toBeUndefined();
+  });
+
+  it('makes the only chosen supplier the preferred one', async () => {
+    const onSave = vi.fn();
+    open({ initialValues: filled, onSave });
+    await toStep3();
+    await userEvent.click(screen.getByRole('combobox', { name: /Suppliers/ }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Sample Supplier B' }));
+    await userEvent.keyboard('{Escape}');
+    await click('Add Item');
+    expect(onSave.mock.calls[0][0].preferredSupplier).toBe('Sample Supplier B');
   });
 });

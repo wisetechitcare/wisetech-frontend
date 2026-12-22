@@ -68,6 +68,9 @@ export const STEP_FIELDS: (keyof ItemFormValues)[][] = [
   ['suppliers', 'preferredSupplier', 'photoUrl', 'barcode'],
 ];
 
+export const firstStepWithError = (errors: object) =>
+  STEP_FIELDS.findIndex((fields) => fields.some((field) => field in errors));
+
 const TWO_DECIMALS = /^\d+(\.\d{1,2})?$/;
 const HSN = /^(\d{4}|\d{6}|\d{8})$/;
 const SAC = /^99\d{4}$/;

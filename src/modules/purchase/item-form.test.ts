@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { EMPTY_ITEM, ItemType, itemResolver, toItemPayload, validateItem } from './item-form';
+import { EMPTY_ITEM, ItemType, firstStepWithError, itemResolver, toItemPayload, validateItem } from './item-form';
 import { gstRatesOn } from './sample-lists';
 
 const material = { ...EMPTY_ITEM, category: 'Electrical', name: 'Cable 4 sq mm', unit: 'Mtr', gstRate: '18' };
@@ -49,5 +49,12 @@ describe('item form rules', () => {
   it('has no GST rates before the first set starts', () => {
     expect(gstRatesOn('2025-09-21')).toEqual([]);
     expect(gstRatesOn('2025-09-22')).toEqual(['0', '5', '18', '40']);
+  });
+});
+
+describe('firstStepWithError', () => {
+  it('picks the earliest step that holds an error', () => {
+    expect(firstStepWithError({ rate: {} })).toBe(1);
+    expect(firstStepWithError({ barcode: {}, name: {} })).toBe(0);
   });
 });
