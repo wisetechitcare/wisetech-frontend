@@ -150,7 +150,7 @@ const StageRow = ({
         {name}
       </span>
     </Tooltip>
-    <span className="flex-1 min-w-0 text-xs text-muted-foreground">
+    <span className="min-w-36 flex-1 text-xs text-muted-foreground">
       {avgDays == null
         ? "No one has moved past this step yet"
         : samples < 3

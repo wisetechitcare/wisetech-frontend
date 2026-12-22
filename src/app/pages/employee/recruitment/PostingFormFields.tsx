@@ -77,7 +77,7 @@ export function PostingFormFields({
                 hint="Defaults to the role's own title if left blank."
                 disabled={disabled}
             />
-            <div className="grid items-start gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
                 <FormikTextField name="advert.location" label="Location" disabled={disabled} />
                 <FormikTextField name="advert.employmentType" label="Employment Type" disabled={disabled} />
             </div>

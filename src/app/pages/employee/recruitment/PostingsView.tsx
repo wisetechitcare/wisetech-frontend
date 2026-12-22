@@ -203,100 +203,102 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                 }
             />
 
-            {isLoading ? (
-                <div className="flex items-center justify-center py-12">
-                    <Spinner className="size-7 text-primary" />
-                </div>
-            ) : isError ? (
-                <EmptyState
-                    variant="error"
-                    title="Could not load the adverts"
-                    description={apiErrorMessage(error, "Check your connection and try again.")}
-                    action={
-                        <Button size={ButtonSize.SM} onClick={() => refetch()}>Retry</Button>
-                    }
-                />
-            ) : postings.length === 0 ? (
-                <EmptyState
-                    icon={<Megaphone size={24} />}
-                    title={COPY.noPostings.title}
-                    description={
-                        canWrite && approved.length > 0
-                            ? COPY.noPostings.hint
-                            : "Raise a role under Roles first, then publish an advert here."
-                    }
-                    action={
-                        canWrite && approved.length > 0 ? (
-                            <Button size={ButtonSize.SM} startIcon={<Plus size={16} />} onClick={openAttach}>
-                                {COPY.noPostings.action}
-                            </Button>
-                        ) : undefined
-                    }
-                />
-            ) : mode === "list" ? (
-                <DataTable
-                    caption="Recruitment Adverts"
-                    columns={listColumns as any}
-                    data={postings}
-                    getRowId={(r) => r.id}
-                    loading={isLoading}
-                    stateKey="recruitment.adverts"
-                    groupableColumns={false}
-                    selectable={canRemove}
-                    selectionActions={(rows) => {
-                        const selected = rows.map((r) => r.original);
-                        return (
-                            <Button
-                                size={ButtonSize.SM}
-                                variant={ButtonVariant.DESTRUCTIVE}
-                                disabled={deleteMut.isPending}
-                                onClick={async () => {
-                                    const ok = await confirmDialog({
-                                        icon: "warning",
-                                        title: `Archive ${selected.length} adverts?`,
-                                        text: "They come off the careers page and move to Archive. Restore or permanently delete from the Archive tab.",
-                                        confirmText: "Archive",
-                                    });
-                                    if (!ok) return;
-                                    await Promise.allSettled(selected.map((p) => deleteMut.mutateAsync(p.id)));
-                                }}
-                            >
-                                Archive selected
-                            </Button>
-                        );
-                    }}
-                    onRowClick={canWrite ? (r) => openEdit(r) : undefined}
-                    rowLabel={(r) => r.title || "Open advert"}
-                    searchPlaceholder="Search adverts…"
-                />
-            ) : (
-                <AutoGrid min={320}>
-                    {postings.map((p) => (
-                        <EntityCard
-                            key={p.id}
-                            icon={<Megaphone size={20} />}
-                            tone={p.isPublished ? "green" : "cyan"}
-                            title={p.title}
-                            subtitle={p.requisition?.prefix}
-                            status={
-                                <Badge variant={p.isPublished ? "success" : "warning"}>
-                                    {p.isPublished ? "Published" : "Draft"}
-                                </Badge>
-                            }
-                            meta={
-                                <>
-                                    {p.location && <Badge variant="neutral">{p.location}</Badge>}
-                                    {p.isRemote && <Badge variant="cyan">Remote</Badge>}
-                                    {p.showSalary && <Badge variant="success">Salary shown</Badge>}
-                                    {p.employmentType && <Badge variant="neutral">{p.employmentType}</Badge>}
-                                </>
-                            }
-                            actions={cardActions(p)}
-                            onOpen={canWrite ? () => openEdit(p) : undefined}
-                        />
-                    ))}
-                </AutoGrid>
-            )}
+            <div className="mt-4">
+                {isLoading ? (
+                    <div className="flex items-center justify-center py-12">
+                        <Spinner className="size-7 text-primary" />
+                    </div>
+                ) : isError ? (
+                    <EmptyState
+                        variant="error"
+                        title="Could not load the adverts"
+                        description={apiErrorMessage(error, "Check your connection and try again.")}
+                        action={
+                            <Button size={ButtonSize.SM} onClick={() => refetch()}>Retry</Button>
+                        }
+                    />
+                ) : postings.length === 0 ? (
+                    <EmptyState
+                        icon={<Megaphone size={24} />}
+                        title={COPY.noPostings.title}
+                        description={
+                            canWrite && approved.length > 0
+                                ? COPY.noPostings.hint
+                                : "Raise a role under Roles first, then publish an advert here."
+                        }
+                        action={
+                            canWrite && approved.length > 0 ? (
+                                <Button size={ButtonSize.SM} startIcon={<Plus size={16} />} onClick={openAttach}>
+                                    {COPY.noPostings.action}
+                                </Button>
+                            ) : undefined
+                        }
+                    />
+                ) : mode === "list" ? (
+                    <DataTable
+                        caption="Recruitment Adverts"
+                        columns={listColumns as any}
+                        data={postings}
+                        getRowId={(r) => r.id}
+                        loading={isLoading}
+                        stateKey="recruitment.adverts"
+                        groupableColumns={false}
+                        selectable={canRemove}
+                        selectionActions={(rows) => {
+                            const selected = rows.map((r) => r.original);
+                            return (
+                                <Button
+                                    size={ButtonSize.SM}
+                                    variant={ButtonVariant.DESTRUCTIVE}
+                                    disabled={deleteMut.isPending}
+                                    onClick={async () => {
+                                        const ok = await confirmDialog({
+                                            icon: "warning",
+                                            title: `Archive ${selected.length} adverts?`,
+                                            text: "They come off the careers page and move to Archive. Restore or permanently delete from the Archive tab.",
+                                            confirmText: "Archive",
+                                        });
+                                        if (!ok) return;
+                                        await Promise.allSettled(selected.map((p) => deleteMut.mutateAsync(p.id)));
+                                    }}
+                                >
+                                    Archive selected
+                                </Button>
+                            );
+                        }}
+                        onRowClick={canWrite ? (r) => openEdit(r) : undefined}
+                        rowLabel={(r) => r.title || "Open advert"}
+                        searchPlaceholder="Search adverts…"
+                    />
+                ) : (
+                    <AutoGrid min={320}>
+                        {postings.map((p) => (
+                            <EntityCard
+                                key={p.id}
+                                icon={<Megaphone size={20} />}
+                                tone={p.isPublished ? "green" : "cyan"}
+                                title={p.title}
+                                subtitle={p.requisition?.prefix}
+                                status={
+                                    <Badge variant={p.isPublished ? "success" : "warning"}>
+                                        {p.isPublished ? "Published" : "Draft"}
+                                    </Badge>
+                                }
+                                meta={
+                                    <>
+                                        {p.location && <Badge variant="neutral">{p.location}</Badge>}
+                                        {p.isRemote && <Badge variant="cyan">Remote</Badge>}
+                                        {p.showSalary && <Badge variant="success">Salary shown</Badge>}
+                                        {p.employmentType && <Badge variant="neutral">{p.employmentType}</Badge>}
+                                    </>
+                                }
+                                actions={cardActions(p)}
+                                onOpen={canWrite ? () => openEdit(p) : undefined}
+                            />
+                        ))}
+                    </AutoGrid>
+                )}
+            </div>
 
             {preview && (
                 <FormDialog

@@ -179,7 +179,7 @@ export const ConfigColorChip: React.FC<ConfigColorChipProps> = ({
                                 ml: 0.75, px: 0.75, py: '1px', borderRadius: '999px',
                                 fontSize: 9, fontWeight: 700, letterSpacing: 0.4,
                                 textTransform: 'uppercase', whiteSpace: 'nowrap',
-                                color: 'success.dark',
+                                color: theme.palette.mode === 'dark' ? 'success.light' : 'success.dark',
                                 bgcolor: toneAlpha(theme.palette.success.main, 0.12),
                                 border: '1px solid',
                                 borderColor: toneAlpha(theme.palette.success.main, 0.25),

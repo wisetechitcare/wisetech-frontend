@@ -58,6 +58,7 @@ import { Skeleton } from "@/ds/ui/skeleton"
 import { Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/ds/ui/table"
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem } from "@/ds/ui/pagination"
 import { EmptyState } from "./empty-state"
+import { useIsMobile } from "@/ds/hooks/use-mobile"
 import { ToolButton } from "./tool-button"
 import {
   DataTableActiveFilters,
@@ -457,6 +458,9 @@ function selectColumn<T extends RowData>(live: React.RefObject<ShiftSelectHandle
   }
 }
 
+/** Holds a full-row message inside the visible width of a table that scrolls sideways. */
+const IN_VIEW = "sticky left-4 w-full max-w-[calc(100cqw-2rem)]"
+
 /**
  * The one data table. Replaces the live `MaterialTable` / `MaterialTableImpl` (material-react-table) with
  * TanStack Table drawn in kit components: sorting, search, column show/hide, row selection with a bulk
@@ -726,10 +730,14 @@ export function DataTable<T extends RowData>({
     const pinOf = (c: ColumnDef<T>) => colDefMeta(c)?.pin
     return { start: columns.filter((c) => pinOf(c) === "start").map(colDefId), end: columns.filter((c) => pinOf(c) === "end").map(colDefId) }
   }, [columns])
+  // On a phone a column pinned at the right covers the data it belongs to, so the default ones scroll with the
+  // rest there. A pin the viewer chose stays.
+  const isPhone = useIsMobile()
+  const basePinning = React.useMemo<PinState>(() => (isPhone ? { ...defaultPinning, end: [] } : defaultPinning), [defaultPinning, isPhone])
   const [columnOrder, setColumnOrder] = React.useState<ColumnOrderState>(saved.order ?? [])
   const [userPinning, setUserPinning] = React.useState<PinState | null>(saved.pinning ?? null)
   // null = the columns' own defaults (so a page that changes `meta.pin` is followed until the viewer pins).
-  const pins = userPinning ?? defaultPinning
+  const pins = userPinning ?? basePinning
   const [density, setDensity] = React.useState<"comfortable" | "compact">(saved.density ?? "comfortable")
   const [showFilters, setShowFilters] = React.useState(() => saved.filtersOpen ?? initialFiltersOpen)
   const [fullscreen, setFullscreen] = React.useState(false)
@@ -795,9 +803,9 @@ export function DataTable<T extends RowData>({
     [columnOrder, utilityIds],
   )
   const effectivePinning = React.useMemo(() => {
-    const p = pinnableColumns ? pins : defaultPinning
+    const p = pinnableColumns ? pins : basePinning
     return { start: p.start.length ? [...utilityIds, ...p.start] : [], end: p.end }
-  }, [pinnableColumns, pins, defaultPinning, utilityIds])
+  }, [pinnableColumns, pins, basePinning, utilityIds])
 
   const table = useTable({
     features: dataTableFeatures,
@@ -929,7 +937,7 @@ export function DataTable<T extends RowData>({
   const hideable = table.getAllLeafColumns().filter((c) => c.getCanHide() && !isExportOnly(c.columnDef))
   const pinColumn = (id: string, pin: ColumnPin) =>
     setUserPinning((prev) => {
-      const p = prev ?? defaultPinning
+      const p = prev ?? basePinning
       return {
         start: pin === "start" ? [...p.start.filter((x) => x !== id), id] : p.start.filter((x) => x !== id),
         end: pin === "end" ? [id, ...p.end.filter((x) => x !== id)] : p.end.filter((x) => x !== id),
@@ -1148,6 +1156,7 @@ export function DataTable<T extends RowData>({
     body = (
       <TableRow>
         <TableCell colSpan={visibleColumns} className="p-4">
+          <div className={IN_VIEW}>
           <EmptyState
             variant="error"
             size="sm"
@@ -1155,6 +1164,7 @@ export function DataTable<T extends RowData>({
             description={error}
             action={onRetry && <Button size="sm" variant="outline" onClick={onRetry}>Retry</Button>}
           />
+          </div>
         </TableCell>
       </TableRow>
     )
@@ -1162,6 +1172,7 @@ export function DataTable<T extends RowData>({
     body = (
       <TableRow>
         <TableCell colSpan={visibleColumns} className="p-4">
+          <div className={IN_VIEW}>
           {globalFilter ? (
             <EmptyState
               variant="no-match"
@@ -1173,6 +1184,7 @@ export function DataTable<T extends RowData>({
           ) : (
             empty ?? <EmptyState size="sm" title="Nothing here yet" />
           )}
+          </div>
         </TableCell>
       </TableRow>
     )

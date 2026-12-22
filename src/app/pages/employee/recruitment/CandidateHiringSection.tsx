@@ -27,7 +27,7 @@ export function CandidateHiringSection({
 
   return (
     <FormCard icon={<Briefcase />} tone="purple" title="Hiring information" description="Proposed joining and who referred them — optional until offer.">
-      <div className="grid items-start gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
         <DatePickerField
           label="Proposed joining date"
           value={values.proposedJoiningDate || null}

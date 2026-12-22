@@ -471,7 +471,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                     className="flex flex-col gap-4"
                     onSubmit={(e) => { e.preventDefault(); if (canSchedule && !scheduleMut.isPending) scheduleMut.mutate(); }}
                 >
-                    <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <NumberField label="Round" isRequired steppers={false} minValue={1} formatOptions={{ maximumFractionDigits: 0 }}
                             value={round} onChange={setRound} />
                         <Field>
@@ -492,7 +492,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                             </label>
                         </div>
                     )}
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <DatePickerField label="Start date" value={datePart(form.scheduledStart)}
                             onChange={(d) => setForm({ ...form, scheduledStart: d ? joinLocal(d, timePart(form.scheduledStart)) : "" })} />
                         <TimePickerField label="Start time" value={timePart(form.scheduledStart)}

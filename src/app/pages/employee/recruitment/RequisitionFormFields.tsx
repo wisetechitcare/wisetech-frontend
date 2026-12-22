@@ -53,7 +53,7 @@ export function RequisitionFormFields({
             )}
             <FormikTextField name="role.title" label="Title" required disabled={disabled} />
             <FormikTextArea name="role.jobDescription" label="Job Description" className="min-w-0" rows={3} disabled={disabled} />
-            <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <NumberField
                     label="Headcount"
                     isRequired
@@ -96,7 +96,7 @@ export function RequisitionFormFields({
                 onChange={(next) => patch({ departmentId: next.departmentId, designationId: next.designationId })}
                 disabled={disabled}
             />
-            <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <NumberField
                     label="Min CTC"
                     description="Per year"

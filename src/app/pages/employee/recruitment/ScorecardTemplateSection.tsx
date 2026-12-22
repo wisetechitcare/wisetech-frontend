@@ -321,7 +321,7 @@ const ScorecardTemplateSection = () => {
                         their own paperwork mid-interview is not listening to the candidate.
                         Options come from the API, never from a list in this file. Nothing chosen
                         stores null, meaning "follow the module default". */}
-                    <div className="grid items-start gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
                         <SearchSelect
                             id="scorecard-scale"
                             label="Rating Scale"

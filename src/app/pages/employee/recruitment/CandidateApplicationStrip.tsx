@@ -117,7 +117,7 @@ export function CandidateApplicationStrip({
       </FormCard>
 
       <FormCard icon={<Wallet />} tone="amber" title="Compensation & notice">
-        <div className="grid items-start gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
           {salary("currentCtc", "Current Salary", "Current salary")}
           {salary("expectedCtc", "Expected Salary", "Expected salary")}
           {whole("totalExperienceMonths", "Experience", "In months")}
@@ -126,7 +126,7 @@ export function CandidateApplicationStrip({
       </FormCard>
 
       <FormCard icon={<UserRound />} tone="purple" title="Background" description="Title, employer, seniority and source.">
-        <div className="grid items-start gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
           {!noLevels && (
             <SearchSelect
               id="employeeLevelId"
@@ -154,7 +154,7 @@ export function CandidateApplicationStrip({
       </FormCard>
 
       <FormCard icon={<MapPin />} tone="green" title="Availability & online presence" description="When they can start, where they want to work, and their portfolio.">
-        <div className="grid items-start gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
           <DatePickerField
             label="Available from"
             value={values.availabilityDate || null}

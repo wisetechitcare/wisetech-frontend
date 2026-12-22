@@ -204,7 +204,7 @@ const OfferPanel = ({ applicationId, applicantName, companyId }: Props) => {
                         onChange={(v) => setForm({ ...form, offeredBranchId: v })}
                         error={!locked && form.offeredBranchId && !branchUsable ? "This branch is no longer active. Choose another." : undefined}
                     />
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <NumberField
                             label="Offered CTC"
                             steppers={false}
