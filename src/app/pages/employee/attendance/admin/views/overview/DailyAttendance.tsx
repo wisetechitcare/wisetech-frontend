@@ -43,6 +43,7 @@ import { setFeatureConfiguration } from "@redux/slices/featureConfiguration";
 import { fetchColorAndStoreInSlice } from "@utils/file";
 import { useTeamFilter } from '@/contexts/TeamFilterContext';
 import { useTimeFormat } from '@hooks/useTimeFormat';
+import PunchPurposeLine from "./PunchPurposeLine";
 import { withPendingApprovals } from '@utils/pendingApproval';
 
 interface IEmployeesAttendanceResponse {
@@ -560,18 +561,21 @@ function DailyAttendance({ date }: DailyAttendanceProps) {
         const checkOutColor = resolveCheckOutColor(checkOut);
         return {
             checkIn: (
-                <AttendanceCheckCell
-                    layout={layout}
-                    label="Check-In"
-                    type="in"
-                    time={checkIn && checkIn !== '-NA-' ? formatTimeString(checkIn) : checkIn}
-                    method={workingMethodValue}
-                    location={employee.checkInLocation}
-                    fullAddress={employee.checkInLocation}
-                    coordinates={checkInCoords}
-                    timeTone={checkInColor.tone}
-                    timeTooltip={checkInColor.tooltip}
-                />
+                <div className="min-w-0">
+                    <AttendanceCheckCell
+                        layout={layout}
+                        label="Check-In"
+                        type="in"
+                        time={checkIn && checkIn !== '-NA-' ? formatTimeString(checkIn) : checkIn}
+                        method={workingMethodValue}
+                        location={employee.checkInLocation}
+                        fullAddress={employee.checkInLocation}
+                        coordinates={checkInCoords}
+                        timeTone={checkInColor.tone}
+                        timeTooltip={checkInColor.tooltip}
+                    />
+                    {employee.purposeSummary && <PunchPurposeLine purpose={employee.purposeSummary} className="max-w-52" />}
+                </div>
             ),
             checkOut: (
                 <AttendanceCheckCell
@@ -650,14 +654,12 @@ function DailyAttendance({ date }: DailyAttendanceProps) {
             cell: ({ row }) => <StatusBadge status={row.original.status} />
         },
         {
+            // Shown under the check-in (a sixth column does not fit a laptop-width board); a spreadsheet
+            // still gets it as its own column, and the search still matches it.
             id: "purpose",
             header: "Purpose",
-            size: 240,
-            minSize: 160,
             accessorFn: (row) => row.purposeSummary ?? "",
-            cell: ({ row }) => row.original.purposeSummary
-                ? <span className="text-sm text-foreground whitespace-normal wrap-break-word">{row.original.purposeSummary}</span>
-                : <span className="text-sm text-muted-foreground">-NA-</span>,
+            meta: { exportOnly: true },
         },
 
         // {

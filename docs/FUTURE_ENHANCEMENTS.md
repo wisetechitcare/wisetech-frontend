@@ -1349,6 +1349,10 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
   `purposeText`, so a stand-in remark from an older client shows there as if it were a purpose. — Send `purposeSummary`
   on the request-list endpoints too and delete `purposeText`.
 - **The employee's own attendance views do not show the purpose** — only the admin boards and request lists do.
+- **The daily board has no room for a sixth column** — the five existing columns already need about 920px, so the
+  purpose sits under the Check-In time (and is an export-only column) instead of in a column of its own. At 1366px
+  the board still scrolls sideways by about 18px when a long purpose is on screen. — Slim the Employee and Check-In
+  columns, or let the board hide the Duration column on laptop widths.
 - **Punch modal is still Bootstrap markup** — `WorkingMethodOptions.tsx` (1,000+ lines, five browser-side point
   calculations) was changed only where approval needed it. — Move the points to the server, then rebuild on the kit.
 
