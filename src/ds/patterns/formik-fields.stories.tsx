@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Formik, Form } from 'formik'
 import { expect, userEvent, within } from 'storybook/test'
 
-import { FormikPhoneField, FormikTextField } from './formik-fields'
+import { FormikPhoneField, FormikTextArea, FormikTextField } from './formik-fields'
 
 /**
  * Kit fields bound to a Formik form by `name`. Use these in Formik forms instead of wiring `value`,
@@ -38,5 +38,21 @@ export const ErrorAfterVisit: Story = {
     await userEvent.click(email)
     await userEvent.tab()
     await expect(await canvas.findByText('Enter an email or a phone number')).toBeVisible()
+  },
+}
+
+/** Several lines keep their breaks. */
+export const TextArea: Story = {
+  render: () => (
+    <Formik initialValues={{ notes: '' }} onSubmit={() => {}}>
+      <Form className="w-80">
+        <FormikTextArea name="notes" label="Description" />
+      </Form>
+    </Formik>
+  ),
+  play: async ({ canvasElement }) => {
+    const box = within(canvasElement).getByLabelText('Description')
+    await userEvent.type(box, 'First line{Enter}Second line')
+    await expect(box).toHaveValue('First line\nSecond line')
   },
 }

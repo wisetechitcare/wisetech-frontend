@@ -1,8 +1,9 @@
-import { Stack } from "@mui/material";
-import { WtField, WtSwitchField } from "@app/modules/common/components/ui";
+import { useFormikContext } from "formik";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
-import { EmailToggle } from "@/ds/patterns/email-toggle";
-import { SEARCHABLE_FROM } from "@utils/requisitions";
+import { FormikTextArea, FormikTextField } from "@/ds/patterns/formik-fields";
+import { SearchSelect } from "@/ds/patterns/search-select";
+import { SwitchField } from "@/ds/patterns/switch-field";
+import type { JobCreateFormValues } from "./jobCreateFormValues";
 import type { PostingPayload } from "@services/recruitment";
 
 export interface PostingRoleOption {
@@ -12,26 +13,22 @@ export interface PostingRoleOption {
 }
 
 export interface PostingFormFieldsProps {
-    value: PostingPayload;
-    onChange: (next: PostingPayload) => void;
     /** When set, show Role picker (attach-to-existing advert flow). */
     roleOptions?: PostingRoleOption[];
     rolesLoading?: boolean;
     roleLocked?: boolean;
     roleError?: string;
-    /** Show the Publish immediately / Published switch (modal only; wizard uses footer). */
+    /** Show the Publish immediately / Published switch (the wizard uses its footer instead). */
     showPublishSwitch?: boolean;
     isEditing?: boolean;
     disabled?: boolean;
 }
 
 /**
- * Public advert fields — one UI for Adverts modal and Create Role wizard.
+ * Public advert fields, bound to the wizard's `advert.*` values.
  * Screening questions stay on `ApplyFormConfigBuilder` (caller composes).
  */
 export function PostingFormFields({
-    value,
-    onChange,
     roleOptions,
     rolesLoading = false,
     roleLocked = false,
@@ -40,27 +37,28 @@ export function PostingFormFields({
     isEditing = false,
     disabled = false,
 }: PostingFormFieldsProps) {
-    const patch = (partial: Partial<PostingPayload>) => onChange({ ...value, ...partial });
-    const showRole = roleOptions !== undefined;
+    const { values, setFieldValue } = useFormikContext<JobCreateFormValues>();
+    const value = values.advert;
+    const patch = (partial: Partial<PostingPayload>) => void setFieldValue("advert", { ...value, ...partial });
 
     return (
-        <Stack spacing={2}>
-            {showRole && (
-                <WtField
+        <div className="flex flex-col gap-4">
+            {roleOptions && (
+                <SearchSelect
+                    id="advert-role"
                     label="Role"
                     required
-                    fullWidth
+                    clearable={false}
                     value={value.requisitionId ?? ""}
-                    onChange={(v) => patch({ requisitionId: v })}
-                    options={roleOptions!.map((r) => ({
+                    onValueChange={(v) => patch({ requisitionId: v ?? "" })}
+                    options={roleOptions.map((r) => ({
                         value: r.id,
                         label: r.prefix ? `${r.prefix} · ${r.title}` : r.title,
                     }))}
-                    searchable={roleOptions!.length >= SEARCHABLE_FROM}
                     placeholder={
                         rolesLoading
                             ? "Loading roles…"
-                            : roleOptions!.length
+                            : roleOptions.length
                               ? "Choose an approved role"
                               : "No approved roles yet"
                     }
@@ -73,30 +71,16 @@ export function PostingFormFields({
                     }
                 />
             )}
-            <WtField
+            <FormikTextField
+                name="advert.title"
                 label="Public Title"
-                fullWidth
-                value={value.title ?? ""}
-                onChange={(v) => patch({ title: v })}
-                disabled={disabled}
                 hint="Defaults to the role's own title if left blank."
+                disabled={disabled}
             />
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                <WtField
-                    label="Location"
-                    sx={{ flex: 1 }}
-                    value={value.location ?? ""}
-                    onChange={(v) => patch({ location: v })}
-                    disabled={disabled}
-                />
-                <WtField
-                    label="Employment Type"
-                    sx={{ flex: 1 }}
-                    value={value.employmentType ?? ""}
-                    onChange={(v) => patch({ employmentType: v })}
-                    disabled={disabled}
-                />
-            </Stack>
+            <div className="grid items-start gap-4 sm:grid-cols-2">
+                <FormikTextField name="advert.location" label="Location" disabled={disabled} />
+                <FormikTextField name="advert.employmentType" label="Employment Type" disabled={disabled} />
+            </div>
             <DatePickerField
                 label="Closes On"
                 value={value.expiresAt ?? ""}
@@ -104,46 +88,43 @@ export function PostingFormFields({
                 description="After this date the advert comes off the careers page on its own. Leave blank to keep it up until you take it down."
                 isDisabled={disabled}
             />
-            <WtField
+            <FormikTextArea
+                name="advert.descriptionHtml"
                 label="Public Description"
-                fullWidth
-                multiline
-                minRows={3}
-                maxRows={5}
-                value={value.descriptionHtml ?? ""}
-                onChange={(v) => patch({ descriptionHtml: v })}
-                disabled={disabled}
+                rows={3}
                 hint="What a candidate reads. The internal job description is not published."
+                disabled={disabled}
             />
-            <WtSwitchField
-                title="Remote"
+            <SwitchField
+                label="Remote"
                 checked={!!value.isRemote}
-                onChange={(e) => patch({ isRemote: e.target.checked })}
+                onChange={(on) => patch({ isRemote: on })}
                 disabled={disabled}
             />
-            <WtSwitchField
-                title="Show Salary Range Publicly"
-                description="Puts this role's CTC band on the careers page and in its Google listing. Off by default — it is internal pay data, and once published it cannot be unseen."
+            <SwitchField
+                label="Show Salary Range Publicly"
+                hint="Puts this role's CTC band on the careers page and in its Google listing. Off by default — it is internal pay data, and once published it cannot be unseen."
                 checked={!!value.showSalary}
-                onChange={(e) => patch({ showSalary: e.target.checked })}
+                onChange={(on) => patch({ showSalary: on })}
                 disabled={disabled}
             />
-            <EmailToggle
+            <SwitchField
                 label="Email applicants a confirmation link"
                 hint="On: an application counts once the applicant confirms. Off: it counts as soon as it arrives, their address is not checked, and they get no status link."
                 checked={value.confirmByEmail ?? true}
                 onChange={(on) => patch({ confirmByEmail: on })}
+                disabled={disabled}
             />
             {showPublishSwitch && (
-                <WtSwitchField
-                    title={isEditing ? "Published" : "Publish immediately"}
-                    description="Make it live on the careers page."
+                <SwitchField
+                    label={isEditing ? "Published" : "Publish immediately"}
+                    hint="Make it live on the careers page."
                     checked={!!value.isPublished}
-                    onChange={(e) => patch({ isPublished: e.target.checked })}
+                    onChange={(on) => patch({ isPublished: on })}
                     disabled={disabled}
                 />
             )}
-        </Stack>
+        </div>
     );
 }
 

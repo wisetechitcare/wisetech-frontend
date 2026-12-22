@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMatch, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Formik, Form, useFormikContext, type FormikProps } from "formik";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Box, CircularProgress, Stack } from "@mui/material";
+import { Spinner } from "@/ds/ui/spinner";
 import { History } from "lucide-react";
 import { toast, useDiscardConfirm } from "@app/modules/common/components/ui";
 import Button from "@/components/common/button/Button";
@@ -361,18 +361,18 @@ export default function JobCreateWizardHost() {
 
     if (loadingEdit) {
         return (
-            <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-                <CircularProgress size={28} />
-            </Box>
+            <div className="flex justify-center py-16">
+                <Spinner className="size-7" />
+            </div>
         );
     }
 
     if (isEdit && !loadingEdit && !requisition) {
         return (
             <WtWizardDialog title="Role and advert" open onClose={goBack} closeLabel="Close" className="onboarding-wizard-modal">
-                <Box sx={{ p: 4, textAlign: "center" }}>
+                <div className="p-8 text-center">
                     Could not load this role. It may have been removed.
-                </Box>
+                </div>
             </WtWizardDialog>
         );
     }
@@ -432,15 +432,7 @@ export default function JobCreateWizardHost() {
                           : "Role, careers advert and screening — then create or publish";
                     const showHistory = isEdit && Boolean(requisition?.id || linkedPosting?.id);
                     const headerSub: ReactNode = showHistory ? (
-                        <Stack
-                            component="span"
-                            direction="row"
-                            alignItems="center"
-                            flexWrap="wrap"
-                            useFlexGap
-                            spacing={1}
-                            sx={{ display: "inline-flex", maxWidth: "100%" }}
-                        >
+                        <span className="inline-flex max-w-full flex-wrap items-center gap-2">
                             <span>{subtitleText}</span>
                             {requisition?.id && (
                                 <Button
@@ -476,12 +468,12 @@ export default function JobCreateWizardHost() {
                                     Advert history
                                 </Button>
                             )}
-                        </Stack>
+                        </span>
                     ) : (
                         subtitleText
                     );
                     return (
-                        <Form noValidate style={{ height: "100%", display: "flex", flexDirection: "column" }}>
+                        <Form noValidate className="flex h-full flex-col">
                             {!isEdit && !isAttach && <BranchDefaultSync defaultBranchId={defaultBranchId} />}
                             <EnterpriseFormWizard layout="sections"
                                 groups={groups}

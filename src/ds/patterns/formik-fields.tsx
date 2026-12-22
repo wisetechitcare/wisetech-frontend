@@ -3,6 +3,7 @@ import { useField, useFormikContext } from "formik"
 import { DIAL_CODE_TO_ISO, nationalNumber } from "@utils/dialCodes"
 import { FieldShell } from "@/ds/ui/field"
 import { Input } from "@/ds/ui/input"
+import { Textarea } from "@/ds/ui/textarea"
 import { PhoneField } from "./phone-field"
 
 /** Shown only once the field has been visited (or the form submitted). */
@@ -30,6 +31,39 @@ export function FormikTextField({
       {(a11y) => (
         <Input
           {...input}
+          {...a11y}
+          {...field}
+          id={name}
+          value={field.value ?? ""}
+          disabled={disabled}
+          aria-required={required || undefined}
+        />
+      )}
+    </FieldShell>
+  )
+}
+
+/** `FormikTextField` for text that runs over several lines. */
+export function FormikTextArea({
+  name,
+  label,
+  hint,
+  required,
+  disabled,
+  className,
+  ...textarea
+}: Omit<React.ComponentProps<typeof Textarea>, "name" | "value" | "onChange" | "id"> & {
+  name: string
+  label: string
+  hint?: React.ReactNode
+}) {
+  const [field, meta] = useField<string | null | undefined>(name)
+  const error = shownError(meta)
+  return (
+    <FieldShell label={label} htmlFor={name} hint={hint} error={error} disabled={disabled} className={className}>
+      {(a11y) => (
+        <Textarea
+          {...textarea}
           {...a11y}
           {...field}
           id={name}

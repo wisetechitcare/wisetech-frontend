@@ -1,17 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
-import { EmailToggle } from './email-toggle';
+import { SwitchField } from './switch-field';
 
 const meta = {
-    title: 'Patterns/Email Toggle',
-    component: EmailToggle,
+    title: 'Patterns/Switch Field',
+    component: SwitchField,
     args: { label: 'Email the password setup link', hint: 'Off: nothing is sent.', checked: false, onChange: () => {} },
     render: function Render(args) {
         const [checked, setChecked] = useState(args.checked);
-        return <EmailToggle {...args} checked={checked} onChange={setChecked} />;
+        return <SwitchField {...args} checked={checked} onChange={setChecked} />;
     },
-} satisfies Meta<typeof EmailToggle>;
+} satisfies Meta<typeof SwitchField>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

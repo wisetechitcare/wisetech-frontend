@@ -37,7 +37,7 @@ import WorkContactInfo from "../../wizard/forms/WorkContactInfo";
 import WorkExperience from "../../wizard/forms/WorkExperience";
 import LeaveAllocationStep from "../../wizard/forms/LeaveAllocationStep";
 import AppSettings from "../../wizard/forms/AppSettings";
-import { EmailToggle } from "@/ds/patterns/email-toggle";
+import { SwitchField } from "@/ds/patterns/switch-field";
 import Documents from "../../wizard/forms/Documents";
 
 // `ob-repeating-section` and the field-level `ob-*` rules the renderers above
@@ -525,7 +525,7 @@ export const SystemAccessSection: React.FC<OnboardingSectionsProps> = ({ editMod
     <>
       <AppSettings />
       {!editMode && (
-        <EmailToggle
+        <SwitchField
           label="Email the password setup link"
           hint="Off: nothing is sent now. You can send it later with “Resend setup email” on their profile."
           checked={Boolean(values.sendSetupEmail)}
