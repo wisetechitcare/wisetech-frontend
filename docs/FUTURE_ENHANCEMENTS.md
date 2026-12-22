@@ -1370,6 +1370,6 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
 - "All organizations" lists same-named sources and roles twice in the column filters, and a pick matches one of them.
 - Card views of Roles and Job Adverts have no search.
 - Version history is on the kit, but the compare view (`DiffViewer`) and the restore dialog (`ResetModal`) behind it are still the old look.
-- The colour chips on the scorecard list (`ConfigColorChip`, `ConfigChipGrid`) are still MUI; about ten config screens share them, so move them together.
 - The scorecard dialog closes without asking about unsaved changes.
 - 360px/dark check (2026-12-22): the public careers apply page was not covered; dev has no careers site configured.
+- `ConfigColorChip` / `ConfigChipGrid` are adapters over `MasterGrid` / `MasterTile`; move their nine screens to the kit imports, then delete the adapter.

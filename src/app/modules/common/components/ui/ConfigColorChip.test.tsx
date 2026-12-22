@@ -84,17 +84,27 @@ describe("ConfigColorChip — the destructive-action gate", () => {
   });
 });
 
-describe("ConfigColorChip row actions", () => {
-  const emittedCss = () =>
-    Array.from(document.styleSheets)
-      .flatMap((sheet) => Array.from(sheet.cssRules))
-      .map((rule) => rule.cssText)
-      .join("\n")
-      .replace(/\s+/g, "");
-
-  // Hover brightens them with a mouse; a touch screen has no hover, so they must start at full strength.
-  it("are at full strength where the pointer cannot hover", () => {
+describe("ConfigColorChip on the kit row", () => {
+  // jsdom has no layout or media queries, so the rule is read off the classes: hidden-until-hover is for a mouse only.
+  it("keeps the actions visible where the pointer cannot hover", () => {
     render(<ConfigColorChip name="Screening" onEdit={noop} />);
-    expect(emittedCss()).toMatch(/@media\(hover:none\)\{[^@]*\.cfg-chip-actions\{opacity:1;?\}/);
+    const actions = screen.getByRole("button", { name: "Edit Screening" }).parentElement as HTMLElement;
+    expect(actions.className).toContain("sm:pointer-fine:opacity-0");
+    expect(actions.className).not.toMatch(/(^| )sm:opacity-0/);
+  });
+
+  it("draws a legacy icon name, and disables its actions while busy", () => {
+    render(
+      <ConfigColorChip name="Draft" disabled onEdit={noop} action={{ icon: "bi-trash", title: "Delete Draft", danger: true, onClick: noop }} />,
+    );
+    const remove = screen.getByRole("button", { name: "Delete Draft" });
+    expect(remove.querySelector("svg")).toBeTruthy();
+    expect(remove).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Edit Draft" })).toHaveProperty("disabled", true);
+  });
+
+  it("shows a long name in full", () => {
+    render(<ConfigColorChip name="Ready for Proforma Generation" />);
+    expect(screen.getByText("Ready for Proforma Generation").className).not.toContain("truncate");
   });
 });
