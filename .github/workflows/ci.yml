@@ -5,17 +5,14 @@ name: ✅ Frontend CI
 # ones. Wire the jobs below as REQUIRED status checks in Settings → Branches → main,
 # alongside "Require a pull request before merging".
 #
-# ONE RUN PER PUSH. This used to trigger on `push` AND `pull_request`, so a push to a
-# branch with an open PR into main started two runs testing the same commit — every job
-# listed twice, half of them "Skipped". Now it triggers on push only, on every branch.
-# A PR's checks list shows every check run on its head commit, and branch protection
-# matches required checks by NAME on that commit, so the push run satisfies the PR.
-# (Turn on "Require branches to be up to date before merging" so the head commit already
-# contains main — that is what the pull_request run's merge-commit test used to give.)
+# WHEN IT RUNS. To save Actions minutes, only on main and dev: pushes to them, and pull
+# requests into them. A feature branch is checked when its pull request opens (or on demand
+# with "Run workflow"). A dev -> main pull request skips its jobs: the push to dev already
+# ran them on the same commit, and those checks show on the pull request.
 #
 # TWO PARALLEL JOBS, not one long one. Steps inside a job run one after another, so a
 # single job cost the SUM of every check (~5 min). Split, the run costs the slowest job:
-#   checks  scan, lint, tests, audit                                — every branch
+#   checks  scan, lint, tests, audit                                — every run
 #   build   "Build + preview": tsc + vite build + preview probe     — every branch EXCEPT main
 #           "Typecheck": tsc --noEmit only                          — main
 # Each job installs on its own; the pnpm store cache makes that the price of parallelism.
@@ -33,7 +30,10 @@ name: ✅ Frontend CI
 # workflow talks to Amplify — the two react to the same push independently.
 on:
   push:
-    branches: ['**']
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
 
 # Least privilege: these jobs only read the repo. Without this block they would inherit
 # whatever the repo default is, which on older repos is read/write.
@@ -48,6 +48,9 @@ concurrency:
 jobs:
   # ── Cheap gates: anything that needs the diff, plus tests and the audit ──────────────
   checks:
+    if: >-
+      github.event_name != 'pull_request' || github.head_ref != 'dev' ||
+      github.event.pull_request.head.repo.full_name != github.repository
     name: Checks (scan, lint, tests, audit)
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -67,7 +70,7 @@ jobs:
       - name: 🎯 Resolve diff base
         id: base
         run: |
-          base="${{ github.event.before }}"
+          base="${{ github.event.pull_request.base.sha || github.event.before }}"
           # `before` is all-zeros on a branch's first push; fall back to the parent commit.
           case "$base" in ''|0000000000000000000000000000000000000000) base=$(git rev-parse HEAD~1) ;; esac
           # `before` can also name a commit this clone genuinely does not have. When a branch is
@@ -150,6 +153,9 @@ jobs:
   # "Build + preview" on every branch a PR can come from, which is what branch protection
   # requires by name.
   build:
+    if: >-
+      github.event_name != 'pull_request' || github.head_ref != 'dev' ||
+      github.event.pull_request.head.repo.full_name != github.repository
     name: ${{ github.ref == 'refs/heads/main' && 'Typecheck' || 'Build + preview' }}
     runs-on: ubuntu-latest
     # The Vite build needs a 4 GB heap and is the slowest job; 25 matches the backend.
