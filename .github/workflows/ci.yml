@@ -7,8 +7,8 @@ name: ✅ Frontend CI
 #
 # WHEN IT RUNS. To save Actions minutes, only on main and dev: pushes to them, and pull
 # requests into them. A feature branch is checked when its pull request opens (or on demand
-# with "Run workflow"). A dev -> main pull request skips its jobs: the push to dev already
-# ran them on the same commit, and those checks show on the pull request.
+# with "Run workflow"). A dev -> main pull request runs them again on purpose: a job skipped
+# there would count as a passed check, even while the dev push run was red.
 #
 # TWO PARALLEL JOBS, not one long one. Steps inside a job run one after another, so a
 # single job cost the SUM of every check (~5 min). Split, the run costs the slowest job:
@@ -48,9 +48,6 @@ concurrency:
 jobs:
   # ── Cheap gates: anything that needs the diff, plus tests and the audit ──────────────
   checks:
-    if: >-
-      github.event_name != 'pull_request' || github.head_ref != 'dev' ||
-      github.event.pull_request.head.repo.full_name != github.repository
     name: Checks (scan, lint, tests, audit)
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -153,9 +150,6 @@ jobs:
   # "Build + preview" on every branch a PR can come from, which is what branch protection
   # requires by name.
   build:
-    if: >-
-      github.event_name != 'pull_request' || github.head_ref != 'dev' ||
-      github.event.pull_request.head.repo.full_name != github.repository
     name: ${{ github.ref == 'refs/heads/main' && 'Typecheck' || 'Build + preview' }}
     runs-on: ubuntu-latest
     # The Vite build needs a 4 GB heap and is the slowest job; 25 matches the backend.
