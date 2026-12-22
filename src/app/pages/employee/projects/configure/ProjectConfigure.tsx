@@ -27,7 +27,7 @@ import { useDeleteConfirmation } from "@hooks/useDeleteConfirmation";
 import { DropdownOption } from "./../../../../../types/deleteConfirmation";
 import PerOrgPrefixSettings from "@app/modules/common/components/PerOrgPrefixSettings";
 import {
-  ChipGrid,
+  ConfigChipGrid,
   ConfigPageLayout,
   ConfigSectionCard,
   EmptyState,
@@ -47,7 +47,7 @@ import ReorderableGroup, { DragHandle, type DragHandleProps } from '@app/modules
 // The project status list needs to read as a deliberate FLOW (this stage leads
 // to that stage), not an alphabetical/arbitrary bag of chips — so it's a
 // horizontal, numbered pipeline of connected stage pills that wrap across the
-// full card width (instead of ChipGrid's arbitrary grid or a narrow, tall
+// full card width (instead of a chip grid's arbitrary grid or a narrow, tall
 // column). Pills are dragged into order by their grip (ArrowUp/ArrowDown on the
 // focused grip moves one step, for keyboard users); edit / delete brighten on hover.
 
@@ -474,14 +474,14 @@ const ProjectConfiguration = ({ embedded = false }: ProjectConfigurationProps = 
               {stakeholders.length === 0
                 ? <EmptyState label="stakeholders" />
                 : (
-                  <ChipGrid>
+                  <ConfigChipGrid>
                     {stakeholders.map((s) => (
                       <ConfigColorChip
                         key={s.id} name={s.name} color={s.color}
                         onEdit={() => handleStakeholderEdit(s)}
                       />
                     ))}
-                  </ChipGrid>
+                  </ConfigChipGrid>
                 )
               }
             </ConfigSectionCard>

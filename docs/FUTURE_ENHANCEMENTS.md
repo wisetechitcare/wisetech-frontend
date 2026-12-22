@@ -1373,3 +1373,9 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
 - The scorecard dialog closes without asking about unsaved changes.
 - 360px/dark check (2026-12-22): the public careers apply page was not covered; dev has no careers site configured.
 - `ConfigColorChip` / `ConfigChipGrid` are adapters over `MasterGrid` / `MasterTile`; move their nine screens to the kit imports, then delete the adapter.
+- Chip screens check (2026-12-22), seen and not fixed:
+  - `OrganizationConfigure.tsx` uses the chip but nothing imports it.
+  - `ConfigSectionCard` puts its loading `Skeleton` (a `div`) inside the `SectionHeader` `<p>`, which logs a console error.
+  - Projects → Configure, dark: payment plan cards and project status pills stay white.
+  - Projects → Configure, 360px: the Fiscal Year range text overlaps itself, and the per-organization year/number selects are cut off.
+  - Meetings → Configure, 360px dark: "Meetings on the calendar" sits on a white surround.

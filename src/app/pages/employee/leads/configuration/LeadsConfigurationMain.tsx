@@ -1,5 +1,5 @@
 import { getAllLeadStatus, deleteLeadStatus, getAllLeadReferralType, deleteLeadReferralType, getAllLeadDirectSource, deleteLeadDirectSource, getAllLeadCancellationReasons, deleteLeadCancellationReason, getAllLeadPoStatuses, deleteLeadPoStatus } from "@services/lead";
-import { useCanDeleteHere, withDeleteSection } from '@app/modules/common/components/ui/DeleteSection';
+import { withDeleteSection } from '@app/modules/common/components/ui/DeleteSection';
 import { getAllMeetingSchedules, deleteMeetingSchedule } from "@services/meetingSchedule";
 import MeetingScheduleModal from "./components/MeetingScheduleModal";
 import { SpecTemplatesSection } from '@app/modules/project-spec/SpecTemplatesSection';
@@ -42,7 +42,6 @@ import {
   ConfigColorChip,
   ConfigChipGrid,
 } from '@app/modules/common/components/ui';
-import { Button } from '@/ds/ui/button';
 
 /**
  * One delete flow for every list on this screen: confirm, optionally transfer, then
@@ -138,73 +137,16 @@ const MeetingScheduleChip: React.FC<{
   onEdit: () => void;
   onDelete: () => void;
 }> = ({ schedule, onEdit, onDelete }) => {
-  const [hov, setHov] = useState(false);
-  const canDeleteHere = useCanDeleteHere();
-  const bracketCount = schedule.brackets?.length || 0;
-
+  const brackets = schedule.brackets?.length || 0;
   return (
-    <div
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        backgroundColor: hov ? '#ffffff' : '#f7f8fa',
-        border: `1px solid ${hov ? '#d1d5e0' : '#eaecf0'}`,
-        borderRadius: RADIUS.lg,
-        padding: '12px 14px',
-        transition: 'all 0.15s ease',
-        boxShadow: hov ? '0 4px 14px rgba(24,28,50,0.09)' : '0 1px 3px rgba(24,28,50,0.04)',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{
-              fontFamily: FONT.body, fontWeight: 600, fontSize: '13px', color: C.textPrimary,
-              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-            }}>
-              {schedule.name}
-            </span>
-            {schedule.isDefault && (
-              <span style={{
-                fontFamily: FONT.body, fontSize: '9px', fontWeight: 700, color: '#0A5C2A',
-                background: '#EDFDF3', border: '1px solid #17C96433', borderRadius: '999px',
-                padding: '2px 7px', whiteSpace: 'nowrap', flexShrink: 0,
-                textTransform: 'uppercase', letterSpacing: '0.4px',
-              }}>
-                Default
-              </span>
-            )}
-          </div>
-          <div style={{ marginTop: 4, fontFamily: FONT.body, fontSize: '11.5px', color: C.textMuted }}>
-            {bracketCount} area bracket{bracketCount === 1 ? '' : 's'}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: 4, flexShrink: 0, opacity: hov ? 1 : 0.35, transition: 'opacity 0.15s ease' }}>
-          <Button
-            variant="tinted"
-            size="icon-xs"
-            aria-label={`Edit ${schedule.name}`}
-            onClick={onEdit}
-            style={{ '--tint': '#4f82c4' } as React.CSSProperties}
-          >
-            <AppIcon name="bi-pencil" className="fs-8" />
-          </Button>
-          {/* The default is never deletable — set another schedule as default first. */}
-          {canDeleteHere && !schedule.isDefault && (
-          <Button
-            variant="tinted"
-            size="icon-xs"
-            aria-label={`Delete ${schedule.name}`}
-            onClick={onDelete}
-            style={{ '--tint': 'var(--cta-danger)' } as React.CSSProperties}
-          >
-            <AppIcon name="bi-trash" className="fs-8" />
-          </Button>
-          )}
-        </div>
-      </div>
-    </div>
+    <ConfigColorChip
+      name={schedule.name}
+      badge={schedule.isDefault ? 'Default' : undefined}
+      caption={`${brackets} area bracket${brackets === 1 ? '' : 's'}`}
+      onEdit={onEdit}
+      // The default is never deletable — set another schedule as default first.
+      action={schedule.isDefault ? undefined : { icon: 'bi-trash', title: `Delete ${schedule.name}`, danger: true, onClick: onDelete }}
+    />
   );
 };
 
