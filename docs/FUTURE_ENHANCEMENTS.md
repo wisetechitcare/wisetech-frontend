@@ -1373,6 +1373,4 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
 - The colour chips on the scorecard list (`ConfigColorChip`, `ConfigChipGrid`) are still MUI; about ten config screens share them, so move them together.
 - The scorecard dialog closes without asking about unsaved changes.
 - 360px/dark check (2026-12-22): the public careers apply page was not covered; dev has no careers site configured.
-- `Ctrl+K` on Recruitment opens the module search and the header search together; the header dropdown is 500px wide and overflows a phone.
-- Candidates on a phone: the view switch stretches the full row and the eye button sits alone on its own line.
 - Configure chips: edit and delete icons are very faint on touch screens, where there is no hover to brighten them.

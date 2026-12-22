@@ -446,7 +446,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                 title="Candidates"
                 description="Everyone on record — search by name, email, job title or employer."
                 actions={
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+                    <div className="flex flex-wrap items-center gap-2">
                         <CardsListViewSwitch
                             ariaLabel="Candidates view"
                             value={mode}
