@@ -86,7 +86,7 @@ describe('PostingsView', () => {
     test('a failed load is an error with Retry, not "nothing published yet"', async () => {
         api.getPostings.mockRejectedValue({ response: { data: { detail: 'Service unavailable' } } });
         renderView();
-        expect(await screen.findByText('Could not load the adverts')).toBeTruthy();
+        expect(await screen.findByText(/^could not load the adverts$/i)).toBeTruthy();
         expect(await screen.findByText('Service unavailable')).toBeTruthy();
         expect(screen.queryByText('Nothing published yet')).toBeNull();
 
@@ -130,7 +130,7 @@ describe('PostingsView', () => {
         api.updatePosting.mockRejectedValue({ response: { data: { detail: 'Posting not found' } } });
         renderView();
         await screen.findByText('Site Engineer');
-        await userEvent.click(screen.getByRole('checkbox', { name: /publish/i }));
+        await userEvent.click(screen.getByRole('switch', { name: /publish/i }));
         await waitFor(() => expect(feedback.toast).toHaveBeenCalled());
         expect(feedback.toast.mock.calls.at(-1)![0]).toEqual({ icon: 'error', title: 'Posting not found' });
     });
