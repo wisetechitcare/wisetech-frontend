@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { UserCircle2, MessageSquare, Wallet, UserCheck, Trash2, Plus, Eye, EyeOff, Info, AlertCircle, Settings2, Users } from "lucide-react";
 import { Badge } from '@/ds/ui/badge';
 import { Spinner } from "@/ds/ui/spinner";
@@ -37,6 +37,8 @@ import InterviewsPanel from "./InterviewsPanel";
 import OfferPanel from "./OfferPanel";
 import CandidateDrawer from "./CandidateDrawer";
 import { DataTable } from '@/ds/patterns/data-table';
+import { pickedFilter } from "./columnFilters";
+import type { ColumnFiltersState } from "@tanstack/react-table";
 
 import { Alert, AlertDescription } from "@/ds/ui/alert";
 import IconButton from "@/components/common/button/IconButton";
@@ -59,8 +61,11 @@ const PipelineView = ({ companyId }: OrgScoped) => {
     const [mode, setMode] = useRememberedChoice<BoardListView>(
         "recruitment:pipeline-view", ["board", "list"], "board",
     );
-    /** Narrow the board to one role — the only honest way past the 200-row page (360 Wave B). */
-    const [requisitionId, setRequisitionId] = useState("");
+    /** Narrow to one role — the only honest way past the 200-row page (360 Wave B). The board has a picker;
+     *  the list uses its Position column filter. The server applies either, so it covers every application. */
+    const [boardRoleId, setBoardRoleId] = useState("");
+    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+    const requisitionId = mode === "board" ? boardRoleId : pickedFilter(columnFilters, "position");
 
     const startAdd = () => {
         const q = new URLSearchParams({ roleRequired: "1" });
@@ -102,6 +107,8 @@ const PipelineView = ({ companyId }: OrgScoped) => {
             ),
         initialPageParam: undefined as string | undefined,
         getNextPageParam: (last) => last.nextCursor ?? undefined,
+        // The table stays on screen while a filter refetches, so its filter row keeps focus.
+        placeholderData: keepPreviousData,
     });
     // Flatten cursor pages — Load more appends; role filter resets via query key.
     const applications = useMemo(
@@ -184,6 +191,15 @@ const PipelineView = ({ companyId }: OrgScoped) => {
         // React state setters, which never change identity.
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [canWrite, canRemove, archiveMut.isPending],
+    );
+    const tableColumns = useMemo(
+        () => listColumns.map((c) => (c.id !== "position" ? c : {
+            ...c,
+            size: 220,
+            meta: { facet: { options: roles.map((r) => ({ value: r.id, label: r.title })), chips: false } },
+            filterFn: () => true,
+        })),
+        [listColumns, roles],
     );
 
     const byStatus = useMemo(() => {
@@ -308,10 +324,10 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                 description="Track candidates across stages. Drag cards between columns, or open a candidate to change their stage."
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
-                        <Select
+                        {mode === "board" && <Select
                             items={[{ value: "", label: "All roles" }, ...roles.map((r) => ({ value: r.id, label: r.title }))]}
-                            value={requisitionId}
-                            onValueChange={(val) => setRequisitionId(String(val ?? ""))}
+                            value={boardRoleId}
+                            onValueChange={(val) => setBoardRoleId(String(val ?? ""))}
                         >
                             <SelectTrigger size="sm" className="min-w-[160px] max-w-[240px] shrink-0" aria-label="Filter by role">
                                 <SelectValue placeholder="All roles" />
@@ -322,7 +338,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                                     <SelectItem key={r.id} value={r.id}>{r.title}</SelectItem>
                                 ))}
                             </SelectContent>
-                        </Select>
+                        </Select>}
                         {/* Kit layout switch — board glyph (kanban) ↔ list. Same chrome as
                             Roles/Adverts/Candidates CardsListViewSwitch; only the left icon differs. */}
                         <BoardListViewSwitch
@@ -390,7 +406,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                             <AlertDescription>
                                 Showing {applications.length} candidates
                                 {requisitionId ? " for this role" : ""}. More remain —
-                                load the next page, or narrow by role above.
+                                load the next page, or narrow by {mode === "board" ? "role above" : "the Position filter"}.
                             </AlertDescription>
                         </Alert>
                         <div className="mt-2">
@@ -491,7 +507,9 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                        the same records cannot drift apart. */
                 <DataTable
                     caption="Recruitment Pipeline"
-                    columns={listColumns as any}
+                    columns={tableColumns as any}
+                    columnFilters={columnFilters}
+                    onColumnFiltersChange={setColumnFilters}
                     data={applications}
                     getRowId={(r) => r.id}
                     loading={isLoading}

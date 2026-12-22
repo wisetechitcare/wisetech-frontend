@@ -18,6 +18,11 @@ export const experienceLabel = (months?: number | null): string | null => {
   return [y ? `${y} yr` : null, m ? `${m} mo` : null].filter(Boolean).join(" ") + " experience";
 };
 
+const EXPERIENCE_FILTERS = [1, 2, 3, 5, 7, 10].map((years) => ({
+  value: String(years * 12),
+  label: `${years}+ year${years > 1 ? "s" : ""}`,
+}));
+
 export const fullName = (a: Applicant) =>
   [a.firstName, a.lastName].filter(Boolean).join(" ").trim() || a.email || a.phone || "Candidate";
 
@@ -26,6 +31,8 @@ export interface CandidateColumnOptions {
   /** Org label when viewing All organizations. */
   orgName?: (companyId?: string | null) => string | null;
   sourceName?: (sourceId?: string | null) => string | null;
+  /** Choices for the Source filter. The server applies the pick, so it covers every candidate. */
+  sources?: ReadonlyArray<{ id: string; name: string }>;
   /** Hide org column when already filtered to one company. */
   omit?: ("org" | "contact" | "role" | "experience" | "ctc" | "notice" | "source" | "location" | "added")[];
 }
@@ -75,7 +82,9 @@ export function candidateColumns(
       accessorFn: (a) => a.totalExperienceMonths ?? 0,
       id: "experience",
       header: "Experience",
-      size: 130,
+      size: 180,
+      meta: { facet: { options: EXPERIENCE_FILTERS, chips: false } },
+      filterFn: (row, _id, value: string[]) => (row.original.totalExperienceMonths ?? 0) >= Number(value[0]),
       cell: ({ row }) => {
         const label = experienceLabel(row.original.totalExperienceMonths);
         return label ? (
@@ -84,6 +93,12 @@ export function candidateColumns(
           emptyCell
         );
       },
+    },
+    {
+      accessorFn: (a) => a.qualification || "—",
+      id: "qualification",
+      header: "Qualification",
+      size: 160,
     },
     {
       accessorFn: (a) => (a.expectedCtc != null ? Number(a.expectedCtc) : -1),
@@ -112,8 +127,12 @@ export function candidateColumns(
       accessorFn: (a) => opts.sourceName?.(a.sourceId) ?? "—",
       id: "source",
       header: "Source",
-      meta: { label: "Source", facet: { chips: false } },
-      size: 130,
+      meta: {
+        label: "Source",
+        facet: { options: (opts.sources ?? []).map((s) => ({ value: s.id, label: s.name })), chips: false },
+      },
+      filterFn: () => true,
+      size: 180,
     },
     {
       accessorFn: (a) => a.currentLocation ?? "—",

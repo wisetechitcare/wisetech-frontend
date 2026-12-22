@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
-import { Briefcase, RefreshCw, CloudUpload, FileText, CheckCircle2, ShieldOff, Pencil, Trash2, Plus, Eye, EyeOff, Info, Search, MapPin, BookOpen, X } from "lucide-react";
+import { Briefcase, RefreshCw, CloudUpload, FileText, CheckCircle2, ShieldOff, Pencil, Trash2, Plus, Eye, EyeOff, Info, Search, X } from "lucide-react";
 import { Badge } from '@/ds/ui/badge';
 import { Card } from "@/ds/ui/card";
 import { Spinner } from "@/ds/ui/spinner";
@@ -9,9 +9,10 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "
 import { AutoGrid } from "@/ds/patterns/auto-grid";
 import { PageHeader } from "@/ds/patterns/page-header";
 import { EmptyState } from "@/ds/patterns/empty-state";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ds/ui/select";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
 import { DataTable } from '@/ds/patterns/data-table';
+import { pickedFilter } from "./columnFilters";
+import type { ColumnFiltersState } from "@tanstack/react-table";
 import IconButton from "@/components/common/button/IconButton";
 import { ButtonVariant } from "@/components/common/button/button-variants";
 import {
@@ -45,19 +46,6 @@ const SEARCH_DEBOUNCE_MS = 300;
  * Soft archive moves them to the Archive tab (restore / hard delete there). Blacklist stays a
  * separate flag for future applications. DPDP erase remains manage-only on the API.
  */
-/** Columns the page toolbar already filters. */
-const TOOLBAR_FILTERED = new Set(["source", "experience", "location"]);
-
-const EXPERIENCE_OPTIONS = [
-    { value: "0", label: "Any experience" },
-    { value: "12", label: "1+ year" },
-    { value: "24", label: "2+ years" },
-    { value: "36", label: "3+ years" },
-    { value: "60", label: "5+ years" },
-    { value: "84", label: "7+ years" },
-    { value: "120", label: "10+ years" },
-];
-
 const CandidatesView = ({ companyId }: OrgScoped) => {
     const canWrite = canSection("recruitment", "write");
     const canRemove = canDelete("recruitment");
@@ -75,36 +63,12 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
         return () => clearTimeout(t);
     }, [searchInput]);
 
-    // ── Filters ──────────────────────────────────────────────────────────────
-    // sourceId: server-side (backend accepts this param directly)
-    const [sourceId, setSourceId] = useState<string>("");
-    // Experience-min, location, qualification: client-side over loaded pages.
-    // Note: these only filter the already-loaded set; unloaded pages are not covered.
-    const [minExpMonths, setMinExpMonths] = useState<number>(0);
-    const [locationInput, setLocationInput] = useState("");
-    const [locationFilter, setLocationFilter] = useState("");
-    useEffect(() => {
-        const t = setTimeout(() => setLocationFilter(locationInput.trim().toLowerCase()), SEARCH_DEBOUNCE_MS);
-        return () => clearTimeout(t);
-    }, [locationInput]);
-    const [qualInput, setQualInput] = useState("");
-    const [qualFilter, setQualFilter] = useState("");
-    useEffect(() => {
-        const t = setTimeout(() => setQualFilter(qualInput.trim().toLowerCase()), SEARCH_DEBOUNCE_MS);
-        return () => clearTimeout(t);
-    }, [qualInput]);
-
-    const hasClientFilters = minExpMonths > 0 || locationFilter !== "" || qualFilter !== "";
-    const hasAnyFilter = hasClientFilters || sourceId !== "" || searchInput !== "";
+    /** The list's column filters. Cards have none, so nothing is filtered out of sight there. */
+    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const clearFilters = useCallback(() => {
         setSearchInput("");
         setSearch("");
-        setSourceId("");
-        setMinExpMonths(0);
-        setLocationInput("");
-        setLocationFilter("");
-        setQualInput("");
-        setQualFilter("");
+        setColumnFilters([]);
     }, []);
 
     const [addToRole, setAddToRole] = useState<Applicant | null>(null);
@@ -114,6 +78,9 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
     );
     /** When on, names, photos and demographic-proxy fields are masked server-side. Session only. */
     const [blind, setBlind] = useState(false);
+
+    const sourceId = mode === "list" ? pickedFilter(columnFilters, "source") : "";
+    const hasAnyFilter = searchInput !== "" || (mode === "list" && columnFilters.length > 0);
 
     // The server does the searching; sourceId and blind are also server-side. Key includes all so
     // React Query refetches when any changes. Cursor pages append via Load more.
@@ -134,28 +101,17 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
         getNextPageParam: (last) => last.nextCursor ?? undefined,
         placeholderData: keepPreviousData,
     });
-    const allApplicants = useMemo(() => pages?.pages.flatMap((p) => p.items) ?? [], [pages]);
+    const applicants = useMemo(() => pages?.pages.flatMap((p) => p.items) ?? [], [pages]);
 
-    // Client-side filters applied over the already-loaded pages (experience, location, qualification).
-    // These only cover loaded pages; unloaded pages may contain more matches — the "Load more" banner
-    // already tells users they are seeing a partial set.
-    const applicants = useMemo(() => {
-        let list = allApplicants;
-        if (minExpMonths > 0) list = list.filter((a) => (a.totalExperienceMonths ?? 0) >= minExpMonths);
-        if (locationFilter) list = list.filter((a) => a.currentLocation?.toLowerCase().includes(locationFilter));
-        if (qualFilter) list = list.filter((a) => a.qualification?.toLowerCase().includes(qualFilter));
-        return list;
-    }, [allApplicants, minExpMonths, locationFilter, qualFilter]);
     /**
      * Family-wide board + per-org unique keys → same email can appear twice under sister orgs.
      * Surface the count when viewing All so recruiters know (360 R3). Full merge is a later tool.
-     * Runs on all loaded data before client-side filters so the warning reflects the full set.
      */
     const duplicateIdentityCount = useMemo(() => {
         if (companyId) return 0;
         const emails = new Map<string, number>();
         const phones = new Map<string, number>();
-        for (const a of allApplicants) {
+        for (const a of applicants) {
             const em = a.email?.trim().toLowerCase();
             if (em) emails.set(em, (emails.get(em) ?? 0) + 1);
             const ph = a.phone?.replace(/\D/g, "");
@@ -165,7 +121,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
         for (const c of emails.values()) if (c > 1) n += 1;
         for (const c of phones.values()) if (c > 1) n += 1;
         return n;
-    }, [allApplicants, companyId]);
+    }, [applicants, companyId]);
     const { data: sources = [] } = useQuery({
         queryKey: queryKeys.recruitment.applicantSources(),
         queryFn: getApplicantSources,
@@ -391,12 +347,46 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
         () => candidateColumns({
             orgName,
             sourceName,
+            sources,
             actions: listActions,
             omit: companyId ? ["org"] : undefined,
-        // Source, experience and location are filtered by the toolbar above: one control per field.
-        }).map((c) => (TOOLBAR_FILTERED.has(c.id ?? "") ? { ...c, enableColumnFilter: false } : c)),
+        }),
         // eslint-disable-next-line react-hooks/exhaustive-deps -- actions use live mutators / upload state
         [companyId, sources, orgOptions, canWrite, canRemove, uploadingId, blacklistMut.isPending, archiveMut.isPending],
+    );
+
+    const searchBox = (
+        <InputGroup className="w-full sm:w-72">
+            <InputGroupAddon align="inline-start">
+                <Search size={16} />
+            </InputGroupAddon>
+            <InputGroupInput
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Name, email, title or employer"
+                aria-label="Search Candidates"
+            />
+            {searchInput && (
+                <InputGroupAddon align="inline-end">
+                    <InputGroupButton size="icon-xs" onClick={() => setSearchInput("")} aria-label="Clear search">
+                        <X size={14} />
+                    </InputGroupButton>
+                </InputGroupAddon>
+            )}
+        </InputGroup>
+    );
+
+    const noMatch = (
+        <EmptyState
+            variant="no-match"
+            title="No candidates match"
+            description="Try clearing a filter, or search by a different term."
+            action={
+                <Button size={ButtonSize.SM} variant={ButtonVariant.DESTRUCTIVE} onClick={clearFilters}>
+                    Clear filters
+                </Button>
+            }
+        />
     );
 
     const listChrome = (
@@ -429,7 +419,8 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                         <Info aria-hidden />
                         <AlertDescription>
                             Showing {applicants.length} candidates. More remain — load the next page,
-                            or search by name, email, job title or employer.
+                            or search by name, email, job title or employer. Column filters other than
+                            Source cover only the loaded candidates.
                         </AlertDescription>
                     </Alert>
                     <div className="mt-2">
@@ -456,24 +447,6 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                 description="Everyone on record — search by name, email, job title or employer."
                 actions={
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
-                        <InputGroup className="w-full sm:w-[280px]">
-                            <InputGroupAddon align="inline-start">
-                                <Search size={16} />
-                            </InputGroupAddon>
-                            <InputGroupInput
-                                value={searchInput}
-                                onChange={(e) => setSearchInput(e.target.value)}
-                                placeholder="Name, email, title or employer"
-                                aria-label="Search Candidates"
-                            />
-                            {searchInput && (
-                                <InputGroupAddon align="inline-end">
-                                    <InputGroupButton size="icon-xs" onClick={() => setSearchInput("")} aria-label="Clear search">
-                                        <X size={14} />
-                                    </InputGroupButton>
-                                </InputGroupAddon>
-                            )}
-                        </InputGroup>
                         <CardsListViewSwitch
                             ariaLabel="Candidates view"
                             value={mode}
@@ -503,88 +476,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                 )}
             </div>
 
-            {/* ── Filter bar ───────────────────────────────────────────────────────────
-                Source is server-side (backend accepts ?sourceId); experience, location
-                and qualification are client-side over already-loaded pages.             */}
-            <div className="mb-4">
-                <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-2">
-                    {/* Source — server-side: changing this triggers a fresh API request */}
-                    <Select items={[{ value: "__all__", label: "All sources" }, ...sources.map((s) => ({ value: s.id, label: s.name }))]} value={sourceId || "__all__"} onValueChange={(v) => setSourceId(v === "__all__" ? "" : (v ?? ""))}>
-                        <SelectTrigger className="h-9 w-[180px] text-[13px]" aria-label="Filter by source">
-                            <SelectValue placeholder="All sources" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="__all__">All sources</SelectItem>
-                            {sources.map((s) => (
-                                <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-
-                    {/* Min experience — client-side */}
-                    <Select items={EXPERIENCE_OPTIONS} value={String(minExpMonths)} onValueChange={(v) => setMinExpMonths(Number(v))}>
-                        <SelectTrigger className="h-9 w-[160px] text-[13px]" aria-label="Filter by minimum experience">
-                            <SelectValue placeholder="Any experience" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {EXPERIENCE_OPTIONS.map((o) => (
-                                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-
-                    {/* Location — client-side text filter */}
-                    <InputGroup className="w-full sm:w-[180px] h-9">
-                        <InputGroupAddon align="inline-start">
-                            <MapPin size={16} />
-                        </InputGroupAddon>
-                        <InputGroupInput
-                            value={locationInput}
-                            onChange={(e) => setLocationInput(e.target.value)}
-                            placeholder="Filter by location"
-                            aria-label="Filter by location"
-                        />
-                        {locationInput && (
-                            <InputGroupAddon align="inline-end">
-                                <InputGroupButton size="icon-xs" onClick={() => setLocationInput("")} aria-label="Clear location filter">
-                                    <X size={14} />
-                                </InputGroupButton>
-                            </InputGroupAddon>
-                        )}
-                    </InputGroup>
-
-                    {/* Qualification — client-side text filter */}
-                    <InputGroup className="w-full sm:w-[200px] h-9">
-                        <InputGroupAddon align="inline-start">
-                            <BookOpen size={16} />
-                        </InputGroupAddon>
-                        <InputGroupInput
-                            value={qualInput}
-                            onChange={(e) => setQualInput(e.target.value)}
-                            placeholder="Filter by qualification"
-                            aria-label="Filter by qualification"
-                        />
-                        {qualInput && (
-                            <InputGroupAddon align="inline-end">
-                                <InputGroupButton size="icon-xs" onClick={() => setQualInput("")} aria-label="Clear qualification filter">
-                                    <X size={14} />
-                                </InputGroupButton>
-                            </InputGroupAddon>
-                        )}
-                    </InputGroup>
-
-                    {hasAnyFilter && (
-                        <Button size={ButtonSize.SM} variant={ButtonVariant.DESTRUCTIVE} onClick={clearFilters}>
-                            Clear filters
-                        </Button>
-                    )}
-                </div>
-                {hasClientFilters && hasNextPage && (
-                    <p className="mt-1.5 text-[11.5px] text-muted-foreground">
-                        Client filters apply only to loaded candidates — load more pages to include the full set.
-                    </p>
-                )}
-            </div>
+            {mode === "cards" && <div className="mb-4">{searchBox}</div>}
 
             {isLoading ? (
                 <div className="flex items-center justify-center py-12">
@@ -597,19 +489,10 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                     description={apiErrorMessage(error, "Check your connection and try again.")}
                     action={<Button size={ButtonSize.SM} onClick={() => refetch()}>Retry</Button>}
                 />
-            ) : applicants.length === 0 ? (
-                // A failed search, active filters, and an empty list are three different problems.
-                search || hasAnyFilter ? (
-                    <EmptyState
-                        variant="no-match"
-                        title="No candidates match"
-                        description={hasAnyFilter ? "Try clearing one or more filters, or search by a different term." : COPY.noSearchMatch(search).hint}
-                        action={
-                            <Button size={ButtonSize.SM} variant={ButtonVariant.DESTRUCTIVE} onClick={clearFilters}>
-                                Clear filters
-                            </Button>
-                        }
-                    />
+            ) : applicants.length === 0 && !(mode === "list" && hasAnyFilter) ? (
+                // A list with a search or filter keeps its table, or there would be nothing left to clear them with.
+                hasAnyFilter || search ? (
+                    noMatch
                 ) : (
                     <EmptyState
                         icon={<Briefcase size={24} />}
@@ -661,6 +544,10 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                         rowLabel={(r) => `${r.firstName ?? ""} ${r.lastName ?? ""}`.trim() || "Open candidate"}
                         // The page's own search asks the server, so it covers every candidate, not just this page.
                         searchable={false}
+                        filters={searchBox}
+                        columnFilters={columnFilters}
+                        onColumnFiltersChange={setColumnFilters}
+                        empty={noMatch}
                     />
                 ) : (
                 <AutoGrid min={320}>

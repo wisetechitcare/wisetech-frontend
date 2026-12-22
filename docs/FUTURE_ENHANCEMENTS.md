@@ -1366,3 +1366,6 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
 - Candidate identity documents are capped at 5 MB, employee documents at 10 MB. Align them if recruiters hit the lower cap.
 - The wizard Summary shows the CTC band as bare numbers (`900000 – 1200000`); format it as money.
 - Two stories fail on their own: `ds/patterns/fullscreen-wizard` "Open And Close" (accessibility) and `components/form/switch-field` "Disabled".
+- Candidates and Pipeline column filters other than Source and Position cover loaded rows only; move them to the server if lists outgrow one page.
+- "All organizations" lists same-named sources and roles twice in the column filters, and a pick matches one of them.
+- Card views of Roles and Job Adverts have no search.
