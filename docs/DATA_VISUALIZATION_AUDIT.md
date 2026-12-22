@@ -2,6 +2,28 @@
 
 **Date:** 2026-12-16 · **Scope:** `wisetech-frontend`, branch `codebase-revamp` at commit `27b978b7` · **Status:** audit only, nothing was changed. Waiting for approval before any implementation.
 
+## Chart library comparison
+
+Added 2026-12-21.
+
+| Library | Your colours, no-code dark mode | React tooltip (safe) | Keyboard + screen reader | All your chart shapes |
+|---|---|---|---|---|
+| TanStack Charts | Yes | Yes | Yes | Yes (donut, funnel, gauge as recipes) |
+| ECharts | No (colours set in code) | No (HTML) | Partly† | Yes |
+| ApexCharts | Partly (needs `refreshTokens()`) | No (HTML) | Yes | Yes† |
+| Highcharts | Partly† | No (HTML)† | Yes, best† | Yes, with modules† |
+| Recharts | Yes | Yes | Yes | Yes (no calendar heatmap) |
+| visx | Yes | Yes | No† | Partly (you build each) |
+| Nivo | Partly† | Yes | Partly† | Partly† |
+| Unovis | Yes | No (HTML)† | Partly† | Partly (no funnel, gauge)† |
+| Chart.js | No (canvas) | No | No† | Partly (plugins)† |
+| MUI X Charts | Partly† | Yes | Partly† | Partly (some paid)† |
+| AG Charts | No† | No (HTML)† | Yes† | Partly (some paid)† |
+
+† = from general knowledge, not checked against the library's documentation.
+
+Sources: [TanStack Charts comparison](https://tanstack.com/charts/latest/docs/comparison.md), [TanStack Charts theming](https://tanstack.com/charts/latest/docs/guides/themes-and-styling.md), [ECharts 6 features](https://echarts.apache.org/handbook/en/basics/release-note/v6-feature), [ApexCharts 8.8 release](https://apexcharts.com/blog/apexcharts-8-8-release/), [ApexCharts accessibility](https://apexcharts.com/accessibility/), [Unovis theming](https://rokotyan.github.io/unovis/docs/guides/theming).
+
 **How this was checked.** An import graph of `src` was built from the code (2,403 modules, 1,718 reachable from `src/main.tsx`). Every visual component was traced from its call sites to its route, and the live chart files were read. Every path and line number in this document was checked against the code at the commit above. The app and Storybook were not run, so anything about on-screen appearance is marked *not verified in a browser*.
 
 **How to read it.** Sections 1 to 6 are findings from the code. Sections 7 to 10 are recommendations. Where a finding is a likely risk and not a proven fault, it says so.
@@ -593,6 +615,8 @@ The three KPI views are unused because their calls are commented out ([MaterialT
 - The kit already contains it, themed for Base Maia, and two screens prove it works.
 - It draws React elements, so tooltips are normal components and the HTML risk in 5.3 goes away.
 - Seven of the 21 live library-drawn components already use it.
+
+The comparison with other chart libraries is at the [top of this document](#chart-library-comparison).
 
 ### 7.2 Structure
 
