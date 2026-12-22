@@ -471,6 +471,7 @@ export function DataTable<T extends RowData>({
   data,
   getRowId,
   searchPlaceholder = "Search",
+  searchable = true,
   selectable = false,
   selectionActions,
   toolbar,
@@ -526,6 +527,8 @@ export function DataTable<T extends RowData>({
   data: T[]
   getRowId?: (row: T, index: number) => string
   searchPlaceholder?: string
+  /** `false` when the page already has a search box for these rows: one search per list, never two. */
+  searchable?: boolean
   selectable?: boolean
   /** Bulk actions shown in the selection bar while rows are selected. */
   selectionActions?: (rows: Row<T>[], clear: () => void, ctx: DataTableToolbarContext<T>) => React.ReactNode
@@ -1473,20 +1476,22 @@ export function DataTable<T extends RowData>({
         ) : (
           <>
             <div className="flex min-w-32 flex-1 flex-wrap items-center gap-2 sm:flex-none">
-              <InputGroup className="w-full sm:w-72">
-                <InputGroupAddon>
-                  <Search aria-hidden />
-                </InputGroupAddon>
-                <InputGroupInput
-                  aria-label={searchPlaceholder}
-                  placeholder={searchPlaceholder}
-                  value={searchInput}
-                  onChange={(e) => {
-                    setSearchInput(e.target.value)
-                    table.setPageIndex(0)
-                  }}
-                />
-              </InputGroup>
+              {searchable && (
+                <InputGroup className="w-full sm:w-72">
+                  <InputGroupAddon>
+                    <Search aria-hidden />
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    aria-label={searchPlaceholder}
+                    placeholder={searchPlaceholder}
+                    value={searchInput}
+                    onChange={(e) => {
+                      setSearchInput(e.target.value)
+                      table.setPageIndex(0)
+                    }}
+                  />
+                </InputGroup>
+              )}
               {filters}
             </div>
             {/* Wraps (right-aligned) on a phone, where exports + the tool group are wider than the screen. */}

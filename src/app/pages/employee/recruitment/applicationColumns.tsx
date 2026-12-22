@@ -100,7 +100,7 @@ export function applicationColumns(opts: ApplicationColumnOptions = {}): ColumnD
             accessorFn: (a) => a.status?.name ?? "—",
             id: "stage",
             header: "Stage",
-            meta: { label: "Stage", facet: true },
+            meta: { label: "Stage", facet: { chips: false } },
             size: 140,
             cell: ({ row }) => (
                 <Badge

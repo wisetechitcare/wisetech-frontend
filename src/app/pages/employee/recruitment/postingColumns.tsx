@@ -40,7 +40,7 @@ export function postingColumns(
       accessorFn: (p) => (p.isPublished ? "Published" : "Draft"),
       id: "status",
       header: "Status",
-      meta: { label: "Status", facet: true },
+      meta: { label: "Status", facet: { chips: false } },
       size: 120,
       cell: ({ row }) => (
         <Badge variant={row.original.isPublished ? "success" : "warning"}>{row.original.isPublished ? "Published" : "Draft"}</Badge>
@@ -67,7 +67,7 @@ export function postingColumns(
     {
       accessorFn: (p) => p.employmentType ?? "—",
       id: "type",
-      meta: { label: "Type", facet: true },
+      meta: { label: "Type", facet: { chips: false } },
       header: "Type",
       size: 120,
     },

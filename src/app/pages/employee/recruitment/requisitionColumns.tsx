@@ -77,7 +77,7 @@ export function requisitionColumns(
       accessorFn: (r) => stageOf(r).label,
       id: "status",
       header: "Status",
-      meta: { label: "Status", facet: true },
+      meta: { label: "Status", facet: { chips: false } },
       size: 150,
       cell: ({ row }) => {
         const r = row.original;
@@ -104,7 +104,7 @@ export function requisitionColumns(
         (r.branchId && opts.branchName?.(r.branchId)) || "—",
       id: "branch",
       header: "Branch",
-      meta: { label: "Branch", facet: true },
+      meta: { label: "Branch", facet: { chips: false } },
       size: 140,
     },
     {
@@ -112,14 +112,14 @@ export function requisitionColumns(
         (r.employeeLevelId && opts.levelName?.(r.employeeLevelId)) || "—",
       id: "level",
       header: "Level",
-      meta: { label: "Level", facet: true },
+      meta: { label: "Level", facet: { chips: false } },
       size: 130,
     },
     {
       accessorFn: (r) => r.requisitionStage?.name ?? "—",
       id: "lifecycle",
       header: "Lifecycle",
-      meta: { label: "Lifecycle", facet: true },
+      meta: { label: "Lifecycle", facet: { chips: false } },
       size: 140,
       cell: ({ row }) =>
         row.original.requisitionStage?.name ? (

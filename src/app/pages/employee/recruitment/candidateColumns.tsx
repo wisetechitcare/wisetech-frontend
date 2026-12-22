@@ -112,7 +112,7 @@ export function candidateColumns(
       accessorFn: (a) => opts.sourceName?.(a.sourceId) ?? "—",
       id: "source",
       header: "Source",
-      meta: { label: "Source", facet: true },
+      meta: { label: "Source", facet: { chips: false } },
       size: 130,
     },
     {

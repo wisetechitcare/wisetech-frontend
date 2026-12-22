@@ -45,6 +45,9 @@ const SEARCH_DEBOUNCE_MS = 300;
  * Soft archive moves them to the Archive tab (restore / hard delete there). Blacklist stays a
  * separate flag for future applications. DPDP erase remains manage-only on the API.
  */
+/** Columns the page toolbar already filters. */
+const TOOLBAR_FILTERED = new Set(["source", "experience", "location"]);
+
 const EXPERIENCE_OPTIONS = [
     { value: "0", label: "Any experience" },
     { value: "12", label: "1+ year" },
@@ -390,7 +393,8 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
             sourceName,
             actions: listActions,
             omit: companyId ? ["org"] : undefined,
-        }),
+        // Source, experience and location are filtered by the toolbar above: one control per field.
+        }).map((c) => (TOOLBAR_FILTERED.has(c.id ?? "") ? { ...c, enableColumnFilter: false } : c)),
         // eslint-disable-next-line react-hooks/exhaustive-deps -- actions use live mutators / upload state
         [companyId, sources, orgOptions, canWrite, canRemove, uploadingId, blacklistMut.isPending, archiveMut.isPending],
     );
@@ -655,7 +659,8 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                         }}
                         onRowClick={canWrite ? (r) => openEdit(r) : undefined}
                         rowLabel={(r) => `${r.firstName ?? ""} ${r.lastName ?? ""}`.trim() || "Open candidate"}
-                        searchPlaceholder="Search candidates…"
+                        // The page's own search asks the server, so it covers every candidate, not just this page.
+                        searchable={false}
                     />
                 ) : (
                 <AutoGrid min={320}>
