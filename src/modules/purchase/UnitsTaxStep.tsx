@@ -64,7 +64,7 @@ export default function UnitsTaxStep() {
       {material && (
         <div className="space-y-3 sm:col-span-2">
           {fields.map((row, index) => (
-            <div key={row.id} className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
+            <div key={row.id} className="flex flex-wrap items-start gap-2 gap-y-4 sm:flex-nowrap">
               <span className="flex h-11 items-center self-end text-sm text-muted-foreground">1</span>
               <div className="min-w-0 flex-1">
                 <Controller
@@ -82,6 +82,7 @@ export default function UnitsTaxStep() {
                   )}
                 />
               </div>
+              <div className="basis-full sm:hidden" />
               <span className="flex h-11 items-center self-end text-sm text-muted-foreground">=</span>
               <div className="min-w-0 flex-1">
                 <Controller

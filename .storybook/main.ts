@@ -38,7 +38,8 @@ const config: StorybookConfig = {
     "../src/ds/**/*.stories.@(ts|tsx)",
     "../src/components/**/*.mdx",
     "../src/components/**/*.stories.@(ts|tsx)",
-    "../src/app/**/*.stories.@(ts|tsx)"
+    "../src/app/**/*.stories.@(ts|tsx)",
+    "../src/modules/**/*.stories.@(ts|tsx)"
   ],
   "addons": [
     "@storybook/addon-a11y",

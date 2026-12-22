@@ -1338,3 +1338,20 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
   normalise on the server.
 - **Placeholder birth dates** — a few staff carry a birth date of 1 January with an implausible age (1 and 13 years).
   Nothing checks a minimum age. — Validate in the form and on the server.
+
+## Purchase item wizard
+
+Added 2026-12-22. The wizard validates an item but does not save it.
+
+- **Saving** — needs decision D1 (where the construction service lives). Until then `Add Item` shows "Not saved" and
+  closes, so the typed values are lost.
+- **Permission** — for adding items and for changing rates; today only the project pack gates the page.
+- **Supplier company type** — suppliers are a sample list, not companies marked as suppliers.
+- **Item list** — the page has no list, search or edit yet.
+- **Quick add in a purchase order** — add an item without leaving the order.
+- **Excel import** — bulk items.
+- **Barcode preview** — show the barcode that will print.
+- **Money formatting inside `NumberField`** — the rupee value is shown as a hint. `type="number"` also turns
+  half-typed input such as `1e` into an empty value, which is then treated as blank.
+- **Photo upload** — the photo is a browser-only object URL and is never released.
+- **Test stand-ins** — move the jsdom animation stubs into `src/test-setup.ts`; several test files copy them.

@@ -73,10 +73,12 @@ export default function AddItemWizard({ show, onClose, onSave, initialValues }: 
       <FullscreenWizardModal show={show} onClose={discard.requestClose} closeLabel="Close Add Item">
         <FormProvider {...form}>
           <form noValidate onSubmit={handleNext} className="flex h-full min-h-0 flex-col">
-            <header className="shrink-0 space-y-3 border-b border-border px-4 py-4 pr-16 sm:px-8 sm:pr-16">
+            <header className="flex min-h-23 shrink-0 items-center bg-primary pr-16 pl-4 text-primary-foreground sm:pl-8">
               <h2 className="text-lg font-semibold uppercase">Add Item</h2>
-              <Stepper steps={STEPS} activeStep={step} onStepClick={setStep} />
             </header>
+            <div className="shrink-0 border-b border-border px-4 py-3 sm:px-8">
+              <Stepper steps={STEPS} activeStep={step} onStepClick={setStep} />
+            </div>
 
             <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8">
               <div className="mx-auto max-w-5xl">

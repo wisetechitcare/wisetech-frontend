@@ -443,22 +443,20 @@ export function useNavigation() {
       },
 
       // ── Purchase Department ────────────────────────────────────────────────
-      // A deliberate PLACEHOLDER: it owns no routes yet, and sits between Project
-      // and Finance so the department exists in the information architecture
-      // before its modules do.
-      //
-      // `allowEmpty` is what makes it visible at all. useNavContainers drops any
-      // container with no links, which is correct for every other section — an
-      // application whose every module is permission-gated must vanish rather
-      // than offer an empty shell. This flag is the narrow opt-out for a section
-      // that is empty BY DESIGN rather than by permission, so that rule stays
-      // intact for the sections it protects.
+      // Sits between Project and Finance.
       {
         type: 'section',
         id: 'purchase-section',
         title: 'Purchase Department',
         visible: isPackEnabled('psa'),
-        allowEmpty: true,
+      },
+      {
+        type: 'item',
+        id: 'purchase-items',
+        to: '/purchase/items',
+        title: 'Item Master',
+        fontIcon: 'bi-cart3',
+        visible: isPackEnabled('psa'),
       },
 
       // ── Finance / Account Department ──────────────────────────────────────
