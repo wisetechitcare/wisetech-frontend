@@ -97,3 +97,10 @@ describe('formatPayRate', () => {
     expect(formatPayRate('HOURLY', 25, 'GBP')).toBe(`${POUND}25 / hour`);
   });
 });
+
+describe('formatCurrency truncation', () => {
+  test.each([[19.99, '19.99'], [1.15, '1.15'], [8.2, '8.2'], [64.1, '64.1'], [-19.99, '19.99'], [1.999, '1.99']])(
+    'shows %s without losing a paisa to floating point',
+    (amount, shown) => expect(formatCurrency(amount, 'INR')).toContain(shown),
+  );
+});
