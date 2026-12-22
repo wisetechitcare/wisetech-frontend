@@ -560,7 +560,7 @@ export const DocumentsSection: React.FC<OnboardingSectionsProps> = ({ formikProp
   return (
     <>
       <Notice tone="info" icon="bi-info-circle">
-        Please upload PDF files only — other file types such as images will not be accepted.
+        Upload each document as a PDF, JPG or PNG file.
       </Notice>
 
       <div className="ob-repeating-section mt-4">

@@ -1,6 +1,6 @@
 import { useFormikContext } from "formik";
 import { FileText, FolderOpen, Info } from "lucide-react";
-import { DOCUMENT_ACCEPT, DOCUMENT_HINT, RESUME_ACCEPT, RESUME_HINT, validateDocumentFile } from "@utils/fileValidation";
+import { APPLICANT_DOC_HINT, DOCUMENT_ACCEPT, MAX_APPLICANT_DOC_BYTES, RESUME_ACCEPT, RESUME_HINT, validateDocumentFile } from "@utils/fileValidation";
 import { EmptyState } from "@/ds/patterns/empty-state";
 import { FileField } from "@/ds/patterns/file-field";
 import { FormikTextField } from "@/ds/patterns/formik-fields";
@@ -55,8 +55,8 @@ function CandidateIdentityDocRow({
         id={`candidate-doc-${id}`}
         label={fieldName}
         accept={DOCUMENT_ACCEPT}
-        validate={(file) => validateDocumentFile(file)}
-        hint={DOCUMENT_HINT}
+        validate={(file) => validateDocumentFile(file, { maxBytes: MAX_APPLICANT_DOC_BYTES })}
+        hint={APPLICANT_DOC_HINT}
         disabled={disabled}
         fileName={element?.fileName || element?.path?.split("/").pop()}
         viewUrl={(element as { previewUrl?: string } | undefined)?.previewUrl || element?.path}
@@ -114,7 +114,7 @@ export function CandidateDocumentsSection({
             <Alert variant="info">
               <Info aria-hidden />
               <AlertDescription>
-                Please upload PDF files only — other file types such as images will not be accepted.
+                Upload each document as a PDF, JPG or PNG file.
               </AlertDescription>
             </Alert>
             <div className="flex flex-col divide-y">

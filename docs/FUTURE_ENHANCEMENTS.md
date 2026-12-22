@@ -1363,4 +1363,4 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
 - The candidate sections are on the kit (`ds/patterns/formik-fields`, `file-field`). `RequisitionFormFields` still uses the MUI `WtField` / `WtMoneyField`.
 - The other candidate wizard steps are the shared employee onboarding sections, still in the old look, so one wizard shows both. Move them with the employee module.
 - At phone width the shared `WizardFooterActions` buttons overlap (Save Candidate, Save & Continue). Affects every wizard.
-- The identity-document notice says "PDF files only" while the uploader accepts PDF, JPG and PNG (candidate and employee onboarding). Decide the rule, then fix the notice or the accept list.
+- Candidate identity documents are capped at 5 MB, employee documents at 10 MB. Align them if recruiters hit the lower cap.
