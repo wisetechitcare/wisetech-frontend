@@ -1,22 +1,21 @@
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Stack, Typography, CircularProgress } from "@mui/material";
-import { Send, CloudDownload } from "lucide-react";
+import { Send, CloudDownload, Wallet } from "lucide-react";
 import { Badge } from '@/ds/ui/badge';
-import {
-    WtField,
-    WtMoneyField,
-    SettingsSection,
-    TRIO,
-    toast,
-    confirmDialog,
-    type SemanticTone,
-} from "@app/modules/common/components/ui";
+import { toast, confirmDialog } from "@app/modules/common/components/ui/feedback";
+import type { SemanticTone } from "@app/theme/tokens";
+import { SettingsSection } from "@/ds/patterns/settings-section";
+import { EmptyState } from "@/ds/patterns/empty-state";
+import { Field, FieldLabel } from "@/ds/ui/field";
+import { NumberField } from "@/ds/ui/number-field";
+import { Spinner } from "@/ds/ui/spinner";
+import { Textarea } from "@/ds/ui/textarea";
 import Button from "@/components/common/button/Button";
 import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
 import { VersionHistory } from "@modules/audit/VersionHistory";
 import { annualAmountError } from "@utils/ctc";
+import { currencyInputFormat } from "@utils/currency";
 import { apiErrorMessage } from "@utils/apiError";
 import { formatDateTime } from "@utils/dateFormats";
 import { canSection } from "@utils/can";
@@ -171,28 +170,28 @@ const OfferPanel = ({ applicationId, applicantName, companyId }: Props) => {
 
     return (
         <SettingsSection
-            tone={TRIO.rose}
-            icon="wallet"
+            tone="danger"
+            icon={<Wallet />}
+            divided={false}
+            hoverable={false}
             title={offer?.prefix ? `Offer · ${offer.prefix}` : "Offer"}
             description={description}
             action={meta ? (
-                <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap justifyContent="flex-end" alignItems="center">
+                <div className="flex flex-wrap items-center justify-end gap-1">
                     <Badge variant={meta.tone}>{meta.label}</Badge>
                     {acceptance && <Badge variant={acceptance.tone}>{acceptance.label}</Badge>}
                     {offer?.respondedAt && (
-                        <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>
-                            Responded {formatDateTime(offer.respondedAt)}
-                        </Typography>
+                        <span className="text-xs text-muted-foreground">Responded {formatDateTime(offer.respondedAt)}</span>
                     )}
-                </Stack>
+                </div>
             ) : undefined}
         >
             {isLoading ? (
-                <Stack alignItems="center" sx={{ py: 3 }}><CircularProgress size={22} /></Stack>
+                <div className="flex justify-center py-6"><Spinner aria-label="Loading offer" /></div>
             ) : isError ? (
-                <Typography sx={{ fontSize: 13, color: "error.main" }}>Could not load the offer.</Typography>
+                <EmptyState variant="error" size="sm" title="Could not load the offer" />
             ) : (
-                <Stack spacing={2}>
+                <div className="flex flex-col gap-4">
                     {/* Same rhythm as New Requisition: Branch alone, then money/date, then Dept + Designation. */}
                     <RecruitmentBranchField
                         required disabled={locked}
@@ -201,33 +200,45 @@ const OfferPanel = ({ applicationId, applicantName, companyId }: Props) => {
                         onChange={(v) => setForm({ ...form, offeredBranchId: v })}
                         error={!locked && form.offeredBranchId && !branchUsable ? "This branch is no longer active. Choose another." : undefined}
                     />
-                    <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                        <WtMoneyField
-                            label="Offered CTC" per="year" currency={currency} required disabled={locked} sx={{ flex: 1 }}
-                            value={form.offeredCtc}
-                            onChange={(v) => setForm({ ...form, offeredCtc: v })}
-                            validate={(v) => annualAmountError("Offered CTC", v)}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <NumberField
+                            label="Offered CTC"
+                            steppers={false}
+                            minValue={0}
+                            isRequired
+                            isDisabled={locked}
+                            isInvalid={!!ctcError}
+                            errorMessage={ctcError}
+                            description="Per year"
+                            formatOptions={currencyInputFormat(currency)}
+                            value={form.offeredCtc ?? NaN}
+                            onChange={(v) => setForm({ ...form, offeredCtc: Number.isNaN(v) ? null : v })}
                         />
                         <DatePickerField
-                            label="Proposed Joining Date" isRequired isDisabled={locked} className="flex-1"
+                            label="Proposed Joining Date" isRequired isDisabled={locked}
                             value={toDateInput(form.proposedJoiningDate)}
                             onChange={(v) => setForm({ ...form, proposedJoiningDate: v || null })}
                         />
-                    </Stack>
+                    </div>
                     <DepartmentDesignationFields
                         disabled={locked}
                         departmentId={form.offeredDepartmentId ?? null}
                         designationId={form.offeredDesignationId ?? null}
                         onChange={(next) => setForm({ ...form, offeredDepartmentId: next.departmentId, offeredDesignationId: next.designationId })}
                     />
-                    <WtField
-                        label="Notes" fullWidth multiline minRows={2} disabled={locked}
-                        value={form.notes ?? ""}
-                        onChange={(v) => setForm({ ...form, notes: v || null })}
-                        placeholder="Anything the approvers should know about these terms"
-                    />
+                    <Field>
+                        <FieldLabel htmlFor="offer-notes">Notes</FieldLabel>
+                        <Textarea
+                            id="offer-notes"
+                            rows={2}
+                            disabled={locked}
+                            value={form.notes ?? ""}
+                            onChange={(e) => setForm({ ...form, notes: e.target.value || null })}
+                            placeholder="Anything the approvers should know about these terms"
+                        />
+                    </Field>
 
-                    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                    <div className="flex flex-wrap gap-2">
                         {!locked && (
                             <Button size={ButtonSize.SM} disabled={!canSave || saveMut.isPending} onClick={() => saveMut.mutate()}>
                                 {saveMut.isPending ? "Saving…" : offer ? "Save offer" : "Create offer"}
@@ -250,22 +261,20 @@ const OfferPanel = ({ applicationId, applicantName, companyId }: Props) => {
                                 <Button size={ButtonSize.SM} variant={ButtonVariant.DESTRUCTIVE} disabled={respondMut.isPending} onClick={() => respond("DECLINED")}>Mark declined</Button>
                             </>
                         )}
-                    </Stack>
+                    </div>
                     {offer && !locked && dirty && (
-                        <Typography sx={{ fontSize: 12, color: "text.secondary" }}>Save your changes before submitting them for approval.</Typography>
+                        <p className="text-xs text-muted-foreground">Save your changes before submitting them for approval.</p>
                     )}
                     {offer && !locked && !dirty && !termsComplete(offer) && (
-                        <Typography sx={{ fontSize: 12, color: "text.secondary" }}>Add a branch, the offered CTC and a joining date before submitting.</Typography>
+                        <p className="text-xs text-muted-foreground">Add a branch, the offered CTC and a joining date before submitting.</p>
                     )}
                     {offer?.id && (
-                        <Stack spacing={0.75} sx={{ pt: 1 }}>
-                            <Typography sx={{ fontWeight: 600, fontSize: 12.5, color: "text.secondary" }}>
-                                Offer history
-                            </Typography>
+                        <div className="flex flex-col gap-1.5 pt-2">
+                            <span className="text-xs font-semibold text-muted-foreground">Offer history</span>
                             <VersionHistory type="OFFER" id={offer.id} isAdmin={false} />
-                        </Stack>
+                        </div>
                     )}
-                </Stack>
+                </div>
             )}
         </SettingsSection>
     );

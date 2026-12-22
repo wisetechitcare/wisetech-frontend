@@ -32,12 +32,13 @@ vi.mock('@app/modules/common/components/ui/feedback', async (importOriginal) => 
     ...(await importOriginal<typeof import('@app/modules/common/components/ui/feedback')>()),
     ...feedback,
 }));
-// The panelist picker opens its own employee dialog and fetches a directory. The stand-in does
-// the two things these tests need: show the ids it was handed, and hand some back.
-vi.mock('@app/modules/common/components/EmployeePickerField', () => ({
-    EmployeePickerField: ({ label, value, onChange }: { label: string; value: string[]; onChange: (ids: string[]) => void }) => (
+// The panelist picker reads the employee directory. The stand-in does the two things these tests
+// need: show the ids it was handed, and hand some back.
+vi.mock('@app/modules/common/components/useEmployeeDirectory', () => ({ useEmployeeDirectory: () => ({ data: [] }) }));
+vi.mock('@/ds/patterns/person-picker', () => ({
+    PersonPicker: ({ value, onChange }: { value: string[]; onChange: (ids: string[]) => void }) => (
         <div>
-            <div data-testid="panelists" aria-label={label}>{(value ?? []).join(',')}</div>
+            <div data-testid="panelists">{(value ?? []).join(',')}</div>
             <button type="button" onClick={() => onChange(['e9'])}>pick panelist</button>
         </div>
     ),
@@ -107,8 +108,8 @@ describe('InterviewsPanel — rescheduling', () => {
         wrap();
         await userEvent.click(await screen.findByRole('button', { name: /reschedule or edit/i }));
         await userEvent.click(await screen.findByRole('button', { name: /^cancel$/i }));
-        // The dialog is still mounted through its exit transition, and MUI aria-hides the page
-        // behind it while it is — so the Schedule button is not reachable until it has gone.
+        // The dialog is still mounted through its exit transition and hides the page behind it
+        // while it is — so the Schedule button is not reachable until it has gone.
         await waitFor(() => expect(screen.queryByText('Reschedule Interview')).toBeNull());
         await userEvent.click(await screen.findByRole('button', { name: /schedule an interview/i }));
 

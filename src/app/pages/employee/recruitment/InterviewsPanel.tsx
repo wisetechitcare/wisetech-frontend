@@ -1,26 +1,26 @@
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import { Box, Stack, Typography, CircularProgress, DialogContent, DialogActions } from "@mui/material";
-import { Link2, Plus, X, Pencil, ClipboardList, Clock } from "lucide-react";
-import { Switch } from "@/ds/ui/switch";
-import { Badge } from '@/ds/ui/badge';
-import {
-    GlassDialog,
-    GlassCard,
-    WtField,
-    SettingsSection,
-    TRIO,
-    toast,
-    WtEmptyState,
-} from "@app/modules/common/components/ui";
+import { Link2, Plus, X, Pencil, ClipboardList, Clock, MessageSquareText } from "lucide-react";
+import { toast } from "@app/modules/common/components/ui/feedback";
+import { useEmployeeDirectory } from "@app/modules/common/components/useEmployeeDirectory";
 import Button from "@/components/common/button/Button";
 import IconButton from "@/components/common/button/IconButton";
 import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
-import { EmployeePickerField } from "@app/modules/common/components/EmployeePickerField";
+import { EmptyState } from "@/ds/patterns/empty-state";
+import { FormDialog } from "@/ds/patterns/form-dialog";
+import { ItemCard } from "@/ds/patterns/item-card";
+import { PersonPicker } from "@/ds/patterns/person-picker";
+import { SettingsSection } from "@/ds/patterns/settings-section";
+import { Badge } from "@/ds/ui/badge";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
-import { BrandHeader } from "@/ds/patterns/brand-header";
-import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import { Field, FieldDescription, FieldLabel } from "@/ds/ui/field";
+import { Input } from "@/ds/ui/input";
+import { NumberField } from "@/ds/ui/number-field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ds/ui/select";
+import { Spinner } from "@/ds/ui/spinner";
+import { Switch } from "@/ds/ui/switch";
+import { Textarea } from "@/ds/ui/textarea";
 import { TimePickerField } from "@/ds/ui/time-picker-field";
 import { queryKeys } from "@/lib/queryKeys";
 import { formatDateTime } from "@utils/dateFormats";
@@ -86,55 +86,64 @@ const midpointOf = (scale: RatingScale) => Math.round((scale.min + scale.max) / 
  */
 const blankScorecard = (): ScorecardPayload => ({ overallRating: -1, recommendation: "", comments: "", factorScores: null });
 
+/** A kit Select over `{ value, label }` options; `items` is what makes the trigger show the label, not the code. */
+const OptionSelect = ({
+    id, value, options, onChange, disabled, ariaLabel, className,
+}: {
+    id?: string;
+    value: string;
+    options: { value: string; label: string }[];
+    onChange: (value: string) => void;
+    disabled?: boolean;
+    ariaLabel?: string;
+    className?: string;
+}) => (
+    <Select items={options} value={value || null} onValueChange={(v) => onChange(String(v))} disabled={disabled}>
+        <SelectTrigger id={id} aria-label={ariaLabel} className={className ?? "w-full"}>
+            <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+            {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+        </SelectContent>
+    </Select>
+);
+
 /**
  * One rating input, rendered in whatever vocabulary the rubric carries: a worded
  * scale becomes a select of those exact words, a numeric scale a bounded number
  * field. Used for the criteria AND the overall rating, so the two cannot disagree
  * about what counts as a valid score.
+ *
+ * An emptied number box reports `null` — a value not yet given, never a zero or the minimum.
+ * Out-of-range typing is clamped by the field, and again on the server.
  */
 const RatingControl = ({
-    scale, value, onChange, ariaLabel, fullWidth,
+    scale, value, onChange, ariaLabel, className,
 }: {
     scale: RatingScale;
     value: number | "";
-    onChange: (value: number) => void;
+    onChange: (value: number | null) => void;
     ariaLabel: string;
-    fullWidth?: boolean;
-}) => {
-    // What the box shows, so clearing it leaves it cleared. `Number("") || scale.min` used to
-    // refill the field with the minimum the moment it was emptied — the same snap-back the
-    // Headcount field had — and the cursor then sat behind a digit nobody typed.
-    const [text, setText] = useState(value === "" ? "" : String(value));
-    useEffect(() => { setText(value === "" ? "" : String(value)); }, [value]);
-
-    if (scale.levels?.length) {
-        return (
-            <WtField
-                ariaLabel={ariaLabel}
-                fullWidth={fullWidth} minWidth={fullWidth ? undefined : 140}
-                value={value === "" ? "" : String(value)}
-                onChange={(v) => onChange(Number(v))}
-                options={scale.levels.map((level) => ({ value: String(level.value), label: level.label }))}
-            />
-        );
-    }
-    return (
-        <WtField
+    className?: string;
+}) =>
+    scale.levels?.length ? (
+        <OptionSelect
             ariaLabel={ariaLabel}
-            type="number" inputMode="numeric" min={scale.min} max={scale.max}
-            fullWidth={fullWidth} minWidth={fullWidth ? undefined : 92}
-            value={text}
-            onChange={(v) => {
-                setText(v);
-                if (v.trim() === "") return; // an empty box is a value not yet given, not a zero
-                const n = Number(v);
-                // Clamped on the way in as well as on the server: typing 9 on a scale that
-                // stops at 5 should correct itself, not fail on save.
-                if (!Number.isNaN(n)) onChange(Math.min(scale.max, Math.max(scale.min, n)));
-            }}
+            className={className ?? "w-36"}
+            value={value === "" ? "" : String(value)}
+            onChange={(v) => onChange(Number(v))}
+            options={scale.levels.map((level) => ({ value: String(level.value), label: level.label }))}
+        />
+    ) : (
+        <NumberField
+            aria-label={ariaLabel}
+            className={className ?? "w-28"}
+            minValue={scale.min}
+            maxValue={scale.max}
+            value={value === "" ? NaN : value}
+            onChange={(n) => onChange(Number.isNaN(n) ? null : n)}
         />
     );
-};
 
 /** The date-time field speaks LOCAL wall-clock `YYYY-MM-DDTHH:mm`; toISOString would hand it UTC. */
 const toLocalInput = (d: Date) => dayjs(d).format("YYYY-MM-DDTHH:mm");
@@ -180,9 +189,8 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
      */
     const [editingId, setEditingId] = useState<string | null>(null);
     const [form, setForm] = useState<InterviewPayload>({ ...emptySchedule(), applicationId });
-    // Text, not a number: a number state turns a cleared field back into "1" mid-typing, so
-    // replacing 1 with 2 produced 12.
-    const [roundText, setRoundText] = useState("1");
+    // NaN is an emptied box, so clearing it leaves it cleared.
+    const [round, setRound] = useState(1);
     const [scoreFor, setScoreFor] = useState<Interview | null>(null);
     const [score, setScore] = useState<ScorecardPayload>(blankScorecard());
     const [historyId, setHistoryId] = useState<string | null>(null);
@@ -203,8 +211,11 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
     const decisions = rubric?.decisions;
     /** A rating the server would accept. Its absence is why Save was failing on press. */
     const ratingGiven = !!scale && score.overallRating >= scale.min && score.overallRating <= scale.max;
-    const setFactor = (factorId: string, value: number) =>
-        setScore((prev) => ({ ...prev, factorScores: { ...(prev.factorScores ?? {}), [factorId]: value } }));
+    const setFactor = (factorId: string, value: number | null) =>
+        setScore((prev) => {
+            const { [factorId]: _cleared, ...rest } = prev.factorScores ?? {};
+            return { ...prev, factorScores: value === null ? rest : { ...rest, [factorId]: value } };
+        });
 
     // Once the server says which vocabulary applies, values the rubric would REJECT are
     // replaced; a rating the interviewer already entered inside the range is left alone.
@@ -235,7 +246,9 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
         qc.invalidateQueries({ queryKey: queryKeys.recruitment.evaluation(applicationId) });
     };
 
-    const round = Number.parseInt(roundText, 10);
+    const { data: employees = [] } = useEmployeeDirectory();
+    const people = employees.map((e) => ({ id: e.id, name: e.name, code: e.employeeCode, subtitle: e.designation, avatarUrl: e.avatar }));
+
     const roundValid = Number.isInteger(round) && round >= 1;
 
     const scheduleMut = useMutation({
@@ -290,7 +303,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
         setEditingId(null);
         setOffered(false);
         setForm({ ...emptySchedule(), applicationId, scheduledStart: toLocalInput(start), scheduledEnd: toLocalInput(end) });
-        setRoundText(String(interviews.length + 1));
+        setRound(interviews.length + 1);
         setScheduleOpen(true);
     };
 
@@ -306,7 +319,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
             location: iv.location ?? "",
             panelistIds: iv.panelistIds ?? [],
         });
-        setRoundText(String(iv.round));
+        setRound(iv.round);
         setScheduleOpen(true);
     };
 
@@ -328,12 +341,14 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
 
     return (
         <SettingsSection
-            tone={TRIO.green}
-            icon="message-text-2"
+            tone="success"
+            icon={<MessageSquareText />}
+            divided={false}
+            hoverable={false}
             title="Interviews"
             description={summary}
             action={canWrite && (
-                <Stack direction="row" spacing={1} alignItems="center">
+                <div className="flex items-center gap-2">
                     {hasOfferedSlots && statusToken && (
                         <IconButton
                             icon={<Link2 size={16} />}
@@ -349,43 +364,38 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                     <Button size={ButtonSize.SM} startIcon={<Plus size={16} />} onClick={openSchedule} aria-label={`Schedule an interview with ${applicantName}`}>
                         Schedule
                     </Button>
-                </Stack>
+                </div>
             )}
         >
             {evaluation && evaluation.scorecardCount > 0 && evaluation.verdict && (
-                <Box sx={{ mb: 1.5 }}>
+                <div className="mb-3">
                     <Badge
                         variant={evaluation.verdict === "MIXED" ? "warning" : outcomeTone(evaluation.verdict)}>{`Panel verdict: ${evaluation.verdict === "MIXED" ? "Mixed" : evaluation.verdict.charAt(0) + evaluation.verdict.slice(1).toLowerCase()}`}</Badge>
-                </Box>
+                </div>
             )}
 
             {isLoading ? (
-                <Stack alignItems="center" sx={{ py: 3 }}><CircularProgress size={22} /></Stack>
+                <div className="flex justify-center py-6"><Spinner aria-label="Loading interviews" /></div>
             ) : isError ? (
-                <Typography sx={{ fontSize: 13, color: "error.main" }}>Could not load interviews.</Typography>
+                <EmptyState variant="error" size="sm" title="Could not load interviews" />
             ) : interviews.length === 0 ? (
-                <WtEmptyState icon="calendar-add" title={COPY.noInterviews.title} hint={COPY.noInterviews.hint} dense />
+                <EmptyState size="sm" title={COPY.noInterviews.title} description={COPY.noInterviews.hint} />
             ) : (
-                <Stack spacing={1}>
+                <div className="flex flex-col gap-2">
                     {interviews.map((iv) => (
-                        <GlassCard key={iv.id} preset="row">
-                            <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "stretch", sm: "center" }} spacing={1.5}>
-                                <Box sx={{ flex: 1, minWidth: 0 }}>
-                                    <Typography sx={{ fontWeight: 600, fontSize: 14 }}>
-                                        Round {iv.round} · {labelOf(TYPES, iv.type)} · {labelOf(MODES, iv.mode)}
-                                    </Typography>
-                                    <Typography sx={{ fontSize: 12.5, color: "text.secondary", overflowWrap: "anywhere" }}>
-                                        {formatDateTime(iv.scheduledStart)} · {plural(iv.panelistIds?.length ?? 0, "panelist")} · {plural(iv.scorecards?.length ?? 0, "scorecard")}
-                                    </Typography>
-                                </Box>
-                                <Stack direction="row" spacing={1} alignItems="center">
+                        <ItemCard
+                            key={iv.id}
+                            title={`Round ${iv.round} · ${labelOf(TYPES, iv.type)} · ${labelOf(MODES, iv.mode)}`}
+                            description={`${formatDateTime(iv.scheduledStart)} · ${plural(iv.panelistIds?.length ?? 0, "panelist")} · ${plural(iv.scorecards?.length ?? 0, "scorecard")}`}
+                            actions={(
+                                <div className="flex flex-wrap items-center gap-2">
                                     {!canWrite ? (
                                         <Badge variant={iv.status === "OFFERED" ? "warning" : "neutral"}>
                                             {iv.status === "OFFERED" ? "Awaiting candidate" : labelOf(STATUSES, iv.status)}
                                         </Badge>
                                     ) : iv.status === "OFFERED" ? (
                                         // Offered slots: candidate hasn't picked yet — show "awaiting" badge and a cancel-only
-                                        // status selector. No scorecard until the slot becomes a booked interview.
+                                        // control. No scorecard until the slot becomes a booked interview.
                                         <>
                                             <Badge variant="warning">Awaiting candidate</Badge>
                                             <IconButton
@@ -399,13 +409,13 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                                         </>
                                     ) : (
                                         <>
-                                            <WtField
-                                                label="Status"
+                                            <OptionSelect
+                                                ariaLabel="Status"
+                                                className="w-40"
                                                 value={iv.status}
                                                 onChange={(v) => statusMut.mutate({ id: iv.id, status: v })}
-                                                options={STATUSES.some((s) => s.value === iv.status) ? STATUSES : [...STATUSES, { value: iv.status, label: iv.status }]}
+                                                options={STATUSES.some((o) => o.value === iv.status) ? STATUSES : [...STATUSES, { value: iv.status, label: iv.status }]}
                                                 disabled={statusMut.isPending}
-                                                sx={{ flex: 1, minWidth: 150 }}
                                             />
                                             {/* Hidden once the interview is over or off: there is nothing
                                                 left to move, and an edit would mail a panel about a slot
@@ -417,207 +427,205 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                                         </>
                                     )}
                                     <IconButton icon={<Clock size={16} />} label="Version History" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setHistoryId(iv.id)} />
-                                </Stack>
-                            </Stack>
-                        </GlassCard>
+                                </div>
+                            )}
+                        />
                     ))}
-                </Stack>
+                </div>
             )}
 
             {/* Schedule interview */}
-            <GlassDialog
+            <FormDialog
                 open={scheduleOpen}
-                onClose={closeSchedule}
-                maxWidth="sm"
-                header={(
-                    <BrandHeader
-                        title={editingId ? "Reschedule Interview" : "Schedule Interview"}
-                        subtitle={editingId
-                            ? `${applicantName} and the panel are emailed the change`
-                            : offered
-                                ? `${applicantName} will receive a link to pick their preferred slot`
-                                : `${applicantName} and the panel are emailed an invite with a calendar file`}
-                        icon={<DynamicIcon name="message-text-2" />}
-                        onClose={closeSchedule}
-                    />
-                )}
+                onOpenChange={(o) => { if (!o) closeSchedule(); }}
+                size="default"
+                icon={<MessageSquareText />}
+                title={editingId ? "Reschedule Interview" : "Schedule Interview"}
+                description={editingId
+                    ? `${applicantName} and the panel are emailed the change`
+                    : offered
+                        ? `${applicantName} will receive a link to pick their preferred slot`
+                        : `${applicantName} and the panel are emailed an invite with a calendar file`}
+                formId="interview-schedule"
+                submitLabel={editingId ? "Save & Notify" : offered ? "Offer slot" : "Schedule & Invite"}
+                submitting={scheduleMut.isPending}
+                submitDisabled={!canSchedule}
             >
-                <DialogContent>
-                    <Stack spacing={2} sx={{ mt: 1 }}>
-                        <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                            <WtField label="Round" type="number" min={1} step={1} inputMode="numeric" required sx={{ flex: 1 }}
-                                value={roundText} onChange={setRoundText} error={roundText !== "" && !roundValid ? "Round starts at 1" : undefined} />
-                            <WtField label="Type" sx={{ flex: 1 }} value={form.type ?? ""} options={TYPES} onChange={(v) => setForm({ ...form, type: v })} />
-                            <WtField label="Mode" sx={{ flex: 1 }} value={form.mode ?? ""} options={MODES} onChange={(v) => setForm({ ...form, mode: v })} />
-                        </Stack>
-                        {/* Only show the self-scheduling toggle for new slots, not reschedules. */}
-                        {!editingId && (
-                            <Stack direction="row" alignItems="center" spacing={1.25}>
-                                <Switch
-                                    size="sm"
-                                    checked={offered}
-                                    onCheckedChange={setOffered}
-                                    id="slot-offered-toggle"
-                                />
-                                <Typography component="label" htmlFor="slot-offered-toggle" sx={{ fontSize: 13.5, cursor: "pointer", userSelect: "none" }}>
-                                    Let the candidate pick their slot
-                                </Typography>
-                            </Stack>
-                        )}
-                        <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                            <div className="flex flex-1 gap-2">
-                                <DatePickerField label="Start date" className="flex-1" value={datePart(form.scheduledStart)}
-                                    onChange={(d) => setForm({ ...form, scheduledStart: d ? joinLocal(d, timePart(form.scheduledStart)) : "" })} />
-                                <TimePickerField label="Start time" className="flex-1" value={timePart(form.scheduledStart)}
-                                    onChange={(t) => setForm({ ...form, scheduledStart: joinLocal(datePart(form.scheduledStart), t) })} />
-                            </div>
-                            {/* An interview cannot end before it starts. */}
-                            <div className="flex flex-1 gap-2">
-                                <DatePickerField label="End date" className="flex-1" minValue={datePart(form.scheduledStart) || undefined} value={datePart(form.scheduledEnd)}
-                                    onChange={(d) => setForm({ ...form, scheduledEnd: d ? joinLocal(d, timePart(form.scheduledEnd)) : "" })} />
-                                <TimePickerField label="End time" className="flex-1" value={timePart(form.scheduledEnd)}
-                                    onChange={(t) => setForm({ ...form, scheduledEnd: joinLocal(datePart(form.scheduledEnd), t) })} />
-                            </div>
-                        </Stack>
-                        {form.scheduledStart && form.scheduledEnd && !endAfterStart && (
-                            <Typography sx={{ fontSize: 12.5, color: "error.main", mt: -1 }}>The end has to be after the start.</Typography>
-                        )}
-                        <WtField
-                            label={form.mode === "ONLINE" ? "Meeting link" : "Location"}
-                            fullWidth
+                <form
+                    id="interview-schedule"
+                    className="flex flex-col gap-4"
+                    onSubmit={(e) => { e.preventDefault(); if (canSchedule && !scheduleMut.isPending) scheduleMut.mutate(); }}
+                >
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        <NumberField label="Round" isRequired steppers={false} minValue={1} formatOptions={{ maximumFractionDigits: 0 }}
+                            value={round} onChange={setRound} />
+                        <Field>
+                            <FieldLabel htmlFor="interview-type">Type</FieldLabel>
+                            <OptionSelect id="interview-type" value={form.type ?? ""} options={TYPES} onChange={(v) => setForm({ ...form, type: v })} />
+                        </Field>
+                        <Field>
+                            <FieldLabel htmlFor="interview-mode">Mode</FieldLabel>
+                            <OptionSelect id="interview-mode" value={form.mode ?? ""} options={MODES} onChange={(v) => setForm({ ...form, mode: v })} />
+                        </Field>
+                    </div>
+                    {/* Only show the self-scheduling toggle for new slots, not reschedules. */}
+                    {!editingId && (
+                        <div className="flex items-center gap-2.5">
+                            <Switch size="sm" checked={offered} onCheckedChange={setOffered} id="slot-offered-toggle" />
+                            <label htmlFor="slot-offered-toggle" className="cursor-pointer text-sm select-none">
+                                Let the candidate pick their slot
+                            </label>
+                        </div>
+                    )}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <DatePickerField label="Start date" value={datePart(form.scheduledStart)}
+                            onChange={(d) => setForm({ ...form, scheduledStart: d ? joinLocal(d, timePart(form.scheduledStart)) : "" })} />
+                        <TimePickerField label="Start time" value={timePart(form.scheduledStart)}
+                            onChange={(t) => setForm({ ...form, scheduledStart: joinLocal(datePart(form.scheduledStart), t) })} />
+                        {/* An interview cannot end before it starts. */}
+                        <DatePickerField label="End date" minValue={datePart(form.scheduledStart) || undefined} value={datePart(form.scheduledEnd)}
+                            onChange={(d) => setForm({ ...form, scheduledEnd: d ? joinLocal(d, timePart(form.scheduledEnd)) : "" })} />
+                        <TimePickerField label="End time" value={timePart(form.scheduledEnd)}
+                            onChange={(t) => setForm({ ...form, scheduledEnd: joinLocal(datePart(form.scheduledEnd), t) })} />
+                    </div>
+                    {form.scheduledStart && form.scheduledEnd && !endAfterStart && (
+                        <p className="text-xs text-destructive">The end has to be after the start.</p>
+                    )}
+                    <Field>
+                        <FieldLabel htmlFor="interview-place">{form.mode === "ONLINE" ? "Meeting link" : "Location"}</FieldLabel>
+                        <Input
+                            id="interview-place"
                             placeholder={form.mode === "ONLINE" ? "https://…" : "Office, room or address"}
                             value={(form.mode === "ONLINE" ? form.meetingLink : form.location) ?? ""}
-                            onChange={(v) => setForm(form.mode === "ONLINE" ? { ...form, meetingLink: v } : { ...form, location: v })}
+                            onChange={(e) => setForm(form.mode === "ONLINE" ? { ...form, meetingLink: e.target.value } : { ...form, location: e.target.value })}
                         />
-                        <EmployeePickerField
-                            label="Panelists" multiple
+                    </Field>
+                    <Field>
+                        <FieldLabel id="interview-panel-label">Panelists</FieldLabel>
+                        <PersonPicker
+                            multiple
+                            aria-labelledby="interview-panel-label"
                             placeholder="Add interviewers…"
-                            helperText={offered
-                                ? "Optional — panelists are invited after the candidate books their slot."
-                                : "Interviewers to invite and who can score this round."}
-                            dialogTitle="Select panelists"
+                            people={people}
                             value={form.panelistIds ?? []}
                             onChange={(ids) => setForm({ ...form, panelistIds: ids })}
                         />
-                    </Stack>
-                </DialogContent>
-                <DialogActions sx={{ px: 3, pb: 2 }}>
-                    <Button variant={ButtonVariant.GHOST} onClick={closeSchedule}>Cancel</Button>
-                    <Button disabled={!canSchedule || scheduleMut.isPending} onClick={() => scheduleMut.mutate()}>
-                        {scheduleMut.isPending
-                            ? (editingId ? "Saving…" : offered ? "Offering…" : "Scheduling…")
-                            : (editingId ? "Save & Notify" : offered ? "Offer slot" : "Schedule & Invite")}
-                    </Button>
-                </DialogActions>
-            </GlassDialog>
+                        <FieldDescription>
+                            {offered
+                                ? "Optional — panelists are invited after the candidate books their slot."
+                                : "Interviewers to invite and who can score this round."}
+                        </FieldDescription>
+                    </Field>
+                </form>
+            </FormDialog>
 
             {/* Scorecard capture */}
-            <GlassDialog
+            <FormDialog
                 open={!!scoreFor}
-                onClose={() => setScoreFor(null)}
-                maxWidth="xs"
-                header={<BrandHeader title="Interview Scorecard" subtitle={scoreFor ? `${applicantName} · Round ${scoreFor.round}` : undefined} icon={<DynamicIcon name="questionnaire-tablet" />} onClose={() => setScoreFor(null)} />}
+                onOpenChange={(o) => { if (!o) setScoreFor(null); }}
+                size="sm"
+                icon={<ClipboardList />}
+                title="Interview Scorecard"
+                description={scoreFor ? `${applicantName} · Round ${scoreFor.round}` : undefined}
+                formId="interview-scorecard"
+                submitLabel="Save Scorecard"
+                submitting={scoreMut.isPending}
+                // Held until the rubric is in AND a rating has actually been given: the server
+                // validates the rating against the scale, so an unset one was an enabled button
+                // that failed on press.
+                submitDisabled={!ratingGiven || !decisions || !score.recommendation}
             >
-                <DialogContent>
-                    <Stack spacing={2} sx={{ mt: 1 }}>
-                        {/* The rubric, when one is configured. Each criterion is stored against its
-                            factor id, so a later rename of the label cannot silently re-point a score
-                            that was already given. */}
-                        {factors.length > 0 && scale && (
-                            <Box>
-                                <Typography sx={{ fontSize: 12.5, color: "text.secondary", mb: 1 }}>
-                                    {rubric?.template?.name ?? "Criteria"}
-                                </Typography>
-                                <Stack spacing={1.25}>
-                                    {factors.map((factor) => (
-                                        <Stack key={factor.id} direction="row" alignItems="center" spacing={1.5}>
-                                            <Typography sx={{ flex: 1, fontSize: 13.5, minWidth: 0 }}>
-                                                {factor.label}
-                                                {Number(factor.weight) !== 1 && (
-                                                    <Typography component="span" sx={{ ml: 0.75, fontSize: 11.5, color: "text.disabled" }}>
-                                                        ×{Number(factor.weight)}
-                                                    </Typography>
-                                                )}
-                                            </Typography>
-                                            <RatingControl
-                                                scale={scale}
-                                                value={score.factorScores?.[factor.id] ?? ""}
-                                                onChange={(v) => setFactor(factor.id, v)}
-                                                ariaLabel={`${factor.label} — ${scale.label}`}
-                                            />
-                                        </Stack>
-                                    ))}
-                                </Stack>
-                            </Box>
-                        )}
-                        {/* Both controls wait for the server to say which vocabulary applies,
-                            rather than guessing one and correcting it a moment later. */}
-                        {!scale || !decisions ? (
-                            <Stack alignItems="center" sx={{ py: 1.5 }}><CircularProgress size={18} /></Stack>
-                        ) : (
-                            <>
-                                <Box>
-                                    <Typography sx={{ fontSize: 12.5, color: "text.secondary", mb: 0.75 }}>
-                                        Overall Rating · {scale.label}
-                                    </Typography>
-                                    <RatingControl
-                                        scale={scale}
-                                        value={score.overallRating >= scale.min ? score.overallRating : ""}
-                                        onChange={(v) => setScore({ ...score, overallRating: v })}
-                                        ariaLabel={`Overall rating — ${scale.label}`}
-                                        fullWidth
-                                    />
-                                </Box>
-                                <WtField
-                                    // The set's own name is the label when it is short enough to read
-                                    // as one ("Hire / Hold / Reject"); otherwise it would wrap and the
-                                    // generic word is clearer.
-                                    label={decisions.label.length > 40 ? "Decision" : decisions.label}
+                <form
+                    id="interview-scorecard"
+                    className="flex flex-col gap-4"
+                    onSubmit={(e) => { e.preventDefault(); if (ratingGiven && decisions && score.recommendation && !scoreMut.isPending) scoreMut.mutate(); }}
+                >
+                    {/* The rubric, when one is configured. Each criterion is stored against its
+                        factor id, so a later rename of the label cannot silently re-point a score
+                        that was already given. */}
+                    {factors.length > 0 && scale && (
+                        <div>
+                            <p className="mb-2 text-xs text-muted-foreground">{rubric?.template?.name ?? "Criteria"}</p>
+                            <div className="flex flex-col gap-2.5">
+                                {factors.map((factor) => (
+                                    <div key={factor.id} className="flex items-center gap-3">
+                                        <span className="min-w-0 flex-1 text-sm">
+                                            {factor.label}
+                                            {Number(factor.weight) !== 1 && (
+                                                <span className="ml-1.5 text-xs text-muted-foreground">×{Number(factor.weight)}</span>
+                                            )}
+                                        </span>
+                                        <RatingControl
+                                            scale={scale}
+                                            value={score.factorScores?.[factor.id] ?? ""}
+                                            onChange={(v) => setFactor(factor.id, v)}
+                                            ariaLabel={`${factor.label} — ${scale.label}`}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                    {/* Both controls wait for the server to say which vocabulary applies,
+                        rather than guessing one and correcting it a moment later. */}
+                    {!scale || !decisions ? (
+                        <div className="flex justify-center py-3"><Spinner aria-label="Loading scorecard" /></div>
+                    ) : (
+                        <>
+                            <div>
+                                <p className="mb-1.5 text-xs text-muted-foreground">Overall Rating · {scale.label}</p>
+                                <RatingControl
+                                    scale={scale}
+                                    value={score.overallRating >= scale.min ? score.overallRating : ""}
+                                    onChange={(v) => setScore({ ...score, overallRating: v ?? -1 })}
+                                    ariaLabel={`Overall rating — ${scale.label}`}
+                                    className="w-full"
+                                />
+                            </div>
+                            <Field>
+                                {/* The set's own name is the label when it is short enough to read
+                                    as one ("Hire / Hold / Reject"); otherwise it would wrap and the
+                                    generic word is clearer. */}
+                                <FieldLabel htmlFor="interview-decision">{decisions.label.length > 40 ? "Decision" : decisions.label}</FieldLabel>
+                                <OptionSelect
+                                    id="interview-decision"
                                     value={score.recommendation}
                                     onChange={(v) => setScore({ ...score, recommendation: v })}
                                     options={decisions.options.map((o) => ({ value: o.value, label: o.label }))}
                                 />
-                            </>
-                        )}
-                        {scale && !ratingGiven && (
-                            <Typography sx={{ fontSize: 12, color: "text.secondary" }}>
-                                Give an overall rating to save this scorecard.
-                            </Typography>
-                        )}
-                        <WtField
-                            label="Comments"
-                            multiline minRows={3}
+                            </Field>
+                        </>
+                    )}
+                    {scale && !ratingGiven && (
+                        <p className="text-xs text-muted-foreground">Give an overall rating to save this scorecard.</p>
+                    )}
+                    <Field>
+                        <FieldLabel htmlFor="interview-comments">Comments</FieldLabel>
+                        <Textarea
+                            id="interview-comments"
+                            rows={3}
                             value={score.comments ?? ""}
-                            onChange={(v) => setScore({ ...score, comments: v })}
+                            onChange={(e) => setScore({ ...score, comments: e.target.value })}
                             placeholder="What did you see? Evidence beats adjectives."
                         />
-                        {scoreFor && (scoreFor.scorecards?.length ?? 0) > 0 && (
-                            <Box>
-                                <Typography sx={{ fontSize: 12.5, color: "text.secondary", mb: 0.5 }}>Existing Scorecards</Typography>
-                                <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
-                                    {scoreFor.scorecards!.map((sc) => (
-                                        <Badge variant='neutral' key={sc.id}>{`${sc.overallRating}${
-                                                sc.ratingScale && scale && sc.ratingScale === scale.id ? `/${scale.max}` : ""
-                                            } · ${
-                                                decisions?.options.find((o) => o.value === sc.recommendation)?.label
-                                                    ?? sc.recommendation.replace(/_/g, " ").toLowerCase()
-                                            }`}</Badge>
-                                    ))}
-                                </Stack>
-                            </Box>
-                        )}
-                    </Stack>
-                </DialogContent>
-                <DialogActions sx={{ px: 3, pb: 2 }}>
-                    <Button variant={ButtonVariant.GHOST} onClick={() => setScoreFor(null)}>Cancel</Button>
-                    {/* Held until the rubric is in AND a rating has actually been given: the server
-                        validates the rating against the scale, so an unset one was an enabled button
-                        that failed on press. */}
-                    <Button disabled={scoreMut.isPending || !ratingGiven || !decisions || !score.recommendation} onClick={() => scoreMut.mutate()}>
-                        {scoreMut.isPending ? "Saving…" : "Save Scorecard"}
-                    </Button>
-                </DialogActions>
-            </GlassDialog>
+                    </Field>
+                    {scoreFor && (scoreFor.scorecards?.length ?? 0) > 0 && (
+                        <div>
+                            <p className="mb-1 text-xs text-muted-foreground">Existing Scorecards</p>
+                            <div className="flex flex-wrap gap-1">
+                                {scoreFor.scorecards!.map((sc) => (
+                                    <Badge variant='neutral' key={sc.id}>{`${sc.overallRating}${
+                                            sc.ratingScale && scale && sc.ratingScale === scale.id ? `/${scale.max}` : ""
+                                        } · ${
+                                            decisions?.options.find((o) => o.value === sc.recommendation)?.label
+                                                ?? sc.recommendation.replace(/_/g, " ").toLowerCase()
+                                        }`}</Badge>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </form>
+            </FormDialog>
 
             <RecruitmentVersionHistoryDialog
                 open={!!historyId}

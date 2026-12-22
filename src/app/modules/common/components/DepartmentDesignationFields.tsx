@@ -1,9 +1,9 @@
-import { Stack, type SxProps, type Theme } from '@mui/material';
-import { WtField } from '@app/modules/common/components/ui';
+import { useId } from 'react';
+import { SearchSelect } from '@/ds/patterns/search-select';
 import { useDepartmentDesignations } from '@/hooks/useDepartmentDesignations';
 
 /**
- * Department and Designation, dependent on each other — the pair every MUI form uses.
+ * Department and Designation, dependent on each other — the pair the requisition and offer forms use.
  *
  * - The designation list is narrowed to the chosen department's designations (once that department
  *   has been given some in Configure; until then it shows all, and says so).
@@ -25,67 +25,53 @@ interface Props extends DepartmentDesignationValue {
     onChange: (next: DepartmentDesignationValue) => void;
     required?: boolean;
     disabled?: boolean;
-    sx?: SxProps<Theme>;
 }
 
-/** Past this many options a plain menu becomes a scroll hunt. */
-const SEARCHABLE_FROM = 8;
-
-export function DepartmentDesignationFields({ departmentId, designationId, onChange, required, disabled, sx }: Props) {
+export function DepartmentDesignationFields({ departmentId, designationId, onChange, required, disabled }: Props) {
+    const id = useId();
     const dd = useDepartmentDesignations();
 
     const departmentOptions = dd.departments.map((d) => ({ value: d.id, label: d.name }));
     const designationOptions = dd.designationsFor(departmentId, designationId).map((d) => ({ value: d.id, label: d.role }));
     const { hint, error } = dd.designationHint(departmentId, designationId);
     const loadError = dd.isError ? 'Could not load departments and designations. Refresh to try again.' : undefined;
-    // Same control mode as Department — Designation alone flipping to Autocomplete made its box
-    // taller than Department's Select. Prefer Department's compact Select height; a long
-    // designation menu scrolls inside the Select, same as before searchable existed.
-    const searchable = departmentOptions.length >= SEARCHABLE_FROM;
-
-    const changeDepartment = (next: string) => {
-        const nextDepartment = next || null;
+    const changeDepartment = (next: string | null) => {
         // Keep the designation only if the new department offers it.
-        const keep = designationId && dd.isPairAllowed(nextDepartment, designationId) ? designationId : null;
-        onChange({ departmentId: nextDepartment, designationId: keep });
+        const keep = designationId && dd.isPairAllowed(next, designationId) ? designationId : null;
+        onChange({ departmentId: next, designationId: keep });
     };
 
-    const changeDesignation = (next: string) => {
-        const nextDesignation = next || null;
+    const changeDesignation = (next: string | null) => {
         onChange({
-            departmentId: departmentId ?? (nextDesignation ? dd.onlyDepartmentOf(nextDesignation) : null),
-            designationId: nextDesignation,
+            departmentId: departmentId ?? (next ? dd.onlyDepartmentOf(next) : null),
+            designationId: next,
         });
     };
 
     return (
-        <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={2}
-            sx={sx}
-        >
-            <WtField
-                label="Department" required={required} clearable sx={{ flex: 1 }}
-                value={departmentId ?? ''}
-                onChange={changeDepartment}
+        <div className="grid gap-4 sm:grid-cols-2">
+            <SearchSelect
+                id={`${id}-department`}
+                label="Department" required={required}
+                value={departmentId}
+                onValueChange={changeDepartment}
                 options={departmentOptions}
-                searchable={searchable}
                 placeholder={dd.isLoading ? 'Loading…' : 'Choose a department'}
                 disabled={disabled || dd.isLoading}
                 error={loadError}
             />
-            <WtField
-                label="Designation" required={required} clearable sx={{ flex: 1 }}
-                value={designationId ?? ''}
-                onChange={changeDesignation}
+            <SearchSelect
+                id={`${id}-designation`}
+                label="Designation" required={required}
+                value={designationId}
+                onValueChange={changeDesignation}
                 options={designationOptions}
-                searchable={searchable}
                 placeholder={dd.isLoading ? 'Loading…' : 'Choose a designation'}
                 disabled={disabled || dd.isLoading}
                 error={disabled ? undefined : error}
                 hint={hint}
             />
-        </Stack>
+        </div>
     );
 }
 
