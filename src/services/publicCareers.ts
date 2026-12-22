@@ -30,6 +30,7 @@ export interface PublicJobPosting {
     descriptionHtml: string | null;
     location: string | null;
     isRemote: boolean;
+    confirmByEmail: boolean;
     employmentType: string | null;
     applyFormConfig: ApplyFormConfig | null;
     publishedAt: string;

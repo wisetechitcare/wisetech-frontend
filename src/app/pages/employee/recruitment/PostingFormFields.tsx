@@ -1,6 +1,7 @@
 import { Stack } from "@mui/material";
 import { WtField, WtSwitchField } from "@app/modules/common/components/ui";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
+import { EmailToggle } from "@/ds/patterns/email-toggle";
 import { SEARCHABLE_FROM } from "@utils/requisitions";
 import type { PostingPayload } from "@services/recruitment";
 
@@ -126,6 +127,12 @@ export function PostingFormFields({
                 checked={!!value.showSalary}
                 onChange={(e) => patch({ showSalary: e.target.checked })}
                 disabled={disabled}
+            />
+            <EmailToggle
+                label="Email applicants a confirmation link"
+                hint="On: an application counts once the applicant confirms. Off: it counts as soon as it arrives, their address is not checked, and they get no status link."
+                checked={value.confirmByEmail ?? true}
+                onChange={(on) => patch({ confirmByEmail: on })}
             />
             {showPublishSwitch && (
                 <WtSwitchField

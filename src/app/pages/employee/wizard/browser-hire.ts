@@ -27,7 +27,7 @@ import { storePickedFiles, type PickedFiles } from "./picked-files";
 const createEmployee = async (values: WizardValues) => {
   const { data: { companyOverview } } = await fetchCompanyOverview();
   const companyId = String(values.subOrganizationId || values.organizationId || (resolveActiveOrgId(companyOverview) ?? ""));
-  const { data } = await createNewEmployee({ ...employeePayload(values, companyId), newUser: newLoginPayload(values) });
+  const { data } = await createNewEmployee({ ...employeePayload(values, companyId), newUser: newLoginPayload(values), sendSetupEmail: values.sendSetupEmail === true });
   if (!data?.id || !data?.userId) throw new Error("Failed to create employee account");
   return { id: data.id as string, userId: data.userId as string, warnings: (data.warnings ?? []) as string[] };
 };

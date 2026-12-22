@@ -1039,6 +1039,8 @@ export interface JobPosting {
     /** Publish this role's CTC band publicly. Off by default; the server redacts the
      *  numbers entirely when it is false, so they never reach the careers site. */
     showSalary?: boolean;
+    /** Email applicants a confirmation link; off, an application counts as soon as it arrives. */
+    confirmByEmail?: boolean;
     /** Extra questions on the public apply form (null = none). */
     applyFormConfig?: ApplyFormConfig | null;
     /**
@@ -1054,6 +1056,7 @@ export interface PostingPayload {
     requisitionId?: string; title?: string; descriptionHtml?: string | null; location?: string | null;
     isRemote?: boolean; employmentType?: string | null; expiresAt?: string | null; isPublished?: boolean; isActive?: boolean;
     showSalary?: boolean;
+    confirmByEmail?: boolean;
     applyFormConfig?: ApplyFormConfig | null;
 }
 

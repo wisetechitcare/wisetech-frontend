@@ -348,6 +348,7 @@ export default function JobCreateWizardHost() {
             if (v.advert?.employmentType) rows.push({ label: "Employment type", value: v.advert.employmentType });
             rows.push({ label: "Remote", value: v.advert?.isRemote ? "Yes" : "No" });
             rows.push({ label: "Show salary", value: v.advert?.showSalary ? "Yes" : "No" });
+            rows.push({ label: "Confirmation email", value: v.advert?.confirmByEmail === false ? "No" : "Yes" });
         } else if (leafId === "screening") {
             const q = v.applyFormConfig?.fields?.filter((f) => f.label.trim()).length ?? 0;
             rows.push({ label: "Screening questions", value: q === 0 ? "None" : String(q) });
