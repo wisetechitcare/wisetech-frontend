@@ -51,8 +51,8 @@ self.addEventListener('push', (event) => {
     silent:             false,
     renotify:           !!payload.tag,
     actions:            payload.actions           ?? [
-      { action: 'view',    title: '👁 View Details' },
-      { action: 'dismiss', title: '✕ Dismiss'       },
+      { action: 'view',    title: 'View Details' },
+      { action: 'dismiss', title: 'Dismiss'      },
     ],
     // Rich styling — matches the WiseTech brand
     image:  payload.image  ?? undefined,
