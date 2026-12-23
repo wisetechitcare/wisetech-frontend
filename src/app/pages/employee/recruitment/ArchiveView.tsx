@@ -1,11 +1,15 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Box, Stack, Typography } from "@mui/material";
+import { Undo2, Trash2 } from "lucide-react";
 import {
-  ActionIconButton, ListHeader,
-  WtButton, WtEmptyState, confirmDialog, toast,
+  confirmDialog, toast,
 } from "@app/modules/common/components/ui";
+import Button from "@/components/common/button/Button";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { DataTable } from '@/ds/patterns/data-table';
+import { PageHeader } from "@/ds/patterns/page-header";
+import { EmptyState } from "@/ds/patterns/empty-state";
 
 import { actionsColumn, dateColumn } from "@app/modules/common/components/table/columns";
 import { queryKeys } from "@/lib/queryKeys";
@@ -136,6 +140,10 @@ const ArchiveView = ({ companyId }: OrgScoped) => {
   const scope = companyId ?? "";
   const showAll = kind === "all";
 
+  // KIND_OPTIONS and setKind are wired; a segmented filter control is planned for a future wave.
+  void KIND_OPTIONS;
+  void setKind;
+
   const invalidate = () => qc.invalidateQueries({ queryKey: queryKeys.recruitment.all });
 
   const rolesQ = useQuery({
@@ -238,26 +246,26 @@ const ArchiveView = ({ companyId }: OrgScoped) => {
   const rowActions = (row: ArchiveRow) => {
     if (!canWrite) return null;
     return (
-      <Stack direction="row" spacing={0.5} onClick={(e) => e.stopPropagation()}>
-        <ActionIconButton
-          iconName="arrow-circle-left"
-          size="sm"
-          tone="indigo"
-          title="Restore"
+      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+        <IconButton
+          icon={<Undo2 size={16} />}
+          label="Restore"
+          variant={ButtonVariant.TINTED} size={ButtonSize.SM}
+          tooltip
           disabled={busy}
           onClick={() => void confirmRestore([row])}
         />
         {canRemove && (
-        <ActionIconButton
-          iconName="trash"
-          size="sm"
-          tone="danger"
-          title="Delete permanently"
-          disabled={busy}
-          onClick={() => void confirmPermanent([row])}
-        />
+          <IconButton
+            icon={<Trash2 size={16} />}
+            label="Delete permanently"
+            variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-danger)]"
+            tooltip
+            disabled={busy}
+            onClick={() => void confirmPermanent([row])}
+          />
         )}
-      </Stack>
+      </div>
     );
   };
 
@@ -321,20 +329,19 @@ const ArchiveView = ({ companyId }: OrgScoped) => {
   const refetchAll = () => { for (const q of activeQueries) void q.refetch(); };
 
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 2 }, maxWidth: 1600, mx: "auto" }}>
-      <ListHeader
+    <div className="mx-auto max-w-[1600px] p-3 sm:p-4">
+      <PageHeader
         title="Archive"
-        subtitle="Soft-deleted items. Restore them, or delete permanently (cannot be undone)."
+        description="Soft-deleted items. Restore them, or delete permanently (cannot be undone)."
       />
 
-      <Stack spacing={2} sx={{ mt: 2 }}>
+      <div className="mt-4 flex flex-col gap-4">
         {isError && !isLoading ? (
-          <WtEmptyState
+          <EmptyState
             variant="error"
             title="Could not load archive"
-            hint={apiErrorMessage(firstError, "Try again")}
-            actionLabel="Retry"
-            onAction={refetchAll}
+            description={apiErrorMessage(firstError, "Try again")}
+            action={<Button size={ButtonSize.SM} onClick={refetchAll}>Retry</Button>}
           />
         ) : (
           <DataTable
@@ -351,23 +358,23 @@ const ArchiveView = ({ companyId }: OrgScoped) => {
               const selected = selRows.map((r) => r.original as ArchiveRow);
               return (
                 <>
-                  <WtButton
-                    size="small"
-                    ghost
+                  <Button
+                    size={ButtonSize.SM}
+                    variant={ButtonVariant.GHOST}
                     disabled={busy}
                     onClick={() => void confirmRestore(selected)}
                   >
                     Restore selected
-                  </WtButton>
+                  </Button>
                   {canRemove && (
-                    <WtButton
-                      size="small"
-                      tone="danger"
+                    <Button
+                      size={ButtonSize.SM}
+                      variant={ButtonVariant.DESTRUCTIVE}
                       disabled={busy}
                       onClick={() => void confirmPermanent(selected)}
                     >
                       Delete permanently
-                    </WtButton>
+                    </Button>
                   )}
                 </>
               );
@@ -377,12 +384,12 @@ const ArchiveView = ({ companyId }: OrgScoped) => {
         )}
 
         {!canWrite && (
-          <Typography sx={{ fontSize: 12.5, color: "text.secondary" }}>
+          <p className="text-[12.5px] text-muted-foreground">
             You need write access to restore or permanently delete archived items.
-          </Typography>
+          </p>
         )}
-      </Stack>
-    </Box>
+      </div>
+    </div>
   );
 };
 

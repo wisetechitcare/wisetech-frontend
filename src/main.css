@@ -489,6 +489,11 @@ body {
   /* transition: all 0.3s ease; */
 }
 
+/* The light track above reads as a white bar on a dark surface. */
+.dark * {
+  scrollbar-color: var(--border) transparent;
+}
+
 /* Optional: smooth scrolling behavior */
 html {
   scroll-behavior: smooth;

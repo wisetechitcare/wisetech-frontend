@@ -66,6 +66,8 @@ interface ImportMetaEnv {
 
     /** Google Maps key for the branch location picker. Map renders blank without it. */
     readonly VITE_APP_GOOGLE_MAP_KEY: string | undefined;
+    /** Google OAuth web client id: lets Share save a Gmail draft with the file attached. */
+    readonly VITE_APP_GOOGLE_CLIENT_ID: string | undefined;
 
     /** Metronic changelog link target. Cosmetic. */
     readonly VITE_APP_PREVIEW_DOCS_URL: string | undefined;

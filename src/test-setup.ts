@@ -106,3 +106,17 @@ if (typeof window !== 'undefined' && typeof window.HTMLImageElement === 'functio
     });
   }
 }
+
+/**
+ * The kit's popups (Select, menus, toggle indicator) animate through Motion, which needs browser APIs
+ * jsdom does not have. Without these the popup throws while opening and no option is ever rendered.
+ * Inert stand-ins: tests assert content and behaviour, never animation.
+ */
+if (typeof window !== 'undefined' && typeof window.Element === 'function') {
+  (globalThis as { SVGGeometryElement?: unknown }).SVGGeometryElement ??= class {};
+  Element.prototype.getAnimations ??= () => [];
+  Element.prototype.animate ??= function animate() {
+    const done = Promise.resolve();
+    return { finished: done, ready: done, cancel() {}, finish() {}, pause() {}, play() {}, onfinish: null, addEventListener() {}, removeEventListener() {} } as unknown as Animation;
+  };
+}

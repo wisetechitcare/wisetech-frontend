@@ -86,7 +86,7 @@ describe('PostingsView', () => {
     test('a failed load is an error with Retry, not "nothing published yet"', async () => {
         api.getPostings.mockRejectedValue({ response: { data: { detail: 'Service unavailable' } } });
         renderView();
-        expect(await screen.findByText('Could not load the adverts')).toBeTruthy();
+        expect(await screen.findByText(/^could not load the adverts$/i)).toBeTruthy();
         expect(await screen.findByText('Service unavailable')).toBeTruthy();
         expect(screen.queryByText('Nothing published yet')).toBeNull();
 
@@ -98,15 +98,16 @@ describe('PostingsView', () => {
     test('the copied link is the one the server built — never a domain from this bundle', async () => {
         renderView();
         await screen.findByText('Site Engineer');
-        await userEvent.click(screen.getByRole('button', { name: /copy public link/i }));
+        await userEvent.click(screen.getByRole('button', { name: /share public link/i }));
+        await userEvent.click(await screen.findByRole('button', { name: /copy link/i }));
         await waitFor(() => expect(written).toEqual(['https://careers.example.com/careers/site-engineer-ab12cd34']));
     });
 
-    test('with no careers site configured, Copy is not offered', async () => {
+    test('with no careers site configured, Share is not offered', async () => {
         api.getPostings.mockResolvedValue([{ ...posting, publicUrl: null }]);
         renderView();
         await screen.findByText('Site Engineer');
-        expect(screen.queryByRole('button', { name: /copy public link/i })).toBeNull();
+        expect(screen.queryByRole('button', { name: /share public link/i })).toBeNull();
         expect(written).toEqual([]);
     });
 
@@ -130,7 +131,7 @@ describe('PostingsView', () => {
         api.updatePosting.mockRejectedValue({ response: { data: { detail: 'Posting not found' } } });
         renderView();
         await screen.findByText('Site Engineer');
-        await userEvent.click(screen.getByRole('checkbox', { name: /publish/i }));
+        await userEvent.click(screen.getByRole('switch', { name: /publish/i }));
         await waitFor(() => expect(feedback.toast).toHaveBeenCalled());
         expect(feedback.toast.mock.calls.at(-1)![0]).toEqual({ icon: 'error', title: 'Posting not found' });
     });

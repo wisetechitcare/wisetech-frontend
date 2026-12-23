@@ -2928,6 +2928,8 @@ export function transformAttendanceRequest(attendance: AttendanceRequest[]): IAt
             requestStatus: typeof attendanceRequest?.status === 'number' ? attendanceRequest.status : null,
             workingMethod: attendanceRequest.workingMethod.type,
             remarks: attendanceRequest?.remarks || "",
+            purposeType: attendanceRequest?.purposeType ?? null,
+            purposeLabel: attendanceRequest?.purposeLabel ?? null,
             latitude: attendanceRequest.latitude,
             longitude: attendanceRequest.longitude,
             workingMethodId: attendanceRequest.workingMethodId,

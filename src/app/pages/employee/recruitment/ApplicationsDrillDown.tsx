@@ -1,14 +1,13 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Box, Stack, Typography } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
-import DrillDownDialog from "@app/modules/common/components/DrillDownDialog";
+import { Info, Users } from "lucide-react";
+import Button from "@/components/common/button/Button";
+import { FormDialog } from "@/ds/patterns/form-dialog";
+import { EmptyState } from "@/ds/patterns/empty-state";
 import { DataTable } from '@/ds/patterns/data-table';
 
-import { WtEmptyState } from "@app/modules/common/components/ui";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
-import { Info } from "lucide-react";
 import { queryKeys } from "@/lib/queryKeys";
 import { getApplications } from "@services/recruitment";
 import { apiErrorMessage } from "@utils/apiError";
@@ -21,7 +20,7 @@ import { applicationColumns } from "./applicationColumns";
  * read, at exactly the moment someone wants to act. "Four in Interview" is only useful if
  * you can see WHICH four.
  *
- * Composed entirely from things that already existed — `DrillDownDialog` for the shell,
+ * Composed entirely from things that already existed — a read-only `FormDialog` for the shell,
  * Kit `DataTable` for the grid, `applicationColumns` for what a row looks like. The only
  * new code here is the query and the heading.
  *
@@ -75,44 +74,36 @@ const ApplicationsDrillDown = ({ open, onClose, title, statusId, sourceId, compa
     );
 
     return (
-        <DrillDownDialog open={open} onClose={onClose} maxBodyHeight="70vh" bodyClassName="p-2">
-            <Box sx={{ px: { xs: 0.5, sm: 1 }, pt: { xs: 1, sm: 1.5 } }}>
-                <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1.5 }}>
-                    <KTIcon iconName="people" className="fs-2" />
-                    <Box sx={{ minWidth: 0 }}>
-                        <Typography sx={{ fontWeight: 700, fontSize: { xs: 15, sm: 16.5 }, lineHeight: 1.3 }}>{title}</Typography>
-                        <Typography sx={{ fontSize: 12.5, color: "text.secondary" }}>
-                            {isLoading
-                                ? "Loading…"
-                                : isError
-                                    ? "Could not load"
-                                    : `${rows.length} ${rows.length === 1 ? "candidate" : "candidates"}`}
-                        </Typography>
-                    </Box>
-                </Stack>
-            </Box>
-
+        <FormDialog
+            open={open}
+            onOpenChange={(next) => { if (!next) onClose(); }}
+            size="xl"
+            icon={<Users />}
+            title={title}
+            description={isLoading
+                ? "Loading…"
+                : isError
+                    ? "Could not load"
+                    : `${rows.length} ${rows.length === 1 ? "candidate" : "candidates"}`}
+        >
             {isError ? (
-                <WtEmptyState
+                <EmptyState
                     variant="error"
+                    size="sm"
                     title="Could not load these candidates"
-                    hint={apiErrorMessage(error, "Check your connection and try again.")}
-                    actionLabel="Retry"
-                    onAction={() => refetch()}
-                    dense
+                    description={apiErrorMessage(error, "Check your connection and try again.")}
+                    action={<Button onClick={() => refetch()}>Retry</Button>}
                 />
             ) : (
                 <>
                     {rowsTruncated && (
-                        <Box sx={{ mb: 1.5 }}>
-                            <Alert variant="info">
-                                <Info aria-hidden />
-                                <AlertDescription>
-                                    Showing the first {rows.length}. The bar you clicked counts more than fit one
-                                    page, so this list is not the whole of it.
-                                </AlertDescription>
-                            </Alert>
-                        </Box>
+                        <Alert variant="info" className="mb-3">
+                            <Info aria-hidden />
+                            <AlertDescription>
+                                Showing the first {rows.length}. The bar you clicked counts more than fit one
+                                page, so this list is not the whole of it.
+                            </AlertDescription>
+                        </Alert>
                     )}
 
                     <DataTable
@@ -137,7 +128,7 @@ const ApplicationsDrillDown = ({ open, onClose, title, statusId, sourceId, compa
                     />
                 </>
             )}
-        </DrillDownDialog>
+        </FormDialog>
     );
 };
 

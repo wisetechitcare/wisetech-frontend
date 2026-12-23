@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download, PencilLine } from 'lucide-react';
+import { Download, PencilLine, Share2 } from 'lucide-react';
 import { Button } from '@/ds/ui/button';
 import { Skeleton } from '@/ds/ui/skeleton';
 import { EmptyState } from '@/ds/patterns/empty-state';
@@ -9,6 +9,8 @@ import { DocumentSheet } from '@modules/document-editor';
 import { toast } from '@app/modules/common/components/ui';
 import { getDocument, generateDocumentPdf } from '@services/documents';
 import { apiErrorMessage } from '@utils/apiError';
+import { fetchBlob } from '@/components/common/share/ShareDialog';
+import { useShare } from '@/components/common/share/useShare';
 
 /** Opens a site visit report's PDF — the given saved version, else the current one. */
 export const downloadSiteReport = async (documentId: string, versionId?: string | null) => {
@@ -33,6 +35,7 @@ export function SiteReportPreviewDialog({
   onEdit?: () => void;
   editing?: boolean;
 }) {
+  const { share, shareDialog } = useShare();
   const [downloading, setDownloading] = useState(false);
   const payload = useQuery({
     queryKey: ['site-report-doc', documentId],
@@ -50,6 +53,18 @@ export function SiteReportPreviewDialog({
     } finally {
       setDownloading(false);
     }
+  };
+
+  const shareReport = () => {
+    if (!documentId) return;
+    const title = visitNo ? `Site Visit Report ${visitNo}` : 'Site Visit Report';
+    share({
+      title,
+      file: {
+        name: `${title}.pdf`,
+        load: async () => fetchBlob((await generateDocumentPdf(documentId, versionId ?? undefined)).url),
+      },
+    });
   };
 
   return (
@@ -76,10 +91,14 @@ export function SiteReportPreviewDialog({
               <PencilLine data-icon="inline-start" /> Edit
             </Button>
           )}
+          <Button variant="outline" onClick={shareReport}>
+            <Share2 data-icon="inline-start" /> Share
+          </Button>
           <Button loading={downloading} onClick={() => void download()}>
             <Download data-icon="inline-start" /> Download PDF
           </Button>
         </DialogFooter>
+        {shareDialog}
       </DialogContent>
     </Dialog>
   );

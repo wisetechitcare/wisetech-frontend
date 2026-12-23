@@ -15,6 +15,7 @@ export const hireFromCase = async (
       ...employeePayload(values, String(values.subOrganizationId || values.organizationId || "")),
       newUser: newLoginPayload(values),
     },
+    sendSetupEmail: values.sendSetupEmail === true,
     details: detailsPayload(values),
     approvalChains: Object.fromEntries(chains.map(({ type, levels }) => [type, levels])),
   });

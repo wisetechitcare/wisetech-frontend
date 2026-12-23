@@ -1,14 +1,20 @@
 import { useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Box, Stack, CircularProgress } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { Check, Trash2, Plus, Briefcase } from "lucide-react";
 import {
-    AutoGrid, ListHeader, EntityCard, WtButton, ActionIconButton, TRIO,
     toast, confirmDialog,
-    WtEmptyState, CardsListViewSwitch, type CardsListView,
-    type EntityCardTag,
+    CardsListViewSwitch, type CardsListView,
 } from "@app/modules/common/components/ui";
-import { DataTable } from '@/ds/patterns/data-table';
+import { Badge } from "@/ds/ui/badge";
+import { Spinner } from "@/ds/ui/spinner";
+import { AutoGrid } from "@/ds/patterns/auto-grid";
+import { PageHeader } from "@/ds/patterns/page-header";
+import { EntityCard } from "@/ds/patterns/entity-card";
+import { EmptyState } from "@/ds/patterns/empty-state";
+import Button from "@/components/common/button/Button";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
+import { DataTable } from "@/ds/patterns/data-table";
 
 import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
@@ -19,9 +25,9 @@ import {
     getRequisitions, archiveRequisition, submitRequisitionApproval,
     type JobRequisition, type OrgScoped,
 } from "@services/recruitment";
-import { formatDate } from '@utils/dateFormats';
-import { apiErrorMessage } from '@utils/apiError';
-import { canDelete, canSection } from '@utils/can';
+import { formatDate } from "@utils/dateFormats";
+import { apiErrorMessage } from "@utils/apiError";
+import { canDelete, canSection } from "@utils/can";
 import {
     stageOf, ctcLabel, requisitionColumns,
 } from "./requisitionColumns";
@@ -32,7 +38,7 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
     const canRemove = canDelete("recruitment");
     const navigate = useNavigate();
     const qc = useQueryClient();
-    /** Cards or list — remembered like Pipeline (audit M20). */
+
     const [mode, setMode] = useRememberedChoice<CardsListView>(
         "recruitment:roles-view", ["cards", "list"], "cards",
     );
@@ -47,7 +53,6 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
 
     const invalidate = () => qc.invalidateQueries({ queryKey: queryKeys.recruitment.all });
 
-    /** Legacy drafts only — new roles open on create. No approval panel. */
     const openRoleMut = useMutation({
         mutationFn: (r: JobRequisition) => submitRequisitionApproval(r.id),
         onSuccess: () => { toast({ icon: "success", title: "Role opened for hiring" }); invalidate(); },
@@ -56,7 +61,6 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
 
     const archiveMut = useMutation({
         mutationFn: (id: string) => archiveRequisition(id),
-        // The server's message says how many adverts came down with it.
         onSuccess: (data: { message?: string } | undefined) => { toast({ icon: "success", title: data?.message ?? "Requisition archived" }); invalidate(); },
         onError: (err) => toast({ icon: "error", title: apiErrorMessage(err, "Could not archive the requisition") }),
     });
@@ -66,7 +70,6 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
         if (companyId) q.set("companyId", companyId);
         return `${path}${q.toString() ? `?${q}` : ""}`;
     };
-    /** Create + Edit share JobCreateWizardHost (same as Candidate new/edit). */
     const openCreate = () => navigate(withCompany("/recruitment/jobs/create"));
     const openEdit = (r: JobRequisition) => navigate(withCompany(`/recruitment/jobs/${r.id}/edit`));
 
@@ -80,73 +83,67 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
         if (ok) archiveMut.mutate(r.id);
     };
 
-    /**
-     * List: icon-only, no wrap. Edit is always row/card click → wizard (locks role when needed).
-     * Soft archive only — restore / hard delete live on the Archive tab.
-     */
     const listActions = (r: JobRequisition) => {
         if (!canWrite) return null;
         const canOpen = !r.approvalPending && r.status !== 1;
         return (
-            <Stack
-                direction="row"
-                alignItems="center"
-                spacing={0.5}
-                flexWrap="nowrap"
+            <div
+                className="flex shrink-0 items-center gap-1 whitespace-nowrap"
                 onClick={(e) => e.stopPropagation()}
-                sx={{ whiteSpace: "nowrap" }}
             >
                 {canOpen && (
-                    <ActionIconButton
-                        iconName="check"
-                        size="sm"
-                        tone="brand"
-                        title="Open for hiring"
+                    <IconButton
+                        icon={<Check size={16} />}
+                        label="Open for hiring"
+                        variant={ButtonVariant.TINTED} size={ButtonSize.SM}
+                        tooltip
                         disabled={openRoleMut.isPending}
                         onClick={() => openRoleMut.mutate(r)}
                     />
                 )}
                 {canRemove && (
-                <ActionIconButton
-                    iconName="trash"
-                    size="sm"
-                    tone="danger"
-                    title="Archive"
-                    disabled={archiveMut.isPending}
-                    onClick={() => archive(r)}
-                />
+                    <IconButton
+                        icon={<Trash2 size={16} />}
+                        label="Archive"
+                        variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-danger)]"
+                        tooltip
+                        disabled={archiveMut.isPending}
+                        onClick={() => archive(r)}
+                    />
                 )}
-            </Stack>
+            </div>
         );
     };
 
-    /** Card footer: Open (legacy) + Archive. Edit = whole-card click → wizard. */
     const cardActions = (r: JobRequisition) => {
         if (!canWrite) return null;
         const canOpen = !r.approvalPending && r.status !== 1;
         return (
-            <Stack direction="row" alignItems="center" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ width: "100%" }}>
+            <div className="flex w-full flex-wrap items-center gap-1">
                 {canOpen && (
-                    <WtButton
-                        ghost size="small"
-                        startIcon={<KTIcon iconName="check" className="fs-7" />}
+                    <Button
+                        variant={ButtonVariant.GHOST}
+                        size={ButtonSize.SM}
+                        startIcon={<Check size={16} />}
                         disabled={openRoleMut.isPending}
                         onClick={() => openRoleMut.mutate(r)}
-                        sx={{ minHeight: 32, px: 1.25 }}
+                        className="min-h-8"
                     >
                         Open
-                    </WtButton>
+                    </Button>
                 )}
-                <Box sx={{ flex: 1 }} />
+                <span className="flex-1" />
                 {canRemove && (
-                <ActionIconButton
-                    iconName="trash" size="sm" tone="danger"
-                    title="Archive"
-                    disabled={archiveMut.isPending}
-                    onClick={() => archive(r)}
-                />
+                    <IconButton
+                        icon={<Trash2 size={16} />}
+                        label="Archive"
+                        variant={ButtonVariant.TINTED} size={ButtonSize.SM} className="[--tint:var(--cta-danger)]"
+                        tooltip
+                        disabled={archiveMut.isPending}
+                        onClick={() => archive(r)}
+                    />
                 )}
-            </Stack>
+            </div>
         );
     };
 
@@ -162,115 +159,128 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
     );
 
     return (
-        <Box sx={{ p: { xs: 1.5, sm: 2 }, maxWidth: 1600, mx: "auto" }}>
-            <ListHeader
+        <div className="mx-auto max-w-[1600px] p-3 sm:p-4">
+            <PageHeader
                 title={TERMS.Requisitions}
-                subtitle="A role is a request to hire. Raise it, then publish it to the careers page — who can do that is recruitment access, not a separate approval chain."
+                description="A role is a request to hire. Raise it, then publish it to the careers page."
                 actions={
-                    <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                    <div className="flex flex-wrap items-center gap-2">
                         <CardsListViewSwitch
                             ariaLabel="Roles view"
                             value={mode}
                             onChange={setMode}
                         />
                         {canWrite && (
-                            <WtButton size="small" startIcon={<KTIcon iconName="plus" className="fs-6" />} onClick={openCreate}>
+                            <Button size={ButtonSize.SM} startIcon={<Plus size={16} />} onClick={openCreate}>
                                 Create Role
-                            </WtButton>
+                            </Button>
                         )}
-                    </Stack>
+                    </div>
                 }
             />
 
-            {isLoading ? (
-                <Stack alignItems="center" sx={{ py: 6 }}><CircularProgress size={28} /></Stack>
-            ) : isError ? (
-                <WtEmptyState variant="error" title="Could not load the roles" hint={apiErrorMessage(error, "Check your connection and try again.")} actionLabel="Retry" onAction={() => refetch()} />
-            ) : requisitions.length === 0 ? (
-                <WtEmptyState
-                    icon="briefcase"
-                    title={COPY.noRequisitions.title}
-                    hint={COPY.noRequisitions.hint}
-                    actionLabel={canWrite ? "Create Role" : undefined}
-                    onAction={openCreate}
-                />
-            ) : mode === "list" ? (
-                <DataTable
-                    caption="Recruitment Roles"
-                    columns={listColumns as any}
-                    data={requisitions}
-                    getRowId={(r) => r.id}
-                    loading={isLoading}
-                    stateKey="recruitment.roles"
-                    groupableColumns={false}
-                    selectable={canRemove}
-                    selectionActions={(rows) => {
-                        const selected = rows.map((r) => r.original);
-                        return (
-                            <WtButton
-                                size="small"
-                                tone="danger"
-                                disabled={archiveMut.isPending}
-                                onClick={async () => {
-                                    const ok = await confirmDialog({
-                                        icon: "warning",
-                                        title: `Archive ${selected.length} roles?`,
-                                        text: "They move to Archive with their job adverts. Restore or permanently delete from the Archive tab.",
-                                        confirmText: "Archive",
-                                    });
-                                    if (!ok) return;
-                                    await Promise.allSettled(selected.map((r) => archiveMut.mutateAsync(r.id)));
-                                }}
-                            >
-                                Archive selected
-                            </WtButton>
-                        );
-                    }}
-                    onRowClick={canWrite ? (r) => openEdit(r) : undefined}
-                    rowLabel={(r) => r.title || "Open role"}
-                    searchPlaceholder="Search roles…"
-                />
-            ) : (
-                <AutoGrid min={320}>
-                    {requisitions.map((r) => {
-                        const meta = stageOf(r);
-                        const ctc = ctcLabel(r.minCtc, r.maxCtc, r.currency);
-                        const branchName = r.branchId ? branchById.get(r.branchId)?.name : undefined;
-                        const levelLabel = r.employeeLevelId ? levelById.get(r.employeeLevelId) : undefined;
-                        const status: EntityCardTag[] = [
-                            { label: meta.label, tone: meta.tone },
-                        ];
-                        const tags: EntityCardTag[] = [
-                            { label: `${r.filledCount}/${r.headcount} filled`, tone: "brand" },
-                            ...(r.requisitionStage?.name
-                                ? [{ label: r.requisitionStage.name, tone: "indigo" as const }]
-                                : []),
-                            ...(levelLabel ? [{ label: levelLabel, tone: "indigo" as const }] : []),
-                            ...(ctc ? [{ label: ctc, tone: "neutral" as const }] : []),
-                            ...(r.targetStartDate
-                                ? [{ label: `Starts ${formatDate(r.targetStartDate)}`, tone: "cyan" as const }]
-                                : []),
-                        ];
-                        return (
-                            <EntityCard
-                                key={r.id}
-                                icon="briefcase"
-                                iconTrio={TRIO.blue}
-                                title={r.title}
-                                subtitle={r.prefix || undefined}
-                                category={branchName}
-                                description={r.jobDescription || undefined}
-                                status={status}
-                                tags={tags}
-                                actions={canWrite ? cardActions(r) : undefined}
-                                onClick={canWrite ? () => openEdit(r) : undefined}
-                            />
-                        );
-                    })}
-                </AutoGrid>
-            )}
-
-        </Box>
+            <div className="mt-4">
+                {isLoading ? (
+                    <div className="flex justify-center py-12">
+                        <Spinner className="size-7 text-primary" aria-label="Loading roles" />
+                    </div>
+                ) : isError ? (
+                    <EmptyState
+                        variant="error"
+                        title="Could not load the roles"
+                        description={apiErrorMessage(error, "Check your connection and try again.")}
+                        action={<Button onClick={() => refetch()}>Retry</Button>}
+                    />
+                ) : requisitions.length === 0 ? (
+                    <EmptyState
+                        icon={<Briefcase size={24} />}
+                        title={COPY.noRequisitions.title}
+                        description={COPY.noRequisitions.hint}
+                        action={canWrite ? (
+                            <Button onClick={openCreate}>Create Role</Button>
+                        ) : undefined}
+                    />
+                ) : mode === "list" ? (
+                    <DataTable
+                        caption="Recruitment Roles"
+                        columns={listColumns as any}
+                        data={requisitions}
+                        getRowId={(r) => r.id}
+                        loading={isLoading}
+                        stateKey="recruitment.roles"
+                        groupableColumns={false}
+                        selectable={canRemove}
+                        selectionActions={(rows) => {
+                            const selected = rows.map((r) => r.original);
+                            return (
+                                <Button
+                                    size={ButtonSize.SM}
+                                    variant={ButtonVariant.DESTRUCTIVE}
+                                    disabled={archiveMut.isPending}
+                                    onClick={async () => {
+                                        const ok = await confirmDialog({
+                                            icon: "warning",
+                                            title: `Archive ${selected.length} roles?`,
+                                            text: "They move to Archive with their job adverts. Restore or permanently delete from the Archive tab.",
+                                            confirmText: "Archive",
+                                        });
+                                        if (!ok) return;
+                                        await Promise.allSettled(selected.map((r) => archiveMut.mutateAsync(r.id)));
+                                    }}
+                                >
+                                    Archive selected
+                                </Button>
+                            );
+                        }}
+                        onRowClick={canWrite ? (r) => openEdit(r) : undefined}
+                        rowLabel={(r) => r.title || "Open role"}
+                        searchPlaceholder="Search roles…"
+                    />
+                ) : (
+                    <AutoGrid min={320}>
+                        {requisitions.map((r) => {
+                            const meta = stageOf(r);
+                            const ctc = ctcLabel(r.minCtc, r.maxCtc, r.currency);
+                            const branchName = r.branchId ? branchById.get(r.branchId)?.name : undefined;
+                            const levelLabel = r.employeeLevelId ? levelById.get(r.employeeLevelId) : undefined;
+                            const tagItems = [
+                                { label: `${r.filledCount}/${r.headcount} filled`, tone: "brand" as const },
+                                ...(r.requisitionStage?.name
+                                    ? [{ label: r.requisitionStage.name, tone: "info" as const }]
+                                    : []),
+                                ...(levelLabel ? [{ label: levelLabel, tone: "info" as const }] : []),
+                                ...(ctc ? [{ label: ctc, tone: "neutral" as const }] : []),
+                                ...(r.targetStartDate
+                                    ? [{ label: `Starts ${formatDate(r.targetStartDate)}`, tone: "cyan" as const }]
+                                    : []),
+                            ];
+                            return (
+                                <EntityCard
+                                    key={r.id}
+                                    icon={<Briefcase size={20} />}
+                                    tone="blue"
+                                    title={r.title}
+                                    subtitle={[r.prefix, branchName].filter(Boolean).join(" · ") || undefined}
+                                    description={r.jobDescription || undefined}
+                                    status={<Badge variant={meta.tone}>{meta.label}</Badge>}
+                                    meta={
+                                        tagItems.length > 0 ? (
+                                            <>
+                                                {tagItems.map((t) => (
+                                                    <Badge key={t.label} variant={t.tone}>{t.label}</Badge>
+                                                ))}
+                                            </>
+                                        ) : undefined
+                                    }
+                                    actions={canWrite ? cardActions(r) : undefined}
+                                    onOpen={canWrite ? () => openEdit(r) : undefined}
+                                />
+                            );
+                        })}
+                    </AutoGrid>
+                )}
+            </div>
+        </div>
     );
 };
 
