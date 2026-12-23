@@ -28,8 +28,39 @@ export const Allocation: Story = {
   },
 }
 
-/** Inline legend for tight spaces (a mobile sheet, a table row's detail). */
-export const Inline: Story = { args: { legend: 'inline' } }
+/** Gift handover: the delivery statuses in the admin's colours, with the inline legend for a card's summary. */
+export const GiftHandover: Story = {
+  args: {
+    legend: 'inline',
+    segments: [
+      { label: 'Delivered', value: 46, tone: '#16a34a' },
+      { label: 'Pending', value: 18, tone: '#f59e0b' },
+      { label: 'Skipped', value: 4, tone: '#64748b' },
+    ],
+  },
+}
+
+/** Audit impact: each level's count and its share of all changes, worked out by the screen. */
+export const AuditImpact: Story = {
+  args: {
+    segments: [
+      { label: 'Critical', value: 3, tone: 'danger', display: '3 · 10%' },
+      { label: 'Major', value: 9, tone: 'warning', display: '9 · 30%' },
+      { label: 'Minor', value: 18, tone: 'info', display: '18 · 60%' },
+    ],
+  },
+}
+
+/** Increment year summary: the salary held over each run of months. Months still to come leave the track empty. */
+export const IncrementYear: Story = {
+  args: {
+    total: 12,
+    segments: [
+      { label: 'Apr – Jun', value: 3, tone: 'neutral', display: '₹ 50,000 × 3' },
+      { label: 'Jul – Dec', value: 6, tone: 'brand', display: '₹ 56,000 × 6' },
+    ],
+  },
+}
 
 /** Part of a larger whole: the rest of the track stays empty (e.g. 9 of 12 days used). */
 export const PartOfTotal: Story = {

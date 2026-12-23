@@ -2,7 +2,7 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Buttons**, **Components / Cards**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Forms / Select / Icon Picker**, **Forms / Pickers / Color Picker** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Buttons**, **Components / Cards**, **Components / Charts**, **Components / Progress**, **Patterns / Breakdown Bar**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Forms / Select / Icon Picker**, **Forms / Pickers / Color Picker** and **Forms / Date & Time**.
 
 ---
 
@@ -125,6 +125,159 @@ import { SettingsRow, SettingsSection } from "@/ds/patterns/settings-section";
 // No hover — a form to fill, not a tile to hover (hover is on by default)
 <SettingsSection title="Payroll" icon={<Wallet />} hoverable={false}>…</SettingsSection>
 ```
+
+---
+
+## Charts
+
+Storybook: **Components / Charts**. A chart is a `ChartCard` with one of the components below in it. Never import `@tanstack/charts`, Recharts, ECharts or ApexCharts in a feature, and never hand-draw bars or rings. Live screens keep their old charts until each one moves: see `docs/DATA_VISUALIZATION_AUDIT.md`.
+
+The screen fetches, filters, sorts and totals the data. The chart only draws it, with the tooltip, legend, colours, keyboard and dark mode. The hover bubble of `DonutChart` and `CartesianChart` is the shared `Tooltip` in the popover's white.
+
+### ChartCard — the frame, and the loading, empty and error states
+
+File: `src/ds/patterns/chart-card.tsx`
+
+```tsx
+import { ChartCard, ChartCardStatus } from "@/ds/patterns/chart-card"
+
+<ChartCard title="Leads by Status" description="This financial year" action={periodFilter} footer="12% more than last year">
+  <DonutChart aria-label="Leads by status" items={items} />
+</ChartCard>
+
+<ChartCard title="Leads by Status" status={ChartCardStatus.LOADING} />
+<ChartCard title="Leads by Status" status={ChartCardStatus.EMPTY} message="Create a lead to see the breakdown." />
+<ChartCard title="Leads by Status" status={ChartCardStatus.ERROR} message="The server didn't respond." onRetry={refetch} />
+```
+
+### DonutChart — parts of a whole
+
+File: `src/ds/patterns/donut-chart.tsx`
+
+```tsx
+import { DonutChart, DonutChartVariant } from "@/ds/patterns/donut-chart"
+
+import { formatCurrencyCompact } from "@/utils/currency"
+
+<DonutChart
+  aria-label="Tasks by status" // the card's title
+  items={[
+    { label: "Done", value: 18, tone: "success" }, // a status, a hue or an admin's hex
+    { label: "Pending", value: 9 }, // no tone: the next chart colour
+  ]}
+  centerValue="27"
+  centerLabel="Tasks"
+  onSelect={(item) => openTasks(item.label)}
+/>
+
+<DonutChart aria-label="Salary breakdown" variant={DonutChartVariant.PIE} items={components} formatValue={formatCurrencyCompact} />
+```
+
+- `items` are the same as `BreakdownBar`'s. A part of 0 is left out. An item's `display` replaces its formatted value.
+- The legend names every part with its value and share, beside the chart when there is room.
+- There are five chart colours. With more than five parts and no tones, colours repeat: give the parts tones, or group the smallest into "Other" in the screen.
+
+### CartesianChart — columns, lines and areas
+
+File: `src/ds/patterns/cartesian-chart.tsx`
+
+```tsx
+import { CartesianChart, SeriesCurve, SeriesMark } from "@/ds/patterns/cartesian-chart"
+
+// One row per month: { month: "Apr", inquiries: 64, received: 41, target: 45 }
+<CartesianChart
+  aria-label="Inquiries and received leads"
+  data={months}
+  x="month"
+  series={[
+    { field: "inquiries", label: "Inquiries", mark: SeriesMark.BAR },
+    { field: "received", label: "Received", mark: SeriesMark.BAR }, // bar series stand side by side
+    { field: "target", label: "Target", mark: SeriesMark.LINE, dashed: true },
+  ]}
+  onSelect={(row) => openMonth(row.month)}
+/>
+
+// A smooth or stepped area
+series={[{ field: "cumulative", label: "Total Received", mark: SeriesMark.AREA, curve: SeriesCurve.STEP }]}
+```
+
+- A `field` holds numbers. `null` leaves a gap: for a forecast, end the actual series at the current month and start the forecast there.
+- The value axis starts at zero. `formatValue` formats the axis and the tooltip.
+- Not supported yet: stacked columns or areas, a colour per series, a second value axis, zoom.
+
+### RankedBarList — amounts side by side
+
+File: `src/ds/patterns/ranked-bar-list.tsx`
+
+```tsx
+import { RankedBarList } from "@/ds/patterns/ranked-bar-list"
+
+// Largest first (the screen sorts). `total` adds each row's share; `onSelect` makes each row a button
+<RankedBarList items={referrals} total={totalLeads} onSelect={(item) => openLeads(item.label)} />
+
+// Against a fixed whole, in the admin's colours: "4 of 22 days"
+<RankedBarList items={[{ label: "Late Check-In", value: 4, tone: colors.lateCheckin }]} max={workingDays} />
+
+// An amount in your own words
+<RankedBarList items={[{ label: "Ananya Rao", value: 200, display: "3h 20m" }]} total={totalMinutes} />
+```
+
+- `items` are the same as `DonutChart`'s and `BreakdownBar`'s. No tone: the brand colour.
+- A full bar is the largest value, or `max`. A row of 0 cannot be clicked: there is nothing behind it.
+
+### ProgressRing — one value out of a whole
+
+File: `src/ds/patterns/progress-ring.tsx`
+
+```tsx
+import { ProgressRing, ProgressRingArc } from "@/ds/patterns/progress-ring"
+
+<ProgressRing aria-label="Working time" value={62} label="of workday" /> // "62%" in the middle
+<ProgressRing aria-label="Company rating" value={7.4} max={10} tone="amber" formatValue={(value) => value.toFixed(1)} label="out of 10" />
+<ProgressRing aria-label="Pipeline health" value={72} arc={ProgressRingArc.THREE_QUARTER} tone={band.tone} formatValue={String} label={band.label} />
+<ProgressRing aria-label="Attendance" value={85} arc={ProgressRingArc.HALF} tone="success" label="Present" />
+```
+
+- `aria-label` names it; screen readers hear the value, then `label`.
+- The screen picks the tone and the caption, e.g. from a score band. Width through `className` (default `w-36`); the height follows the arc.
+
+### BreakdownBar — parts of a whole in one bar
+
+File: `src/ds/patterns/breakdown-bar.tsx` · Storybook: **Patterns / Breakdown Bar**
+
+```tsx
+import { BreakdownBar } from "@/ds/patterns/breakdown-bar"
+
+<BreakdownBar segments={statuses} legend="inline" /> // gift handover
+<BreakdownBar segments={[{ label: "Critical", value: 3, tone: "danger", display: "3 · 10%" }]} /> // a share goes in `display`
+<BreakdownBar total={12} segments={salaryRuns} /> // months still to come stay empty
+```
+
+### Progress — how far one thing has got
+
+File: `src/ds/ui/progress.tsx` · Storybook: **Components / Progress**
+
+```tsx
+import { Progress, ProgressLabel, ProgressValue } from "@/ds/ui/progress"
+
+import { toneStyle } from "@/ds/lib/tone"
+
+<Progress value={68}>
+  <ProgressLabel>Overall Completion</ProgressLabel>
+  <ProgressValue /> {/* counts up to 68% */}
+</Progress>
+
+// Your own words, for the eye and for screen readers
+<Progress value={72} getAriaValueText={() => "6h 30m of 9h"}>
+  <ProgressLabel>Total Working Time</ProgressLabel>
+  <ProgressValue>{() => "6h 30m of 9h"}</ProgressValue>
+</Progress>
+
+// An admin's colour
+<Progress value={33} style={toneStyle(leaveType.color)} indicatorClassName="bg-tone-strong">…</Progress>
+```
+
+Without a `ProgressLabel`, give it an `aria-label`.
 
 ---
 
@@ -492,7 +645,7 @@ Existing screens compose `TooltipTrigger` and `TooltipContent` inside `Tooltip`.
 These keep their own component:
 
 - The day preview in the Attendance calendar (`AttendanceDayCell.tsx`) is a `HoverCard`.
-- Charts and maps draw their own hover bubble.
+- Maps, and charts not yet moved to the shared charts, draw their own hover bubble. `DonutChart` and `CartesianChart` use this Tooltip (in the popover's white).
 - Menus, selects, autocompletes and date pickers open their own panel.
 
 ---
