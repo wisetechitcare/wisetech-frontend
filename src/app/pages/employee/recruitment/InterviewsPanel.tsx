@@ -36,6 +36,7 @@ import {
     type DecisionOutcome, type RatingScale,
 } from "@services/recruitment";
 import RecruitmentVersionHistoryDialog from "./RecruitmentVersionHistoryDialog";
+import { useShare } from "@/components/common/share/useShare";
 
 /** Stored codes → what a person reads. The codes stay on the wire; only the labels are for people. */
 const TYPES = [
@@ -243,6 +244,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
     const { data: interviewData, isLoading, isError } = useQuery<ApplicationInterviewsResult>({ queryKey: queryKeys.recruitment.interviews(applicationId), queryFn: () => getApplicationInterviews(applicationId) });
     const interviews = interviewData?.interviews ?? [];
     const statusToken = interviewData?.statusToken ?? null;
+    const { share, shareDialog } = useShare();
     const hasOfferedSlots = interviews.some((iv) => iv.status === "OFFERED");
     const { data: evaluation } = useQuery({ queryKey: queryKeys.recruitment.evaluation(applicationId), queryFn: () => getApplicationEvaluation(applicationId) });
 
@@ -367,12 +369,12 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                     {hasOfferedSlots && statusToken && (
                         <IconButton
                             icon={<Link2 size={16} />}
-                            label="Copy scheduling link — send to the candidate so they can pick their slot"
+                            label="Share scheduling link — send to the candidate so they can pick their slot"
                             variant={ButtonVariant.TINTED} size={ButtonSize.SM}
                             tooltip
                             onClick={() => {
                                 const link = `${import.meta.env.VITE_APP_WISE_TECH_BACKEND}/api/public/careers/status/${statusToken}`;
-                                void navigator.clipboard.writeText(link).then(() => toast({ icon: "success", title: "Scheduling link copied" }));
+                                share({ title: `Interview scheduling — ${applicantName}`, url: link });
                             }}
                         />
                     )}
@@ -667,6 +669,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                 id={historyId ?? ""}
                 title="Interview History"
             />
+            {shareDialog}
         </SettingsSection>
     );
 };
