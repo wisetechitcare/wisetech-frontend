@@ -1,17 +1,84 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router-dom';
 
 import ItemMasterPage from './ItemMasterPage';
+
+import { store } from '@redux/store';
+import { fetchAuthzCapabilities } from '@redux/slices/authz';
+import { DEFAULT_TENANT_PACKS } from '@constants/entitlements';
+
+const signIn = (read: boolean, write: boolean, psa = true) =>
+  store.dispatch(
+    fetchAuthzCapabilities.fulfilled(
+      {
+        tier: null,
+        access: { 'purchase.items': { read, write } },
+        keys: [],
+        records: {},
+        deniedTabs: [],
+        packs: { ...DEFAULT_TENANT_PACKS, psa },
+      },
+      '',
+    ),
+  );
+
+const open = () =>
+  render(
+    <Provider store={store}>
+      <MemoryRouter>
+        <ItemMasterPage />
+      </MemoryRouter>
+    </Provider>,
+  );
+
+const addItem = () => screen.queryByRole('button', { name: 'Add Item' });
 
 afterEach(cleanup);
 
 describe('ItemMasterPage', () => {
-  it('opens the Add Item wizard', async () => {
-    render(<ItemMasterPage />);
+  it('opens the Add Item wizard with Write', async () => {
+    signIn(true, true);
+    open();
     expect(screen.queryByLabelText(/Item Name/)).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Add Item' }));
     expect(await screen.findByLabelText(/Item Name/)).toBeTruthy();
+  });
+
+  it('shows the page without Add Item when the person only has Read', () => {
+    signIn(true, false);
+    open();
+    expect(screen.getByRole('heading', { name: 'Item Master' })).toBeTruthy();
+    expect(addItem()).toBeNull();
+  });
+
+  it('shows No access instead of the page without Read', () => {
+    signIn(false, false);
+    open();
+    expect(screen.getByText("You don't have access to Item Master")).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Item Master' })).toBeNull();
+    expect(addItem()).toBeNull();
+  });
+
+  it('stays closed when the plan has no PSA, whatever the role says', () => {
+    signIn(true, true, false);
+    open();
+    expect(screen.queryByRole('heading', { name: 'Item Master' })).toBeNull();
+    expect(addItem()).toBeNull();
+  });
+
+  it('takes Add Item and the open wizard away when Write is revoked', async () => {
+    signIn(true, true);
+    open();
+    await userEvent.click(screen.getByRole('button', { name: 'Add Item' }));
+    await screen.findByLabelText(/Item Name/);
+    act(() => {
+      signIn(true, false);
+    });
+    expect(addItem()).toBeNull();
+    expect(screen.queryByLabelText(/Item Name/)).toBeNull();
   });
 });

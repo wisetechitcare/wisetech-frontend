@@ -448,7 +448,7 @@ export function useNavigation() {
         type: 'section',
         id: 'purchase-section',
         title: 'Purchase Department',
-        visible: isPackEnabled('psa'),
+        visible: isPackEnabled('psa') && !isSectionBlocked('purchase'),
       },
       {
         type: 'item',
@@ -456,7 +456,7 @@ export function useNavigation() {
         to: '/purchase/items',
         title: 'Item Master',
         fontIcon: 'bi-cart3',
-        visible: isPackEnabled('psa'),
+        visible: isPackEnabled('psa') && !isSectionBlocked('purchase.items'),
       },
 
       // ── Finance / Account Department ──────────────────────────────────────

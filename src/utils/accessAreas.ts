@@ -53,6 +53,11 @@ export const ACCESS_AREAS: AccessArea[] = [
       { module: "timesheets.employees", label: "Employees Timesheet" },
     ],
   },
+  {
+    module: "purchase",
+    label: "Purchase Department",
+    children: [{ module: "purchase.items", label: "Item Master" }],
+  },
   { module: "users", label: "People (Employees)" },
   {
     module: "documents",

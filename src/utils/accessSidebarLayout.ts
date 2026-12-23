@@ -111,6 +111,11 @@ export const ACCESS_SIDEBAR_LAYOUT: AccessLayoutGroup[] = [
     ],
   },
   {
+    id: "purchase-section",
+    title: "Purchase Department",
+    items: [{ module: "purchase.items", label: "Item Master", icon: "bi-cart3" }],
+  },
+  {
     id: "finance-section",
     title: "Finance/Account Department",
     items: [
