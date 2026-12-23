@@ -3,7 +3,7 @@ import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import ComboboxField from '@/components/form/combobox-field/ComboboxField';
 import Input from '@/components/form/input/Input';
 import SelectField from '@/components/form/select-field/SelectField';
-import { ImageField } from '@/ds/patterns/image-field';
+import NumberField from '@/components/form/number-field/NumberField';
 
 import { ItemType, type ItemFormValues } from './item-form';
 import { SAMPLE_SUPPLIERS, toOptions } from './sample-lists';
@@ -14,14 +14,17 @@ const SUPPLIERS_LABEL: Record<ItemType, string> = {
   [ItemType.LABOUR]: 'Contractors',
 };
 
-// Held in the browser only until saving exists.
-const uploadPhoto = async (file: File) => URL.createObjectURL(file);
+const blankDetail = (supplierId: string) => ({ supplierId, partCode: '', leadTimeDays: '', minOrderQty: '' });
 
 export default function SuppliersStep() {
   const { control, getValues, setValue } = useFormContext<ItemFormValues>();
-  const [type, suppliers] = useWatch({ control, name: ['type', 'suppliers'] });
+  const [type, suppliers, supplierDetails] = useWatch({ control, name: ['type', 'suppliers', 'supplierDetails'] });
 
-  const syncPreferred = (chosen: string[]) => {
+  // One details row per chosen supplier, keeping what was already typed.
+  const syncSuppliers = (chosen: string[]) => {
+    const details = getValues('supplierDetails');
+    const rows = chosen.map((id) => details.find((row) => row.supplierId === id) ?? blankDetail(id));
+    setValue('supplierDetails', rows, { shouldDirty: true });
     const current = getValues('preferredSupplier');
     const kept = chosen.includes(current) ? current : '';
     setValue('preferredSupplier', chosen.length === 1 ? chosen[0] : kept, { shouldDirty: true });
@@ -40,7 +43,7 @@ export default function SuppliersStep() {
             value={field.value}
             onChange={(chosen) => {
               field.onChange(chosen);
-              syncPreferred(chosen);
+              syncSuppliers(chosen);
             }}
           />
         )}
@@ -63,28 +66,37 @@ export default function SuppliersStep() {
       )}
       {type === ItemType.MATERIAL && (
         <>
+          {supplierDetails.map((row, index) => (
+            <fieldset key={row.supplierId} className="grid gap-4 sm:col-span-2 sm:grid-cols-3">
+              <legend className="mb-2 text-sm font-medium">{row.supplierId}</legend>
+              <Controller
+                control={control}
+                name={`supplierDetails.${index}.partCode`}
+                render={({ field, fieldState }) => (
+                  <Input {...field} label="Supplier Code" error={fieldState.error} />
+                )}
+              />
+              <Controller
+                control={control}
+                name={`supplierDetails.${index}.leadTimeDays`}
+                render={({ field, fieldState }) => (
+                  <NumberField {...field} label="Lead Time (Days)" showSteppers={false} error={fieldState.error} />
+                )}
+              />
+              <Controller
+                control={control}
+                name={`supplierDetails.${index}.minOrderQty`}
+                render={({ field, fieldState }) => (
+                  <NumberField {...field} label="Minimum Order" showSteppers={false} error={fieldState.error} />
+                )}
+              />
+            </fieldset>
+          ))}
           <Controller
             control={control}
             name="barcode"
-            render={({ field }) => <Input {...field} label="Barcode" />}
+            render={({ field, fieldState }) => <Input {...field} label="Barcode" error={fieldState.error} />}
           />
-          <div className="sm:col-span-2">
-            <Controller
-              control={control}
-              name="photoUrl"
-              render={({ field }) => (
-                <ImageField
-                  id={field.name}
-                  label="Item Photo"
-                  value={field.value}
-                  onChange={(url) => field.onChange(url ?? '')}
-                  upload={uploadPhoto}
-                  accept={['image/png', 'image/jpeg']}
-                  maxSizeMB={2}
-                />
-              )}
-            />
-          </div>
         </>
       )}
     </div>

@@ -72,7 +72,7 @@ describe('AddItemWizard: units and tax step', () => {
   it('shows the rate in rupees', async () => {
     open({ initialValues: filled });
     await click('Next');
-    await userEvent.type(await screen.findByLabelText(/Standard Rate/), '125000');
+    await userEvent.type(await screen.findByLabelText(/Purchase Rate per Mtr, excluding GST/i), '125000');
     expect(screen.getByText(`${getCurrencySymbol('INR')}1,25,000`)).toBeTruthy();
   });
 
@@ -115,7 +115,9 @@ describe('AddItemWizard: suppliers and saving', () => {
     await userEvent.dblClick(screen.getByRole('button', { name: 'Add Item' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(onSave).toHaveBeenCalledTimes(1);
-    expect(onSave).toHaveBeenCalledWith({ type: 'material', category: 'Electrical', name: 'Cable', unit: 'Mtr', gstRate: 18 });
+    expect(onSave).toHaveBeenCalledWith({ type: 'material', category: 'Electrical', name: 'Cable', unit: 'Mtr',
+      taxTreatment: 'taxable', gstRate: '18', trackStock: true,
+    });
   });
 
   it('keeps type and category for the next item', async () => {
@@ -127,7 +129,7 @@ describe('AddItemWizard: suppliers and saving', () => {
     await userEvent.type(name, 'Pipe');
     await next();
     expect(screen.queryByText('Choose a category')).toBeNull();
-    expect(await screen.findByLabelText(/Standard Rate/)).toBeTruthy();
+    expect(await screen.findByLabelText(/Purchase Rate/)).toBeTruthy();
   });
 
   it('clears a preferred supplier that was removed', async () => {
@@ -189,5 +191,75 @@ describe('AddItemWizard: review fixes', () => {
     await click('Next');
     expect(await screen.findByText('Enter zero or more, up to 2 decimals')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Add Item' })).toBeNull();
+  });
+});
+
+describe('AddItemWizard: item data fixes', () => {
+  const filled = { category: 'Electrical', name: 'Cable', unit: 'Kg', gstRate: '18' };
+  const pick = async (field: RegExp, option: string) => {
+    await userEvent.click(screen.getByLabelText(field));
+    await userEvent.click(await screen.findByRole('option', { name: option }));
+  };
+
+  it('clears conversion factors when the base unit changes', async () => {
+    open({ initialValues: { ...filled, otherUnits: [{ unit: 'Bag', factor: '50' }] } });
+    await click('Next');
+    await screen.findByLabelText(/Quantity in Kg/);
+    await pick(/Base Unit/, 'Nos');
+    expect(valueOf(/Quantity in Nos/)).toBe('');
+    expect(screen.getByText('Enter the quantity again for the new base unit')).toBeTruthy();
+  });
+
+  it('offers brand, size and finish for material only', async () => {
+    open();
+    expect(screen.getByLabelText(/Brand/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Size/)).toBeTruthy();
+    expect(screen.getByLabelText(/Finish/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('radio', { name: /Service/ }));
+    expect(screen.queryByLabelText(/Brand/)).toBeNull();
+  });
+
+  it('hides the GST rate when the item is not taxable', async () => {
+    open({ initialValues: filled });
+    await click('Next');
+    await pick(/Tax Treatment/, 'Exempt');
+    expect(screen.queryByLabelText(/GST Rate/)).toBeNull();
+  });
+
+  it('hides minimum stock when stock is not tracked', async () => {
+    open({ initialValues: filled });
+    await click('Next');
+    await userEvent.click(await screen.findByRole('switch', { name: 'Track Stock' }));
+    expect(screen.queryByLabelText(/Minimum Stock/)).toBeNull();
+  });
+
+  it('lets a chosen TDS work type be cleared', async () => {
+    const onSave = vi.fn();
+    open({
+      initialValues: { ...filled, type: ItemType.SERVICE, category: 'Site Survey', unit: 'Job', tdsWorkType: 'Contract' },
+      onSave,
+    });
+    await click('Next');
+    await pick(/Type of Work for TDS/, 'Not applicable');
+    await click('Next');
+    await click('Add Item');
+    expect(onSave.mock.calls[0][0].tdsWorkType).toBeUndefined();
+  });
+
+  it('asks for supplier details and offers no photo field', async () => {
+    const onSave = vi.fn();
+    open({ initialValues: filled, onSave });
+    await click('Next');
+    await click('Next');
+    expect(screen.queryByText('Item Photo')).toBeNull();
+    await userEvent.click(screen.getByRole('combobox', { name: /Suppliers/ }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Sample Supplier B' }));
+    await userEvent.keyboard('{Escape}');
+    await userEvent.type(screen.getByLabelText(/Supplier Code/), 'P-9');
+    await userEvent.type(screen.getByLabelText(/Lead Time/), '7');
+    await click('Add Item');
+    expect(onSave.mock.calls[0][0].supplierDetails).toEqual([
+      { supplierId: 'Sample Supplier B', partCode: 'P-9', leadTimeDays: 7 },
+    ]);
   });
 });

@@ -23,7 +23,7 @@ export const UNITS: Record<ItemType, string[]> = {
 
 /** GST rates change by notification, so they are dated. Oldest first. */
 export const GST_RATE_SETS: { from: string; rates: string[] }[] = [
-  { from: '2025-09-22', rates: ['0', '5', '18', '40'] },
+  { from: '2025-09-22', rates: ['0.25', '3', '5', '18', '40'] },
 ];
 
 /** `date` is YYYY-MM-DD. */

@@ -26,6 +26,12 @@ const LABELS: Record<ItemType, Record<'category' | 'name' | 'code' | 'taxCode' |
   },
 };
 
+const ATTRIBUTES = [
+  { name: 'brand', label: 'Brand' },
+  { name: 'size', label: 'Size' },
+  { name: 'finish', label: 'Finish' },
+] as const;
+
 export default function ItemDetailsStep() {
   const { control, setValue } = useFormContext<ItemFormValues>();
   const [type, category, subCategory] = useWatch({ control, name: ['type', 'category', 'subCategory'] });
@@ -94,10 +100,20 @@ export default function ItemDetailsStep() {
           <Input {...field} label={labels.name} required error={fieldState.error} />
         )}
       />
+      {type === ItemType.MATERIAL && ATTRIBUTES.map(({ name, label }) => (
+        <Controller
+          key={name}
+          control={control}
+          name={name}
+          render={({ field, fieldState }) => <Input {...field} label={label} error={fieldState.error} />}
+        />
+      ))}
       <Controller
         control={control}
         name="code"
-        render={({ field }) => <Input {...field} label={labels.code} hint="Assigned on save if left blank" />}
+        render={({ field, fieldState }) => (
+          <Input {...field} label={labels.code} hint="Assigned on save if left blank" error={fieldState.error} />
+        )}
       />
       <Controller
         control={control}
@@ -110,7 +126,9 @@ export default function ItemDetailsStep() {
         <Controller
           control={control}
           name="description"
-          render={({ field }) => <TextArea {...field} label={labels.description} rows={3} />}
+          render={({ field, fieldState }) => (
+            <TextArea {...field} label={labels.description} rows={3} error={fieldState.error} />
+          )}
         />
       </div>
     </div>
