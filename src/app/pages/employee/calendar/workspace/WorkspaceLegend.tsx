@@ -25,7 +25,7 @@ const entriesOf = (group: WorkspaceLegendGroup, config: WorkspaceEventConfig): L
         : [];
     case WorkspaceEventType.HOLIDAY:
       return config.holidays.enabled
-        ? entry(group.key, <AppearanceBadge color={config.holidays.color} label={group.label} />)
+        ? entry(group.key, <AppearanceBadge color={config.holidays.color} icon={config.holidays.icon} label={group.label} />)
         : [];
     case WorkspaceEventType.WEEKEND:
       return config.weekends.enabled

@@ -133,7 +133,7 @@ function CustomCalendar() {
     // As in Storybook, a weekly off is only its tent in the day's corner, never a badge.
     const gridEvents = useMemo(() => visibleEvents.filter((event) => !isWeeklyOff(event)), [visibleEvents]);
 
-    // The icons set in Calendar → Configure, or their defaults, in their event's colour; a holiday has none.
+    // The icons set in Calendar → Configure, or their defaults, in their event's colour.
     const iconsByDay = useMemo(() => {
         const days = new Map<string, Map<string, { icon: string; color?: string }>>();
         visibleEvents.forEach((event) => {
