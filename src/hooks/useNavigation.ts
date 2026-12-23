@@ -448,7 +448,9 @@ export function useNavigation() {
         type: 'section',
         id: 'purchase-section',
         title: 'Purchase Department',
-        visible: isPackEnabled('psa') && !isSectionBlocked('purchase'),
+        // Every PSA tenant sees the heading, even with no page under it for this person.
+        visible: isPackEnabled('psa'),
+        allowEmpty: true,
       },
       {
         type: 'item',
