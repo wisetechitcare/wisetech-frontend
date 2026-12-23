@@ -599,7 +599,7 @@ import { EventCalendarView } from "@/ds/lib/event-calendar-view"
 
 - `eventIcon` is an event's leading visual. An event it returns nothing for, a holiday say, starts its Badge with a dot.
 - `dayIcons` are decorative icons, not text: never put a button or link in a day cell. Use `dateClick`, `navLinkDayClick` or `select` for day actions.
-- `legend` shows what your colours and icons mean, between the toolbar and the days. For a key that also filters ("Show only"), pass `EventLegend` (`src/components/common/calendar/EventLegend.tsx`) with `AppearanceBadge` entries (`src/components/calendar/AppearanceBadge.tsx`), as the Meetings and workspace calendars do.
+- `legend` shows what your colours and icons mean, between the toolbar and the days. For a key that also filters, pass `LegendFilter` (`src/components/common/calendar/LegendFilter.tsx`, Storybook _Components / Calendar / Legend Filter_): several entries can be picked, with Clear filter. The Attendance, Meetings and workspace calendars all use it.
 - `onMoreDay` opens your own view of a full day. Without it "+more" opens the built-in day dialog.
 - `displayEventTime` puts each event's start time before its title in Month. Week and Day always show times.
 - Week and Day show all 24 hours. Give them a fixed `height` and a `scrollTime` to scroll inside it; keep Month on the default `"auto"`.
