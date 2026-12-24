@@ -117,7 +117,6 @@ The v2 kit in `src/ds`, plus two application components that have stories.
 | WtDateTimeField | `src/app/modules/common/components/ui/dates.tsx` | Date-time picker (MUI X) | 1 |
 | FiscalYearRangeField | `src/app/modules/common/components/ui/FiscalYearRangeField.tsx` | Date range (kit) | 5 |
 | IconPicker | `src/app/modules/common/components/ui/SwatchPicker.tsx` | Icon picker | 1 |
-| SegmentedControl | `src/app/modules/common/components/ui/SegmentedControl.tsx` | Segmented choice | 18 |
 | ContactPicker | `src/app/modules/common/components/ui/ContactPicker.tsx` | Contact picker | 1 |
 | WtImageField | `src/app/modules/common/components/ui/WtImageField.tsx` | Image upload | 0 |
 | OptionPickerDialog | `src/app/modules/common/components/ui/pickers.tsx` | Picker dialog | 3 |
@@ -158,7 +157,6 @@ The v2 kit in `src/ds`, plus two application components that have stories.
 | DragDropFileField | `src/app/modules/common/components/DragDropFileField/index.tsx` | File upload | 5 |
 | SmartLocationPicker | `src/app/modules/common/components/SmartLocationPicker.tsx` | Location picker | 3 |
 | TimePeriodDropdown | `src/app/modules/common/components/TimePeriodDropdown.tsx` | Period select | 4 |
-| StatusToggle | `src/app/modules/common/components/StatusToggle.tsx` | Segmented toggle | 0 |
 | PrivacyToggle | `src/app/modules/common/components/PrivacyToggle.tsx` | Toggle | 1 |
 | PeriodNavigator (wrapper) | `src/app/modules/common/components/PeriodNavigator.tsx` | Period stepper | 15 |
 | DepartmentDesignationFields | `src/app/modules/common/components/DepartmentDesignationFields.tsx` | Composite fields | 2 |
@@ -211,7 +209,7 @@ The v2 kit in `src/ds`, plus two application components that have stories.
   - `WtPhoneField`, `WtPhoneFieldFormik`, `WtMoneyField`, `PinInput`
   - `FloatingLabels`, `ToolbarFilterSelect`
   - `WtDateField`, `WtDateTimeField`, `FiscalYearRangeField`
-  - `SegmentedControl`, `IconPicker`, `ContactPicker`, `OptionPickerDialog`, `WeightSliderList`
+  - `IconPicker`, `ContactPicker`, `OptionPickerDialog`, `WeightSliderList`
 - **Legacy adapters:** every component in `src/app/modules/common/inputs`.
 - **Shared application components:**
   - `TimePickerField`, `MultiSelectWithInlineCreate`
@@ -227,7 +225,6 @@ The v2 kit in `src/ds`, plus two application components that have stories.
 | ReimbursementDropdown | `src/app/modules/common/inputs/ReimbursementDropdown.tsx` |
 | PhoneInputField | `src/app/modules/common/inputs/PhoneInput.tsx` |
 | SelectMenuAddRow exports | `src/app/modules/common/inputs/SelectMenuAddRow.tsx` |
-| StatusToggle | `src/app/modules/common/components/StatusToggle.tsx` |
 | MultiSelectInput | `src/app/pages/dashboard/views/MultiSelectInput.tsx` |
 | NumberInput (imported, never rendered) | `src/app/modules/common/inputs/NumberInput.tsx` |
 | SelectInput (imported, never rendered) | `src/app/modules/common/inputs/SelectInput.tsx` |

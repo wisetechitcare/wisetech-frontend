@@ -256,7 +256,6 @@ module.exports = [
   "src/app/pages/employee/entity/EntityDetailPage.tsx",
   "src/app/pages/employee/entity/EntityTablePage.tsx",
   "src/app/pages/employee/entity/detail/ProjectStatusControl.tsx",
-  "src/app/pages/employee/entity/detail/density.tsx",
   "src/app/pages/employee/entity/detail/facets.ts",
   "src/app/pages/employee/entity/detail/sections/ActivitiesSection.tsx",
   "src/app/pages/employee/entity/detail/sections/AuditSection.tsx",

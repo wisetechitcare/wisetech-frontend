@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Eye, Copy, Share2, Trash2, Plus, Megaphone } from "lucide-react";
+import { Eye, Copy, Share2, LayoutGrid, List, Trash2, Plus, Megaphone } from "lucide-react";
 import {
     toast, confirmDialog,
-    CardsListViewSwitch, type CardsListView,
 } from "@app/modules/common/components/ui";
 import Button from "@/components/common/button/Button";
 import IconButton from "@/components/common/button/IconButton";
@@ -12,6 +11,8 @@ import { ButtonSize, ButtonVariant } from "@/components/common/button/button-var
 import { DataTable } from "@/ds/patterns/data-table";
 import { Spinner } from "@/ds/ui/spinner";
 import { Badge } from "@/ds/ui/badge";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { Switch } from "@/ds/ui/switch";
 import { AutoGrid } from "@/ds/patterns/auto-grid";
 import { PageHeader } from "@/ds/patterns/page-header";
@@ -22,6 +23,7 @@ import DOMPurify from "dompurify";
 
 import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
+import { ViewLayout } from "@/constants/common";
 import { apiErrorMessage } from "@utils/apiError";
 import { canDelete, canSection } from "@utils/can";
 import { COPY, TERMS } from "./terms";
@@ -48,8 +50,8 @@ const PostingsView = ({ companyId }: OrgScoped) => {
     const canRemove = canDelete("recruitment");
     const navigate = useNavigate();
     const qc = useQueryClient();
-    const [mode, setMode] = useRememberedChoice<CardsListView>(
-        "recruitment:adverts-view", ["cards", "list"], "cards",
+    const [mode, setMode] = useRememberedChoice<ViewLayout>(
+        "recruitment:adverts-view", [ViewLayout.CARDS, ViewLayout.LIST], ViewLayout.CARDS,
     );
     const { share, shareDialog } = useShare();
     const [preview, setPreview] = useState<JobPosting | null>(null);
@@ -189,11 +191,24 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                 description="Public adverts for approved roles — shown on the careers page."
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
-                        <CardsListViewSwitch
-                            ariaLabel="Job adverts view"
-                            value={mode}
-                            onChange={setMode}
-                        />
+                        <ToggleGroup
+                            aria-label="Job adverts view"
+                            variant="outline"
+                            spacing={0}
+                            value={[mode]}
+                            onValueChange={([next]) => next && setMode(next as ViewLayout)}
+                        >
+                            <Tooltip content="Cards">
+                                <ToggleGroupItem value={ViewLayout.CARDS} aria-label="Cards">
+                                    <LayoutGrid aria-hidden />
+                                </ToggleGroupItem>
+                            </Tooltip>
+                            <Tooltip content="List">
+                                <ToggleGroupItem value={ViewLayout.LIST} aria-label="List">
+                                    <List aria-hidden />
+                                </ToggleGroupItem>
+                            </Tooltip>
+                        </ToggleGroup>
                         {canWrite && approved.length > 0 && (
                             <Button size={ButtonSize.SM} startIcon={<Plus size={16} />} onClick={openAttach}>
                                 New Advert
@@ -234,7 +249,7 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                             ) : undefined
                         }
                     />
-                ) : mode === "list" ? (
+                ) : mode === ViewLayout.LIST ? (
                     <DataTable
                         caption="Recruitment Adverts"
                         columns={listColumns as any}

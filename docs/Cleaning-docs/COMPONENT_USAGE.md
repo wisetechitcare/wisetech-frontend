@@ -2,7 +2,7 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Buttons**, **Components / Cards**, **Components / Charts**, **Components / Progress**, **Patterns / Breakdown Bar**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Forms / Select / Icon Picker**, **Forms / Pickers / Color Picker** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Buttons**, **Components / Toggle Group**, **Components / Cards**, **Components / Charts**, **Components / Progress**, **Patterns / Breakdown Bar**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Forms / Select / Icon Picker**, **Forms / Pickers / Color Picker** and **Forms / Date & Time**.
 
 ---
 
@@ -30,6 +30,56 @@ import { ButtonSize, ButtonVariant } from "@/components/common/button/button-var
 - Never write a native `<button>` for an action, and do not import the old `src/ds/ui/button.tsx`.
 - A day in a month calendar is `CalendarDayButton`: see **Month Calendar** below.
 - All variants, sizes and the allowed exceptions: `docs/BUTTONS.md`.
+
+---
+
+## Toggle Group
+
+### ToggleGroup — pick one view or period from a short set
+
+File: `src/ds/ui/toggle-group.tsx`
+
+It is shadcn's Base UI Toggle Group in the Maia style. `value` is always an array, also when only one can be picked.
+
+```tsx
+import { LayoutGrid, List } from "lucide-react"
+
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group"
+import { Tooltip } from "@/ds/ui/tooltip"
+
+enum View {
+  CARDS = "cards",
+  LIST = "list",
+}
+
+const [view, setView] = useState<View>(View.CARDS)
+
+// One always chosen: pressing the chosen item again gives [], so ignore an empty value
+<ToggleGroup
+  aria-label="View"
+  variant="outline"
+  spacing={0}
+  value={[view]}
+  onValueChange={([next]) => next && setView(next as View)}
+>
+  <ToggleGroupItem value={View.CARDS}><LayoutGrid aria-hidden /> Cards</ToggleGroupItem>
+  <ToggleGroupItem value={View.LIST}><List aria-hidden /> List</ToggleGroupItem>
+</ToggleGroup>
+
+// Icon only: every item needs an aria-label, and a Tooltip to show it
+<Tooltip content="Cards">
+  <ToggleGroupItem value={View.CARDS} aria-label="Cards"><LayoutGrid aria-hidden /></ToggleGroupItem>
+</Tooltip>
+
+// Several can be on
+<ToggleGroup aria-label="Show" multiple spacing={1} value={shown} onValueChange={setShown}>…</ToggleGroup>
+```
+
+- `variant="outline"` with `spacing={0}` joins the items into one control. Without `spacing` they are separate pills.
+- `size`: `sm` (32px) in cards and settings, the default (36px) elsewhere, `lg` (40px) beside a search field or a Select.
+- Always give the group an `aria-label`.
+- A status filter with counts is `SegmentedFilter` (`src/ds/patterns/segmented-filter.tsx`). Switching page content is Tabs.
+- Only for a genuine segmented control. Tab bars (also `PeriodTabs`), filter chips and separate buttons keep their own component, even when they sit in a row.
 
 ---
 
@@ -123,8 +173,181 @@ import { SettingsRow, SettingsSection } from "@/ds/patterns/settings-section";
 </SettingsSection>;
 
 // No hover — a form to fill, not a tile to hover (hover is on by default)
-<SettingsSection title="Payroll" icon={<Wallet />} hoverable={false}>…</SettingsSection>
+<SettingsSection title="Payroll" icon={<Wallet />} hoverable={false}>
+  …
+</SettingsSection>;
 ```
+
+---
+
+## Charts
+
+Storybook: **Components / Charts**. A chart is a `ChartCard` with one of the components below in it. Never import `@tanstack/charts`, Recharts, ECharts or ApexCharts in a feature, and never hand-draw bars or rings. Live screens keep their old charts until each one moves: see `docs/DATA_VISUALIZATION_AUDIT.md`.
+
+The screen fetches, filters, sorts and totals the data. The chart only draws it, with the tooltip, legend, colours, keyboard and dark mode. The hover bubble of `DonutChart` and `CartesianChart` is the shared `Tooltip` in the popover's white.
+
+### ChartCard — the frame, and the loading, empty and error states
+
+File: `src/ds/patterns/chart-card.tsx`
+
+```tsx
+import { ChartCard, ChartCardStatus } from "@/ds/patterns/chart-card"
+
+<ChartCard title="Leads by Status" description="This financial year" action={periodFilter} footer="12% more than last year">
+  <DonutChart aria-label="Leads by status" items={items} />
+</ChartCard>
+
+<ChartCard title="Leads by Status" status={ChartCardStatus.LOADING} />
+<ChartCard title="Leads by Status" status={ChartCardStatus.EMPTY} message="Create a lead to see the breakdown." />
+<ChartCard title="Leads by Status" status={ChartCardStatus.ERROR} message="The server didn't respond." onRetry={refetch} />
+```
+
+### DonutChart — parts of a whole
+
+File: `src/ds/patterns/donut-chart.tsx`
+
+```tsx
+import { DonutChart, DonutChartVariant } from "@/ds/patterns/donut-chart"
+
+import { formatCurrencyCompact } from "@/utils/currency"
+
+<DonutChart
+  aria-label="Tasks by status" // the card's title
+  items={[
+    { label: "Done", value: 18, tone: "success" }, // a status, a hue or an admin's hex
+    { label: "Pending", value: 9 }, // no tone: the next chart colour
+  ]}
+  centerValue="27"
+  centerLabel="Tasks"
+  onSelect={(item) => openTasks(item.label)}
+/>
+
+<DonutChart aria-label="Salary breakdown" variant={DonutChartVariant.PIE} items={components} formatValue={formatCurrencyCompact} />
+```
+
+- `items` are the same as `BreakdownBar`'s. A part of 0 is left out. An item's `display` replaces its formatted value.
+- The legend names every part with its value and share, beside the chart when there is room.
+- There are five chart colours. With more than five parts and no tones, colours repeat: give the parts tones, or group the smallest into "Other" in the screen.
+
+### CartesianChart — columns, lines and areas
+
+File: `src/ds/patterns/cartesian-chart.tsx`
+
+```tsx
+import { CartesianChart, SeriesCurve, SeriesMark } from "@/ds/patterns/cartesian-chart"
+
+// One row per month: { month: "Apr", inquiries: 64, received: 41, target: 45 }
+<CartesianChart
+  aria-label="Inquiries and received leads"
+  data={months}
+  x="month"
+  series={[
+    { field: "inquiries", label: "Inquiries", mark: SeriesMark.BAR },
+    { field: "received", label: "Received", mark: SeriesMark.BAR }, // bar series stand side by side
+    { field: "target", label: "Target", mark: SeriesMark.LINE, dashed: true },
+  ]}
+  onSelect={(row) => openMonth(row.month)}
+/>
+
+// A smooth or stepped area
+series={[{ field: "cumulative", label: "Total Received", mark: SeriesMark.AREA, curve: SeriesCurve.STEP }]}
+
+// Stacked: series with the same `stack` name pile up, the first at the bottom. `tone` is the admin's status colour.
+// Statuses come from the server, so give their fields a prefix: TypeScript can then tell them from `month`
+interface StatusMonth {
+  month: string
+  [status: `status:${string}`]: number
+}
+
+<CartesianChart<StatusMonth>
+  aria-label="Monthly leads trend"
+  data={months} // { month: "Apr", "status:12": 8, "status:15": 5 }
+  x="month"
+  series={statuses.map((status) => ({ field: `status:${status.id}`, label: status.name, tone: status.color, mark: SeriesMark.AREA, stack: "status" }))}
+  onSelect={(row, selection) => openLeads(row.month, selection?.series.field)}
+/>
+```
+
+- A `field` holds numbers. `null` leaves a gap: for a forecast, end the actual series at the current month and start the forecast there.
+- The value axis starts at zero. `formatValue` formats the axis and the tooltip.
+- `stack` works on bars and areas. Bars with another `stack` name, or none, stand beside the stack. Lines never stack, so a target or an average keeps its own value.
+- `tone` takes a status, a hue or an admin's hex, like `DonutChart`'s. It colours the mark, the legend and the tooltip. Without it: the next chart colour.
+- `onSelect(row, selection)`: a click gives `selection.series` and `selection.value`. A click that misses gives the nearest series, lines included, so for a target or an average open the whole month. The arrow keys move by category, so Enter leaves `selection` out when there are several series: open the whole month then.
+- Not supported: a second value axis, zoom, amounts written on the marks.
+
+### RankedBarList — amounts side by side
+
+File: `src/ds/patterns/ranked-bar-list.tsx`
+
+```tsx
+import { RankedBarList } from "@/ds/patterns/ranked-bar-list"
+
+// Largest first (the screen sorts). `total` adds each row's share; `onSelect` makes each row a button
+<RankedBarList items={referrals} total={totalLeads} onSelect={(item) => openLeads(item.label)} />
+
+// Against a fixed whole, in the admin's colours: "4 of 22 days"
+<RankedBarList items={[{ label: "Late Check-In", value: 4, tone: colors.lateCheckin }]} max={workingDays} />
+
+// An amount in your own words
+<RankedBarList items={[{ label: "Ananya Rao", value: 200, display: "3h 20m" }]} total={totalMinutes} />
+```
+
+- `items` are the same as `DonutChart`'s and `BreakdownBar`'s. No tone: the brand colour.
+- A full bar is the largest value, or `max`. A row of 0 cannot be clicked: there is nothing behind it.
+
+### ProgressRing — one value out of a whole
+
+File: `src/ds/patterns/progress-ring.tsx`
+
+```tsx
+import { ProgressRing, ProgressRingArc } from "@/ds/patterns/progress-ring"
+
+<ProgressRing aria-label="Working time" value={62} label="of workday" /> // "62%" in the middle
+<ProgressRing aria-label="Company rating" value={7.4} max={10} tone="amber" formatValue={(value) => value.toFixed(1)} label="out of 10" />
+<ProgressRing aria-label="Pipeline health" value={72} arc={ProgressRingArc.THREE_QUARTER} tone={band.tone} formatValue={String} label={band.label} />
+<ProgressRing aria-label="Attendance" value={85} arc={ProgressRingArc.HALF} tone="success" label="Present" />
+```
+
+- `aria-label` names it; screen readers hear the value, then `label`.
+- The screen picks the tone and the caption, e.g. from a score band. Width through `className` (default `w-36`); the height follows the arc.
+
+### BreakdownBar — parts of a whole in one bar
+
+File: `src/ds/patterns/breakdown-bar.tsx` · Storybook: **Patterns / Breakdown Bar**
+
+```tsx
+import { BreakdownBar } from "@/ds/patterns/breakdown-bar"
+
+<BreakdownBar segments={statuses} legend="inline" /> // gift handover
+<BreakdownBar segments={[{ label: "Critical", value: 3, tone: "danger", display: "3 · 10%" }]} /> // a share goes in `display`
+<BreakdownBar total={12} segments={salaryRuns} /> // months still to come stay empty
+```
+
+### Progress — how far one thing has got
+
+File: `src/ds/ui/progress.tsx` · Storybook: **Components / Progress**
+
+```tsx
+import { Progress, ProgressLabel, ProgressValue } from "@/ds/ui/progress"
+
+import { toneStyle } from "@/ds/lib/tone"
+
+<Progress value={68}>
+  <ProgressLabel>Overall Completion</ProgressLabel>
+  <ProgressValue /> {/* counts up to 68% */}
+</Progress>
+
+// Your own words, for the eye and for screen readers
+<Progress value={72} getAriaValueText={() => "6h 30m of 9h"}>
+  <ProgressLabel>Total Working Time</ProgressLabel>
+  <ProgressValue>{() => "6h 30m of 9h"}</ProgressValue>
+</Progress>
+
+// An admin's colour
+<Progress value={33} style={toneStyle(leaveType.color)} indicatorClassName="bg-tone-strong">…</Progress>
+```
+
+Without a `ProgressLabel`, give it an `aria-label`.
 
 ---
 
@@ -326,16 +549,24 @@ import { Accordion, AccordionContent, AccordionHeader, AccordionItem, AccordionT
 ### With buttons — next to the trigger, never inside it
 
 ```tsx
-import IconButton from "@/components/common/button/IconButton"
-import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
+import IconButton from "@/components/common/button/IconButton";
+import {
+  ButtonSize,
+  ButtonVariant,
+} from "@/components/common/button/button-variants";
 
 <AccordionItem value="carry">
   <AccordionHeader>
     <AccordionTrigger>How much leave carries forward?</AccordionTrigger>
-    <IconButton variant={ButtonVariant.TINTED} size={ButtonSize.SM} icon={<Pencil />} label="Edit question" />
+    <IconButton
+      variant={ButtonVariant.TINTED}
+      size={ButtonSize.SM}
+      icon={<Pencil />}
+      label="Edit question"
+    />
   </AccordionHeader>
   <AccordionContent>Up to the carry-forward limit.</AccordionContent>
-</AccordionItem>
+</AccordionItem>;
 ```
 
 Only one block to show or hide (like "Advanced options")? Use `Collapsible` from `src/ds/ui/collapsible.tsx` (Storybook → **Components / Collapsible**).
@@ -527,7 +758,12 @@ File: `src/ds/ui/popover.tsx` · Storybook: **Feedback & Overlays / Popover**
 Use it for a quick edit, a filter, a picker or a short list. **Always use this Popover.** It is shadcn's Base UI Popover in the Maia style. Do not import `@base-ui/react`, `@animate-ui/react`, `radix-ui` or MUI's `Popover` in a feature.
 
 ```tsx
-import { Popover, PopoverDescription, PopoverHeader, PopoverTitle } from "@/ds/ui/popover"
+import {
+  Popover,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+} from "@/ds/ui/popover";
 
 <Popover
   content={
@@ -538,22 +774,22 @@ import { Popover, PopoverDescription, PopoverHeader, PopoverTitle } from "@/ds/u
   }
 >
   <Button variant={ButtonVariant.OUTLINE}>Set reminder</Button>
-</Popover>
+</Popover>;
 ```
 
-| Prop | Type | Default | What it does |
-| --- | --- | --- | --- |
-| `children` | `ReactElement` | – | The trigger: one element that takes a ref and button props |
-| `content` | `ReactNode` | required | Anything to show inside |
-| `open` | `boolean` | – | Open or closed, when you control it |
-| `defaultOpen` | `boolean` | `false` | Starts open, when you don't control it |
-| `onOpenChange` | `(open: boolean) => void` | – | Runs when it opens or closes |
-| `side` | `"top" \| "right" \| "bottom" \| "left"` | `"bottom"` | Side of the trigger |
-| `align` | `"start" \| "center" \| "end"` | `"center"` | Lines up with the trigger |
-| `sideOffset` / `alignOffset` | `number` | `4` / `0` | Gap and shift in px |
-| `collisionAvoidance` / `collisionPadding` | Base UI types | flip / `5` | How it stays on screen |
-| `className` | `string` | – | Width, padding or height of the panel |
-| `anchor` | `HTMLElement \| null` | – | Use in place of `children` when a library draws the trigger |
+| Prop                                      | Type                                     | Default    | What it does                                                |
+| ----------------------------------------- | ---------------------------------------- | ---------- | ----------------------------------------------------------- |
+| `children`                                | `ReactElement`                           | –          | The trigger: one element that takes a ref and button props  |
+| `content`                                 | `ReactNode`                              | required   | Anything to show inside                                     |
+| `open`                                    | `boolean`                                | –          | Open or closed, when you control it                         |
+| `defaultOpen`                             | `boolean`                                | `false`    | Starts open, when you don't control it                      |
+| `onOpenChange`                            | `(open: boolean) => void`                | –          | Runs when it opens or closes                                |
+| `side`                                    | `"top" \| "right" \| "bottom" \| "left"` | `"bottom"` | Side of the trigger                                         |
+| `align`                                   | `"start" \| "center" \| "end"`           | `"center"` | Lines up with the trigger                                   |
+| `sideOffset` / `alignOffset`              | `number`                                 | `4` / `0`  | Gap and shift in px                                         |
+| `collisionAvoidance` / `collisionPadding` | Base UI types                            | flip / `5` | How it stays on screen                                      |
+| `className`                               | `string`                                 | –          | Width, padding or height of the panel                       |
+| `anchor`                                  | `HTMLElement \| null`                    | –          | Use in place of `children` when a library draws the trigger |
 
 Other Base UI `Popover.Popup` props (`aria-label`, `initialFocus`…) go on the panel too.
 
@@ -636,16 +872,16 @@ import { InfoTooltip, Tooltip } from "@/ds/ui/tooltip"
 <InfoTooltip label="Net pay" content="Salary after tax and deductions." />
 ```
 
-| Prop | Type | Default | What it does |
-| --- | --- | --- | --- |
-| `children` | `ReactElement` | required | The trigger: one element that takes a ref and button props (`Tooltip` only) |
-| `content` | `ReactNode` | required | The hint. Nothing shows when it is empty |
-| `label` | `string` | – | What the icon explains, for screen readers (`InfoTooltip` only) |
-| `open` / `defaultOpen` / `onOpenChange` | – | – | Same as `Popover` |
-| `side` | `"top" \| "right" \| "bottom" \| "left"` | `"top"` | Side of the trigger |
-| `align` | `"start" \| "center" \| "end"` | `"center"` | Lines up with the trigger |
-| `sideOffset` / `alignOffset` | `number` | `4` / `0` | Gap and shift in px |
-| `className` | `string` | – | Width of the bubble |
+| Prop                                    | Type                                     | Default    | What it does                                                                |
+| --------------------------------------- | ---------------------------------------- | ---------- | --------------------------------------------------------------------------- |
+| `children`                              | `ReactElement`                           | required   | The trigger: one element that takes a ref and button props (`Tooltip` only) |
+| `content`                               | `ReactNode`                              | required   | The hint. Nothing shows when it is empty                                    |
+| `label`                                 | `string`                                 | –          | What the icon explains, for screen readers (`InfoTooltip` only)             |
+| `open` / `defaultOpen` / `onOpenChange` | –                                        | –          | Same as `Popover`                                                           |
+| `side`                                  | `"top" \| "right" \| "bottom" \| "left"` | `"top"`    | Side of the trigger                                                         |
+| `align`                                 | `"start" \| "center" \| "end"`           | `"center"` | Lines up with the trigger                                                   |
+| `sideOffset` / `alignOffset`            | `number`                                 | `4` / `0`  | Gap and shift in px                                                         |
+| `className`                             | `string`                                 | –          | Width of the bubble                                                         |
 
 Existing screens compose `TooltipTrigger` and `TooltipContent` inside `Tooltip`. That still works and looks the same; use `content` in new code.
 
@@ -664,6 +900,7 @@ These keep their own component:
 
 - The day preview in the Attendance calendar (`AttendanceDayCell.tsx`) is a `HoverCard`.
 - Maps, and charts not yet moved to the shared charts, draw their own hover bubble. `DonutChart` and `CartesianChart` use this Tooltip (in the popover's white).
+- Maps, and charts not yet moved to the shared charts, draw their own hover bubble. `DonutChart` and `CartesianChart` use this Tooltip (in the popover's white).
 - Menus, selects, autocompletes and date pickers open their own panel.
 
 ---
@@ -673,9 +910,9 @@ These keep their own component:
 ### Fixed icon — import it from Lucide
 
 ```tsx
-import { Wallet } from "lucide-react"
+import { Wallet } from "lucide-react";
 
-<Wallet className="size-4" aria-hidden />
+<Wallet className="size-4" aria-hidden />;
 ```
 
 ### DynamicIcon — an icon chosen by a user and saved as text
@@ -683,16 +920,16 @@ import { Wallet } from "lucide-react"
 File: `src/ds/ui/dynamic-icon.tsx` · Storybook: **Foundations / Dynamic Icon**
 
 ```tsx
-import { DynamicIcon } from "@/ds/ui/dynamic-icon"
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 
-<DynamicIcon name={savedIcon} className="size-5" fallback={<Circle />} />
+<DynamicIcon name={savedIcon} className="size-5" fallback={<Circle />} />;
 ```
 
-| Saved value | Draws |
-| --- | --- |
+| Saved value             | Draws                                            |
+| ----------------------- | ------------------------------------------------ |
 | `kt:wallet` or `wallet` | A registry icon (`src/ds/lib/icons/registry.ts`) |
-| `lucide:piggy-bank` | Any Lucide icon, loaded the first time it shows |
-| `https://…` | The picture (Iconify, uploads) |
+| `lucide:piggy-bank`     | Any Lucide icon, loaded the first time it shows  |
+| `https://…`             | The picture (Iconify, uploads)                   |
 
 - `fallback` shows for an unknown name or a picture that fails to load. Without it nothing shows.
 - Never read a saved icon yourself (`startsWith("kt:")`, `<img src>`): `DynamicIcon` handles every format.
@@ -750,22 +987,26 @@ File: `src/ds/patterns/event-calendar.tsx`
 Use it for any calendar that shows events: meetings, holidays, birthdays, deadlines. It brings the view tabs, the period navigator and the "+more" day dialog, so pass only your page's buttons as `actions`. Never render `FullCalendar` yourself. Any FullCalendar option passes through and wins over the defaults.
 
 ```tsx
-import { Plus, TentTree } from "lucide-react"
+import { Plus, TentTree } from "lucide-react";
 
-import Button from "@/components/common/button/Button"
-import { EventCalendar } from "@/ds/patterns/event-calendar"
-import { SmartAvatar } from "@/ds/ui/smart-avatar"
+import Button from "@/components/common/button/Button";
+import { EventCalendar } from "@/ds/patterns/event-calendar";
+import { SmartAvatar } from "@/ds/ui/smart-avatar";
 
-import { EventCalendarView } from "@/ds/lib/event-calendar-view"
+import { EventCalendarView } from "@/ds/lib/event-calendar-view";
 
 <EventCalendar
   events={events} // FullCalendar event objects; `color` is the event's Badge colour
   initialView={EventCalendarView.MONTH}
   eventClick={({ event }) => openEvent(event.id)}
-  eventIcon={(event, size) => <SmartAvatar name={event.extendedProps.person} size={size} decorative />}
-  dayIcons={(date) => (isWeeklyOff(date) ? [<TentTree key="weekly-off" />] : [])}
+  eventIcon={(event, size) => (
+    <SmartAvatar name={event.extendedProps.person} size={size} decorative />
+  )}
+  dayIcons={(date) =>
+    isWeeklyOff(date) ? [<TentTree key="weekly-off" />] : []
+  }
   actions={<Button startIcon={<Plus aria-hidden />}>New</Button>}
-/>
+/>;
 ```
 
 - `eventIcon` is an event's leading visual. An event it returns nothing for, a holiday say, starts its Badge with a dot.
@@ -778,7 +1019,7 @@ import { EventCalendarView } from "@/ds/lib/event-calendar-view"
 
 ### MeetingsCalendar — meetings on that calendar, with the picked day's details
 
-File: `src/components/meetings/MeetingsCalendar.tsx`. Story: *Components / Calendar / Meetings Calendar*.
+File: `src/components/meetings/MeetingsCalendar.tsx`. Story: _Components / Calendar / Meetings Calendar_.
 
 `MeetingsList` renders it on the employee, project and contact screens. The page fetches the meetings and passes them in.
 
@@ -821,11 +1062,11 @@ Files: `src/components/common/calendar/CalendarMonthGrid.tsx`, `src/components/c
 The base of the Attendance and Apply Leave calendars. It brings the six weeks (Monday first), the weekday names, the arrow / Home / End / Page Up / Page Down keys and the screen reader roles. You draw the day. Do not build another month grid.
 
 ```tsx
-import { CalendarDayButton } from "@/components/common/calendar/CalendarDayButton"
-import { CalendarMonthGrid } from "@/components/common/calendar/CalendarMonthGrid"
+import { CalendarDayButton } from "@/components/common/calendar/CalendarDayButton";
+import { CalendarMonthGrid } from "@/components/common/calendar/CalendarMonthGrid";
 
-import { cn } from "@/lib/utils"
-import { formatDateLong } from "@/utils/dateFormats"
+import { cn } from "@/lib/utils";
+import { formatDateLong } from "@/utils/dateFormats";
 
 <CalendarMonthGrid
   month="2026-11"
@@ -836,10 +1077,12 @@ import { formatDateLong } from "@/utils/dateFormats"
   renderDay={({ date, isInMonth }, buttonProps) => (
     <CalendarDayButton {...buttonProps} onClick={() => setSelectedDate(date)}>
       <span className="sr-only">{formatDateLong(date)}</span>
-      <span aria-hidden className={cn(!isInMonth && "text-muted-foreground")}>{Number(date.slice(-2))}</span>
+      <span aria-hidden className={cn(!isInMonth && "text-muted-foreground")}>
+        {Number(date.slice(-2))}
+      </span>
     </CalendarDayButton>
   )}
-/>
+/>;
 ```
 
 - Always spread `buttonProps` on the day's `CalendarDayButton`: the keyboard needs it.
@@ -849,14 +1092,14 @@ import { formatDateLong } from "@/utils/dateFormats"
 
 ### EmployeeAttendanceCalendar — one employee's month of attendance
 
-File: `src/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/EmployeeAttendanceCalendar.tsx`. Story: *Components / Calendar / Employee Attendance Calendar*.
+File: `src/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/EmployeeAttendanceCalendar.tsx`. Story: _Components / Calendar / Employee Attendance Calendar_.
 
 The Attendance page (`OverviewView`) renders it. The page fetches the month and passes it in.
 
 ```tsx
-import EmployeeAttendanceCalendar from "@/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/EmployeeAttendanceCalendar"
+import EmployeeAttendanceCalendar from "@/app/pages/employee/attendance/personal/views/overview/employee-attendance-calendar/EmployeeAttendanceCalendar";
 
-import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/personal/views/overview/calendar/appearance"
+import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/personal/views/overview/calendar/appearance";
 
 <EmployeeAttendanceCalendar
   month={month} // "YYYY-MM"
@@ -867,7 +1110,7 @@ import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/perso
   onRetry={refetch}
   appearance={resolveCalendarAppearance(customColors)}
   onRaiseRequest={openRequestForm}
-/>
+/>;
 ```
 
 - Keep the previous month in `data` while the next one loads.
@@ -875,14 +1118,14 @@ import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/perso
 
 ### ApplyLeaveCalendar — pick the days of a leave request
 
-File: `src/app/pages/employee/attendance/personal/views/my-leaves/apply-leave-calendar/ApplyLeaveCalendar.tsx`. Story: *Components / Calendar / Apply Leave Calendar*.
+File: `src/app/pages/employee/attendance/personal/views/my-leaves/apply-leave-calendar/ApplyLeaveCalendar.tsx`. Story: _Components / Calendar / Apply Leave Calendar_.
 
 The Apply Leave dialog renders it. The user picks Today, Tomorrow or a range.
 
 ```tsx
-import ApplyLeaveCalendar from "@/app/pages/employee/attendance/personal/views/my-leaves/apply-leave-calendar/ApplyLeaveCalendar"
+import ApplyLeaveCalendar from "@/app/pages/employee/attendance/personal/views/my-leaves/apply-leave-calendar/ApplyLeaveCalendar";
 
-import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/personal/views/overview/calendar/appearance"
+import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/personal/views/overview/calendar/appearance";
 
 <ApplyLeaveCalendar
   month={month} // "YYYY-MM"
@@ -897,7 +1140,7 @@ import { resolveCalendarAppearance } from "@/app/pages/employee/attendance/perso
   sandwichDates={sandwichDates}
   leaveTypeColors={customColors.leaveTypes} // the Leave Types colours of Appearance Settings
   appearance={resolveCalendarAppearance(customColors)}
-/>
+/>;
 ```
 
 - Leave out `onSelectionChange` to show a saved request. Add `onEditRequest` only when the viewer may edit it.
@@ -928,15 +1171,21 @@ const [date, setDate] = useState<IsoDate>("")
 
 ### PartialDateField — a date whose year is optional
 
-File: `src/ds/patterns/partial-date-field.tsx` (pure logic: `src/ds/lib/partial-date.ts`). Story: *Forms / Date & Time / Partial Date Field*.
+File: `src/ds/patterns/partial-date-field.tsx` (pure logic: `src/ds/lib/partial-date.ts`). Story: _Forms / Date & Time / Partial Date Field_.
 
 For birthdays and anniversaries. Day + Month + Year selects under one caption; day and month are required for a value, the year is not. For a date that is always complete, use `DatePickerField`.
 
 ```tsx
-import { PartialDateField } from "@/ds/patterns/partial-date-field"
+import { PartialDateField } from "@/ds/patterns/partial-date-field";
 
 // Controlled, ISO in / out. `unknownYear` is saved when no year is picked: choose a LEAP year so 29 February fits.
-<PartialDateField id="dob" label="Date of Birth" value={dob} onValueChange={setDob} unknownYear={1904} />
+<PartialDateField
+  id="dob"
+  label="Date of Birth"
+  value={dob}
+  onValueChange={setDob}
+  unknownYear={1904}
+/>;
 ```
 
 In Formik forms use the contacts adapter `BirthdayField` (`name`, optional `label`), which supplies `unknownYear` from `@utils/birthday`.

@@ -1,12 +1,13 @@
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import dayjs from "dayjs";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { MeetingPlace, MeetingProject } from "./MeetingCard";
 import { MeetingStatusFilter } from "./MeetingStatusFilter";
 import {
   MeetingActionsMenu,
   MeetingActionsRow,
+  MeetingAttendanceAnswer,
 } from "@/app/modules/common/components/MeetingActionsMenu";
 import { textColumn } from "@/app/modules/common/components/table/columns";
 import { useIsMobile } from "@/ds/hooks/use-mobile";
@@ -27,6 +28,7 @@ import {
   type MeetingActionKey,
   meetingActionBlocks,
   MeetingRecordKind,
+  viewerAttendanceOf,
 } from "@/app/modules/common/components/meeting-actions";
 import { toast } from "@/ds/ui/sonner";
 import {
@@ -54,9 +56,10 @@ const SHOWN_NAMES = 3;
 const STATUS_COL_ID = "status";
 /** Fits the longest status on one line. */
 const STATUS_COL_W = 150;
-/** Four record icons and the ⋯ menu, plus padding; with the attendance answer in front of them. */
+/** Fits the Present / Absent answer that stands in for the timesheet status. */
+const TIMESHEET_WITH_ATTENDANCE_COL_W = 190;
+/** Four record icons and the ⋯ menu, plus padding. */
 const ACTIONS_COL_W = 190;
-const ACTIONS_WITH_ATTENDANCE_COL_W = 370;
 
 interface NamesProps {
   names?: string[];
@@ -167,6 +170,9 @@ interface StatusColumnSpec {
   label: string;
   kind: MeetingNaKind;
   statusOf: (m: MeetingRow) => MeetingStatus | null;
+  /** Shown in place of the status badge when it gives something. */
+  override?: (m: MeetingRow) => ReactNode;
+  minSize?: number;
 }
 
 
@@ -213,99 +219,98 @@ export function MeetingsTable({
     meta: { exportOnly: true, export: false },
   });
 
-  const statusColumn = ({
-    id,
-    label,
-    kind,
-    statusOf,
-  }: StatusColumnSpec) => ({
-    ...textColumn<MeetingRow>({
-      id,
+  const statusCell = (m: MeetingRow, { kind, statusOf }: StatusColumnSpec) => {
+    const status = statusOf(m);
+    if (!status) return "—";
+    const { label: statusLabel, variant } = MEETING_STATUS_META[status];
+    const badge = (
+      <Badge variant={variant} dot={variant !== "neutral"}>
+        {statusLabel}
+      </Badge>
+    );
+    const isNa = status === MeetingStatus.NOT_APPLICABLE;
+    const canMarkNa =
+      !!onNotApplicable &&
+      status !== MeetingStatus.CANCELLED &&
+      canManageMeetingRow(m, viewerEmployeeId);
+    const key = STATUS_ACTION[status];
+    const run: Partial<Record<MeetingActionKey, () => void>> = {
+      logTime: () => actions.onLogTime?.(m),
+      agenda: () => actions.onRecords?.(m, MeetingRecordKind.AGENDA),
+      // Task lines live in the minutes; a pending site report opens the report itself.
+      mom: () => actions.onRecords?.(
+        m,
+        status === MeetingStatus.REPORT_PENDING ? MeetingRecordKind.REPORT
+          : status === MeetingStatus.TASKS_PENDING || status === MeetingStatus.TASKS_ASSIGNED ? MeetingRecordKind.MOM_EDIT
+          : MeetingRecordKind.MOM,
+      ),
+    };
+    const open =
+      key && actions[key === "logTime" ? "onLogTime" : "onRecords"]
+        ? run[key]
+        : undefined;
+    const canOfferNa = !!onNotApplicable && status !== MeetingStatus.CANCELLED;
+    if (!open && !canOfferNa) return badge;
+    const reason = key
+      ? meetingActionBlocks(m, viewerEmployeeId, actions)[key]
+      : undefined;
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={`${statusLabel}: change`}
+          className="cursor-pointer rounded-full transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {badge}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="start"
+          className="w-auto min-w-40"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {open && (
+            <DropdownMenuItem
+              onClick={() => (reason ? toast.warning(reason) : open())}
+            >
+              Open {statusLabel}
+            </DropdownMenuItem>
+          )}
+          {canOfferNa && (
+            <DropdownMenuItem
+              disabled={!canMarkNa}
+              title={canMarkNa ? undefined : MEETING_MANAGE_DENIED}
+              onClick={() => onNotApplicable?.(m, kind, !isNa)}
+            >
+              {isNa ? "Clear N/A" : "Mark as N/A"}
+            </DropdownMenuItem>
+          )}
+          {canOfferNa && !canMarkNa && (
+            <p className="max-w-56 px-2 py-1 text-xs text-muted-foreground">{MEETING_MANAGE_DENIED}</p>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  };
+
+  const statusColumn = (spec: StatusColumnSpec) => {
+    const { id, label, statusOf, override, minSize = STATUS_COL_W } = spec;
+    return {
+      ...textColumn<MeetingRow>({
+        id,
+        header: label,
+        text: (m) => {
+          const status = statusOf(m);
+          return status ? MEETING_STATUS_META[status].label : "";
+        },
+        options: "rows",
+        fallback: "—",
+        minSize,
+        cell: ({ row }) => override?.(row.original) || statusCell(row.original, spec),
+      }),
+      // The menus and export read `meta.label`, which keeps the one-line name.
       header: label,
-      text: (m) => {
-        const status = statusOf(m);
-        return status ? MEETING_STATUS_META[status].label : "";
-      },
-      options: "rows",
-      fallback: "—",
-      minSize: STATUS_COL_W,
-      cell: ({ row }) => {
-        const m = row.original;
-        const status = statusOf(m);
-        if (!status) return "—";
-        const { label: statusLabel, variant } = MEETING_STATUS_META[status];
-        const badge = (
-          <Badge variant={variant} dot={variant !== "neutral"}>
-            {statusLabel}
-          </Badge>
-        );
-        const isNa = status === MeetingStatus.NOT_APPLICABLE;
-        const canMarkNa =
-          !!onNotApplicable &&
-          status !== MeetingStatus.CANCELLED &&
-          canManageMeetingRow(m, viewerEmployeeId);
-        const key = STATUS_ACTION[status];
-        const run: Partial<Record<MeetingActionKey, () => void>> = {
-          logTime: () => actions.onLogTime?.(m),
-          agenda: () => actions.onRecords?.(m, MeetingRecordKind.AGENDA),
-          // Task lines live in the minutes; a pending site report opens the report itself.
-          mom: () => actions.onRecords?.(
-            m,
-            status === MeetingStatus.REPORT_PENDING ? MeetingRecordKind.REPORT
-              : status === MeetingStatus.TASKS_PENDING || status === MeetingStatus.TASKS_ASSIGNED ? MeetingRecordKind.MOM_EDIT
-              : MeetingRecordKind.MOM,
-          ),
-        };
-        const open =
-          key && actions[key === "logTime" ? "onLogTime" : "onRecords"]
-            ? run[key]
-            : undefined;
-        const canOfferNa = !!onNotApplicable && status !== MeetingStatus.CANCELLED;
-        if (!open && !canOfferNa) return badge;
-        const reason = key
-          ? meetingActionBlocks(m, viewerEmployeeId, actions)[key]
-          : undefined;
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label={`${statusLabel}: change`}
-              className="cursor-pointer rounded-full transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {badge}
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              className="w-auto min-w-40"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {open && (
-                <DropdownMenuItem
-                  onClick={() => (reason ? toast.warning(reason) : open())}
-                >
-                  Open {statusLabel}
-                </DropdownMenuItem>
-              )}
-              {canOfferNa && (
-                <DropdownMenuItem
-                  disabled={!canMarkNa}
-                  title={canMarkNa ? undefined : MEETING_MANAGE_DENIED}
-                  onClick={() => onNotApplicable?.(m, kind, !isNa)}
-                >
-                  {isNa ? "Clear N/A" : "Mark as N/A"}
-                </DropdownMenuItem>
-              )}
-              {canOfferNa && !canMarkNa && (
-                <p className="max-w-56 px-2 py-1 text-xs text-muted-foreground">{MEETING_MANAGE_DENIED}</p>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        );
-      },
-    }),
-    // The menus and export read `meta.label`, which keeps the one-line name.
-    header: label,
-  }) as ColumnDef<MeetingRow>;
+    } as ColumnDef<MeetingRow>;
+  };
 
   const columns: ColumnDef<MeetingRow>[] = [
     ...WHEN_COLUMNS,
@@ -344,6 +349,13 @@ export function MeetingsTable({
       label: "Timesheet",
       kind: MeetingNaKind.LOG,
       statusOf: (m) => logStatusOf(m, viewerEmployeeId),
+      // The touch menu answers attendance with its own slider, so the buttons are for pointers only.
+      ...(actions.onAttendance && !isMobile && {
+        minSize: TIMESHEET_WITH_ATTENDANCE_COL_W,
+        override: (m: MeetingRow) => viewerAttendanceOf(m, viewerEmployeeId) && (
+          <MeetingAttendanceAnswer meeting={m} viewerEmployeeId={viewerEmployeeId} {...actions} />
+        ),
+      }),
     }),
     statusColumn({
       id: "recordsStatus",
@@ -364,11 +376,7 @@ export function MeetingsTable({
       id: isMobile ? "actions" : "rowActions",
       header: "Actions",
       enableSorting: false,
-      minSize: isMobile
-        ? undefined
-        : actions.onAttendance
-          ? ACTIONS_WITH_ATTENDANCE_COL_W
-          : ACTIONS_COL_W,
+      minSize: isMobile ? undefined : ACTIONS_COL_W,
       meta: { export: false, pin: isMobile ? undefined : "end" },
       cell: ({ row }) => {
         const Actions = isMobile ? MeetingActionsMenu : MeetingActionsRow;

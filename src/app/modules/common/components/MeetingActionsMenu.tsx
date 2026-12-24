@@ -12,9 +12,7 @@ import {
     DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/ds/ui/dropdown-menu';
-import { Separator } from '@/ds/ui/separator';
 import { SlideChoice, SlideChoiceSide } from '@/ds/ui/slide-choice';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/ds/ui/tooltip';
 
 import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
 import { cn } from '@/ds/lib/utils';
@@ -272,39 +270,34 @@ export function MeetingActionsBar<T extends MeetingActionTarget>(props: MeetingA
     );
 }
 
-/** The viewer's attendance in a table row; a dash when they aren't on the meeting. */
-function RowAttendance({ attendance, blocked, onAnswer }: Omit<AttendanceProps, 'attendance'> & { attendance: ViewerAttendance | null }) {
-    if (attendance) {
-        return <AttendanceButtons attendance={attendance} blocked={blocked} onAnswer={onAnswer} size={ButtonSize.XS} />;
-    }
+/** The viewer's own Present / Absent answer for a table cell; nothing when they aren't on the meeting. */
+export function MeetingAttendanceAnswer<T extends MeetingActionTarget>({
+    meeting: m, viewerEmployeeId, ...handlers
+}: MeetingActionsProps<T>) {
+    const { onAttendance } = handlers;
+    const attendance = onAttendance ? viewerAttendanceOf(m, viewerEmployeeId) : null;
+    if (!attendance) return null;
     return (
-        <Tooltip>
-            <TooltipTrigger render={<span tabIndex={0} className="text-xs text-muted-foreground" />}>—</TooltipTrigger>
-            <TooltipContent>{blocked}</TooltipContent>
-        </Tooltip>
+        <div onClick={(e) => e.stopPropagation()}>
+            <AttendanceButtons
+                attendance={attendance}
+                blocked={meetingActionBlocks(m, viewerEmployeeId, handlers).attendance}
+                onAnswer={(attended) => onAttendance?.(m, attended)}
+                size={ButtonSize.XS}
+            />
+        </div>
     );
 }
 
-/** The same actions for a table row: attendance, the record icons, and managing the meeting behind ⋯ so rows stay short. */
+/** The same actions for a table row: the record icons, and managing the meeting behind ⋯ so rows stay short. */
 export function MeetingActionsRow<T extends MeetingActionTarget>(props: MeetingActionsProps<T>) {
-    const { meeting: m, onAttendance } = props;
-    const { groups, blocks, attendance } = useMeetingActions(props);
+    const { meeting: m } = props;
+    const { groups, blocks } = useMeetingActions(props);
     const [records, ...more] = groups;
     const manage = more.flatMap((group) => group.items);
 
     return (
         <div data-slot="meeting-actions-row" className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-            {onAttendance && (
-                // Fixed width, so the icons line up whether a row shows buttons or a word.
-                <div className="flex w-40 shrink-0 justify-center">
-                    <RowAttendance
-                        attendance={attendance}
-                        blocked={blocks.attendance}
-                        onAnswer={(attended) => onAttendance(m, attended)}
-                    />
-                </div>
-            )}
-            {onAttendance && <Separator orientation="vertical" className="my-1.5" />}
             {records && (
                 <div role="group" aria-label={`${records.label}: ${m.title}`} className="flex gap-1">
                     {records.items.map(({ key, label, icon: Icon, run }) => {

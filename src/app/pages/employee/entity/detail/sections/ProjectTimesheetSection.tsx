@@ -4,10 +4,11 @@ import dayjs from "dayjs";
 import { Stack } from "@mui/material";
 import { CheckSquare, Eye, FileText, Paperclip, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
+import { SegmentedFilter } from "@/ds/patterns/segmented-filter";
 import { DetailCard, DetailSummaryBar } from "@app/modules/detail-page/DetailPageComponents";
 import { C, FONT, RADIUS } from "@app/modules/configuration/ConfigDesignSystem";
 import {
-  SegmentedControl, WtButton, WtEmptyState, WtIconButton, confirmDialog, toast, toneAlpha, tonePair,
+  WtButton, WtEmptyState, WtIconButton, confirmDialog, toast, toneAlpha, tonePair,
 } from "@app/modules/common/components/ui";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 import { deleteTimeSheetById, getAllTimeSheetWithCostByProjectId } from "@services/tasks";
@@ -255,10 +256,10 @@ const ProjectTimesheetSection: React.FC<{ projectId: string }> = ({ projectId })
         icon="bi bi-stopwatch"
         actions={
           <Stack direction="row" spacing={1} alignItems="center">
-            <SegmentedControl<Filter>
-              ariaLabel="Billing"
+            <SegmentedFilter
+              aria-label="Billing"
               value={filter}
-              onChange={setFilter}
+              onValueChange={(next) => setFilter(next as Filter)}
               options={[
                 { value: "all", label: "All", count: logs.length },
                 { value: "billable", label: "Billable", count: logs.filter((l) => l.billable).length },

@@ -147,18 +147,11 @@ export { FormSection, FORM_SPACE, type FormSectionProps } from './FormSection';
 // `&:hover` with a transform in it.
 export {
   TRIO, EASE_200, SHADOW_REST, SHADOW_HOVER, IconBox, StatusBadge, StatTile, Eyebrow, SectionHead,
-  AutoGrid, ListHeader, ViewModeSwitch, StatusCyclePill, UnderlineTabs,
+  AutoGrid, ListHeader, StatusCyclePill, UnderlineTabs,
   hoverTileSx, ICON_BOX_CLASS, TILE_LABEL_CLASS,
-  VIEW_MODE_ICONS,
-  CARDS_LIST_VIEW_OPTIONS, GRID_LIST_VIEW_OPTIONS, BOARD_LIST_VIEW_OPTIONS, CARDS_TABLE_VIEW_OPTIONS,
-  KANBAN_TABLE_VIEW_OPTIONS, DMS_VIEW_OPTIONS,
-  CardsListViewSwitch, GridListViewSwitch, BoardListViewSwitch, CardsTableViewSwitch, KanbanTableViewSwitch,
-  DmsViewSwitch,
-  viewModeSwitchTrackSx, viewModeSwitchButtonSx,
 } from './patterns';
 export type {
-  Trio, ViewModeOption, ViewModeSwitchProps, StatusCycleOption, UnderlineTabItem,
-  CardsListView, GridListView, BoardListView, CardsTableView, KanbanTableView, DmsViewMode,
+  Trio, StatusCycleOption, UnderlineTabItem,
 } from './patterns';
 // Choose-one-from-a-visual-set controls, for any feature that lets an admin
 // brand a record (section icon/colour, status colour, category icon).
@@ -204,8 +197,6 @@ export type { EntityPageHeaderProps } from './EntityPageHeader';
 // defined inside a payroll page that three other features imported across.
 export { NavCard } from './NavCard';
 export type { NavCardProps } from './NavCard';
-export { SegmentedControl } from './SegmentedControl';
-export type { SegmentedControlProps, SegmentedOption } from './SegmentedControl';
 export { choiceIsOn, WtChoice } from './WtChoice';
 export { WtChoiceField } from './WtChoiceField';
 export type { ChoiceVariant, WtChoiceOption, WtChoiceProps } from './WtChoice';

@@ -18,7 +18,6 @@ import { useColorMode } from '@app/theme/ColorMode';
 import {
   GlassCard,
   GlassDialog,
-  SegmentedControl,
   WtButton,
   WtCheckbox,
   WtEmptyState,
@@ -27,6 +26,7 @@ import {
   label,
 } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 import { Tooltip } from '@/ds/ui/tooltip';
 
 const validationSchema = Yup.object().shape({
@@ -238,13 +238,19 @@ const TodoList = memo(() => {
             </WtButton>
           </Stack>
 
-          <SegmentedControl
-            ariaLabel="To-do status"
-            options={tabOptions}
-            value={selectedTab}
-            onChange={setSelectedTab}
-            fullWidth
-          />
+          <ToggleGroup
+            aria-label="To-do status"
+            variant="outline"
+            size="sm"
+            spacing={0}
+            className="w-full shrink-0 overflow-x-auto scrollbar-none"
+            value={[selectedTab]}
+            onValueChange={([next]) => next && setSelectedTab(next as TodoStatus)}
+          >
+            {tabOptions.map((o) => (
+              <ToggleGroupItem key={o.value} value={o.value} className="min-w-fit flex-1">{o.label}</ToggleGroupItem>
+            ))}
+          </ToggleGroup>
 
           <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
             {loading ? (

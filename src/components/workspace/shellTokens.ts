@@ -140,7 +140,7 @@ export const DOCK_HOME =
  * two columns rather than a line that stops where the list happens to end.
  */
 export const DOCK_DOCKED =
-  'flex w-full min-w-0 flex-col gap-[4px] lg:sticky lg:top-[86px] lg:h-[calc(100vh-104px)] ' +
+  'flex w-full min-w-0 flex-col gap-[4px] lg:sticky lg:top-[86px] lg:h-[calc(100vh_-_104px_-_var(--wt-footer-h))] ' +
   'lg:self-start lg:overflow-y-auto lg:border-r lg:border-slate-200 lg:py-[20px] ' +
   'lg:pl-[20px] lg:pr-[16px] xl:pl-[24px] xl:pr-[20px] dark:lg:border-slate-800';
 

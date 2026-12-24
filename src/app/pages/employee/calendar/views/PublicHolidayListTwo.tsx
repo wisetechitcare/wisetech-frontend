@@ -15,17 +15,18 @@ import { deletePublicHolidayById, fetchAllBranches, fetchPublicHolidays, fetchHo
 import { resolveActiveOrgId } from "@utils/activeOrg";
 import { T } from "@app/modules/common/components/ui/tokens";
 import { Box } from "@mui/material";
-import { Plus } from "lucide-react";
+import { LayoutGrid, List, Plus } from "lucide-react";
 import { Badge } from '@/ds/ui/badge';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
+import { Tooltip } from '@/ds/ui/tooltip';
 import {
     GlassDialog,
     confirmDialog,
-    CardsListViewSwitch,
-    type CardsListView,
 } from "@app/modules/common/components/ui";
 import { BrandHeader } from "@/ds/patterns/brand-header";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
+import { ViewLayout } from "@/constants/common";
 
 interface PublicHoliday {
     id: string;
@@ -69,10 +70,10 @@ function PublicHolidaysListTwo({
     const [selectedLocation, setSelectedLocation] = useState('All');
     const [branchOptions, setBranchOptions] = useState<{ id: string; name: string }[]>([]);
     // Same kit control + glyphs as Roles / Adverts / Candidates (cards ↔ list).
-    const [viewMode, setViewMode] = useRememberedChoice<CardsListView>(
+    const [viewMode, setViewMode] = useRememberedChoice<ViewLayout>(
         "calendar:public-holidays-view",
-        ["list", "cards"],
-        "list",
+        [ViewLayout.LIST, ViewLayout.CARDS],
+        ViewLayout.LIST,
     );
     // Filters sidebar is always visible ≥768px; below that it's collapsed behind a
     // toggle button in the toolbar (a full-height filter column pushed above the fold
@@ -763,11 +764,24 @@ function PublicHolidaysListTwo({
                         ))}
                     </select>
 
-                    <CardsListViewSwitch
-                        ariaLabel="Holiday layout"
-                        value={viewMode}
-                        onChange={setViewMode}
-                    />
+                    <ToggleGroup
+                        aria-label="Holiday layout"
+                        variant="outline"
+                        spacing={0}
+                        value={[viewMode]}
+                        onValueChange={([next]) => next && setViewMode(next as ViewLayout)}
+                    >
+                        <Tooltip content="Cards">
+                            <ToggleGroupItem value={ViewLayout.CARDS} aria-label="Cards">
+                                <LayoutGrid aria-hidden />
+                            </ToggleGroupItem>
+                        </Tooltip>
+                        <Tooltip content="List">
+                            <ToggleGroupItem value={ViewLayout.LIST} aria-label="List">
+                                <List aria-hidden />
+                            </ToggleGroupItem>
+                        </Tooltip>
+                    </ToggleGroup>
 
                     {/* Pre-fill this year from the master list. Hidden when there is
                         nothing it could add, so it never appears as a button that
@@ -926,7 +940,7 @@ function PublicHolidaysListTwo({
                                 <span className="visually-hidden">Loading...</span>
                             </div>
                         </div>
-                    ) : viewMode === 'list' ? (
+                    ) : viewMode === ViewLayout.LIST ? (
                         // === GRID VIEW (TABLE SCHEDULE TIMELINE) ===
                         Object.keys(groupedHolidays).length === 0 ? (
                             <div className="text-center py-20 text-muted">

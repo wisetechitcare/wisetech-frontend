@@ -142,7 +142,7 @@ For creation, final CTA should say **Create Contact**, **Create Company**, **Cre
 | Date / month-year | `DatePickerField` / `MonthPickerField` | Clear expected format, localized when needed |
 | Phone number | `WtPhoneField` | ESM-safe implementation; explicit country-code handling |
 | Address / location | `WtLocationField` | Cascading values preserve existing dependencies |
-| One of 2–4 short choices | `SegmentedControl` or accessible radio group | Use same sizing/selected state; support keyboard navigation |
+| One of 2–4 short choices | `ToggleGroup` or accessible radio group | Use same sizing/selected state; support keyboard navigation |
 | One of many choices | Select/searchable select | Group/label options; add-option only where permitted |
 | Boolean saved as part of form | Checkbox | Describe the setting in positive, clear language where possible |
 | Immediate setting with separate save | Switch | Only if the backend persists it immediately and gives status feedback |

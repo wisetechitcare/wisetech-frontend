@@ -32,11 +32,6 @@ export interface UseFillViewportOptions {
     minHeight?: number;
     /** Extra breathing room under the element. */
     bottomGap?: number;
-    /**
-     * Chrome pinned over the bottom with `position: fixed` whose height must be left free. An
-     * in-flow footer needs no listing: everything laid out below the element is measured anyway.
-     */
-    reserveSelector?: string | null;
     /** The custom property to publish on the element. */
     varName?: string;
     /** Below this viewport width the element goes back to `height: auto`. Matches MUI's `lg`. */
@@ -60,7 +55,6 @@ const scrollerOf = (el: HTMLElement): HTMLElement => {
 export const useFillViewport = <T extends HTMLElement = HTMLDivElement>({
     minHeight = 420,
     bottomGap = 0,
-    reserveSelector = '#kt_footer',
     varName = '--wt-fill-h',
     minViewportWidth = 1200,
 }: UseFillViewportOptions = {}) => {
@@ -83,7 +77,10 @@ export const useFillViewport = <T extends HTMLElement = HTMLDivElement>({
 
         const measure = () => {
             frame = 0;
-            if (window.innerWidth < minViewportWidth) {
+            const fills = window.innerWidth >= minViewportWidth;
+            // Panes scroll inside a filled screen, so the page's end gap (pb-app-end) is only dead space under it.
+            document.body.classList.toggle('page-flush', fills);
+            if (!fills) {
                 if (last !== 'auto') write('auto');
                 return;
             }
@@ -100,10 +97,8 @@ export const useFillViewport = <T extends HTMLElement = HTMLDivElement>({
             const above = rect.top - viewTop + scroller.scrollTop;
             const below = Math.max(0, scroller.scrollHeight - above - rect.height);
 
-            const pinned = reserveSelector ? document.querySelector<HTMLElement>(reserveSelector) : null;
-            const reserved = pinned && getComputedStyle(pinned).position === 'fixed' ? pinned.getBoundingClientRect().height : 0;
-
-            const available = viewHeight - above - below - reserved - bottomGap;
+            // The fixed desktop footer needs no reserve here: .wrapper's padding-bottom already holds its space, so `below` counts it.
+            const available = viewHeight - above - below - bottomGap;
             // Always written: the probe replaced the value, even when the answer is unchanged.
             write(`${Math.round(Math.max(minHeight, available))}px`);
         };
@@ -131,12 +126,13 @@ export const useFillViewport = <T extends HTMLElement = HTMLDivElement>({
 
         return () => {
             if (frame) window.cancelAnimationFrame(frame);
+            document.body.classList.remove('page-flush');
             observer.disconnect();
             window.removeEventListener('resize', schedule);
             window.removeEventListener('orientationchange', schedule);
             window.visualViewport?.removeEventListener('resize', schedule);
         };
-    }, [el, minHeight, bottomGap, reserveSelector, varName, minViewportWidth]);
+    }, [el, minHeight, bottomGap, varName, minViewportWidth]);
 
     return setEl;
 };
