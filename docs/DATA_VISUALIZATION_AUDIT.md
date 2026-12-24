@@ -2,6 +2,367 @@
 
 **Date:** 2026-12-16 · **Scope:** `wisetech-frontend`, branch `codebase-revamp` at commit `27b978b7` · **Status:** audit only, nothing was changed. Waiting for approval before any implementation.
 
+**Update 2026-12-22:** the chart engine is decided: **TanStack Charts**. The target and the work plan are in [Decision and plan](#decision-and-plan-tanstack-charts). Sections 1 to 10 are the original audit of 2026-12-16 and still describe the code as it is. Where sections 7 to 10 recommend Recharts, the decision section replaces them. `ChartCard`, `DonutChart` and `CartesianChart` (chunks 1 and 2), and `RankedBarList`, `ProgressRing` and the `Progress` and `BreakdownBar` stories (chunk 3), are built in Storybook; no app screen uses them yet.
+
+## Chart library comparison
+
+Added 2026-12-21.
+
+| Library | Your colours, no-code dark mode | React tooltip (safe) | Keyboard + screen reader | All your chart shapes |
+|---|---|---|---|---|
+| TanStack Charts | Yes | Yes | Yes | Yes (donut, funnel, gauge as recipes) |
+| ECharts | No (colours set in code) | No (HTML) | Partly† | Yes |
+| ApexCharts | Partly (needs `refreshTokens()`) | No (HTML) | Yes | Yes† |
+| Highcharts | Partly† | No (HTML)† | Yes, best† | Yes, with modules† |
+| Recharts | Yes | Yes | Yes | Yes (no calendar heatmap) |
+| visx | Yes | Yes | No† | Partly (you build each) |
+| Nivo | Partly† | Yes | Partly† | Partly† |
+| Unovis | Yes | No (HTML)† | Partly† | Partly (no funnel, gauge)† |
+| Chart.js | No (canvas) | No | No† | Partly (plugins)† |
+| MUI X Charts | Partly† | Yes | Partly† | Partly (some paid)† |
+| AG Charts | No† | No (HTML)† | Yes† | Partly (some paid)† |
+
+† = from general knowledge, not checked against the library's documentation.
+
+Sources: [TanStack Charts comparison](https://tanstack.com/charts/latest/docs/comparison.md), [TanStack Charts theming](https://tanstack.com/charts/latest/docs/guides/themes-and-styling.md), [ECharts 6 features](https://echarts.apache.org/handbook/en/basics/release-note/v6-feature), [ApexCharts 8.8 release](https://apexcharts.com/blog/apexcharts-8-8-release/), [ApexCharts accessibility](https://apexcharts.com/accessibility/), [Unovis theming](https://rokotyan.github.io/unovis/docs/guides/theming).
+
+## Chart types in the app
+
+Every chart and graph shape in live code, with the screen that shows it. Taken from the inventory in [section 3.3](#33-inventory-by-module), which links every call site.
+
+Run the app with `pnpm dev`. It opens at [http://localhost:5173](http://localhost:5173), the port set in [vite.config.ts](../vite.config.ts). Tabbed pages link to the tab that shows the chart. URLs with `:id`, `:employeeId` and similar need a real record id, so they are not links.
+
+| Type | Screen | URL | Drawn with |
+|---|---|---|---|
+| Pie / donut | Dashboard (lead and project charts) | [http://localhost:5173/dashboard](http://localhost:5173/dashboard) | ApexCharts |
+| Pie / donut | Leads overview | [http://localhost:5173/leads/overview](http://localhost:5173/leads/overview) | ApexCharts |
+| Pie / donut | My attendance<br>Employees attendance<br>My team overview<br>Employee profile | [http://localhost:5173/employee/attendance-and-leaves](http://localhost:5173/employee/attendance-and-leaves)<br>[http://localhost:5173/employees/attendance-and-leaves](http://localhost:5173/employees/attendance-and-leaves)<br>[http://localhost:5173/my-team/overview](http://localhost:5173/my-team/overview)<br>`http://localhost:5173/employees/:employeeId` | ApexCharts |
+| Pie / donut | Companies overview | [http://localhost:5173/companies/overview](http://localhost:5173/companies/overview) | ApexCharts |
+| Pie / donut | Tasks overview | [http://localhost:5173/tasks/overview](http://localhost:5173/tasks/overview) | TanStack Charts (`DonutChart`, chunk 6). Was ApexCharts |
+| Pie / donut | Loan details | `http://localhost:5173/finance/loans/:loanId` | ApexCharts |
+| Pie / donut | Salary report | [http://localhost:5173/finance/salary](http://localhost:5173/finance/salary)<br>`http://localhost:5173/employees/:employeeId` | Recharts |
+| Pie / donut | Reimbursements (status) | [http://localhost:5173/finance/reimbursements](http://localhost:5173/finance/reimbursements)<br>`http://localhost:5173/employees/:employeeId` | Recharts (kit Chart) |
+| Pie / donut | Lead / project detail (audit) | `http://localhost:5173/leads/:id`<br>`http://localhost:5173/project/:id` | SVG |
+| Half donut / gauge | Leads overview (acquisition) | [http://localhost:5173/leads/overview](http://localhost:5173/leads/overview) | ECharts |
+| Half donut / gauge | My attendance<br>Employees attendance<br>My team overview<br>Employee profile | [http://localhost:5173/employee/attendance-and-leaves](http://localhost:5173/employee/attendance-and-leaves)<br>[http://localhost:5173/employees/attendance-and-leaves](http://localhost:5173/employees/attendance-and-leaves)<br>[http://localhost:5173/my-team/overview](http://localhost:5173/my-team/overview)<br>`http://localhost:5173/employees/:employeeId` | SVG |
+| Half donut / gauge | Leads and projects overview (pipeline health) | [http://localhost:5173/leads/overview](http://localhost:5173/leads/overview)<br>[http://localhost:5173/projects/overview](http://localhost:5173/projects/overview) | SVG |
+| Progress ring | My attendance<br>Employees attendance<br>My team overview<br>Employee profile | [http://localhost:5173/employee/attendance-and-leaves](http://localhost:5173/employee/attendance-and-leaves)<br>[http://localhost:5173/employees/attendance-and-leaves](http://localhost:5173/employees/attendance-and-leaves)<br>[http://localhost:5173/my-team/overview](http://localhost:5173/my-team/overview)<br>`http://localhost:5173/employees/:employeeId` | SVG |
+| Progress ring | Company detail (rating) | `http://localhost:5173/companies/:companyId` | SVG |
+| Column bar | Leads overview | [http://localhost:5173/leads/overview](http://localhost:5173/leads/overview) | ApexCharts |
+| Column bar | Contacts overview | [http://localhost:5173/contacts/overview](http://localhost:5173/contacts/overview) | ApexCharts |
+| Column bar | Companies overview (by location and status) | [http://localhost:5173/companies/overview](http://localhost:5173/companies/overview) | ApexCharts |
+| Column bar | Billing dashboard (billed vs received) | [http://localhost:5173/billing](http://localhost:5173/billing) | Recharts (kit Chart) |
+| Column bar | Lead / project detail (audit activity) | `http://localhost:5173/leads/:id`<br>`http://localhost:5173/project/:id` | SVG |
+| Stacked bar | Company detail<br>Contact detail | `http://localhost:5173/companies/:companyId`<br>`http://localhost:5173/contacts/:contactId` | ApexCharts |
+| Bar + line | Leads overview (yearly, against target) | [http://localhost:5173/leads/overview](http://localhost:5173/leads/overview) | Recharts |
+| Bar + line | Salary (yearly comparison) | [http://localhost:5173/finance/salary](http://localhost:5173/finance/salary)<br>`http://localhost:5173/employees/:employeeId` | ApexCharts |
+| Bar + line | Reimbursements (trend) | [http://localhost:5173/finance/reimbursements](http://localhost:5173/finance/reimbursements)<br>`http://localhost:5173/employees/:employeeId` | Recharts (kit Chart) |
+| Line | Leads overview (monthly and yearly, against target) | [http://localhost:5173/leads/overview](http://localhost:5173/leads/overview) | Recharts |
+| Area | Leads overview | [http://localhost:5173/leads/overview](http://localhost:5173/leads/overview) | ApexCharts |
+| Area | Projects overview | [http://localhost:5173/projects/overview](http://localhost:5173/projects/overview) | ApexCharts |
+| Area | Increment (growth) | [http://localhost:5173/finance/increment](http://localhost:5173/finance/increment)<br>`http://localhost:5173/employees/:employeeId` | Recharts |
+| Ranked horizontal bar | Leads overview (referrals, cancellation reasons) | [http://localhost:5173/leads/overview](http://localhost:5173/leads/overview) | ECharts |
+| Ranked horizontal bar | Leads and projects overview (service, category, location) | [http://localhost:5173/leads/overview](http://localhost:5173/leads/overview)<br>[http://localhost:5173/projects/overview](http://localhost:5173/projects/overview) | ECharts |
+| Ranked horizontal bar | Projects overview (teams) | [http://localhost:5173/projects/overview](http://localhost:5173/projects/overview) | ECharts |
+| Ranked horizontal bar | My attendance<br>Employees attendance<br>My team overview<br>Employee profile | [http://localhost:5173/employee/attendance-and-leaves](http://localhost:5173/employee/attendance-and-leaves)<br>[http://localhost:5173/employees/attendance-and-leaves](http://localhost:5173/employees/attendance-and-leaves)<br>[http://localhost:5173/my-team/overview](http://localhost:5173/my-team/overview)<br>`http://localhost:5173/employees/:employeeId` | CSS |
+| Ranked horizontal bar | Leads and projects overview (pipeline) | [http://localhost:5173/leads/overview](http://localhost:5173/leads/overview)<br>[http://localhost:5173/projects/overview](http://localhost:5173/projects/overview) | CSS |
+| Ranked horizontal bar | Lead / project detail (audit) | `http://localhost:5173/leads/:id`<br>`http://localhost:5173/project/:id` | CSS |
+| Ranked horizontal bar | Companies overview (by type) | [http://localhost:5173/companies/overview](http://localhost:5173/companies/overview) | CSS |
+| Ranked horizontal bar | Task detail (time share) | `http://localhost:5173/tasks/:taskId` | CSS |
+| Ranked horizontal bar | Increment (growth per year) | [http://localhost:5173/finance/increment](http://localhost:5173/finance/increment)<br>`http://localhost:5173/employees/:employeeId` | CSS |
+| Ranked horizontal bar | Reimbursements (categories) | [http://localhost:5173/finance/reimbursements](http://localhost:5173/finance/reimbursements)<br>`http://localhost:5173/employees/:employeeId` | CSS |
+| Ranked horizontal bar | Recruitment overview | [http://localhost:5173/recruitment](http://localhost:5173/recruitment) | CSS |
+| Ranked horizontal bar | Lead import dialog | Opens from [http://localhost:5173/leads](http://localhost:5173/leads), [http://localhost:5173/projects](http://localhost:5173/projects) and [http://localhost:5173/dashboard](http://localhost:5173/dashboard) | CSS |
+| Funnel | Dashboard (lead status) | [http://localhost:5173/dashboard](http://localhost:5173/dashboard) | ECharts |
+| Treemap | Dashboard (lead services) | [http://localhost:5173/dashboard](http://localhost:5173/dashboard) | ECharts |
+| Sparkline | Dashboard<br>Leads overview | [http://localhost:5173/dashboard](http://localhost:5173/dashboard)<br>[http://localhost:5173/leads/overview](http://localhost:5173/leads/overview) | SVG |
+| Stacked segment bar | Apply leave dialog | Opens from the attendance, calendar and approvals screens | CSS |
+| Stacked segment bar | Lead import dialog | Opens from [http://localhost:5173/leads](http://localhost:5173/leads), [http://localhost:5173/projects](http://localhost:5173/projects) and [http://localhost:5173/dashboard](http://localhost:5173/dashboard) | CSS |
+| Stacked segment bar | Lead / project detail (audit) | `http://localhost:5173/leads/:id`<br>`http://localhost:5173/project/:id` | CSS |
+| Stacked segment bar | Increment (year summary) | [http://localhost:5173/finance/increment](http://localhost:5173/finance/increment)<br>`http://localhost:5173/employees/:employeeId` | CSS |
+| Stacked segment bar | Gift management overview | [http://localhost:5173/gift-management/overview](http://localhost:5173/gift-management/overview) | CSS |
+| Map | Dashboard<br>My attendance (check-in location) | [http://localhost:5173/dashboard](http://localhost:5173/dashboard)<br>[http://localhost:5173/employee/attendance-and-leaves](http://localhost:5173/employee/attendance-and-leaves) | Leaflet |
+| Map | Companies<br>Projects<br>Contacts | [http://localhost:5173/companies/map](http://localhost:5173/companies/map)<br>[http://localhost:5173/projects/map](http://localhost:5173/projects/map)<br>[http://localhost:5173/contacts/map](http://localhost:5173/contacts/map) | Leaflet |
+| Map | Company profile (dot map) | [http://localhost:5173/company-profile](http://localhost:5173/company-profile) | SVG |
+| Switched off (renders nothing) | Dumbbell, bar and calendar heatmap on My attendance, Employees attendance, My team overview, Employee profile | [http://localhost:5173/employee/attendance-and-leaves](http://localhost:5173/employee/attendance-and-leaves)<br>[http://localhost:5173/employees/attendance-and-leaves](http://localhost:5173/employees/attendance-and-leaves)<br>[http://localhost:5173/my-team/overview](http://localhost:5173/my-team/overview)<br>`http://localhost:5173/employees/:employeeId` | – |
+
+KPI cards (94 sites), progress bars (37) and timelines are not charts, so they are not listed here. Section 3.3 lists them by screen, and section 6.1 groups them.
+
+**Corrections after the on-screen check (2026-12-22).** The table above comes from reading the code. Screenshots of the running app and a second look at the code found four rows that are wrong. The rows are kept as they were:
+
+- **Treemap** (Dashboard, lead services): the component is called `LeadServiceTreemap`, but it draws a donut ([LeadServiceTreemap.tsx:57](../src/app/pages/dashboard/leadAnalytics/LeadServiceTreemap.tsx#L57)). Its subtitle on screen still says "treemap".
+- **Half donut / gauge** (Leads and projects, pipeline health): it is a three-quarter arc ([PipelineHealthRing.tsx:28](../src/app/pages/dashboard/leadAnalytics/PipelineHealthRing.tsx#L28)).
+- **Column bar** (Billing dashboard): the screen cannot be reached. Its tab is commented out in [billingNav.ts:32](../src/app/pages/billing/constants/billingNav.ts#L32), and routes are built only for the listed tabs ([BillingRoutes.tsx:57](../src/app/pages/billing/routes/BillingRoutes.tsx#L57)).
+- **Sparkline** (Dashboard, Leads overview): never drawn. `KpiStatCard` draws one only when it gets trend data ([KpiStatCard.tsx:106](../src/app/pages/dashboard/leadAnalytics/KpiStatCard.tsx#L106)), and no live screen passes any. The only code that builds it, `computeYearlyKpis` ([yearlyAnalyticsUtils.ts:149](../src/app/pages/dashboard/leadAnalytics/yearlyAnalyticsUtils.ts#L149)), is never imported.
+
+Not seen on screen yet: the ranked bars on the Projects "Services & Insights" and "Location" tabs. They use the same component as Leads, which was seen.
+
+## Decision and plan (TanStack Charts)
+
+Added 2026-12-22. This is the target and the work plan. **Tasks overview is the only app screen that uses it so far** ([chunk 6](#chunk-6-tasks-overview)): the app's other charts are still the ones sections 1 to 6 describe.
+
+**Decisions**
+
+- **One chart engine: TanStack Charts**, `@tanstack/charts` pinned at 1.5.1.
+- **Existing charts stay untouched.** Recharts, ECharts and ApexCharts, and their packages, stay until each screen's migration is done and checked. That includes Reimbursements on the kit Chart ([chart.tsx](../src/ds/ui/chart.tsx)).
+- **Design-system components first, in Storybook.** From chunk 6 on, app screens move to them one at a time.
+- **Only types seen in the live app are built.**
+- **Leads › Sources gets a full donut.** There is no half-donut variant, which answers question 4 in [section 10.6](#106-decisions-needed).
+- **Stacked columns are deferred.** They are only in code (Lead Reference on company and contact detail) and were not seen on screen. *Lifted on 2026-12-23: chunk 4 found stacked charts on screen, and [chunk 5](#chunk-5-stacking-series-colours-and-selection) added stacking.*
+
+### Visualization types to support
+
+| Type | Seen on screen | Only in code | Component |
+|---|---|---|---|
+| Donut / pie | Dashboard, Leads (Custom, Sources), Companies status, Tasks, My attendance, Salary, Project audit | Loan, Reimbursements | `DonutChart` |
+| Columns | Contacts by roles, Companies by locations, Leads projects by subcategory | Audit activity (last 14 days) | `CartesianChart` |
+| Grouped columns with a line | Leads inquiry vs received (target), Salary yearly (average) | Reimbursement trend | `CartesianChart` |
+| Line with dashed target and forecast | Leads yearly and monthly | – | `CartesianChart` |
+| Area (smooth, step, several series) | Leads and Projects monthly trend, Increment | – | `CartesianChart` |
+| Ranked horizontal bars | Leads, Projects teams, Companies by type, Recruitment, Attendance working pattern, Audit, Increment | Projects services and location, Reimbursement categories, Task time share | `RankedBarList` |
+| Ring or gauge for one value | Working time, company rating, pipeline health (¾ arc), attendance (half arc) | – | `ProgressRing` |
+| Segment bar (parts of a whole) | Gift management, Audit impact, Increment year summary | Apply leave, Lead import | `BreakdownBar` (exists) |
+| Progress bar | Attendance, Gift management, Salary | – | `Progress` (exists) |
+
+- **Stacked areas and columns:** `CartesianChart`, since chunk 5.
+- **No design-system component:** the funnel (one use, on the Dashboard). Write it in place with TanStack when that screen moves. Maps, KPI cards and timelines are not chart-engine work.
+- **Not built:** treemap, sparkline and the Billing chart (see the corrections above), the three switched-off attendance charts, and the Metronic demo widgets.
+
+### Components
+
+| Component | Built with | Status |
+|---|---|---|
+| `ChartCard`: the frame, with loading, empty and error states | Kit Card, Skeleton, EmptyState | Chunk 1. In Storybook |
+| `DonutChart`: pie and donut | TanStack | Chunk 2. In Storybook, waiting for review |
+| `CartesianChart`: columns, grouped columns, line, area, bar + line | TanStack, `d3-shape` curves | Chunk 2. In Storybook, waiting for review |
+| `RankedBarList` | TanStack | Chunk 3. In Storybook, waiting for review |
+| `ProgressRing`: full, ¾ and half arc | TanStack, `role="meter"` | Chunk 3. In Storybook, waiting for review |
+| `BreakdownBar` | TanStack | Same props as before. Chunk 3 checked it fits Gift management, Audit and Increment, and added a story for each. No app users yet |
+| `Progress` | Kit | Exists, unchanged. Chunk 3 added its story |
+
+What they share:
+
+- **Theming:** one CSS rule maps TanStack's colours to the kit's chart tokens, on the chart's own wrapper ([tokens.css](../src/ds/styles/tokens.css)). A second rule gives the focused chart the kit's focus ring.
+- **Tooltip and legend:** in [chart-parts.tsx](../src/ds/patterns/chart-parts.tsx). Since chunk 3 the tooltip is the shared `Tooltip` ([tooltip.tsx](../src/ds/ui/tooltip.tsx), unchanged), in the popover's white. TanStack's built-in tooltip, focus dot and legend are not used.
+- **Data shape:** `DonutChart`, `RankedBarList` and `BreakdownBar` take the same items, `{ label, value, tone?, display? }`. That is the `BreakdownSegment` type that [breakdown-bar.tsx](../src/ds/patterns/breakdown-bar.tsx) already has.
+- **Helpers:** colours set by admins go through `toneStyle()` ([tone.ts](../src/ds/lib/tone.ts)), and short numbers through `formatCurrencyCompact` ([currency.ts](../src/utils/currency.ts)).
+
+**`CartesianChart` stays simple.** It is one component for columns, grouped columns, lines, areas and bar + line. It takes the rows, the x field and a list of series. Each series has a field, a label, a mark (bar, line or area) and, only where a screen needs it, a curve, a dashed line, a colour or a stack name. There are no booleans for every option and no generic config object. Dual axes, zoom and brush wait until a screen needs them.
+
+### Chunks
+
+| Chunk | Scope | Status |
+|---|---|---|
+| 1. Foundation and engine check | Add `@tanstack/charts` 1.5.1 at an exact version. Map the tokens in CSS. Build `ChartCard`, and put one TanStack donut in its story to test the engine | Done |
+| 2. TanStack charts | `DonutChart` and `CartesianChart`, without stacked columns or a half donut | Done in Storybook, waiting for review |
+| 3. CSS and SVG pieces | `RankedBarList`, `ProgressRing`, a `Progress` story, and a check that `BreakdownBar` fits Gift management, Audit and Increment. Also: the charts' tooltip moves to the shared `Tooltip` | Done in Storybook, waiting for review |
+| 4. Remaining types and migration map | Audit of what the shared components do not cover, and a map from each live chart to its shared component. The light and dark checks, play tests and docs first planned here were done in chunks 2 and 3 | Done, waiting for review |
+| 5. `CartesianChart` gaps | Stacking, a colour per series, the series in `onSelect`. Storybook only | Done in Storybook, waiting for review |
+| 6. Tasks overview | The first app screen: `TaskCustomChart` draws with `DonutChart` in `ChartCard` | Done, waiting for review |
+| Later, separately | Moving screens, then removing ECharts and ApexCharts, and Recharts once Reimbursements moves | Order proposed in [chunk 4](#recommended-next-chunk) |
+
+### Chunk 1: engine check
+
+Done on 2026-12-22 against `@tanstack/charts` 1.5.1. The check is the donut in the `Components/Charts/Chart Card` story ([chart-card.stories.tsx](../src/ds/patterns/chart-card.stories.tsx)). Its play test runs in a real browser. **No app screen was changed.**
+
+| Area | Result |
+|---|---|
+| API | A chart is a definition (`defineChart`) plus marks. Pie and donut use `pie`, `polar` and `radialArc`, and differ only in the inner radius. Types follow the data with no casts, and the type-check passes. The React `Chart` comes from `@tanstack/charts/react`, or from `@tanstack/charts/react/tooltip` for a React tooltip body. The docs ship inside the package |
+| Accessibility | `ariaLabel` is required by the types. The chart is announced as an image with that name (tested). Reduced motion is respected by default (from the docs, not tested). There is no built-in data table; the docs recommend one written by the app |
+| Keyboard | On by default. Tab focuses the chart, the arrow keys move between slices, and Enter selects one and calls `onSelect` (all three tested). Escape closes a pinned tooltip (from the docs). **Open:** the arrow keys follow screen position (left to right), not slice order; chunk 2 decides whether `DonutChart` sets slice order. The browser's default focus outline shows; chunk 2 can give it the kit's ring |
+| Tooltip | A React body works (tested in light and dark). With one, TanStack drops its own tooltip box, so the body carries kit classes. This also lets amounts go through `SensitiveValue` |
+| Theming | One CSS rule (tested): each slice uses a kit chart token in light and dark, and text inherits the kit font. **Open:** the dark theme changes no chart colour, so colour 1 (the brand navy) is low contrast on a dark card. Fixing it means dark values for the kit's chart tokens, which also changes Reimbursements (Recharts) in dark mode. It needs approval |
+| Size | The engine check's imports (definition, pie and arc, tooltip, React adapter) bundle to 41.9 kB gzip, 118.6 kB minified (esbuild, React excluded). The package is marked side-effect free and split into subpaths |
+| Maintainability | MIT. 1.5.1 came out on 2026-12-15. 1.6.0 came out on 2026-12-22 and was not taken, because it was only hours old. The library is young (1.0 in October 2026), so the version is pinned exactly; read the changelog before each upgrade. It installs 13 d3 packages, but only the imported marks reach the bundle |
+
+**Result:** the engine fits the plan. Two items stay open for chunk 2: dark chart colours and slice-order keyboard navigation.
+
+### Chunk 2: DonutChart and CartesianChart
+
+Done on 2026-12-22, in Storybook (`Components/Charts/Donut Chart` and `Components/Charts/Cartesian Chart`). **No app screen was changed.** Recharts, Reimbursements included, is untouched. Both items left open by chunk 1 are settled below.
+
+| Area | Result |
+|---|---|
+| API | `DonutChart` ([donut-chart.tsx](../src/ds/patterns/donut-chart.tsx)) takes `items` (the `BreakdownSegment` shape), `variant` (donut or pie), an optional centre figure and caption, `formatValue` and `onSelect`. `CartesianChart` ([cartesian-chart.tsx](../src/ds/patterns/cartesian-chart.tsx)) takes the rows, the `x` field and the series. Each series has a field, a label, a mark (bar, line or area) and, only where needed, a curve (smooth or step) or `dashed`. Both take `aria-label`. Fixed sets are enums, as AGENTS.md asks, so `ChartCard`'s `status` became one too |
+| Types covered | Donut, pie, columns, grouped columns, line, line with dashed target, line with dashed forecast (an empty value ends one line and starts the other), smooth area, step area, bar + line. Five Cartesian stories cover the eight types: target and forecast are one story because the app shows them together, and grouped columns come with their line because every screen that has them does |
+| Keyboard | Tab focuses the chart, the arrow keys move, Enter selects and calls `onSelect` (tested on both). **The donut keeps TanStack's order, by position on screen.** Slice order would need our own hover hit-testing, because TanStack only hit-tests for its built-in focus modes. The legend lists the slices in order, in text. Columns move one month at a time, and the tooltip shows every series of that month (tested) |
+| Hover | Checked in a browser: a point on a donut slice shows that slice, a column shows its month |
+| Theming | Light and dark checked on every story. **Colour 1 is now `--primary`**, which dark mode lightens, so the brand slice reads on a dark card. The change is in the charts' own rule, so `--chart-1` and Reimbursements are unchanged. The focus dot takes the card colour, and a focused chart shows the kit's rounded focus ring |
+| Motion | A data change tweens for 300 ms. With reduced motion it snaps (tested in a browser) |
+| Responsive | Width follows the card. Under 28rem of width the donut's legend moves under it. Both charts still fit at 296 px |
+| Steps | Centred on each month (`curveStep`). The app's Recharts chart steps after each point, which leaves the last month as a spike |
+| ChartCard | Its body now centres a chart shorter than the body, so a donut no longer leaves a gap at the bottom |
+| Dependency | `d3-shape` 3.2.0, with `@types/d3-shape` 3.1.8, added for the smooth and step curves. TanStack leaves curves to `d3-shape` and already installs this exact version, so nothing new was downloaded |
+| Tests | 12 play tests in the three chart story files pass in Chromium. Type-check and lint pass |
+
+Known limits: there are five chart colours, so more than five parts without tones repeat a colour (COMPONENT_USAGE.md says so). The legend shows a dot for a dashed line too.
+
+### Chunk 3: CSS and SVG pieces, and the shared tooltip
+
+Done on 2026-12-22, in Storybook (`Components/Charts/Ranked Bar List`, `Components/Charts/Progress Ring`, `Components/Progress`, `Patterns/Breakdown Bar`). **No app screen was changed.** Recharts and Reimbursements are untouched, and so is the shared `Tooltip` component.
+
+**Update 2026-12-24:** `RankedBarList`, `ProgressRing` and `BreakdownBar` are now drawn with TanStack Charts too, with the same props. The table below records the first, CSS and SVG version.
+
+| Area | Result |
+|---|---|
+| Tooltip | `DonutChart` and `CartesianChart` now show the shared `Tooltip` ([tooltip.tsx](../src/ds/ui/tooltip.tsx), not changed) in place of TanStack's. TanStack reports the focused points with their pixel position; a 1px marker at that point is the Tooltip's trigger, so Base UI places, flips and animates the bubble as it does every other tooltip. As decided in review, it takes the popover's white, arrow included (a rule in tokens.css draws the bubble's border along the arrow's outer edges, whichever side it opens on), and TanStack's focus dot under it is off. Base UI keeps tooltips from screen readers, so a polite status line repeats the text, as TanStack's tooltip did. Checked in a browser: it follows the arrow keys and the pointer, stays on screen at an edge, closes when the pointer leaves, light and dark. The series colours are scoped to the chart, so one CSS rule in [tokens.css](../src/ds/styles/tokens.css) gives them to the bubble too |
+| `RankedBarList` | [ranked-bar-list.tsx](../src/ds/patterns/ranked-bar-list.tsx). Takes `items` (the `BreakdownSegment` shape), and optionally `max` (the value of a full bar; the largest by default), `total` (adds each row's share), `formatValue` and `onSelect`. The screen sorts. With `onSelect` each row is the kit's ghost `Button`: Tab and Enter work and a row of 0 is disabled (tested). Tones go through `toneStyle`; the stories use admin hex colours. Three stories: lead referrals (click, share), working pattern (admin colours, out of 22 days), task time share (amounts as durations) |
+| `ProgressRing` | [progress-ring.tsx](../src/ds/patterns/progress-ring.tsx). A full ring, a ¾ gauge and a half arc (`ProgressRingArc`). The value in the middle is text, by default the percentage of `max`; `formatValue` and a caption change it. It is a `meter` to screen readers, which hear "62% of workday" (tested). The arc moves smoothly when the value changes. Four stories: working time, company rating, pipeline health (¾), attendance (half) |
+| `BreakdownBar` | Not changed: it already fits all three. Gift handover uses the inline legend and the admin's status colours. Audit impact puts the share in `display` ("3 · 10%"). The increment year passes `total: 12`, so months still to come stay empty. One story each; the old `Inline` story became Gift handover |
+| `Progress` | Not changed. A new story file, one story per use: a completion percentage (gift management), time against a target in words (attendance), an admin's colour (leave balance). Its percentage counts up to the value (Animate UI) |
+| Theming | Light and dark checked on every new story and on the tooltip |
+| Responsive | At 360 px no story scrolls sideways. Ranked-bar labels truncate and the amounts stay |
+| Motion | Bars and arcs ease to new values. Under reduced motion the kit's global rule makes it instant |
+| Tests | 30 story tests in Chromium pass, each file run on its own: the four chunk 3 files (16), the three chart files (12, the tooltip checks now read the shared bubble and the status line) and the shared Tooltip's own (2). Type-check and lint pass. Not tested: a screen reader, browsers other than Chromium, the live app's 13px font. After the 23 Dec review fixes: the kit consistency test (`src/ds/consistency.test.ts`, run by `pnpm test`) passes, the RankedBarList (3) and ProgressRing (4) story files pass again, and lint passes. The arrow was checked in a browser on the shared Tooltip's story dressed as the chart tooltip, light and dark, opening above and below. After `pnpm install`, the DonutChart (3), CartesianChart (5) and ChartCard (4) story files pass again |
+
+Known limits: a ring does not sweep in on first load, as the live rings do; it only moves when the value changes. `RankedBarList` has no "view all" for long lists: the screen passes the top rows. A ring's caption is plain text, because screen readers read it.
+
+### Chunk 4: remaining types and migration map
+
+Done on 2026-12-23. An audit only: **no component and no app screen was changed.** Sources: the code of every live chart, its call sites, and the screenshots of the running app. The app itself was not run.
+
+#### What is still missing
+
+**One capability: stacking. No new component is needed.**
+
+| Type | Where | Seen on screen | Covered today? |
+|---|---|---|---|
+| Stacked areas | Leads and Projects monthly trends ([YearlyStatusCountChart.tsx:82](../src/app/pages/employee/projects/commonComponents/YearlyStatusCountChart.tsx#L82)) | Yes | **No.** Chunk 2 counted them as plain areas. Every live call stacks, but `CartesianChart` draws each area from zero, so they would overlap |
+| Stacked columns | Lead Reference on company and contact detail ([LeadReferralAnalytics.tsx:330](../src/app/pages/employee/companies/companies/components/LeadReferralAnalytics.tsx#L330)) | No | **No** |
+| Stacked columns beside a plain column, with a line | Salary, yearly ([MonthlySalaryComparison.tsx:195](../src/app/pages/employee/salary/personal/views/my-salary/Toggle/MonthlySalaryComparison.tsx#L195)) | Yes | **No.** Chunk 2 counted it as grouped columns with a line. Net pay and the deductions are one stack, and Basic stands beside it |
+| Funnel | Dashboard, Leads by Status ([LeadStatusFunnel.tsx](../src/app/pages/dashboard/leadAnalytics/LeadStatusFunnel.tsx)) | Yes | `RankedBarList` can show the same data (question 2 below) |
+
+Everything else fits `DonutChart`, `CartesianChart`, `RankedBarList`, `ProgressRing`, `BreakdownBar` or `Progress`. The table below maps each one.
+
+**Gaps in `CartesianChart`:**
+
+1. **Stacking**, for bars and areas. TanStack stacks repeated positions by default (from its docs, not tried here), so this needs no new package.
+2. **A colour per series.** The statuses on these charts have colours set by admins, and a series cannot take one today.
+3. **The series in `onSelect`.** It returns the month only. The monthly trends' code opens the leads of one month *and* one status.
+
+Two axes, zoom and brush are still not used by any live chart.
+
+#### Decisions recorded
+
+- **`ProgressRing`** gets no sweep on first load.
+- **The tooltip** stays as chunk 3 left it: the shared `Tooltip`, white, no focus dot, with its documented styling exception.
+- **`RankedBarList`: "View all" is needed, fullscreen is not, and neither goes into the component.** The live chart shows the top 10 and a "View All" button above that ([RankedBarChart.tsx:34](../src/app/pages/dashboard/leadAnalytics/RankedBarChart.tsx#L34)). It is in real use: Projects by External Team shows "View All 18". Its fullscreen view is only how "View all" opens. When the first of these screens moves, the screen shows ten rows and opens a kit `Dialog` with the same `RankedBarList` and every row. The sort control (volume or A–Z, up or down) stays in the screen too.
+
+#### Correction
+
+**Task time share is a segment bar, not ranked bars.** It is one bar split by person ([TaskTimePanel.tsx:471](../src/app/pages/employee/tasks/components/TaskTimePanel.tsx#L471)), so it maps to `BreakdownBar`. The `RankedBarList` story "Time Share" shows a use the app does not have.
+
+#### Migration map
+
+"Ready" means the shared component needs no change. Every item belongs to one record in [PROJECT-INVENTORY.md](PROJECT-INVENTORY.md): the "Charts / Graphs / Bars" row. Full call sites are in [section 3.3](#33-inventory-by-module).
+
+**ECharts**
+
+| Existing component | Shared component | Screen | Required changes and what to keep | Risk, dependencies |
+|---|---|---|---|---|
+| `RankedBarChart` (9 places) | `ChartCard` + `RankedBarList`. Ready | Leads and Projects: services, categories, clients, locations, teams, cancellation reasons | Keep: click to drill down, sort, View all, Number / Amount, admin colours. Drop rows of 0 in the screen. Lost: the tooltip with count and amount together, and shares to one decimal (the shared one rounds) | **Medium.** Most-used chart. Revenue shows only with the `canViewCommercial` permission |
+| `AcquisitionGauge` (3) | `DonutChart`. Ready | Leads › Sources | Full donut (decided). Keep: top 8, total in the centre, Number / Amount, drill-down | Low |
+| `LeadServiceTreemap` | `DonutChart`. Ready | Dashboard | Keep: drill-down. Fix the "treemap" subtitle | Low |
+| `LeadStatusFunnel` | `RankedBarList` in lifecycle order (question 2) | Dashboard | Keep: stage order, status colours, drill-down | Low. The look changes |
+| `AnalyticsCard` (frame) | `ChartCard`. Ready | Dashboard, Leads, Projects | Insight lines go in `footer`, tabs in `action` | Low. Moves with its charts |
+
+**ApexCharts**
+
+| Existing component | Shared component | Screen | Required changes and what to keep | Risk, dependencies |
+|---|---|---|---|---|
+| `TaskCustomChart` | `DonutChart`. **Moved in chunk 6** | Tasks overview (4 periods) | None: no click, filter or dialog | Done |
+| `CustomChart` | `DonutChart`. Ready | Companies by status | Keep the filter | Low |
+| `CustomPieCharts` (10) | `DonutChart`. Ready | Dashboard, Leads › Custom | Keep: drill-down, filter, and the "New Status / Service / Category" buttons with their 6 dialogs. The component picks the button from words in the chart's title, so move the buttons to the screens as `ChartCard` `action`. Amounts sit under each legend label today | **High.** Touches lead settings. Known fault: the Projects status chart's "New Status" opens the lead form |
+| `Donut`, `Polar` in `Graphs.tsx` | `DonutChart`. Ready | Attendance (My, Employees, My team, employee profile), Loan detail | Items of 0 show dimmed today, and `DonutChart` drops them. Loan detail shows "Present" and "Attendance Rate", which is wrong there | Medium. Four routes share the file |
+| `YearlyStatusCountChart` (5) | `CartesianChart` area. **Needs gaps 1, 2 and 3** | Leads (Monthly, Yearly, All Time, Custom), Projects overview | Keep: stacking, status colours, drill-down by month and status. From the code, the click may not work today; check it in the app before the move | **High.** Blocked until the gaps close |
+| `LeadReferralAnalytics` | `CartesianChart` columns. **Needs gaps 1 and 2** | Company and contact detail | Keep: Number / Amount, click opens the period, status cards. Not covered: totals above the columns, and the cut axis for very large amounts | Medium. Check on screen first |
+| `CustomBarChart` (2) | `RankedBarList`. Ready | Contacts by roles, Leads › Custom (projects by subcategory) | Keep: a colour per bar, sort (Contacts remembers it), drill-down, header cards. Contacts had 38 roles on screen, so it needs View all | Low. Columns become rows (question 4) |
+| `CompaniesByLocationAndSatatus` | `CartesianChart` columns. Ready | Companies overview | Keep in the screen: the location and status filters, sort, click opens the companies, count or amount by permission. Lost: the count inside each bar | Medium |
+| `MonthlySalaryComparison` | `CartesianChart`. **Needs gap 1, plus a stack beside a plain column** | Salary, yearly | Keep: amounts hidden until shown, desktop only. Months are fixed to April–March (known fault) | **High.** Sensitive amounts. Decide its layout when Salary moves |
+
+**Recharts** (Reimbursements and the unreachable Billing dashboard are out of scope)
+
+| Existing component | Shared component | Screen | Required changes and what to keep | Risk, dependencies |
+|---|---|---|---|---|
+| `IncrementGrowthChart` | `CartesianChart` area. Ready | Increment | Keep: hidden amounts, through `formatValue`. Steps are centred on the month (chunk 2) | Low |
+| `MonthlyLeadsChart`, `YearlyPerformanceAnalytics` | `CartesianChart` line, dashed target and forecast. Ready | Leads, monthly and yearly | Keep in the screen: period navigation, Inquiry / Received, Compact / Digits, Set Target, fullscreen, the summary line. Lost: extra tooltip lines (lead counts, gap to target, daily pace) | Medium (question 3). Commercial permission |
+| `MonthlyBarWithTarget` | `CartesianChart` grouped columns + line. Ready | Leads, yearly | As above. Also lost: the labels on the bars | Medium (question 3) |
+| `MonthlySalaryPieChart` | `DonutChart` + `Progress`. Ready | Salary report | Keep: hidden amounts, through `display` (it replaces the amount in the legend and the tooltip), overtime note, insight. Lost: hovering the legend highlights its slice, and the grouped "Deductions" legend | Medium. Sensitive amounts |
+
+**CSS and SVG** (all Ready)
+
+| Existing component | Shared component | Screen | Required changes and what to keep | Risk, dependencies |
+|---|---|---|---|---|
+| `PipelineHealthRing`, `PipelineDistribution` | `ProgressRing` (¾), `RankedBarList` with `total` | Leads and Projects | Keep: drill-down, icons. Lost: the row tooltip | Low |
+| `ProgessBar`, `OverviewProgessBar`, `StokedCircle` | `ProgressRing` (full, half) | Attendance | The overview ring's extra lines move below it | Low. Same four routes as `Donut` |
+| `MultipleRadialBar` | `RankedBarList`, `max` = working days | Attendance | Icons go in the label | Low |
+| `StreakIndicator`, `TotalWorkingTime`, `OverviewAttendance` | `Progress` | Attendance | None | Low |
+| `ScoreRing` | `ProgressRing` | Company detail | None. `FactorMeter` beside it (10 segments, one use) can stay | Low |
+| Audit `Donut`, `ImpactBar`, `Bar`, `VolumeChart` | `DonutChart`, `BreakdownBar`, `RankedBarList`, `CartesianChart` | Lead and project detail › Audit | None | Low |
+| Recruitment `BarRow` | `RankedBarList` | Recruitment overview | Keep: click, rows of 0 not clickable | Low |
+| Task time share, gift `SegmentBar`, `CompositionBar`, leave split bar, `YearSummaryPanel` bar | `BreakdownBar` | Task detail, Gift management, Lead import, Apply leave, Increment | None | Low |
+| `FieldList` | `RankedBarList` | Lead import | "And N more", and the sentence for equal rows, stay in the screen | Low |
+
+**Leave as they are:** `CompaniesByTypeChart` (a searchable tree, one use), `GrowthPerYearBreakdown` (richer than a ranked list, one use), maps, KPI cards and timelines.
+
+**Removing a library.** ECharts can go after its first four rows and the unused files in [section 6.2](#62-unused-code). ApexCharts also needs the Metronic demo widgets removed. Recharts stays while Reimbursements uses it.
+
+#### Questions to answer first
+
+| # | Conflict or question | Recommendation |
+|---|---|---|
+| 1 | Stacked columns are deferred because they were "not seen on screen". The screenshots show stacked areas (Leads, Projects) and stacked columns (Salary) | Lift the deferral and add stacking to `CartesianChart` |
+| 2 | This plan says to write the funnel in place with TanStack. COMPONENT_USAGE.md says never to import TanStack in a feature | Use `RankedBarList` in lifecycle order. That keeps the rule and needs no new component |
+| 3 | Extra tooltip lines and bar labels on the Leads target charts have no shared equivalent | Show those figures as text in the card. Extend the tooltip only if the team misses them |
+| 4 | Contacts by roles and Projects by subcategory change from columns to rows | Accept. Long names read better in rows, and each keeps its own colour |
+| 5 | The ApexCharts and ECharts legends hide a series on click. The shared legend is text only | Drop it, unless users rely on it |
+| 6 | [FUTURE_ENHANCEMENTS.md](FUTURE_ENHANCEMENTS.md) still says "Charts onto Recharts" (2026-11-03) | Update it to TanStack |
+
+#### Recommended next chunk
+
+**Chunk 5: close the `CartesianChart` gaps, in Storybook only.** Add stacking, a `tone` per series, and the series in `onSelect`, with one story for stacked areas and one for stacked columns. It needs a yes to question 1.
+
+Then move screens, one group at a time:
+
+1. Tasks overview: the pilot, with the simplest chart. Done in chunk 6.
+2. Increment, Companies by status, the audit tab and the segment bars.
+3. The ECharts group, which lets that package go.
+4. Attendance and Contacts.
+5. The Leads and Projects trends, Lead Reference and the Leads target charts.
+6. `CustomPieCharts` and Salary, the riskiest.
+
+**Not verified:** whether the monthly trends' click works today, Lead Reference on screen, and TanStack stacking in our own component.
+
+### Chunk 5: stacking, series colours and selection
+
+Done on 2026-12-23, in Storybook (`Components/Charts/Cartesian Chart`). It closes the three gaps chunk 4 found, so no chart in the migration map waits on `CartesianChart` any more. **No app screen was changed**, and there is no new component or package.
+
+| Area | Result |
+|---|---|
+| Stacking | A series takes an optional `stack` name. Bars or areas with the same name pile up, the first series at the bottom; amounts below zero pile up downwards. Lines never stack. Without `stack` a chart draws as before |
+| A stack beside a column | Works, for the yearly salary chart. TanStack either groups or stacks, not both, so `CartesianChart` works out where each segment starts and ends, and gives TanStack's group layout one place per stack |
+| Colour | A series takes an optional `tone`, through the same `chartColor` as `DonutChart`: a status, a hue or an admin's hex. It colours the mark, the legend and the tooltip |
+| Selection | `onSelect(row, selection?)`. `selection` is `{ series, value }`: the series clicked and its amount in that row. It is a second argument, so callbacks that take only the row still work |
+| Keyboard | The arrow keys still move by category. Enter therefore picks the whole category, and `selection` is left out when the chart has several series. The screen opens the month's full list |
+| Stories | Stacked leads trend, stacked projects trend, stacked lead reference, stacked salary. All use sample data |
+
+Known limits: on a smooth area, clicks are matched against straight lines between the points, so a click very close to a curved edge can pick the neighbour. Amounts are not written on the marks, and stack totals are not shown.
+
+### Chunk 6: Tasks overview
+
+Done on 2026-12-23. The first app screen on the shared charts. The chart is a pie, so it uses `DonutChart` (pie), as the map says, and not `CartesianChart`.
+
+| Area | Result |
+|---|---|
+| Changed | `TaskCustomChart` became `ChartCard` + `DonutChart`. It and the four period views were then merged into one [TaskOverview.tsx](../src/app/pages/employee/tasks/taskOverView/TaskOverview.tsx) |
+| Kept | The request, the grouping by status, the admin's status colours, the title, and "5 tasks" / "1 task" |
+| Looks different | Shares move from the slices to the legend and the tooltip, as whole numbers (38%, was 37.5%). The legend shows every status without scrolling, with longer names. Dark mode text is readable, and the legend is no longer cut off at tablet width |
+| New | The arrow keys move between slices, and screen readers get the chart's name and values |
+| Fixed in the shared tooltip | The bubble could cover the slice under the pointer, which ended the hover and closed the bubble. The pointer now passes through it (`ChartTooltip` in [chart-parts.tsx](../src/ds/patterns/chart-parts.tsx)). No prop changed |
+
+A failed request now shows an error with Retry.
+
+
 **How this was checked.** An import graph of `src` was built from the code (2,403 modules, 1,718 reachable from `src/main.tsx`). Every visual component was traced from its call sites to its route, and the live chart files were read. Every path and line number in this document was checked against the code at the commit above. The app and Storybook were not run, so anything about on-screen appearance is marked *not verified in a browser*.
 
 **How to read it.** Sections 1 to 6 are findings from the code. Sections 7 to 10 are recommendations. Where a finding is a likely risk and not a proven fault, it says so.
@@ -75,7 +436,7 @@ Despite its name, [GoogleMaps.tsx](../src/app/pages/employee/attendance/personal
 | `zrender` | ECharts |
 | `@svgdotjs/*`, `@yr/monotone-cubic-spline` | ApexCharts |
 
-D3 (direct), Nivo, Visx, Tremor, Highcharts and MUI X Charts are not installed. The comment in [chart.stories.tsx:8](../src/ds/ui/chart.stories.tsx#L8) and [FUTURE_ENHANCEMENTS.md](FUTURE_ENHANCEMENTS.md) line 473 name Nivo as a current library. The library they mean is ECharts.
+D3 (direct), Nivo, Visx, Tremor, Highcharts and MUI X Charts are not installed.
 
 ### 2.4 Visuals with no chart library
 
@@ -264,7 +625,7 @@ The comment at [vite.config.ts:128](../vite.config.ts#L128) says only lazy route
 
 | Component | Page (route) | Used at | Defined in | Type | Library | Implementation | Data source | Reusability | Storybook | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
-| TaskCustomChart | `/tasks` | [Weekly.tsx:55](../src/app/pages/employee/tasks/taskOverView/components/Weekly.tsx#L55)<br>[Monthly.tsx:54](../src/app/pages/employee/tasks/taskOverView/components/Monthly.tsx#L54)<br>[Yearly.tsx:54](../src/app/pages/employee/tasks/taskOverView/components/Yearly.tsx#L54)<br>[Custom.tsx:61](../src/app/pages/employee/tasks/taskOverView/components/Custom.tsx#L61) | [app/pages/employee/tasks/taskOverView/commonComponents/TaskCustomChart.tsx](../src/app/pages/employee/tasks/taskOverView/commonComponents/TaskCustomChart.tsx) | Pie | ApexCharts | Shared (tasks) | API getAllTaskStatusByStartDateEndDate | Low | No | Active, Legacy, Duplicated (1) |
+| Tasks By Status | `/tasks` | [TaskOverview.tsx](../src/app/pages/employee/tasks/taskOverView/TaskOverview.tsx) | [ds/patterns/donut-chart.tsx](../src/ds/patterns/donut-chart.tsx) | Pie | TanStack Charts | Shared (design system) | API getAllTaskStatusByStartDateEndDate | High | Yes | Active |
 | TaskProgress | `/tasks`, `/tasks/:taskId`, `/employees/notifications` | [AssignedTasksInbox.tsx:207](../src/app/pages/employee/notifications/AssignedTasksInbox.tsx#L207)<br>[TaskCard.tsx:418](../src/app/pages/employee/tasks/components/TaskCard.tsx#L418)<br>[TaskSubtasksPanel.tsx:128](../src/app/pages/employee/tasks/components/TaskSubtasksPanel.tsx#L128)<br>[TaskTable.tsx:200](../src/app/pages/employee/tasks/components/TaskTable.tsx#L200)<br>[TaskDetailPage.tsx:566](../src/app/pages/employee/tasks/TaskDetailPage.tsx#L566), [:595](../src/app/pages/employee/tasks/TaskDetailPage.tsx#L595) | [app/pages/employee/tasks/components/primitives.tsx](../src/app/pages/employee/tasks/components/primitives.tsx) | Progress bar (also in the task table) | MUI | Shared (tasks) | Redux | High | No | Active, Duplicated (5) |
 | LinearProgress | `/tasks/:taskId` | [TaskSubtasksPanel.tsx:55](../src/app/pages/employee/tasks/components/TaskSubtasksPanel.tsx#L55) | MUI package | Progress bar | MUI | Direct | Computed | – | No | Active, Duplicated (5) |
 | Time share bars (inline) | `/tasks/:taskId` | [TaskTimePanel.tsx:474](../src/app/pages/employee/tasks/components/TaskTimePanel.tsx#L474) | [app/pages/employee/tasks/components/TaskTimePanel.tsx](../src/app/pages/employee/tasks/components/TaskTimePanel.tsx) | Ranked CSS bars | None (CSS) | Inline | Computed | Low | No | Active, Duplicated (7) |
@@ -402,7 +763,7 @@ The comment at [vite.config.ts:128](../vite.config.ts#L128) says only lazy route
 
 ### 3.5 Mapping to ProjectInventory
 
-[PROJECT-INVENTORY.md](PROJECT-INVENTORY.md) covers charts in one row, "Charts / Graphs / Bars" (line 10, audited 19 Nov). KPI cards, timelines and maps have no row of their own. Differences found:
+[PROJECT-INVENTORY.md](PROJECT-INVENTORY.md) covers charts in one row, "Charts / Graphs / Bars" (line 10, audited 19 Nov). KPI cards, timelines and maps have no row of their own. Differences found (corrected in the inventory on 2026-12-23):
 
 | ProjectInventory says | The code shows |
 |---|---|
@@ -421,7 +782,7 @@ The comment at [vite.config.ts:128](../vite.config.ts#L128) says only lazy route
 
 | Component | Live use | Stories | In COMPONENT_USAGE.md | Finding |
 |---|---|---|---|---|
-| [Chart](../src/ds/ui/chart.tsx) | 2 files | `Components/Chart` (5) | No | shadcn Chart on Recharts with container, tooltip and legend. Supports light and dark colours |
+| [Chart](../src/ds/ui/chart.tsx) | 2 files | No (page removed) | No | shadcn Chart on Recharts with container, tooltip and legend. Supports light and dark colours |
 | [StatCard](../src/ds/patterns/stat-card.tsx) | 14 files, 42 sites | `Components/Cards/Stat Card` | Yes | The standard KPI card. Has trend, sparkline, tones and link, and respects reduced motion |
 | [Progress](../src/ds/ui/progress.tsx) | 13 files, 14 sites | **None** | No | Widely used, undocumented |
 | [BreakdownBar](../src/ds/patterns/breakdown-bar.tsx) | **0** | `Patterns/Breakdown Bar` | No | Built, never adopted. Five hand-made copies exist instead |
@@ -492,7 +853,7 @@ The comment at [vite.config.ts:128](../vite.config.ts#L128) says only lazy route
 | [CompaniesByLocationAndSatatus.tsx](../src/app/pages/employee/companies/companyOverview/components/CompaniesByLocationAndSatatus.tsx) | 376 | 11 | 7 | No | 0 |
 | [RankedBarChart.tsx](../src/app/pages/dashboard/leadAnalytics/RankedBarChart.tsx) | 351 | 16 | 4 | No | 5 |
 | [MonthlySalaryPieChart.tsx](../src/modules/payroll/components/charts/MonthlySalaryPieChart.tsx) | 325 | 45 | 3 | No | 0 |
-| [TaskCustomChart.tsx](../src/app/pages/employee/tasks/taskOverView/commonComponents/TaskCustomChart.tsx) | 290 | 12 | 1 | No | 0 |
+| `TaskCustomChart.tsx` (removed) | 290 | 12 | 1 | No | 0 |
 | [AcquisitionGauge.tsx](../src/app/pages/dashboard/leadAnalytics/AcquisitionGauge.tsx) | 175 | 7 | 3 | No | 0 |
 | [IncrementGrowthChart.tsx](../src/app/pages/employee/increment/components/IncrementGrowthChart.tsx) | 114 | 0 (legacy theme values) | 2 | No | 0 |
 | [ReimbursementCharts.tsx](../src/app/pages/employee/reimbursement/components/ReimbursementCharts.tsx) | 427 | 0 | 6 | **Yes** | 8 |
@@ -514,14 +875,14 @@ Found by reading the code. None were fixed.
    - [ClientAnalysisSection.tsx:64](../src/app/pages/dashboard/leadAnalytics/ClientAnalysisSection.tsx#L64)
    - [ProjectTeamsSection.tsx:59](../src/app/pages/employee/projects/overview/ProjectTeamsSection.tsx#L59)
    - [ContactsOverview.tsx:45](../src/app/pages/employee/companies/contacts/components/ContactsOverview.tsx#L45)
-   - The four task views: [Weekly.tsx:27](../src/app/pages/employee/tasks/taskOverView/components/Weekly.tsx#L27), [Monthly.tsx:27](../src/app/pages/employee/tasks/taskOverView/components/Monthly.tsx#L27), [Yearly.tsx:27](../src/app/pages/employee/tasks/taskOverView/components/Yearly.tsx#L27), [Custom.tsx:27](../src/app/pages/employee/tasks/taskOverView/components/Custom.tsx#L27)
+   - The four task views: fixed, merged into [TaskOverview.tsx](../src/app/pages/employee/tasks/taskOverView/TaskOverview.tsx)
    - [BillingDashboard.tsx:148](../src/app/pages/billing/dashboard/BillingDashboard.tsx#L148) (reads only `data` and `isLoading`)
 7. **The yearly salary chart always runs April to March.** The months are fixed at [MonthlySalaryComparison.tsx:48](../src/app/pages/employee/salary/personal/views/my-salary/Toggle/MonthlySalaryComparison.tsx#L48), so a company with another fiscal year sees the wrong order.
 
 ### 5.3 Risks that need a check
 
 - **HTML in ECharts tooltips.** Labels go into an HTML string unescaped at [RankedBarChart.tsx:123](../src/app/pages/dashboard/leadAnalytics/RankedBarChart.tsx#L123), [AcquisitionGauge.tsx:69](../src/app/pages/dashboard/leadAnalytics/AcquisitionGauge.tsx#L69), [LeadServiceTreemap.tsx:43](../src/app/pages/dashboard/leadAnalytics/LeadServiceTreemap.tsx#L43) and [LeadStatusFunnel.tsx:48](../src/app/pages/dashboard/leadAnalytics/LeadStatusFunnel.tsx#L48). These labels are names that users type. If the backend does not clean them, a crafted name could run a script in another user's browser. The backend was not checked.
-- **Legend rows could disappear.** [LeadsCustomGraph.tsx:246](../src/app/pages/employee/leads/overview/commonComponents/LeadsCustomGraph.tsx#L246) and [TaskCustomChart.tsx:40](../src/app/pages/employee/tasks/taskOverView/commonComponents/TaskCustomChart.tsx#L40) treat items with the same id and value as duplicates. The lead data paths that were traced always supply ids, so no live failure was found.
+- **Legend rows could disappear.** [LeadsCustomGraph.tsx:246](../src/app/pages/employee/leads/overview/commonComponents/LeadsCustomGraph.tsx#L246) treats items with the same id and value as duplicates. The lead data paths that were traced always supply ids, so no live failure was found.
 
 ### 5.4 Over-engineering
 
@@ -539,7 +900,7 @@ Found by reading the code. None were fixed.
 
 | # | Job | Versions | Occurrences | Implementations | Kit component |
 |---|---|---|---|---|---|
-| 1 | Pie and donut cards | 7 | 27 | [CustomPieCharts](../src/app/pages/employee/leads/overview/commonComponents/LeadsCustomGraph.tsx), [Donut](../src/app/modules/common/components/Graphs.tsx), [Polar](../src/app/modules/common/components/Graphs.tsx), [Donut (audit)](../src/modules/audit/AuditInsights.tsx), [CustomPieChart](../src/app/pages/employee/projects/commonComponents/CustomChart.tsx), [TaskCustomChart](../src/app/pages/employee/tasks/taskOverView/commonComponents/TaskCustomChart.tsx), [MonthlySalaryPieChart](../src/modules/payroll/components/charts/MonthlySalaryPieChart.tsx) | None yet. Build `DonutChart` |
+| 1 | Pie and donut cards | 7 | 27 | [CustomPieCharts](../src/app/pages/employee/leads/overview/commonComponents/LeadsCustomGraph.tsx), [Donut](../src/app/modules/common/components/Graphs.tsx), [Polar](../src/app/modules/common/components/Graphs.tsx), [Donut (audit)](../src/modules/audit/AuditInsights.tsx), [CustomPieChart](../src/app/pages/employee/projects/commonComponents/CustomChart.tsx), `TaskCustomChart` (removed), [MonthlySalaryPieChart](../src/modules/payroll/components/charts/MonthlySalaryPieChart.tsx) | None yet. Build `DonutChart` |
 | 2 | Lead target charts | 3 | 3 | [MonthlyLeadsChart](../src/app/pages/employee/leads/overview/components/charts/MonthlyLeadsChart.tsx), [MonthlyBarWithTarget](../src/app/pages/employee/leads/overview/components/charts/MonthlyBarWithTarget.tsx), [YearlyPerformanceAnalytics](../src/app/pages/employee/leads/overview/components/charts/YearlyPerformanceAnalytics.tsx) | None yet. Merge into one card |
 | 3 | KPI and stat tiles | 24 | 94 | [KpiStatCard](../src/app/pages/dashboard/leadAnalytics/KpiStatCard.tsx), [EmployeeStatGrid](../src/app/modules/common/components/EmployeeStatGrid.tsx), [StatTile (Tailwind)](../src/app/modules/common/components/ui/tw/Patterns.tsx), [TimeStat](../src/app/pages/employee/attendance/AttendanceConfig/component/DailyShiftTime.tsx), [StatTile (MUI)](../src/app/modules/common/components/ui/patterns.tsx), [Kpi (audit)](../src/modules/audit/AuditInsights.tsx), [DetailSummaryBar](../src/app/modules/detail-page/DetailPageComponents.tsx), [StatGrid](../src/app/pages/employee/entity/detail/sections/SummarySection.tsx), [Metric](../src/app/pages/employee/tasks/components/TaskTimePanel.tsx), [ScoreOverview](../src/app/pages/employee/kpis/personal/components/ScoreOverview.tsx), [KpiCompactList](../src/app/pages/employee/salary/personal/views/my-salary/Toggle/components/salary/KpiCompactList.tsx), [YearlyKpiCard](../src/app/pages/employee/salary/personal/views/my-salary/Toggle/components/salary/YearlyKpiCard.tsx), [MonthlyOverviewCard](../src/app/pages/employee/salary/personal/views/my-salary/Toggle/MonthlyOverviewCard.tsx), [YearlyOverViewCard](../src/app/pages/employee/salary/personal/views/my-salary/Toggle/YearlyOverViewCard.tsx), [SalarySummaryCard](../src/app/pages/employee/salary/admin/SalarySummaryCard.tsx), [EmployeeMetricCard](../src/app/pages/employee/salary/personal/views/my-salary/EmployeeDetailsCard.tsx), [IncrementKPISection](../src/app/pages/employee/increment/components/IncrementKPISection.tsx), [FooterStat](../src/app/pages/employee/increment/components/widgets.tsx), [SummaryTile](../src/app/pages/billing/project/ProjectBillingWorkspace.tsx), [StatCard (local)](../src/app/modules/common/components/MeetingsList.tsx), [WorkspaceSummaryCards](../src/app/pages/employee/calendar/workspace/WorkspaceSummaryCards.tsx), [StatTile (local)](../src/app/pages/employee/documents/DocumentsDirectory.tsx), [CountPill](../src/app/pages/employee/documents/DocumentVaultView.tsx), [SettingsNowTile](../src/app/pages/admin/settings/SettingsNowTile.tsx) | `StatCard` |
 | 4 | Stacked segment bars | 5 | 6 | [Leave split bar (inline)](../src/app/pages/employee/attendance/personal/views/my-leaves/ApplyLeave.tsx), [CompositionBar](../src/app/pages/employee/leads/lead/legacy-migration/AnalysisSummary.tsx), [ImpactBar](../src/modules/audit/AuditInsights.tsx), [YearSummaryPanel](../src/app/pages/employee/increment/components/YearSummaryPanel.tsx), [SegmentBar](../src/app/pages/employee/courtesy-desk/components/Overview.tsx) | `BreakdownBar` (0 app users) |
@@ -577,13 +938,15 @@ The three KPI views are unused because their calls are commented out ([MaterialT
   - `formatLeadCount` at [MonthlyBarWithTarget.tsx:48](../src/app/pages/employee/leads/overview/components/charts/MonthlyBarWithTarget.tsx#L48) and [YearlyPerformanceAnalytics.tsx:42](../src/app/pages/employee/leads/overview/components/charts/YearlyPerformanceAnalytics.tsx#L42), and `formatIndianNumber` at [MonthlyLeadsChart.tsx:48](../src/app/pages/employee/leads/overview/components/charts/MonthlyLeadsChart.tsx#L48)
   - `shortInr` at [BillingDashboard.tsx:42](../src/app/pages/billing/dashboard/BillingDashboard.tsx#L42)
   - `money` at [ReimbursementCharts.tsx:66](../src/app/pages/employee/reimbursement/components/ReimbursementCharts.tsx#L66)
-- **Debug logging left in:** [MonthlyLeadsChart.tsx:107](../src/app/pages/employee/leads/overview/components/charts/MonthlyLeadsChart.tsx#L107), [BarChart.tsx:275](../src/app/pages/employee/projects/commonComponents/BarChart.tsx#L275) and [Weekly.tsx:32](../src/app/pages/employee/tasks/taskOverView/components/Weekly.tsx#L32).
+- **Debug logging left in:** [MonthlyLeadsChart.tsx:107](../src/app/pages/employee/leads/overview/components/charts/MonthlyLeadsChart.tsx#L107) and [BarChart.tsx:275](../src/app/pages/employee/projects/commonComponents/BarChart.tsx#L275).
 
 ---
 
 ## 7. Recommended Target Architecture
 
 *Recommendations start here.*
+
+> **Superseded on 2026-12-22.** The engine is TanStack Charts, not Recharts, and the component list changed (for example, one `CartesianChart` replaces "write Recharts in place" in 7.5). This section is kept as the original recommendation. The current plan is in [Decision and plan](#decision-and-plan-tanstack-charts).
 
 ### 7.1 Is Recharts with shadcn conventions the right base?
 
@@ -593,6 +956,8 @@ The three KPI views are unused because their calls are commented out ([MaterialT
 - The kit already contains it, themed for Base Maia, and two screens prove it works.
 - It draws React elements, so tooltips are normal components and the HTML risk in 5.3 goes away.
 - Seven of the 21 live library-drawn components already use it.
+
+The comparison with other chart libraries is at the [top of this document](#chart-library-comparison).
 
 ### 7.2 Structure
 
@@ -684,6 +1049,8 @@ Nothing needs to be added.
 
 ## 9. Prioritized Implementation Roadmap
 
+> **Superseded on 2026-12-22 for phases 1 to 5.** They are replaced by the chunks in [Decision and plan](#decision-and-plan-tanstack-charts). Phase 0 (fixes and removals) does not depend on the engine and is still open.
+
 Each phase can ship alone and needs its own approval.
 
 ### Phase 0: Fixes and removals
@@ -761,6 +1128,8 @@ Each phase can ship alone and needs its own approval.
 ---
 
 ## 10. Final Recommendation
+
+> **Superseded on 2026-12-22** where it says to retain or standardize on Recharts. In 10.6, question 4 is answered: full donuts, no half donut. The other questions are still open. See [Decision and plan](#decision-and-plan-tanstack-charts).
 
 ### 10.1 Retain
 

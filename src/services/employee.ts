@@ -1942,8 +1942,8 @@ export const fetchAllPayments = async (employeeId: string, month?: string, year?
         if (!employeeId) {
             throw new Error('Employee ID is required');
         }
-        const endpoint = `${API_BASE_URL}/${EMPLOYEE.SALARY}?employeeId=${employeeId}&month=${month}&year=${year}`;
-        const { data } = await axios.get(endpoint);
+        const endpoint = `${API_BASE_URL}/${EMPLOYEE.SALARY}`;
+        const { data } = await axios.get(endpoint, { params: { employeeId, month, year } });
         return data;
     }
     catch (err) {

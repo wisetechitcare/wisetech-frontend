@@ -19,7 +19,7 @@ const meta = {
         'blue', 'green', 'amber', 'rose', 'purple', 'indigo', 'cyan', 'slate', 'custom',
       ],
     },
-    dot: { control: 'boolean' },
+    dot: { control: 'select', options: [false, true, 'small', 'ring', 'dashed'] },
   },
 } satisfies Meta<typeof Badge>
 
@@ -74,6 +74,21 @@ export const CategoryHues: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Sick leave')).toHaveAttribute('data-variant', 'rose')
+  },
+}
+
+/** The dot can take the shape of an attendance calendar mark, so a legend chip looks like the day it explains. */
+export const DotShapes: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-2">
+      <Badge variant="success" dot>Present</Badge>
+      <Badge variant="info" dot="small">Early check-in</Badge>
+      <Badge variant="warning" dot="dashed">Approval pending</Badge>
+      <Badge variant="success" dot="ring">Check-out missing</Badge>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Approval pending')).toHaveClass('before:border-dashed')
   },
 }
 

@@ -22,6 +22,9 @@ import {
   DASH, DueCell, Money, NumberDate, StateCounts, StatusChips, TRACKER_TABLE, TRIO, TotalLabel, TrackerToolbar,
   sumOf, usePoChip, useTrackerParams, type TrackerTile,
 } from "../components/trackerKit";
+import { fetchBlob } from "@/components/common/share/ShareDialog";
+import { useShare } from "@/components/common/share/useShare";
+import { shareLinkFor } from "@services/billingDocuments";
 
 /**
  * The Tax Invoice Tracker — the Proforma Tracker's sibling, built from the same parts.
@@ -133,15 +136,19 @@ const InvoiceTrackerPage: React.FC = () => {
   );
 
   const errorText = (error: any) => error?.response?.data?.detail ?? error?.response?.data?.message;
+  const { share, shareDialog } = useShare();
   const access = useMutation({
-    mutationFn: ({ id, intent }: { id: string; intent: "DOWNLOAD" | "SHARE" }) => accessDocument(id, intent),
+    mutationFn: ({ id, intent }: { id: string; intent: "DOWNLOAD" | "SHARE"; name?: string }) => accessDocument(id, intent),
     onSuccess: async (result, variables) => {
       if (variables.intent === "SHARE") {
-        try {
-          await navigator.clipboard.writeText(result.url);
-          toast({ icon: "success", title: "Share link copied — valid for 7 days" });
-          return;
-        } catch { /* fall through and open it */ }
+        const title = variables.name ?? "Invoice";
+        share({
+          title,
+          url: result.previewCode ? shareLinkFor(result.previewCode) : result.url,
+          note: "The link works for 7 days.",
+          file: { name: `${title.replace(/[\\/]/g, "-")}.pdf`, load: () => fetchBlob(result.url) },
+        });
+        return;
       }
       window.open(result.url, "_blank", "noopener");
     },
@@ -408,8 +415,8 @@ const InvoiceTrackerPage: React.FC = () => {
                     <DropdownMenuItem onClick={() => word.mutate(r.documentId)}>
                       <FileText /> Download Word
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => access.mutate({ id: r.documentId, intent: "SHARE" })}>
-                      <Share2 /> Copy share link
+                    <DropdownMenuItem onClick={() => access.mutate({ id: r.documentId, intent: "SHARE", name: (r.invoiceNumber ?? r.billNumber) || undefined })}>
+                      <Share2 /> Share
                     </DropdownMenuItem>
                   </>
                 )}
@@ -558,6 +565,7 @@ const InvoiceTrackerPage: React.FC = () => {
           rowTone={(b) => (b.paid ? TRIO.amber.c : TRIO.slate.c)}
         />
       )}
+      {shareDialog}
     </div>
   );
 };

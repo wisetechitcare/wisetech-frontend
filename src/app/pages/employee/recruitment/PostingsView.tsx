@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Eye, Copy, Trash2, Plus, Megaphone } from "lucide-react";
+import { Eye, Copy, Share2, Trash2, Plus, Megaphone } from "lucide-react";
 import {
     toast, confirmDialog,
     CardsListViewSwitch, type CardsListView,
@@ -31,6 +31,7 @@ import {
 } from "@services/recruitment";
 import { isRoleOpenForCandidates } from "@utils/requisitions";
 import { postingColumns } from "./postingColumns";
+import { useShare } from "@/components/common/share/useShare";
 
 /**
  * Job adverts — the public face of an approved role.
@@ -50,6 +51,7 @@ const PostingsView = ({ companyId }: OrgScoped) => {
     const [mode, setMode] = useRememberedChoice<CardsListView>(
         "recruitment:adverts-view", ["cards", "list"], "cards",
     );
+    const { share, shareDialog } = useShare();
     const [preview, setPreview] = useState<JobPosting | null>(null);
 
     const { data: postings = [], isLoading, isError, error, refetch } = useQuery({
@@ -91,10 +93,8 @@ const PostingsView = ({ companyId }: OrgScoped) => {
     const busy = (id: string) =>
         (publishMut.isPending && publishMut.variables?.id === id) || (deleteMut.isPending && deleteMut.variables === id);
 
-    const copyLink = async (p: JobPosting) => {
-        if (!p.publicUrl) return;
-        try { await navigator.clipboard.writeText(p.publicUrl); toast({ icon: "success", title: "Public link copied" }); }
-        catch { toast({ icon: "info", title: p.publicUrl }); }
+    const shareAdvert = (p: JobPosting) => {
+        if (p.publicUrl) share({ title: p.title, url: p.publicUrl });
     };
     const remove = async (p: JobPosting) => {
         if (await confirmDialog({
@@ -122,7 +122,7 @@ const PostingsView = ({ companyId }: OrgScoped) => {
             )}
             <IconButton icon={<Eye size={16} />} label="Preview advert" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setPreview(p)} />
             {p.publicUrl ? (
-                <IconButton icon={<Copy size={16} />} label="Copy public link" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => copyLink(p)} />
+                <IconButton icon={<Share2 size={16} />} label="Share public link" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => shareAdvert(p)} />
             ) : null}
             {canRemove && (
                 <IconButton
@@ -158,7 +158,7 @@ const PostingsView = ({ companyId }: OrgScoped) => {
             <div className="flex-1" />
             <IconButton icon={<Eye size={16} />} label="Preview advert" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setPreview(p)} />
             {p.publicUrl ? (
-                <IconButton icon={<Copy size={16} />} label="Copy public link" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => copyLink(p)} />
+                <IconButton icon={<Share2 size={16} />} label="Share public link" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => shareAdvert(p)} />
             ) : null}
             {canRemove && (
                 <IconButton
@@ -329,6 +329,7 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                     </div>
                 </FormDialog>
             )}
+            {shareDialog}
         </div>
     );
 };

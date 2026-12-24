@@ -2,11 +2,11 @@ import React, { useMemo } from 'react';
 import { Box, Typography } from '@mui/material';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import RemoveIcon from '@mui/icons-material/Remove';
-import { YearlyAnalytics } from '@services/incrementService';
+import { YearlyAnalytics, YearlyGraphPoint } from '@services/incrementService';
 import { formatCurrencyRounded } from '@utils/currency';
 import { T } from '@app/modules/common/components/ui/tokens';
 import { SkeletonBlock } from '@app/modules/common/components/Skeleton';
-import { Panel, FooterStat } from './widgets';
+import { Panel, FooterStat, ScheduledTag } from './widgets';
 
 interface YearSummaryPanelProps {
     analytics: YearlyAnalytics;
@@ -17,21 +17,22 @@ interface YearSummaryPanelProps {
 
 interface SalarySegment {
     salary: number;
+    scheduled: boolean;
     months: string[];
     monthCount: number;
     pct: number;
 }
 
-function buildSegments(graphData: { label: string; salary: number }[]): SalarySegment[] {
+function buildSegments(graphData: YearlyGraphPoint[]): SalarySegment[] {
     if (!graphData.length) return [];
 
     const groups: SalarySegment[] = [];
     let current: SalarySegment | null = null;
 
     for (const point of graphData) {
-        if (!current || current.salary !== point.salary) {
+        if (!current || current.salary !== point.salary || current.scheduled !== point.scheduled) {
             if (current) groups.push(current);
-            current = { salary: point.salary, months: [point.label], monthCount: 1, pct: 0 };
+            current = { salary: point.salary, scheduled: point.scheduled, months: [point.label], monthCount: 1, pct: 0 };
         } else {
             current.months.push(point.label);
             current.monthCount++;
@@ -43,6 +44,12 @@ function buildSegments(graphData: { label: string; salary: number }[]): SalarySe
     return groups;
 }
 
+/** Dashed outline instead of a fill: the months are planned, not paid yet. */
+const scheduledFill = {
+    bgcolor: 'transparent',
+    backgroundImage: `repeating-linear-gradient(135deg, ${T.color.accent}55 0 3px, transparent 3px 6px)`,
+};
+
 const YearSummaryPanel = ({ analytics, year, showSensitiveData, loading }: YearSummaryPanelProps) => {
     const segments = useMemo(() => buildSegments(analytics?.graphData ?? []), [analytics]);
 
@@ -53,7 +60,8 @@ const YearSummaryPanel = ({ analytics, year, showSensitiveData, loading }: YearS
     const blur = !showSensitiveData;
     const growthPct = analytics.startingSalaryForYear > 0
         ? Math.round((analytics.yearIncrementAmount / analytics.startingSalaryForYear) * 100)
-        : 0;
+        : null;
+    const endIsScheduled = analytics.graphData[analytics.graphData.length - 1]?.scheduled ?? false;
 
     const isGrowth = analytics.yearIncrementAmount > 0;
     const isFlat = analytics.yearIncrementAmount === 0;
@@ -105,6 +113,11 @@ const YearSummaryPanel = ({ analytics, year, showSensitiveData, loading }: YearS
                         }}>
                             {formatCurrencyRounded(analytics.currentSalaryForYear)}
                         </Typography>
+                        {endIsScheduled && analytics.nextScheduledMonth && (
+                            <Typography sx={{ color: T.color.inkFaint, fontSize: '0.68rem', fontWeight: 600, mt: 0.3 }}>
+                                Scheduled from {analytics.nextScheduledMonth}
+                            </Typography>
+                        )}
                     </Box>
                 </Box>
 
@@ -119,9 +132,16 @@ const YearSummaryPanel = ({ analytics, year, showSensitiveData, loading }: YearS
                         <Typography sx={{ color: pillTone.fg, fontSize: '0.78rem', fontWeight: 800, filter: blur ? 'blur(4px)' : 'none' }}>
                             {isGrowth ? '+' : ''}{formatCurrencyRounded(analytics.yearIncrementAmount)}/mo
                         </Typography>
-                        <Typography sx={{ color: pillTone.fg, fontSize: '0.75rem', fontWeight: 700 }}>
-                            ({isGrowth ? '+' : ''}{growthPct}%)
-                        </Typography>
+                        {growthPct !== null && (
+                            <Typography sx={{ color: pillTone.fg, fontSize: '0.75rem', fontWeight: 700 }}>
+                                ({isGrowth ? '+' : ''}{growthPct}%)
+                            </Typography>
+                        )}
+                        {analytics.scheduledRevisionCount > 0 && (
+                            <Typography sx={{ color: pillTone.fg, fontSize: '0.7rem', fontWeight: 600, opacity: 0.8 }}>
+                                incl. scheduled
+                            </Typography>
+                        )}
                     </Box>
                 )}
 
@@ -136,6 +156,7 @@ const YearSummaryPanel = ({ analytics, year, showSensitiveData, loading }: YearS
                                 borderRadius: i === 0 ? '6px 0 0 6px' : i === segments.length - 1 ? '0 6px 6px 0' : 0,
                                 bgcolor: i === 0 && segments.length > 1 ? T.color.inkFaint : T.color.accent,
                                 opacity: i === segments.length - 1 ? 1 : 0.4 + (i / Math.max(segments.length, 1)) * 0.5,
+                                ...(seg.scheduled ? { ...scheduledFill, opacity: 1 } : {}),
                             }}
                         />
                     ))}
@@ -153,15 +174,18 @@ const YearSummaryPanel = ({ analytics, year, showSensitiveData, loading }: YearS
                 ) : (
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         {segments.map((seg, i) => {
-                            const isLatest = i === segments.length - 1;
+                            const isLatest = segments.slice(i + 1).every(later => later.scheduled) && !seg.scheduled;
                             return (
                                 <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                                    <Typography sx={{ color: T.color.inkSoft, fontSize: '0.78rem', fontWeight: 600, minWidth: 70 }}>
-                                        {seg.months.length === 1
-                                            ? seg.months[0]
-                                            : `${seg.months[0]}–${seg.months[seg.months.length - 1]}`
-                                        }
-                                    </Typography>
+                                    <Box sx={{ minWidth: 70, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.25 }}>
+                                        <Typography sx={{ color: T.color.inkSoft, fontSize: '0.78rem', fontWeight: 600 }}>
+                                            {seg.months.length === 1
+                                                ? seg.months[0]
+                                                : `${seg.months[0]}–${seg.months[seg.months.length - 1]}`
+                                            }
+                                        </Typography>
+                                        {seg.scheduled && <ScheduledTag />}
+                                    </Box>
 
                                     <Box sx={{ flex: 1, height: 5, borderRadius: '3px', bgcolor: T.color.lineSoft, overflow: 'hidden' }}>
                                         <Box sx={{
@@ -169,12 +193,13 @@ const YearSummaryPanel = ({ analytics, year, showSensitiveData, loading }: YearS
                                             width: `${seg.pct}%`,
                                             borderRadius: '3px',
                                             bgcolor: isLatest ? T.color.accent : T.color.inkFaint,
+                                            ...(seg.scheduled ? scheduledFill : {}),
                                         }} />
                                     </Box>
 
                                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 90, justifyContent: 'flex-end' }}>
                                         <Typography sx={{
-                                            color: isLatest ? T.color.ink : T.color.inkSoft,
+                                            color: seg.scheduled ? T.color.inkFaint : isLatest ? T.color.ink : T.color.inkSoft,
                                             fontSize: '0.8rem',
                                             fontWeight: isLatest ? 800 : 600,
                                             filter: blur ? 'blur(4px)' : 'none',

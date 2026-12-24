@@ -432,7 +432,6 @@ module.exports = [
   "src/app/pages/employee/tasks/configure/components/PresetTaskTree.tsx",
   "src/app/pages/employee/tasks/configure/components/StageBoard.tsx",
   "src/app/pages/employee/tasks/configure/components/TaskConfigForm.tsx",
-  "src/app/pages/employee/tasks/taskOverView/commonComponents/TaskCustomChart.tsx",
   "src/app/pages/employee/tasks/tasks/TasksMainTable.tsx",
   "src/app/pages/employee/tasks/tasks/components/TaskDetails.tsx",
   "src/app/pages/employee/tasks/tasks/components/TaskOverview.tsx",

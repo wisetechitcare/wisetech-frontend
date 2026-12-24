@@ -60,6 +60,8 @@ import {
   type MediaItem,
   type ProjectInfo,
 } from "./media";
+import { useShare } from "@/components/common/share/useShare";
+import { mediaShare } from "./MediaCard";
 
 export type GalleryLayout = "grid" | "list";
 type TypeFilter = "all" | "image" | "video";
@@ -101,6 +103,7 @@ export function MediaGalleryScreen({
   initialView?: GalleryView;
   initialLayout?: GalleryLayout;
 }) {
+  const { share, shareDialog } = useShare();
   const [now] = useState(() => nowProp ?? new Date());
   const [view, setView] = useState<GalleryView>(initialView);
   const [type, setType] = useState<TypeFilter>("all");
@@ -268,6 +271,10 @@ export function MediaGalleryScreen({
     setCover: (id) => void setCover(id),
     remove: canDelete ? setDeleteIds : undefined,
     toggleSelect,
+    share: (id) => {
+      const m = items.find((x) => x.id === id);
+      if (m) share(mediaShare(m));
+    },
   };
 
   const confirmDelete = async () => {
@@ -635,6 +642,7 @@ export function MediaGalleryScreen({
       </div>
 
       {/* Dialogs */}
+      {shareDialog}
       <MediaViewer
         list={viewerItems}
         index={viewer ? viewer.index : null}

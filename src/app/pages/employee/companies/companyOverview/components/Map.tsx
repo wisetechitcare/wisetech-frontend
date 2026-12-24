@@ -35,7 +35,8 @@ import {
   LayersOutlined as LayersIcon,
   IosShare as ShareIcon
 } from "@mui/icons-material";
-import { shareLink, mapsPlaceUrl } from "@utils/webShare";
+import { mapsPlaceUrl } from "@utils/webShare";
+import { useShare } from "@/components/common/share/useShare";
 import { flagLocationError } from "@services/companies";
 import { successConfirmation } from "@utils/modal";
 import { mapStyles } from "./mapTheme";
@@ -440,6 +441,7 @@ const LocationMarker = React.memo(({
 }) => {
   const navigate = useNavigate();
   const markerRef = useRef<L.Marker>(null);
+  const { share, shareDialog } = useShare();
 
   const id = uniqueId;
   const entityId = loc.id || loc.projectId || loc.item?.id;
@@ -594,20 +596,12 @@ const LocationMarker = React.memo(({
     else if (isContact) navigate(`/contacts/${entityId}`);
   };
 
-  /** Copies a Google Maps link to this point; on phones also opens the share sheet. */
-  const handleShare = async () => {
+  /** Shares a Google Maps link to this point. */
+  const handleShare = () => {
     const name = isCompany
       ? (loc.item?.companyName || loc.item?.name || loc.item?.subCompanyName || loc.item?.branchName)
       : isContact ? (loc.item?.fullName || loc.item?.name) : loc.item?.title;
-    const { copied, outcome } = await shareLink({
-      url: mapsPlaceUrl(loc.lat, loc.lng),
-      title: name || 'Location',
-      text: [name, popupAddress].filter(Boolean).join(' — '),
-    });
-    if (outcome === 'shared' || outcome === 'dismissed') return; // the sheet was the answer
-    toast(copied
-      ? { icon: 'success', title: 'Location link copied' }
-      : { icon: 'error', title: 'Could not copy the link', text: mapsPlaceUrl(loc.lat, loc.lng) });
+    share({ title: name || 'Location', url: mapsPlaceUrl(loc.lat, loc.lng), note: popupAddress || undefined });
   };
 
   // 6. Relationship Data (Sub-company / Branch connections)
@@ -996,6 +990,7 @@ const LocationMarker = React.memo(({
           </FieldGroup>
         </form>
       </FormDialog>
+      {shareDialog}
     </Marker>
   );
 });
