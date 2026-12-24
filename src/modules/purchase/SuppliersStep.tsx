@@ -15,6 +15,8 @@ const SUPPLIERS_LABEL: Record<ItemType, string> = {
   [ItemType.LABOUR]: 'Contractors',
 };
 
+const ROW_FIELDS = ['partCode', 'leadTimeDays', 'minOrderQty'] as const;
+
 const blankDetail = (supplierId: string, name: string) =>
   ({ supplierId, name, partCode: '', leadTimeDays: '', minOrderQty: '' });
 
@@ -24,12 +26,10 @@ const searchFailure = (error: unknown) =>
     : 'Couldn’t search suppliers. Your entries are kept. Type to try again.';
 
 export default function SuppliersStep() {
-  const { control, getValues, setValue } = useFormContext<ItemFormValues>();
+  const { control, getValues, setValue, getFieldState, setError, clearErrors } = useFormContext<ItemFormValues>();
   const [type, suppliers, supplierDetails] = useWatch({ control, name: ['type', 'suppliers', 'supplierDetails'] });
 
   const [search, setSearch] = useState<string>('');
-  const [overLimit, setOverLimit] = useState<boolean>(false);
-  const full = overLimit || suppliers.length >= MAX_SUPPLIERS;
   const found = useSupplierSearch(search);
   // The chosen ones stay listed whatever the search returns, or their chips would go.
   const chosenOptions = supplierDetails
@@ -46,7 +46,18 @@ export default function SuppliersStep() {
     const rows = chosen.map((id) =>
       details.find((row) => row.supplierId === id) ??
       blankDetail(id, options.find((option) => option.value === id)?.label ?? id));
+    // Errors are kept by row number, so each one is moved with its supplier.
+    const errors = details.flatMap(({ supplierId }, index) =>
+      ROW_FIELDS.flatMap((field) => {
+        const { error } = getFieldState(`supplierDetails.${index}.${field}`);
+        return error ? [{ supplierId, field, error }] : [];
+      }));
+    clearErrors('supplierDetails');
     setValue('supplierDetails', rows, { shouldDirty: true });
+    errors.forEach(({ supplierId, field, error }) => {
+      const index = rows.findIndex((row) => row.supplierId === supplierId);
+      if (index >= 0) setError(`supplierDetails.${index}.${field}`, { type: error.type, message: error.message });
+    });
     const current = getValues('preferredSupplier');
     const kept = chosen.includes(current) ? current : '';
     setValue('preferredSupplier', chosen.length === 1 ? chosen[0] : kept, { shouldDirty: true });
@@ -65,14 +76,13 @@ export default function SuppliersStep() {
             value={field.value}
             error={fieldState.error}
             hint={
-              full
+              suppliers.length >= MAX_SUPPLIERS
                 ? `You can add up to ${MAX_SUPPLIERS} suppliers`
                 : found.isError ? searchFailure(found.error) : undefined
             }
             onSearchChange={setSearch}
             emptyMessage={found.searching ? 'Searching…' : undefined}
             onChange={(next) => {
-              setOverLimit(next.length > MAX_SUPPLIERS);
               const chosen = next.slice(0, MAX_SUPPLIERS);
               field.onChange(chosen);
               syncSuppliers(chosen);

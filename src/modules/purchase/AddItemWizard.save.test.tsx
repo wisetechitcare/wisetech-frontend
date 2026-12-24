@@ -258,6 +258,30 @@ describe('while a save is in flight', () => {
 });
 
 describe('server errors on a row', () => {
+  const removeFirstSupplier = async (row: number) => {
+    fail(invalid(`supplierDetails.${row}.partCode`, 'Bad code'));
+    await open();
+    await toStep3();
+    await chooseSuppliers('Supplier A', 'Supplier B');
+    await save();
+    await screen.findByText('Bad code');
+    // Picking a chosen supplier again removes it.
+    await chooseSuppliers('Supplier A');
+    await waitFor(() => expect(screen.getAllByLabelText(/Supplier Code/)).toHaveLength(1));
+  };
+
+  it('go with a removed supplier, not to the one that takes its place', async () => {
+    await removeFirstSupplier(0);
+    expect(screen.queryByText('Bad code')).toBeNull();
+    expect(input(/Supplier Code/).getAttribute('aria-invalid')).not.toBe('true');
+  });
+
+  it('move with their supplier to its new row', async () => {
+    await removeFirstSupplier(1);
+    expect(screen.getByText('Bad code')).toBeTruthy();
+    expect(input(/Supplier Code/).getAttribute('aria-invalid')).toBe('true');
+  });
+
   it('stay while other fields change', async () => {
     fail(invalid('supplierDetails.0.partCode', 'Bad code'));
     await open();

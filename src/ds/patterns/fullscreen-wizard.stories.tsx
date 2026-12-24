@@ -1,6 +1,6 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, within } from 'storybook/test'
 import { Button } from '@/ds/ui/button'
 import { FullscreenWizard } from './fullscreen-wizard'
 import { FormDialogActions } from './form-dialog'
@@ -105,12 +105,12 @@ export const OpenAndClose: Story = {
 
 /** While work is in flight the X is disabled and Escape does nothing. */
 export const CloseDisabled: Story = {
-  args: { open: true, closeDisabled: true, children: <p className="p-6">Saving…</p> },
-  play: async () => {
+  args: { open: true, closeDisabled: true, onOpenChange: fn(), children: <p className="p-6">Saving…</p> },
+  play: async ({ args }) => {
     const page = within(document.body)
     const close = await page.findByRole('button', { name: 'Close demo wizard' })
     await expect(close).toBeDisabled()
     await userEvent.keyboard('{Escape}')
-    await expect(page.getByRole('dialog')).toBeInTheDocument()
+    await expect(args.onOpenChange).not.toHaveBeenCalled()
   },
 }
