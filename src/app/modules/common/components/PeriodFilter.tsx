@@ -279,7 +279,7 @@ const PeriodFilter: React.FC<Props> = ({
       {mode === "custom" && (
         <DateRangePickerField
           aria-label="Custom date range"
-          className="w-full"
+          className="w-full md:w-80"
           value={toWireDateRange(customStart, customEnd)}
           onChange={(range) => {
             setCustomStart(range?.start ?? "");

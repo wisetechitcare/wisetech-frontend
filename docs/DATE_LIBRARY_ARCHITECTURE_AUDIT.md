@@ -20,11 +20,10 @@ We already use one date library (dayjs) almost everywhere, which is good. But it
 **1. dayjs needs "plugins", and about 33 files each turn them on by themselves.**
 If a file forgets, nothing crashes. The date just quietly comes out wrong. For example, `dayjs('15-08-2026', 'DD-MM-YYYY')` gives *Invalid Date* if the parsing plugin was never loaded. Many screens only work today because another file happened to load the plugin first.
 
-**2. Three screens show the week as Tuesday to Monday.**
+**2. Two screens show the week as Tuesday to Monday.**
 The app says weeks start on Monday, but these screens add one extra day on top of that:
 - `MyTimeSheetToggle.tsx`
 - `MyEmployeeTimeSheetToggle.tsx`
-- `TaskOverviewToggle.tsx`
 
 **3. "Today" can be yesterday.**
 About 20 places in 16 files get today's date with `new Date().toISOString().slice(0, 10)`. Between 12:00 AM and 5:30 AM India time, that gives *yesterday's* date. It affects new leads, drives, and payments (`ConvertToClientProject.tsx`, `DriveCreate.tsx`, `PaymentModal.tsx`, `balanceProgressUtils.ts`, `statistics.ts`, and others).

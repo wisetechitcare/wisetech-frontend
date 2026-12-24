@@ -517,6 +517,39 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* The five series colours of DonutChart and CartesianChart (TanStack Charts), read by the chart and its legend alike.
+   Set on the chart's own wrapper, not :root, for the reason the .dark block gives: the values then resolve where the
+   chart is, so a dark panel or a Storybook docs story recolours it too. Colour 1 is --primary, the brand that dark
+   mode lightens; --chart-1 stays the navy brand in dark, which vanishes on a dark card, and is left as it is because
+   the Recharts charts (Reimbursements) read it. The tooltip is the shared Tooltip, which renders outside the chart,
+   so its body (chart-tooltip) takes the colours too; TanStack's own tooltip and focus dot are switched off. */
+:is([data-slot="donut-chart"], [data-slot="cartesian-chart"], [data-slot="chart-tooltip"]) {
+  --ts-chart-1: var(--primary);
+  --ts-chart-2: var(--chart-2);
+  --ts-chart-3: var(--chart-3);
+  --ts-chart-4: var(--chart-4);
+  --ts-chart-5: var(--chart-5);
+}
+
+/* The chart tooltip's arrow is the bubble's white, which would vanish on a white card, so it carries the bubble's
+   border on its two outer edges, on whichever side the bubble opens. */
+[data-slot="chart-tooltip"] ~ [data-side="top"] {
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+[data-slot="chart-tooltip"] ~ [data-side="bottom"] {
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
+
+/* The chart surface takes the keyboard focus: the kit's focus ring (ring-3 ring-ring/50), not the browser's square. */
+:is([data-slot="donut-chart"], [data-slot="cartesian-chart"]) svg:focus-visible {
+  outline: none;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+}
+
 /* Frosted chrome surface: opaque in Material, blurred in Glass. */
 @utility surface-chrome {
   background-color: var(--chrome);

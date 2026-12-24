@@ -13,7 +13,7 @@ import { DATE_SETTINGS_KEY } from "@constants/configurations-key";
 import { safeJsonParse } from "@utils/safeJson";
 import { TasksWorkspace } from "./TasksWorkspace";
 import TasksConfigure from "./configure/TasksConfigure";
-import TaskOverviewToggle from "./taskOverView/TaskOverviewToggle";
+import TaskOverview from "./taskOverView/TaskOverview";
 import { useTasksTabs } from "./TasksSectionBar";
 
 /**
@@ -66,7 +66,7 @@ const TasksMain = () => {
   // The tab list is shared with the task detail page (TasksSectionBar), so the two bars match.
   const tabItems: TabItem[] = useMemo(() => {
     const components: Record<string, ReactNode> = {
-      Overview: <TaskOverviewToggle dateSettingsEnabled={dateSettingsEnabled} />,
+      Overview: <TaskOverview dateSettingsEnabled={dateSettingsEnabled} />,
       Tasks: <TasksWorkspace />,
       Configure: <TasksConfigure />,
     };
