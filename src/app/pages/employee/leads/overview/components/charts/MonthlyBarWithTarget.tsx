@@ -1,35 +1,42 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { Card, CardContent } from "@/ds/ui/card";
-import { Spinner } from "@/ds/ui/spinner";
+import React, { useCallback, useEffect, useState } from "react";
 import dayjs from "dayjs";
-import { getMonthlyLeadAnalytics } from "@services/lead";
-import ManageTargetModal from "../modals/ManageTargetModal";
+import { Maximize, Minimize, Settings } from "lucide-react";
 import {
-  BarChart,
   Bar,
+  CartesianGrid,
+  ComposedChart,
+  Label,
+  LabelList,
+  Legend,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-  ReferenceLine,
-  LabelList,
-  Label,
-  Line,
-  ComposedChart,
 } from "recharts";
-import { Badge } from '@/ds/ui/badge';
-import { AppIcon } from '@app/modules/common/components/ui';
-import { getCurrencySymbol, getCurrencyLocale, currencyPrefix } from '@utils/currency';
+
+import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
+import ManageTargetModal from "@pages/employee/leads/overview/components/modals/ManageTargetModal";
+import Button from "@/components/common/button/Button";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
+import IconButton from "@/components/common/button/IconButton";
+import { PeriodNavigator } from "@/ds/patterns/period-navigator";
+import { Badge } from "@/ds/ui/badge";
+import { Card, CardContent } from "@/ds/ui/card";
+import { Spinner } from "@/ds/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
+
+import { cn } from "@/lib/utils";
+import { getMonthlyLeadAnalytics } from "@services/lead";
 import { canSection } from "@utils/can";
-import { Button as KitButton } from '@/ds/ui/button';
+import { currencyPrefix, getCurrencyLocale, getCurrencySymbol } from "@utils/currency";
 
 interface MonthlyBarWithTargetProps {
   title?: string;
   startDate?: string;
-  endDate?: string;
 }
+
+const RECEIVED_TINT = { "--tint": "var(--cta-success)" } as React.CSSProperties;
 
 const formatShort = (val: number) => {
   const absVal = Math.abs(val);
@@ -50,7 +57,6 @@ const formatLeadCount = (num: any) => {
   if (isNaN(val)) return num?.toString() || "";
 
   const absVal = Math.abs(val);
-  const fullValue = val.toFixed(2);
 
   let short = "";
   if (absVal >= 10000000)
@@ -154,14 +160,13 @@ const CustomTooltip = ({ active, payload, label, showFullDigits }: any) => {
 const MonthlyBarWithTarget: React.FC<MonthlyBarWithTargetProps> = ({
   title = "Inquiry vs Received Value Performance",
   startDate: propStartDate,
-  endDate: propEndDate,
 }) => {
   const canWrite = canSection("crm.leads", "write");
-  const [currentDate, setCurrentDate] = useState(dayjs(propStartDate));
+  const [currentDate, setCurrentDate] = useState<dayjs.Dayjs>(dayjs(propStartDate));
   const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [showFullDigits, setShowFullDigits] = useState(false);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  const [showFullDigits, setShowFullDigits] = useState<boolean>(false);
   const [targetTypeToEdit, setTargetTypeToEdit] = useState<
     "inquiry" | "received" | null
   >(null);
@@ -245,12 +250,12 @@ const MonthlyBarWithTarget: React.FC<MonthlyBarWithTargetProps> = ({
 
   return (
     <div
-      className={`${isExpanded ? "fixed-top w-100 h-100 p-4 bg-white" : "w-100"}`}
+      className={cn("w-100", isExpanded && "fixed-top h-100 p-4 bg-white")}
       style={{ zIndex: 1070 }}
     >
       <Card
         variant="panel"
-        className={`gap-0 overflow-hidden py-0 transition-all ${isExpanded ? "h-100" : "mb-4"}`}
+        className={cn("gap-0 overflow-hidden py-0 transition-all", isExpanded ? "h-100" : "mb-4")}
         style={{
           height: isExpanded ? "100%" : "580px",
         }}
@@ -267,96 +272,48 @@ const MonthlyBarWithTarget: React.FC<MonthlyBarWithTargetProps> = ({
             </div>
             <div className="d-flex align-items-center gap-2">
               {canWrite && (
-              <KitButton variant="success" size="sm"
-                className="d-flex align-items-center gap-2"
-                onClick={() => setTargetTypeToEdit("received")}
-                style={{
-                  fontSize: "11px",
-                  backgroundColor: "#ECFDF5",
-                  color: "#059669",
-                  borderRadius: "8px",
-                  height: "32px",
-                }}
-              >
-                <AppIcon name="bi-gear-fill" />
-                SET TARGET
-              </KitButton>
+                <Button
+                  variant={ButtonVariant.TINTED}
+                  size={ButtonSize.SM}
+                  startIcon={<Settings aria-hidden />}
+                  style={RECEIVED_TINT}
+                  onClick={() => setTargetTypeToEdit("received")}
+                >
+                  Set Target
+                </Button>
               )}
               <div
                 className="vr mx-1 my-1 text-muted opacity-25"
                 style={{ height: "20px" }}
               ></div>
-              <KitButton variant="outline" size="sm"
-                className="d-flex align-items-center justify-content-center"
+              <IconButton
+                variant={ButtonVariant.OUTLINE}
+                size={ButtonSize.SM}
+                icon={isExpanded ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+                label={isExpanded ? "Exit full screen" : "Full screen"}
                 onClick={toggleExpand}
-                style={{ width: "32px", height: "32px" }}
-              >
-                <AppIcon name={isExpanded ? "bi-fullscreen-exit" : "bi-arrows-fullscreen"} className="fs-7" />
-              </KitButton>
+              />
             </div>
           </div>
 
-          <div className="d-flex justify-content-between align-items-center">
-            <div className="d-flex align-items-center gap-3">
-              <div
-                className="d-flex align-items-center bg-light rounded-3 p-1 border shadow-sm"
-                style={{ height: "32px" }}
-              >
-                <KitButton variant="link"
-                  className="d-flex align-items-center justify-content-center"
-                  onClick={() =>
-                    setCurrentDate((prev) => prev.subtract(1, "year"))
-                  }
-                  style={{
-                    height: "100%",
-                    width: "30px",
-                    textDecoration: "none",
-                  }}
-                >
-                  <AppIcon name="bi-chevron-left" className="fs-7" />
-                </KitButton>
-                <div className="px-3 border-start border-end">
-                  <span
-                    className="fw-bold text-primary"
-                    style={{
-                      fontSize: "12px",
-                      minWidth: "60px",
-                      textAlign: "center",
-                      display: "inline-block",
-                    }}
-                  >
-                    {currentDate.year()}
-                  </span>
-                </div>
-                <KitButton variant="link"
-                  className="d-flex align-items-center justify-content-center"
-                  onClick={() => setCurrentDate((prev) => prev.add(1, "year"))}
-                  style={{
-                    height: "100%",
-                    width: "30px",
-                    textDecoration: "none",
-                  }}
-                >
-                  <AppIcon name="bi-chevron-right" className="fs-7" />
-                </KitButton>
-              </div>
-            </div>
-
-            <div
-              className="bg-light p-1 rounded-pill d-flex gap-1 border shadow-sm"
-              style={{ backgroundColor: "#F8FAFC !important" }}
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <PeriodNavigator
+              label={currentDate.format("YYYY")}
+              unit="year"
+              onPrevious={() => setCurrentDate((prev) => prev.subtract(1, "year"))}
+              onNext={() => setCurrentDate((prev) => prev.add(1, "year"))}
+            />
+            <ToggleGroup
+              aria-label="Number format"
+              variant="outline"
+              size="sm"
+              spacing={0}
+              value={[showFullDigits ? "digits" : "compact"]}
+              onValueChange={([next]) => next && setShowFullDigits(next === "digits")}
             >
-              <KitButton variant={!showFullDigits ? 'outline' : 'ghost'} size="sm" aria-pressed={!showFullDigits}
-                onClick={() => setShowFullDigits(false)}
-              >
-                Compact
-              </KitButton>
-              <KitButton variant={showFullDigits ? 'outline' : 'ghost'} size="sm" aria-pressed={showFullDigits}
-                onClick={() => setShowFullDigits(true)}
-              >
-                Digits
-              </KitButton>
-            </div>
+              <ToggleGroupItem value="compact">Compact</ToggleGroupItem>
+              <ToggleGroupItem value="digits">Digits</ToggleGroupItem>
+            </ToggleGroup>
           </div>
         </div>
 

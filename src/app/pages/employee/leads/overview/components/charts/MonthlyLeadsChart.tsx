@@ -1,29 +1,31 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Card, CardContent } from "@/ds/ui/card";
-import { Spinner } from "@/ds/ui/spinner";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dayjs from "dayjs";
+import { Maximize, Minimize, Settings } from "lucide-react";
 import {
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
+  ComposedChart,
+  Label,
   Legend,
   Line,
-  ComposedChart,
-  ReferenceLine,
-  Label,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
 } from "recharts";
-import {
-  getMonthlyLeadAnalytics,
-  getMonthlyTargets,
-  getDailyMonthlyRunRate,
-} from "@services/lead";
-import ManageTargetModal from "../modals/ManageTargetModal";
-import dayjs from "dayjs";
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { getCurrencySymbol, currencyPrefix } from '@utils/currency';
+
+import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
+import ManageTargetModal from "@pages/employee/leads/overview/components/modals/ManageTargetModal";
+import Button from "@/components/common/button/Button";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
+import IconButton from "@/components/common/button/IconButton";
+import { PeriodNavigator } from "@/ds/patterns/period-navigator";
+import { Card, CardContent } from "@/ds/ui/card";
+import { Spinner } from "@/ds/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
+
+import { cn } from "@/lib/utils";
+import { getDailyMonthlyRunRate } from "@services/lead";
 import { canSection } from "@utils/can";
-import { Button as KitButton } from '@/ds/ui/button';
+import { currencyPrefix, getCurrencySymbol } from "@utils/currency";
 
 interface PerformanceData {
   receivedCount: number;
@@ -41,16 +43,17 @@ interface ApiResponse {
 
 interface MonthlyLeadsChartProps {
   startDate: string;
-  endDate: string;
-  title?: string;
 }
+
+type LeadValueType = "inquiry" | "received";
+
+const RECEIVED_TINT = { "--tint": "var(--cta-success)" } as React.CSSProperties;
 
 const formatIndianNumber = (num: any) => {
   const val = typeof num === "number" ? num : parseFloat(num);
   if (isNaN(val)) return num?.toString() || "";
 
   const absVal = Math.abs(val);
-  const fullValue = val.toFixed(2);
 
   let short = "";
   if (absVal >= 10000000)
@@ -81,20 +84,15 @@ const formatShort = (val: number) => {
 
 const MonthlyLeadsChart: React.FC<MonthlyLeadsChartProps> = ({
   startDate: propStartDate,
-  endDate: propEndDate,
-  title = "Monthly Value Performance Analytics",
 }) => {
   const canWrite = canSection("crm.leads", "write");
-  const [currentDate, setCurrentDate] = useState(dayjs(propStartDate));
+  const [currentDate, setCurrentDate] = useState<dayjs.Dayjs>(dayjs(propStartDate));
   const [rawData, setRawData] = useState<ApiResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<"inquiry" | "received">("inquiry");
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [showFullDigits, setShowFullDigits] = useState(false);
-  const [targetTypeToEdit, setTargetTypeToEdit] = useState<
-    "inquiry" | "received" | null
-  >(null);
+  const [viewMode, setViewMode] = useState<LeadValueType>("inquiry");
+  const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  const [targetTypeToEdit, setTargetTypeToEdit] = useState<LeadValueType | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -319,11 +317,10 @@ const MonthlyLeadsChart: React.FC<MonthlyLeadsChartProps> = ({
   }
 
   const currentTarget = transformedData[0]?.target || 0;
-  const showRunRate = currentTarget > 0;
 
   return (
     <div
-      className={`${isExpanded ? "fixed-top w-100 h-100 p-4 bg-white" : "w-100"}`}
+      className={cn("w-100", isExpanded && "fixed-top h-100 p-4 bg-white")}
       // The high z-index is only for the fullscreen overlay. In the normal state
       // the parent <section> is a flexbox, so a z-index applies to this flex item
       // even at position:static and would lift the card above the sticky header
@@ -332,7 +329,7 @@ const MonthlyLeadsChart: React.FC<MonthlyLeadsChartProps> = ({
     >
       <Card
         variant="panel"
-        className={`gap-0 overflow-hidden py-0 ${isExpanded ? "h-100" : "mb-4"}`}
+        className={cn("gap-0 overflow-hidden py-0", isExpanded ? "h-100" : "mb-4")}
         style={{
           height: isExpanded ? "100%" : "580px",
         }}
@@ -350,116 +347,50 @@ const MonthlyLeadsChart: React.FC<MonthlyLeadsChartProps> = ({
               </h5>
             </div>
             <div className="d-flex align-items-center gap-2">
-              {/* SET TARGET BUTTON */}
-              {canWrite && (viewMode === "inquiry" ? (
-                <KitButton variant="inverted" size="sm"
-                  className="d-flex align-items-center gap-2"
-                  onClick={() => setTargetTypeToEdit("inquiry")}
-                  style={{
-                    fontSize: "10px",
-                    backgroundColor: "#EEF2FF",
-                    color: "#4F46E5",
-                    borderRadius: "8px",
-                    height: "32px",
-                  }}
+              {canWrite && (
+                <Button
+                  variant={ButtonVariant.TINTED}
+                  size={ButtonSize.SM}
+                  startIcon={<Settings aria-hidden />}
+                  style={viewMode === "received" ? RECEIVED_TINT : undefined}
+                  onClick={() => setTargetTypeToEdit(viewMode)}
                 >
-                  <AppIcon name="bi-gear-fill" />
-                  SET TARGET
-                </KitButton>
-              ) : (
-                <KitButton variant="success" size="sm"
-                  className="d-flex align-items-center gap-2"
-                  onClick={() => setTargetTypeToEdit("received")}
-                  style={{
-                    fontSize: "10px",
-                    backgroundColor: "#ECFDF5",
-                    color: "#059669",
-                    borderRadius: "8px",
-                    height: "32px",
-                  }}
-                >
-                  <AppIcon name="bi-gear-fill" />
-                  SET TARGET
-                </KitButton>
-              ))}
-
+                  Set Target
+                </Button>
+              )}
               <div
                 className="vr mx-1 my-1 text-muted opacity-25"
                 style={{ height: "20px" }}
               ></div>
-              <KitButton variant="outline" size="sm"
-                className="d-flex align-items-center justify-content-center"
+              <IconButton
+                variant={ButtonVariant.OUTLINE}
+                size={ButtonSize.SM}
+                icon={isExpanded ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+                label={isExpanded ? "Exit full screen" : "Full screen"}
                 onClick={toggleExpand}
-                style={{ width: "32px", height: "32px" }}
-              >
-                <AppIcon name={isExpanded ? "bi-fullscreen-exit" : "bi-arrows-fullscreen"} className="fs-7" />
-              </KitButton>
+              />
             </div>
           </div>
 
-          <div className="d-flex justify-content-between align-items-center">
-            <div className="d-flex align-items-center gap-3">
-              <div
-                className="d-flex align-items-center bg-light rounded-3 p-1 border shadow-sm"
-                style={{ height: "32px" }}
-              >
-                <KitButton variant="link"
-                  className="d-flex align-items-center justify-content-center"
-                  onClick={() => navigateMonth("prev")}
-                  style={{
-                    height: "100%",
-                    width: "30px",
-                    textDecoration: "none",
-                  }}
-                >
-                  <AppIcon name="bi-chevron-left" className="fs-7" />
-                </KitButton>
-                <div className="px-3 border-start border-end">
-                  <span
-                    className="fw-bold text-primary"
-                    style={{
-                      fontSize: "12px",
-                      minWidth: "90px",
-                      textAlign: "center",
-                      display: "inline-block",
-                    }}
-                  >
-                    {currentDate.format("MMMM YYYY")}
-                  </span>
-                </div>
-                <KitButton variant="link"
-                  className="d-flex align-items-center justify-content-center"
-                  onClick={() => navigateMonth("next")}
-                  style={{
-                    height: "100%",
-                    width: "30px",
-                    textDecoration: "none",
-                  }}
-                >
-                  <AppIcon name="bi-chevron-right" className="fs-7" />
-                </KitButton>
-              </div>
-            </div>
-
-            <div
-              className="bg-light p-1 rounded-pill d-flex gap-1 border shadow-sm"
-              style={{ backgroundColor: "#F8FAFC !important" }}
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <PeriodNavigator
+              label={currentDate.format("MMMM YYYY")}
+              unit="month"
+              labelClassName="sm:min-w-40"
+              onPrevious={() => navigateMonth("prev")}
+              onNext={() => navigateMonth("next")}
+            />
+            <ToggleGroup
+              aria-label="Value shown"
+              variant="outline"
+              size="sm"
+              spacing={0}
+              value={[viewMode]}
+              onValueChange={([next]) => next && setViewMode(next as LeadValueType)}
             >
-              <KitButton variant={viewMode === "inquiry" ? 'outline' : 'ghost'} size="sm" aria-pressed={viewMode === "inquiry"}
-                onClick={() => {
-                  setViewMode("inquiry");
-                }}
-              >
-                Inquiry Value
-              </KitButton>
-              <KitButton variant={viewMode === "received" ? 'outline' : 'ghost'} size="sm" aria-pressed={viewMode === "received"}
-                onClick={() => {
-                  setViewMode("received");
-                }}
-              >
-                Received Value
-              </KitButton>
-            </div>
+              <ToggleGroupItem value="inquiry">Inquiry Value</ToggleGroupItem>
+              <ToggleGroupItem value="received">Received Value</ToggleGroupItem>
+            </ToggleGroup>
           </div>
         </div>
 
@@ -505,7 +436,7 @@ const MonthlyLeadsChart: React.FC<MonthlyLeadsChartProps> = ({
                   />
                 </YAxis>
                 <Tooltip
-                  content={<CustomTooltip showFullDigits={showFullDigits} />}
+                  content={<CustomTooltip />}
                 />
                 <Legend
                   verticalAlign="top"

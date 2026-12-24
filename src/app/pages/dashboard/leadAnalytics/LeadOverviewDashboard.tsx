@@ -1,5 +1,4 @@
 import React, { useMemo } from "react";
-import KpiStatCard from "./KpiStatCard";
 import AnalyticsCard from "./AnalyticsCard";
 import AnalyticsHeader from "./AnalyticsHeader";
 import AnalyticsTabs, { AnalyticsTab } from "./AnalyticsTabs";
@@ -11,11 +10,7 @@ import {
   ChartDatum,
   ChartMetric,
   applyMetric,
-  computeExecutiveKpis,
-  generateServiceInsights,
 } from "./leadAnalyticsUtils";
-import { getCurrencySymbol } from '@utils/currency';
-import { AutoGrid } from '@app/modules/common/components/ui';
 
 /**
  * Period-specific sections the wrapper pages (Monthly / Yearly / All Time) inject
@@ -40,20 +35,12 @@ export interface LeadOverviewDashboardProps {
   serviceData: ChartDatum[];
   categoryData: ChartDatum[];
   subcategoryData?: ChartDatum[];
-  /** Raw subcategory analytics payload (categories with subCategories[].leads[]). */
-  subcategoryRaw: any[];
   sourceData: ChartDatum[];
   referralSourceData: ChartDatum[];
   directSourceData: ChartDatum[];
   cancellationReasonData?: ChartDatum[];
   /** Redux chartSettings — controls which sections are visible. */
   settings: any;
-  /**
-   * Render the Executive Overview KPI section. The Yearly dashboard supplies
-   * its own KPI strip (with YoY deltas + sparklines) and sets this to false to
-   * avoid a duplicate KPI row. Defaults to true (Monthly behaviour unchanged).
-   */
-  showKpis?: boolean;
   onStatusSelect?: (label: string) => void;
   onServiceSelect?: (label: string) => void;
   onCategorySelect?: (label: string) => void;
@@ -78,11 +65,10 @@ const isEmpty = (d?: ChartDatum[]) =>
 
 /**
  * Executive Lead-Overview analytics surface (core sections, real data only):
- *   1. Executive Overview KPIs
- *   2. Pipeline Performance (funnel)
- *   3. Service Performance (treemap + ranked contribution)
- *   4. Lead Acquisition (ranked bars: source / referral / direct)
- *   5. Category Intelligence (ranked categories by lead volume)
+ *   1. Pipeline Performance (funnel)
+ *   2. Service Performance (treemap + ranked contribution)
+ *   3. Lead Acquisition (ranked bars: source / referral / direct)
+ *   4. Category Intelligence (ranked categories by lead volume)
  *
  * Each section honours the existing chartSettings toggles and reuses the
  * shared design-system components.
@@ -92,13 +78,11 @@ const LeadOverviewDashboard: React.FC<LeadOverviewDashboardProps> = ({
   serviceData,
   categoryData,
   subcategoryData,
-  subcategoryRaw,
   sourceData,
   referralSourceData,
   directSourceData,
   cancellationReasonData = [],
   settings,
-  showKpis = true,
   onStatusSelect,
   onServiceSelect,
   onCategorySelect,
@@ -111,24 +95,6 @@ const LeadOverviewDashboard: React.FC<LeadOverviewDashboardProps> = ({
   tabStorageKey = "leadOverviewActiveTab",
   metric = "count",
 }) => {
-  const kpis = useMemo(
-    () => computeExecutiveKpis(statusData, serviceData),
-    [statusData, serviceData]
-  );
-  const serviceInsights = useMemo(() => generateServiceInsights(serviceData), [serviceData]);
-
-  const kpiCards = useMemo(
-    () => [
-      { label: "Total Revenue", value: kpis.totalRevenue, prefix: getCurrencySymbol(), accent: "#22C55E", icon: "bi-cash-stack" },
-      { label: "New Leads", value: kpis.received, accent: "#0EA5E9", icon: "bi-plus-circle" },
-      { label: "Conversion Rate", value: kpis.conversionRate, suffix: "%", decimals: 1, accent: "#10B981", icon: "bi-graph-up-arrow" },
-      { label: "Avg Deal Value", value: kpis.avgLeadValue, prefix: getCurrencySymbol(), accent: "#F59E0B", icon: "bi-tag" },
-      { label: "Success Rate", value: 100 - (kpis.lostRate || 0), suffix: "%", decimals: 1, accent: "#6366F1", icon: "bi-check-circle" },
-      { label: "Active Opportunities", value: kpis.pipeline, accent: "#8B5CF6", icon: "bi-hourglass-split" },
-    ],
-    [kpis]
-  );
-
   const isAmount = metric === "amount";
   // Re-point each dataset at the chosen measure. Every chart below plots `value`
   // and derives share % from it, so this one mapping switches the whole page.
@@ -165,22 +131,6 @@ const LeadOverviewDashboard: React.FC<LeadOverviewDashboardProps> = ({
   const showCancellation = settings?.showLeadsByCancellationReason !== false; // Default to true if undefined
 
   // ── Section fragments (charts unchanged — only regrouped into tabs) ──────────
-  const kpiSection = showKpis ? (
-    <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <AnalyticsHeader
-        title="Executive Overview"
-        subtitle="Complete business snapshot for the selected period"
-        icon="bi-speedometer2"
-        accent="#6366F1"
-      />
-      <AutoGrid min={160} stretch gap={16}>
-        {kpiCards.map((c, i) => (
-          <KpiStatCard key={c.label} {...c} index={i} />
-        ))}
-      </AutoGrid>
-    </section>
-  ) : null;
-
   const pipelineSection = showStatus ? (
     <PipelinePerformance
       statusData={statusByMetric}
@@ -321,7 +271,7 @@ const LeadOverviewDashboard: React.FC<LeadOverviewDashboardProps> = ({
 
 
   // ── Group the fragments into focused sub-tabs ───────────────────────────────
-  const summaryHasContent = !!(kpiSection || pipelineSection || slots?.summary);
+  const summaryHasContent = !!(pipelineSection || slots?.summary);
   const servicesHasContent = !!(serviceSection || slots?.services);
   const sourcesHasContent = !!(acquisitionSection || slots?.sources);
   const locationHasContent = !!(slots?.geography);
@@ -334,7 +284,6 @@ const LeadOverviewDashboard: React.FC<LeadOverviewDashboardProps> = ({
       accent: "#6366F1",
       content: summaryHasContent ? (
         <>
-          {kpiSection}
           {pipelineSection}
           {slots?.summary}
         </>

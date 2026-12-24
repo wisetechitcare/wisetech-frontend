@@ -1,30 +1,42 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Card, CardContent } from "@/ds/ui/card";
-import { Spinner } from "@/ds/ui/spinner";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dayjs from "dayjs";
+import { Maximize, Minimize, Settings } from "lucide-react";
 import {
-  XAxis,
-  YAxis,
   CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-  Line,
   ComposedChart,
   Label,
+  Legend,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
 } from "recharts";
+
+import { AppIcon } from "@app/modules/common/components/ui/AppIcon";
+import ManageTargetModal from "@pages/employee/leads/overview/components/modals/ManageTargetModal";
+import Button from "@/components/common/button/Button";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
+import IconButton from "@/components/common/button/IconButton";
+import { PeriodNavigator } from "@/ds/patterns/period-navigator";
+import { Card, CardContent } from "@/ds/ui/card";
+import { Spinner } from "@/ds/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
+
+import { cn } from "@/lib/utils";
 import { getMonthlyLeadAnalytics, getMonthlyTargets } from "@services/lead";
-import ManageTargetModal from "../modals/ManageTargetModal";
-import dayjs from "dayjs";
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { getCurrencySymbol, currencyPrefix } from '@utils/currency';
 import { canSection } from "@utils/can";
-import { Button as KitButton } from '@/ds/ui/button';
+import { currencyPrefix, getCurrencySymbol } from "@utils/currency";
 
 interface YearlyPerformanceAnalyticsProps {
   startDate: dayjs.Dayjs;
-  endDate: dayjs.Dayjs;
   title?: string;
 }
+
+type LeadValueType = "inquiry" | "received";
+
+const RECEIVED_TINT = { "--tint": "var(--cta-success)" } as React.CSSProperties;
+
 const formatShort = (val: number) => {
   const absVal = Math.abs(val);
 
@@ -59,18 +71,14 @@ const formatLeadCount = (num: any) => {
 
 const YearlyPerformanceAnalytics: React.FC<YearlyPerformanceAnalyticsProps> = ({
   startDate: propStartDate,
-  endDate: propEndDate,
   title = "Yearly Value Performance Trend",
 }) => {
   const canWrite = canSection("crm.leads", "write");
-  const [currentDate, setCurrentDate] = useState(dayjs(propStartDate));
-  const [loading, setLoading] = useState(true);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [showFullDigits, setShowFullDigits] = useState(false);
-  const [viewMode, setViewMode] = useState<"inquiry" | "received">("inquiry");
-  const [targetTypeToEdit, setTargetTypeToEdit] = useState<
-    "inquiry" | "received" | null
-  >(null);
+  const [currentDate, setCurrentDate] = useState<dayjs.Dayjs>(dayjs(propStartDate));
+  const [loading, setLoading] = useState<boolean>(true);
+  const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  const [viewMode, setViewMode] = useState<LeadValueType>("inquiry");
+  const [targetTypeToEdit, setTargetTypeToEdit] = useState<LeadValueType | null>(null);
   const [rawData, setRawData] = useState<any>(null);
   const [monthlyTargets, setMonthlyTargets] = useState<{
     inquiry: any[];
@@ -356,18 +364,17 @@ const YearlyPerformanceAnalytics: React.FC<YearlyPerformanceAnalyticsProps> = ({
     cumReceived: 0,
     currentValue: 0,
     currentTarget: 0,
-    totalInqGoal: 0,
-    totalRecGoal: 0,
+    totalGoal: 0,
   };
 
   return (
     <div
-      className={`${isExpanded ? "fixed-top w-100 h-100 p-4 bg-white" : "w-100"}`}
+      className={cn("w-100", isExpanded && "fixed-top h-100 p-4 bg-white")}
       style={{ zIndex: 1070 }}
     >
       <Card
         variant="panel"
-        className={`gap-0 overflow-hidden py-0 ${isExpanded ? "h-100" : "mb-4"}`}
+        className={cn("gap-0 overflow-hidden py-0", isExpanded ? "h-100" : "mb-4")}
         style={{
           height: isExpanded ? "100%" : "550px",
         }}
@@ -383,114 +390,49 @@ const YearlyPerformanceAnalytics: React.FC<YearlyPerformanceAnalyticsProps> = ({
               </h5>
             </div>
             <div className="d-flex align-items-center gap-2">
-              <div className="d-flex gap-2">
-                {canWrite && (viewMode === "inquiry" ? (
-                  <KitButton variant="inverted" size="sm"
-                    className="d-flex align-items-center gap-2"
-                    onClick={() => setTargetTypeToEdit("inquiry")}
-                    style={{
-                      fontSize: "10px",
-                      backgroundColor: "#EEF2FF",
-                      color: "#4F46E5",
-                      borderRadius: "8px",
-                      height: "32px",
-                    }}
-                  >
-                    <AppIcon name="bi-gear-fill" />
-                    SET INQUIRY GOAL
-                  </KitButton>
-                ) : (
-                  <KitButton variant="success" size="sm"
-                    className="d-flex align-items-center gap-2"
-                    onClick={() => setTargetTypeToEdit("received")}
-                    style={{
-                      fontSize: "10px",
-                      backgroundColor: "#ECFDF5",
-                      color: "#059669",
-                      borderRadius: "8px",
-                      height: "32px",
-                    }}
-                  >
-                    <AppIcon name="bi-gear-fill" />
-                    SET RECEIVED GOAL
-                  </KitButton>
-                ))}
-              </div>
+              {canWrite && (
+                <Button
+                  variant={ButtonVariant.TINTED}
+                  size={ButtonSize.SM}
+                  startIcon={<Settings aria-hidden />}
+                  style={viewMode === "received" ? RECEIVED_TINT : undefined}
+                  onClick={() => setTargetTypeToEdit(viewMode)}
+                >
+                  {viewMode === "inquiry" ? "Set Inquiry Goal" : "Set Received Goal"}
+                </Button>
+              )}
               <div
                 className="vr mx-1 my-1 text-muted opacity-25"
                 style={{ height: "20px" }}
               ></div>
-              <KitButton variant="outline" size="sm"
-                className="d-flex align-items-center justify-content-center"
+              <IconButton
+                variant={ButtonVariant.OUTLINE}
+                size={ButtonSize.SM}
+                icon={isExpanded ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+                label={isExpanded ? "Exit full screen" : "Full screen"}
                 onClick={toggleExpand}
-                style={{ width: "32px", height: "32px" }}
-              >
-                <AppIcon name={isExpanded ? "bi-fullscreen-exit" : "bi-arrows-fullscreen"} className="fs-7" />
-              </KitButton>
+              />
             </div>
           </div>
 
-          <div className="d-flex align-items-center gap-3">
-            <div
-              className="d-flex align-items-center bg-light rounded-3 p-1 border shadow-sm"
-              style={{ height: "32px" }}
+          <div className="d-flex flex-wrap align-items-center gap-3">
+            <PeriodNavigator
+              label={currentDate.format("YYYY")}
+              unit="year"
+              onPrevious={() => navigateYear("prev")}
+              onNext={() => navigateYear("next")}
+            />
+            <ToggleGroup
+              aria-label="Value shown"
+              variant="outline"
+              size="sm"
+              spacing={0}
+              value={[viewMode]}
+              onValueChange={([next]) => next && setViewMode(next as LeadValueType)}
             >
-              <KitButton variant="link"
-                className="d-flex align-items-center justify-content-center"
-                onClick={() => navigateYear("prev")}
-                style={{
-                  height: "100%",
-                  width: "30px",
-                  textDecoration: "none",
-                }}
-              >
-                <AppIcon name="bi-chevron-left" className="fs-7" />
-              </KitButton>
-              <div className="px-3 border-start border-end">
-                <span
-                  className="fw-bold text-primary"
-                  style={{
-                    fontSize: "12px",
-                    minWidth: "60px",
-                    textAlign: "center",
-                    display: "inline-block",
-                  }}
-                >
-                  {currentDate.format("YYYY")}
-                </span>
-              </div>
-              <KitButton variant="link"
-                className="d-flex align-items-center justify-content-center"
-                onClick={() => navigateYear("next")}
-                style={{
-                  height: "100%",
-                  width: "30px",
-                  textDecoration: "none",
-                }}
-              >
-                <AppIcon name="bi-chevron-right" className="fs-7" />
-              </KitButton>
-            </div>
-
-            <div
-              className="bg-light p-1 rounded-pill d-flex gap-1 border shadow-sm"
-              style={{ backgroundColor: "#F8FAFC !important" }}
-            >
-              <KitButton variant={viewMode === "inquiry" ? 'outline' : 'ghost'} size="sm" aria-pressed={viewMode === "inquiry"}
-                onClick={() => {
-                  setViewMode("inquiry");
-                }}
-              >
-                Inquiry Value
-              </KitButton>
-              <KitButton variant={viewMode === "received" ? 'outline' : 'ghost'} size="sm" aria-pressed={viewMode === "received"}
-                onClick={() => {
-                  setViewMode("received");
-                }}
-              >
-                Received Value
-              </KitButton>
-            </div>
+              <ToggleGroupItem value="inquiry">Inquiry Value</ToggleGroupItem>
+              <ToggleGroupItem value="received">Received Value</ToggleGroupItem>
+            </ToggleGroup>
           </div>
         </div>
 
@@ -546,7 +488,7 @@ const YearlyPerformanceAnalytics: React.FC<YearlyPerformanceAnalyticsProps> = ({
                   />
                 </YAxis>
                 <Tooltip
-                  content={<CustomTooltip showFullDigits={showFullDigits} />}
+                  content={<CustomTooltip />}
                 />
                 <Legend
                   verticalAlign="top"
@@ -569,23 +511,11 @@ const YearlyPerformanceAnalytics: React.FC<YearlyPerformanceAnalyticsProps> = ({
                   animationDuration={1500}
                 />
 
-                {finalSummary.totalInqGoal > 0 && viewMode === "inquiry" && (
+                {finalSummary.totalGoal > 0 && (
                   <Line
                     type="monotone"
                     dataKey="currentTarget"
-                    name="Inquiry Goal Path"
-                    stroke="#EF4444"
-                    strokeWidth={2}
-                    strokeDasharray="5 5"
-                    dot={false}
-                  />
-                )}
-
-                {finalSummary.totalRecGoal > 0 && viewMode === "received" && (
-                  <Line
-                    type="monotone"
-                    dataKey="currentTarget"
-                    name="Received Goal Path"
+                    name={`${viewMode === "inquiry" ? "Inquiry" : "Received"} Goal Path`}
                     stroke="#EF4444"
                     strokeWidth={2}
                     strokeDasharray="5 5"

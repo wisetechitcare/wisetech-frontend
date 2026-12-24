@@ -20,7 +20,7 @@ type Filters = {
 const UNKNOWN = "NA"; // display for null/empty
 const NA = "__NA__"; // drill-down sentinel — matches EntityTablePage's NA filter
 
-interface LocationAnalytics {
+export interface LocationAnalytics {
   statusId: string;
   status: string;
   color: string;

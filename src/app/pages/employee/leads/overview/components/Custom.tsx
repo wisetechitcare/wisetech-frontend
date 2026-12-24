@@ -1,5 +1,17 @@
-import { Alert, AlertDescription } from '@/ds/ui/alert';
+import dayjs from "dayjs";
 import { CircleAlert } from 'lucide-react';
+import { type ComponentProps, useEffect, useMemo, useState } from "react";
+import { useSelector } from "react-redux";
+
+import { Alert, AlertDescription } from '@/ds/ui/alert';
+import CustomPieCharts from "@pages/employee/leads/overview/commonComponents/LeadsCustomGraph";
+import CustomBarChart from "@pages/employee/projects/commonComponents/BarChart";
+import Loader from "@app/modules/common/utils/Loader";
+import YearlyStatusCountChart from "@pages/employee/projects/commonComponents/YearlyStatusCountChart";
+import LeadByLocationChart from "@pages/employee/leads/overview/commonComponents/LeadByLocationChart";
+import { ClientAnalysisSection } from "@pages/dashboard/leadAnalytics";
+import { ChartDialogModal } from "./ChartDialogModal";
+
 import {
   getLeadsByStatusAnalytics,
   getLeadsByServiceAnalytics,
@@ -8,41 +20,27 @@ import {
   getLeadsByDirectSourceAnalytics,
   getLeadsByReferralSourceAnalytics,
   getLeadsBySourceAnalytics,
-  getLeadsByCompanyTypeAnalytics,
   getMonthlyLeadAnalytics,
   getMonthlyLeadsByReferralSources,
   getMonthlyLeadsByDirectSources,
-  getMonthlyTopLeads,
   getLeadsByLocationAnalytics,
-  getLeadsByCancellationReasonAnalytics,
   getAllLeadStatus,
 } from "@services/lead";
-import dayjs from "dayjs";
-import { ChartData } from "@models/clientProject";
-import { useCallback, useEffect, useState } from "react";
-import { useSelector } from "react-redux";
-import CustomPieCharts from "../commonComponents/LeadsCustomGraph";
-import CustomBarChart from "@pages/employee/projects/commonComponents/BarChart";
-import Loader from "@app/modules/common/utils/Loader";
 import {
   convertToChartData,
   convertDirectSourceData,
   convertReferralSourceData,
-  convertCompanyTypeData,
   convertSubcategoryData,
-  transformYearlyData,
   transformYearlyDatas,
   transformYearlyDataReferralSources,
   transformYearlyDataDirectSources,
-  transformTopLeadsData,
-  transformTopLeadsDataAdvanced,
 } from "@utils/leadsProjectCompaniesStatistics";
-import YearlyStatusCountChart from "@pages/employee/projects/commonComponents/YearlyStatusCountChart";
-import LocationProjectChart from "@pages/employee/projects/commonComponents/ProjectByLocationChart";
-import LeadByLocationChart from "../commonComponents/LeadByLocationChart";
-import { ClientAnalysisSection } from "@pages/dashboard/leadAnalytics";
-import { ChartDialogModal } from "./ChartDialogModal";
 import { canViewCommercial } from "@utils/can";
+
+export type LeadDrillFilter = Pick<
+  ComponentProps<typeof ChartDialogModal>,
+  "statusId" | "serviceId" | "categoryId" | "referralId" | "sourceId" | "subCategoryId"
+>;
 
 interface Props {
   startDate: dayjs.Dayjs;
@@ -54,113 +52,35 @@ const Custom = ({ startDate, endDate }: Props) => {
     statusData: [],
     serviceData: [],
     categoryData: [],
-    subcategoryData: [],
-    directSourceData: [],
-    referralSourceData: [],
     sourceData: [],
-    companyTypeData: [],
     yearlyData: [],
     yearlyReferralSourceData: [],
     yearlyDirectSourceData: [],
-    locationData: [],
-    topLeadsData: [],
-    cancellationReasonData: [],
   });
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
   const [filters, setFilters] = useState<any>({
     status: "",
     service: "",
     category: "",
-    subcategory: "",
     subcategoryCategory: "",
     directSource: "",
-    yearlyData: "",
-
-    topLeadsType: "source", // source, category, service
-    topLeadsStatus: "",
-    topLeadsReferralType: "",
-    topLeadsDirectSource: "",
   });
 
   const [directSourceRes, setDirectSourceRes] = useState<any>(null);
   const [referralSourceRes, setReferralSourceRes] = useState<any>(null);
   const [sourceRes, setSourceRes] = useState<any>(null);
-  const [companyTypeRes, setCompanyTypeRes] = useState<any>(null);
   const [subcategoryRes, setSubcategoryRes] = useState<any>(null);
-  const [monthlyLeadsRes, setMonthlyLeadsRes] = useState<any>(null);
-  const [yearlyReferralSourceData, setYearlyRefferalSourceData] =
-    useState<any>(null);
   const [locationRes, setLocationRes] = useState<any>(null);
-  const [cancellationRes, setCancellationRes] = useState<any>(null);
   const [leadStatusesID, setLeadStatusesID] = useState<any>([]);
-  const [monthlyTopLeadsRes, setMonthlyTopLeadsRes] = useState<any>(null);
 
-  const [open, setOpen] = useState(false);
-  const [statusId, setStatusId] = useState("");
-  const [serviceId, setServiceId] = useState("");
-  const [openService, setOpenService] = useState(false);
   const [serviceData, setServiceData] = useState<any>([]);
   const [categoryData, setCategoryData] = useState<any>([]);
-  const [categoryId, setCategoryId] = useState("");
-  const [openCategory, setOpenCategory] = useState(false);
-  const [openReferral, setOpenReferral] = useState(false);
-  const [referralId, setReferralId] = useState("");
-  const [sourceId, setSourceId] = useState("");
-  const [openSource, setOpenSource] = useState(false);
-  const [subCategoryId, setSubCategoryId] = useState("");
-  const [openSubCategory, setOpenSubCategory] = useState(false);
-  const [companyTypeId, setCompanyTypeId] = useState("");
-  const [openCompanyType, setOpenCompanyType] = useState(false);
-  const [topLeadsId, setTopLeadsId] = useState<string[] | null>(null);
-  const [openTopLeads, setOpenTopLeads] = useState(false);
+  const [drillOpen, setDrillOpen] = useState<boolean>(false);
+  const [drillFilter, setDrillFilter] = useState<LeadDrillFilter>({});
 
   const settings = useSelector((state: any) => state.chartSettings);
-
-  const handleTopLeadsFilterChange = (filterType: string, value: string) => {
-    if (filterType === "topLeadsType") {
-      // Reset dependent filters when main type changes
-      setFilters((prevFilters: any) => ({
-        ...prevFilters,
-        [filterType]: value,
-        topLeadsStatus: "",
-        topLeadsReferralType: "",
-        topLeadsDirectSource: "",
-      }));
-    } else {
-      setFilters((prevFilters: any) => ({
-        ...prevFilters,
-        [filterType]: value,
-      }));
-    }
-  };
-
-  const handleCategoryFilterChange = async (value: string) => {
-    console.log("Category filter changed to:", value);
-
-    setFilters((prev: any) => ({ ...prev, category: value }));
-
-    if (value === "All") {
-      // For "All", pass empty string or null
-      await fetchCategoryAnalytics("");
-    } else {
-      // Find the selected status and get its ID
-      const selectedStatus = leadStatusesID.find(
-        (status: any) => status.name === value
-      );
-
-      console.log("Selected status object:", selectedStatus);
-
-      if (selectedStatus) {
-        await fetchCategoryAnalytics(selectedStatus.id.toString());
-      } else {
-        console.warn("Status not found:", value);
-        // Fallback: try with the value itself
-        await fetchCategoryAnalytics(value);
-      }
-    }
-  };
 
   const handleFilterChange = (filterType: string, value: string) => {
     setFilters((prevFilters: any) => ({
@@ -169,10 +89,9 @@ const Custom = ({ startDate, endDate }: Props) => {
     }));
   };
 
-  const applyFilter = (data: ChartData[], filterKey: string) => {
-    const filterValue = filters[filterKey];
-    if (!filterValue || filterValue === "all") return data;
-    return data.filter((item) => item.label === filterValue);
+  const openDrill = (filter: LeadDrillFilter) => {
+    setDrillFilter(filter);
+    setDrillOpen(true);
   };
 
   const handleStatusChartClick = (selectedLabel: string) => {
@@ -185,37 +104,24 @@ const Custom = ({ startDate, endDate }: Props) => {
     );
 
     if (selectedStatus) {
-      setStatusId(selectedStatus.id.toString());
+      openDrill({ statusId: selectedStatus.id.toString() });
     } else {
-      setStatusId(selectedLabel === "N/A" ? "__NA__" : selectedLabel);
+      openDrill({ statusId: selectedLabel === "N/A" ? "__NA__" : selectedLabel });
     }
-    setOpen(true);
   };
 
   const handleServiceChartClick = (selectedLabel: string) => {
-    console.log("Service filter changed to:", selectedLabel);
     const selectedService = serviceData.find(
       (service: any) => service.service === selectedLabel
     );
-    console.log("Selected service object:", selectedService);
-    if (selectedService) {
-      setServiceId(selectedService.serviceId);
-    } else {
-      setServiceId(selectedLabel);
-    }
-    setOpenService(true);
+    openDrill({ serviceId: selectedService ? selectedService.serviceId : selectedLabel });
   };
 
   const handleCategoryChartClick = (selectedLabel: string) => {
     const selectedCategory = categoryData.find(
       (category: any) => category.category === selectedLabel
     );
-    if (selectedCategory) {
-      setCategoryId(selectedCategory.categoryId);
-    } else {
-      setCategoryId(selectedLabel);
-    }
-    setOpenCategory(true);
+    openDrill({ categoryId: selectedCategory ? selectedCategory.categoryId : selectedLabel });
   };
 
   const handleReferralChartClick = (selectedLabel: string) => {
@@ -234,26 +140,19 @@ const Custom = ({ startDate, endDate }: Props) => {
     }
 
     if (selectedReferral) {
-      setReferralId(selectedReferral.id);
+      openDrill({ referralId: selectedReferral.id });
       handleFilterChange("referralStatus", selectedReferral.name);
     } else {
-      setReferralId(selectedLabel);
+      openDrill({ referralId: selectedLabel });
       handleFilterChange("referralStatus", selectedLabel);
     }
-
-    setOpenReferral(true);
   };
 
   const handleSourceChartClick = (selectedLabel: string) => {
     const selectedSource = sourceRes?.data?.find(
       (source: any) => source.source === selectedLabel
     );
-    if (selectedSource) {
-      setSourceId(selectedSource.source);
-    } else {
-      setSourceId(selectedLabel);
-    }
-    setOpenSource(true);
+    openDrill({ sourceId: selectedSource ? selectedSource.source : selectedLabel });
   };
 
   const handleSubCategoryChartClick = (selectedLabel: string) => {
@@ -262,165 +161,11 @@ const Custom = ({ startDate, endDate }: Props) => {
     const found = subcategoryRes?.data?.find(
       (subcat: any) => subcat.subcategory === selectedLabel
     );
-    setSubCategoryId(found ? found.subcategoryId : "__NA__");
-    setOpenSubCategory(true);
+    openDrill({ subCategoryId: found ? found.subcategoryId : "__NA__" });
   };
-
-  const handleCompanyTypeChartClick = (selectedLabel: string) => {
-    let selectedCompanyType: any = null;
-    // console.log("companyTypeRes",companyTypeRes);
-
-    companyTypeRes?.data?.forEach((statusGroup: any) => {
-      if (statusGroup.allLeadsByAllCompanyType) {
-        const found = statusGroup.allLeadsByAllCompanyType.find(
-          (companyType: any) => companyType.name === selectedLabel
-        );
-        if (found) {
-          selectedCompanyType = found;
-        }
-      }
-    });
-    // console.log("selectedCompanyType",selectedCompanyType);
-
-    if (selectedCompanyType) {
-      setCompanyTypeId(selectedCompanyType.id);
-      // handleFilterChange("companyType", selectedCompanyType.name);
-    } else {
-      setCompanyTypeId(selectedLabel);
-    }
-    setOpenCompanyType(true);
-  };
-
-  const handleTopLeadsChartClick = (selectedLabel?: string) => {
-    const ids: string[] = [];
-
-    monthlyTopLeadsRes?.data?.forEach((status: any) => {
-      Object.values(status.data).forEach((sections: any) => {
-        sections.forEach((entry: any) => {
-          if (entry.name === selectedLabel) {
-            entry.data.forEach((item: any) => {
-              if (item.lead?.id) {
-                ids.push(item.lead.id);
-              }
-            });
-          }
-        });
-      });
-    });
-
-    setTopLeadsId(ids);
-    setOpenTopLeads(true);
-    return ids;
-  };
-
-  // Function to get filtered top leads data based on current filters
-  const getFilteredTopLeadsData = () => {
-    if (!monthlyTopLeadsRes?.data) return [];
-
-    const {
-      topLeadsType,
-      topLeadsStatus,
-      topLeadsReferralType,
-      topLeadsDirectSource,
-    } = filters;
-
-    // Use the advanced transform function with filters
-    return transformTopLeadsDataAdvanced(monthlyTopLeadsRes.data, {
-      groupBy: topLeadsType,
-      status: topLeadsStatus,
-      referralType: topLeadsReferralType,
-      directSource: topLeadsDirectSource,
-    });
-  };
-
-  // Get filter options for Top Leads dropdowns
-  const getTopLeadsFilterOptions = () => {
-    if (!monthlyTopLeadsRes?.data) {
-      return {
-        statusOptions: [],
-        referralTypeOptions: [],
-        directSourceOptions: [],
-      };
-    }
-
-    const statusOptions = monthlyTopLeadsRes.data.map(
-      (status: any) => status.name
-    );
-
-    const referralTypeOptions: string[] = [];
-    const directSourceOptions: string[] = [];
-
-    monthlyTopLeadsRes.data.forEach((status: any) => {
-      if (status.data) {
-        if (status.data.referralType) {
-          status.data.referralType.forEach((ref: any) => {
-            if (!referralTypeOptions.includes(ref.name)) {
-              referralTypeOptions.push(ref.name);
-            }
-          });
-        }
-        if (status.data.directSource) {
-          status.data.directSource.forEach((direct: any) => {
-            if (!directSourceOptions.includes(direct.name)) {
-              directSourceOptions.push(direct.name);
-            }
-          });
-        }
-      }
-    });
-
-    return {
-      statusOptions,
-      referralTypeOptions,
-      directSourceOptions,
-    };
-  };
-
-  const fetchCategoryAnalytics = useCallback(
-    async (statusId?: string | null) => {
-      try {
-        setLoading(true); // Add loading state for this specific chart
-
-        const data = await getLeadsByProjectCategoryAnalytics(
-          startDate.format("YYYY-MM-DD"),
-          endDate.format("YYYY-MM-DD"),
-          statusId || ""
-        );
-
-
-        // Update only the categoryData, preserving other chart data
-        setChartData((prevData: any) => ({
-          ...prevData,
-          categoryData: convertToChartData(
-            data?.data || [],
-            "count",
-            "category",
-            "totalBudget"
-          ),
-        }));
-      } catch (error) {
-        console.error("Error fetching category analytics:", error);
-        setError(
-          `Failed to fetch category data: ${
-            error instanceof Error ? error.message : "Unknown error"
-          }`
-        );
-
-        // Set empty data on error to show no data state
-        setChartData((prevData: any) => ({
-          ...prevData,
-          categoryData: [],
-        }));
-      } finally {
-        setLoading(false);
-      }
-    },
-    [startDate, endDate]
-  );
 
   useEffect(() => {
     if (!startDate || !endDate) return;
-    console.log(startDate, endDate);
     const fetchData = async () => {
       try {
         setLoading(true);
@@ -436,13 +181,10 @@ const Custom = ({ startDate, endDate }: Props) => {
           directSourceApiRes,
           referralSourceRes,
           sourceRes,
-          companyTypeRes,
           monthlyLeadsRes,
           yearlyReferralSourceRes,
           yearlyDirectSourceRes,
-          monthlyTopLeadsRes,
           locationRes,
-          cancellationRes,
         ] = await Promise.all([
           getLeadsByStatusAnalytics(startDates, endDates),
           getLeadsByServiceAnalytics(startDates, endDates),
@@ -455,25 +197,17 @@ const Custom = ({ startDate, endDate }: Props) => {
           getLeadsByDirectSourceAnalytics(startDates, endDates),
           getLeadsByReferralSourceAnalytics(startDates, endDates),
           getLeadsBySourceAnalytics(startDates, endDates),
-          getLeadsByCompanyTypeAnalytics(startDates, endDates),
           getMonthlyLeadAnalytics(startDates, endDates),
           getMonthlyLeadsByReferralSources(startDates, endDates),
           getMonthlyLeadsByDirectSources(startDates, endDates),
-          getMonthlyTopLeads(startDates, endDates, filters.topLeadsType),
           getLeadsByLocationAnalytics(startDates, endDates),
-          getLeadsByCancellationReasonAnalytics(startDates, endDates),
         ]);
 
         setDirectSourceRes(directSourceApiRes);
         setReferralSourceRes(referralSourceRes);
         setSourceRes(sourceRes);
-        setCompanyTypeRes(companyTypeRes);
         setSubcategoryRes(subcategoryApiRes);
-        setMonthlyLeadsRes(monthlyLeadsRes);
-        setYearlyRefferalSourceData(yearlyReferralSourceRes);
-        setMonthlyTopLeadsRes(monthlyTopLeadsRes);
         setLocationRes(locationRes);
-        setCancellationRes(cancellationRes);
         setCategoryData(categoryRes?.data || []);
         setServiceData(serviceRes?.data || []);
         setChartData({
@@ -495,34 +229,10 @@ const Custom = ({ startDate, endDate }: Props) => {
               "category",
               "totalBudget"
             ),
-            subcategoryData: convertSubcategoryData(
-              subcategoryApiRes?.data || [],
-              filters.subcategoryCategory
-            ),
-            directSourceData: convertDirectSourceData(
-              directSourceApiRes?.data || [],
-              filters.directSource
-            ),
-            referralSourceData: convertToChartData(
-              (referralSourceRes?.data || []).flatMap(
-                (source: any) => source.leadsData || []
-              ),
-              "count",
-              "name",
-              "budget"
-            ),
             sourceData: convertToChartData(
               sourceRes?.data || [],
               "count",
               "source",
-              "budget"
-            ),
-            companyTypeData: convertToChartData(
-              (companyTypeRes?.data || []).flatMap(
-                (source: any) => source.allLeadsByAllCompanyType || []
-              ),
-              "count",
-              "name",
               "budget"
             ),
             yearlyData: transformYearlyDatas(monthlyLeadsRes?.data || []),
@@ -531,13 +241,6 @@ const Custom = ({ startDate, endDate }: Props) => {
             ),
             yearlyDirectSourceData: transformYearlyDataDirectSources(
               yearlyDirectSourceRes?.data || []
-            ),
-            topLeadsData: getFilteredTopLeadsData(),
-            cancellationReasonData: convertToChartData(
-              cancellationRes?.data || [],
-              "value",
-              "name",
-              "budget"
             ),
           });
       } catch (error) {
@@ -551,7 +254,7 @@ const Custom = ({ startDate, endDate }: Props) => {
     };
 
     fetchData();
-  }, [startDate, endDate, filters.topLeadsType]);
+  }, [startDate, endDate]);
 
   useEffect(() => {
     const fetchLeadStatuses = async () => {
@@ -572,75 +275,18 @@ const Custom = ({ startDate, endDate }: Props) => {
     fetchLeadStatuses();
   }, []);
 
-  useEffect(() => {
-    if (monthlyTopLeadsRes?.data) {
-      setChartData((prevData: any) => ({
-        ...prevData,
-        topLeadsData: getFilteredTopLeadsData(),
-      }));
-    }
-  }, [
-    filters.topLeadsStatus,
-    filters.topLeadsReferralType,
-    filters.topLeadsDirectSource,
-    monthlyTopLeadsRes,
-  ]);
-
-  // Update subcategory data when subcategory category filter changes
-  useEffect(() => {
-    if (subcategoryRes?.data) {
-      setChartData((prevData: any) => ({
-        ...prevData,
-        subcategoryData: convertSubcategoryData(
-          subcategoryRes.data,
-          filters.subcategoryCategory
-        ),
-      }));
-    }
-  }, [filters.subcategoryCategory, subcategoryRes]);
-
-  // Update direct source data when filter changes
-  useEffect(() => {
-    if (directSourceRes?.data) {
-      setChartData((prevData: any) => ({
-        ...prevData,
-        directSourceData: convertDirectSourceData(
-          directSourceRes.data,
-          filters.directSource
-        ),
-      }));
-    }
-  }, [filters.directSource, directSourceRes]);
-
-  // Update referral source data when filter changes
-  useEffect(() => {
-    if (referralSourceRes?.data) {
-      const newReferralSourceData = convertReferralSourceData(
-        referralSourceRes.data,
-        filters.referralStatus
-      );
-
-      setChartData((prevData: any) => ({
-        ...prevData,
-        referralSourceData: newReferralSourceData,
-      }));
-    }
-  }, [filters.referralStatus, referralSourceRes]);
-
-  // Update company type data when filter changes
-  useEffect(() => {
-    if (companyTypeRes?.data) {
-      const newCompanyTypeData = convertCompanyTypeData(
-        companyTypeRes?.data,
-        filters.companyType
-      );
-
-      setChartData((prevData: any) => ({
-        ...prevData,
-        companyTypeData: newCompanyTypeData,
-      }));
-    }
-  }, [filters.companyType, companyTypeRes]);
+  const subcategoryData = useMemo(
+    () => convertSubcategoryData(subcategoryRes?.data || [], filters.subcategoryCategory),
+    [subcategoryRes, filters.subcategoryCategory]
+  );
+  const directSourceData = useMemo(
+    () => convertDirectSourceData(directSourceRes?.data || [], filters.directSource),
+    [directSourceRes, filters.directSource]
+  );
+  const referralSourceData = useMemo(
+    () => convertReferralSourceData(referralSourceRes?.data || [], filters.referralStatus),
+    [referralSourceRes, filters.referralStatus]
+  );
 
   if (loading) {
     return <Loader />;
@@ -663,10 +309,6 @@ const Custom = ({ startDate, endDate }: Props) => {
   const referralStatusFilterOptions =
     referralSourceRes?.data?.map((item: any) => item.name) || [];
 
-  // Create filter options for company type dropdown
-  const companyTypeFilterOptions =
-    companyTypeRes?.data?.map((item: any) => item.name) || [];
-
   // Create category filter options for subcategory chart — unique parent
   // category names from the flat subcategory list (item.category; the N/A
   // bucket has category: null and is dropped from the dropdown).
@@ -677,10 +319,6 @@ const Custom = ({ startDate, endDate }: Props) => {
         .filter((name: any): name is string => !!name)
     )
   );
-  const topLeadsFilterOptions = getTopLeadsFilterOptions();
-
-  // console.log("subcategoryData", chartData.subcategoryData);
-  // console.log("filters.subcategoryCategory", filters.subcategoryCategory);
 
   return (
     <div className="container-fluid">
@@ -767,8 +405,6 @@ const Custom = ({ startDate, endDate }: Props) => {
                 filterPlaceholder="All Categories"
                 key="category-chart"
                 onChartClick={handleCategoryChartClick}
-                // Add loading state if your CustomPieCharts component supports it
-                // loading={loading}
               />
             </div>
           )}
@@ -800,7 +436,7 @@ const Custom = ({ startDate, endDate }: Props) => {
         {settings?.showLeadsFromDirect && (
           <div className="col-12 col-md-6">
             <CustomPieCharts
-              data={chartData.directSourceData}
+              data={directSourceData}
               title={
                 filters.directSource &&
                 filters.directSource !== "" &&
@@ -827,7 +463,7 @@ const Custom = ({ startDate, endDate }: Props) => {
         {settings?.showLeadsFromReferral && (
             <div className="col-12 col-md-6">
               <CustomPieCharts
-                data={chartData.referralSourceData}
+                data={referralSourceData}
                 title={
                   filters.referralStatus && filters.referralStatus !== ""
                     ? `Referral Sources - ${filters.referralStatus}`
@@ -850,13 +486,11 @@ const Custom = ({ startDate, endDate }: Props) => {
             </div>
           )}
 
-        {/* Lead By Company Type */}
-
         {/* Lead By Subcategory - Enhanced with Category Filtering */}
         {settings?.showLeadsBySubCategory && (
             <div className="col-12">
               <CustomBarChart
-                data={chartData.subcategoryData}
+                data={subcategoryData}
                 title={
                   filters.subcategoryCategory &&
                   filters.subcategoryCategory !== "" &&
@@ -930,60 +564,10 @@ const Custom = ({ startDate, endDate }: Props) => {
         )}
       </div>
 
-      {/* Chart Dialog Modal */}
       <ChartDialogModal
-        open={open}
-        onClose={() => setOpen(false)}
-        statusId={statusId || undefined}
-        startDate={startDate || undefined}
-        endDate={endDate || undefined}
-      />
-      <ChartDialogModal
-        open={openService}
-        onClose={() => setOpenService(false)}
-        serviceId={serviceId || undefined}
-        startDate={startDate || undefined}
-        endDate={endDate || undefined}
-      />
-      <ChartDialogModal
-        open={openCategory}
-        onClose={() => setOpenCategory(false)}
-        categoryId={categoryId || undefined}
-        startDate={startDate || undefined}
-        endDate={endDate || undefined}
-      />
-      <ChartDialogModal
-        open={openReferral}
-        onClose={() => setOpenReferral(false)}
-        referralId={referralId || undefined}
-        startDate={startDate || undefined}
-        endDate={endDate || undefined}
-      />
-      <ChartDialogModal
-        open={openSource}
-        onClose={() => setOpenSource(false)}
-        sourceId={sourceId || undefined}
-        startDate={startDate || undefined}
-        endDate={endDate || undefined}
-      />
-      <ChartDialogModal
-        open={openSubCategory}
-        onClose={() => setOpenSubCategory(false)}
-        subCategoryId={subCategoryId || undefined}
-        startDate={startDate || undefined}
-        endDate={endDate || undefined}
-      />
-      <ChartDialogModal
-        open={openCompanyType}
-        onClose={() => setOpenCompanyType(false)}
-        companyTypeId={companyTypeId || undefined}
-        startDate={startDate || undefined}
-        endDate={endDate || undefined}
-      />
-      <ChartDialogModal
-        open={openTopLeads}
-        onClose={() => setOpenTopLeads(false)}
-        topLeadsId={topLeadsId || undefined}
+        open={drillOpen}
+        onClose={() => setDrillOpen(false)}
+        {...drillFilter}
         startDate={startDate || undefined}
         endDate={endDate || undefined}
       />
