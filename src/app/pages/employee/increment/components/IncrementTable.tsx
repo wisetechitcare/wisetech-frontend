@@ -4,7 +4,7 @@ import dayjs from 'dayjs';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import { IncrementRecord } from '@services/incrementService';
+import { IncrementRecord, isScheduledRevision } from '@services/incrementService';
 import { formatCurrencyDecimal } from '@utils/currency';
 import { T } from '@app/modules/common/components/ui/tokens';
 import { DataTable } from '@/ds/patterns/data-table';
@@ -12,6 +12,7 @@ import { Tooltip } from '@/ds/ui/tooltip';
 
 import { resourceNameMapWithCamelCase } from '@constants/statistics';
 import { WtIconButton } from '@app/modules/common/components/ui/buttons';
+import { ScheduledTag } from './widgets';
 
 interface TableProps {
     data: IncrementRecord[];
@@ -31,9 +32,12 @@ const IncrementTable = ({ data, loading, showSensitiveData, fromAdmin, onView, o
             accessorKey: 'effectiveDate',
             header: 'Effective Date',
             cell: ({ row }: any) => (
-                <Typography sx={{ color: T.color.ink, fontWeight: 600, fontSize: '0.9rem' }}>
-                    {dayjs(row.original.effectiveDate).format('DD MMM YYYY')}
-                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Typography sx={{ color: T.color.ink, fontWeight: 600, fontSize: '0.9rem' }}>
+                        {dayjs(row.original.effectiveDate).format('DD MMM YYYY')}
+                    </Typography>
+                    {isScheduledRevision(row.original) && <ScheduledTag />}
+                </Box>
             ),
         },
         {
