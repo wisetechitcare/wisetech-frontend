@@ -135,9 +135,9 @@ Added 2026-12-22. This is the target and the work plan. **Tasks overview is the 
 | `ChartCard`: the frame, with loading, empty and error states | Kit Card, Skeleton, EmptyState | Chunk 1. In Storybook |
 | `DonutChart`: pie and donut | TanStack | Chunk 2. In Storybook, waiting for review |
 | `CartesianChart`: columns, grouped columns, line, area, bar + line | TanStack, `d3-shape` curves | Chunk 2. In Storybook, waiting for review |
-| `RankedBarList` | CSS | Chunk 3. In Storybook, waiting for review |
-| `ProgressRing`: full, ¾ and half arc | SVG, `role="meter"` | Chunk 3. In Storybook, waiting for review |
-| `BreakdownBar` | CSS | Exists, unchanged. Chunk 3 checked it fits Gift management, Audit and Increment, and added a story for each. No app users yet |
+| `RankedBarList` | TanStack | Chunk 3. In Storybook, waiting for review |
+| `ProgressRing`: full, ¾ and half arc | TanStack, `role="meter"` | Chunk 3. In Storybook, waiting for review |
+| `BreakdownBar` | TanStack | Same props as before. Chunk 3 checked it fits Gift management, Audit and Increment, and added a story for each. No app users yet |
 | `Progress` | Kit | Exists, unchanged. Chunk 3 added its story |
 
 What they share:
@@ -200,6 +200,8 @@ Known limits: there are five chart colours, so more than five parts without tone
 ### Chunk 3: CSS and SVG pieces, and the shared tooltip
 
 Done on 2026-12-22, in Storybook (`Components/Charts/Ranked Bar List`, `Components/Charts/Progress Ring`, `Components/Progress`, `Patterns/Breakdown Bar`). **No app screen was changed.** Recharts and Reimbursements are untouched, and so is the shared `Tooltip` component.
+
+**Update 2026-12-24:** `RankedBarList`, `ProgressRing` and `BreakdownBar` are now drawn with TanStack Charts too, with the same props. The table below records the first, CSS and SVG version.
 
 | Area | Result |
 |---|---|
@@ -434,7 +436,7 @@ Despite its name, [GoogleMaps.tsx](../src/app/pages/employee/attendance/personal
 | `zrender` | ECharts |
 | `@svgdotjs/*`, `@yr/monotone-cubic-spline` | ApexCharts |
 
-D3 (direct), Nivo, Visx, Tremor, Highcharts and MUI X Charts are not installed. The comment in [chart.stories.tsx:8](../src/ds/ui/chart.stories.tsx#L8) and [FUTURE_ENHANCEMENTS.md](FUTURE_ENHANCEMENTS.md) line 473 name Nivo as a current library. The library they mean is ECharts.
+D3 (direct), Nivo, Visx, Tremor, Highcharts and MUI X Charts are not installed.
 
 ### 2.4 Visuals with no chart library
 
@@ -780,7 +782,7 @@ The comment at [vite.config.ts:128](../vite.config.ts#L128) says only lazy route
 
 | Component | Live use | Stories | In COMPONENT_USAGE.md | Finding |
 |---|---|---|---|---|
-| [Chart](../src/ds/ui/chart.tsx) | 2 files | `Components/Chart` (5) | No | shadcn Chart on Recharts with container, tooltip and legend. Supports light and dark colours |
+| [Chart](../src/ds/ui/chart.tsx) | 2 files | No (page removed) | No | shadcn Chart on Recharts with container, tooltip and legend. Supports light and dark colours |
 | [StatCard](../src/ds/patterns/stat-card.tsx) | 14 files, 42 sites | `Components/Cards/Stat Card` | Yes | The standard KPI card. Has trend, sparkline, tones and link, and respects reduced motion |
 | [Progress](../src/ds/ui/progress.tsx) | 13 files, 14 sites | **None** | No | Widely used, undocumented |
 | [BreakdownBar](../src/ds/patterns/breakdown-bar.tsx) | **0** | `Patterns/Breakdown Bar` | No | Built, never adopted. Five hand-made copies exist instead |

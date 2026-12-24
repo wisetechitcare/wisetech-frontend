@@ -1,4 +1,8 @@
-import { toneStyle, type Tone } from "@/ds/lib/tone"
+import { defineChart } from "@tanstack/charts"
+import { polar, radialArc, type PolarLength } from "@tanstack/charts/polar"
+import { Chart } from "@tanstack/charts/react"
+
+import { toneColor, type Tone } from "@/ds/lib/tone"
 import { cn } from "@/ds/lib/utils"
 
 export enum ProgressRingArc {
@@ -25,14 +29,17 @@ export interface ProgressRingProps {
   className?: string
 }
 
-// The share of a turn each arc covers, and where it starts, in degrees clockwise from 3 o'clock.
+// Where each arc starts and how far it goes, in turns clockwise from twelve o'clock.
 const ARCS = {
-  [ProgressRingArc.FULL]: { sweep: 1, start: -90 },
-  [ProgressRingArc.THREE_QUARTER]: { sweep: 0.75, start: 135 },
-  [ProgressRingArc.HALF]: { sweep: 0.5, start: 180 },
+  [ProgressRingArc.FULL]: { start: 0, sweep: 1 },
+  [ProgressRingArc.THREE_QUARTER]: { start: -0.375, sweep: 0.75 },
+  [ProgressRingArc.HALF]: { start: -0.25, sweep: 0.5 },
 }
-const STROKE = 10
-const RADIUS = 50 - STROKE / 2
+const TURN = 2 * Math.PI
+// The line's thickness, as a share of the radius.
+const THICKNESS = 0.2
+const innerRadius: PolarLength = ({ radius }) => radius * (1 - THICKNESS)
+const cornerRadius: PolarLength = ({ radius }) => (radius * THICKNESS) / 2
 
 /**
  * One value out of a whole, as a ring or a gauge: working time, a company rating, pipeline health, attendance. The
@@ -52,7 +59,27 @@ export function ProgressRing({
   const fraction = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0
   const figure = formatValue ? formatValue(value) : `${Math.round(fraction * 100)}%`
   const half = arc === ProgressRingArc.HALF
-  const arcStyle = (length: number) => ({ strokeDasharray: `${length * sweep * 100} 100` })
+  const arcTo = (id: string, length: number, color: string) => ({
+    id,
+    color,
+    startAngle: start * TURN,
+    endAngle: (start + sweep * length) * TURN,
+  })
+  const arcs = [arcTo("track", 1, "var(--muted)"), ...(fraction > 0 ? [arcTo("value", fraction, toneColor(tone))] : [])]
+  const definition = defineChart({
+    marks: [
+      polar({
+        marks: [radialArc(arcs, { innerRadius, cornerRadius, fill: (row) => row.color, key: "id" })],
+        scales: { angle: null, radius: null },
+      }),
+    ],
+    scales: { x: null, y: null },
+    margin: 0,
+    keyboard: false,
+    pointer: false,
+    focusRing: false,
+    svgAnimation: { duration: 300, easing: "ease-out" },
+  })
 
   return (
     <div
@@ -63,25 +90,12 @@ export function ProgressRing({
       aria-valuenow={Math.min(max, Math.max(0, value))}
       aria-valuetext={label ? `${figure} ${label}` : figure}
       data-slot="progress-ring"
-      style={toneStyle(tone)}
       className={cn("relative w-36", className)}
     >
-      {/* A half arc needs only the top of the circle, down to the round ends of the stroke. */}
-      <svg aria-hidden viewBox={`0 0 100 ${half ? 50 + STROKE / 2 : 100}`} className="block w-full">
-        <g transform={`rotate(${start} 50 50)`} fill="none" strokeWidth={STROKE} strokeLinecap="round">
-          <circle cx={50} cy={50} r={RADIUS} pathLength={100} style={arcStyle(1)} className="stroke-muted" />
-          {fraction > 0 && (
-            <circle
-              cx={50}
-              cy={50}
-              r={RADIUS}
-              pathLength={100}
-              style={arcStyle(fraction)}
-              className="stroke-tone-strong transition-all duration-700 ease-spring"
-            />
-          )}
-        </g>
-      </svg>
+      {/* A half arc needs only the top half of the circle. */}
+      <div aria-hidden className={cn("overflow-hidden", half ? "aspect-2/1" : "aspect-square")}>
+        <Chart definition={definition} aspectRatio={1} ariaLabel="" />
+      </div>
       <div
         className={cn(
           "absolute inset-0 flex flex-col items-center text-center",

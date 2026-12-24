@@ -1,10 +1,14 @@
 import Button from "@/components/common/button/Button"
+import { ChartBar, formatChartValue } from "./chart-parts"
 
 import { ButtonVariant } from "@/components/common/button/button-variants"
-import { toneStyle } from "@/ds/lib/tone"
+import { toneColor } from "@/ds/lib/tone"
 import { cn } from "@/ds/lib/utils"
 import type { BreakdownSegment } from "./breakdown-bar"
-import { formatChartValue } from "./chart-parts"
+
+const BAR_HEIGHT = 8
+// The least a row above 0 shows, as a share of a full bar.
+const MIN_SHARE = 0.01
 
 export interface RankedBarListProps {
   /** The rows, in the order they show: the screen sorts them. */
@@ -37,7 +41,7 @@ export function RankedBarList({
   return (
     <ul data-slot="ranked-bar-list" className={cn("space-y-1 text-sm", className)}>
       {items.map((item, index) => {
-        const width = full > 0 ? Math.min(100, Math.max(0, (item.value / full) * 100)) : 0
+        const length = Math.min(full, Math.max(item.value, full * MIN_SHARE))
         const row = (
           <>
             <span className="flex items-baseline gap-2">
@@ -49,19 +53,16 @@ export function RankedBarList({
                 </span>
               )}
             </span>
-            <span aria-hidden className="mt-1.5 block h-2 overflow-hidden rounded-full bg-muted">
-              <span
-                style={{ width: `${width}%` }}
-                className={cn(
-                  "block h-full rounded-full bg-tone-strong transition-all duration-500 ease-spring",
-                  item.value > 0 && "min-w-1",
-                )}
-              />
-            </span>
+            <ChartBar
+              parts={item.value > 0 ? [{ value: length, color: toneColor(item.tone) }] : []}
+              total={full}
+              height={BAR_HEIGHT}
+              className="mt-1.5"
+            />
           </>
         )
         return (
-          <li key={index} style={toneStyle(item.tone ?? "brand")}>
+          <li key={index}>
             {onSelect ? (
               <Button
                 variant={ButtonVariant.GHOST}

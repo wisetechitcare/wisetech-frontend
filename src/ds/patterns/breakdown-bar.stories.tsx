@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 import { BreakdownBar } from './breakdown-bar'
 
 /** How a whole splits into parts — a stacked bar with a legend that carries the facts. */
@@ -23,8 +23,12 @@ type Story = StoryObj<typeof meta>
 export const Allocation: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText('Unpaid (LOP)')).toBeInTheDocument()
-    const bars = canvasElement.querySelectorAll<HTMLElement>('[aria-hidden] > span')
-    await expect([...bars].map((b) => b.style.width)).toEqual(['40%', '20%', '40%'])
+    const track = canvasElement.querySelector('[data-slot=chart-bar]')!
+    const starts = () =>
+      [...track.querySelectorAll('.ts-chart__marks path, .ts-chart__marks rect')].map((bar) =>
+        Math.round(((bar.getBoundingClientRect().left - track.getBoundingClientRect().left) / track.clientWidth) * 100),
+      )
+    await waitFor(() => expect(starts()).toEqual([0, 40, 60]), { timeout: 3000 })
   },
 }
 

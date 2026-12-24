@@ -71,7 +71,8 @@ export const Attendance: Story = {
     tone: "success",
     label: "Present",
   },
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('[data-slot="progress-ring"] svg')).toHaveAttribute("viewBox", "0 0 100 55")
+  play: async ({ canvas }) => {
+    const { width, height } = canvas.getByRole("meter", { name: "Attendance" }).getBoundingClientRect()
+    await expect(Math.round(width / height)).toBe(2)
   },
 }

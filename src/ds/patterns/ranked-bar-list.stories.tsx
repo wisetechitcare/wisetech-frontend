@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn, userEvent } from "storybook/test"
+import { expect, fn, userEvent, waitFor } from "storybook/test"
 
 import { ChartCard } from "./chart-card"
 import { RankedBarList } from "./ranked-bar-list"
@@ -8,8 +8,12 @@ import type { BreakdownSegment } from "./breakdown-bar"
 
 const selectItem = fn<(item: BreakdownSegment) => void>()
 
-const barWidths = (canvasElement: HTMLElement) =>
-  [...canvasElement.querySelectorAll<HTMLElement>("[aria-hidden] > span")].map((bar) => bar.style.width)
+/** How much of its track each row's bar fills, in percent. */
+const barShares = (canvasElement: HTMLElement) =>
+  [...canvasElement.querySelectorAll("[data-slot=chart-bar]")].map((track) => {
+    const bar = track.querySelector(".ts-chart__marks path, .ts-chart__marks rect")
+    return bar ? Math.round((bar.getBoundingClientRect().width / track.getBoundingClientRect().width) * 100) : 0
+  })
 
 /**
  * Amounts side by side as horizontal bars. On a screen it sits in a `ChartCard`. The screen sorts the rows, and
@@ -46,14 +50,11 @@ type Story = StoryObj<typeof meta>
 /** Leads by referral, largest first, each with its share. A row opens its leads; the empty one has none to open. */
 export const LeadReferrals: Story = {
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      "Partner Agency1840%",
-      "Existing Client1227%",
-      "Architect920%",
-      "Consultant613%",
-      "Contractor00%",
-    ])
-    await expect([barWidths(canvasElement)[0], barWidths(canvasElement)[2]]).toEqual(["100%", "50%"])
+    const names = ["Partner Agency 18 40%", "Existing Client 12 27%", "Architect 9 20%", "Consultant 6 13%", "Contractor 0 0%"]
+    const rows = canvas.getAllByRole("button")
+    await expect(rows).toHaveLength(names.length)
+    for (const [index, name] of names.entries()) await expect(rows[index]).toHaveAccessibleName(name)
+    await waitFor(() => expect(barShares(canvasElement)).toEqual([100, 67, 50, 33, 0]), { timeout: 3000 })
     await expect(canvas.getByRole("button", { name: /Contractor/ })).toBeDisabled()
 
     await userEvent.tab()
@@ -80,7 +81,7 @@ export const WorkingPattern: Story = {
   },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.queryByRole("button")).toBeNull()
-    await expect(barWidths(canvasElement)[0]).toBe("50%")
+    await waitFor(() => expect(barShares(canvasElement)[0]).toBe(50), { timeout: 3000 })
   },
 }
 
