@@ -6,7 +6,7 @@ import SelectField from '@/components/form/select-field/SelectField';
 import TextArea from '@/components/form/text-area/TextArea';
 
 import { ItemType, type ItemFormValues } from './item-form';
-import { CATEGORIES, SUB_CATEGORIES, toOptions } from './sample-lists';
+import { toOptions, usePurchaseLists, useSimilarItems } from './usePurchaseLists';
 
 const TYPE_OPTIONS = [
   { value: ItemType.MATERIAL, label: 'Material' },
@@ -34,9 +34,16 @@ const ATTRIBUTES = [
 
 export default function ItemDetailsStep() {
   const { control, setValue } = useFormContext<ItemFormValues>();
-  const [type, category, subCategory] = useWatch({ control, name: ['type', 'category', 'subCategory'] });
+  const [type, category, subCategory, name] = useWatch({
+    control,
+    name: ['type', 'category', 'subCategory', 'name'],
+  });
   const labels = LABELS[type];
-  const subCategories = SUB_CATEGORIES[category] ?? [];
+  const lists = usePurchaseLists();
+  const categories = lists.data?.categories.filter((row) => row.type === type) ?? [];
+  const parentId = categories.find((row) => !row.parentId && row.name === category)?.id;
+  const subCategories = categories.filter((row) => parentId && row.parentId === parentId).map((row) => row.name);
+  const similar = useSimilarItems(type, name);
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -63,7 +70,8 @@ export default function ItemDetailsStep() {
             name={field.name}
             label={labels.category}
             required
-            options={toOptions(CATEGORIES[type])}
+            options={toOptions(categories.filter((row) => !row.parentId).map((row) => row.name))}
+            loading={lists.isPending}
             value={field.value}
             onValueChange={(next) => {
               field.onChange(next);
@@ -78,9 +86,11 @@ export default function ItemDetailsStep() {
         <Controller
           control={control}
           name="subCategory"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <SelectField
               creatable
+              loading={lists.isPending}
+              error={fieldState.error}
               name={field.name}
               label="Sub-Category"
               placeholder="Choose or add a sub-category"
@@ -93,13 +103,29 @@ export default function ItemDetailsStep() {
           )}
         />
       )}
-      <Controller
-        control={control}
-        name="name"
-        render={({ field, fieldState }) => (
-          <Input {...field} label={labels.name} required error={fieldState.error} />
-        )}
-      />
+      <div className="grid min-w-0 content-start gap-2">
+        <Controller
+          control={control}
+          name="name"
+          render={({ field, fieldState }) => (
+            <Input {...field} label={labels.name} required error={fieldState.error} />
+          )}
+        />
+        <div role="status" className="text-sm text-muted-foreground">
+          {similar.length > 0 && (
+            <>
+              <p>Similar items already saved:</p>
+              <ul>
+                {similar.map((item) => (
+                  <li key={item.id} className="break-words">
+                    {[item.name, item.brand, item.size, item.finish].filter(Boolean).join(' · ')} ({item.code})
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </div>
       {type === ItemType.MATERIAL && ATTRIBUTES.map(({ name, label }) => (
         <Controller
           key={name}

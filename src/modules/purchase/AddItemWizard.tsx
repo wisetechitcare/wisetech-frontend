@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
-import { FormProvider, useForm, useWatch, type Path } from 'react-hook-form';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { FormProvider, get, useForm, useWatch, type Path } from 'react-hook-form';
 
 import Button from '@/components/common/button/Button';
 import { FullscreenWizardModal } from '@/ds/patterns/fullscreen-wizard';
 import { Stepper } from '@/ds/patterns/stepper';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
 import ItemDetailsStep from './ItemDetailsStep';
 import SuppliersStep from './SuppliersStep';
 import UnitsTaxStep from './UnitsTaxStep';
@@ -18,13 +20,16 @@ import {
   itemResolver,
   toItemPayload,
   type ItemFormValues,
-  type ItemPayload,
 } from './item-form';
+import { UNKNOWN_FAILURE, readSaveFailure } from './save-failure';
+import { PURCHASE_LISTS_KEY, usePurchaseLists } from './usePurchaseLists';
+import { toast } from '@/ds/ui/sonner';
+import { createItem, toCreateItemBody, type CreateItemBody } from '@/services/purchase';
+import { uid } from '@/utils/uid';
 
 export interface AddItemWizardProps {
   show: boolean;
   onClose: () => void;
-  onSave: (item: ItemPayload) => void | Promise<void>;
   initialValues?: Partial<ItemFormValues>;
 }
 
@@ -35,11 +40,20 @@ enum FocusTarget {
   FIRST_ERROR = '[aria-invalid="true"]',
 }
 
-export default function AddItemWizard({ show, onClose, onSave, initialValues }: AddItemWizardProps) {
-  const form = useForm<ItemFormValues>({
+export default function AddItemWizard({ show, onClose, initialValues }: AddItemWizardProps) {
+  const lists = usePurchaseLists();
+  const form = useForm<ItemFormValues, typeof lists.data>({
     defaultValues: { ...EMPTY_ITEM, ...initialValues },
     resolver: itemResolver,
+    context: lists.data,
   });
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useMutation({
+    mutationFn: ({ body, key }: { body: CreateItemBody; key: string }) => createItem(body, key),
+  });
+  // One key per filled form: a retry sends it again, so one item is made however often Add is pressed.
+  const keyRef = useRef<string>('');
+  const [alreadySaved, setAlreadySaved] = useState<string>('');
   const { isDirty, isSubmitting } = form.formState;
   const [step, setStep] = useState<number>(0);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -61,9 +75,12 @@ export default function AddItemWizard({ show, onClose, onSave, initialValues }: 
   }, [focusRequest]);
 
   // Next validates by hand, so re-check the fields already showing an error as the values change.
+  // A server's error stays until its own field changes.
   const values = useWatch({ control: form.control });
   useEffect(() => {
-    const invalid = Object.keys(form.formState.errors) as Path<ItemFormValues>[];
+    const invalid = (Object.keys(form.formState.errors) as Path<ItemFormValues>[]).filter(
+      (name) => get(form.formState.errors, name)?.type !== 'server',
+    );
     if (invalid.length) void form.trigger(invalid);
   }, [values, form]);
 
@@ -85,14 +102,50 @@ export default function AddItemWizard({ show, onClose, onSave, initialValues }: 
     else focusFirstError();
   };
 
+  const submit = async (submitted: ItemFormValues, afterSave: (values: ItemFormValues) => void) => {
+    if (!lists.data) return;
+    const body = toCreateItemBody(toItemPayload(submitted), lists.data);
+    keyRef.current ||= uid();
+    setAlreadySaved('');
+    let message = UNKNOWN_FAILURE;
+    let isError = true;
+    try {
+      const { code } = await mutateAsync({ body, key: keyRef.current });
+      message = `Item saved as ${code}`;
+      isError = false;
+      keyRef.current = '';
+      // A save can add a sub-category.
+      void queryClient.invalidateQueries({ queryKey: PURCHASE_LISTS_KEY });
+      afterSave(submitted);
+    } catch (error) {
+      const failure = readSaveFailure(error, body, submitted);
+      message = failure.message;
+      if (failure.alreadySaved) {
+        keyRef.current = '';
+        setAlreadySaved(failure.message);
+        // It stays above the buttons; a toast would repeat it over them.
+        message = '';
+      }
+      if (failure.problems.length) {
+        failure.problems.forEach((problem) =>
+          form.setError(problem.path as Path<ItemFormValues>, { type: 'server', message: problem.message }),
+        );
+        setStep(firstStepWithError(Object.fromEntries(failure.problems.map(({ path }) => [path.split('.')[0], true]))));
+        focusFirstError();
+        // A refused category or unit may have been removed since the lists were read.
+        void queryClient.invalidateQueries({ queryKey: PURCHASE_LISTS_KEY });
+      }
+    } finally {
+      if (!isError) toast.success(message);
+      else if (message) toast.error(message);
+    }
+  };
+
   // The save buttons appear where Next was, so the second click of a double click must not reach them.
   const save = (afterSave: (values: ItemFormValues) => void) => (event: MouseEvent) => {
     if (event.detail > 1) return;
     void form.handleSubmit(
-      async (submitted) => {
-        await onSave(toItemPayload(submitted));
-        afterSave(submitted);
-      },
+      (submitted) => submit(submitted, afterSave),
       (errors) => {
         setStep(firstStepWithError(errors));
         focusFirstError();
@@ -119,18 +172,44 @@ export default function AddItemWizard({ show, onClose, onSave, initialValues }: 
 
             <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8">
               <div className="mx-auto max-w-5xl">
+                {lists.isError && (
+                  <Alert variant="danger" className="mb-4">
+                    <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                      Couldn’t load categories and units. What you typed is kept.
+                      <Button
+                        type="button"
+                        variant={ButtonVariant.OUTLINE}
+                        loading={lists.isFetching}
+                        onClick={() => void lists.refetch()}
+                      >
+                        Retry
+                      </Button>
+                    </AlertDescription>
+                  </Alert>
+                )}
                 {step === 0 && <ItemDetailsStep />}
                 {step === 1 && <UnitsTaxStep />}
                 {step === 2 && <SuppliersStep />}
               </div>
             </div>
 
+            {alreadySaved && (
+              <Alert variant="warning" className="rounded-none px-4 sm:px-8">
+                <AlertDescription>{alreadySaved}</AlertDescription>
+              </Alert>
+            )}
+
             <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border px-4 py-3 sm:px-8">
               <Button type="button" variant={ButtonVariant.GHOST} onClick={discard.requestClose}>
                 Cancel
               </Button>
               {step > 0 && (
-                <Button type="button" variant={ButtonVariant.OUTLINE} onClick={() => showStep(step - 1)}>
+                <Button
+                  type="button"
+                  variant={ButtonVariant.OUTLINE}
+                  disabled={isSubmitting}
+                  onClick={() => showStep(step - 1)}
+                >
                   Back
                 </Button>
               )}

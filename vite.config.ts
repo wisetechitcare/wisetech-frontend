@@ -41,6 +41,11 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     proxy: {
+      // The Purchase service. Listed before '/api', which would otherwise take it.
+      '/api/v1/purchase': {
+        target: 'http://127.0.0.1:9200',
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://localhost:9000',
         changeOrigin: true,

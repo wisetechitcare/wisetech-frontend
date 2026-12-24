@@ -9,10 +9,9 @@ import SelectField from '@/components/form/select-field/SelectField';
 import SwitchField from '@/components/form/switch-field/SwitchField';
 
 import { ButtonVariant } from '@/components/common/button/button-variants';
-import { IST_TZ } from '@/constants/timezone';
 import { formatCurrency } from '@utils/currency';
-import { ItemType, TaxTreatment, isAmount, type ItemFormValues } from './item-form';
-import { TDS_WORK_TYPES, UNITS, gstRatesOn, toOptions } from './sample-lists';
+import { MAX_OTHER_UNITS, ItemType, TaxTreatment, isAmount, type ItemFormValues } from './item-form';
+import { toOptions, usePurchaseLists } from './usePurchaseLists';
 
 const UNIT_LABEL: Record<ItemType, string> = {
   [ItemType.MATERIAL]: 'Base Unit',
@@ -30,10 +29,10 @@ const TAX_OPTIONS = [
 /** The select cannot return to empty by itself, so this entry clears it. */
 const NO_TDS = 'none';
 
-const todayInIndia = () => new Intl.DateTimeFormat('en-CA', { timeZone: IST_TZ }).format(new Date());
-
 export default function UnitsTaxStep() {
-  const { control, getValues, setValue } = useFormContext<ItemFormValues>();
+  const { control, getValues, setValue, formState } = useFormContext<ItemFormValues>();
+  const lists = usePurchaseLists();
+  const loading = lists.isPending;
   const [type, unit, rate, taxTreatment, trackStock, otherUnits] = useWatch({
     control,
     name: ['type', 'unit', 'rate', 'taxTreatment', 'trackStock', 'otherUnits'],
@@ -51,7 +50,10 @@ export default function UnitsTaxStep() {
       setFactorsCleared(true);
     });
   };
-  const gstOptions = gstRatesOn(todayInIndia()).map((value) => ({ value, label: `${value}%` }));
+  const gstOptions = (lists.data?.gstRates ?? []).map((value) => ({ value, label: `${value}%` }));
+  const unitsFor = (itemType: ItemType) =>
+    toOptions(lists.data?.units.filter((row) => row.types.includes(itemType)).map((row) => row.name) ?? []);
+  const rowsError = formState.errors.otherUnits?.message ?? formState.errors.otherUnits?.root?.message;
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -63,7 +65,8 @@ export default function UnitsTaxStep() {
             name={field.name}
             label={UNIT_LABEL[type]}
             required
-            options={toOptions(UNITS[type])}
+            options={unitsFor(type)}
+            loading={loading}
             value={field.value}
             onValueChange={(next) => {
               if (field.value && next !== field.value) clearFactors();
@@ -76,9 +79,10 @@ export default function UnitsTaxStep() {
       <Controller
         control={control}
         name="taxTreatment"
-        render={({ field }) => (
+        render={({ field, fieldState }) => (
           <SelectField
             name={field.name}
+            error={fieldState.error}
             label="Tax Treatment"
             required
             searchable={false}
@@ -99,6 +103,7 @@ export default function UnitsTaxStep() {
               required
               searchable={false}
               options={gstOptions}
+              loading={loading}
               value={field.value}
               onValueChange={field.onChange}
               error={fieldState.error}
@@ -120,7 +125,8 @@ export default function UnitsTaxStep() {
                     <SelectField
                       name={field.name}
                       label="Other Unit"
-                      options={toOptions(UNITS[ItemType.MATERIAL])}
+                      options={unitsFor(ItemType.MATERIAL)}
+                      loading={loading}
                       value={field.value}
                       onValueChange={field.onChange}
                       error={fieldState.error}
@@ -161,14 +167,19 @@ export default function UnitsTaxStep() {
               Enter the quantity again for the new base unit
             </p>
           )}
-          <Button
-            type="button"
-            variant={ButtonVariant.OUTLINE}
-            startIcon={<Plus />}
-            onClick={() => append({ unit: '', factor: '' })}
-          >
-            Add Unit
-          </Button>
+          {rowsError && <p role="alert" className="text-sm text-destructive">{rowsError}</p>}
+          {fields.length < MAX_OTHER_UNITS ? (
+            <Button
+              type="button"
+              variant={ButtonVariant.OUTLINE}
+              startIcon={<Plus />}
+              onClick={() => append({ unit: '', factor: '' })}
+            >
+              Add Unit
+            </Button>
+          ) : (
+            <p className="text-sm text-muted-foreground">You can add up to {MAX_OTHER_UNITS} other units</p>
+          )}
         </div>
       )}
 
@@ -176,9 +187,11 @@ export default function UnitsTaxStep() {
         <Controller
           control={control}
           name="purchaseUnit"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <SelectField
               name={field.name}
+              error={fieldState.error}
+              loading={loading}
               label="Purchase Unit"
               searchable={false}
               placeholder="Same as base unit"
@@ -232,12 +245,14 @@ export default function UnitsTaxStep() {
         <Controller
           control={control}
           name="tdsWorkType"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <SelectField
               name={field.name}
+              error={fieldState.error}
+              loading={loading}
               label="Type of Work for TDS"
               searchable={false}
-              options={[{ value: NO_TDS, label: 'Not applicable' }, ...toOptions(TDS_WORK_TYPES)]}
+              options={[{ value: NO_TDS, label: 'Not applicable' }, ...toOptions(lists.data?.tdsWorkTypes ?? [])]}
               value={field.value}
               onValueChange={(next) => field.onChange(next === NO_TDS ? '' : next)}
             />

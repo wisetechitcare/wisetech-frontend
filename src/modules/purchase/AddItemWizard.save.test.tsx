@@ -1,0 +1,257 @@
+// @vitest-environment jsdom
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import AddItemWizard, { type AddItemWizardProps } from './AddItemWizard';
+import { SAMPLE_LISTS } from './lists.fixtures';
+import { fakeServer, renderWithQueries, type Reply } from './test-server';
+
+import { toast } from '@/ds/ui/sonner';
+
+const session = vi.hoisted(() => ({ end: vi.fn() }));
+vi.mock('@/app/modules/auth/core/AuthHelpers', async (original) => ({
+  ...(await original<object>()),
+  getAuth: () => ({}),
+  endSessionAndRedirect: session.end,
+}));
+vi.mock('@/ds/ui/sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+
+beforeAll(() => {
+  // jsdom lacks what the kit popups use to animate.
+  (globalThis as { SVGGeometryElement?: unknown }).SVGGeometryElement ??= class {};
+  Element.prototype.getAnimations ??= () => [];
+  Element.prototype.animate ??= function animate() {
+    const done = Promise.resolve();
+    return {
+      finished: done, ready: done, onfinish: null,
+      cancel() {}, finish() {}, pause() {}, play() {}, addEventListener() {}, removeEventListener() {},
+    } as unknown as Animation;
+  };
+});
+
+let server: ReturnType<typeof fakeServer>;
+beforeEach(() => {
+  server = fakeServer();
+  vi.clearAllMocks();
+});
+afterEach(cleanup);
+
+const filled = { category: 'Electrical', name: 'Cable', unit: 'Mtr', gstRate: '18' };
+const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+const input = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
+const open = async (props: Partial<AddItemWizardProps> = {}) => {
+  renderWithQueries(<AddItemWizard show onClose={vi.fn()} initialValues={filled} {...props} />);
+  await waitFor(() => expect(input(/^Category/).disabled).toBe(false));
+};
+const toStep3 = async () => {
+  await click('Next');
+  await click('Next');
+};
+const chooseSuppliers = async (...names: string[]) => {
+  await userEvent.click(screen.getByRole('combobox', { name: /Suppliers/ }));
+  for (const name of names) await userEvent.click(await screen.findByRole('option', { name }));
+  await userEvent.keyboard('{Escape}');
+};
+const save = async (times = 1) => {
+  await click('Add Item');
+  await waitFor(() => expect(server.saves).toHaveLength(times));
+};
+const fail = (reply: Reply) => {
+  server.save = () => reply;
+};
+const succeed = () => {
+  server.save = () => ({ status: 201, data: { id: 'item-1', code: 'MAT-00007' } });
+};
+const invalid = (path: string, message: string): Reply => ({
+  status: 422,
+  data: { validationError: [{ path, message }] },
+});
+
+describe('pick lists', () => {
+  it('disables the selects while loading', async () => {
+    server.lists = () => new Promise(() => {});
+    renderWithQueries(<AddItemWizard show onClose={vi.fn()} />);
+    expect(input(/^Category/).disabled).toBe(true);
+  });
+
+  it('offers Retry when the lists fail', async () => {
+    server.lists = () => ({ status: 503 });
+    renderWithQueries(<AddItemWizard show onClose={vi.fn()} initialValues={filled} />);
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    server.lists = () => ({ status: 200, data: SAMPLE_LISTS });
+    await userEvent.click(retry);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull());
+    expect(input(/^Category/).disabled).toBe(false);
+  });
+});
+
+describe('saving', () => {
+  it('closes and shows the new code', async () => {
+    succeed();
+    const onClose = vi.fn();
+    await open({ onClose });
+    await toStep3();
+    await save();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(toast.success).toHaveBeenCalledWith('Item saved as MAT-00007');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('goes to the step and field a 422 names', async () => {
+    fail(invalid('name', 'Not that name'));
+    await open();
+    await toStep3();
+    await save();
+    expect(await screen.findByText('Not that name')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(input(/Item Name/)));
+  });
+
+  it('keeps a server error until that field changes', async () => {
+    fail(invalid('name', 'Not that name'));
+    await open();
+    await toStep3();
+    await save();
+    await screen.findByText('Not that name');
+    await userEvent.type(input(/Brand/), 'Acme');
+    expect(screen.getByText('Not that name')).toBeTruthy();
+    await userEvent.type(input(/Item Name/), ' 2');
+    await waitFor(() => expect(screen.queryByText('Not that name')).toBeNull());
+  });
+
+  it('shows a 409 on its field', async () => {
+    fail({ status: 409, data: { field: 'code', message: 'This code is already used' } });
+    await open();
+    await toStep3();
+    await save();
+    expect(await screen.findByText('This code is already used')).toBeTruthy();
+    expect(input(/Item Code/).getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('maps supplierDetails.N to the supplier that was sent in that position', async () => {
+    fail(invalid('supplierDetails.1', 'This supplier is inactive or blacklisted'));
+    await open();
+    await toStep3();
+    await chooseSuppliers('Supplier A', 'Supplier B');
+    await save();
+    expect(await screen.findByText('Supplier B: This supplier is inactive or blacklisted')).toBeTruthy();
+  });
+
+  it('puts a supplier row field error on that row', async () => {
+    fail(invalid('supplierDetails.0.partCode', 'Bad code'));
+    await open();
+    await toStep3();
+    await chooseSuppliers('Supplier B');
+    await save();
+    expect(await screen.findByText('Bad code')).toBeTruthy();
+    expect(input(/Supplier Code/).getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('shows a problem that has no field on screen as a message', async () => {
+    fail(invalid('somethingElse', 'Unexpected rule'));
+    await open();
+    await toStep3();
+    await save();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Unexpected rule'));
+  });
+
+  it.each([
+    ['503', { status: 503, data: { statusCode: 503 } }, /unavailable/],
+    ['a network error', { status: 0 }, /reach the server/],
+    ['429', { status: 429, data: { statusCode: 429 } }, /Too many/],
+    ['403', { status: 403, data: { statusCode: 403 } }, /permission/],
+  ])('on %s says so, keeps the values and reuses the key', async (_, reply, message) => {
+    fail(reply);
+    const onClose = vi.fn();
+    await open({ onClose });
+    await toStep3();
+    await userEvent.type(input(/Barcode/), '890');
+    await save();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(message)));
+    expect(input(/Barcode/).value).toBe('890');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+
+    succeed();
+    await save(2);
+    expect(server.saves[1]).toEqual(server.saves[0]);
+    expect(server.saves[0].key).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('uses a new key for the next item', async () => {
+    await open();
+    await toStep3();
+    await click('Save and Add Another');
+    await userEvent.type(await screen.findByLabelText(/Item Name/), 'Pipe');
+    await click('Next');
+    await userEvent.click(await screen.findByLabelText(/GST Rate/));
+    await userEvent.click(await screen.findByRole('option', { name: '18%' }));
+    await userEvent.click(screen.getByLabelText(/Base Unit/));
+    await userEvent.click(await screen.findByRole('option', { name: 'Mtr' }));
+    await click('Next');
+    await save(2);
+    expect(server.saves[1].key).not.toBe(server.saves[0].key);
+  });
+
+  it('says the item may already be saved when the key was used, and takes a new key', async () => {
+    fail(invalid('idempotencyKey', 'This key was already used for a different item'));
+    await open();
+    await toStep3();
+    await save();
+    expect((await screen.findByRole('alert')).textContent).toMatch(/may already be saved.*list/i);
+    expect(toast.error).not.toHaveBeenCalled();
+    succeed();
+    await save(2);
+    expect(server.saves[1].key).not.toBe(server.saves[0].key);
+  });
+
+  it('leaves an expired session to the app sign-out, with no toast', async () => {
+    fail({ status: 401, data: { statusCode: 401, message: 'Unauthorized' } });
+    const onClose = vi.fn();
+    await open({ onClose });
+    await toStep3();
+    await save();
+    await waitFor(() => expect(session.end).toHaveBeenCalled());
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('suppliers and similar items', () => {
+  it('searches the server once typing stops', async () => {
+    await open();
+    await toStep3();
+    await userEvent.type(screen.getByRole('combobox', { name: /Suppliers/ }), 'Acme');
+    await waitFor(() => expect(server.searches.at(-1)).toBe('Acme'));
+    expect(server.searches).toEqual(['', 'Acme']);
+  });
+
+  it('keeps a chosen supplier when a later search does not return it', async () => {
+    await open();
+    await toStep3();
+    await chooseSuppliers('Supplier A');
+    server.suppliers = () => ({ status: 200, data: [] });
+    await userEvent.type(screen.getByRole('combobox', { name: /Suppliers/ }), 'zzz');
+    await waitFor(() => expect(server.searches.at(-1)).toBe('zzz'));
+    await userEvent.keyboard('{Escape}');
+    await save();
+    expect(server.saves[0].body.suppliers).toEqual([{ id: 'supplier-a', preferred: true }]);
+  });
+
+  it('says why when the supplier search is refused', async () => {
+    server.suppliers = () => ({ status: 429, data: { statusCode: 429 } });
+    await open();
+    await toStep3();
+    expect(await screen.findByText(/Too many searches/)).toBeTruthy();
+  });
+
+  it('lists similar items under the name', async () => {
+    server.similar = () => ({
+      status: 200,
+      data: [{ id: '1', name: 'Cable tray', brand: 'Acme', size: null, finish: null, code: 'MAT-00002' }],
+    });
+    await open();
+    expect(await screen.findByText('Cable tray · Acme (MAT-00002)')).toBeTruthy();
+  });
+});

@@ -1,6 +1,7 @@
 import type { FieldErrors, Resolver } from 'react-hook-form';
+import * as z from 'zod';
 
-import { CATEGORIES, UNITS } from './sample-lists';
+import type { PurchaseLists } from '@/services/purchase';
 
 export enum ItemType {
   MATERIAL = 'material',
@@ -22,6 +23,8 @@ export interface OtherUnit {
 
 export interface SupplierDetail {
   supplierId: string;
+  /** For labels on screen; not sent. */
+  name: string;
   partCode: string;
   leadTimeDays: string;
   minOrderQty: string;
@@ -111,13 +114,17 @@ const SAC = /^99\d{4}$/;
 const CODE = /^[A-Za-z0-9\-/]+$/;
 /** The server numbers blank codes MAT-00001, SER-00001, LAB-00001. */
 const AUTOMATIC_CODE = /^(MAT|SER|LAB)-\d+$/i;
-/** numeric(14,2) and numeric(18,6) in the database. */
+const PLAIN_NUMBER = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
+/** numeric(12,2) and numeric(18,6) in the database. */
 const MAX_AMOUNT = 9_999_999_999.99;
 const MAX_FACTOR = 1e12;
+const NUMBER_LENGTH = 32;
+export const MAX_OTHER_UNITS = 20;
+export const MAX_SUPPLIERS = 50;
 export const AMOUNT_MESSAGE = 'Enter zero or more, up to 2 decimals';
 
 const MAX_LENGTH = {
-  name: 150, brand: 60, size: 60, finish: 60, code: 30, description: 2000, barcode: 64,
+  name: 150, subCategory: 60, brand: 60, size: 60, finish: 60, code: 30, description: 2000, barcode: 64,
 } as const;
 const PART_CODE_LENGTH = 60;
 const MAX_LEAD_TIME_DAYS = 3650;
@@ -132,68 +139,105 @@ const NAME_MESSAGE: Record<ItemType, string> = {
 export const isAmount = (value: string) => TWO_DECIMALS.test(value.trim()) && Number(value) <= MAX_AMOUNT;
 
 function amountError(value: string): string | undefined {
-  if (!value.trim() || isAmount(value)) return undefined;
-  return TWO_DECIMALS.test(value.trim()) ? 'Enter a smaller number' : AMOUNT_MESSAGE;
+  if (!value || isAmount(value)) return undefined;
+  if (value.length > NUMBER_LENGTH) return tooLong(NUMBER_LENGTH);
+  return TWO_DECIMALS.test(value) ? 'Enter a smaller number' : AMOUNT_MESSAGE;
 }
 
 function factorError(value: string): string | undefined {
-  if (!(Number(value) > 0)) return 'Enter a number greater than 0';
-  if (!SIX_DECIMALS.test(value.trim())) return 'Use up to 6 decimals';
+  if (value.length > NUMBER_LENGTH) return tooLong(NUMBER_LENGTH);
+  if (!PLAIN_NUMBER.test(value) || !(Number(value) > 0)) return 'Enter a number greater than 0';
+  if (!SIX_DECIMALS.test(value)) return 'Use up to 6 decimals';
   return Number(value) < MAX_FACTOR ? undefined : 'Enter a smaller number';
 }
 
-/** Keys are field paths, e.g. `otherUnits.0.factor`. */
-export function validateItem(v: ItemFormValues): Record<string, string> {
-  const errors: Record<string, string> = {};
+function codeError(value: string): string | undefined {
+  if (!value) return undefined;
+  if (value.length > MAX_LENGTH.code) return tooLong(MAX_LENGTH.code);
+  if (!CODE.test(value)) return 'Use letters, digits, - or /';
+  return AUTOMATIC_CODE.test(value) ? 'This pattern is reserved for automatic codes' : undefined;
+}
+
+/** A trimmed string that `problem` finds nothing wrong with. */
+const judged = (problem: (value: string) => string | undefined) =>
+  z.string().trim().superRefine((value, context) => {
+    const message = problem(value);
+    if (message) context.addIssue({ code: 'custom', message });
+  });
+
+const limited = (max: number) => z.string().trim().max(max, { error: tooLong(max) });
+
+/** Chosen, and on the server's list when that has arrived. */
+const chosen = (allowed: string[] | undefined, message: string) =>
+  z.string().refine((value) => value !== '' && (!allowed || allowed.includes(value)), { error: message });
+
+/** Only the fields this type shows: an error on a hidden field could never be fixed. */
+function itemSchema(v: ItemFormValues, lists?: PurchaseLists) {
   const material = v.type === ItemType.MATERIAL;
   const labour = v.type === ItemType.LABOUR;
-  const set = (path: string, message: string | undefined) => {
-    if (message) errors[path] = message;
-  };
+  const categories = lists?.categories.filter((row) => row.type === v.type && !row.parentId).map((row) => row.name);
+  const units = lists?.units.filter((row) => row.types.includes(v.type)).map((row) => row.name);
+  const hsn = material ? HSN : SAC;
+  const taxCodeMessage = material ? 'HSN must be 4, 6 or 8 digits' : 'SAC must be 6 digits starting with 99';
 
-  if (!CATEGORIES[v.type].includes(v.category)) errors.category = labour ? 'Choose a trade' : 'Choose a category';
-  if (!v.name.trim()) errors.name = NAME_MESSAGE[v.type];
-  // Only the fields this type shows: an error on a hidden field could never be fixed.
-  const limited: (keyof typeof MAX_LENGTH)[] = material
-    ? ['name', 'brand', 'size', 'finish', 'code', 'description', 'barcode']
-    : ['name', 'code', 'description'];
-  limited.forEach((field) => {
-    if (v[field].trim().length > MAX_LENGTH[field]) errors[field] = tooLong(MAX_LENGTH[field]);
+  const otherUnits = z
+    .array(z.object({ unit: chosen(units, 'Choose a unit'), factor: judged(factorError) }))
+    .max(MAX_OTHER_UNITS, { error: `Add at most ${MAX_OTHER_UNITS} other units` })
+    .superRefine(
+      (rows, context) => {
+        const used = new Set([v.unit]);
+        rows.forEach((row, index) => {
+          if (row.unit && used.has(row.unit)) {
+            context.addIssue({ code: 'custom', path: [index, 'unit'], message: 'This unit is already used' });
+          }
+          used.add(row.unit);
+        });
+      },
+      // Also beside a row's other errors.
+      { when: ({ value }) => Array.isArray(value) },
+    );
+  const supplierDetail = z.object({
+    partCode: limited(PART_CODE_LENGTH),
+    leadTimeDays: judged((days) =>
+      !days || (WHOLE.test(days) && Number(days) <= MAX_LEAD_TIME_DAYS) ? undefined : 'Enter whole days, zero or more'),
+    minOrderQty: judged(amountError),
   });
-  const code = v.code.trim();
-  if (code && !errors.code) {
-    if (!CODE.test(code)) errors.code = 'Use letters, digits, - or /';
-    else if (AUTOMATIC_CODE.test(code)) errors.code = 'This pattern is reserved for automatic codes';
-  }
-  const taxCode = v.taxCode.trim();
-  if (taxCode && !(material ? HSN : SAC).test(taxCode)) {
-    errors.taxCode = material ? 'HSN must be 4, 6 or 8 digits' : 'SAC must be 6 digits starting with 99';
-  }
-  if (!UNITS[v.type].includes(v.unit)) errors.unit = labour ? 'Choose a pay basis' : 'Choose a unit';
-  if (v.taxTreatment === TaxTreatment.TAXABLE && !v.gstRate) errors.gstRate = 'Choose a GST rate';
-  set('rate', amountError(v.rate));
 
-  if (material) {
-    if (v.trackStock) set('minStock', amountError(v.minStock));
-    const used = new Set([v.unit]);
-    v.otherUnits.forEach((row, index) => {
-      if (!row.unit) errors[`otherUnits.${index}.unit`] = 'Choose a unit';
-      else if (used.has(row.unit)) errors[`otherUnits.${index}.unit`] = 'This unit is already used';
-      used.add(row.unit);
-      set(`otherUnits.${index}.factor`, factorError(row.factor));
-    });
-    v.supplierDetails.forEach((row, index) => {
-      if (!v.suppliers.includes(row.supplierId)) return;
-      if (row.partCode.trim().length > PART_CODE_LENGTH) {
-        errors[`supplierDetails.${index}.partCode`] = tooLong(PART_CODE_LENGTH);
-      }
-      const days = row.leadTimeDays.trim();
-      if (days && !(WHOLE.test(days) && Number(days) <= MAX_LEAD_TIME_DAYS)) {
-        errors[`supplierDetails.${index}.leadTimeDays`] = 'Enter whole days, zero or more';
-      }
-      set(`supplierDetails.${index}.minOrderQty`, amountError(row.minOrderQty));
-    });
-  }
+  return z.object({
+    category: chosen(categories, labour ? 'Choose a trade' : 'Choose a category'),
+    name: z.string().trim().min(1, { error: NAME_MESSAGE[v.type] })
+      .max(MAX_LENGTH.name, { error: tooLong(MAX_LENGTH.name) }),
+    code: judged(codeError),
+    taxCode: judged((value) => (!value || hsn.test(value) ? undefined : taxCodeMessage)),
+    description: limited(MAX_LENGTH.description),
+    unit: chosen(units, labour ? 'Choose a pay basis' : 'Choose a unit'),
+    rate: judged(amountError),
+    suppliers: z.array(z.string()).max(MAX_SUPPLIERS, { error: `Add at most ${MAX_SUPPLIERS} suppliers` }),
+    ...(v.taxTreatment === TaxTreatment.TAXABLE && { gstRate: chosen(lists?.gstRates, 'Choose a GST rate') }),
+    ...(!material && {
+      tdsWorkType: judged((value) =>
+        !value || !lists || lists.tdsWorkTypes.includes(value) ? undefined : 'Choose a type of work'),
+    }),
+    ...(material && {
+      subCategory: limited(MAX_LENGTH.subCategory),
+      brand: limited(MAX_LENGTH.brand),
+      size: limited(MAX_LENGTH.size),
+      finish: limited(MAX_LENGTH.finish),
+      barcode: limited(MAX_LENGTH.barcode),
+      ...(v.trackStock && { minStock: judged(amountError) }),
+      otherUnits,
+      supplierDetails: z.array(supplierDetail),
+    }),
+  });
+}
+
+/** Keys are field paths, e.g. `otherUnits.0.factor`. The first message of a path is kept. */
+export function validateItem(v: ItemFormValues, lists?: PurchaseLists): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const result = itemSchema(v, lists).safeParse(v);
+  result.error?.issues.forEach(({ path, message }) => {
+    errors[path.join('.')] ??= message;
+  });
   return errors;
 }
 
@@ -208,8 +252,9 @@ function setPath(target: Record<string, unknown>, path: string, value: unknown) 
   node[last] = value;
 }
 
-export const itemResolver: Resolver<ItemFormValues> = async (values) => {
-  const found = Object.entries(validateItem(values));
+/** The form's `context` is the server's lists. */
+export const itemResolver: Resolver<ItemFormValues, PurchaseLists | undefined> = async (values, lists) => {
+  const found = Object.entries(validateItem(values, lists));
   if (!found.length) return { values, errors: {} };
   const errors: Record<string, unknown> = {};
   found.forEach(([path, message]) => setPath(errors, path, { type: 'validate', message }));

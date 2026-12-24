@@ -1,16 +1,31 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import AddItemWizard from './AddItemWizard';
 
 import { animationsSettled } from '@/ds/lib/motion';
 import { ItemType } from './item-form';
+import { SAMPLE_LISTS } from './lists.fixtures';
+import { PURCHASE_LISTS_KEY } from './usePurchaseLists';
+
+// The lists are already in the cache, so no story calls the service.
+const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+client.setQueryData(PURCHASE_LISTS_KEY, SAMPLE_LISTS);
+client.setQueryData(['purchase', 'suppliers', ''], [{ id: 'supplier-a', name: 'Sample Supplier' }]);
 
 const meta = {
   title: 'Purchase/Add Item Wizard',
   component: AddItemWizard,
   parameters: { layout: 'fullscreen' },
-  args: { show: true, onClose: fn(), onSave: fn() },
+  args: { show: true, onClose: fn() },
+  decorators: [
+    (Story) => (
+      <QueryClientProvider client={client}>
+        <Story />
+      </QueryClientProvider>
+    ),
+  ],
 } satisfies Meta<typeof AddItemWizard>;
 
 export default meta;
@@ -30,3 +45,23 @@ export const Material: Story = {
 export const Service: Story = { args: { initialValues: { type: ItemType.SERVICE } }, play: () => animationsSettled() };
 
 export const Labour: Story = { args: { initialValues: { type: ItemType.LABOUR } }, play: () => animationsSettled() };
+
+export const Suppliers: Story = {
+  args: {
+    initialValues: {
+      category: 'Electrical', name: 'Cable', unit: 'Mtr', gstRate: '18', suppliers: ['supplier-a'],
+      preferredSupplier: 'supplier-a',
+      supplierDetails: [
+        { supplierId: 'supplier-a', name: 'Sample Supplier', partCode: '', leadTimeDays: '', minOrderQty: '' },
+      ],
+    },
+  },
+  play: async () => {
+    const page = within(document.body);
+    await animationsSettled();
+    await userEvent.click(await page.findByRole('button', { name: 'Next' }));
+    await userEvent.click(await page.findByRole('button', { name: 'Next' }));
+    await expect(await page.findByLabelText('Supplier Code')).toBeVisible();
+    await animationsSettled();
+  },
+};

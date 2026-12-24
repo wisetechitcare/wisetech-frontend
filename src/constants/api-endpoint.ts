@@ -1055,3 +1055,11 @@ export const BIOMETRIC = {
     PUSH_SECRET:    'api/biometric/push-secret',
     WEBHOOK:        'api/biometric/webhook',
 };
+
+/** The Purchase service, not Express: the proxy sends this prefix to it. */
+export const PURCHASE = {
+    LISTS:         'api/v1/purchase/lists',
+    SUPPLIERS:     'api/v1/purchase/suppliers',
+    SIMILAR_ITEMS: 'api/v1/purchase/items/similar',
+    ITEMS:         'api/v1/purchase/items',
+};

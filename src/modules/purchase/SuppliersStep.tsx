@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 
 import ComboboxField from '@/components/form/combobox-field/ComboboxField';
@@ -5,8 +6,8 @@ import Input from '@/components/form/input/Input';
 import SelectField from '@/components/form/select-field/SelectField';
 import NumberField from '@/components/form/number-field/NumberField';
 
-import { ItemType, type ItemFormValues } from './item-form';
-import { SAMPLE_SUPPLIERS, toOptions } from './sample-lists';
+import { MAX_SUPPLIERS, ItemType, type ItemFormValues } from './item-form';
+import { useSupplierSearch } from './usePurchaseLists';
 
 const SUPPLIERS_LABEL: Record<ItemType, string> = {
   [ItemType.MATERIAL]: 'Suppliers',
@@ -14,16 +15,35 @@ const SUPPLIERS_LABEL: Record<ItemType, string> = {
   [ItemType.LABOUR]: 'Contractors',
 };
 
-const blankDetail = (supplierId: string) => ({ supplierId, partCode: '', leadTimeDays: '', minOrderQty: '' });
+const blankDetail = (supplierId: string, name: string) =>
+  ({ supplierId, name, partCode: '', leadTimeDays: '', minOrderQty: '' });
+
+const searchFailure = (error: unknown) =>
+  (error as { response?: { status?: number } }).response?.status === 429
+    ? 'Too many searches. Wait a minute and try again.'
+    : 'Couldn’t search suppliers. Your entries are kept. Type to try again.';
 
 export default function SuppliersStep() {
   const { control, getValues, setValue } = useFormContext<ItemFormValues>();
   const [type, suppliers, supplierDetails] = useWatch({ control, name: ['type', 'suppliers', 'supplierDetails'] });
 
+  const [search, setSearch] = useState<string>('');
+  const found = useSupplierSearch(search);
+  // The chosen ones stay listed whatever the search returns, or their chips would go.
+  const chosenOptions = supplierDetails
+    .filter((row) => suppliers.includes(row.supplierId))
+    .map((row) => ({ value: row.supplierId, label: row.name }));
+  const options = [
+    ...chosenOptions,
+    ...(found.data ?? []).filter((row) => !suppliers.includes(row.id)).map((row) => ({ value: row.id, label: row.name })),
+  ];
+
   // One details row per chosen supplier, keeping what was already typed.
   const syncSuppliers = (chosen: string[]) => {
     const details = getValues('supplierDetails');
-    const rows = chosen.map((id) => details.find((row) => row.supplierId === id) ?? blankDetail(id));
+    const rows = chosen.map((id) =>
+      details.find((row) => row.supplierId === id) ??
+      blankDetail(id, options.find((option) => option.value === id)?.label ?? id));
     setValue('supplierDetails', rows, { shouldDirty: true });
     const current = getValues('preferredSupplier');
     const kept = chosen.includes(current) ? current : '';
@@ -35,13 +55,18 @@ export default function SuppliersStep() {
       <Controller
         control={control}
         name="suppliers"
-        render={({ field }) => (
+        render={({ field, fieldState }) => (
           <ComboboxField
             name={field.name}
             label={SUPPLIERS_LABEL[type]}
-            options={toOptions(SAMPLE_SUPPLIERS)}
+            options={options}
             value={field.value}
-            onChange={(chosen) => {
+            error={fieldState.error}
+            hint={found.isError ? searchFailure(found.error) : undefined}
+            onSearchChange={setSearch}
+            emptyMessage={found.isFetching ? 'Searching…' : undefined}
+            onChange={(next) => {
+              const chosen = next.slice(0, MAX_SUPPLIERS);
               field.onChange(chosen);
               syncSuppliers(chosen);
             }}
@@ -52,12 +77,13 @@ export default function SuppliersStep() {
         <Controller
           control={control}
           name="preferredSupplier"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <SelectField
               name={field.name}
+              error={fieldState.error}
               label="Preferred"
               searchable={false}
-              options={toOptions(suppliers)}
+              options={chosenOptions}
               value={field.value}
               onValueChange={field.onChange}
             />
@@ -68,7 +94,7 @@ export default function SuppliersStep() {
         <>
           {supplierDetails.map((row, index) => (
             <fieldset key={row.supplierId} className="grid gap-4 sm:col-span-2 sm:grid-cols-3">
-              <legend className="mb-2 text-sm font-medium">{row.supplierId}</legend>
+              <legend className="mb-2 text-sm font-medium">{row.name}</legend>
               <Controller
                 control={control}
                 name={`supplierDetails.${index}.partCode`}

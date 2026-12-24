@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import AddItemWizard, { type AddItemWizardProps } from './AddItemWizard';
 import { ItemType } from './item-form';
+import { fakeServer, renderWithQueries } from './test-server';
 import { getCurrencySymbol } from '@utils/currency';
 
 beforeAll(() => {
@@ -19,23 +20,34 @@ beforeAll(() => {
     } as unknown as Animation;
   };
 });
+let server: ReturnType<typeof fakeServer>;
+beforeEach(() => {
+  server = fakeServer();
+});
 afterEach(cleanup);
 
-const open = (props: Partial<AddItemWizardProps> = {}) =>
-  render(<AddItemWizard show onClose={vi.fn()} onSave={vi.fn()} {...props} />);
+/** Waits for the lists, which every field that picks from them needs. */
+const open = async (props: Partial<AddItemWizardProps> = {}) => {
+  renderWithQueries(<AddItemWizard show onClose={vi.fn()} {...props} />);
+  await waitFor(() => expect((screen.getByLabelText(/^(Category|Trade)/) as HTMLInputElement).disabled).toBe(false));
+};
+const sent = async () => {
+  await waitFor(() => expect(server.saves).toHaveLength(1));
+  return server.saves[0].body;
+};
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 const valueOf = (label: RegExp) => (screen.getByLabelText(label) as HTMLInputElement).value;
 
 describe('AddItemWizard: details step', () => {
   it('blocks Next and shows the errors', async () => {
-    open();
+    await open();
     await click('Next');
     expect(await screen.findByText('Enter an item name')).toBeTruthy();
     expect(screen.getByText('Choose a category')).toBeTruthy();
   });
 
   it('relabels by type and keeps the typed name', async () => {
-    open();
+    await open();
     await userEvent.type(screen.getByLabelText(/Item Name/), 'Cable');
     await userEvent.click(screen.getByRole('radio', { name: /Labour/ }));
     expect(valueOf(/Work Title/)).toBe('Cable');
@@ -43,7 +55,7 @@ describe('AddItemWizard: details step', () => {
   });
 
   it('clears the sub-category when the category changes', async () => {
-    open({ initialValues: { category: 'Electrical', subCategory: 'Cables & wires' } });
+    await open({ initialValues: { category: 'Electrical', subCategory: 'Cables & wires' } });
     await userEvent.click(screen.getByLabelText(/^Category/));
     await userEvent.click(await screen.findByRole('option', { name: 'Plumbing' }));
     expect(screen.queryByDisplayValue('Cables & wires')).toBeNull();
@@ -51,14 +63,14 @@ describe('AddItemWizard: details step', () => {
 
   it('closes at once when untouched', async () => {
     const onClose = vi.fn();
-    open({ onClose });
+    await open({ onClose });
     await click('Cancel');
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('asks before discarding typed values', async () => {
     const onClose = vi.fn();
-    open({ onClose });
+    await open({ onClose });
     await userEvent.type(screen.getByLabelText(/Item Name/), 'x');
     await click('Cancel');
     expect(screen.getByRole('button', { name: /keep editing/i })).toBeTruthy();
@@ -70,14 +82,14 @@ describe('AddItemWizard: units and tax step', () => {
   const filled = { category: 'Electrical', name: 'Cable', unit: 'Mtr', gstRate: '18' };
 
   it('shows the rate in rupees', async () => {
-    open({ initialValues: filled });
+    await open({ initialValues: filled });
     await click('Next');
     await userEvent.type(await screen.findByLabelText(/Purchase Rate per Mtr, excluding GST/i), '125000');
     expect(screen.getByText(`${getCurrencySymbol('INR')}1,25,000`)).toBeTruthy();
   });
 
   it('adds and removes another unit', async () => {
-    open({ initialValues: filled });
+    await open({ initialValues: filled });
     await click('Next');
     await userEvent.click(await screen.findByRole('button', { name: 'Add Unit' }));
     await click('Remove Unit');
@@ -85,14 +97,14 @@ describe('AddItemWizard: units and tax step', () => {
   });
 
   it('shows the error on an unfinished unit row', async () => {
-    open({ initialValues: { ...filled, otherUnits: [{ unit: 'Set', factor: '0' }] } });
+    await open({ initialValues: { ...filled, otherUnits: [{ unit: 'Set', factor: '0' }] } });
     await click('Next');
     await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
     expect(await screen.findByText('Enter a number greater than 0')).toBeTruthy();
   });
 
   it('shows TDS work type for service only', async () => {
-    open({ initialValues: { ...filled, type: ItemType.SERVICE, category: 'Site Survey', unit: 'Job' } });
+    await open({ initialValues: { ...filled, type: ItemType.SERVICE, category: 'Site Survey', unit: 'Job' } });
     await click('Next');
     expect(await screen.findByText('Type of Work for TDS')).toBeTruthy();
     expect(screen.queryByLabelText(/Minimum Stock/)).toBeNull();
@@ -108,24 +120,24 @@ describe('AddItemWizard: suppliers and saving', () => {
   };
 
   it('saves once on a double click, then closes', async () => {
-    const onSave = vi.fn(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+    server.save = () => new Promise((resolve) => setTimeout(resolve, 20, { status: 201, data: { code: 'MAT-00001' } }));
     const onClose = vi.fn();
-    open({ initialValues: filled, onSave, onClose });
+    await open({ initialValues: filled, onClose });
     await toStep3();
     await userEvent.dblClick(screen.getByRole('button', { name: 'Add Item' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(onSave).toHaveBeenCalledTimes(1);
-    expect(onSave).toHaveBeenCalledWith({ type: 'material', category: 'Electrical', name: 'Cable', unit: 'Mtr',
-      taxTreatment: 'taxable', gstRate: '18', trackStock: true,
+    expect(server.saves).toHaveLength(1);
+    expect(server.saves[0].body).toStrictEqual({ type: 'material', categoryId: 'category-Electrical', name: 'Cable',
+      unitId: 'unit-Mtr', taxTreatment: 'taxable', gstRate: '18', trackStock: true,
     });
   });
 
   it('keeps type and category for the next item', async () => {
-    open({ initialValues: filled });
+    await open({ initialValues: filled });
     await toStep3();
     await click('Save and Add Another');
     const name = await screen.findByLabelText(/Item Name/);
-    expect((name as HTMLInputElement).value).toBe('');
+    await waitFor(() => expect((name as HTMLInputElement).value).toBe(''));
     await userEvent.type(name, 'Pipe');
     await next();
     expect(screen.queryByText('Choose a category')).toBeNull();
@@ -133,22 +145,20 @@ describe('AddItemWizard: suppliers and saving', () => {
   });
 
   it('clears a preferred supplier that was removed', async () => {
-    const onSave = vi.fn();
-    open({ initialValues: { ...filled, suppliers: [], preferredSupplier: 'Sample Supplier A' }, onSave });
+    await open({ initialValues: { ...filled, suppliers: [], preferredSupplier: 'supplier-a' } });
     await toStep3();
     await click('Add Item');
-    expect(onSave.mock.calls[0][0].preferredSupplier).toBeUndefined();
+    expect((await sent()).suppliers).toBeUndefined();
   });
 
   it('makes the only chosen supplier the preferred one', async () => {
-    const onSave = vi.fn();
-    open({ initialValues: filled, onSave });
+    await open({ initialValues: filled });
     await toStep3();
     await userEvent.click(screen.getByRole('combobox', { name: /Suppliers/ }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Sample Supplier B' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Supplier B' }));
     await userEvent.keyboard('{Escape}');
     await click('Add Item');
-    expect(onSave.mock.calls[0][0].preferredSupplier).toBe('Sample Supplier B');
+    expect((await sent()).suppliers).toEqual([{ id: 'supplier-b', preferred: true }]);
   });
 });
 
@@ -156,7 +166,7 @@ describe('AddItemWizard: review fixes', () => {
   const filled = { category: 'Electrical', name: 'Cable', unit: 'Mtr', gstRate: '18' };
 
   it('clears an error as soon as the field is fixed', async () => {
-    open();
+    await open();
     await click('Next');
     await screen.findByText('Enter an item name');
     await userEvent.type(screen.getByLabelText(/Item Name/), 'Cable');
@@ -165,7 +175,7 @@ describe('AddItemWizard: review fixes', () => {
   });
 
   it('focuses the first invalid field, and the first field of a new step', async () => {
-    open({ initialValues: { ...filled, name: '' } });
+    await open({ initialValues: { ...filled, name: '' } });
     await click('Next');
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/Item Name/)));
     await userEvent.type(screen.getByLabelText(/Item Name/), 'Cable');
@@ -174,17 +184,16 @@ describe('AddItemWizard: review fixes', () => {
   });
 
   it('ignores the second click of a double click on the save button', async () => {
-    const onSave = vi.fn();
-    open({ initialValues: filled, onSave });
+    await open({ initialValues: filled });
     await click('Next');
     await click('Next');
     fireEvent.click(screen.getByRole('button', { name: 'Add Item' }), { detail: 2 });
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(onSave).not.toHaveBeenCalled();
+    expect(server.saves).toHaveLength(0);
   });
 
   it('blocks Next on a half-typed number', async () => {
-    open({ initialValues: filled });
+    await open({ initialValues: filled });
     await click('Next');
     const stock = await screen.findByLabelText(/Minimum Stock/);
     Object.defineProperty(stock, 'validity', { value: { badInput: true } });
@@ -202,7 +211,7 @@ describe('AddItemWizard: item data fixes', () => {
   };
 
   it('clears conversion factors when the base unit changes', async () => {
-    open({ initialValues: { ...filled, otherUnits: [{ unit: 'Bag', factor: '50' }] } });
+    await open({ initialValues: { ...filled, otherUnits: [{ unit: 'Bag', factor: '50' }] } });
     await click('Next');
     await screen.findByLabelText(/Quantity in Kg/);
     await pick(/Base Unit/, 'Nos');
@@ -211,7 +220,7 @@ describe('AddItemWizard: item data fixes', () => {
   });
 
   it('offers brand, size and finish for material only', async () => {
-    open();
+    await open();
     expect(screen.getByLabelText(/Brand/)).toBeTruthy();
     expect(screen.getByLabelText(/^Size/)).toBeTruthy();
     expect(screen.getByLabelText(/Finish/)).toBeTruthy();
@@ -220,46 +229,43 @@ describe('AddItemWizard: item data fixes', () => {
   });
 
   it('hides the GST rate when the item is not taxable', async () => {
-    open({ initialValues: filled });
+    await open({ initialValues: filled });
     await click('Next');
     await pick(/Tax Treatment/, 'Exempt');
     expect(screen.queryByLabelText(/GST Rate/)).toBeNull();
   });
 
   it('hides minimum stock when stock is not tracked', async () => {
-    open({ initialValues: filled });
+    await open({ initialValues: filled });
     await click('Next');
     await userEvent.click(await screen.findByRole('switch', { name: 'Track Stock' }));
     expect(screen.queryByLabelText(/Minimum Stock/)).toBeNull();
   });
 
   it('lets a chosen TDS work type be cleared', async () => {
-    const onSave = vi.fn();
-    open({
+    await open({
       initialValues: { ...filled, type: ItemType.SERVICE, category: 'Site Survey', unit: 'Job', tdsWorkType: 'Contract' },
-      onSave,
     });
     await click('Next');
     await pick(/Type of Work for TDS/, 'Not applicable');
     await click('Next');
     await click('Add Item');
-    expect(onSave.mock.calls[0][0].tdsWorkType).toBeUndefined();
+    expect((await sent()).tdsWorkType).toBeUndefined();
   });
 
   it('asks for supplier details and offers no photo field', async () => {
-    const onSave = vi.fn();
-    open({ initialValues: filled, onSave });
+    await open({ initialValues: filled });
     await click('Next');
     await click('Next');
     expect(screen.queryByText('Item Photo')).toBeNull();
     await userEvent.click(screen.getByRole('combobox', { name: /Suppliers/ }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Sample Supplier B' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Supplier B' }));
     await userEvent.keyboard('{Escape}');
     await userEvent.type(screen.getByLabelText(/Supplier Code/), 'P-9');
     await userEvent.type(screen.getByLabelText(/Lead Time/), '7');
     await click('Add Item');
-    expect(onSave.mock.calls[0][0].supplierDetails).toEqual([
-      { supplierId: 'Sample Supplier B', partCode: 'P-9', leadTimeDays: 7 },
+    expect((await sent()).suppliers).toEqual([
+      { id: 'supplier-b', preferred: true, partCode: 'P-9', leadTimeDays: 7 },
     ]);
   });
 });

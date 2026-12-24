@@ -7,13 +7,8 @@ import { PageHeader } from '@/ds/patterns/page-header';
 import { SectionGuard } from '@app/modules/common/components/SectionGuard';
 import AddItemWizard from './AddItemWizard';
 
-import { toast } from '@/ds/ui/sonner';
 import { canSection } from '@utils/can';
 import type { RootState } from '@redux/store';
-
-const reportNotSaved = () => {
-  toast.info('Not saved: saving isn’t connected yet.');
-};
 
 function ItemMaster() {
   const [isAdding, setIsAdding] = useState<boolean>(false);
@@ -33,7 +28,7 @@ function ItemMaster() {
         }
       />
       {canWrite && isAdding && (
-        <AddItemWizard show onClose={() => setIsAdding(false)} onSave={reportNotSaved} />
+        <AddItemWizard show onClose={() => setIsAdding(false)} />
       )}
     </div>
   );

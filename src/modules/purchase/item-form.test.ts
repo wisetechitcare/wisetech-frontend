@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { EMPTY_ITEM, ItemType, TaxTreatment, firstStepWithError, itemResolver, toItemPayload, validateItem } from './item-form';
-import { gstRatesOn } from './sample-lists';
+import { EMPTY_ITEM, ItemType, TaxTreatment, firstStepWithError, itemResolver, toItemPayload, validateItem as validate } from './item-form';
+import { SAMPLE_LISTS } from './lists.fixtures';
+import { toCreateItemBody } from '@/services/purchase';
+
+const validateItem = (values: typeof EMPTY_ITEM) => validate(values, SAMPLE_LISTS);
 
 const material = { ...EMPTY_ITEM, category: 'Electrical', name: 'Cable 4 sq mm', unit: 'Mtr', gstRate: '18' };
 
@@ -47,9 +50,26 @@ describe('item form rules', () => {
     expect(result.errors.otherUnits?.[0]?.factor?.message).toBe('Enter a number greater than 0');
   });
 
-  it('has no GST rates before the first set starts', () => {
-    expect(gstRatesOn('2025-09-21')).toEqual([]);
-    expect(gstRatesOn('2025-09-22')).toEqual(['0.25', '3', '5', '18', '40']);
+  it('refuses a GST rate, category or TDS type the server does not list', () => {
+    expect(validateItem({ ...material, gstRate: '12' }).gstRate).toBe('Choose a GST rate');
+    expect(validateItem({ ...material, category: 'Gone' }).category).toBe('Choose a category');
+    const service = { ...material, type: ItemType.SERVICE, category: 'Site Survey', unit: 'Job', tdsWorkType: 'Other' };
+    expect(validateItem(service).tdsWorkType).toBe('Choose a type of work');
+  });
+
+  it('caps the lists as the server does, and the sub-category length', () => {
+    const rows = Array.from({ length: 21 }, () => ({ unit: 'Bag', factor: '2' }));
+    expect(validateItem({ ...material, otherUnits: rows }).otherUnits).toBe('Add at most 20 other units');
+    const suppliers = Array.from({ length: 51 }, (_, index) => `id-${index}`);
+    expect(validateItem({ ...material, suppliers }).suppliers).toBe('Add at most 50 suppliers');
+    expect(validateItem({ ...material, subCategory: 'x'.repeat(61) }).subCategory).toBe('Use 60 characters or fewer');
+  });
+
+  it('words a factor as the server does', () => {
+    const factor = (value: string) =>
+      validateItem({ ...material, otherUnits: [{ unit: 'Bag', factor: value }] })['otherUnits.0.factor'];
+    expect(factor('1e5')).toBe('Enter a number greater than 0');
+    expect(factor('1000000000000')).toBe('Enter a smaller number');
   });
 });
 
@@ -80,7 +100,7 @@ describe('money, tax and stock', () => {
   });
 
   it('sends details only for chosen suppliers of a material', () => {
-    const detail = { supplierId: 'A', partCode: ' P-1 ', leadTimeDays: '7', minOrderQty: '10' };
+    const detail = { supplierId: 'A', name: 'Acme', partCode: ' P-1 ', leadTimeDays: '7', minOrderQty: '10' };
     const values = { ...material, suppliers: ['A'], supplierDetails: [detail, { ...detail, supplierId: 'gone' }] };
     expect(toItemPayload(values).supplierDetails).toEqual([
       { supplierId: 'A', partCode: 'P-1', leadTimeDays: 7, minOrderQty: '10' },
@@ -117,7 +137,7 @@ describe('limits', () => {
   it('checks supplier details', () => {
     const errors = validateItem({
       ...material, suppliers: ['A'],
-      supplierDetails: [{ supplierId: 'A', partCode: '', leadTimeDays: '1.5', minOrderQty: '-1' }],
+      supplierDetails: [{ supplierId: 'A', name: 'Acme', partCode: '', leadTimeDays: '1.5', minOrderQty: '-1' }],
     });
     expect(errors['supplierDetails.0.leadTimeDays']).toBe('Enter whole days, zero or more');
     expect(errors['supplierDetails.0.minOrderQty']).toBe('Enter zero or more, up to 2 decimals');
@@ -128,5 +148,28 @@ describe('firstStepWithError', () => {
   it('picks the earliest step that holds an error', () => {
     expect(firstStepWithError({ rate: {} })).toBe(1);
     expect(firstStepWithError({ barcode: {}, name: {} })).toBe(0);
+  });
+});
+
+describe('toCreateItemBody', () => {
+  const body = (values: Partial<typeof EMPTY_ITEM>) =>
+    toCreateItemBody(toItemPayload({ ...material, ...values }), SAMPLE_LISTS);
+
+  it('sends ids for the category and units, and the suppliers as one list', () => {
+    expect(body({
+      subCategory: 'Cables & wires', otherUnits: [{ unit: 'Bag', factor: '50' }], purchaseUnit: 'Bag',
+      suppliers: ['a', 'b'], preferredSupplier: 'b',
+      supplierDetails: [{ supplierId: 'b', name: 'Beta', partCode: 'P1', leadTimeDays: '', minOrderQty: '' }],
+    })).toStrictEqual({
+      type: 'material', categoryId: 'category-Electrical', subCategory: 'Cables & wires', name: 'Cable 4 sq mm',
+      unitId: 'unit-Mtr', purchaseUnitId: 'unit-Bag', otherUnits: [{ unitId: 'unit-Bag', factor: '50' }],
+      taxTreatment: 'taxable', gstRate: '18', trackStock: true,
+      suppliers: [{ id: 'a', preferred: false }, { id: 'b', preferred: true, partCode: 'P1' }],
+    });
+  });
+
+  it('sends no minimum stock unless stock is tracked', () => {
+    expect(body({ minStock: '4' }).minStock).toBe('4');
+    expect(body({ minStock: '4', trackStock: false })).not.toHaveProperty('minStock');
   });
 });

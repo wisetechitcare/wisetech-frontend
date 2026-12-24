@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { act, cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 
 import ItemMasterPage from './ItemMasterPage';
+import { fakeServer, renderWithQueries } from './test-server';
 
 import { store } from '@redux/store';
 import { fetchAuthzCapabilities } from '@redux/slices/authz';
@@ -27,7 +28,7 @@ const signIn = (read: boolean, write: boolean, psa = true) =>
   );
 
 const open = () =>
-  render(
+  renderWithQueries(
     <Provider store={store}>
       <MemoryRouter>
         <ItemMasterPage />
@@ -37,6 +38,7 @@ const open = () =>
 
 const addItem = () => screen.queryByRole('button', { name: 'Add Item' });
 
+beforeEach(() => void fakeServer());
 afterEach(cleanup);
 
 describe('ItemMasterPage', () => {
