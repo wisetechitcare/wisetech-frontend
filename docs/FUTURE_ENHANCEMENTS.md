@@ -469,9 +469,10 @@ miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated o
   2026-11-03). The live picker stores a swatch NAME (`KIT_SWATCHES`, from `TRIO`) or a hex; v2's `toneStyle()`
   resolves the same seven names plus any hex. — At each swap, read the stored value through `toneStyle()` /
   `Badge variant="custom"` instead of `TRIO` lookups, so stored colours keep rendering unchanged.
-- **Charts onto Recharts** (decided 2026-11-03: one engine) — four libraries in use today (`Graphs`, ApexCharts,
-  Nivo, Recharts). — Move each chart to Components/Chart when its screen is rebuilt; drop each library when its
-  last chart has moved.
+- **Charts onto TanStack Charts** (decided 2026-12-22: one engine, replaces the 2026-11-03 choice of Recharts) — three
+  libraries still draw charts (ApexCharts, ECharts, Recharts). — Move each chart to Components/Charts by the map in
+  `DATA_VISUALIZATION_AUDIT.md` (chunk 4); drop each library when its last chart has moved. Reimbursements stays on
+  Recharts for now.
 - **Live `StatTile` users get a bigger tile** — the v2 compact Stat Card (its replacement) now follows the benchmark:
   44px icon, 24px value, glow and lift (decided 2026-11-03). — Re-check the 11 `StatTile` screens' row density at
   the swap.
@@ -1338,3 +1339,44 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
   normalise on the server.
 - **Placeholder birth dates** — a few staff carry a birth date of 1 January with an implausible age (1 and 13 years).
   Nothing checks a minimum age. — Validate in the form and on the server.
+
+## Site & Hybrid attendance approval (found 2026-12-21)
+
+- **Weekly and monthly views have no "Pending approval" state** — the daily boards label a waiting request (shipped
+  2026-12-21), but the period summary and Overview week/month lists still read that day as absent until it is decided.
+  — Return pending requests for a range too and give the day its own mark in `periodSummary`.
+- **The punch purpose is worded in two places** — the admin boards read the server's `purposeSummary`
+  (`purposeForBoard`, which drops stand-in and biometric notes), while the request lists still build their own line with
+  `purposeText`, so a stand-in remark from an older client shows there as if it were a purpose. — Send `purposeSummary`
+  on the request-list endpoints too and delete `purposeText`.
+- **The employee's own attendance views do not show the purpose** — only the admin boards and request lists do.
+- **The daily board has no room for a sixth column** — the five existing columns already need about 920px, so the
+  purpose sits under the Check-In time (and is an export-only column) instead of in a column of its own. At 1366px
+  the board still scrolls sideways by about 18px when a long purpose is on screen. — Slim the Employee and Check-In
+  columns, or let the board hide the Duration column on laptop widths.
+- **Punch modal is still Bootstrap markup** — `WorkingMethodOptions.tsx` (1,000+ lines, five browser-side point
+  calculations) was changed only where approval needed it. — Move the points to the server, then rebuild on the kit.
+
+## Recruitment (2026-12-22)
+
+- The kit `Card` pads only top and bottom; content needs `CardContent` or side padding. Other modules may have flush cards.
+- Column filter chips are off in recruitment (`facet: { chips: false }`); other modules still show them beside the same column dropdown.
+- The candidate sections are on the kit (`ds/patterns/formik-fields`, `file-field`). The job wizard fields and the apply-form builder are on the kit too.
+- The other candidate wizard steps are the shared employee onboarding sections, still in the old look, so one wizard shows both. Move them with the employee module.
+- At phone width the shared `WizardFooterActions` buttons overlap (Save Candidate, Save & Continue). Affects every wizard.
+- Candidate identity documents are capped at 5 MB, employee documents at 10 MB. Align them if recruiters hit the lower cap.
+- The wizard Summary shows the CTC band as bare numbers (`900000 – 1200000`); format it as money.
+- Two stories fail on their own: `ds/patterns/fullscreen-wizard` "Open And Close" (accessibility) and `components/form/switch-field` "Disabled".
+- Candidates and Pipeline column filters other than Source and Position cover loaded rows only; move them to the server if lists outgrow one page.
+- "All organizations" lists same-named sources and roles twice in the column filters, and a pick matches one of them.
+- Card views of Roles and Job Adverts have no search.
+- Version history is on the kit, but the compare view (`DiffViewer`) and the restore dialog (`ResetModal`) behind it are still the old look.
+- The scorecard dialog closes without asking about unsaved changes.
+- 360px/dark check (2026-12-22): the public careers apply page was not covered; dev has no careers site configured.
+- `ConfigColorChip` / `ConfigChipGrid` are adapters over `MasterGrid` / `MasterTile`; move their nine screens to the kit imports, then delete the adapter.
+- Chip screens check (2026-12-22), seen and not fixed:
+  - `OrganizationConfigure.tsx` uses the chip but nothing imports it.
+  - `ConfigSectionCard` puts its loading `Skeleton` (a `div`) inside the `SectionHeader` `<p>`, which logs a console error.
+  - Projects → Configure, dark: payment plan cards and project status pills stay white.
+  - Projects → Configure, 360px: the per-organization year/number selects are cut off (the Fiscal Year overlap is fixed: a narrow `DateRangePicker` now wraps).
+  - Meetings → Configure, 360px dark: "Meetings on the calendar" sits on a white surround.

@@ -250,6 +250,7 @@ export default function CandidateWizardHost() {
         const res = await createApplication({
           applicant: payload,
           requisitionId: values.requisitionId,
+          notify: values.notifyCandidate,
         }, companyId);
         id = res?.application?.applicantId ?? res?.application?.applicant?.id;
       } else {

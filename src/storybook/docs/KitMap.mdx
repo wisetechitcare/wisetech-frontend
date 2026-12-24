@@ -63,7 +63,7 @@ the build on a hand-drawn card (`bg-card` with a border or radius).
 | `StatTile`                                                                  | Components/Cards/Stat Card `size="sm"`                                                                                                                                                          | ✅                                       |
 | KPI cards                                                                   | Components/Cards/Stat Card (tone, trend, sparkline)                                                                                                                                             | ✅                                       |
 | `IconBox` (+ `TRIO` colours)                                                | Patterns/Icon Box (any status, hue or hex)                                                                                                                                                      | ✅                                       |
-| `Graphs`, ApexCharts, Nivo                                                  | Components/Chart (Recharts on `--chart-*`)                                                                                                                                                      | ✅                                       |
+| `Graphs`, ApexCharts, Nivo                                                  | Components/Charts (TanStack Charts)                                                                                                                                                             | ✅                                       |
 | `DetailCard`, `KeyValueList`, `KeyValueRow`, `DetailGrid`, `SectionDivider` | Patterns/Description List (+ Card + Section Header = the `DetailCard` look)                                                                                                                     | ✅                                       |
 | `EntityIdentityHeader`, `EmployeeIdentityCell`                              | `src/ds/patterns/person.tsx` (`PersonHeader`, `PersonCell`; no sidebar entry). `layout="cell"` keeps one line. `layout="card"` bolds the name and wraps the code and role.                      | ✅                                       |
 | `EntityCard`                                                                | Components/Cards/Entity Card                                                                                                                                                                    | ✅                                       |
@@ -144,6 +144,6 @@ Status checked against the code 2026-11-17:
    titles and sentences keep their case.
 3. **Colours stay admin-configurable.** The eight hues (`HUE_TONES`) are the preset swatches of the colour picker — the
    seven names of the live `KIT_SWATCHES` plus `indigo` — not fixed assignments; an admin's own hex works everywhere (`custom`).
-4. **One chart engine: Recharts** (Components/Chart). Existing charts move over as their screens are rebuilt.
+4. **One chart engine: TanStack Charts** (Components/Charts). Existing charts move over as their screens are rebuilt.
 5. **A single value is never a dialog** (standing rule): `OptionPickerDialog` becomes a Combobox; dialogs remain
    for multi-select.

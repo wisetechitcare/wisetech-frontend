@@ -63,6 +63,7 @@ export const jobCreateValuesFromEntities = (
                 descriptionHtml: posting.descriptionHtml ?? "",
                 isPublished: !!posting.isPublished,
                 showSalary: !!posting.showSalary,
+                confirmByEmail: posting.confirmByEmail ?? true,
                 expiresAt: posting.expiresAt ? posting.expiresAt.slice(0, 10) : null,
                 applyFormConfig,
             }

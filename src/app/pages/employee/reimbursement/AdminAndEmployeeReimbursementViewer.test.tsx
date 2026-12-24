@@ -107,7 +107,8 @@ describe("reimbursement tab bar", () => {
   it("figures are in clear on a tab with no eye, and the eye state survives a round trip", () => {
     Object.assign(perms, { own: true, others: true, write: true });
     mount("/finance/reimbursements/my-reimbursements");
-    const panel = () => document.querySelector('[role="tabpanel"]') as HTMLElement;
+    // By role, so the outgoing panel (still mounted, `hidden`, while it animates out) is not picked.
+    const panel = () => screen.getByRole("tabpanel");
 
     // Eye tab, hidden by default.
     expect(panel().textContent).toContain("Hidden");

@@ -9,7 +9,9 @@ import { Input } from "@/ds/ui/input"
 import { Separator } from "@/ds/ui/separator"
 import { cn } from "@/ds/lib/utils"
 import { GallerySelect, NONE, ZoneField, optionsWithNone } from "./GalleryDialogs"
-import { MediaTags, shareMedia, type MediaActions } from "./MediaCard"
+import type { ShareRequest } from "@/components/common/share/ShareDialog"
+import { useShare } from "@/components/common/share/useShare"
+import { MediaTags, mediaShare, type MediaActions } from "./MediaCard"
 import { formatDateTime, formatSize, isRealVideo, mediaLabel, viewLabel, type Albums, type GalleryApi, type MediaItem } from "./media"
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`
@@ -32,6 +34,8 @@ export interface ViewerItem {
 export interface ViewerInfo {
   dims: { w: number; h: number; secs?: number } | null
   duration?: string
+  /** Opens the share box for this item. */
+  share: () => void
 }
 
 /** The details panel beside the stage: the screen fills it in. */
@@ -52,7 +56,7 @@ export function ItemViewer<T extends ViewerItem>({
   index,
   onIndexChange,
   onClose,
-  onShare,
+  shareOf,
   onDownload,
   lockKeys = false,
   side,
@@ -61,13 +65,15 @@ export function ItemViewer<T extends ViewerItem>({
   index: number | null
   onIndexChange: (i: number) => void
   onClose: () => void
-  onShare: (item: T) => void
+  /** What Share sends for an item. */
+  shareOf: (item: T) => ShareRequest
   onDownload: (item: T) => void
   /** Turns off ← → while the panel is being edited. */
   lockKeys?: boolean
   side: (item: T, info: ViewerInfo) => ViewerSide
 }) {
   const item = index === null ? null : list[index]
+  const { share, sharing, shareDialog } = useShare()
   return (
     <Dialog open={!!item} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
@@ -80,13 +86,14 @@ export function ItemViewer<T extends ViewerItem>({
             item={item}
             position={`${index + 1} of ${list.length}`}
             multi={list.length > 1}
-            lockKeys={lockKeys}
-            onShare={onShare}
+            lockKeys={lockKeys || sharing}
+            onShare={(i) => share(shareOf(i))}
             onDownload={onDownload}
             side={side}
             step={(d) => onIndexChange((index + d + list.length) % list.length)}
           />
         )}
+        {shareDialog}
       </DialogContent>
     </Dialog>
   )
@@ -127,7 +134,7 @@ function ViewerBody<T extends ViewerItem>({
   }, [multi, lockKeys, step])
 
   const duration = item.duration ?? (dims?.secs ? mmss(dims.secs) : undefined)
-  const s = side(item, { dims, duration })
+  const s = side(item, { dims, duration, share: () => onShare(item) })
   const realVideo = item.kind === "video" && isRealVideo({ kind: "video", src: item.src })
   const darkBtn = "text-white hover:bg-white/15 hover:text-white"
 
@@ -323,10 +330,10 @@ export function MediaViewer({
       index={index}
       onIndexChange={onIndexChange}
       onClose={onClose}
-      onShare={(m) => void shareMedia(m)}
+      shareOf={mediaShare}
       onDownload={(m) => actions.download(m.id)}
       lockKeys={edit.editing}
-      side={(item, { dims, duration }) => ({
+      side={(item, { dims, duration, share }) => ({
         eyebrow: (
           <>
             {item.kind === "video" ? "Video" : "Photo"} · {viewLabel(item.view)}
@@ -337,7 +344,7 @@ export function MediaViewer({
         body: edit.editing ? (
           <EditDetails key={item.id} item={item} edit={edit} />
         ) : (
-          <GalleryDetails item={item} isCover={item.id === coverId} coverLabel={coverLabel} actions={actions} dims={dims} duration={duration} onEdit={() => edit.onEditingChange(true)} />
+          <GalleryDetails item={item} isCover={item.id === coverId} coverLabel={coverLabel} actions={actions} dims={dims} duration={duration} onShare={share} onEdit={() => edit.onEditingChange(true)} />
         ),
       })}
     />
@@ -351,6 +358,7 @@ function GalleryDetails({
   actions,
   dims,
   duration,
+  onShare,
   onEdit,
 }: {
   item: MediaItem
@@ -359,6 +367,7 @@ function GalleryDetails({
   actions: MediaActions
   dims: ViewerInfo["dims"]
   duration?: string
+  onShare: () => void
   onEdit: () => void
 }) {
   return (
@@ -405,7 +414,7 @@ function GalleryDetails({
       <Separator />
       <ViewerActions>
         <ViewerAction icon={<Download />} label="Download" onClick={() => actions.download(item.id)} />
-        <ViewerAction icon={<Share2 />} label="Share" onClick={() => void shareMedia(item)} />
+        <ViewerAction icon={<Share2 />} label="Share" onClick={onShare} />
         <ViewerAction icon={<Pencil />} label="Edit details" wide onClick={onEdit} />
         {actions.remove && <ViewerAction icon={<Trash2 />} label="Delete" wide destructive onClick={() => actions.remove?.([item.id])} />}
       </ViewerActions>

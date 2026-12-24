@@ -2393,3 +2393,7 @@
 .ob-crop-btn--apply:hover {
   background: var(--ob-accent-hover);
 }
+
+/* The photo drop zone and its title keep light-theme colours otherwise. */
+[data-bs-theme="dark"] .ob-dropzone { background: var(--muted); border-color: var(--border); }
+[data-bs-theme="dark"] .ob-photo-meta-title { color: var(--foreground); }

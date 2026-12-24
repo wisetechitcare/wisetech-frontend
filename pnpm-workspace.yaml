@@ -28,6 +28,7 @@ overrides:
   ws: '>=8.23.0 <9'           # memory-exhaustion DoS from unbounded automatic pong responses (GHSA-37g9-w4hg-h9qr), via puppeteer-core and storybook. Capped at the major, like vite above
   unzipper: '>=0.12.4'        # Zip Slip arbitrary file write via sibling-prefix path validation bypass (GHSA-2756-j7rr-9464), via exceljs
   parse5: '>=8.1.1 <9'        # DoS via incorrect low-surrogate pairing (GHSA-wp8c-jm64-5g84), via jsdom. Capped at the major, like vite above
+  es-toolkit: '>=1.53.1 <2' # code injection via compat `template` options (GHSA-mc5p-3gj7-h877), via recharts. Capped at the major, like vite above
 
 # Advisories with NO patched release on npm yet, so no override can fix them. Each is skipped by
 # `pnpm audit` only until its fix ships: then delete the entry and add an override floor above.

@@ -13,18 +13,41 @@ import { formatFiscalYearLabel } from '@utils/fiscalYearHelper';
 import { canSection } from '@utils/can';
 import { T } from '@app/modules/common/components/ui/tokens';
 import AddEditIncrementDialog from '@app/modules/employee/salary/AddEditIncrementDialog';
+import { IncrementRecord } from '@services/incrementService';
 import { useIncrementData, IncrementMode } from './useIncrementData';
 import IncrementDashboard from './components/IncrementDashboard';
 import { WtButton } from '@app/modules/common/components/ui/buttons';
 
-/** Parse ?year= into a valid fiscal start year, falling back to the current year. */
+const YEAR_WINDOW = 50;
+const FISCAL_START_MONTH_INDEX = 3;
+
+/**
+ * Parse ?year= into a plausible fiscal start year, falling back to the current year.
+ * Future years are accepted here because an increment can be scheduled ahead; the
+ * navigator limits how far forward the person can actually step.
+ */
 function resolveYear(param: string | null): string {
-    const current = dayjs().year();
+    const current = fiscalStartYearOf(dayjs());
     if (param && /^\d{4}$/.test(param)) {
         const num = Number(param);
-        if (num >= current - 50 && num <= current) return param;
+        if (num >= current - YEAR_WINDOW && num <= current + YEAR_WINDOW) return param;
     }
     return String(current);
+}
+
+function fiscalStartYearOf(date: Dayjs): number {
+    return date.month() < FISCAL_START_MONTH_INDEX ? date.year() - 1 : date.year();
+}
+
+/**
+ * Latest fiscal start year worth showing: next fiscal year (a look ahead, where a raise scheduled
+ * late this year shows as next year's starting pay), or later when an increment is scheduled there.
+ */
+function latestFiscalStartYear(history: IncrementRecord[]): number {
+    return history.reduce((latest, record) => {
+        const effective = dayjs(record.effectiveDate);
+        return effective.isValid() ? Math.max(latest, fiscalStartYearOf(effective)) : latest;
+    }, fiscalStartYearOf(dayjs()) + 1);
 }
 
 function IncrementView({ fromAdmin = false }: { fromAdmin?: boolean }) {
@@ -62,7 +85,8 @@ function IncrementView({ fromAdmin = false }: { fromAdmin?: boolean }) {
     };
 
     const setYear = (d: Dayjs) => updateParams({ year: d.format('YYYY') });
-    const isNextYearDisabled = year.add(1, 'year').isAfter(dayjs(), 'year');
+    const maxYear = latestFiscalStartYear(data.history);
+    const isNextYearDisabled = year.year() >= maxYear;
 
     return (
         <>
@@ -123,11 +147,13 @@ function IncrementView({ fromAdmin = false }: { fromAdmin?: boolean }) {
                                 setYear(year.add(1, 'year'))
                             }}
                             label={formatFiscalYearLabel(`${yearStr}-${year.add(1, 'year').format('YYYY')}`)}
+                            disableNext={isNextYearDisabled}
+                            pickMaxDate={`${maxYear}-12-31`}
                             pickGranularity="year"
                             pickValue={year.startOf('year').format('YYYY-MM-DD')}
                             onPickDate={(v) => {
                                 const next = dayjs(v).startOf('year');
-                                if (next.isAfter(dayjs(), 'year')) return;
+                                if (next.year() > maxYear) return;
                                 setYear(next);
                             }}
                         />

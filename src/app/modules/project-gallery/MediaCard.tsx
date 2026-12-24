@@ -14,7 +14,7 @@ import {
   Video,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { toast } from "@/ds/ui/sonner";
+import { fetchBlob, type ShareRequest } from "@/components/common/share/ShareDialog";
 import { Badge } from "@/ds/ui/badge";
 import { Button } from "@/ds/ui/button";
 import { Card } from "@/ds/ui/card";
@@ -51,6 +51,7 @@ export interface MediaActions {
   /** Absent without Projects delete access. */
   remove?: (ids: string[]) => void;
   toggleSelect: (id: string) => void;
+  share: (id: string) => void;
 }
 
 export interface MediaRenderState {
@@ -137,28 +138,12 @@ export function MediaThumb({
   );
 }
 
-/**
- * Native share sheet where the device has one (phones), else copy the link. `note` is added to the
- * "Link copied" toast, e.g. when the link expires.
- */
-export async function shareLink(title: string, url: string, note?: string) {
-  if (navigator.share) {
-    try {
-      await navigator.share({ title, url });
-    } catch {
-      /* user closed the share sheet */
-    }
-    return;
-  }
-  try {
-    await navigator.clipboard.writeText(url);
-    toast.success("Link copied", { description: note ? `${title}. ${note}` : title });
-  } catch {
-    toast.error("Couldn't copy the link");
-  }
-}
-
-export const shareMedia = (item: MediaItem) => shareLink(mediaLabel(item), item.src);
+/** A gallery item as the share box takes it. Videos go as a link only: they are too large to hold in memory. */
+export const mediaShare = (item: MediaItem): ShareRequest => ({
+  title: mediaLabel(item),
+  url: item.src,
+  file: item.kind === "image" ? { name: item.name, load: () => fetchBlob(item.src) } : undefined,
+});
 
 export function CoverBadge({
   pop,
@@ -268,7 +253,7 @@ function MediaActionsMenu({
       label={mediaLabel(item)}
       onPreview={() => actions.preview(item.id)}
       onDownload={() => actions.download(item.id)}
-      onShare={() => void shareMedia(item)}
+      onShare={() => actions.share(item.id)}
       onEdit={() => actions.edit(item.id)}
       editLabel={<>Edit caption &amp; details</>}
       extra={

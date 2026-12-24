@@ -21,7 +21,7 @@ export interface WizardFooterActionsProps {
 }
 
 /** Phones: each cluster takes a full row and its buttons share it equally. */
-const CLUSTER = "flex min-w-0 flex-[1_1_100%] flex-wrap items-center gap-2 sm:flex-[0_1_auto] [&>*]:max-sm:min-w-0 [&>*]:max-sm:flex-1";
+const CLUSTER = "flex min-w-0 flex-[1_1_100%] max-sm:basis-full! flex-wrap items-center gap-2 sm:flex-[0_1_auto] [&>*]:max-sm:min-w-0 [&>*]:max-sm:flex-1";
 
 /**
  * The one wizard footer: Cancel + Save on the left, Back + Save & Continue on the right.

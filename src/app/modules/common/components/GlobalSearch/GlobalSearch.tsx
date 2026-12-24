@@ -164,6 +164,8 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       // Don't trigger global keyboard shortcut for scoped searches
       if (restrictType) return;
+      // A page with its own search on this shortcut has already taken it.
+      if (e.defaultPrevented) return;
 
       // Ctrl+K or Cmd+K
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {

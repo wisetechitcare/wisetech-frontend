@@ -1,14 +1,20 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Box, Stack, Typography, DialogContent, DialogActions, CircularProgress } from "@mui/material";
-import { KTIcon } from "@metronic/helpers";
+import { ClipboardList, Plus, X } from "lucide-react";
 import {
-    GlassDialog, WtButton, WtSwitchField, ActionIconButton,
-    TRIO, WtEmptyState, toast, confirmDialog, WtField,
-    ConfigColorChip, ConfigChipGrid, WeightSliderList,
+    TRIO, toast, confirmDialog,
+    ConfigColorChip, ConfigChipGrid,
 } from "@app/modules/common/components/ui";
-import { BrandHeader } from "@/ds/patterns/brand-header";
-import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import { Input } from "@/ds/ui/input";
+import { EmptyState } from "@/ds/patterns/empty-state";
+import { FieldShell } from "@/ds/ui/field";
+import { FormDialog } from "@/ds/patterns/form-dialog";
+import { SearchSelect } from "@/ds/patterns/search-select";
+import { SwitchField } from "@/ds/patterns/switch-field";
+import { WeightSliderList } from "@/ds/patterns/weight-sliders";
+import Button from "@/components/common/button/Button";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import { ConfigSectionCard } from "@app/modules/configuration";
 import { queryKeys } from "@/lib/queryKeys";
 import { apiErrorMessage } from "@utils/apiError";
@@ -19,7 +25,6 @@ import {
     getScorecardTemplates, createScorecardTemplate, updateScorecardTemplate, deleteScorecardTemplate,
     type ScorecardTemplate, type ScorecardTemplatePayload,
 } from "@services/recruitment";
-import { SEARCHABLE_FROM } from "@utils/requisitions";
 import { VersionHistory } from "@modules/audit/VersionHistory";
 
 /**
@@ -153,6 +158,16 @@ const ScorecardTemplateSection = () => {
     const setFactorAt = (key: string, patch: Partial<FactorDraft>) =>
         setFactors((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
+    /** The rest are rebalanced so the named criteria still total 100. */
+    const removeFactor = (key: string) =>
+        setFactors((rows) => {
+            const next = rows.filter((r) => r.key !== key);
+            const named = next.filter((r) => r.label.trim());
+            if (named.length < 1) return next;
+            const pct = toPercentages(Object.fromEntries(named.map((r) => [r.key, Number(r.weight) || 0])));
+            return next.map((r) => (pct[r.key] != null ? { ...r, weight: String(pct[r.key]) } : r));
+        });
+
     /**
      * A template reachable by nobody is the one real trap here: the server picks a scorecard by
      * the role's designation, falling back to the default. So a template that is neither the
@@ -188,22 +203,20 @@ const ScorecardTemplateSection = () => {
             } : undefined}
         >
             {isError ? (
-                <WtEmptyState
-                    variant="error" dense
+                <EmptyState
+                    variant="error"
+                    size="sm"
                     title="Could not load the scorecards"
-                    hint={apiErrorMessage(error, "Check your connection and try again.")}
-                    actionLabel="Retry"
-                    onAction={() => refetch()}
+                    description={apiErrorMessage(error, "Check your connection and try again.")}
+                    action={<Button size={ButtonSize.SM} onClick={() => refetch()}>Retry</Button>}
                 />
             ) : templates.length === 0 && !isLoading ? (
-                <WtEmptyState
-                    dense
-                    icon="questionnaire-tablet"
-                    tone={TRIO.amber}
+                <EmptyState
+                    size="sm"
+                    icon={<ClipboardList />}
                     title="No Scorecard Yet"
-                    hint="Every interview records a single overall rating until there is one. Add a scorecard to capture the criteria your panel actually assesses."
-                    actionLabel={canWrite ? "Add a Scorecard" : undefined}
-                    onAction={openNew}
+                    description="Every interview records a single overall rating until there is one. Add a scorecard to capture the criteria your panel actually assesses."
+                    action={canWrite ? <Button size={ButtonSize.SM} onClick={openNew}>Add a Scorecard</Button> : undefined}
                 />
             ) : (
                 <ConfigChipGrid>
@@ -246,164 +259,155 @@ const ScorecardTemplateSection = () => {
                 </ConfigChipGrid>
             )}
 
-            <GlassDialog
+            <FormDialog
                 open={open}
-                onClose={saveMut.isPending ? undefined : () => setOpen(false)}
-                maxWidth="sm"
-                header={
-                    <BrandHeader
-                        title={editing ? `Edit ${editing.name}` : "New Scorecard"}
-                        subtitle="The criteria a panel rates, and the words they rate them in"
-                        icon={<DynamicIcon name="questionnaire-tablet" />}
-                        onClose={saveMut.isPending ? undefined : () => setOpen(false)}
-                    />
-                }
+                onOpenChange={setOpen}
+                title={editing ? `Edit ${editing.name}` : "New Scorecard"}
+                description="The criteria a panel rates, and the words they rate them in"
+                icon={<ClipboardList />}
+                formId="scorecard-form"
+                submitting={saveMut.isPending}
+                submitDisabled={!canSave}
             >
-                <DialogContent>
-                    <Stack spacing={2} sx={{ mt: 1 }}>
-                        <WtField
-                            label="Name" required fullWidth
-                            value={name} onChange={setName}
-                            placeholder="e.g. MEP Design Engineer interview"
-                            disabled={saveMut.isPending}
-                        />
-                        {/* WHO GETS THIS SCORECARD. The server resolves a template by the role's
-                            designation and falls back to the default, so without one of the two a
-                            template is dead weight — which every template was, because this field
-                            did not exist on the screen. */}
-                        <WtField
-                            label="Use for Designation" fullWidth clearable
-                            value={designationId} onChange={setDesignationId}
-                            options={designations.map((d) => ({ value: d.id, label: d.role }))}
-                            searchable={designations.length >= SEARCHABLE_FROM}
-                            placeholder={designations.length ? "Any designation (use the default instead)" : "No designations set up yet"}
-                            disabled={saveMut.isPending}
-                            error={
-                                clash
-                                    ? `"${clash.name}" already covers this designation. Change that one first, or pick another designation.`
-                                    : unreachable
-                                        ? "Choose a designation, or make this the default — otherwise nothing would ever use it"
-                                        : undefined
-                            }
-                            hint="An interview for a role with this designation uses this scorecard."
-                        />
-                        <WtSwitchField
-                            title="Use as the Default"
-                            description={editing?.isDefault
-                                ? "This is the default. To change it, set another one as the default instead."
-                                : "Applied to any interview whose designation has no scorecard of its own."}
-                            checked={isDefault}
-                            disabled={Boolean(editing?.isDefault)}
-                            onChange={(_e, checked) => setIsDefault(checked)}
-                        />
-
-                        {/* Match these to the form the panel actually holds. The printed Master
-                            Form rates Good / Average / Poor and closes on Hire / Hold / Reject;
-                            the tracker workbook scores out of 10. An interviewer translating
-                            their own paperwork mid-interview is not listening to the candidate.
-                            Options come from the API, never from a list in this file. */}
-                        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
-                            <WtField
-                                label="Rating Scale"
-                                sx={{ flex: 1 }}
-                                value={ratingScale}
-                                onChange={setRatingScale}
-                                // "App default" is a real choice here, not a placeholder —
-                                // it stores null, meaning "follow the module default".
-                                options={[{ value: "", label: "App default" }, ...scales.map((sc) => ({ value: sc.id, label: sc.label }))]}
-                                hint="How each criterion is rated"
+                <form
+                    id="scorecard-form"
+                    className="flex flex-col gap-4"
+                    onSubmit={(e) => { e.preventDefault(); if (canSave) saveMut.mutate(); }}
+                >
+                    <FieldShell label="Name" htmlFor="scorecard-name" disabled={saveMut.isPending}>
+                        {(a11y) => (
+                            <Input
+                                {...a11y}
+                                id="scorecard-name"
+                                aria-required
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                placeholder="e.g. MEP Design Engineer interview"
                                 disabled={saveMut.isPending}
                             />
-                            <WtField
-                                label="Final Decision"
-                                sx={{ flex: 1 }}
-                                value={decisionSet}
-                                onChange={setDecisionSet}
-                                options={[{ value: "", label: "App default" }, ...decisionSets.map((ds) => ({ value: ds.id, label: ds.label }))]}
-                                hint="How the panel closes"
-                                disabled={saveMut.isPending}
-                            />
-                        </Stack>
+                        )}
+                    </FieldShell>
+                    {/* WHO GETS THIS SCORECARD. The server resolves a template by the role's
+                        designation and falls back to the default, so without one of the two a
+                        template is dead weight. */}
+                    <SearchSelect
+                        id="scorecard-designation"
+                        label="Use for Designation"
+                        value={designationId}
+                        onValueChange={(v) => setDesignationId(v ?? "")}
+                        options={designations.map((d) => ({ value: d.id, label: d.role }))}
+                        placeholder={designations.length ? "Any designation (use the default instead)" : "No designations set up yet"}
+                        disabled={saveMut.isPending}
+                        error={
+                            clash
+                                ? `"${clash.name}" already covers this designation. Change that one first, or pick another designation.`
+                                : unreachable
+                                    ? "Choose a designation, or make this the default — otherwise nothing would ever use it"
+                                    : undefined
+                        }
+                        hint="An interview for a role with this designation uses this scorecard."
+                    />
+                    <SwitchField
+                        label="Use as the Default"
+                        hint={editing?.isDefault
+                            ? "This is the default. To change it, set another one as the default instead."
+                            : "Applied to any interview whose designation has no scorecard of its own."}
+                        checked={isDefault}
+                        disabled={Boolean(editing?.isDefault) || saveMut.isPending}
+                        onChange={setIsDefault}
+                    />
 
-                        <Box>
-                            <Stack direction="row" alignItems="baseline" justifyContent="space-between" sx={{ mb: 1, gap: 1, flexWrap: "wrap" }}>
-                                <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: "text.secondary" }}>
-                                    Criteria
-                                </Typography>
-                                <Typography sx={{ fontSize: 11.5, color: "text.disabled" }}>
-                                    Weights total 100%. Shown to the panel as importance; the average is still of overall ratings.
-                                </Typography>
-                            </Stack>
-                            <Stack spacing={1}>
-                                {factors.map((f) => (
-                                    <Stack key={f.key} direction="row" alignItems="flex-start" spacing={1}>
-                                        <WtField
-                                            sx={{ flex: 1 }} placeholder="e.g. Communication"
-                                            value={f.label}
-                                            onChange={(v) => setFactorAt(f.key, { label: v })}
-                                            disabled={saveMut.isPending}
-                                        />
-                                        <ActionIconButton
-                                            iconName="cross" title="Remove Criterion" size="sm"
-                                            disabled={factors.length === 1 || saveMut.isPending}
-                                            onClick={() => setFactors((rows) => {
-                                                const next = rows.filter((r) => r.key !== f.key);
-                                                const named = next.filter((r) => r.label.trim());
-                                                if (named.length < 1) return next;
-                                                const pct = toPercentages(
-                                                    Object.fromEntries(named.map((r) => [r.key, Number(r.weight) || 0])),
-                                                );
-                                                return next.map((r) => (
-                                                    pct[r.key] != null ? { ...r, weight: String(pct[r.key]) } : r
-                                                ));
-                                            })}
-                                        />
-                                    </Stack>
-                                ))}
-                            </Stack>
-                            <WtButton
-                                ghost size="small" sx={{ mt: 1, mb: 1.5 }}
-                                startIcon={<KTIcon iconName="plus" className="fs-6" />}
+                    {/* Match these to the form the panel actually holds: an interviewer translating
+                        their own paperwork mid-interview is not listening to the candidate.
+                        Options come from the API, never from a list in this file. Nothing chosen
+                        stores null, meaning "follow the module default". */}
+                    <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+                        <SearchSelect
+                            id="scorecard-scale"
+                            label="Rating Scale"
+                            value={ratingScale}
+                            onValueChange={(v) => setRatingScale(v ?? "")}
+                            options={scales.map((sc) => ({ value: sc.id, label: sc.label }))}
+                            placeholder="App default"
+                            hint="How each criterion is rated. Empty uses the app default."
+                            disabled={saveMut.isPending}
+                        />
+                        <SearchSelect
+                            id="scorecard-decision"
+                            label="Final Decision"
+                            value={decisionSet}
+                            onValueChange={(v) => setDecisionSet(v ?? "")}
+                            options={decisionSets.map((ds) => ({ value: ds.id, label: ds.label }))}
+                            placeholder="App default"
+                            hint="How the panel closes. Empty uses the app default."
+                            disabled={saveMut.isPending}
+                        />
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <p className="text-sm font-semibold">Criteria</p>
+                            <p className="text-xs text-muted-foreground">
+                                Weights total 100%. Shown to the panel as importance; the average is still of overall ratings.
+                            </p>
+                        </div>
+                        {factors.map((f, index) => (
+                            <div key={f.key} className="flex items-center gap-2">
+                                <Input
+                                    className="flex-1"
+                                    aria-label={`Criterion ${index + 1}`}
+                                    placeholder="e.g. Communication"
+                                    value={f.label}
+                                    onChange={(e) => setFactorAt(f.key, { label: e.target.value })}
+                                    disabled={saveMut.isPending}
+                                />
+                                <IconButton
+                                    icon={<X size={16} />}
+                                    label="Remove Criterion"
+                                    variant={ButtonVariant.TINTED} size={ButtonSize.SM}
+                                    tooltip
+                                    disabled={factors.length === 1 || saveMut.isPending}
+                                    onClick={() => removeFactor(f.key)}
+                                />
+                            </div>
+                        ))}
+                        <div>
+                            <Button
+                                variant={ButtonVariant.GHOST}
+                                size={ButtonSize.SM}
+                                startIcon={<Plus size={16} />}
                                 onClick={() => setFactors((rows) => [...rows, newFactor()])}
                                 disabled={saveMut.isPending}
                             >
                                 Add Criterion
-                            </WtButton>
-                            {factors.some((f) => f.label.trim()) && (
-                                <WeightSliderList
-                                    fields={factors
-                                        .filter((f) => f.label.trim())
-                                        .map((f) => ({ key: f.key, label: f.label.trim() }))}
-                                    weights={Object.fromEntries(factors.map((f) => [f.key, Number(f.weight) || 0]))}
-                                    onChange={(next) => setFactors((rows) => rows.map((r) => (
-                                        next[r.key] != null ? { ...r, weight: String(next[r.key]) } : r
-                                    )))}
-                                    disabled={saveMut.isPending}
-                                />
-                            )}
-                            {named && !hasCriterion && (
-                                <Typography sx={{ fontSize: 12, color: "error.main", mt: 1 }}>
-                                    Name at least one criterion — a scorecard with none records only an overall rating.
-                                </Typography>
-                            )}
-                        </Box>
-                        {editing?.id && (
-                            <Stack spacing={1} sx={{ pt: 1 }}>
-                                <Typography sx={{ fontWeight: 600, fontSize: 13, color: "text.secondary" }}>
-                                    Version History
-                                </Typography>
-                                <VersionHistory type="SCORECARD_TEMPLATE" id={editing.id} isAdmin={false} />
-                            </Stack>
+                            </Button>
+                        </div>
+                        {hasCriterion && (
+                            <WeightSliderList
+                                fields={factors
+                                    .filter((f) => f.label.trim())
+                                    .map((f) => ({ key: f.key, label: f.label.trim() }))}
+                                weights={Object.fromEntries(factors.map((f) => [f.key, Number(f.weight) || 0]))}
+                                onChange={(next) => setFactors((rows) => rows.map((r) => (
+                                    next[r.key] != null ? { ...r, weight: String(next[r.key]) } : r
+                                )))}
+                                disabled={saveMut.isPending}
+                            />
                         )}
-                    </Stack>
-                </DialogContent>
-                <DialogActions sx={{ px: 3, pb: 2 }}>
-                    <WtButton ghost onClick={() => setOpen(false)} disabled={saveMut.isPending}>Cancel</WtButton>
-                    <WtButton disabled={!canSave} onClick={() => saveMut.mutate()}>
-                        {saveMut.isPending ? "Saving…" : "Save"}
-                    </WtButton>
-                </DialogActions>
-            </GlassDialog>
+                        {named && !hasCriterion && (
+                            <p className="text-xs text-destructive-foreground">
+                                Name at least one criterion — a scorecard with none records only an overall rating.
+                            </p>
+                        )}
+                    </div>
+                    {editing?.id && (
+                        <div className="flex flex-col gap-2">
+                            <p className="text-sm font-semibold">Version History</p>
+                            <VersionHistory type="SCORECARD_TEMPLATE" id={editing.id} isAdmin={false} />
+                        </div>
+                    )}
+                </form>
+            </FormDialog>
         </ConfigSectionCard>
     );
 };

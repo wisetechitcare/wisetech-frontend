@@ -12,6 +12,7 @@ export const emptyPostingForm = (): PostingPayload => ({
     descriptionHtml: "",
     isPublished: false,
     showSalary: false,
+    confirmByEmail: true,
     expiresAt: null,
     applyFormConfig: { fields: [] },
 });

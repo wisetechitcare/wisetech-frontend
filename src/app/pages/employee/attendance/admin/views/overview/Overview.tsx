@@ -21,7 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAttendanceRealtime } from "@hooks/useAttendanceRealtime";
 import { Calendar, CalendarPlus, Clock, Info, LogOut, MapPin, MessageSquare, Palmtree, UserCheck, UserRoundX, UserX } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchEmpsAttendance, fetchEmpsAttendanceRange } from "./DailyAttendance";
+import { fetchAttendanceDay, fetchEmpsAttendanceRange } from "./DailyAttendance";
 import { fetchConfiguration } from "@services/company";
 import { getUserTablePreferences, upsertUserTablePreferences } from "@services/users";
 import { isCheckOutMissing } from "@app/modules/common/components/attendanceDurationUtils";
@@ -30,6 +30,8 @@ import { StatCard } from "@/ds/patterns/stat-card";
 import type { Tone } from "@/ds/lib/tone";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
 import { Badge } from "@/ds/ui/badge";
+import { ATTENDANCE_STATUS } from "@constants/attendance";
+import { pendingEmployeeIds } from "@utils/pendingApproval";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 import AttendanceDayTimes from '@app/modules/common/components/AttendanceDayTimes';
 import type { SemanticTone } from '@app/theme/tokens';
@@ -43,6 +45,7 @@ import {
 } from '@app/modules/common/components/EmployeeStatGrid';
 import type { EmployeeStatGroup } from '@app/modules/common/components/employeeStatGrouping';
 import { computeAbsentEntries, computeLeaveDaysByDate } from "./absentDays";
+import PunchPurposeLine from "./PunchPurposeLine";
 import { getEmployeeStatus } from "@utils/employeeStatus";
 import { getTimeTokens } from '@utils/timeFormat';
 import { hydrateNonWorking, isNonWorkingForEmployee as isNonWorkingFromCalendar } from "./rangeCalendar";
@@ -198,6 +201,7 @@ function Overview({ date, range }: OverviewProps) {
         employeeScopes: Record<string, string>;
     }>({ scopes: {}, employeeScopes: {} });
     const [attendance, setAttendance] = useState<Attendance[]>([]);
+    const [pendingApprovalIds, setPendingApprovalIds] = useState<Set<string>>(new Set());
     const [showModal, setShowModal] = useState<ModalType>(null);
     // Weekly/monthly drill-in: which grouped employee is open. Only the key + name are
     // held — the group itself is re-resolved from live data on every render, so a
@@ -1017,6 +1021,9 @@ function Overview({ date, range }: OverviewProps) {
                                                 {dayjs(att.checkIn).format(getTimeTokens().TIME)}
                                             </span>
                                         )}
+                                        {pendingApprovalIds.has(emp._id) && (
+                                            <Badge variant="warning" dot>{ATTENDANCE_STATUS.PENDING_APPROVAL}</Badge>
+                                        )}
                                         {workingMethod && (
                                             <Badge variant="info">{workingMethod}</Badge>
                                         )}
@@ -1034,6 +1041,7 @@ function Overview({ date, range }: OverviewProps) {
                                             )
                                         )}
                                     </div>
+                                    {att?.purposeSummary && <PunchPurposeLine purpose={att.purposeSummary} />}
                                 </>
                             ),
                         };
@@ -1069,9 +1077,12 @@ function Overview({ date, range }: OverviewProps) {
                             : null;
                         // No per-row date: grouped cards carry it structurally and daily states
                         // it once in the modal subtitle. Only the rest belongs in `meta`.
+                        const isPendingApproval = pendingApprovalIds.has(emp._id);
                         const hasMeta = Boolean(
+                            isPendingApproval ||
                             leaveTypeLabel ||
                             additionalInfo[emp._id] ||
+                            emp.attendance?.purposeSummary ||
                             emp.attendance?.checkIn ||
                             emp.attendance?.checkOut,
                         );
@@ -1091,6 +1102,9 @@ function Overview({ date, range }: OverviewProps) {
                             designation: emp.designation,
                             meta: hasMeta ? (
                                 <>
+                                    {isPendingApproval && (
+                                        <Badge variant="warning" dot>{ATTENDANCE_STATUS.PENDING_APPROVAL}</Badge>
+                                    )}
                                     {leaveTypeLabel && (
                                         <div className="flex flex-wrap items-center gap-2">
                                             <Badge variant="warning">{leaveTypeLabel}</Badge>
@@ -1175,6 +1189,7 @@ function Overview({ date, range }: OverviewProps) {
                                             />
                                         );
                                     })()}
+                                    {emp.attendance?.purposeSummary && <PunchPurposeLine purpose={emp.attendance.purposeSummary} />}
                                 </>
                             ) : null,
                         };
@@ -1219,9 +1234,13 @@ function Overview({ date, range }: OverviewProps) {
                 const response = await fetchEmployeesOnLeaveToday(date.format('YYYY-MM-DD'));
                 const employeesOnLeave = response?.data?.employeesOnLeave || [];
                 const employesLeaveData = response?.data?.employeeLeaveDetails || [];
-                const allAttendance = useRange
-                    ? await fetchEmpsAttendanceRange(range!.start!.format("YYYY-MM-DD"), range!.end!.format("YYYY-MM-DD"))
-                    : await fetchEmpsAttendance(date);
+                // Pending approval is a single-day label; the period views count marked days.
+                const { attendance: allAttendance, pendingRequests } = useRange
+                    ? {
+                        attendance: await fetchEmpsAttendanceRange(range!.start!.format("YYYY-MM-DD"), range!.end!.format("YYYY-MM-DD")),
+                        pendingRequests: [],
+                    }
+                    : await fetchAttendanceDay(date);
 
                 // Per-employee work calendar — loaded in BOTH modes now. The daily Absent walk
                 // is per-employee too (not an org-wide gate), so it needs each person's own
@@ -1309,6 +1328,7 @@ function Overview({ date, range }: OverviewProps) {
                     setEmployeesOnLeave(employeesOnLeave);
                     setEmployesLeaveDatas(employesLeaveData);
                     setAttendance(allAttendance);
+                    setPendingApprovalIds(pendingEmployeeIds(pendingRequests));
                     dispatch(saveTotalEmployeeCount(activeEmployees.length));
                     // Data now matches the selected period — stats are safe to show.
                     setLoadedKey(periodKeyOf(useRange, range, date));
