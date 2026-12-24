@@ -222,7 +222,6 @@ module.exports = [
   "src/app/pages/employee/tasks/employeTeamLevel/components/FormModal/EmployeeSelect.tsx",
   "src/app/pages/employee/tasks/employeTeamLevel/components/FormModal/FormActions.tsx",
   "src/app/pages/employee/tasks/employeTeamLevel/components/FormModal/FormModal.tsx",
-  "src/app/pages/employee/tasks/taskOverView/commonComponents/TaskCustomChart.tsx",
   "src/app/pages/employee/tasks/tasks/TasksMainTable.tsx",
   "src/app/pages/employee/tasks/tasks/components/TaskDetails.tsx",
   "src/app/pages/employee/tasks/tasks/components/TaskOverview.tsx",

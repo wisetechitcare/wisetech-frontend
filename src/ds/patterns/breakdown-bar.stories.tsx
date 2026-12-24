@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 import { BreakdownBar } from './breakdown-bar'
 
 /** How a whole splits into parts — a stacked bar with a legend that carries the facts. */
@@ -23,13 +23,48 @@ type Story = StoryObj<typeof meta>
 export const Allocation: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText('Unpaid (LOP)')).toBeInTheDocument()
-    const bars = canvasElement.querySelectorAll<HTMLElement>('[aria-hidden] > span')
-    await expect([...bars].map((b) => b.style.width)).toEqual(['40%', '20%', '40%'])
+    const track = canvasElement.querySelector('[data-slot=chart-bar]')!
+    const starts = () =>
+      [...track.querySelectorAll('.ts-chart__marks path, .ts-chart__marks rect')].map((bar) =>
+        Math.round(((bar.getBoundingClientRect().left - track.getBoundingClientRect().left) / track.clientWidth) * 100),
+      )
+    await waitFor(() => expect(starts()).toEqual([0, 40, 60]), { timeout: 3000 })
   },
 }
 
-/** Inline legend for tight spaces (a mobile sheet, a table row's detail). */
-export const Inline: Story = { args: { legend: 'inline' } }
+/** Gift handover: the delivery statuses in the admin's colours, with the inline legend for a card's summary. */
+export const GiftHandover: Story = {
+  args: {
+    legend: 'inline',
+    segments: [
+      { label: 'Delivered', value: 46, tone: '#16a34a' },
+      { label: 'Pending', value: 18, tone: '#f59e0b' },
+      { label: 'Skipped', value: 4, tone: '#64748b' },
+    ],
+  },
+}
+
+/** Audit impact: each level's count and its share of all changes, worked out by the screen. */
+export const AuditImpact: Story = {
+  args: {
+    segments: [
+      { label: 'Critical', value: 3, tone: 'danger', display: '3 · 10%' },
+      { label: 'Major', value: 9, tone: 'warning', display: '9 · 30%' },
+      { label: 'Minor', value: 18, tone: 'info', display: '18 · 60%' },
+    ],
+  },
+}
+
+/** Increment year summary: the salary held over each run of months. Months still to come leave the track empty. */
+export const IncrementYear: Story = {
+  args: {
+    total: 12,
+    segments: [
+      { label: 'Apr – Jun', value: 3, tone: 'neutral', display: '₹ 50,000 × 3' },
+      { label: 'Jul – Dec', value: 6, tone: 'brand', display: '₹ 56,000 × 6' },
+    ],
+  },
+}
 
 /** Part of a larger whole: the rest of the track stays empty (e.g. 9 of 12 days used). */
 export const PartOfTotal: Story = {
