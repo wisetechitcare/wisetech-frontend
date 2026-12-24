@@ -127,7 +127,7 @@ All shadcn-format. Many are reskins of each other. The differentiated ones:
 
 **Icons** — [Lucide](https://lucide.dev) (installed) · [Phosphor](https://phosphoricons.com) · [Tabler](https://tabler.io/icons) (5900+) · [Iconify](https://iconify.design) (200k+, every set behind one API)
 
-> App standard is **KTIcon**. Lucide is sanctioned for new and decorative UI. Do not introduce a fourth icon set — `bootstrap-icons`, `line-awesome` and `@fortawesome` are all already here as legacy.
+> App standard is **KTIcon**. Lucide is sanctioned for new and decorative UI. Do not introduce a fourth icon set — `bootstrap-icons` and `@fortawesome` are already here as legacy.
 
 **Fonts** — [Fontshare](https://www.fontshare.com) (best free quality anywhere) · [Uncut.wtf](https://uncut.wtf) · [Fontsource](https://fontsource.org) (self-host via npm) · [Velvetyne](https://velvetyne.fr) (experimental)
 

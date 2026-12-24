@@ -1034,7 +1034,7 @@ That is **up to 187 existing files**. Only the chart migration, setup and demo r
 
 | When | Remove |
 |---|---|
-| Now | `chart.js`, `@types/chart.js`, `react-leaflet-cluster`, `supercluster`, `@types/supercluster`, `@react-google-maps/api`, `@vis.gl/react-google-maps` |
+| Now | `chart.js` (its types and the five map packages were removed on 2026-12-24) |
 | After phase 2 | `echarts`, `echarts-for-react` |
 | After phase 3 | `apexcharts`, `react-apexcharts` |
 

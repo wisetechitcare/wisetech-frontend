@@ -112,7 +112,7 @@ No saved data needs migrating.
 | 1   | Iconify pictures still load from `api.iconify.design` on every view and keep their fixed dark colour; only the picker tiles invert them in dark mode. Lucide picks follow the theme. | ✅  |
 | 2   | Lucide search matches names, not meanings ("money" finds nothing); Lucide ships no tags.                                                                                             | ✅  |
 | 3   | A `lucide:` icon appears a moment after the page, while its file loads.                                                                                                              | ✅  |
-| 4   | The `line-awesome` and `socicon` packages are no longer imported anywhere but are still in `package.json`.                                                                           | ✅  |
+| 4   | The `line-awesome` and `socicon` packages were not imported anywhere. Removed on 2026-12-24.                                                                                       | ✅  |
 | 5   | `DESIGN_SYSTEM_DECISION.md` says icons are `AppIcon` names only; `COMPONENT_USAGE.md` imports Lucide directly for fixed icons.                                                       | ✅  |
 | 6   | The effect of Lucide's loader on build time and `dist` size (one small file per icon) was not measured.                                                                              | ⚠️  |
 
@@ -124,7 +124,7 @@ No saved data needs migrating.
 | Move raw `bi-*` classes to `AppIcon`, then drop the Bootstrap Icons font | 363 sites / 50 files      |
 | Move raw `fa-*` classes to `AppIcon`, then drop the FontAwesome font     | 33 sites / 12 files       |
 | Replace MUI icons                                                        | 184 sites / 48 files      |
-| Remove the `line-awesome` and `socicon` packages                         | `package.json` + lockfile |
+| Remove the `line-awesome` and `socicon` packages                         | Done 2026-12-24           |
 | Story for the FAQ `IconPicker`                                           | 1 story                   |
 
 ## 9. Validation (Phase 2)
