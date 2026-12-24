@@ -124,6 +124,7 @@ export function AttendanceDayCell({
     day && isInMonth && !isFilteredOut && !isBlankDay(day) ? day : undefined;
   const isWorking = !!recorded?.modifiers.includes(DayModifier.IN_PROGRESS);
   const paint = recorded && paintOf(recorded, appearance);
+  const marks = recorded ? dayMarks(recorded, appearance) : [];
 
   return (
     <HoverCard>
@@ -163,29 +164,31 @@ export function AttendanceDayCell({
           <span
             style={paint && circleStyle(paint)}
             className={cn(
-              "grid size-9 place-items-center rounded-full text-sm tabular @md:size-10",
+              "relative grid size-9 place-items-center rounded-full text-sm tabular @md:size-10",
               paint ? "font-semibold" : "font-medium",
               paint && FILL_CLASS[paint.fill],
               paint?.ring && RING_CLASS[paint.ring],
               (!isInMonth || isFilteredOut) && "text-muted-foreground",
             )}
           >
-            {dayjs(date).date()}
+            <span className={cn("leading-none", marks.length > 0 && "-translate-y-0.5")}>
+              {dayjs(date).date()}
+            </span>
+            {marks.length > 0 && (
+              <span className="pointer-events-none absolute bottom-1 left-1/2 flex -translate-x-1/2 items-end gap-0.5">
+                {marks.map(({ key, color, size }) => (
+                  <span
+                    key={key}
+                    style={{ ...toneStyle(color), width: size, height: size }}
+                    className="shrink-0 rounded-full bg-tone-strong"
+                  />
+                ))}
+              </span>
+            )}
           </span>
         </span>
-        <span
-          aria-hidden
-          className="flex min-h-2 items-center justify-center gap-1"
-        >
-          {recorded &&
-            dayMarks(recorded, appearance).map(({ key, color, size }) => (
-              <span
-                key={key}
-                style={{ ...toneStyle(color), width: size, height: size }}
-                className="shrink-0 rounded-full bg-tone-strong"
-              />
-            ))}
-        </span>
+        {/* Keeps the row height the marks used to take below the circle. */}
+        <span aria-hidden className="min-h-2" />
       </HoverCardTrigger>
       {day && (
         <HoverCardContent side="top" className="flex flex-col gap-3">

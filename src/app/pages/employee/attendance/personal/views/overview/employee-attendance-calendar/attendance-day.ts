@@ -64,7 +64,7 @@ export function legendPaintOf(key: LegendKey, appearance: AttendanceAppearance):
 export const dayMarks = (day: CalendarDay, { colors }: AttendanceAppearance) =>
   resolveDayVisual(day.status, day.modifiers, colors, day.lateMark?.lateMinutes, colors).dots
     .filter(({ key }) => key !== DayModifier.IN_PROGRESS)
-    .map(({ key, trio, size }) => ({ key, color: trio.c, size: size + 2 }));
+    .map(({ key, trio, size }) => ({ key, color: trio.c, size }));
 
 export function paintOf(day: CalendarDay, appearance: AttendanceAppearance): DayPaint {
   if (OFF_STATUSES.includes(day.status)) return dayOffPaint(appearance);
