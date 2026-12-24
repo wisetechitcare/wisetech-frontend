@@ -20,6 +20,8 @@ export interface DayPaint {
   /** The present half of a half day. */
   secondTone?: string;
   fill: FillMode;
+  /** An unresolved day: an outline in place of the fill. */
+  ring?: RingMode;
 }
 
 const BLANK_STATUSES: DayStatus[] = [DayStatus.FUTURE, DayStatus.NOT_EMPLOYED];
@@ -46,7 +48,8 @@ const dayColorsOf = ({ colors }: AttendanceAppearance) => ({ ...colors, half_day
 const toPaint = ({ trio, splitWith, fill, ring }: DayVisual): DayPaint => ({
   tone: trio.c,
   secondTone: splitWith?.c,
-  fill: ring === RingMode.NONE ? fill : FillMode.SOLID,
+  fill,
+  ...(ring !== RingMode.NONE && { ring }),
 });
 
 export function legendPaintOf(key: LegendKey, appearance: AttendanceAppearance): DayPaint {

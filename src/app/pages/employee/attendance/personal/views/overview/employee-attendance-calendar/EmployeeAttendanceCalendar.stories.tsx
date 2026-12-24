@@ -279,7 +279,7 @@ export const UnusedCategories: Story = {
   args: { data: attendanceMonth(MONTH, {}) },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("button", { name: "Regularised 0 days" })).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "16 Unused" }));
+    await userEvent.click(canvas.getByRole("button", { name: "+16 Unused" }));
     await expect(canvas.getByRole("button", { name: "Regularised 0 days" })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "Hide Unused" })).toHaveAttribute("aria-expanded", "true");
   },

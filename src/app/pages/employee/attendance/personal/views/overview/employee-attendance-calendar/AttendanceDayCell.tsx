@@ -19,7 +19,7 @@ import {
   paintOf,
   paintStyle,
 } from "./attendance-day";
-import { FillMode } from "@/app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
+import { FillMode, RingMode } from "@/app/pages/employee/attendance/personal/views/overview/calendar/dayTokens";
 import {
   type CalendarDay,
   DayModifier,
@@ -47,6 +47,12 @@ const FILL_CLASS: Record<FillMode, string | undefined> = {
   solid: "bg-tone-strong text-event-contrast",
   split: "bg-tone-strong text-event-contrast",
   tint: cn(DAY_OFF_CIRCLE, DAY_OFF_TEXT),
+  none: undefined,
+};
+
+const RING_CLASS: Record<RingMode, string | undefined> = {
+  solid: "border-2 border-tone-strong",
+  dashed: "border-2 border-dashed border-tone-strong",
   none: undefined,
 };
 
@@ -160,6 +166,7 @@ export function AttendanceDayCell({
               "grid size-9 place-items-center rounded-full text-sm tabular @md:size-10",
               paint ? "font-semibold" : "font-medium",
               paint && FILL_CLASS[paint.fill],
+              paint?.ring && RING_CLASS[paint.ring],
               (!isInMonth || isFilteredOut) && "text-muted-foreground",
             )}
           >

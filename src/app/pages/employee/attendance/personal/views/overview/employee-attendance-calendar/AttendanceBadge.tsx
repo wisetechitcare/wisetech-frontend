@@ -16,6 +16,6 @@ export function AttendanceBadge({ entry, appearance, children }: AttendanceBadge
   const paint = legendPaintOf(entry, appearance);
   const label = legendLabel(entry, appearance.labels);
 
-  if (paint.fill === FillMode.NONE) return <Badge variant="neutral" dot>{label}{children}</Badge>;
+  if (paint.fill === FillMode.NONE && !paint.ring) return <Badge variant="neutral" dot>{label}{children}</Badge>;
   return <Badge variant="custom" dot style={paintStyle(paint)}>{label}{children}</Badge>;
 }
