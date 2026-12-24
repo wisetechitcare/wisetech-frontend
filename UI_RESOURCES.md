@@ -7,7 +7,6 @@ This is a bookmark file with opinions attached. It is **not** an instruction to 
 Before pulling any component from any source below, the house rules in [Rules of engagement](#8-rules-of-engagement) apply — especially reuse-first.
 
 ---
-
 ## 1. What this repo already has
 
 Verified against `package.json` and `components.json` on 2026-09-07.

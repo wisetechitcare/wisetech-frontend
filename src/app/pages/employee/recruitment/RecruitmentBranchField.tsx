@@ -1,16 +1,14 @@
-import type { SxProps, Theme } from "@mui/material";
-import { WtField } from "@app/modules/common/components/ui";
+import { useId } from "react";
+import { SearchSelect } from "@/ds/patterns/search-select";
 import { useRecruitmentBranches } from "@/hooks/useRecruitmentBranches";
-import { SEARCHABLE_FROM } from "@utils/requisitions";
 
 /**
  * The Branch field on a requisition or an offer.
  *
  * One component for both forms, because the branch is what decides the currency of every
  * salary on the record, and two copies would disagree about labels, the empty state or what
- * "no branch" means. Currency is shown on the CTC fields (`₹` / money prefix), not repeated
- * as a hint under Branch. Company stays in the open menu (`menuLabel`) when the list spans
- * orgs — never as helper text under the closed field.
+ * "no branch" means. Currency is shown on the CTC fields, not repeated as a hint under Branch.
+ * The company is part of the name only when the list spans orgs.
  *
  * Pass `companyId` from the recruitment org filter so the list matches the board you are on
  * (Audit M15). Without it, every family branch appears.
@@ -32,42 +30,36 @@ interface Props {
      * lose its own value from its own field. Audit M15.
      */
     companyId?: string;
-    sx?: SxProps<Theme>;
 }
 
-export const RecruitmentBranchField = ({ value, onChange, required, disabled, error, companyId, sx }: Props) => {
+export const RecruitmentBranchField = ({ value, onChange, required, disabled, error, companyId }: Props) => {
+    const id = useId();
     const { branches, byId, isLoading, isError, spansOrgs } = useRecruitmentBranches({ companyId, keepId: value });
     const selected = value ? byId.get(value) : undefined;
 
-    const options = branches.map((b) => {
-        const full = spansOrgs && b.companyName ? `${b.name} · ${b.companyName}` : b.name;
-        return {
-            value: b.id,
-            // Closed field: branch name only so a three-column offer row stays readable.
-            label: b.name,
-            // Open menu: keep company when the list spans orgs (disambiguate "Head Office").
-            ...(full !== b.name ? { menuLabel: full, title: full } : {}),
-        };
-    });
+    const options = branches.map((b) => ({
+        value: b.id,
+        // Company only when the list spans orgs (disambiguates "Head Office").
+        label: spansOrgs && b.companyName ? `${b.name} · ${b.companyName}` : b.name,
+    }));
 
     const message = error
         ?? (isError ? "Could not load branches. Refresh to try again." : undefined)
         ?? (!isLoading && !branches.length ? "No active branches yet — add one under Company › Branches first." : undefined);
 
     return (
-        <WtField
+        <SearchSelect
+            id={id}
             label="Branch"
             required={required}
-            value={selected ? selected.id : ""}
-            onChange={onChange}
+            clearable={false}
+            value={selected ? selected.id : null}
+            onValueChange={(v) => { if (v) onChange(v); }}
             options={options}
-            searchable={options.length >= SEARCHABLE_FROM}
             // A locked record with no branch says so, rather than inviting a choice it will not accept.
             placeholder={isLoading ? "Loading branches…" : disabled ? "Not set" : "Choose a branch"}
             disabled={disabled || isLoading || isError || !branches.length}
             error={message}
-            icon="geolocation"
-            sx={sx}
         />
     );
 };

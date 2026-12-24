@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect } from 'storybook/test'
+import Button from '@/components/common/button/Button'
 import { Timeline, type TimelineItem } from './timeline'
 
 const BILL_LIFECYCLE: TimelineItem[] = [
@@ -89,5 +90,15 @@ export const Mobile: Story = {
       { key: 'long', title: 'Billing request raised against stage 2 of the MEP consultancy deliverable', meta: '2026.03.02 11:40', state: 'done' },
       ...BILL_LIFECYCLE.slice(2),
     ],
+  },
+}
+
+/** An entry with its own action, such as comparing an older version. */
+export const WithActions: Story = {
+  args: {
+    items: [{ key: 'v1', title: 'Version 1', meta: 'Neha Iyer', children: <Button>Compare</Button> }],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Compare' })).toBeInTheDocument()
   },
 }

@@ -40,7 +40,9 @@ import { toast } from "@app/modules/common/components/ui/feedback";
 import { GallerySelect } from "@app/modules/project-gallery/GalleryDialogs";
 import { ToggleList, TOGGLE_TAB } from "@/ds/ui/tabs";
 import { formatDateTime, formatSize } from "@app/modules/project-gallery/media";
-import { ItemActionsMenu, shareLink } from "@app/modules/project-gallery/MediaCard";
+import { ItemActionsMenu } from "@app/modules/project-gallery/MediaCard";
+import { fetchBlob, type ShareRequest } from "@/components/common/share/ShareDialog";
+import { useShare } from "@/components/common/share/useShare";
 import { UploadJobsPanel } from "@app/modules/project-gallery/UploadPanel";
 import { ItemViewer, ViewerAction, ViewerActions, ViewerList, ViewerRow } from "@app/modules/project-gallery/MediaViewer";
 import { apiErrorMessage } from "@utils/apiError";
@@ -214,21 +216,31 @@ export interface CatalogueActions {
 
 /** A signed link that answers "attachment": the browser saves "<name>.<ext>" instead of opening it. */
 const downloadCatalogue = (c: Catalogue) => window.open(c.downloadUrl, "_blank", "noopener");
-/** The file is private, so the shared link is a signed one with an expiry; the toast says so. */
-const shareCatalogue = (c: Catalogue) => void shareLink(c.name, c.url, "The link works for 12 hours.");
+/** The file is private, so the shared link is a signed one with an expiry; the share box says so. */
+const catalogueShare = (c: Catalogue): ShareRequest => ({
+  title: c.name,
+  url: c.url,
+  note: "The link works for 12 hours.",
+  file: { name: c.fileName, load: () => fetchBlob(c.url) },
+});
 
 /** The gallery's own ⋯ menu (ItemActionsMenu), so both screens offer the same actions in the same order. */
 export function CatalogueActionsMenu({ catalogue: c, actions }: { catalogue: Catalogue; actions: CatalogueActions }) {
+  const { share, shareDialog } = useShare();
   return (
+    <>
     <ItemActionsMenu
       label={c.name}
       onPreview={() => actions.preview(c)}
       onDownload={() => downloadCatalogue(c)}
-      onShare={() => shareCatalogue(c)}
+      onShare={() => share(catalogueShare(c))}
       onEdit={actions.rename ? () => actions.rename?.(c) : undefined}
       editLabel="Edit name"
       onDelete={actions.remove ? () => actions.remove?.(c) : undefined}
     />
+    {/* A portal's clicks still bubble through React: keep them away from a clickable row. */}
+    <span className="contents" onClick={(e) => e.stopPropagation()}>{shareDialog}</span>
+    </>
   );
 }
 
@@ -358,9 +370,9 @@ export function CatalogueViewer({ items, viewingId, onViewingChange, actions, ne
       index={viewIndex < 0 ? null : viewIndex}
       onIndexChange={(i) => onViewingChange(viewerList[i]?.id ?? null)}
       onClose={() => onViewingChange(null)}
-      onShare={(v) => shareCatalogue(v.c)}
+      shareOf={(v) => catalogueShare(v.c)}
       onDownload={(v) => downloadCatalogue(v.c)}
-      side={({ c }, { dims }) => ({
+      side={({ c }, { dims, share }) => ({
           eyebrow: `${kindLabel(c)} · Catalogue`,
           title: c.name,
           tags: newIds?.has(c.id) ? <Badge variant="success">New</Badge> : undefined,
@@ -381,7 +393,7 @@ export function CatalogueViewer({ items, viewingId, onViewingChange, actions, ne
               <Separator />
               <ViewerActions>
                 <ViewerAction icon={<Download />} label="Download" onClick={() => downloadCatalogue(c)} />
-                <ViewerAction icon={<Share2 />} label="Share" onClick={() => shareCatalogue(c)} />
+                <ViewerAction icon={<Share2 />} label="Share" onClick={share} />
                 {actions.rename && <ViewerAction icon={<Pencil />} label="Edit name" wide onClick={() => actions.rename?.(c)} />}
                 {actions.remove && <ViewerAction icon={<Trash2 />} label="Delete" wide destructive onClick={() => actions.remove?.(c)} />}
               </ViewerActions>

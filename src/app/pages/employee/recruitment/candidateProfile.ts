@@ -55,6 +55,8 @@ export interface CandidateFormValues {
   referredById: string;
   proposedJoiningDate: string;
   requisitionId: string;
+  /** Email the candidate when they are added to the role. Never part of the applicant record. */
+  notifyCandidate: boolean;
   /** Edit-only: flag for future applications (BE enforces on create). */
   isBlacklisted: boolean;
   /** Earliest date the candidate can start (ISO "YYYY-MM-DD"). */
@@ -108,6 +110,7 @@ export const emptyCandidateFormValues = (): CandidateFormValues => ({
   referredById: "",
   proposedJoiningDate: "",
   requisitionId: "",
+  notifyCandidate: false,
   isBlacklisted: false,
   availabilityDate: "",
   preferredLocations: "",
@@ -272,6 +275,7 @@ export function applicantToFormikValues(
     referredById: applicant.referredById ?? hiring.referredById ?? "",
     proposedJoiningDate: hiring.proposedJoiningDate ?? "",
     requisitionId: extras?.requisitionId ?? "",
+    notifyCandidate: false,
     isBlacklisted: Boolean(applicant.isBlacklisted),
     // ISO date string — slice to YYYY-MM-DD for the date picker.
     availabilityDate: applicant.availabilityDate ? String(applicant.availabilityDate).slice(0, 10) : "",

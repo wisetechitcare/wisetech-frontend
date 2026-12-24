@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Download, Pencil, ZoomIn, ZoomOut } from 'lucide-react';
+import { Download, Pencil, Share2, ZoomIn, ZoomOut } from 'lucide-react';
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { useEffect, useState } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
@@ -16,6 +16,7 @@ import { ButtonSize, ButtonVariant } from '@/components/common/button/button-var
 import { saveBlob } from '@pages/employee/documents/saveBlob';
 import { downloadMeetingMinutesPdf } from '@services/meetingAgendaMom';
 import { apiErrorMessage } from '@utils/apiError';
+import { useShare } from "@/components/common/share/useShare";
 
 // react-pdf's own default path doesn't resolve under Vite.
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -36,6 +37,7 @@ interface MomPdfPreviewDialogProps {
 /** The MoM's PDF drawn on the page: phone browsers show nothing for an embedded PDF. */
 export default function MomPdfPreviewDialog({ meetingId, fileName, documentNo, onClose, onEdit }: MomPdfPreviewDialogProps) {
   // State, not a ref: the dialog mounts its content after this component's first effects.
+  const { share, shareDialog } = useShare();
   const [view, setView] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState<number>(0);
   const [pageCount, setPageCount] = useState<number>(0);
@@ -117,6 +119,16 @@ export default function MomPdfPreviewDialog({ meetingId, fileName, documentNo, o
           )}
           <Button
             type="button"
+            variant={ButtonVariant.OUTLINE}
+            size={ButtonSize.SM}
+            startIcon={<Share2 aria-hidden />}
+            disabled={!pdf.data}
+            onClick={() => { const data = pdf.data; if (data) share({ title: documentNo, file: { name: fileName, load: async () => data } }); }}
+          >
+            Share
+          </Button>
+          <Button
+            type="button"
             size={ButtonSize.SM}
             startIcon={<Download aria-hidden />}
             disabled={!pdf.data}
@@ -126,6 +138,7 @@ export default function MomPdfPreviewDialog({ meetingId, fileName, documentNo, o
           </Button>
           </div>
         </DialogFooter>
+        {shareDialog}
       </DialogContent>
     </Dialog>
   );

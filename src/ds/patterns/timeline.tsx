@@ -20,6 +20,8 @@ export type TimelineItem = {
   state?: TimelineState
   /** What happened while this entry was current, on its own hairline rail beneath it. */
   events?: TimelineSubEvent[]
+  /** Anything more the entry carries under its lines, e.g. a summary and its actions. */
+  children?: React.ReactNode
 }
 
 /**
@@ -82,6 +84,7 @@ export function Timeline({
               {item.meta != null && item.meta !== "" && (
                 <p className="text-xs text-muted-foreground">{item.meta}</p>
               )}
+              {item.children}
 
               {!!item.events?.length && (
                 <ol className="mt-2 flex list-none flex-col gap-1.5 border-l border-border pl-3">

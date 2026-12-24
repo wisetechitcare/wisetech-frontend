@@ -262,6 +262,7 @@ export const EMPLOYEE = {
     GET_ATTENDANCE_RANGE_CALENDAR: "api/employee/attendance/range-calendar",
     CREATE_EMPLOYEE_ATTENDANCE: "api/employee/attendance",
     CHECK_ATTENDANCE_MARKED: "api/employee/attendance/marked",
+    ATTENDANCE_PURPOSE_OPTIONS: "api/employee/attendance/purpose-options",
     MARK_CHECKOUT_ATTENDANCE: "api/employee/attendance",
     VALIDATE_IN_OUT_TOKEN: "api/employee/validate-token-in-out",
     LEAVE_BALANCE: "api/employee/leave-balance",

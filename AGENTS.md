@@ -132,6 +132,14 @@ const [mobileNumber, setMobileNumber] = useState<string>("");
 5. Do not create duplicate UI components or functionality that already exists in Storybook.
 6. Create a new component only when the required component or functionality is not available in Storybook and cannot be achieved by extending an existing component.
 
+## Purchase Department module: form fields and buttons
+
+Decided 2026-12-21. This applies to the Purchase Department module only; everything else is unchanged.
+
+1. Use the field components in `components/form` (Storybook _Forms / …_) wherever one exists: text, text area, number, select, combobox, person picker, phone, OTP, checkbox, radio and switch. For these fields, including numbers, use them instead of the `ds` equivalents.
+2. Dates and times have no component there: use the `ds` date and time fields.
+3. Buttons use `Button` and `IconButton` from `components/common/button`.
+
 ## Code Reusability
 
 1. Before creating any new component, hook, utility, enum, type, interface, or constant, always check whether an existing implementation can be reused.

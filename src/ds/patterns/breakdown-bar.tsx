@@ -1,7 +1,12 @@
 import * as React from "react"
+
+import { ChartBar } from "./chart-parts"
+
 import { titleCaseChildren } from "@/ds/lib/text"
-import { toneStyle, type Tone } from "@/ds/lib/tone"
+import { toneColor, toneStyle, type Tone } from "@/ds/lib/tone"
 import { cn } from "@/ds/lib/utils"
+
+const BAR_HEIGHT = 10
 
 export type BreakdownSegment = {
   label: React.ReactNode
@@ -34,19 +39,14 @@ export function BreakdownBar({
   className?: string
 }) {
   const parts = segments.filter((s) => s.value > 0)
-  const whole = total ?? parts.reduce((sum, s) => sum + s.value, 0)
+  const sum = parts.reduce((acc, s) => acc + s.value, 0)
   return (
     <div data-slot="breakdown-bar" className={cn("space-y-3", className)}>
-      <div aria-hidden className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-muted">
-        {whole > 0 &&
-          parts.map((s, i) => (
-            <span
-              key={i}
-              style={{ ...toneStyle(s.tone ?? "brand"), width: `${(s.value / whole) * 100}%` }}
-              className="h-full bg-(--tone) transition-[width] duration-500 ease-spring first:rounded-l-full last:rounded-r-full"
-            />
-          ))}
-      </div>
+      <ChartBar
+        parts={parts.map((s) => ({ value: s.value, color: toneColor(s.tone) }))}
+        total={Math.max(total ?? 0, sum)}
+        height={BAR_HEIGHT}
+      />
       <ul className={cn("text-sm", legend === "list" ? "space-y-2" : "flex flex-wrap gap-x-4 gap-y-1.5")}>
         {parts.map((s, i) => (
           <li key={i} style={toneStyle(s.tone ?? "brand")} className="flex items-center gap-2">

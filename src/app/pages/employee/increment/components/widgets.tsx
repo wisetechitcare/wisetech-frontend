@@ -95,3 +95,15 @@ export const EmptyState = ({
         )}
     </Box>
 );
+
+/** A revision saved for a future month that has not taken effect yet. */
+export const ScheduledTag = () => (
+    <Box component="span" sx={{
+        display: 'inline-flex', alignItems: 'center', px: 0.75, py: 0.1,
+        borderRadius: `${T.radius.pill}px`, border: `1px dashed ${T.color.accent}`,
+        color: T.color.accent, fontSize: '0.62rem', fontWeight: 800,
+        textTransform: 'uppercase', letterSpacing: '0.04em', lineHeight: 1.6,
+    }}>
+        Scheduled
+    </Box>
+);

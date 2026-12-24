@@ -32,12 +32,13 @@ vi.mock('@app/modules/common/components/ui/feedback', async (importOriginal) => 
     ...(await importOriginal<typeof import('@app/modules/common/components/ui/feedback')>()),
     ...feedback,
 }));
-// The panelist picker opens its own employee dialog and fetches a directory. The stand-in does
-// the two things these tests need: show the ids it was handed, and hand some back.
-vi.mock('@app/modules/common/components/EmployeePickerField', () => ({
-    EmployeePickerField: ({ label, value, onChange }: { label: string; value: string[]; onChange: (ids: string[]) => void }) => (
+// The panelist picker reads the employee directory. The stand-in does the two things these tests
+// need: show the ids it was handed, and hand some back.
+vi.mock('@app/modules/common/components/useEmployeeDirectory', () => ({ useEmployeeDirectory: () => ({ data: [] }) }));
+vi.mock('@/ds/patterns/person-picker', () => ({
+    PersonPicker: ({ value, onChange }: { value: string[]; onChange: (ids: string[]) => void }) => (
         <div>
-            <div data-testid="panelists" aria-label={label}>{(value ?? []).join(',')}</div>
+            <div data-testid="panelists">{(value ?? []).join(',')}</div>
             <button type="button" onClick={() => onChange(['e9'])}>pick panelist</button>
         </div>
     ),
@@ -95,10 +96,12 @@ describe('InterviewsPanel — rescheduling', () => {
     test('saving an edit PUTs to that interview and never creates a second one', async () => {
         wrap();
         await userEvent.click(await screen.findByRole('button', { name: /reschedule or edit/i }));
-        await userEvent.click(await screen.findByRole('button', { name: /save & notify/i }));
+        await userEvent.click(await screen.findByRole('button', { name: /^save$/i }));
 
         await waitFor(() => expect(api.updateInterview).toHaveBeenCalledTimes(1));
         expect(api.updateInterview.mock.calls[0][0]).toBe('iv-1');
+        // Nobody switched the email on, so the server is told to send none.
+        expect(api.updateInterview.mock.calls[0][1]).toMatchObject({ notify: false });
         // Cancelling and rebooking was the only way to move an interview before this.
         expect(api.createInterview).not.toHaveBeenCalled();
     });
@@ -107,8 +110,8 @@ describe('InterviewsPanel — rescheduling', () => {
         wrap();
         await userEvent.click(await screen.findByRole('button', { name: /reschedule or edit/i }));
         await userEvent.click(await screen.findByRole('button', { name: /^cancel$/i }));
-        // The dialog is still mounted through its exit transition, and MUI aria-hides the page
-        // behind it while it is — so the Schedule button is not reachable until it has gone.
+        // The dialog is still mounted through its exit transition and hides the page behind it
+        // while it is — so the Schedule button is not reachable until it has gone.
         await waitFor(() => expect(screen.queryByText('Reschedule Interview')).toBeNull());
         await userEvent.click(await screen.findByRole('button', { name: /schedule an interview/i }));
 
@@ -116,7 +119,7 @@ describe('InterviewsPanel — rescheduling', () => {
         // A new booking is not submittable without a panel — the same rule that was already
         // there, and the reason the form is reset rather than carried over from the edit.
         await userEvent.click(screen.getByRole('button', { name: /pick panelist/i }));
-        await userEvent.click(screen.getByRole('button', { name: /schedule & invite/i }));
+        await userEvent.click(screen.getByRole('button', { name: /^schedule$/i }));
         await waitFor(() => expect(api.createInterview).toHaveBeenCalledTimes(1));
         // `openSchedule` clears the edit target along with the rest of the form. Without that
         // this would have quietly PUT over iv-1 instead of booking a new round.

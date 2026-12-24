@@ -1,13 +1,11 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import { useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, Info, TrendingDown, TrendingUp, TriangleAlert } from 'lucide-react';
+import { TrendingUp, TriangleAlert } from 'lucide-react';
 import { FormDialog } from '@/ds/patterns/form-dialog';
 import { RateField } from '@/ds/patterns/rate-field';
-import { DescriptionList } from '@/ds/patterns/description-list';
 import { MonthPickerField } from '@/ds/ui/month-picker-field';
 import { Alert, AlertDescription, AlertTitle } from '@/ds/ui/alert';
-import { Badge } from '@/ds/ui/badge';
 import { queryKeys } from '@/lib/queryKeys';
 import { incrementService, IncrementRecord } from '@services/incrementService';
 import { useCurrencyCode } from '@hooks/useCurrency';
@@ -16,6 +14,7 @@ import { MIN_VALID_ANNUAL_CTC } from '@utils/ctc';
 import { PAY_BASIS_UNIT_OPTIONS, payRateHint, type PayBasis } from '@modules/payroll/payBasis';
 import { useDefaultPayBasis } from '@modules/payroll/hooks/useDefaultPayBasis';
 import { toast } from '@app/modules/common/components/ui/feedback';
+import { PayComparison } from './IncrementSummary';
 
 export interface AddEditIncrementDialogProps {
     open: boolean;
@@ -54,6 +53,13 @@ const rateIn = (r: IncrementRecord, basis: PayBasis): number | null => {
     if (basisOf(r) === basis) return rateOf(r);
     if (basis === 'ANNUAL') return annualOf(r);
     if (basis === 'MONTHLY') return annualOf(r) / 12;
+    return null;
+};
+
+/** The same pay in the other unit ("₹18,000 / month" for a yearly figure), so it reads in whichever the admin thinks in. */
+const otherUnit = (r: IncrementRecord, currency?: string): string | null => {
+    if (basisOf(r) === 'ANNUAL') return formatPayRate('MONTHLY', annualOf(r) / 12, currency);
+    if (basisOf(r) === 'MONTHLY') return formatPayRate('ANNUAL', annualOf(r), currency);
     return null;
 };
 
@@ -148,6 +154,17 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
         );
     }, [effectiveHistory, effectiveDate, record]);
 
+    /** The salary in force today, whatever month the new revision is for: the answer to "what are they paid now?" */
+    const current = useMemo(() => {
+        const today = dayjs().endOf('day').valueOf();
+        return (
+            effectiveHistory
+                .filter(r => r.id !== record?.id)
+                .filter(r => dayjs(r.effectiveDate).startOf('day').valueOf() <= today)
+                .sort((a, b) => dayjs(b.effectiveDate).valueOf() - dayjs(a.effectiveDate).valueOf())[0] ?? null
+        );
+    }, [effectiveHistory, record]);
+
     const basisSwitch = !!previous && basisOf(previous) !== basis;
 
     // Increments start at the joining month; fall back to 5 years back when it's unknown.
@@ -208,21 +225,23 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
         }
     };
 
-    const previousRows = previous && selectedMonth
-        ? [
-            { label: `Pay as of ${selectedMonth.format('MMM YYYY')}`, value: formatPayRate(basisOf(previous), rateOf(previous), currency) },
-            {
-                label: delta == null ? 'Change' : delta >= 0 ? 'Increment' : 'Reduction',
-                value: delta == null ? null : (
-                    <Badge variant={delta >= 0 ? 'success' : 'danger'}>
-                        {delta >= 0 ? <TrendingUp aria-hidden /> : <TrendingDown aria-hidden />}
-                        {delta >= 0 ? '+' : '-'}{formatCurrencyRounded(Math.abs(delta), currency)}
-                        {deltaPct != null && ` (${delta >= 0 ? '+' : ''}${deltaPct}%)`}
-                    </Badge>
-                ),
-            },
-        ]
-        : [];
+    // Today's pay in the unit being entered when it can be converted, so the two sides compare like for like.
+    const currentIn = current ? rateIn(current, basis) : null;
+    const currentView = current
+        ? {
+            rate: currentIn != null ? formatPayRate(basis, currentIn, currency) : formatPayRate(basisOf(current), rateOf(current), currency),
+            detail: [
+                currentIn != null && basisOf(current) !== basis ? formatPayRate(basisOf(current), rateOf(current), currency) : otherUnit(current, currency),
+                `since ${dayjs(String(current.effectiveDate).slice(0, 10)).format('MMM YYYY')}`,
+            ].filter(Boolean).join(' · '),
+        }
+        : null;
+    const nextView = !amountProblem && amount != null ? { rate: formatPayRate(basis, amount, currency) } : null;
+    // The change is measured against the pay in force in the chosen month; say so when that is not today's pay.
+    const comparisonNote =
+        nextView && previous && selectedMonth && previous.id !== current?.id
+            ? `Compared with the pay from ${selectedMonth.format('MMM YYYY')}: ${previousInBasis != null ? formatPayRate(basis, previousInBasis, currency) : formatPayRate(basisOf(previous), rateOf(previous), currency)}.`
+            : null;
 
     return (
         <FormDialog
@@ -245,6 +264,15 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
                     </Alert>
                 )}
 
+                <PayComparison
+                    current={currentView}
+                    next={nextView}
+                    delta={delta}
+                    deltaText={delta != null ? formatCurrencyRounded(Math.abs(delta), currency) : undefined}
+                    percent={deltaPct}
+                    note={comparisonNote}
+                />
+
                 <MonthPickerField
                     label="Effective From"
                     value={effectiveDate}
@@ -252,7 +280,7 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
                     minValue={minDate}
                     isInvalid={attempted && !!dateProblem}
                     errorMessage={dateProblem ?? undefined}
-                    description={basisSwitch ? BASIS_SWITCH_HINT : 'Revisions take effect from the 1st of the month'}
+                    description={basisSwitch ? BASIS_SWITCH_HINT : isFuture ? 'Applies automatically when this month arrives' : isBackdated ? 'Revisions take effect from the 1st of the month' : 'Takes effect immediately, from the 1st of this month'}
                 />
 
                 {isBackdated ? (
@@ -264,19 +292,7 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
                             affected salary records will reflect the revised amount.
                         </AlertDescription>
                     </Alert>
-                ) : isFuture ? (
-                    <Alert variant="info">
-                        <CalendarClock aria-hidden />
-                        <AlertDescription>
-                            Future increment — the new salary will apply automatically when this month arrives.
-                        </AlertDescription>
-                    </Alert>
-                ) : (
-                    <Alert>
-                        <Info aria-hidden />
-                        <AlertDescription>Current month increment — takes effect immediately.</AlertDescription>
-                    </Alert>
-                )}
+                ) : null}
 
                 <div onFocusCapture={() => { rateFieldTouched.current = true; }}>
                     <RateField
@@ -294,7 +310,6 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
                     />
                 </div>
 
-                {previousRows.length > 0 && <DescriptionList rows={previousRows} />}
             </form>
         </FormDialog>
     );

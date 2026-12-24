@@ -53,13 +53,15 @@ interface SalarySummary {
  *   0 Pay        — salary still owed (govt may be owed too)
  *   1 Pay Govt   — salary settled, statutory dues left
  *   2 Paid ✓     — nothing left to pay
- *   3 —          — no employee on the row, so no action at all
+ *   3 Not generated — no payroll row for the month yet, so nothing can be paid against it
+ *   4 —          — no employee on the row, so no action at all
  *
  * Must stay in step with the button the cell renders; both read the same two
  * fields, so a row can never sort into a bucket its label disagrees with.
  */
 const payActionRank = (row: any): number => {
-  if (!row?.employeeId) return 3;
+  if (!row?.employeeId) return 4;
+  if (!row.payrollGenerated) return 3;
   const salaryDue = Math.round(Number(row.dueAmount) || 0);
   const govtDue = Math.round(Number(row.govtPending) || 0);
   if (salaryDue > 0) return 0;
@@ -69,7 +71,7 @@ const payActionRank = (row: any): number => {
 
 /** Cell value for the Action column — the words on the button, so the column's own
  *  search box matches what the reader sees rather than a rank number. */
-const PAY_ACTION_LABEL = ['Pay', 'Pay Govt', 'Paid ✓', '-'];
+const PAY_ACTION_LABEL = ['Pay', 'Pay Govt', 'Paid ✓', 'Not generated', '-'];
 
 const PHASE_BADGE: Record<PayrollPhase, { label: string; variant: 'neutral' | 'warning' | 'success' }> = {
   NOT_GENERATED: { label: 'Not Generated', variant: 'neutral' },
@@ -291,6 +293,8 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
       return {
         id: summary.employeeCode || 'N/A',
         employeeId: summary.employeeId || null,
+        // Absent on an older API response: keep the Pay button rather than hide it by mistake.
+        payrollGenerated: summary.payrollGenerated ?? true,
         name: summary.fullName || 'N/A',
         subOrganization: summary.subOrganization || 'N/A',
         department: summary.department || 'N/A',
@@ -739,6 +743,14 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                 // until BOTH are settled (salary paid alone must not hide it).
                 // The label alone carries the state: "Pay Govt" = salary settled,
                 // only the statutory dues remain. Tooltip has the detail.
+                // A payment must land on a generated payroll row; the backend refuses it otherwise.
+                if (!row.original.payrollGenerated) {
+                  return (
+                    <Badge variant="neutral" title="Generate payroll for this month before recording a payment">
+                      Not generated
+                    </Badge>
+                  );
+                }
                 if (!canWriteSalary) {
                   return (
                     <Badge variant={salaryDue > 0 || govtDue > 0 ? 'warning' : 'success'}>

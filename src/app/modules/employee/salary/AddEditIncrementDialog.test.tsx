@@ -96,6 +96,30 @@ describe('AddEditIncrementDialog', () => {
         expect(screen.queryByText(/New Monthly Salary/i)).toBeNull();
     });
 
+    test('shows the salary in force today, in both units, before anything is typed', async () => {
+        renderDialog({ history: [{ ...legacyAnnual, effectiveDate: '2025-04-01' }] });
+        const card = await screen.findByRole('region', { name: 'Pay change' });
+        expect(card.textContent).toMatch(/6,00,000\s*\/ year/);
+        expect(card.textContent).toMatch(/50,000 \/ month/);
+        expect(card.textContent).toMatch(/since Apr 2025/);
+        expect(within(card).getByText('Enter the new pay below.')).toBeTruthy();
+    });
+
+    test('typing a new figure shows the change against the pay it replaces', async () => {
+        const user = userEvent.setup();
+        renderDialog({ history: [{ ...legacyAnnual, effectiveDate: '2025-04-01' }] });
+        await user.type(await screen.findByRole('textbox', { name: /^Annual CTC$/i }), '720000');
+        await user.tab(); // the number field commits on blur
+        const card = await screen.findByRole('region', { name: 'Pay change' });
+        await waitFor(() => expect(card.textContent).toMatch(/Increment \+/));
+        expect(card.textContent).toMatch(/\+20%/);
+    });
+
+    test('with no history it says there is no salary on record', async () => {
+        renderDialog({ history: [] });
+        expect(await screen.findByText('No salary on record yet.')).toBeTruthy();
+    });
+
     test('a new revision starts on the org default basis', async () => {
         fetchConfiguration.mockResolvedValue({ data: { configuration: { configuration: JSON.stringify({ defaultBasis: 'MONTHLY' }) } } });
         renderDialog();

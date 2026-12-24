@@ -2,7 +2,7 @@ import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor } from 'storybook/test'
 import { animationsSettled } from '@/ds/lib/motion'
-import { MasterList, type MasterItem } from './master-list'
+import { MasterGrid, MasterList, MasterTile, type MasterItem } from './master-list'
 
 const START: MasterItem[] = [
   { id: '1', name: 'Website', tone: 'blue', caption: 'Used by 214 leads' },
@@ -185,6 +185,26 @@ export const RenameFailureKeepsField: Story = {
     await userEvent.clear(field)
     await userEvent.type(field, 'Andheri East{Enter}')
     await waitFor(() => expect(canvas.getByRole('textbox', { name: 'Rename Andheri' })).toHaveValue('Andheri East'))
+    await animationsSettled()
+  },
+}
+
+/** Single tiles in a grid, for a screen whose values each carry their own actions. Long names wrap. */
+export const Tiles: Story = {
+  render: () => (
+    <div className="max-w-2xl">
+      <MasterGrid aria-label="Stages">
+        <MasterTile wrapName item={{ id: '1', name: 'Screening', tone: 'blue', badge: 'Default' }} onEdit={onEdit} />
+        <MasterTile wrapName item={{ id: '2', name: 'Ready for proforma generation and approval', tone: '#d97706' }} onEdit={onEdit} onDelete={onDelete} />
+        <MasterTile wrapName item={{ id: '3', name: 'Archived', tone: 'slate', disabled: true }} onEdit={onEdit} onDelete={onDelete} />
+      </MasterGrid>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole('listitem')).toHaveLength(3)
+    await expect(canvas.getByRole('button', { name: 'Delete Archived' })).toBeDisabled()
+    await userEvent.click(canvas.getByRole('button', { name: 'Edit Screening' }))
+    await expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ name: 'Screening' }))
     await animationsSettled()
   },
 }

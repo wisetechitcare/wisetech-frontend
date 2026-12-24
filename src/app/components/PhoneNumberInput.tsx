@@ -1,6 +1,6 @@
 import { useContext, useState, type FC } from 'react';
 import { FormikContext, getIn } from 'formik';
-import { DIAL_CODE_TO_ISO } from '@utils/dialCodes';
+import { DIAL_CODE_TO_ISO, nationalNumber } from '@utils/dialCodes';
 import { WtPhoneField } from '@app/modules/common/components/ui';
 
 type PhoneNumberInputProps = {
@@ -66,10 +66,7 @@ const PhoneNumberInput: FC<PhoneNumberInputProps> = ({
       onChange={(phone, countryData) => {
         const nextDialCode = countryData?.dialCode || defaultCountry;
         setDialCode(nextDialCode);
-        const fullDigits = digits(phone);
-        const nextValue = fullDigits.startsWith(nextDialCode)
-          ? fullDigits.slice(nextDialCode.length)
-          : fullDigits;
+        const nextValue = nationalNumber(phone, nextDialCode);
         if (formikField && formik?.setFieldValue) {
           if (extensionField) void formik.setFieldValue(extensionField, nextDialCode);
           void formik.setFieldValue(formikField, nextValue);
