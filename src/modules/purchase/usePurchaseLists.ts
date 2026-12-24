@@ -6,6 +6,7 @@ import { useDebouncedValue } from '@/ds/hooks/use-debounced-value';
 import { findSimilarItems, getPurchaseLists, searchSuppliers } from '@/services/purchase';
 
 export const PURCHASE_LISTS_KEY = ['purchase', 'lists'] as const;
+export const SIMILAR_ITEMS_KEY = ['purchase', 'similar'] as const;
 
 const TYPING_PAUSE_MS = 300;
 /** The service's limits for a similar-name search. */
@@ -18,7 +19,7 @@ export const usePurchaseLists = () => useQuery({ queryKey: PURCHASE_LISTS_KEY, q
 
 export function useSupplierSearch(search: string) {
   const term = useDebouncedValue(search.trim(), TYPING_PAUSE_MS);
-  return useQuery({
+  const query = useQuery({
     queryKey: ['purchase', 'suppliers', term],
     queryFn: () => searchSuppliers(term),
     placeholderData: keepPreviousData,
@@ -26,6 +27,8 @@ export function useSupplierSearch(search: string) {
     // A retry would only spend the person's search allowance.
     retry: false,
   });
+  // The pause before the search counts as searching too.
+  return { ...query, searching: query.isFetching || term !== search.trim() };
 }
 
 /** A warning only, so a failure shows nothing. */
@@ -33,7 +36,7 @@ export function useSimilarItems(type: ItemType, name: string) {
   const term = useDebouncedValue(name.trim(), TYPING_PAUSE_MS);
   const enabled = term.length >= MIN_SIMILAR_NAME && term.length <= MAX_SIMILAR_NAME;
   const { data } = useQuery({
-    queryKey: ['purchase', 'similar', type, term],
+    queryKey: [...SIMILAR_ITEMS_KEY, type, term],
     queryFn: () => findSimilarItems(type, term),
     enabled,
     staleTime: 30_000,

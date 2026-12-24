@@ -19,7 +19,7 @@ export interface SaveFailure {
 const KEPT = 'Your entries are kept.';
 export const UNKNOWN_FAILURE = `Couldn’t save the item. ${KEPT} Try again.`;
 const ALREADY_SAVED =
-  'This item may already be saved. Check the Item Master list before saving again.';
+  'This item may already be saved. Look at the similar items shown under the name before saving again.';
 
 const UNAVAILABLE = `Saving is unavailable right now. ${KEPT} Try again in a moment.`;
 const BY_STATUS: Record<number, string> = {

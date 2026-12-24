@@ -28,6 +28,8 @@ export default function SuppliersStep() {
   const [type, suppliers, supplierDetails] = useWatch({ control, name: ['type', 'suppliers', 'supplierDetails'] });
 
   const [search, setSearch] = useState<string>('');
+  const [overLimit, setOverLimit] = useState<boolean>(false);
+  const full = overLimit || suppliers.length >= MAX_SUPPLIERS;
   const found = useSupplierSearch(search);
   // The chosen ones stay listed whatever the search returns, or their chips would go.
   const chosenOptions = supplierDetails
@@ -62,10 +64,15 @@ export default function SuppliersStep() {
             options={options}
             value={field.value}
             error={fieldState.error}
-            hint={found.isError ? searchFailure(found.error) : undefined}
+            hint={
+              full
+                ? `You can add up to ${MAX_SUPPLIERS} suppliers`
+                : found.isError ? searchFailure(found.error) : undefined
+            }
             onSearchChange={setSearch}
-            emptyMessage={found.isFetching ? 'Searching…' : undefined}
+            emptyMessage={found.searching ? 'Searching…' : undefined}
             onChange={(next) => {
+              setOverLimit(next.length > MAX_SUPPLIERS);
               const chosen = next.slice(0, MAX_SUPPLIERS);
               field.onChange(chosen);
               syncSuppliers(chosen);

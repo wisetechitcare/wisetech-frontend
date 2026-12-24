@@ -108,7 +108,9 @@ export const ServerSearch: Story = {
   play: async ({ canvas }) => {
     const page = within(document.body);
     await userEvent.type(canvas.getByRole("combobox"), "pune");
-    await expect(await page.findByRole("option", { name: "Pune" })).toBeVisible();
+    const option = await page.findByRole("option", { name: "Pune" });
+    // The popup fades in.
+    await waitFor(() => expect(option).toBeVisible());
     await expect(page.queryByRole("option", { name: "Bengaluru" })).toBeNull();
     await userEvent.keyboard("{Escape}");
     // The accessibility check runs after `play`: a popup still fading out reads as low contrast.

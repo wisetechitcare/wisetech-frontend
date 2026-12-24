@@ -25,6 +25,7 @@ export function fakeServer() {
   const server = {
     saves: [] as { body: CreateItemBody; key: string }[],
     searches: [] as string[],
+    similarCalls: 0,
     lists: (() => ({ status: 200, data: SAMPLE_LISTS })) as Handler,
     suppliers: (() => ({ status: 200, data: SUPPLIERS })) as Handler,
     similar: (() => ({ status: 200, data: [] })) as Handler,
@@ -36,7 +37,10 @@ export function fakeServer() {
       server.searches.push(config.params.search);
       return server.suppliers(config);
     }
-    if (config.url?.endsWith('/similar')) return server.similar(config);
+    if (config.url?.endsWith('/similar')) {
+      server.similarCalls += 1;
+      return server.similar(config);
+    }
     server.saves.push({ body: JSON.parse(config.data), key: String(config.headers['Idempotency-Key']) });
     return server.save(config);
   };

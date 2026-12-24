@@ -102,3 +102,15 @@ export const OpenAndClose: Story = {
     await expect(canvas.getByRole('button', { name: 'Open Wizard' })).toBeVisible()
   },
 }
+
+/** While work is in flight the X is disabled and Escape does nothing. */
+export const CloseDisabled: Story = {
+  args: { open: true, closeDisabled: true, children: <p className="p-6">Saving…</p> },
+  play: async () => {
+    const page = within(document.body)
+    const close = await page.findByRole('button', { name: 'Close demo wizard' })
+    await expect(close).toBeDisabled()
+    await userEvent.keyboard('{Escape}')
+    await expect(page.getByRole('dialog')).toBeInTheDocument()
+  },
+}

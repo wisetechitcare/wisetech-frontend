@@ -25,6 +25,8 @@ export interface FullscreenWizardProps {
   onOpenChange: (open: boolean) => void
   /** Accessible name for the header close control. */
   closeLabel: string
+  /** While work is in flight: the X is disabled and Escape does nothing. */
+  closeDisabled?: boolean
   /** Optional visible/sr title; defaults from `closeLabel`. */
   title?: string
   children: ReactNode
@@ -37,6 +39,7 @@ export function FullscreenWizard({
   open,
   onOpenChange,
   closeLabel,
+  closeDisabled = false,
   title,
   children,
   bodyRef,
@@ -49,7 +52,9 @@ export function FullscreenWizard({
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        if (next || !closeDisabled) onOpenChange(next)
+      }}
       modal={false}
       disablePointerDismissal
     >
@@ -71,6 +76,7 @@ export function FullscreenWizard({
             size="icon-sm"
             type="button"
             onClick={() => onOpenChange(false)}
+            disabled={closeDisabled}
             aria-label={closeLabel}
             className="ob-wizard-close"
           >
@@ -97,6 +103,7 @@ export interface FullscreenWizardModalProps {
   show: boolean
   onClose: () => void
   closeLabel: string
+  closeDisabled?: boolean
   children: ReactNode
   bodyRef?: Ref<HTMLDivElement>
   className?: string
@@ -106,6 +113,7 @@ export function FullscreenWizardModal({
   show,
   onClose,
   closeLabel,
+  closeDisabled,
   children,
   bodyRef,
   className,
@@ -117,6 +125,7 @@ export function FullscreenWizardModal({
         if (!open) onClose()
       }}
       closeLabel={closeLabel}
+      closeDisabled={closeDisabled}
       bodyRef={bodyRef}
       className={className}
     >

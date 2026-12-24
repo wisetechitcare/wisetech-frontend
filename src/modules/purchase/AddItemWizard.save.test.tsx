@@ -198,7 +198,7 @@ describe('saving', () => {
     await open();
     await toStep3();
     await save();
-    expect((await screen.findByRole('alert')).textContent).toMatch(/may already be saved.*list/i);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/may already be saved.*similar items.*under the name/i);
     expect(toast.error).not.toHaveBeenCalled();
     succeed();
     await save(2);
@@ -218,7 +218,120 @@ describe('saving', () => {
   });
 });
 
+describe('while a save is in flight', () => {
+  const hold = () => {
+    let release: () => void = () => {};
+    server.save = () => new Promise((resolve) => {
+      release = () => resolve({ status: 201, data: { id: 'item-1', code: 'MAT-00001' } });
+    });
+    return () => release();
+  };
+
+  it('cannot be closed, moved between steps or edited', async () => {
+    const release = hold();
+    const onClose = vi.fn();
+    await open({ onClose });
+    await toStep3();
+    await save();
+
+    expect((screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(true);
+    await click('Close Add Item');
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /Units & Tax/ })).toBeNull();
+    expect(input(/Barcode/).closest('[inert]')).not.toBeNull();
+
+    release();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it('can be used again once the save has failed', async () => {
+    fail({ status: 503 });
+    const onClose = vi.fn();
+    await open({ onClose });
+    await toStep3();
+    await save();
+    await waitFor(() => expect(input(/Barcode/).closest('[inert]')).toBeNull());
+    await click('Cancel');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('server errors on a row', () => {
+  it('stay while other fields change', async () => {
+    fail(invalid('supplierDetails.0.partCode', 'Bad code'));
+    await open();
+    await toStep3();
+    await chooseSuppliers('Supplier B');
+    await save();
+    await screen.findByText('Bad code');
+    await userEvent.type(input(/Barcode/), '1');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByText('Bad code')).toBeTruthy();
+    await userEvent.type(input(/Supplier Code/), 'x');
+    await waitFor(() => expect(screen.queryByText('Bad code')).toBeNull());
+  });
+
+  it('stay on an other unit while other fields change', async () => {
+    fail(invalid('otherUnits.0.unit', 'Bad unit'));
+    await open({ initialValues: { ...filled, otherUnits: [{ unit: 'Bag', factor: '5' }] } });
+    await toStep3();
+    await save();
+    await screen.findByText('Bad unit');
+    await userEvent.type(input(/Purchase Rate/), '1');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByText('Bad unit')).toBeTruthy();
+  });
+});
+
+describe('the similar-items hint after a save', () => {
+  const tray = { id: '1', name: 'Cable tray', brand: null, size: null, finish: null, code: 'MAT-00002' };
+
+  it.each([
+    ['the key was used', invalid('idempotencyKey', 'used'), 'Add Item'],
+    ['the item was saved', { status: 201, data: { code: 'MAT-00002' } }, 'Save and Add Another'],
+  ])('is read again when %s', async (_, reply, button) => {
+    fail(reply);
+    await open();
+    await waitFor(() => expect(server.similarCalls).toBe(1));
+    server.similar = () => ({ status: 200, data: [tray] });
+    await toStep3();
+    await click(button);
+    await waitFor(() => expect(server.saves).toHaveLength(1));
+    // After "already saved" the wizard is still on the last step; the name is two steps back.
+    if (button === 'Add Item') {
+      await click('Back');
+      await click('Back');
+    }
+    if (button !== 'Add Item') await userEvent.type(await screen.findByLabelText(/Item Name/), 'Cable');
+    expect(await screen.findByText('Cable tray (MAT-00002)')).toBeTruthy();
+  });
+});
+
 describe('suppliers and similar items', () => {
+  it('says it is searching during the pause before the search', async () => {
+    server.suppliers = () => ({ status: 200, data: [] });
+    await open();
+    await toStep3();
+    await waitFor(() => expect(server.searches).toEqual(['']));
+    await userEvent.type(screen.getByRole('combobox', { name: /Suppliers/ }), 'Ac');
+    expect(screen.getByText('Searching…')).toBeTruthy();
+    expect(server.searches).toEqual(['']);
+  });
+
+  it('says when the supplier limit is reached', async () => {
+    const supplierDetails = Array.from({ length: 50 }, (_, index) =>
+      ({ supplierId: `id-${index}`, name: `Vendor ${index}`, partCode: '', leadTimeDays: '', minOrderQty: '' }));
+    await open({
+      initialValues: { ...filled, suppliers: supplierDetails.map((row) => row.supplierId), supplierDetails },
+    });
+    await toStep3();
+    expect(screen.getByText('You can add up to 50 suppliers')).toBeTruthy();
+    await chooseSuppliers('Supplier A');
+    expect(screen.queryByLabelText('Supplier A')).toBeNull();
+    expect(screen.getByText('You can add up to 50 suppliers')).toBeTruthy();
+  });
+
   it('searches the server once typing stops', async () => {
     await open();
     await toStep3();

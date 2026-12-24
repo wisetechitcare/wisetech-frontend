@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { FormProvider, get, useForm, useWatch, type Path } from 'react-hook-form';
+import { FormProvider, useForm, useWatch, type Path } from 'react-hook-form';
 
 import Button from '@/components/common/button/Button';
 import { FullscreenWizardModal } from '@/ds/patterns/fullscreen-wizard';
@@ -22,7 +22,7 @@ import {
   type ItemFormValues,
 } from './item-form';
 import { UNKNOWN_FAILURE, readSaveFailure } from './save-failure';
-import { PURCHASE_LISTS_KEY, usePurchaseLists } from './usePurchaseLists';
+import { PURCHASE_LISTS_KEY, SIMILAR_ITEMS_KEY, usePurchaseLists } from './usePurchaseLists';
 import { toast } from '@/ds/ui/sonner';
 import { createItem, toCreateItemBody, type CreateItemBody } from '@/services/purchase';
 import { uid } from '@/utils/uid';
@@ -39,6 +39,16 @@ enum FocusTarget {
   FIRST_FIELD = 'input:not([type="hidden"]):not([tabindex="-1"]), textarea, [role="radio"]',
   FIRST_ERROR = '[aria-invalid="true"]',
 }
+
+/** The fields holding an error of the form's own; a server's stays until its own field changes. */
+const clientErrorPaths = (errors: object, prefix = ''): string[] =>
+  Object.entries(errors).flatMap(([key, value]) => {
+    if (!value) return [];
+    // An array's own error sits under `root`.
+    const path = key === 'root' ? prefix.slice(0, -1) : `${prefix}${key}`;
+    if (!('message' in value)) return clientErrorPaths(value, `${path}.`);
+    return 'type' in value && value.type === 'server' ? [] : [path];
+  });
 
 export default function AddItemWizard({ show, onClose, initialValues }: AddItemWizardProps) {
   const lists = usePurchaseLists();
@@ -68,19 +78,19 @@ export default function AddItemWizard({ show, onClose, initialValues }: AddItemW
     setFocusRequest({ target: FocusTarget.FIRST_FIELD });
   };
 
+  // Only after a save ends: the fields cannot take focus while it runs.
+  const focused = useRef<object | null>(null);
   useEffect(() => {
-    if (!focusRequest) return;
+    if (!focusRequest || isSubmitting || focused.current === focusRequest) return;
+    focused.current = focusRequest;
     if (focusRequest.target === FocusTarget.FIRST_FIELD) bodyRef.current?.scrollTo?.(0, 0);
     bodyRef.current?.querySelector<HTMLElement>(focusRequest.target)?.focus();
-  }, [focusRequest]);
+  }, [focusRequest, isSubmitting]);
 
   // Next validates by hand, so re-check the fields already showing an error as the values change.
-  // A server's error stays until its own field changes.
   const values = useWatch({ control: form.control });
   useEffect(() => {
-    const invalid = (Object.keys(form.formState.errors) as Path<ItemFormValues>[]).filter(
-      (name) => get(form.formState.errors, name)?.type !== 'server',
-    );
+    const invalid = clientErrorPaths(form.formState.errors) as Path<ItemFormValues>[];
     if (invalid.length) void form.trigger(invalid);
   }, [values, form]);
 
@@ -116,6 +126,7 @@ export default function AddItemWizard({ show, onClose, initialValues }: AddItemW
       keyRef.current = '';
       // A save can add a sub-category.
       void queryClient.invalidateQueries({ queryKey: PURCHASE_LISTS_KEY });
+      void queryClient.invalidateQueries({ queryKey: SIMILAR_ITEMS_KEY });
       afterSave(submitted);
     } catch (error) {
       const failure = readSaveFailure(error, body, submitted);
@@ -123,6 +134,7 @@ export default function AddItemWizard({ show, onClose, initialValues }: AddItemW
       if (failure.alreadySaved) {
         keyRef.current = '';
         setAlreadySaved(failure.message);
+        void queryClient.invalidateQueries({ queryKey: SIMILAR_ITEMS_KEY });
         // It stays above the buttons; a toast would repeat it over them.
         message = '';
       }
@@ -160,17 +172,23 @@ export default function AddItemWizard({ show, onClose, initialValues }: AddItemW
 
   return (
     <>
-      <FullscreenWizardModal show={show} onClose={discard.requestClose} closeLabel="Close Add Item">
+      <FullscreenWizardModal
+        show={show}
+        onClose={discard.requestClose}
+        closeLabel="Close Add Item"
+        closeDisabled={isSubmitting}
+      >
         <FormProvider {...form}>
           <form noValidate onSubmit={handleNext} className="flex h-full min-h-0 flex-col">
             <header className="flex min-h-23 shrink-0 items-center bg-primary pr-16 pl-4 text-primary-foreground sm:pl-8">
               <h2 className="text-lg font-semibold uppercase">Add Item</h2>
             </header>
             <div className="shrink-0 border-b border-border px-4 py-3 sm:px-8">
-              <Stepper steps={STEPS} activeStep={step} onStepClick={showStep} />
+              <Stepper steps={STEPS} activeStep={step} onStepClick={isSubmitting ? undefined : showStep} />
             </div>
 
-            <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+            {/* What is being saved must not change: a success drops later edits. */}
+            <div ref={bodyRef} inert={isSubmitting} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8">
               <div className="mx-auto max-w-5xl">
                 {lists.isError && (
                   <Alert variant="danger" className="mb-4">
@@ -200,7 +218,12 @@ export default function AddItemWizard({ show, onClose, initialValues }: AddItemW
             )}
 
             <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border px-4 py-3 sm:px-8">
-              <Button type="button" variant={ButtonVariant.GHOST} onClick={discard.requestClose}>
+              <Button
+                type="button"
+                variant={ButtonVariant.GHOST}
+                disabled={isSubmitting}
+                onClick={discard.requestClose}
+              >
                 Cancel
               </Button>
               {step > 0 && (
