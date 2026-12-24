@@ -13,9 +13,12 @@
 import { DELIVERABLE_BOARD_KEY } from '@services/projectExecution';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
+import type { PeriodWireParams } from '@utils/periodRange';
+import type { TaskRow } from './taskDomain';
 import {
     getTaskBoard,
     getTaskList,
+    getAllTaskStatusByStartDateEndDate,
     getTaskById,
     getTaskSubtasks,
     getTimesheetByTaskId,
@@ -62,6 +65,14 @@ export const useTaskList = (params: Record<string, string>, enabled = true) =>
         queryFn: () => getTaskList(params),
         enabled,
         placeholderData: keepPreviousData,
+    });
+
+/** Tasks created in a period. NOT limited to what the caller may see: show counts from it, never task names. */
+export const useTaskOverview = (period: PeriodWireParams | undefined) =>
+    useQuery<{ tasks: Pick<TaskRow, 'id' | 'status'>[] }>({
+        queryKey: queryKeys.tasks.overview(period),
+        queryFn: () => getAllTaskStatusByStartDateEndDate(period!.startDate, period!.endDate),
+        enabled: !!period,
     });
 
 export const useTask = (id: string | undefined) =>
