@@ -535,37 +535,6 @@ export function StatusCyclePill<T extends string>({
   );
 }
 
-// ViewModeSwitch + layout presets live in ./ViewModeSwitch — re-exported here so
-// older `from './patterns'` imports keep working. Prefer the kit barrel.
-export {
-  ViewModeSwitch,
-  CardsListViewSwitch,
-  GridListViewSwitch,
-  BoardListViewSwitch,
-  CardsTableViewSwitch,
-  KanbanTableViewSwitch,
-  DmsViewSwitch,
-  VIEW_MODE_ICONS,
-  CARDS_LIST_VIEW_OPTIONS,
-  GRID_LIST_VIEW_OPTIONS,
-  BOARD_LIST_VIEW_OPTIONS,
-  CARDS_TABLE_VIEW_OPTIONS,
-  KANBAN_TABLE_VIEW_OPTIONS,
-  DMS_VIEW_OPTIONS,
-  viewModeSwitchTrackSx,
-  viewModeSwitchButtonSx,
-} from './ViewModeSwitch';
-export type {
-  ViewModeOption,
-  ViewModeSwitchProps,
-  CardsListView,
-  GridListView,
-  BoardListView,
-  CardsTableView,
-  KanbanTableView,
-  DmsViewMode,
-} from './ViewModeSwitch';
-
 export { AutoGrid } from './AutoGrid';
 
 /**
@@ -656,7 +625,7 @@ export interface UnderlineTabItem<K extends string = string> {
  * (Named for its original underline look; kept so the six call sites didn't churn.)
  *
  * This is the *primary* level of navigation. Where a screen also needs a second
- * level inside a tab, that one is `SegmentedControl` — the two read as a
+ * level inside a tab, that one is the kit Toggle Group — the two read as a
  * hierarchy precisely because they do not look alike, so don't swap them.
  *
  * Extracted from the lead/project detail page, which had it inline; the contact

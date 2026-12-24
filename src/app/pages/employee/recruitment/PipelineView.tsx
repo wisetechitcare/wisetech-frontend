@@ -1,18 +1,18 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { keepPreviousData, useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { UserCircle2, MessageSquare, Wallet, UserCheck, Trash2, Plus, Eye, EyeOff, Info, AlertCircle, Settings2, Users } from "lucide-react";
+import { UserCircle2, MessageSquare, Wallet, UserCheck, Trash2, Plus, Eye, EyeOff, Info, AlertCircle, List, Settings2, SquareKanban, Users } from "lucide-react";
 import { Badge } from '@/ds/ui/badge';
 import { Spinner } from "@/ds/ui/spinner";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/ds/ui/select";
 import { Textarea } from "@/ds/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { PageHeader } from "@/ds/patterns/page-header";
 import { EmptyState } from "@/ds/patterns/empty-state";
 import { FormDialog, FormDialogActions } from "@/ds/patterns/form-dialog";
 import {
     toast, confirmDialog,
-    BoardListViewSwitch,
-    type BoardListView,
 } from "@app/modules/common/components/ui";
 import Button from "@/components/common/button/Button";
 import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
@@ -28,6 +28,7 @@ import { openCandidateOnboarding } from "@services/onboarding";
 import { ONBOARDING_CASES } from "@utils/featureFlags";
 import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
+import { ViewLayout } from "@/constants/common";
 import {
     getApplications, getRequisitions, moveApplicationStage, getApplicationStatuses, getRejectionReasons, getApplicationOffer,
     archiveApplication, stashConversion,
@@ -58,14 +59,14 @@ const PipelineView = ({ companyId }: OrgScoped) => {
      * Board or list, REMEMBERED. It reset to Board on every navigation, so a recruiter who works
      * in the list re-chose it all day. Audit M20.
      */
-    const [mode, setMode] = useRememberedChoice<BoardListView>(
-        "recruitment:pipeline-view", ["board", "list"], "board",
+    const [mode, setMode] = useRememberedChoice<ViewLayout>(
+        "recruitment:pipeline-view", [ViewLayout.BOARD, ViewLayout.LIST], ViewLayout.BOARD,
     );
     /** Narrow to one role — the only honest way past the 200-row page (360 Wave B). The board has a picker;
      *  the list uses its Position column filter. The server applies either, so it covers every application. */
     const [boardRoleId, setBoardRoleId] = useState("");
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-    const requisitionId = mode === "board" ? boardRoleId : pickedFilter(columnFilters, "position");
+    const requisitionId = mode === ViewLayout.BOARD ? boardRoleId : pickedFilter(columnFilters, "position");
 
     const startAdd = () => {
         const q = new URLSearchParams({ roleRequired: "1" });
@@ -324,7 +325,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                 description="Track candidates across stages. Drag cards between columns, or open a candidate to change their stage."
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
-                        {mode === "board" && <Select
+                        {mode === ViewLayout.BOARD && <Select
                             items={[{ value: "", label: "All roles" }, ...roles.map((r) => ({ value: r.id, label: r.title }))]}
                             value={boardRoleId}
                             onValueChange={(val) => setBoardRoleId(String(val ?? ""))}
@@ -339,13 +340,24 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                                 ))}
                             </SelectContent>
                         </Select>}
-                        {/* Kit layout switch — board glyph (kanban) ↔ list. Same chrome as
-                            Roles/Adverts/Candidates CardsListViewSwitch; only the left icon differs. */}
-                        <BoardListViewSwitch
-                            ariaLabel="Pipeline view"
-                            value={mode}
-                            onChange={setMode}
-                        />
+                        <ToggleGroup
+                            aria-label="Pipeline view"
+                            variant="outline"
+                            spacing={0}
+                            value={[mode]}
+                            onValueChange={([next]) => next && setMode(next as ViewLayout)}
+                        >
+                            <Tooltip content="Board">
+                                <ToggleGroupItem value={ViewLayout.BOARD} aria-label="Board">
+                                    <SquareKanban aria-hidden />
+                                </ToggleGroupItem>
+                            </Tooltip>
+                            <Tooltip content="List">
+                                <ToggleGroupItem value={ViewLayout.LIST} aria-label="List">
+                                    <List aria-hidden />
+                                </ToggleGroupItem>
+                            </Tooltip>
+                        </ToggleGroup>
                         <IconButton
                             icon={blind ? <Eye size={16} /> : <EyeOff size={16} />}
                             label={blind ? "Disable blind screening" : "Enable blind screening"}
@@ -406,7 +418,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                             <AlertDescription>
                                 Showing {applications.length} candidates
                                 {requisitionId ? " for this role" : ""}. More remain —
-                                load the next page, or narrow by {mode === "board" ? "role above" : "the Position filter"}.
+                                load the next page, or narrow by {mode === ViewLayout.BOARD ? "role above" : "the Position filter"}.
                             </AlertDescription>
                         </Alert>
                         <div className="mt-2">
@@ -421,7 +433,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                         </div>
                     </div>
                 )}
-                {mode === "board" ? (
+                {mode === ViewLayout.BOARD ? (
                 <div className="flex gap-3 overflow-x-auto pb-2">
                     {/* Candidates whose stage is missing or was removed are listed first rather than
                         silently left off the board — otherwise the column counts never add up to the list. */}

@@ -20,7 +20,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Box, Stack, Typography } from '@mui/material';
 import dayjs from 'dayjs';
 import { KTIcon } from '@metronic/helpers';
-import { SegmentedControl, SettingsSection, toast } from '@app/modules/common/components/ui';
+import { SettingsSection, toast } from '@app/modules/common/components/ui';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 import { TRIO } from '@app/modules/common/components/ui/tw/tokens';
 import { usePermission } from '@hooks/usePermission';
 import { useTimeFormatSetting } from '@hooks/useTimeFormat';
@@ -196,12 +197,19 @@ export function DateTimePanel() {
                     title="your time format"
                     description="How times are shown to you, everywhere in the app."
                     action={
-                        <SegmentedControl<TimeFormatPreference>
-                            options={TIME_FORMAT_OPTIONS}
-                            value={preference}
-                            onChange={setPreference}
-                            ariaLabel="Your time format"
-                        />
+                        <ToggleGroup
+                            aria-label="Your time format"
+                            variant="outline"
+                            size="sm"
+                            spacing={0}
+                            className="overflow-x-auto scrollbar-none max-xl:max-w-56"
+                            value={[preference]}
+                            onValueChange={([next]) => next && setPreference(next as TimeFormatPreference)}
+                        >
+                            {TIME_FORMAT_OPTIONS.map((o) => (
+                                <ToggleGroupItem key={o.value} value={o.value}>{o.label}</ToggleGroupItem>
+                            ))}
+                        </ToggleGroup>
                     }
                 >
                     <Stack spacing={1.25}>
@@ -228,12 +236,18 @@ export function DateTimePanel() {
                         description="What everyone who hasn't picked their own format sees."
                         action={
                             <Box sx={{ opacity: loadingOrg || saving ? 0.5 : 1, pointerEvents: loadingOrg ? 'none' : 'auto' }}>
-                                <SegmentedControl<TimeFormat>
-                                    options={ORG_OPTIONS}
-                                    value={orgFormat}
-                                    onChange={saveOrgFormat}
-                                    ariaLabel="Organization time format"
-                                />
+                                <ToggleGroup
+                                    aria-label="Organization time format"
+                                    variant="outline"
+                                    size="sm"
+                                    spacing={0}
+                                    value={[orgFormat]}
+                                    onValueChange={([next]) => next && saveOrgFormat(next as TimeFormat)}
+                                >
+                                    {ORG_OPTIONS.map((o) => (
+                                        <ToggleGroupItem key={o.value} value={o.value}>{o.label}</ToggleGroupItem>
+                                    ))}
+                                </ToggleGroup>
                             </Box>
                         }
                     >

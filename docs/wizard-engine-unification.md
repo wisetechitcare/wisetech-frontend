@@ -114,7 +114,7 @@ Keep the existing API; add only what B and C need:
 
 ### Phase 2: Shared field layer (weeks 2–3, parallel with Phase 1)
 From the onboarding plan, done once for every flow:
-- [ ] `TextInput` → `WtFieldFormik`; `RadioInput` → `SegmentedControl`/`WtField`; `MonthYearInput` → `MonthPickerField` (done); `DropdownInput` → `WtFieldFormik searchable addOption` (adapters first, then direct use).
+- [ ] `TextInput` → `WtFieldFormik`; `RadioInput` → `WtChoiceField`/`WtField`; `MonthYearInput` → `MonthPickerField` (done); `DropdownInput` → `WtFieldFormik searchable addOption` (adapters first, then direct use).
 - [ ] New kit primitives: **`WtPhoneField`** (ESM-safe), **`WtLocationField`** (from `SmartLocationPicker`).
 - [ ] `ApprovalSettings` off raw `react-select`.
 

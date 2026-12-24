@@ -3,10 +3,10 @@ import { Box, Slider, Typography } from '@mui/material';
 import Cropper from 'react-easy-crop';
 import {
   GlassDialog,
-  SegmentedControl,
   WtButton,
 } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 
 /**
  * Profile photo editor — crop, rotate, flip, filter and adjust.
@@ -521,13 +521,19 @@ const PhotoEditorModal: React.FC<PhotoEditorModalProps> = ({ src, onCancel, onAp
             minHeight: 0,
           }}
         >
-          <SegmentedControl
-            options={TABS}
-            value={tab}
-            onChange={setTab}
-            ariaLabel="Photo editing tools"
-            fullWidth
-          />
+          <ToggleGroup
+            aria-label="Photo editing tools"
+            variant="outline"
+            size="sm"
+            spacing={0}
+            className="w-full"
+            value={[tab]}
+            onValueChange={([next]) => next && setTab(next as typeof tab)}
+          >
+            {TABS.map((o) => (
+              <ToggleGroupItem key={o.value} value={o.value} className="flex-1">{o.label}</ToggleGroupItem>
+            ))}
+          </ToggleGroup>
 
           {/* Only this region scrolls: the tab switcher and the keyboard tip stay
               anchored, so they do not drift as the tab contents change size. */}

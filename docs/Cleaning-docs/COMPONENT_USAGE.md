@@ -2,7 +2,7 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Buttons**, **Components / Cards**, **Components / Charts**, **Components / Progress**, **Patterns / Breakdown Bar**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Forms / Select / Icon Picker**, **Forms / Pickers / Color Picker** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Buttons**, **Components / Toggle Group**, **Components / Cards**, **Components / Charts**, **Components / Progress**, **Patterns / Breakdown Bar**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Forms / Select / Icon Picker**, **Forms / Pickers / Color Picker** and **Forms / Date & Time**.
 
 ---
 
@@ -30,6 +30,56 @@ import { ButtonSize, ButtonVariant } from "@/components/common/button/button-var
 - Never write a native `<button>` for an action, and do not import the old `src/ds/ui/button.tsx`.
 - A day in a month calendar is `CalendarDayButton`: see **Month Calendar** below.
 - All variants, sizes and the allowed exceptions: `docs/BUTTONS.md`.
+
+---
+
+## Toggle Group
+
+### ToggleGroup — pick one view or period from a short set
+
+File: `src/ds/ui/toggle-group.tsx`
+
+It is shadcn's Base UI Toggle Group in the Maia style. `value` is always an array, also when only one can be picked.
+
+```tsx
+import { LayoutGrid, List } from "lucide-react"
+
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group"
+import { Tooltip } from "@/ds/ui/tooltip"
+
+enum View {
+  CARDS = "cards",
+  LIST = "list",
+}
+
+const [view, setView] = useState<View>(View.CARDS)
+
+// One always chosen: pressing the chosen item again gives [], so ignore an empty value
+<ToggleGroup
+  aria-label="View"
+  variant="outline"
+  spacing={0}
+  value={[view]}
+  onValueChange={([next]) => next && setView(next as View)}
+>
+  <ToggleGroupItem value={View.CARDS}><LayoutGrid aria-hidden /> Cards</ToggleGroupItem>
+  <ToggleGroupItem value={View.LIST}><List aria-hidden /> List</ToggleGroupItem>
+</ToggleGroup>
+
+// Icon only: every item needs an aria-label, and a Tooltip to show it
+<Tooltip content="Cards">
+  <ToggleGroupItem value={View.CARDS} aria-label="Cards"><LayoutGrid aria-hidden /></ToggleGroupItem>
+</Tooltip>
+
+// Several can be on
+<ToggleGroup aria-label="Show" multiple spacing={1} value={shown} onValueChange={setShown}>…</ToggleGroup>
+```
+
+- `variant="outline"` with `spacing={0}` joins the items into one control. Without `spacing` they are separate pills.
+- `size`: `sm` (32px) in cards and settings, the default (36px) elsewhere, `lg` (40px) beside a search field or a Select.
+- Always give the group an `aria-label`.
+- A status filter with counts is `SegmentedFilter` (`src/ds/patterns/segmented-filter.tsx`). Switching page content is Tabs.
+- Only for a genuine segmented control. Tab bars (also `PeriodTabs`), filter chips and separate buttons keep their own component, even when they sit in a row.
 
 ---
 

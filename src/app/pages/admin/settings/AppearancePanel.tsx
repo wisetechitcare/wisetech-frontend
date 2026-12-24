@@ -17,12 +17,12 @@ import { KTIcon } from '@metronic/helpers';
 import {
   GlassCard,
   IconBox,
-  SegmentedControl,
   SettingsSection,
   WtButton,
   WtColorPicker,
   type ColorSwatch,
 } from '@app/modules/common/components/ui';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 import { TRIO } from '@app/modules/common/components/ui/tw/tokens';
 import { sheetSx, accentWash, onAccent as contrastOn } from '@app/theme/surfaces';
 import { useAppearance } from '@app/theme/ColorMode';
@@ -197,12 +197,18 @@ export function AppearancePanel() {
           title="theme"
           description="Light, dark, or follow your device."
           action={
-            <SegmentedControl<ColorPreference>
-              options={MODE_OPTIONS}
-              value={preference}
-              onChange={setPreference}
-              ariaLabel="Theme mode"
-            />
+            <ToggleGroup
+              aria-label="Theme mode"
+              variant="outline"
+              size="sm"
+              spacing={0}
+              value={[preference]}
+              onValueChange={([next]) => next && setPreference(next as ColorPreference)}
+            >
+              {MODE_OPTIONS.map((o) => (
+                <ToggleGroupItem key={o.value} value={o.value}>{o.label}</ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           }
         >
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>

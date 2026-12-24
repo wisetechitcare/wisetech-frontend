@@ -7,6 +7,7 @@ import {
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 import { RootState } from '@redux/store';
 import { createMeetings, updateMeeting, fetchAllEmployees, getMyMeetingReminders, setMyMeetingReminders, getMeetingsByProject } from '@services/employee';
 import { getAllProjects } from '@services/projects';
@@ -28,7 +29,7 @@ import {
     MEETING_MODES, MEETING_MODE_META, isOnlineFor, modeHasLink, modeHasPlace, modeOfExisting,
     type MeetingMode,
 } from '@/lib/utils/meetings/meeting-modes';
-import { SegmentedControl, WtSwitch, toast } from '@app/modules/common/components/ui';
+import { WtSwitch, toast } from '@app/modules/common/components/ui';
 import { AgendaRowsEditor, agendaRowsPayload, isAgendaTask, type AgendaRow } from './meetings/AgendaRowsEditor';
 import { ContactPicker, projectContactOptions } from '@app/modules/common/components/ui/ContactPicker';
 import { useDropdownBoundary } from '@app/modules/common/components/ui/dropdownBoundary';
@@ -1228,17 +1229,22 @@ export const MeetingFormBody = forwardRef<MeetingFormBodyHandle, MeetingFormBody
                 )}
                 {!lockProject && !siteVisit && (
                     <Box sx={{ mb: 2 }}>
-                        <SegmentedControl
-                            options={MEETING_SWITCH_KINDS.map((k) => ({
-                                value: k,
-                                label: MEETING_KIND_META[k].label,
-                                icon: <KTIcon iconName={MEETING_KIND_META[k].icon} className="fs-5" />,
-                            }))}
-                            value={kind}
-                            onChange={setKind}
-                            ariaLabel="What kind of meeting"
-                            fullWidth
-                        />
+                        <ToggleGroup
+                            aria-label="What kind of meeting"
+                            variant="outline"
+                            size="sm"
+                            spacing={0}
+                            className="w-full"
+                            value={[kind]}
+                            onValueChange={([next]) => next && setKind(next as MeetingKind)}
+                        >
+                            {MEETING_SWITCH_KINDS.map((k) => (
+                                <ToggleGroupItem key={k} value={k} className="flex-1">
+                                    <KTIcon iconName={MEETING_KIND_META[k].icon} className="fs-5" />
+                                    {MEETING_KIND_META[k].label}
+                                </ToggleGroupItem>
+                            ))}
+                        </ToggleGroup>
                         {/* What the chosen kind is FOR. "General" alone does not say when to
                             reach for it, and this switch is the one place anybody decides. */}
                         <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.75, lineHeight: 1.5 }}>

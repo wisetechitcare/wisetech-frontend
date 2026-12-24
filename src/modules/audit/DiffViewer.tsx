@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Columns2, TextAlignJustify } from 'lucide-react';
 import { C, FONT, RADIUS } from '@/app/modules/configuration/ConfigDesignSystem';
 import { AuditDiffResult, AuditFieldChange } from './audit.service';
 import { ChangeTypeChip, ValueDelta, CategoryBadge, parseFieldSummary, FieldSummaryGrid } from './parts';
@@ -7,6 +8,7 @@ import { diffWords } from './wordDiff';
 import './DiffViewerResponsive.css';
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { Button } from '@/ds/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 
 export type DiffMode = 'unified' | 'sidebyside';
 
@@ -47,32 +49,6 @@ const StatChip: React.FC<{ icon: string; label: string; n: number; color: string
     <i className={icon} style={{ fontSize: 11 }} aria-hidden />
     {n} {label}
   </span>
-);
-
-const ModeBtn: React.FC<{ active: boolean; onClick: () => void; icon: string; label: string }> = ({ active, onClick, icon, label }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    aria-pressed={active}
-    style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: 5,
-      padding: '5px 12px',
-      borderRadius: RADIUS.md,
-      border: 'none',
-      cursor: 'pointer',
-      fontFamily: FONT.body,
-      fontSize: 12,
-      fontWeight: 600,
-      backgroundColor: active ? C.bgCard : 'transparent',
-      color: active ? C.primary : C.textSecondary,
-      boxShadow: active ? C.shadowSm : 'none',
-    }}
-  >
-    <i className={icon} style={{ fontSize: 12 }} aria-hidden />
-    {label}
-  </button>
 );
 
 /* ─── Word-level inline highlighting ──────────────────────────────────────── */
@@ -276,10 +252,10 @@ export const DiffViewer: React.FC<Props> = ({ result, mode, onModeChange, fromMe
           <StatChip icon="bi bi-dash-circle-fill" label="removed" n={result.stats.removed} color={C.danger} />
           <StatChip icon="bi bi-pencil-fill" label="modified" n={result.stats.modified} color={C.amber} />
         </div>
-        <div style={{ display: 'flex', gap: 4, backgroundColor: C.bgSection, padding: 3, borderRadius: RADIUS.md }}>
-          <ModeBtn active={mode === 'unified'} onClick={() => onModeChange('unified')} icon="bi bi-list" label="Unified" />
-          <ModeBtn active={mode === 'sidebyside'} onClick={() => onModeChange('sidebyside')} icon="bi bi-layout-split" label="Side by side" />
-        </div>
+        <ToggleGroup aria-label="Diff layout" variant="outline" size="sm" spacing={0} value={[mode]} onValueChange={([next]) => next && onModeChange(next as DiffMode)}>
+          <ToggleGroupItem value="unified"><TextAlignJustify aria-hidden /> Unified</ToggleGroupItem>
+          <ToggleGroupItem value="sidebyside"><Columns2 aria-hidden /> Side by side</ToggleGroupItem>
+        </ToggleGroup>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <Button variant="outline" size="sm"
             type="button"

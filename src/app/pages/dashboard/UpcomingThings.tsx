@@ -15,6 +15,7 @@ import { KTIcon } from "@metronic/helpers";
 import dayjs from "dayjs";
 import { Cake, CalendarDays, MapPin, TreePalm, Users } from "lucide-react";
 import { IconBox } from "@/ds/patterns/icon-box";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
 import type { Tone } from "@/ds/lib/tone";
 import { fetchAllUsers } from "@services/users";
 import MeetingViewModal from "@pages/employee/MeetingViewModal";
@@ -23,7 +24,6 @@ import { isPackEnabled } from '@utils/tenantPacks';
 import { useColorMode } from '@app/theme/ColorMode';
 import {
   GlassCard,
-  SegmentedControl,
   WtEmptyState,
   label,
 } from '@app/modules/common/components/ui';
@@ -431,7 +431,7 @@ const UpcomingEventsCard: React.FC = () => {
             ? 'No birthdays this month'
             : 'Nothing upcoming';
 
-  // SegmentedControl value must be one of the visible options (Meetings may be pack-gated).
+  // The toggle group's value must be one of the visible options (Meetings may be pack-gated).
   const segmentValue = (
     tabOptions.some((o) => o.value === selectedTab) ? selectedTab : 'All'
   ) as 'All' | 'Meetings' | 'Holidays' | 'Events';
@@ -460,13 +460,20 @@ const UpcomingEventsCard: React.FC = () => {
             {selectedTab === 'All' ? 'Upcoming Activities' : `Upcoming ${selectedTab}`}
           </Typography>
 
-          <SegmentedControl
-            ariaLabel="Upcoming activity type"
-            options={tabOptions}
-            value={segmentValue}
-            onChange={handleTabChange}
-            fullWidth
-          />
+          <ToggleGroup
+            aria-label="Upcoming activity type"
+            variant="outline"
+            size="sm"
+            spacing={0}
+            className="w-full shrink-0 overflow-x-auto scrollbar-none"
+            value={[segmentValue]}
+            // Pressing the selected type again still returns to the first page.
+            onValueChange={([next]) => handleTabChange((next as typeof segmentValue | undefined) ?? segmentValue)}
+          >
+            {tabOptions.map((o) => (
+              <ToggleGroupItem key={o.value} value={o.value} className="min-w-fit flex-1">{o.label}</ToggleGroupItem>
+            ))}
+          </ToggleGroup>
 
           <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
             {isLoading && (

@@ -10,12 +10,12 @@ import {
     GlassDialog,
     WtButton,
     WtEmptyState,
-    SegmentedControl,
     toneAlpha,
     disclosureSx,
     DISCLOSURE,
 } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
+import { SegmentedFilter } from '@/ds/patterns/segmented-filter';
 import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { CheckCircle2, Info } from 'lucide-react';
@@ -639,11 +639,11 @@ export const GoogleContactsImportDialog = ({ open, onClose, onReview, onImported
                         no longer choosing from is just something else to click by mistake. */}
                     {phase === 'ready' && !confirming && (
                         <>
-                            <SegmentedControl
+                            <SegmentedFilter
+                                aria-label="Filter contacts by match"
                                 options={tabs}
                                 value={filter}
-                                onChange={setFilter}
-                                ariaLabel="Filter contacts by match"
+                                onValueChange={(next) => setFilter(next as Filter)}
                             />
                             {/* What the chosen tab actually means, in the place the question
                                 gets asked. A tab whose name is a matching rule needs to say

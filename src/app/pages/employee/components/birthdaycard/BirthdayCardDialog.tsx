@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Box, CircularProgress, Stack, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import { Box, CircularProgress, Stack, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
+import { Monitor, Phone } from "lucide-react";
 import { KTIcon } from "@metronic/helpers";
 import { GlassDialog, WhatsAppIcon, WtButton, toast } from "@app/modules/common/components/ui";
 import { BrandHeader } from "@/ds/patterns/brand-header";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
 import {
   fetchBirthdayCard,
   fetchBirthdayCardImage,
@@ -225,22 +227,23 @@ export default function BirthdayCardDialog({ open, onClose, kind, personId, pers
           </Stack>
         ) : data ? (
           <>
-            <ToggleButtonGroup
-              value={orientation}
-              exclusive
-              size="small"
-              onChange={(_, next) => next && setOrientation(next)}
-              sx={{ alignSelf: "center" }}
+            <ToggleGroup
+              aria-label="Card shape"
+              variant="outline"
+              spacing={0}
+              className="self-center"
+              value={[orientation]}
+              onValueChange={([next]) => next && setOrientation(next as BirthdayCardOrientation)}
             >
-              <ToggleButton value="portrait" sx={{ textTransform: "none", px: 2 }}>
-                <KTIcon iconName="phone" className="fs-5 me-2" />
+              <ToggleGroupItem value="portrait">
+                <Phone aria-hidden />
                 To send · 4:5
-              </ToggleButton>
-              <ToggleButton value="landscape" sx={{ textTransform: "none", px: 2 }}>
-                <KTIcon iconName="screen" className="fs-5 me-2" />
+              </ToggleGroupItem>
+              <ToggleGroupItem value="landscape">
+                <Monitor aria-hidden />
                 For the TV · 16:9
-              </ToggleButton>
-            </ToggleButtonGroup>
+              </ToggleGroupItem>
+            </ToggleGroup>
 
             {/* Capped so the portrait card cannot outgrow the dialog: at full width its
                 1080 × 1350 artboard would push the buttons off the bottom. The box holds
