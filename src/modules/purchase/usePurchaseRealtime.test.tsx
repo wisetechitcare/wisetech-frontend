@@ -2,10 +2,12 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient } from '@tanstack/react-query';
 
 import AddItemWizard from './AddItemWizard';
 import { SAMPLE_LISTS } from './lists.fixtures';
 import { fakeServer, renderWithQueries } from './test-server';
+import { PURCHASE_LISTS_KEY, SIMILAR_ITEMS_KEY } from './usePurchaseLists';
 import { usePurchaseRealtime } from './usePurchaseRealtime';
 
 const socket = vi.hoisted(() => {
@@ -53,6 +55,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 const receive = (event: string, arg?: unknown) => act(() => socket.handlers.get(event)!(arg));
@@ -61,6 +64,9 @@ function Screen() {
   usePurchaseRealtime();
   return <AddItemWizard show onClose={vi.fn()} />;
 }
+
+/** A change is refetched after a short, random wait. */
+const LATER = { timeout: 6_000 };
 
 const open = async () => {
   const view = renderWithQueries(<Screen />);
@@ -81,6 +87,8 @@ describe('usePurchaseRealtime', () => {
     expect(io).toHaveBeenCalledTimes(1);
     expect(io.mock.calls[0][1]).toMatchObject({
       path: '/api/v1/purchase/socket.io', transports: ['websocket'], withCredentials: true,
+      // A handshake refused for too many calls is retried by Socket.IO itself, so not often.
+      reconnectionDelayMax: 30_000,
     });
   });
 
@@ -89,15 +97,43 @@ describe('usePurchaseRealtime', () => {
     await userEvent.type(screen.getByLabelText(/Item Name/), 'Panel');
     addCategory();
     receive('purchase:lists.changed', { ids: ['category-Solar'] });
+    await waitFor(() => expect(listCalls).toBe(2), LATER);
     await userEvent.click(screen.getByLabelText(/^Category/));
     expect(await screen.findByRole('option', { name: 'Solar' })).toBeTruthy();
     expect((screen.getByLabelText(/Item Name/) as HTMLInputElement).value).toBe('Panel');
   });
 
-  it('refetches the lists after a saved item, which may have added a sub-category', async () => {
+  it('refetches similar names after a saved item, and not the lists', async () => {
     await open();
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    vi.useFakeTimers();
     receive('purchase:items.changed', { ids: ['item-1'] });
-    await waitFor(() => expect(listCalls).toBe(2));
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(invalidate.mock.calls).toEqual([[{ queryKey: SIMILAR_ITEMS_KEY }]]);
+  });
+
+  it('waits a moment and refetches once for a burst of changes', async () => {
+    const view = await open();
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    vi.useFakeTimers();
+    for (let n = 0; n < 5; n++) {
+      receive('purchase:items.changed', { ids: [`item-${n}`] });
+      receive('purchase:lists.changed', { ids: [`category-${n}`] });
+    }
+    expect(invalidate).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey).sort()).toEqual(
+      [PURCHASE_LISTS_KEY, SIMILAR_ITEMS_KEY],
+    );
+
+    // A later change is not swallowed by the earlier one, and nothing is left after the screen closes.
+    receive('purchase:lists.changed', { ids: ['category-9'] });
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(invalidate).toHaveBeenCalledTimes(3);
+    receive('purchase:lists.changed', { ids: ['category-10'] });
+    view.unmount();
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(invalidate).toHaveBeenCalledTimes(3);
   });
 
   it('refetches after a reconnect, for what was missed', async () => {
