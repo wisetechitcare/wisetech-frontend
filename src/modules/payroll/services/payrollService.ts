@@ -162,6 +162,8 @@ export interface PayrollLedger {
   generatedAt: string | null;
   lockedAt: string | null;
   lockedBy: string | null;
+  /** The company this header belongs to: a month has one header per company in the family. */
+  company?: { name: string } | null;
 }
 
 export const payrollService = {
@@ -190,7 +192,7 @@ export const payrollService = {
   },
 
   /**
-   * Lock all DRAFT salary records for a payroll month (immutable after this).
+   * Lock one company's DRAFT salary records for the month (immutable after this).
    */
   lockPayroll: async (payrollId: string) => {
     const response = await axios.post(`${API_URL}/payroll/${payrollId}/lock`);
