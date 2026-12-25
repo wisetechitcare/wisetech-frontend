@@ -7,6 +7,7 @@ import { PageHeader } from '@/ds/patterns/page-header';
 import { SectionGuard } from '@app/modules/common/components/SectionGuard';
 import AddItemWizard from './AddItemWizard';
 
+import { usePurchaseRealtime } from './usePurchaseRealtime';
 import { canSection } from '@utils/can';
 import type { RootState } from '@redux/store';
 
@@ -14,6 +15,7 @@ function ItemMaster() {
   const [isAdding, setIsAdding] = useState<boolean>(false);
   useSelector((state: RootState) => state.authz.access);
   const canWrite = canSection('purchase.items', 'write');
+  usePurchaseRealtime();
 
   return (
     <div className="p-4 sm:p-6">

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
@@ -11,6 +11,9 @@ import { fakeServer, renderWithQueries } from './test-server';
 import { store } from '@redux/store';
 import { fetchAuthzCapabilities } from '@redux/slices/authz';
 import { DEFAULT_TENANT_PACKS } from '@constants/entitlements';
+
+const io = vi.hoisted(() => vi.fn(() => ({ on: vi.fn(), connect: vi.fn(), disconnect: vi.fn() })));
+vi.mock('socket.io-client', () => ({ io }));
 
 const signIn = (read: boolean, write: boolean, psa = true) =>
   store.dispatch(
@@ -38,7 +41,10 @@ const open = () =>
 
 const addItem = () => screen.queryByRole('button', { name: 'Add Item' });
 
-beforeEach(() => void fakeServer());
+beforeEach(() => {
+  fakeServer();
+  io.mockClear();
+});
 afterEach(cleanup);
 
 describe('ItemMasterPage', () => {
@@ -55,6 +61,17 @@ describe('ItemMasterPage', () => {
     open();
     expect(screen.getByRole('heading', { name: 'Item Master' })).toBeTruthy();
     expect(addItem()).toBeNull();
+  });
+
+  it('listens for live updates with Read, and not without', () => {
+    signIn(true, false);
+    open();
+    expect(io).toHaveBeenCalledTimes(1);
+    cleanup();
+    io.mockClear();
+    signIn(false, false);
+    open();
+    expect(io).not.toHaveBeenCalled();
   });
 
   it('shows No access instead of the page without Read', () => {

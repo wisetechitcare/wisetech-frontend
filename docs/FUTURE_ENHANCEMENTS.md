@@ -1349,6 +1349,9 @@ Added 2026-12-22. The wizard saves to the Purchase service (2026-12-24).
   check a list that does not exist; the similar-name hint under the name is the only way to look.
 - **Quick add in a purchase order** — add an item without leaving the order.
 - **Excel import** — bulk items.
+- **Live updates need the sign-in cookie** — a browser socket cannot send an `Authorization` header, so a session held
+  only as a stored token (from before the cookie release) gets no live updates and is not told. — Ends when the header
+  fallback is removed.
 - **Barcode preview** — show the barcode that will print.
 - **Money formatting inside `NumberField`** — the rupee value is shown as a hint. The check that blocks half-typed
   input such as `1e` lives in the wizard; move it into the field when a second screen uses it.

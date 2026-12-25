@@ -45,6 +45,7 @@ export default defineConfig({
       '/api/v1/purchase': {
         target: 'http://127.0.0.1:9200',
         changeOrigin: true,
+        ws: true,
       },
       '/api': {
         target: 'http://localhost:9000',
