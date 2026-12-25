@@ -4,6 +4,7 @@ import { C, FONT, SP, RADIUS } from '@app/modules/configuration';
 import { Button } from '@/ds/ui/button';
 import { getPresetPath, PATH_SEPARATOR, PresetTaskLike } from '@utils/presetTaskHierarchy';
 import { groupStagesByScope } from '@utils/categoryScope';
+import { ViewLayout } from '@/constants/common';
 
 /**
  * StageBoard
@@ -40,12 +41,9 @@ export interface StageRow {
   subCategory?: { id: string; name: string } | null;
 }
 
-/** The two layouts, and the union the kit's generic ViewModeSwitch is parameterised on. */
-export type StageView = 'grid' | 'list';
-
 interface Props {
   stages: StageRow[];
-  view: StageView;
+  view: ViewLayout;
   /**
    * The whole preset tree, for resolving a task's ancestry. A stage stores only the node's id
    * and the API returns only the node itself, so the chain has to be walked here — the same
@@ -278,7 +276,7 @@ const StageBoard: React.FC<Props> = ({ stages, view, presetTasks, onAddTask, onE
         <div key={group.key} style={{ display: 'flex', flexDirection: 'column', gap: SP.sm }}>
           <ScopeHeading label={group.label} count={group.stages.length} />
 
-          {view === 'grid' ? (
+          {view === ViewLayout.GRID ? (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: SP.md }}>
               {group.stages.map((stage) => (
                 <StageCard key={stage.id} stage={stage} {...actions} />

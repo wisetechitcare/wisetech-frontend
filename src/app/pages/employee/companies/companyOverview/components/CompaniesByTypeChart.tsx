@@ -4,6 +4,7 @@ import { Button } from '@/ds/ui/button';
 import { Checkbox } from '@/ds/ui/checkbox';
 import { Label } from '@/ds/ui/label';
 import { Popover } from '@/ds/ui/popover';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 import { pressableProps } from '@app/modules/common/components/ui/a11y';
 import { cn } from '@/ds/lib/utils';
 
@@ -359,14 +360,6 @@ const CompaniesByTypeChart: React.FC<Props> = ({
     boxShadow: "0 1px 3px rgba(16,24,40,.05)", overflow: "hidden", fontFamily: "'Inter',system-ui,sans-serif",
     color: "#1f2733", width: "100%",
   };
-  const segBtn = (on: boolean): React.CSSProperties => ({
-    height: 28, padding: "0 16px", border: "none", borderRadius: 6, fontSize: 12.5, fontWeight: 700,
-    cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap", flex: isMobile ? 1 : "none",
-    // Selected segment: solid brand fill + white text so it's unmistakably active.
-    background: on ? ACCENT : "transparent", color: on ? "#fff" : "#8893a0",
-    boxShadow: on ? "0 1px 3px rgba(156,70,70,.35)" : "none",
-    transition: "background .15s ease, color .15s ease",
-  });
   const ctrlBtn: React.CSSProperties = {
     height: 34, padding: "0 13px", border: "1px solid #dde2e8", background: "#fff", borderRadius: 8,
     fontSize: 12.5, fontWeight: 500, color: "#46505d", cursor: "pointer", fontFamily: "inherit",
@@ -392,10 +385,10 @@ const CompaniesByTypeChart: React.FC<Props> = ({
 
       {/* Toolbar */}
       <div style={{ padding: isMobile ? "0 16px 12px" : "0 24px 14px", display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "stretch" : "center", gap: isMobile ? 8 : 10, flexWrap: "wrap" }}>
-        <div style={{ display: "flex", background: "#f1f3f6", border: "1px solid #e6e9ee", borderRadius: 8, padding: 3, width: isMobile ? "100%" : undefined }}>
-          <button data-wt-control="segmented" aria-pressed={group === "type"} style={segBtn(group === "type")} onClick={() => setGroup("type")}>By Type</button>
-          <button data-wt-control="segmented" aria-pressed={group === "service"} style={segBtn(group === "service")} onClick={() => setGroup("service")}>By Sub-service</button>
-        </div>
+        <ToggleGroup aria-label="Group by" variant="outline" spacing={0} className={cn(isMobile && "w-full")} value={[group]} onValueChange={([next]) => next && setGroup(next as typeof group)}>
+          <ToggleGroupItem value="type" className={cn(isMobile && "flex-1")}>By Type</ToggleGroupItem>
+          <ToggleGroupItem value="service" className={cn(isMobile && "flex-1")}>By Sub-service</ToggleGroupItem>
+        </ToggleGroup>
 
         <div style={{ position: "relative", width: isMobile ? "100%" : undefined, flex: isMobile ? undefined : "1", minWidth: isMobile ? undefined : 200, maxWidth: isMobile ? undefined : 300 }}>
           <AppIcon name="bi-search" className="fs-7" color="#aab2bd" style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)" }} />
