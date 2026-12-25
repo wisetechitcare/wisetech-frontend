@@ -4,6 +4,7 @@ import * as z from 'zod';
 import CheckboxField from '@/components/form/checkbox-field/CheckboxField';
 import Input from '@/components/form/input/Input';
 import SelectField from '@/components/form/select-field/SelectField';
+import { FieldError, FieldLegend, FieldSet } from '@/ds/ui/field';
 import NewEntryDialog, { type NewEntryProps } from './NewEntryDialog';
 
 import { ItemType } from './item-form';
@@ -76,8 +77,8 @@ export default function NewUnitDialog({ type, onChosen, ...props }: NewUnitDialo
             error={!!errors.decimals}
             hint={errors.decimals}
           />
-          <fieldset className="grid gap-2" aria-describedby={errors.types ? 'new-unit-types-error' : undefined}>
-            <legend className="mb-2 text-sm font-medium">Used For</legend>
+          <FieldSet className="grid gap-2" aria-describedby={errors.types ? 'new-unit-types-error' : undefined}>
+            <FieldLegend variant="label">Used For</FieldLegend>
             {TYPES.map((row) => (
               <CheckboxField
                 key={row.value}
@@ -91,9 +92,9 @@ export default function NewUnitDialog({ type, onChosen, ...props }: NewUnitDialo
               />
             ))}
             {errors.types && (
-              <p id="new-unit-types-error" role="alert" className="text-sm text-destructive">{errors.types}</p>
+              <FieldError id="new-unit-types-error">{errors.types}</FieldError>
             )}
-          </fieldset>
+          </FieldSet>
         </>
       )}
     </NewEntryDialog>
