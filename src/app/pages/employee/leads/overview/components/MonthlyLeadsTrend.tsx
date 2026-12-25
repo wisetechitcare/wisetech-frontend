@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
 import dayjs, { Dayjs } from "dayjs";
-import { getMonthlyLeadAnalytics } from "@services/lead";
-import { transformYearlyDatas } from "@utils/leadsProjectCompaniesStatistics";
-import YearlyStatusCountChart from "@pages/employee/projects/commonComponents/YearlyStatusCountChart";
+
+import LeadTrendCard from "./charts/LeadTrendCard";
+
+import { useMonthlyLeads } from "@/hooks/leads/use-lead-overview";
+import type { LeadTrendMonth } from "@/lib/utils/leads/lead-trend";
 
 /**
  * Monthly Leads Trend — month-by-month lead counts grouped by LEAD status
@@ -11,8 +12,7 @@ import YearlyStatusCountChart from "@pages/employee/projects/commonComponents/Ye
  *
  * Self-contained: fetches its own monthly analytics for the given range, so it
  * can be dropped into any Leads Overview period view's Summary slot. Drill-down
- * (via YearlyStatusCountChart) opens the lead list filtered to that month +
- * status (entityScope="lead").
+ * opens the lead list filtered to that month + status.
  */
 const toStr = (d?: string | Dayjs) =>
   d ? (dayjs.isDayjs(d) ? d.format("YYYY-MM-DD") : dayjs(d).format("YYYY-MM-DD")) : "";
@@ -27,6 +27,7 @@ const toStr = (d?: string | Dayjs) =>
  */
 const TREND_MAX_MONTHS = 24;
 const TREND_FALLBACK_MONTHS = 12;
+const NO_MONTHS: LeadTrendMonth[] = [];
 
 const MonthlyLeadsTrend = ({
   startDate,
@@ -35,7 +36,6 @@ const MonthlyLeadsTrend = ({
   startDate?: string | Dayjs;
   endDate?: string | Dayjs;
 }) => {
-  const [data, setData] = useState<any[]>([]);
   const rawStart = toStr(startDate);
   const rawEnd = toStr(endDate);
 
@@ -50,33 +50,18 @@ const MonthlyLeadsTrend = ({
     : rawStart;
   const endStr = isWide ? anchorEnd.endOf("month").format("YYYY-MM-DD") : rawEnd;
 
-  useEffect(() => {
-    if (!startStr || !endStr) return;
-    let active = true;
-    getMonthlyLeadAnalytics(startStr, endStr)
-      .then((r: any) => {
-        if (active) setData(transformYearlyDatas(r?.data || []));
-      })
-      .catch(() => {
-        if (active) setData([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, [startStr, endStr]);
+  const { data, isPending, isError, refetch } = useMonthlyLeads({ startDate: startStr, endDate: endStr });
 
   return (
-    <YearlyStatusCountChart
-      data={data}
+    <LeadTrendCard
       // Say the window out loud when clamped, so a narrower chart than the
       // selected period doesn't look like missing data.
       title={isWide ? `Monthly Leads Trend (last ${TREND_FALLBACK_MONTHS} months)` : "Monthly Leads Trend"}
-      height={400}
-      stacked
-      isThisBelongsToLead
-      entityScope="lead"
-      startDate={startStr ? dayjs(startStr) : undefined}
-      endDate={endStr ? dayjs(endStr) : undefined}
+      months={data ?? NO_MONTHS}
+      isLoading={isPending}
+      isError={isError && !data}
+      onRetry={refetch}
+      opensLeads
     />
   );
 };

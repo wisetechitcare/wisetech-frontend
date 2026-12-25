@@ -2,20 +2,24 @@ import React, { useEffect, useId, useState } from "react";
 import { ChevronLeft, ChevronRight, Target } from "lucide-react";
 import dayjs from "dayjs";
 
+import { ButtonSize } from "@/components/common/button/button-variants";
+import IconButton from "@/components/common/button/IconButton";
 import { FormDialog } from "@/ds/patterns/form-dialog";
-import { Button } from "@/ds/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/ds/ui/field";
 import { Input } from "@/ds/ui/input";
+import { toast } from "@/ds/ui/sonner";
 import { Spinner } from "@/ds/ui/spinner";
 
+import { LeadValueType } from "@/lib/constants/leads/lead-value-type";
 import { getMonthlyTargets, saveMonthlyTargets } from "@services/lead";
+import { apiErrorMessage } from "@utils/apiError";
 
 interface ManageTargetModalProps {
   show: boolean;
   onHide: () => void;
   onSave: () => void;
   initialYear?: number;
-  targetType?: "inquiry" | "received";
+  targetType: LeadValueType;
 }
 
 const months = [
@@ -40,14 +44,14 @@ const ManageTargetModal: React.FC<ManageTargetModalProps> = ({
   onHide,
   onSave,
   initialYear,
-  targetType = "inquiry",
+  targetType,
 }) => {
   const formId = useId();
-  const [currentYear, setCurrentYear] = useState(initialYear || dayjs().year());
+  const [currentYear, setCurrentYear] = useState<number>(initialYear || dayjs().year());
   const [targetData, setTargetData] = useState<number[]>(emptyYear());
   const [baseline, setBaseline] = useState<number[]>(emptyYear());
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [saving, setSaving] = useState<boolean>(false);
 
   useEffect(() => {
     if (show && initialYear) setCurrentYear(initialYear);
@@ -97,21 +101,27 @@ const ManageTargetModal: React.FC<ManageTargetModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    let message = "Failed to save targets";
+    let isError = true;
+    setSaving(true);
     try {
-      setSaving(true);
       const formattedTargets = targetData.map((val, idx) => ({
         month: idx,
         targetAmount: val,
       }));
-      await saveMonthlyTargets(currentYear, formattedTargets, targetType);
-      onSave();
-      onHide();
-    } catch (err) {
-      console.error(err);
-      window.alert("Failed to save targets");
+      const response = await saveMonthlyTargets(currentYear, formattedTargets, targetType);
+      message = response.message || message;
+      isError = !!response.hasError;
+    } catch (error) {
+      message = apiErrorMessage(error, message);
     } finally {
+      if (isError) toast.error(message);
+      else toast.success(message);
       setSaving(false);
     }
+    if (isError) return;
+    onSave();
+    onHide();
   };
 
   const targetLabel = targetType.charAt(0).toUpperCase() + targetType.slice(1);
@@ -134,27 +144,23 @@ const ManageTargetModal: React.FC<ManageTargetModalProps> = ({
       dirty={dirty}
       subheader={
         <div className="flex items-center justify-between gap-2">
-          <Button
+          <IconButton
             type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Previous year"
+            size={ButtonSize.SM}
+            icon={<ChevronLeft aria-hidden />}
+            label="Previous year"
             disabled={saving || loading}
             onClick={() => setCurrentYear((y) => y - 1)}
-          >
-            <ChevronLeft aria-hidden />
-          </Button>
+          />
           <p className="m-0 text-sm font-semibold tabular-nums text-foreground">{currentYear}</p>
-          <Button
+          <IconButton
             type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Next year"
+            size={ButtonSize.SM}
+            icon={<ChevronRight aria-hidden />}
+            label="Next year"
             disabled={saving || loading}
             onClick={() => setCurrentYear((y) => y + 1)}
-          >
-            <ChevronRight aria-hidden />
-          </Button>
+          />
         </div>
       }
     >

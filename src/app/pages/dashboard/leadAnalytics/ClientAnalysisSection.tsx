@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
 import dayjs from "dayjs";
-import AnalyticsCard from "./AnalyticsCard";
 import AnalyticsHeader from "./AnalyticsHeader";
-import RankedBarChart from "./RankedBarChart";
+import LeadRankingCard from "./LeadRankingCard";
 import { ChartDatum, ChartMetric, applyMetric } from "./leadAnalyticsUtils";
 import { formatCurrencyCompact } from "@utils/currency";
 import { getLeadsByExternalReferralAnalytics } from "@services/lead";
@@ -23,21 +22,18 @@ interface Props {
   metric?: ChartMetric;
 }
 
-const isEmpty = (d?: ChartDatum[]) =>
-  !d || d.length === 0 || d.every((x) => !x.value || x.value <= 0);
-
 const NA = "__NA__";
 type ViewKey = "companyType" | "company" | "contact";
 
 /**
- * Client Analysis — one full-width ranked bar chart with a segmented toggle to
+ * Client Analysis — one full-width ranking with a segmented toggle to
  * switch between three breakdowns, all sourced from EXTERNAL referrals
  * (Referral Details → External):
  *   • By Company Type (referring company's type)
  *   • By Company (referring company)
  *   • By Contact (referring contact)
  *
- * A single full-width chart (instead of three cramped columns) gives long company
+ * A single full-width ranking (instead of three cramped columns) gives long company
  * and contact names room to breathe. Self-contained: fetches its own analytics for
  * the given range so pages only drop it in with the dates they already compute.
  */
@@ -75,9 +71,7 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
     };
   }, [startDate, endDate]);
 
-  // Re-point each breakdown at the chosen measure. RankedBarChart plots `value`
-  // and keeps the count as `volumeValue` for its tooltip, so one swap covers all
-  // three views. Drill-down still matches on label, and `id` survives the map.
+  // Re-point each breakdown at the chosen measure, so one swap covers all three views. Drill-down still matches on label, and `id` survives the map.
   const byMetric = React.useMemo(
     () => ({
       companyType: applyMetric(companyTypeData, metric),
@@ -92,7 +86,7 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
     label: string;
     icon: string;
     data: ChartDatum[];
-    barColor?: string;
+    tone?: string;
     title: string;
     emptyHint: string;
   }[] = [
@@ -109,7 +103,7 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
       label: "Company",
       icon: "bi-building",
       data: byMetric.company,
-      barColor: "#0EA5E9",
+      tone: "#0EA5E9",
       title: "Leads by Company",
       emptyHint: "No company data for this period.",
     },
@@ -118,13 +112,14 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
       label: "Contact",
       icon: "bi-person",
       data: byMetric.contact,
-      barColor: "#8B5CF6",
+      tone: "#8B5CF6",
       title: "Leads by Contact",
       emptyHint: "No contact data for this period.",
     },
   ];
 
   const activeView = views.find((v) => v.key === view) || views[0];
+  const ranking = `Ranked by lead ${isAmount ? "value" : "volume"}`;
   // Sum of whatever is plotted — lead count in Number mode, money in Amount mode.
   const activeTotal = activeView.data.reduce((sum, d) => sum + (d.value || 0), 0);
 
@@ -173,35 +168,25 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
         icon="bi-buildings"
         accent="#EC4899"
       />
-      <AnalyticsCard
-        title={`By ${activeView.label}`}
-        subtitle={
-          isEmpty(activeView.data)
-            ? isAmount
-              ? "Ranked by lead value"
-              : "Ranked by lead volume"
-            : isAmount
-            ? `Ranked by lead value · ${activeView.data.length} groups · ${formatCurrencyCompact(
-                activeTotal
-              )} referral value`
-            : `Ranked by lead volume · ${activeView.data.length} groups · ${activeTotal} referral leads`
+      {segmentedToggle}
+      <LeadRankingCard
+        key={activeView.key}
+        title={activeView.title}
+        description={
+          activeTotal > 0
+            ? `${ranking} · ${activeView.data.length} groups · ${
+                isAmount
+                  ? `${formatCurrencyCompact(activeTotal)} referral value`
+                  : `${activeTotal} referral leads`
+              }`
+            : ranking
         }
-        index={0}
-        isEmpty={isEmpty(activeView.data)}
-        emptyHint={activeView.emptyHint}
-        headerRight={segmentedToggle}
-      >
-        <RankedBarChart
-          key={activeView.key}
-          data={activeView.data}
-          onSelect={handleSelect}
-          valueLabel
-          height={400}
-          barColor={activeView.barColor}
-          title={activeView.title}
-          metric={metric}
-        />
-      </AnalyticsCard>
+        data={activeView.data}
+        metric={metric}
+        tone={activeView.tone}
+        emptyMessage={activeView.emptyHint}
+        onSelect={handleSelect}
+      />
 
       <ChartDialogModal
         open={drill.open}

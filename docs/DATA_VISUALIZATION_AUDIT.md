@@ -159,6 +159,7 @@ What they share:
 | 4. Remaining types and migration map | Audit of what the shared components do not cover, and a map from each live chart to its shared component. The light and dark checks, play tests and docs first planned here were done in chunks 2 and 3 | Done, waiting for review |
 | 5. `CartesianChart` gaps | Stacking, a colour per series, the series in `onSelect`. Storybook only | Done in Storybook, waiting for review |
 | 6. Tasks overview | The first app screen: `TaskCustomChart` draws with `DonutChart` in `ChartCard` | Done, waiting for review |
+| 7. Leads overview | Every chart on Leads › Overview, in all periods | Done, waiting for review |
 | Later, separately | Moving screens, then removing ECharts and ApexCharts, and Recharts once Reimbursements moves | Order proposed in [chunk 4](#recommended-next-chunk) |
 
 ### Chunk 1: engine check
@@ -361,6 +362,22 @@ Done on 2026-12-23. The first app screen on the shared charts. The chart is a pi
 | Fixed in the shared tooltip | The bubble could cover the slice under the pointer, which ended the hover and closed the bubble. The pointer now passes through it (`ChartTooltip` in [chart-parts.tsx](../src/ds/patterns/chart-parts.tsx)). No prop changed |
 
 A failed request now shows an error with Retry.
+
+### Chunk 7: Leads overview
+
+Done on 2026-12-25. Every chart on Leads › Overview now uses the shared components, in all six periods. No shared component changed. The call sites and line numbers in the sections below describe the code before this chunk.
+
+| Was | Now |
+|---|---|
+| `PipelineHealthRing`, `PipelineDistribution` | `ProgressRing` (¾) + `RankedBarList`, in `LeadPipelineCard` |
+| `RankedBarChart`, `CustomBarChart` | `RankedBarList`, in `LeadRankingCard` (sort, top 10, View all) |
+| `AcquisitionGauge`, `CustomPieCharts` | `DonutChart`, in `LeadDonutCard` |
+| `MonthlyLeadsChart`, `YearlyPerformanceAnalytics`, `MonthlyBarWithTarget` | `CartesianChart`, in `LeadTargetCard`. The old tooltip's extra figures are text under the chart |
+| `YearlyStatusCountChart` | `CartesianChart` (stacked areas, or one stacked bar for a single month), in `LeadTrendCard` |
+
+Deleted, with no users left: `AcquisitionGauge`, `CategorySunburst`, `LocationBubbleChart`, `YearlyGrowthChart`, `YearlyInsightsPanel`, `YearlyCumulativePerformance`.
+
+Still on the old charts because other screens use them: `RankedBarChart`, `AnalyticsCard`, `PipelinePerformance` and `YearlyStatusCountChart` (Projects), `CustomPieCharts` (Dashboard), `CustomBarChart` (Contacts, Companies).
 
 
 **How this was checked.** An import graph of `src` was built from the code (2,403 modules, 1,718 reachable from `src/main.tsx`). Every visual component was traced from its call sites to its route, and the live chart files were read. Every path and line number in this document was checked against the code at the commit above. The app and Storybook were not run, so anything about on-screen appearance is marked *not verified in a browser*.

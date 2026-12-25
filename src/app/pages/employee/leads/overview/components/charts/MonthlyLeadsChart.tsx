@@ -1,573 +1,78 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { Card, CardContent } from "@/ds/ui/card";
-import { Spinner } from "@/ds/ui/spinner";
-import {
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-  Line,
-  ComposedChart,
-  ReferenceLine,
-  Label,
-} from "recharts";
-import {
-  getMonthlyLeadAnalytics,
-  getMonthlyTargets,
-  getDailyMonthlyRunRate,
-} from "@services/lead";
-import ManageTargetModal from "../modals/ManageTargetModal";
-import dayjs from "dayjs";
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { getCurrencySymbol, currencyPrefix } from '@utils/currency';
-import { canSection } from "@utils/can";
-import { Button as KitButton } from '@/ds/ui/button';
+import dayjs, { type Dayjs } from "dayjs";
+import { useEffect, useMemo, useState } from "react";
 
-interface PerformanceData {
-  receivedCount: number;
-  inquiryCount: number;
-  day: string;
-  inquiry: number;
-  received: number;
-}
+import LeadProgressChart from "./LeadProgressChart";
+import LeadTargetCard from "./LeadTargetCard";
 
-interface ApiResponse {
-  data: PerformanceData[];
-  monthlyTargetInquiry: number;
-  monthlyTargetReceived: number;
-}
+import { useDailyLeadProgress } from "@/hooks/leads/use-lead-overview";
+import { LeadValueType } from "@/lib/constants/leads/lead-value-type";
+import { buildLeadProgress } from "@/lib/utils/leads/lead-progress";
+import { formatDateLong } from "@/utils/dateFormats";
+import { LEAD_VALUE_OPTIONS, LEAD_VALUES } from "./lead-values";
 
 interface MonthlyLeadsChartProps {
   startDate: string;
-  endDate: string;
-  title?: string;
 }
 
-const formatIndianNumber = (num: any) => {
-  const val = typeof num === "number" ? num : parseFloat(num);
-  if (isNaN(val)) return num?.toString() || "";
+/** The month's inquiry or received value, day by day, against the monthly target. */
+const MonthlyLeadsChart = ({ startDate }: MonthlyLeadsChartProps) => {
+  const [month, setMonth] = useState<Dayjs>(dayjs(startDate));
+  const [valueType, setValueType] = useState<LeadValueType>(LeadValueType.INQUIRY);
+  const { data, isPending, isError, refetch } = useDailyLeadProgress(month.year(), month.month() + 1);
 
-  const absVal = Math.abs(val);
-  const fullValue = val.toFixed(2);
+  useEffect(() => setMonth(dayjs(startDate)), [startDate]);
 
-  let short = "";
-  if (absVal >= 10000000)
-    short = (val / 10000000).toFixed(2).replace(/\.00$/, "") + " Cr";
-  else if (absVal >= 100000)
-    short = (val / 100000).toFixed(2).replace(/\.00$/, "") + " L";
-  else if (absVal >= 1000)
-    short = (val / 1000).toFixed(2).replace(/\.00$/, "") + " K";
+  const isInquiry = valueType === LeadValueType.INQUIRY;
+  const goal = Number(isInquiry ? data?.monthlyTargetInquiry : data?.monthlyTargetReceived) || 0;
+  const points = useMemo(
+    () =>
+      buildLeadProgress(
+        (data?.data ?? []).map((day) => ({
+          label: String(day.day),
+          value: Number(isInquiry ? day.inquiry : day.received),
+          count: isInquiry ? day.inquiryCount : day.receivedCount,
+          isActive: day.inquiryCount > 0 || day.receivedCount > 0,
+          target: goal,
+        })),
+        goal,
+      ),
+    [data, isInquiry, goal],
+  );
 
-  return short
-    ? `${val < 0 ? "-" : ""}${currencyPrefix()}${Math.abs(val).toFixed(2)} (${short.replace("-", "")})`
-    : `${val < 0 ? "-" : ""}${currencyPrefix()}${Math.abs(val).toFixed(2)}`;
-};
-const formatShort = (val: number) => {
-  const absVal = Math.abs(val);
-
-  if (absVal >= 10000000)
-    return (val / 10000000).toFixed(2).replace(/\.00$/, "") + " Cr";
-
-  if (absVal >= 100000)
-    return (val / 100000).toFixed(2).replace(/\.00$/, "") + " L";
-
-  if (absVal >= 1000)
-    return (val / 1000).toFixed(2).replace(/\.00$/, "") + " K";
-
-  return val.toString();
-};
-
-const MonthlyLeadsChart: React.FC<MonthlyLeadsChartProps> = ({
-  startDate: propStartDate,
-  endDate: propEndDate,
-  title = "Monthly Value Performance Analytics",
-}) => {
-  const canWrite = canSection("crm.leads", "write");
-  const [currentDate, setCurrentDate] = useState(dayjs(propStartDate));
-  const [rawData, setRawData] = useState<ApiResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<"inquiry" | "received">("inquiry");
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [showFullDigits, setShowFullDigits] = useState(false);
-  const [targetTypeToEdit, setTargetTypeToEdit] = useState<
-    "inquiry" | "received" | null
-  >(null);
-
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const year = currentDate.year();
-      const month = currentDate.month() + 1; // 1-indexed for backend
-
-      console.log(`Fetching daily performance data for ${year}-${month}`);
-
-      const response = await getDailyMonthlyRunRate(year, month);
-      console.log("Daily Monthly Revenue Projection Response:", response);
-
-      if (response && response.data) {
-        setRawData({
-          data: response.data,
-          monthlyTargetInquiry: response.monthlyTargetInquiry || 0,
-          monthlyTargetReceived: response.monthlyTargetReceived || 0,
-        });
-      } else {
-        console.warn("No data received for daily Revenue Projection");
-        setRawData(null);
-      }
-    } catch (err) {
-      console.error("Error fetching daily Revenue Projection:", err);
-      setError("Failed to load daily performance data");
-    } finally {
-      setLoading(false);
-    }
-  }, [currentDate]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  useEffect(() => {
-    setCurrentDate(dayjs(propStartDate));
-  }, [propStartDate]);
-
-  const navigateMonth = (direction: "prev" | "next") => {
-    const offset = direction === "prev" ? -1 : 1;
-    setCurrentDate((prev) => prev.add(offset, "month"));
-  };
-
-  const transformedData = useMemo(() => {
-    if (!rawData || !rawData.data || rawData.data.length === 0) return [];
-
-    const { data, monthlyTargetInquiry, monthlyTargetReceived } = rawData;
-    const monthlyTarget =
-      viewMode === "inquiry" ? monthlyTargetInquiry : monthlyTargetReceived;
-    const lastActiveIndex = [...data].reverse().findIndex(item => (item.inquiryCount > 0 || item.receivedCount > 0));
-    const cutoffIndex = lastActiveIndex === -1 ? -1 : data.length - 1 - lastActiveIndex;
-
-    let cumulativeValue = 0;
-    let cumulativeCount = 0;
-    let sumForAverage = 0;
-
-    const dataPoints = data.map((item: any, index: number) => {
-      const dailyValue = viewMode === "inquiry" ? item.inquiry : item.received;
-      const dailyCount =
-        viewMode === "inquiry" ? item.inquiryCount : item.receivedCount;
-      cumulativeValue += dailyValue;
-      cumulativeCount += dailyCount;
-
-      const isPastData = index > cutoffIndex;
-      if (!isPastData) {
-        sumForAverage += cumulativeValue;
-      }
-
-      return {
-        label: item.day,
-        fullDate: item.date,
-        value: dailyValue,
-        cumulativeValue: isPastData ? null : cumulativeValue,
-        cumulativeCount: cumulativeCount,
-        target: monthlyTarget,
-        gap: Number((cumulativeValue - monthlyTarget).toFixed(2)),
-      };
-    });
-
-    // Calculate prediction and required pace
-    const historicalAverage = cutoffIndex >= 0 ? sumForAverage / (cutoffIndex + 1) : 0;
-    let lastProjection = dataPoints[cutoffIndex]?.cumulativeValue || 0;
-    const totalDays = dataPoints.length;
-
-    return dataPoints.map((point: any, index: number) => {
-      let projectionValue = null;
-      if (index === cutoffIndex) {
-        projectionValue = point.cumulativeValue;
-      } else if (index > cutoffIndex) {
-        lastProjection += historicalAverage;
-        projectionValue = lastProjection;
-      }
-
-      // Dynamic Required Pace calculation: (Target - Current) / Remaining
-      const remainingTime = totalDays - index;
-      const progress = point.cumulativeValue ?? lastProjection;
-      const targetVal = point.target;
-      const requiredPace = remainingTime > 0 
-        ? Math.max(0, (targetVal - progress) / remainingTime)
-        : 0;
-
-      return {
-        ...point,
-        projectionValue: (projectionValue !== null && projectionValue > 0) 
-          ? Number(projectionValue.toFixed(2)) 
-          : null,
-        requiredPace: Number(requiredPace.toFixed(2)),
-      };
-    });
-  }, [rawData, viewMode]);
-
-  const toggleExpand = () => setIsExpanded(!isExpanded);
-
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      const actual =
-        payload.find((p: any) => p.dataKey === "cumulativeValue")?.value || 0;
-      const actualCount =
-        payload.find((p: any) => p.dataKey === "cumulativeValue")?.payload
-          .cumulativeCount || 0;
-      const target =
-        payload.find((p: any) => p.dataKey === "target")?.value || 0;
-      const gap = Number((actual - target).toFixed(2));
-
-      return (
-        <div className="bg-white p-3 shadow-lg rounded-3 border">
-          <p className="fw-bold text-dark mb-2 border-bottom pb-1">
-            {label} {currentDate.format("MMM YYYY")} -{" "}
-            {viewMode === "inquiry" ? "INQUIRY VALUE" : "RECEIVED VALUE"}
-          </p>
-
-          <div className="d-flex justify-content-between gap-4 mb-2">
-            <span className="text-primary fw-bold">Actual (Cumul.):</span>
-            <div className="text-end">
-              <span className="fw-bold d-block">
-                {formatIndianNumber(actual)}
-              </span>
-              <span className="text-muted d-block" style={{ fontSize: "10px" }}>
-                {actualCount} leads till date
-              </span>
-            </div>
-          </div>
-
-          <div className="d-flex justify-content-between gap-4 mb-2">
-            <span className="text-danger fw-bold">Monthly Target:</span>
-            <span className="fw-bold">{formatIndianNumber(target)}</span>
-          </div>
-
-          <div className="mt-2 pt-2 border-top d-flex justify-content-between gap-4">
-            <span className="text-info fw-bold" style={{ fontSize: "11px" }}>
-              <AppIcon name="bi-lightning-charge-fill" className="me-1" />
-              Required Daily Pace:
-            </span>
-            <span className="text-info fw-bold" style={{ fontSize: "11px" }}>
-              {formatIndianNumber(payload[0]?.payload.requiredPace)}
-            </span>
-          </div>
-
-          {payload.find((p: any) => p.dataKey === "projectionValue") && (
-            <div className="d-flex justify-content-between gap-4 mb-2">
-              <span className="fw-bold" style={{ color: "#8B5CF6" }}>Smart Forecast:</span>
-              <span className="fw-bold" style={{ color: "#8B5CF6" }}>
-                {formatIndianNumber(payload.find((p: any) => p.dataKey === "projectionValue").value)}
-              </span>
-            </div>
-          )}
-
-          <div className="mt-2 pt-2 border-top d-flex justify-content-between gap-4">
-            <span
-              className={
-                gap >= 0 ? "text-success fw-bold" : "text-danger fw-bold"
-              }
-            >
-              Gap to Goal:
-            </span>
-            <span
-              className={
-                gap >= 0 ? "text-success fw-bold" : "text-danger fw-bold"
-              }
-            >
-              {gap > 0
-                ? `+${formatIndianNumber(gap)}`
-                : formatIndianNumber(gap)}
-            </span>
-          </div>
-        </div>
-      );
-    }
-    return null;
-  };
-
-  if (loading) {
-    return (
-      <Card variant="panel" className="gap-0 py-0" style={{ height: "400px" }}>
-        <CardContent className="flex h-full items-center justify-center">
-          <Spinner className="size-6 text-primary" />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (error && !rawData) {
-    return (
-      <Card variant="panel" className="gap-0 py-0" style={{ height: "400px" }}>
-        <CardContent className="flex h-full items-center justify-center text-danger">
-          {error}
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (!transformedData || transformedData.length === 0) {
-    return (
-      <Card variant="panel" className="gap-0 py-0" style={{ height: "400px" }}>
-        <CardContent className="flex h-full items-center justify-center text-muted-foreground">
-          No data available for this period.
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const currentTarget = transformedData[0]?.target || 0;
-  const showRunRate = currentTarget > 0;
+  const { label, tone, targetLabel } = LEAD_VALUES[valueType];
+  const title = isInquiry ? "Daily Inquiry Trend" : "Daily Received Trend";
 
   return (
-    <div
-      className={`${isExpanded ? "fixed-top w-100 h-100 p-4 bg-white" : "w-100"}`}
-      // The high z-index is only for the fullscreen overlay. In the normal state
-      // the parent <section> is a flexbox, so a z-index applies to this flex item
-      // even at position:static and would lift the card above the sticky header
-      // tab bar — so keep it `auto` unless expanded.
-      style={{ zIndex: isExpanded ? 1070 : "auto" }}
+    <LeadTargetCard
+      title={title}
+      targetType={valueType}
+      year={month.year()}
+      period={{
+        label: month.format("MMMM YYYY"),
+        unit: "month",
+        onStep: (step) => setMonth((current) => current.add(step, "month")),
+      }}
+      toggle={{ label: "Value shown", options: LEAD_VALUE_OPTIONS, value: valueType, onChange: setValueType }}
+      isLoading={isPending}
+      isError={isError && !data}
+      isEmpty={points.length === 0}
+      onReload={refetch}
     >
-      <Card
-        variant="panel"
-        className={`gap-0 overflow-hidden py-0 ${isExpanded ? "h-100" : "mb-4"}`}
-        style={{
-          height: isExpanded ? "100%" : "580px",
-        }}
-      >
-        <div className="px-4 py-3 border-bottom bg-white">
-          <div className="d-flex justify-content-between align-items-center mb-2">
-            <div className="d-flex align-items-center gap-2">
-              <h5
-                className="fw-bold m-0 text-dark"
-                style={{ letterSpacing: "-0.02em", fontSize: "18px" }}
-              >
-                {viewMode === "inquiry"
-                  ? "Daily Inquiry Trend"
-                  : "Daily Received Trend"}
-              </h5>
-            </div>
-            <div className="d-flex align-items-center gap-2">
-              {/* SET TARGET BUTTON */}
-              {canWrite && (viewMode === "inquiry" ? (
-                <KitButton variant="inverted" size="sm"
-                  className="d-flex align-items-center gap-2"
-                  onClick={() => setTargetTypeToEdit("inquiry")}
-                  style={{
-                    fontSize: "10px",
-                    backgroundColor: "#EEF2FF",
-                    color: "#4F46E5",
-                    borderRadius: "8px",
-                    height: "32px",
-                  }}
-                >
-                  <AppIcon name="bi-gear-fill" />
-                  SET TARGET
-                </KitButton>
-              ) : (
-                <KitButton variant="success" size="sm"
-                  className="d-flex align-items-center gap-2"
-                  onClick={() => setTargetTypeToEdit("received")}
-                  style={{
-                    fontSize: "10px",
-                    backgroundColor: "#ECFDF5",
-                    color: "#059669",
-                    borderRadius: "8px",
-                    height: "32px",
-                  }}
-                >
-                  <AppIcon name="bi-gear-fill" />
-                  SET TARGET
-                </KitButton>
-              ))}
-
-              <div
-                className="vr mx-1 my-1 text-muted opacity-25"
-                style={{ height: "20px" }}
-              ></div>
-              <KitButton variant="outline" size="sm"
-                className="d-flex align-items-center justify-content-center"
-                onClick={toggleExpand}
-                style={{ width: "32px", height: "32px" }}
-              >
-                <AppIcon name={isExpanded ? "bi-fullscreen-exit" : "bi-arrows-fullscreen"} className="fs-7" />
-              </KitButton>
-            </div>
-          </div>
-
-          <div className="d-flex justify-content-between align-items-center">
-            <div className="d-flex align-items-center gap-3">
-              <div
-                className="d-flex align-items-center bg-light rounded-3 p-1 border shadow-sm"
-                style={{ height: "32px" }}
-              >
-                <KitButton variant="link"
-                  className="d-flex align-items-center justify-content-center"
-                  onClick={() => navigateMonth("prev")}
-                  style={{
-                    height: "100%",
-                    width: "30px",
-                    textDecoration: "none",
-                  }}
-                >
-                  <AppIcon name="bi-chevron-left" className="fs-7" />
-                </KitButton>
-                <div className="px-3 border-start border-end">
-                  <span
-                    className="fw-bold text-primary"
-                    style={{
-                      fontSize: "12px",
-                      minWidth: "90px",
-                      textAlign: "center",
-                      display: "inline-block",
-                    }}
-                  >
-                    {currentDate.format("MMMM YYYY")}
-                  </span>
-                </div>
-                <KitButton variant="link"
-                  className="d-flex align-items-center justify-content-center"
-                  onClick={() => navigateMonth("next")}
-                  style={{
-                    height: "100%",
-                    width: "30px",
-                    textDecoration: "none",
-                  }}
-                >
-                  <AppIcon name="bi-chevron-right" className="fs-7" />
-                </KitButton>
-              </div>
-            </div>
-
-            <div
-              className="bg-light p-1 rounded-pill d-flex gap-1 border shadow-sm"
-              style={{ backgroundColor: "#F8FAFC !important" }}
-            >
-              <KitButton variant={viewMode === "inquiry" ? 'outline' : 'ghost'} size="sm" aria-pressed={viewMode === "inquiry"}
-                onClick={() => {
-                  setViewMode("inquiry");
-                }}
-              >
-                Inquiry Value
-              </KitButton>
-              <KitButton variant={viewMode === "received" ? 'outline' : 'ghost'} size="sm" aria-pressed={viewMode === "received"}
-                onClick={() => {
-                  setViewMode("received");
-                }}
-              >
-                Received Value
-              </KitButton>
-            </div>
-          </div>
-        </div>
-
-        <CardContent className="p-4" style={{ height: "calc(100% - 160px)" }}>
-          <div style={{ width: "100%", height: "100%" }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart
-                data={transformedData}
-                margin={{ top: 20, right: 20, left: -18, bottom: 23 }}
-              >
-                <XAxis
-                  dataKey="label"
-                  axisLine={{ stroke: "#E2E8F0", strokeWidth: 1 }}
-                  tickLine={{ stroke: "#E2E8F0" }}
-                  tick={{ fill: "#64748B", fontSize: 11, fontWeight: 500 }}
-                  dy={10}
-                >
-                  <Label
-                    value="Days"
-                    offset={-20}
-                    position="insideBottom"
-                    fill="#64748B"
-                    fontSize={11}
-                    fontWeight={700}
-                  />
-                </XAxis>
-                <YAxis
-                  axisLine={{ stroke: "#E2E8F0", strokeWidth: 1 }}
-                  tickLine={false}
-                  tick={{ fill: "#64748B", fontSize: 11 }}
-                  width={85}
-                  tickFormatter={(val) => formatShort(val)}
-                >
-                  <Label
-                    value={`Cumulative Value (${getCurrencySymbol()})`}
-                    angle={-90}
-                    position="insideLeft"
-                    offset={40}
-                    fill="#64748B"
-                    fontSize={11}
-                    fontWeight={700}
-                    style={{ textAnchor: "middle" }}
-                  />
-                </YAxis>
-                <Tooltip
-                  content={<CustomTooltip showFullDigits={showFullDigits} />}
-                />
-                <Legend
-                  verticalAlign="top"
-                  align="center"
-                  wrapperStyle={{ paddingBottom: "20px", fontSize: "12px" }}
-                />
-
-                {currentTarget > 0 && (
-                  <Line
-                    type="monotone"
-                    dataKey="target"
-                    name={`${viewMode === "inquiry" ? "Inquiry" : "Received"} Target`}
-                    stroke="#EF4444"
-                    strokeWidth={2}
-                    strokeDasharray="5 5"
-                    dot={false}
-                    activeDot={false}
-                  />
-                )}
-
-                {/* ACTUAL LEADS - Solid Line (Cumulative) */}
-                <Line
-                  type="monotone"
-                  dataKey="cumulativeValue"
-                  name={`Actual ${viewMode === "inquiry" ? "Inquiries" : "Received"} (Cumul.)`}
-                  stroke={viewMode === "inquiry" ? "#2563EB" : "#10B981"}
-                  strokeWidth={3}
-                  dot={{
-                    r: 4,
-                    fill: viewMode === "inquiry" ? "#2563EB" : "#10B981",
-                  }}
-                  activeDot={{ r: 6 }}
-                  animationDuration={1500}
-                />
-
-                <Line
-                  type="monotone"
-                  dataKey="projectionValue"
-                  name="Smart Forecast"
-                  stroke="#8B5CF6"
-                  strokeWidth={2}
-                  strokeDasharray="6 4"
-                  dot={false}
-                  activeDot={{ r: 4 }}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-
-      </Card>
-
-      <ManageTargetModal
-        show={!!targetTypeToEdit}
-        onHide={() => setTargetTypeToEdit(null)}
-        targetType={targetTypeToEdit || undefined}
-        initialYear={currentDate.year()}
-        onSave={() => {
-          fetchData(); // Just refresh this chart
-        }}
-      />
-    </div>
+      {(height) => (
+        <LeadProgressChart
+          title={title}
+          valueLabel={label}
+          tone={tone}
+          points={points}
+          goal={goal}
+          targetLine={`${targetLabel} Target`}
+          goalLabel="Monthly Target"
+          paceLabel="Required Daily Pace"
+          formatPoint={(day) => formatDateLong(month.date(Number(day)))}
+          height={height}
+        />
+      )}
+    </LeadTargetCard>
   );
 };
 

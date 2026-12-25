@@ -1,554 +1,151 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { Card, CardContent } from "@/ds/ui/card";
-import { Spinner } from "@/ds/ui/spinner";
 import dayjs from "dayjs";
-import { getMonthlyLeadAnalytics } from "@services/lead";
-import ManageTargetModal from "../modals/ManageTargetModal";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-  ReferenceLine,
-  LabelList,
-  Label,
-  Line,
-  ComposedChart,
-} from "recharts";
-import { Badge } from '@/ds/ui/badge';
-import { AppIcon } from '@app/modules/common/components/ui';
-import { getCurrencySymbol, getCurrencyLocale, currencyPrefix } from '@utils/currency';
-import { canSection } from "@utils/can";
-import { Button as KitButton } from '@/ds/ui/button';
+import { useEffect, useMemo, useState } from "react";
 
-interface MonthlyBarWithTargetProps {
-  title?: string;
-  startDate?: string;
-  endDate?: string;
+import { CartesianChart, SeriesMark } from "@/ds/patterns/cartesian-chart";
+import { DescriptionList } from "@/ds/patterns/description-list";
+import LeadTargetCard from "./LeadTargetCard";
+
+import { useMonthlyLeads } from "@/hooks/leads/use-lead-overview";
+import { LeadValueType } from "@/lib/constants/leads/lead-value-type";
+import { formatCurrency, formatCurrencyCompact, formatCurrencyRounded } from "@/utils/currency";
+import { getCalendarYear, LEAD_VALUES } from "./lead-values";
+
+enum AmountFormat {
+  COMPACT = "compact",
+  DIGITS = "digits",
 }
 
-const formatShort = (val: number) => {
-  const absVal = Math.abs(val);
+const AMOUNT_FORMATS = [
+  { value: AmountFormat.COMPACT, label: "Compact" },
+  { value: AmountFormat.DIGITS, label: "Digits" },
+];
 
-  if (absVal >= 10000000)
-    return (val / 10000000).toFixed(2).replace(/\.00$/, "") + "Cr";
+const TITLE = "Inquiry vs Received Value Performance";
 
-  if (absVal >= 100000)
-    return (val / 100000).toFixed(2).replace(/\.00$/, "") + "L";
+/** The received share of the inquiry value, in whole percent. */
+const getEfficiency = (received: number, inquiry: number) =>
+  inquiry > 0 ? Math.round((received / inquiry) * 100) : 0;
 
-  if (absVal >= 1000) return (val / 1000).toFixed(2).replace(/\.00$/, "") + "K";
+interface MonthlyBarWithTargetProps {
+  startYear: number;
+}
 
-  return val.toString();
-};
+/** Each month's inquiry value beside the value received, with the received target. */
+const MonthlyBarWithTarget = ({ startYear }: MonthlyBarWithTargetProps) => {
+  const [year, setYear] = useState<number>(startYear);
+  const [amountFormat, setAmountFormat] = useState<AmountFormat>(AmountFormat.COMPACT);
+  const [selectedLabel, setSelectedLabel] = useState<string>("");
+  const { data, isPending, refetch } = useMonthlyLeads(getCalendarYear(year));
 
-const formatLeadCount = (num: any) => {
-  const val = typeof num === "number" ? num : parseFloat(num);
-  if (isNaN(val)) return num?.toString() || "";
+  useEffect(() => setYear(startYear), [startYear]);
 
-  const absVal = Math.abs(val);
-  const fullValue = val.toFixed(2);
+  const months = useMemo(
+    () =>
+      (data ?? []).map((month) => ({
+        label: dayjs(`${month.month}-01`).format("MMM"),
+        inquiry: Number(month.inquiryValue) || 0,
+        received: Number(month.receivedValue) || 0,
+        receivedTarget: Number(month.receivedTarget) || 0,
+        inquiryCount: Number(month.inquiryCount) || 0,
+        receivedCount: Number(month.receivedCount) || 0,
+      })),
+    [data],
+  );
+  const hasTarget = months.some(({ receivedTarget }) => receivedTarget > 0);
+  const series = useMemo(
+    () => [
+      {
+        field: "inquiry" as const,
+        label: "Total Inquiries",
+        mark: SeriesMark.BAR,
+        tone: LEAD_VALUES[LeadValueType.INQUIRY].tone,
+      },
+      {
+        field: "received" as const,
+        label: "Received Leads",
+        mark: SeriesMark.BAR,
+        tone: LEAD_VALUES[LeadValueType.RECEIVED].tone,
+      },
+      ...(hasTarget
+        ? [
+            {
+              field: "receivedTarget" as const,
+              label: "Received Target",
+              mark: SeriesMark.LINE,
+              dashed: true,
+              tone: "danger",
+            },
+          ]
+        : []),
+    ],
+    [hasTarget],
+  );
 
-  let short = "";
-  if (absVal >= 10000000)
-    short = (val / 10000000).toFixed(2).replace(/\.00$/, "") + " Cr";
-  else if (absVal >= 100000)
-    short = (val / 100000).toFixed(2).replace(/\.00$/, "") + " L";
-  else if (absVal >= 1000)
-    short = (val / 1000).toFixed(2).replace(/\.00$/, "") + " K";
-
-  return short
-    ? `${val < 0 ? "-" : ""}${currencyPrefix()}${Math.abs(val).toFixed(2)} (${short.replace("-", "")})`
-    : `${val < 0 ? "-" : ""}${currencyPrefix()}${Math.abs(val).toFixed(2)}`;
-};
-
-const CustomTooltip = ({ active, payload, label, showFullDigits }: any) => {
-  if (active && payload && payload.length) {
-    return (
-      <div
-        className="bg-white p-3 shadow-lg rounded-4 border-0"
-        style={{ minWidth: "240px", border: "1px solid #F1F5F9" }}
-      >
-        <p
-          className="fw-bold text-dark mb-3 border-bottom pb-2"
-          style={{ fontSize: "13px", letterSpacing: "-0.01em" }}
-        >
-          <AppIcon name="bi-calendar3" className="me-2 text-primary" />
-          {label} Performance
-        </p>
-        <div className="d-flex flex-column gap-2">
-          {payload.map((entry: any, index: number) => {
-            const count =
-              entry.dataKey === "inquiry"
-                ? entry.payload.inquiryCount
-                : entry.dataKey === "received"
-                  ? entry.payload.receivedCount
-                  : null;
-            const isTarget = entry.name.toLowerCase().includes("target");
-
-            return (
-              <div
-                key={index}
-                className="d-flex justify-content-between align-items-center"
-              >
-                <div className="d-flex align-items-center gap-2">
-                  <div
-                    style={{
-                      width: "8px",
-                      height: "8px",
-                      borderRadius: "50%",
-                      backgroundColor: entry.color,
-                    }}
-                  ></div>
-                  <span
-                    className="text-muted fw-medium"
-                    style={{ fontSize: "12px" }}
-                  >
-                    {entry.name}
-                  </span>
-                </div>
-                <div className="text-end">
-                  <span
-                    className="fw-bold text-dark d-block"
-                    style={{ fontSize: "13px" }}
-                  >
-                    {showFullDigits
-                      ? currencyPrefix() + Number(entry.value).toLocaleString(getCurrencyLocale())
-                      : formatLeadCount(entry.value)}
-                  </span>
-                  {!isTarget && count !== undefined && (
-                    <span
-                      className="text-muted d-block"
-                      style={{ fontSize: "10px" }}
-                    >
-                      {count} leads
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <div className="mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
-          <span
-            className="text-muted fw-bold"
-            style={{ fontSize: "10px", opacity: 0.6 }}
-          >
-            VALUE CONVERSION
-          </span>
-          <Badge variant='success' className="text-[10px] h-[22px]">{`${
-              payload[0]?.value > 0
-                ? Math.round((payload[1]?.value / payload[0]?.value) * 100)
-                : 0
-            }% Efficiency`}</Badge>
-        </div>
-      </div>
-    );
-  }
-  return null;
-};
-
-const MonthlyBarWithTarget: React.FC<MonthlyBarWithTargetProps> = ({
-  title = "Inquiry vs Received Value Performance",
-  startDate: propStartDate,
-  endDate: propEndDate,
-}) => {
-  const canWrite = canSection("crm.leads", "write");
-  const [currentDate, setCurrentDate] = useState(dayjs(propStartDate));
-  const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [showFullDigits, setShowFullDigits] = useState(false);
-  const [targetTypeToEdit, setTargetTypeToEdit] = useState<
-    "inquiry" | "received" | null
-  >(null);
-
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-
-      const year = currentDate.year();
-      const startOfYear = `${year}-01-01`;
-      const endOfYear = `${year}-12-31`;
-
-      const response = await getMonthlyLeadAnalytics(startOfYear, endOfYear);
-
-      if (response && response.data) {
-        const months = [
-          "Jan",
-          "Feb",
-          "Mar",
-          "Apr",
-          "May",
-          "Jun",
-          "Jul",
-          "Aug",
-          "Sep",
-          "Oct",
-          "Nov",
-          "Dec",
-        ];
-
-        const mapped = response.data.map((item: any, index: number) => ({
-          month: months[index],
-          received: Number(item.receivedValue || 0),
-          inquiry: Number(item.inquiryValue || 0),
-          receivedCount: Number(item.receivedCount || 0),
-          inquiryCount: Number(item.inquiryCount || 0),
-          inquiryTarget: Number(item.inquiryTarget || 0),
-          receivedTarget: Number(item.receivedTarget || 0),
-        }));
-
-        setData(mapped);
-      }
-    } catch (err) {
-      console.error("Error in MonthlyBarWithTarget fetchData:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [currentDate]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  useEffect(() => {
-    setCurrentDate(dayjs(propStartDate));
-  }, [propStartDate]);
-
-  const toggleExpand = () => setIsExpanded(!isExpanded);
-
-  if (loading) {
-    return (
-      <Card variant="panel" className="gap-0 py-0" style={{ height: "580px" }}>
-        <CardContent className="flex h-full items-center justify-center">
-          <div className="text-center">
-            <Spinner className="size-6 text-primary" />
-            <p className="text-muted mt-2 small fw-bold">Loading Analysis...</p>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const yearlyTotals = {
-    inquiry: data.reduce((sum, item) => sum + (item.inquiry || 0), 0),
-    received: data.reduce((sum, item) => sum + (item.received || 0), 0),
-    receivedTarget: data.reduce(
-      (sum, item) => sum + (item.receivedTarget || 0),
-      0,
-    ),
-  };
+  const active = months.filter(({ inquiryCount, receivedCount }) => inquiryCount > 0 || receivedCount > 0);
+  const month = months.find(({ label }) => label === selectedLabel) ?? active[active.length - 1] ?? months[0];
+  const inquiry = months.reduce((sum, row) => sum + row.inquiry, 0);
+  const received = months.reduce((sum, row) => sum + row.received, 0);
 
   return (
-    <div
-      className={`${isExpanded ? "fixed-top w-100 h-100 p-4 bg-white" : "w-100"}`}
-      style={{ zIndex: 1070 }}
+    <LeadTargetCard
+      title={TITLE}
+      targetType={LeadValueType.RECEIVED}
+      year={year}
+      period={{ label: String(year), unit: "year", onStep: (step) => setYear((current) => current + step) }}
+      toggle={{ label: "Number format", options: AMOUNT_FORMATS, value: amountFormat, onChange: setAmountFormat }}
+      isLoading={isPending}
+      isError={!data}
+      isEmpty={months.length === 0}
+      onReload={refetch}
+      footer={
+        <p className="m-0 text-xs">
+          You have realized <strong className="text-foreground">{formatCurrency(received)}</strong> (
+          {getEfficiency(received, inquiry)}% efficiency) out of{" "}
+          <strong className="text-foreground">{formatCurrency(inquiry)}</strong> total inquiry value.
+          {received < inquiry && (
+            <>
+              {" "}
+              You need <strong className="text-destructive">{formatCurrency(inquiry - received)}</strong> more to cover
+              the current gap and maximize your portfolio potential.
+            </>
+          )}
+        </p>
+      }
     >
-      <Card
-        variant="panel"
-        className={`gap-0 overflow-hidden py-0 transition-all ${isExpanded ? "h-100" : "mb-4"}`}
-        style={{
-          height: isExpanded ? "100%" : "580px",
-        }}
-      >
-        <div className="px-4 py-3 border-bottom bg-white">
-          <div className="d-flex justify-content-between align-items-center mb-2">
-            <div className="d-flex align-items-center gap-2">
-              <h5
-                className="fw-bold m-0 text-dark"
-                style={{ letterSpacing: "-0.02em", fontSize: "18px" }}
-              >
-                {title}
-              </h5>
-            </div>
-            <div className="d-flex align-items-center gap-2">
-              {canWrite && (
-              <KitButton variant="success" size="sm"
-                className="d-flex align-items-center gap-2"
-                onClick={() => setTargetTypeToEdit("received")}
-                style={{
-                  fontSize: "11px",
-                  backgroundColor: "#ECFDF5",
-                  color: "#059669",
-                  borderRadius: "8px",
-                  height: "32px",
-                }}
-              >
-                <AppIcon name="bi-gear-fill" />
-                SET TARGET
-              </KitButton>
-              )}
-              <div
-                className="vr mx-1 my-1 text-muted opacity-25"
-                style={{ height: "20px" }}
-              ></div>
-              <KitButton variant="outline" size="sm"
-                className="d-flex align-items-center justify-content-center"
-                onClick={toggleExpand}
-                style={{ width: "32px", height: "32px" }}
-              >
-                <AppIcon name={isExpanded ? "bi-fullscreen-exit" : "bi-arrows-fullscreen"} className="fs-7" />
-              </KitButton>
-            </div>
-          </div>
-
-          <div className="d-flex justify-content-between align-items-center">
-            <div className="d-flex align-items-center gap-3">
-              <div
-                className="d-flex align-items-center bg-light rounded-3 p-1 border shadow-sm"
-                style={{ height: "32px" }}
-              >
-                <KitButton variant="link"
-                  className="d-flex align-items-center justify-content-center"
-                  onClick={() =>
-                    setCurrentDate((prev) => prev.subtract(1, "year"))
-                  }
-                  style={{
-                    height: "100%",
-                    width: "30px",
-                    textDecoration: "none",
-                  }}
-                >
-                  <AppIcon name="bi-chevron-left" className="fs-7" />
-                </KitButton>
-                <div className="px-3 border-start border-end">
-                  <span
-                    className="fw-bold text-primary"
-                    style={{
-                      fontSize: "12px",
-                      minWidth: "60px",
-                      textAlign: "center",
-                      display: "inline-block",
-                    }}
-                  >
-                    {currentDate.year()}
-                  </span>
-                </div>
-                <KitButton variant="link"
-                  className="d-flex align-items-center justify-content-center"
-                  onClick={() => setCurrentDate((prev) => prev.add(1, "year"))}
-                  style={{
-                    height: "100%",
-                    width: "30px",
-                    textDecoration: "none",
-                  }}
-                >
-                  <AppIcon name="bi-chevron-right" className="fs-7" />
-                </KitButton>
-              </div>
-            </div>
-
-            <div
-              className="bg-light p-1 rounded-pill d-flex gap-1 border shadow-sm"
-              style={{ backgroundColor: "#F8FAFC !important" }}
-            >
-              <KitButton variant={!showFullDigits ? 'outline' : 'ghost'} size="sm" aria-pressed={!showFullDigits}
-                onClick={() => setShowFullDigits(false)}
-              >
-                Compact
-              </KitButton>
-              <KitButton variant={showFullDigits ? 'outline' : 'ghost'} size="sm" aria-pressed={showFullDigits}
-                onClick={() => setShowFullDigits(true)}
-              >
-                Digits
-              </KitButton>
-            </div>
-          </div>
+      {(height) => (
+        <div className="space-y-4">
+          <CartesianChart
+            aria-label={TITLE}
+            data={months}
+            x="label"
+            series={series}
+            formatValue={amountFormat === AmountFormat.COMPACT ? formatCurrencyCompact : formatCurrencyRounded}
+            height={height}
+            onSelect={({ label }) => setSelectedLabel(label)}
+          />
+          <section aria-live="polite" className="space-y-3 border-t pt-4">
+            <h3 className="text-sm font-semibold">
+              {month.label} {year}
+            </h3>
+            <DescriptionList
+              columns="auto"
+              rows={[
+                {
+                  label: "Total Inquiries",
+                  value: `${formatCurrency(month.inquiry)} · ${month.inquiryCount} leads`,
+                },
+                {
+                  label: "Received Leads",
+                  value: `${formatCurrency(month.received)} · ${month.receivedCount} leads`,
+                },
+                { label: "Received Target", value: formatCurrency(month.receivedTarget) },
+                { label: "Value Conversion", value: `${getEfficiency(month.received, month.inquiry)}%` },
+              ]}
+            />
+          </section>
         </div>
-
-        <CardContent className="p-4" style={{ height: "calc(100% - 150px)" }}>
-          <div style={{ width: "100%", height: "100%" }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart
-                data={data}
-                barGap={4}
-                margin={{ top: 20, right: 20, left: 8, bottom: 30 }}
-              >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  vertical={false}
-                  stroke="#F1F5F9"
-                />
-                <XAxis
-                  dataKey="month"
-                  axisLine={{ stroke: "#E2E8F0", strokeWidth: 1 }}
-                  tickLine={false}
-                  tick={{ fill: "#64748B", fontSize: 11 }}
-                  dy={10}
-                >
-                  <Label
-                    value="Fiscal Months"
-                    offset={-23}
-                    position="insideBottom"
-                    fill="#64748B"
-                    fontSize={12}
-                    fontWeight={700}
-                  />
-                </XAxis>
-                <YAxis
-                  axisLine={{ stroke: "#E2E8F0", strokeWidth: 1 }}
-                  tickLine={false}
-                  tick={{ fill: "#64748B", fontSize: 10 }}
-                  width={85}
-                  tickFormatter={(val) => formatShort(val)}
-                >
-                  <Label
-                    value={`Financial Value (${getCurrencySymbol()})`}
-                    angle={-90}
-                    position="insideLeft"
-                    offset={8}
-                    fill="#64748B"
-                    fontSize={11}
-                    fontWeight={700}
-                    style={{ textAnchor: "middle" }}
-                  />
-                </YAxis>
-                <Tooltip
-                  cursor={{ fill: "#F8FAFC", radius: 4 }}
-                  content={<CustomTooltip showFullDigits={false} />}
-                />
-                <Legend
-                  verticalAlign="top"
-                  align="center"
-                  iconType="circle"
-                  wrapperStyle={{ paddingBottom: "30px", fontSize: "12px" }}
-                />
-
-                <Bar
-                  dataKey="inquiry"
-                  name="Total Inquiries"
-                  fill="#3B82F6"
-                  radius={[4, 4, 0, 0]}
-                  barSize={isExpanded ? 35 : 22}
-                >
-                  {/* Count above the bar */}
-                  <LabelList
-                    dataKey="inquiryCount"
-                    position="top"
-                    fill="#3B82F6"
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 800,
-                      marginBottom: "5px",
-                    }}
-                  />
-                  {/* Amount inside the bar - Vertical */}
-                  <LabelList
-                    dataKey="inquiry"
-                    position="center"
-                    fill="#FFFFFF"
-                    angle={-90}
-                    style={{ fontSize: 10, fontWeight: 700 }}
-                    formatter={(val: any) => {
-                      if (val < 1000000 && !isExpanded) return "";
-                      return showFullDigits
-                        ? currencyPrefix() + Number(val).toLocaleString(getCurrencyLocale())
-                        : formatShort(val);
-                    }}
-                  />
-                </Bar>
-                <Bar
-                  dataKey="received"
-                  name="Received Leads"
-                  fill="#10B981"
-                  radius={[4, 4, 0, 0]}
-                  barSize={isExpanded ? 35 : 22}
-                >
-                  {/* Count above the bar */}
-                  <LabelList
-                    dataKey="receivedCount"
-                    position="top"
-                    fill="#10B981"
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 800,
-                      marginBottom: "5px",
-                    }}
-                  />
-                  {/* Amount inside the bar - Vertical */}
-                  <LabelList
-                    dataKey="received"
-                    position="center"
-                    fill="#FFFFFF"
-                    angle={-90}
-                    style={{ fontSize: 10, fontWeight: 700 }}
-                    formatter={(val: any) => {
-                      if (val < 1000000 && !isExpanded) return "";
-                      return showFullDigits
-                        ? currencyPrefix() + Number(val).toLocaleString(getCurrencyLocale())
-                        : formatShort(val);
-                    }}
-                  />
-                </Bar>
-
-                {/* Target Line for Received ONLY */}
-                {data.some((d) => d.receivedTarget > 0) && (
-                  <Line
-                    type="monotone"
-                    dataKey="receivedTarget"
-                    name="Received Target"
-                    stroke="#EF4444"
-                    strokeWidth={2}
-                    strokeDasharray="5 5"
-                    dot={{ r: 3, fill: "#EF4444" }}
-                    activeDot={{ r: 5 }}
-                  />
-                )}
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-        <div className="px-4 pb-4">
-          <div className="pt-3 border-top">
-            <p
-              className="m-0 text-muted"
-              style={{ fontSize: "11px", lineHeight: "1.6" }}
-            >
-              You have realized{" "}
-              <span className="fw-bold text-dark">
-                {formatLeadCount(yearlyTotals.received)}
-              </span>{" "}
-              (
-              {yearlyTotals.inquiry > 0
-                ? Math.round(
-                    (yearlyTotals.received / yearlyTotals.inquiry) * 100,
-                  )
-                : 0}
-              % efficiency) out of{" "}
-              <span className="fw-bold text-dark">
-                {formatLeadCount(yearlyTotals.inquiry)}
-              </span>{" "}
-              total inquiry value.
-              {yearlyTotals.received < yearlyTotals.inquiry && (
-                <>
-                  {" "}
-                  You need{" "}
-                  <span className="fw-bold text-danger">
-                    {formatLeadCount(
-                      yearlyTotals.inquiry - yearlyTotals.received,
-                    )}
-                  </span>{" "}
-                  more to cover the current gap and maximize your portfolio
-                  potential.
-                </>
-              )}
-            </p>
-          </div>
-        </div>
-      </Card>
-
-      <ManageTargetModal
-        show={!!targetTypeToEdit}
-        onHide={() => setTargetTypeToEdit(null)}
-        targetType={targetTypeToEdit || undefined}
-        initialYear={currentDate.year()}
-        onSave={() => fetchData()}
-      />
-    </div>
+      )}
+    </LeadTargetCard>
   );
 };
 

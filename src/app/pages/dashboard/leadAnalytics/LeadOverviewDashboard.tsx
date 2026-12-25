@@ -1,21 +1,23 @@
-import React, { useMemo } from "react";
-import KpiStatCard from "./KpiStatCard";
-import AnalyticsCard from "./AnalyticsCard";
+import React, { useMemo, useState } from "react";
+
+import { AutoGrid } from "@/ds/patterns/auto-grid";
+import { Tabs, TabsList, TabsTrigger } from "@/ds/ui/tabs";
 import AnalyticsHeader from "./AnalyticsHeader";
-import AnalyticsTabs, { AnalyticsTab } from "./AnalyticsTabs";
-import PipelinePerformance from "./PipelinePerformance";
-import RankedBarChart from "./RankedBarChart";
-import ServiceCategoryTabs, { BreakdownTab } from "./ServiceCategoryTabs";
-import AcquisitionGauge from "./AcquisitionGauge";
-import {
-  ChartDatum,
-  ChartMetric,
-  applyMetric,
-  computeExecutiveKpis,
-  generateServiceInsights,
-} from "./leadAnalyticsUtils";
-import { getCurrencySymbol } from '@utils/currency';
-import { AutoGrid } from '@app/modules/common/components/ui';
+import AnalyticsTabs, { type AnalyticsTab } from "./AnalyticsTabs";
+import LeadDonutCard from "./LeadDonutCard";
+import LeadPipelineCard from "./LeadPipelineCard";
+import LeadRankingCard from "./LeadRankingCard";
+
+import { canViewCommercial } from "@/utils/can";
+import { applyMetric, type ChartDatum, type ChartMetric } from "./leadAnalyticsUtils";
+
+enum LeadBreakdown {
+  SERVICES = "services",
+  CATEGORIES = "categories",
+  SUB_CATEGORIES = "subcategories",
+}
+
+const MAX_SOURCES = 8;
 
 /**
  * Period-specific sections the wrapper pages (Monthly / Yearly / All Time) inject
@@ -40,20 +42,12 @@ export interface LeadOverviewDashboardProps {
   serviceData: ChartDatum[];
   categoryData: ChartDatum[];
   subcategoryData?: ChartDatum[];
-  /** Raw subcategory analytics payload (categories with subCategories[].leads[]). */
-  subcategoryRaw: any[];
   sourceData: ChartDatum[];
   referralSourceData: ChartDatum[];
   directSourceData: ChartDatum[];
   cancellationReasonData?: ChartDatum[];
   /** Redux chartSettings — controls which sections are visible. */
   settings: any;
-  /**
-   * Render the Executive Overview KPI section. The Yearly dashboard supplies
-   * its own KPI strip (with YoY deltas + sparklines) and sets this to false to
-   * avoid a duplicate KPI row. Defaults to true (Monthly behaviour unchanged).
-   */
-  showKpis?: boolean;
   onStatusSelect?: (label: string) => void;
   onServiceSelect?: (label: string) => void;
   onCategorySelect?: (label: string) => void;
@@ -73,32 +67,20 @@ export interface LeadOverviewDashboardProps {
   metric?: ChartMetric;
 }
 
-const isEmpty = (d?: ChartDatum[]) =>
-  !d || d.length === 0 || d.every((x) => !x.value || x.value <= 0);
-
 /**
- * Executive Lead-Overview analytics surface (core sections, real data only):
- *   1. Executive Overview KPIs
- *   2. Pipeline Performance (funnel)
- *   3. Service Performance (treemap + ranked contribution)
- *   4. Lead Acquisition (ranked bars: source / referral / direct)
- *   5. Category Intelligence (ranked categories by lead volume)
- *
- * Each section honours the existing chartSettings toggles and reuses the
- * shared design-system components.
+ * The Leads overview for one period, in focused tabs: where leads stand, services and cancellations, sources, and
+ * places. Each section honours its chartSettings toggle.
  */
 const LeadOverviewDashboard: React.FC<LeadOverviewDashboardProps> = ({
   statusData,
   serviceData,
   categoryData,
   subcategoryData,
-  subcategoryRaw,
   sourceData,
   referralSourceData,
   directSourceData,
   cancellationReasonData = [],
   settings,
-  showKpis = true,
   onStatusSelect,
   onServiceSelect,
   onCategorySelect,
@@ -111,30 +93,10 @@ const LeadOverviewDashboard: React.FC<LeadOverviewDashboardProps> = ({
   tabStorageKey = "leadOverviewActiveTab",
   metric = "count",
 }) => {
-  const kpis = useMemo(
-    () => computeExecutiveKpis(statusData, serviceData),
-    [statusData, serviceData]
-  );
-  const serviceInsights = useMemo(() => generateServiceInsights(serviceData), [serviceData]);
-
-  const kpiCards = useMemo(
-    () => [
-      { label: "Total Revenue", value: kpis.totalRevenue, prefix: getCurrencySymbol(), accent: "#22C55E", icon: "bi-cash-stack" },
-      { label: "New Leads", value: kpis.received, accent: "#0EA5E9", icon: "bi-plus-circle" },
-      { label: "Conversion Rate", value: kpis.conversionRate, suffix: "%", decimals: 1, accent: "#10B981", icon: "bi-graph-up-arrow" },
-      { label: "Avg Deal Value", value: kpis.avgLeadValue, prefix: getCurrencySymbol(), accent: "#F59E0B", icon: "bi-tag" },
-      { label: "Success Rate", value: 100 - (kpis.lostRate || 0), suffix: "%", decimals: 1, accent: "#6366F1", icon: "bi-check-circle" },
-      { label: "Active Opportunities", value: kpis.pipeline, accent: "#8B5CF6", icon: "bi-hourglass-split" },
-    ],
-    [kpis]
-  );
-
+  const [breakdownId, setBreakdownId] = useState<LeadBreakdown>(LeadBreakdown.SERVICES);
   const isAmount = metric === "amount";
-  // Re-point each dataset at the chosen measure. Every chart below plots `value`
-  // and derives share % from it, so this one mapping switches the whole page.
-  // (Replaces an unused serviceDataByRevenue that did the same swap for services
-  // only and was never rendered.)
-  const statusByMetric = useMemo(() => applyMetric(statusData, metric), [statusData, metric]);
+  // Re-point each dataset at the chosen measure. Every chart below plots `value`,
+  // so this one mapping switches the whole page.
   const serviceByMetric = useMemo(() => applyMetric(serviceData, metric), [serviceData, metric]);
   const categoryByMetric = useMemo(() => applyMetric(categoryData, metric), [categoryData, metric]);
   const subcategoryByMetric = useMemo(
@@ -161,85 +123,68 @@ const LeadOverviewDashboard: React.FC<LeadOverviewDashboardProps> = ({
   const showSource = settings?.showLeadsBySource;
   const showReferral = settings?.showLeadsFromReferral;
   const showDirect = settings?.showLeadsFromDirect;
-  const showAcquisition = showSource || showReferral || showDirect;
   const showCancellation = settings?.showLeadsByCancellationReason !== false; // Default to true if undefined
 
-  // ── Section fragments (charts unchanged — only regrouped into tabs) ──────────
-  const kpiSection = showKpis ? (
-    <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <AnalyticsHeader
-        title="Executive Overview"
-        subtitle="Complete business snapshot for the selected period"
-        icon="bi-speedometer2"
-        accent="#6366F1"
-      />
-      <AutoGrid min={160} stretch gap={16}>
-        {kpiCards.map((c, i) => (
-          <KpiStatCard key={c.label} {...c} index={i} />
-        ))}
-      </AutoGrid>
-    </section>
-  ) : null;
-
   const pipelineSection = showStatus ? (
-    <PipelinePerformance
-      statusData={statusByMetric}
-      // Health stays scored on counts — a few high-value leads shouldn't swing it.
-      healthData={statusData}
-      metric={metric}
-      onSelect={onStatusSelect}
-    />
+    <LeadPipelineCard data={statusData} metric={metric} onSelect={onStatusSelect} />
   ) : null;
 
-  // Service / Category / Sub-Category folded into ONE ranked-bar card with a tab
-  // switcher (replaces the old donut + the two separate category cards). Each tab
-  // is gated by the same chartSettings toggles the individual cards used before.
-  const breakdownTabs: BreakdownTab[] = [];
-  if (showService) {
-    breakdownTabs.push({
-      id: "services",
+  // Service / Category / Sub-Category share one card. Each is gated by its own chartSettings toggle.
+  const breakdowns = [
+    {
+      id: LeadBreakdown.SERVICES,
       label: "Services",
-      cardTitle: "Service Mix",
-      cardSubtitle: isAmount
-        ? "Distribution by lead value · count in tooltip"
-        : "Distribution by lead volume · revenue in tooltip",
+      isVisible: showService,
+      title: "Service Mix",
+      description: isAmount ? "Distribution by lead value" : "Distribution by lead volume",
       data: serviceByMetric,
       onSelect: onServiceSelect,
-      emptyHint: "Add services to see the distribution.",
-    });
-  }
-  if (showCategory) {
-    breakdownTabs.push({
-      id: "categories",
+      emptyMessage: "Add services to see the distribution.",
+    },
+    {
+      id: LeadBreakdown.CATEGORIES,
       label: "Categories",
-      cardTitle: "Top Categories",
-      cardSubtitle: isAmount
-        ? "Ranked by lead value · count in tooltip"
-        : "Ranked by lead volume · revenue in tooltip",
+      isVisible: showCategory,
+      title: "Top Categories",
+      description: isAmount ? "Ranked by lead value" : "Ranked by lead volume",
       data: categoryByMetric,
       onSelect: onCategorySelect,
-      emptyHint: "Create project categories to view the ranking.",
-    });
-    breakdownTabs.push({
-      id: "subcategories",
+      emptyMessage: "Create project categories to view the ranking.",
+    },
+    {
+      id: LeadBreakdown.SUB_CATEGORIES,
       label: "Sub-Categories",
-      cardTitle: "Top Sub Categories",
-      cardSubtitle: isAmount
-        ? "Ranked by lead value · count in tooltip"
-        : "Ranked by lead volume · revenue in tooltip",
+      isVisible: showCategory,
+      title: "Top Sub Categories",
+      description: isAmount ? "Ranked by lead value" : "Ranked by lead volume",
       data: subcategoryByMetric,
       onSelect: onSubcategorySelect,
-      emptyHint: "Create sub categories to view the ranking.",
-    });
-  }
+      emptyMessage: "Create sub categories to view the ranking.",
+    },
+  ].filter(({ isVisible }) => isVisible);
+  const breakdown = breakdowns.find(({ id }) => id === breakdownId) ?? breakdowns[0];
 
-  const serviceSection = breakdownTabs.length ? (
-    <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div className="row g-3">
-        <div className="col-12">
-          <ServiceCategoryTabs tabs={breakdownTabs} metric={metric} entityLabel="Leads" />
-        </div>
-      </div>
+  const serviceSection = breakdown ? (
+    <section className="flex flex-col gap-4">
+      <Tabs value={breakdown.id} onValueChange={(next) => setBreakdownId(next as LeadBreakdown)}>
+        <TabsList aria-label="Breakdown">
+          {breakdowns.map(({ id, label }) => (
+            <TabsTrigger key={id} value={id}>
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+      <LeadRankingCard
+        key={breakdown.id}
+        title={breakdown.title}
+        description={breakdown.description}
+        data={breakdown.data}
+        metric={metric}
+        showValue={canViewCommercial("crm.leads")}
+        emptyMessage={breakdown.emptyMessage}
+        onSelect={breakdown.onSelect}
+      />
       {showCancellation && (
         <>
           <AnalyticsHeader
@@ -248,80 +193,66 @@ const LeadOverviewDashboard: React.FC<LeadOverviewDashboardProps> = ({
             icon="bi-x-octagon"
             accent="#EF4444"
           />
-          <AnalyticsCard
+          <LeadRankingCard
             title="Cancellation Reasons"
-            subtitle={isAmount ? "Ranked by lost value · count in tooltip" : "Ranked by volume"}
-            index={0}
-            isEmpty={isEmpty(cancellationByMetric)}
-            emptyHint={
+            description={isAmount ? "Ranked by lost value" : "Ranked by volume"}
+            data={cancellationByMetric}
+            metric={metric}
+            emptyMessage={
               isAmount
                 ? "No value attached to cancelled leads in this period."
                 : "No cancelled leads in this period."
             }
-          >
-            <RankedBarChart
-              data={cancellationByMetric}
-              onSelect={onCancellationReasonSelect}
-              valueLabel
-              title="Cancellation Reasons"
-              metric={metric}
-            />
-          </AnalyticsCard>
+            onSelect={onCancellationReasonSelect}
+          />
         </>
       )}
     </section>
   ) : null;
 
-  const acquisitionSection = showAcquisition ? (
-    <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+  const acquisitions = [
+    {
+      title: "By Source",
+      isVisible: showSource,
+      data: sourceByMetric,
+      onSelect: onSourceSelect,
+      emptyMessage: "No source data.",
+    },
+    {
+      title: "By Referral Source",
+      isVisible: showReferral,
+      data: referralByMetric,
+      onSelect: onReferralSelect,
+      emptyMessage: "No referral data.",
+    },
+    {
+      title: "By Direct Source",
+      isVisible: showDirect,
+      data: directByMetric,
+      onSelect: onDirectSelect,
+      emptyMessage: "No direct-source data.",
+    },
+  ].filter(({ isVisible }) => isVisible);
 
-      <div className="row g-3">
-        {showSource && (
-          <div className="col-12 col-lg-4">
-            <AnalyticsCard
-              title="By Source"
-              subtitle={isAmount ? "By lead value" : undefined}
-              index={0}
-              isEmpty={isEmpty(sourceByMetric)}
-              emptyHint="No source data."
-            >
-              <AcquisitionGauge data={sourceByMetric} onSelect={onSourceSelect} limit={8} height={260} metric={metric} />
-            </AnalyticsCard>
-          </div>
-        )}
-        {showReferral && (
-          <div className="col-12 col-lg-4">
-            <AnalyticsCard
-              title="By Referral Source"
-              subtitle={isAmount ? "By lead value" : undefined}
-              index={1}
-              isEmpty={isEmpty(referralByMetric)}
-              emptyHint="No referral data."
-            >
-              <AcquisitionGauge data={referralByMetric} onSelect={onReferralSelect} limit={8} height={260} metric={metric} />
-            </AnalyticsCard>
-          </div>
-        )}
-        {showDirect && (
-          <div className="col-12 col-lg-4">
-            <AnalyticsCard
-              title="By Direct Source"
-              subtitle={isAmount ? "By lead value" : undefined}
-              index={2}
-              isEmpty={isEmpty(directByMetric)}
-              emptyHint="No direct-source data."
-            >
-              <AcquisitionGauge data={directByMetric} onSelect={onDirectSelect} limit={8} height={260} metric={metric} />
-            </AnalyticsCard>
-          </div>
-        )}
-      </div>
-    </section>
+  const acquisitionSection = acquisitions.length ? (
+    <AutoGrid min={300} stretch>
+      {acquisitions.map(({ title, data, onSelect, emptyMessage }) => (
+        <LeadDonutCard
+          key={title}
+          title={title}
+          description={isAmount ? "By lead value" : undefined}
+          data={data}
+          metric={metric}
+          limit={MAX_SOURCES}
+          emptyMessage={emptyMessage}
+          onSelect={onSelect}
+        />
+      ))}
+    </AutoGrid>
   ) : null;
 
-
   // ── Group the fragments into focused sub-tabs ───────────────────────────────
-  const summaryHasContent = !!(kpiSection || pipelineSection || slots?.summary);
+  const summaryHasContent = !!(pipelineSection || slots?.summary);
   const servicesHasContent = !!(serviceSection || slots?.services);
   const sourcesHasContent = !!(acquisitionSection || slots?.sources);
   const locationHasContent = !!(slots?.geography);
@@ -334,7 +265,6 @@ const LeadOverviewDashboard: React.FC<LeadOverviewDashboardProps> = ({
       accent: "#6366F1",
       content: summaryHasContent ? (
         <>
-          {kpiSection}
           {pipelineSection}
           {slots?.summary}
         </>
