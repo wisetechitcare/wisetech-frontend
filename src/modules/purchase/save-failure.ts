@@ -22,7 +22,7 @@ const ALREADY_SAVED =
   'This item may already be saved. Look at the similar items shown under the name before saving again.';
 
 const UNAVAILABLE = `Saving is unavailable right now. ${KEPT} Try again in a moment.`;
-const BY_STATUS: Record<number, string> = {
+export const BY_STATUS: Record<number, string> = {
   403: `You don’t have permission to add items. ${KEPT}`,
   429: `Too many requests. ${KEPT} Wait a minute and try again.`,
   // 502 and 504 are the proxy's answer when the service is down or slow.
@@ -30,7 +30,7 @@ const BY_STATUS: Record<number, string> = {
   503: UNAVAILABLE,
   504: UNAVAILABLE,
 };
-const NO_ANSWER = `Couldn’t reach the server. ${KEPT} Try again.`;
+export const NO_ANSWER = `Couldn’t reach the server. ${KEPT} Try again.`;
 
 /** The fields that can show an error. */
 const SHOWN = new Set([

@@ -4,6 +4,8 @@ import Input from '@/components/form/input/Input';
 import RadioField from '@/components/form/radio-field/RadioField';
 import SelectField from '@/components/form/select-field/SelectField';
 import TextArea from '@/components/form/text-area/TextArea';
+import NewCategoryDialog from './NewCategoryDialog';
+import NewEntryField from './NewEntryField';
 
 import { ItemType, type ItemFormValues } from './item-form';
 import { toOptions, usePurchaseLists, useSimilarItems } from './usePurchaseLists';
@@ -33,7 +35,7 @@ const ATTRIBUTES = [
 ] as const;
 
 export default function ItemDetailsStep() {
-  const { control, setValue } = useFormContext<ItemFormValues>();
+  const { control, setValue, clearErrors } = useFormContext<ItemFormValues>();
   const [type, category, subCategory, name] = useWatch({
     control,
     name: ['type', 'category', 'subCategory', 'name'],
@@ -44,6 +46,13 @@ export default function ItemDetailsStep() {
   const parentId = categories.find((row) => !row.parentId && row.name === category)?.id;
   const subCategories = categories.filter((row) => parentId && row.parentId === parentId).map((row) => row.name);
   const similar = useSimilarItems(type, name);
+
+  const chooseCategory = (next: string) => {
+    clearErrors('category');
+    setValue('category', next, { shouldDirty: true });
+    // A sub-category belongs to one category; keeping it would save a wrong pair.
+    if (next !== category) setValue('subCategory', '', { shouldDirty: true });
+  };
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -62,26 +71,33 @@ export default function ItemDetailsStep() {
           )}
         />
       </div>
-      <Controller
-        control={control}
-        name="category"
-        render={({ field, fieldState }) => (
-          <SelectField
-            name={field.name}
-            label={labels.category}
-            required
-            options={toOptions(categories.filter((row) => !row.parentId).map((row) => row.name))}
-            loading={lists.isPending}
-            value={field.value}
-            onValueChange={(next) => {
-              field.onChange(next);
-              // A sub-category belongs to one category; keeping it would save a wrong pair.
-              if (next !== field.value) setValue('subCategory', '', { shouldDirty: true });
-            }}
-            error={fieldState.error}
-          />
+      <NewEntryField
+        label="New Category"
+        dialog={(props) => (
+          <NewCategoryDialog {...props} type={type} onChosen={(entry) => chooseCategory(entry.name)} />
         )}
-      />
+      >
+        <Controller
+          control={control}
+          name="category"
+          render={({ field, fieldState }) => (
+            <SelectField
+              name={field.name}
+              label={labels.category}
+              required
+              options={toOptions(categories.filter((row) => !row.parentId).map((row) => row.name))}
+              loading={lists.isPending}
+              value={field.value}
+              onValueChange={(next) => {
+                field.onChange(next);
+                // A sub-category belongs to one category; keeping it would save a wrong pair.
+                if (next !== field.value) setValue('subCategory', '', { shouldDirty: true });
+              }}
+              error={fieldState.error}
+            />
+          )}
+        />
+      </NewEntryField>
       {type === ItemType.MATERIAL && (
         <Controller
           control={control}

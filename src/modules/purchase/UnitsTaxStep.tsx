@@ -7,6 +7,8 @@ import IconButton from '@/components/common/button/IconButton';
 import NumberField from '@/components/form/number-field/NumberField';
 import SelectField from '@/components/form/select-field/SelectField';
 import SwitchField from '@/components/form/switch-field/SwitchField';
+import NewEntryField from './NewEntryField';
+import NewUnitDialog from './NewUnitDialog';
 
 import { ButtonVariant } from '@/components/common/button/button-variants';
 import { formatCurrency } from '@utils/currency';
@@ -30,7 +32,7 @@ const TAX_OPTIONS = [
 const NO_TDS = 'none';
 
 export default function UnitsTaxStep() {
-  const { control, getValues, setValue, formState } = useFormContext<ItemFormValues>();
+  const { control, getValues, setValue, clearErrors, formState } = useFormContext<ItemFormValues>();
   const lists = usePurchaseLists();
   const loading = lists.isPending;
   const [type, unit, rate, taxTreatment, trackStock, otherUnits] = useWatch({
@@ -50,6 +52,11 @@ export default function UnitsTaxStep() {
       setFactorsCleared(true);
     });
   };
+  const chooseUnit = (next: string) => {
+    if (unit && next !== unit) clearFactors();
+    clearErrors('unit');
+    setValue('unit', next, { shouldDirty: true });
+  };
   const gstOptions = (lists.data?.gstRates ?? []).map((value) => ({ value, label: `${value}%` }));
   const unitsFor = (itemType: ItemType) =>
     toOptions(lists.data?.units.filter((row) => row.types.includes(itemType)).map((row) => row.name) ?? []);
@@ -57,25 +64,30 @@ export default function UnitsTaxStep() {
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Controller
-        control={control}
-        name="unit"
-        render={({ field, fieldState }) => (
-          <SelectField
-            name={field.name}
-            label={UNIT_LABEL[type]}
-            required
-            options={unitsFor(type)}
-            loading={loading}
-            value={field.value}
-            onValueChange={(next) => {
-              if (field.value && next !== field.value) clearFactors();
-              field.onChange(next);
-            }}
-            error={fieldState.error}
-          />
-        )}
-      />
+      <NewEntryField
+        label="New Unit"
+        dialog={(props) => <NewUnitDialog {...props} type={type} onChosen={(entry) => chooseUnit(entry.name)} />}
+      >
+        <Controller
+          control={control}
+          name="unit"
+          render={({ field, fieldState }) => (
+            <SelectField
+              name={field.name}
+              label={UNIT_LABEL[type]}
+              required
+              options={unitsFor(type)}
+              loading={loading}
+              value={field.value}
+              onValueChange={(next) => {
+                if (field.value && next !== field.value) clearFactors();
+                field.onChange(next);
+              }}
+              error={fieldState.error}
+            />
+          )}
+        />
+      </NewEntryField>
       <Controller
         control={control}
         name="taxTreatment"

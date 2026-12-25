@@ -7,7 +7,7 @@ import type { ReactElement } from 'react';
 import { SAMPLE_LISTS } from './lists.fixtures';
 
 import { apiClient } from '@/lib/apiClient';
-import type { CreateItemBody } from '@/services/purchase';
+import type { CreateItemBody, PurchaseLists } from '@/services/purchase';
 
 export interface Reply {
   status: number;
@@ -24,6 +24,26 @@ export const SUPPLIERS = [
 export function fakeServer() {
   const server = {
     saves: [] as { body: CreateItemBody; key: string }[],
+    /** New categories and units, as sent. */
+    creates: [] as { url: string; body: Record<string, unknown> }[],
+    create: ((config) => {
+      const body = JSON.parse(config.data);
+      const units = config.url?.endsWith('/units');
+      const row = { id: `new-${body.name}`, ...body, ...(!units && { parentId: null }) };
+      // Like the service, the next read of the lists has it.
+      const read = server.lists;
+      server.lists = async (next) => {
+        const reply = await read(next);
+        const data = reply.data as PurchaseLists;
+        return {
+          ...reply,
+          data: units
+            ? { ...data, units: [...data.units, row] }
+            : { ...data, categories: [...data.categories, row] },
+        };
+      };
+      return { status: 201, data: row };
+    }) as Handler,
     searches: [] as string[],
     similarCalls: 0,
     lists: (() => ({ status: 200, data: SAMPLE_LISTS })) as Handler,
@@ -40,6 +60,10 @@ export function fakeServer() {
     if (config.url?.endsWith('/similar')) {
       server.similarCalls += 1;
       return server.similar(config);
+    }
+    if (/\/(categories|units)$/.test(config.url ?? '')) {
+      server.creates.push({ url: config.url ?? '', body: JSON.parse(config.data) });
+      return server.create(config);
     }
     server.saves.push({ body: JSON.parse(config.data), key: String(config.headers['Idempotency-Key']) });
     return server.save(config);

@@ -1357,3 +1357,12 @@ Added 2026-12-22. The wizard saves to the Purchase service (2026-12-24).
   input such as `1e` lives in the wizard; move it into the field when a second screen uses it.
 - **Photo upload** — the photo is a browser-only object URL and is never released.
 - **Test stand-ins** — move the jsdom animation stubs into `src/test-setup.ts`; several test files copy them.
+
+## Purchase: new category and unit (found 2026-12-25)
+
+- **New Unit does not ask for a GST unit code (UQC)** — the service takes `uqc`, but the screen has no list of the
+  codes, so a unit made in the wizard has none. — Send the codes with the pick lists and add a select.
+- **New Unit is beside the base unit only** — a unit for an "Other Unit" row is made from that button and then picked
+  in the row. — Add the button to the rows if people ask for it.
+- **The new-entry dialogs hold their own state** — name and checks are `useState` with a zod check, not react-hook-form.
+  — Move them if the dialogs grow more fields.

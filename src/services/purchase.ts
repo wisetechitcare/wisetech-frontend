@@ -9,6 +9,21 @@ export interface PurchaseLists {
   tdsWorkTypes: string[];
 }
 
+export type PurchaseCategory = PurchaseLists['categories'][number];
+export type PurchaseUnit = PurchaseLists['units'][number];
+
+export interface CreateCategoryBody {
+  type: ItemType;
+  name: string;
+}
+
+export interface CreateUnitBody {
+  name: string;
+  decimals: number;
+  types: ItemType[];
+  uqc?: string;
+}
+
 export interface PurchaseSupplier {
   id: string;
   name: string;
@@ -65,6 +80,12 @@ export const createItem = (body: CreateItemBody, key: string) =>
   apiClient
     .post<{ id: string; code: string }>(PURCHASE.ITEMS, body, { headers: { 'Idempotency-Key': key } })
     .then((r) => r.data);
+
+export const createCategory = (body: CreateCategoryBody) =>
+  apiClient.post<PurchaseCategory>(PURCHASE.CATEGORIES, body).then((r) => r.data);
+
+export const createUnit = (body: CreateUnitBody) =>
+  apiClient.post<PurchaseUnit>(PURCHASE.UNITS, body).then((r) => r.data);
 
 /** The wizard picks categories and units by name; the service takes their ids. */
 export function toCreateItemBody(payload: ItemPayload, lists: PurchaseLists): CreateItemBody {

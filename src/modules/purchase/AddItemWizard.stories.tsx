@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import AddItemWizard from './AddItemWizard';
 
@@ -8,6 +8,9 @@ import { animationsSettled } from '@/ds/lib/motion';
 import { ItemType } from './item-form';
 import { SAMPLE_LISTS } from './lists.fixtures';
 import { PURCHASE_LISTS_KEY } from './usePurchaseLists';
+import { fetchAuthzCapabilities } from '@redux/slices/authz';
+import { store } from '@redux/store';
+import { DEFAULT_TENANT_PACKS } from '@constants/entitlements';
 
 // The lists are already in the cache, so no story calls the service.
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
@@ -62,6 +65,49 @@ export const Suppliers: Story = {
     await userEvent.click(await page.findByRole('button', { name: 'Next' }));
     await userEvent.click(await page.findByRole('button', { name: 'Next' }));
     await expect(await page.findByLabelText('Supplier Code')).toBeVisible();
+    await animationsSettled();
+  },
+};
+
+/** The buttons that add to the lists are for those who may write. */
+const signInToWrite = () => {
+  store.dispatch(
+    fetchAuthzCapabilities.fulfilled(
+      {
+        tier: null,
+        access: { 'purchase.items': { read: true, write: true } },
+        keys: [],
+        records: {},
+        deniedTabs: [],
+        packs: { ...DEFAULT_TENANT_PACKS, psa: true },
+      },
+      '',
+    ),
+  );
+};
+
+export const NewCategory: Story = {
+  beforeEach: signInToWrite,
+  play: async () => {
+    const page = within(document.body);
+    await animationsSettled();
+    await userEvent.click(await page.findByRole('button', { name: 'New Category' }));
+    const name = await page.findByLabelText(/Category Name/);
+    await waitFor(() => expect(name).toBeVisible());
+    await animationsSettled();
+  },
+};
+
+export const NewUnit: Story = {
+  args: { initialValues: { category: 'Electrical', name: 'Cable' } },
+  beforeEach: signInToWrite,
+  play: async () => {
+    const page = within(document.body);
+    await animationsSettled();
+    await userEvent.click(await page.findByRole('button', { name: 'Next' }));
+    await userEvent.click(await page.findByRole('button', { name: 'New Unit' }));
+    const name = await page.findByLabelText(/Unit Name/);
+    await waitFor(() => expect(name).toBeVisible());
     await animationsSettled();
   },
 };
