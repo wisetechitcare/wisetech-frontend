@@ -4,9 +4,7 @@ import { Badge } from "@/ds/ui/badge";
 import { Button } from "@/ds/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/ds/ui/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ds/ui/select";
-import { Tabs, TabsTrigger } from "@/ds/ui/tabs";
-import { ToggleList, TOGGLE_TAB } from "@/ds/ui/tabs";
-import { cn } from "@/ds/lib/utils";
+import { Tabs, TabsTrigger, ToggleList } from "@/ds/ui/tabs";
 import { FILTERS, SORTS, type BillingFilterTab, type BillingSortOption } from "./projectBillingRules";
 
 const SORT_OPTIONS = (Object.keys(SORTS) as BillingSortOption[]).map((key) => ({ value: key, label: `Sort: ${SORTS[key].label}` }));
@@ -27,9 +25,9 @@ const ProjectBillingToolbar: React.FC<{
     <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs value={filterTab} onValueChange={(v) => onFilterTab(v as BillingFilterTab)} className="max-w-full">
             {/* Phones: one swipeable row instead of a two-row wrap. */}
-            <ToggleList aria-label="Filter deliverables" className="max-w-full justify-start overflow-x-auto">
+            <ToggleList aria-label="Filter deliverables">
                 {(Object.keys(FILTERS) as BillingFilterTab[]).map((tab) => (
-                    <TabsTrigger key={tab} value={tab} className={cn(TOGGLE_TAB, "flex-none")}>
+                    <TabsTrigger key={tab} value={tab} className="flex-none">
                         {FILTERS[tab].label}
                         {tab !== "ALL" && <Badge variant="neutral" className="tabular-nums">{countOf(tab)}</Badge>}
                     </TabsTrigger>

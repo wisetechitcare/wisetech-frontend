@@ -1551,7 +1551,7 @@ function DetailPane({
             value={detailTab}
             onValueChange={(v) => setDetailTab(v as 'overview' | 'agenda' | 'mom' | 'report')}
           >
-            <TabsList variant={isPhone ? 'default' : 'line'} className={isPhone ? 'w-full' : undefined}>
+            <TabsList variant={isPhone ? 'pill' : 'line'} className={isPhone ? 'w-full *:px-2' : undefined}>
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="agenda">Agenda ({agendaCount})</TabsTrigger>
               <TabsTrigger value="mom">{isPhone ? 'MoM' : 'Minutes of Meeting'}</TabsTrigger>

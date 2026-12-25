@@ -34,11 +34,10 @@ import { Item } from "@/ds/ui/item";
 import { Separator } from "@/ds/ui/separator";
 import { Skeleton } from "@/ds/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ds/ui/table";
-import { Tabs, TabsTrigger } from "@/ds/ui/tabs";
+import { Tabs, TabsTrigger, ToggleList } from "@/ds/ui/tabs";
 import { EmptyState } from "@/ds/patterns/empty-state";
 import { toast } from "@app/modules/common/components/ui/feedback";
 import { GallerySelect } from "@app/modules/project-gallery/GalleryDialogs";
-import { ToggleList, TOGGLE_TAB } from "@/ds/ui/tabs";
 import { formatDateTime, formatSize } from "@app/modules/project-gallery/media";
 import { ItemActionsMenu } from "@app/modules/project-gallery/MediaCard";
 import { fetchBlob, type ShareRequest } from "@/components/common/share/ShareDialog";
@@ -64,7 +63,7 @@ import {
 /**
  * Company → Catalogue tab, built from the Project Gallery's parts so the two read as one product:
  * the same card shell and header, the same search / type / sort / Grid-List toolbar (ToggleList +
- * TOGGLE_TAB + GallerySelect), cards and table in MediaCard's layout, and the same actions menu.
+ * GallerySelect), cards and table in MediaCard's layout, and the same actions menu.
  */
 
 const MAX_FILES = 50;
@@ -72,7 +71,7 @@ const MAX_FILES = 50;
 const PAGE_HOLD_MS = 2200;
 const SLIDE_MS = 1100;
 // Toolbar toggles: the gallery's pill look, compact so they sit level with search and sort.
-const BAR_TAB = cn(TOGGLE_TAB, "px-3 py-1");
+const BAR_TAB = "px-3 py-1";
 
 type Layout = "grid" | "list";
 type KindFilter = "all" | "pdf" | "image";

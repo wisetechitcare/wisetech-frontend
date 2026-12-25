@@ -191,6 +191,8 @@ export function PageTabs({
           className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden py-1 scrollbar-none"
         >
           <TabsList
+            // The bar draws its own look: none of the pill's states.
+            variant={null}
             aria-label="Sections"
             className="h-auto w-max justify-start gap-1 rounded-none bg-transparent px-3 py-[9px] max-sm:w-full max-sm:min-w-max max-sm:justify-between max-sm:px-0 max-sm:py-[8px]"
           >

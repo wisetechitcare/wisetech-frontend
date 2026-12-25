@@ -1,7 +1,7 @@
 import React from "react";
 import { cn } from "@/ds/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ds/ui/select";
-import { Tabs, TabsTrigger, ToggleList, TOGGLE_TAB } from "@/ds/ui/tabs";
+import { Tabs, TabsTrigger, ToggleList } from "@/ds/ui/tabs";
 
 export interface Option {
   value: string;
@@ -47,7 +47,7 @@ export const Segmented: React.FC<{
           value={o.value}
           disabled={o.disabled}
           title={o.title}
-          className={cn(TOGGLE_TAB, "flex-1 px-2 py-1 text-xs")}
+          className="flex-1 px-2 py-1 text-xs"
         >
           {o.label}
         </TabsTrigger>

@@ -280,7 +280,24 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   has no surface of its own (measured on Reimbursement → Payment and Company → Branches). Light-on-light text
   is the symptom. — Give `.content` a `[data-bs-theme="dark"]` background from the `--gh-*` palette, then re-run
   the whole visual suite: it changes every page's dark mode.
-- **Kit `Tabs` "line" variant draws no underline** — `src/ds/ui/tabs.tsx` positions the active underline with
+- **Tabs: move the hand-built tab bars to the shared `Tabs`, together in one phase** (user, 2026-12-25) — screens and files are
+  listed in `docs/Cleaning-docs/TABS_COMPONENT_AUDIT.md` section 3; none of the hand-built bars supports the arrow keys. —
+  Suggested order:
+  1. `UnderlineTabs`: draw its inside with the kit `pill` and keep its props, sticky bar, edge fade and `actions` area, so its
+     four screens do not change.
+  2. `PendingRequestsTable`, `AnalyticsTabs`, `ServiceCategoryTabs`: fixed light colours that ignore dark mode.
+  3. `MaterialHeaderTab` → `PageTabs`, one module at a time, after the `PageTabs` phone fix below.
+  4. `TaskDetailPage`, `DocumentManagementCenter`, `PersonPicker`, `AppSettingsModal`; and `ReimbursementPeriodBar.tsx:38-44`,
+     which rebuilds `PeriodTabs` by hand.
+  5. Then rename the last `ToggleList` uses to `TabsList` and retire `line`. Correct two old comments on the way:
+     `TimePeriodSelector.tsx:24` (describes a removed look) and `ui/patterns.tsx:625` (four call sites, not six).
+- **Billing document tabs are cut off on narrow screens** — `DocumentDetailPage.tsx:591`: the four `line` tabs need 356px; in a
+  328px card they do not scroll and "Email" is cut off. — Add `max-w-full justify-start` to that `TabsList`. (found 2026-12-25)
+- **`PageTabs` is clipped on phones** — `page-tabs.tsx`: at 390px and 414px the tabs are 50px tall in a 44px strip, because the kit's
+  `group-data-horizontal/tabs:h-9` beats `h-auto`; and long names are cut ("My Reimbursem"), because the tab is
+  `whitespace-nowrap`. — Use `group-data-horizontal/tabs:h-auto` on the list and `whitespace-normal` on the phone name. The phone
+  bar gets 6–18px taller, so check it with the user. (found 2026-12-25)
+- ~~**Kit `Tabs` "line" variant draws no underline**~~ **Fixed** (checked 2026-12-25: 2px underline, light and dark). Original note — `src/ds/ui/tabs.tsx` positions the active underline with
   `group-data-horizontal/tabs:*`, but the Base UI root sets `data-orientation="horizontal"`, not
   `data-horizontal`, so the `::after` is zero-sized. Reimbursement → Payment uses the default (pill) variant
   until this is fixed. — Key the variants on `data-[orientation=horizontal]`, with a story test.

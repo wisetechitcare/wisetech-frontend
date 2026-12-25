@@ -5,7 +5,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/ds/ui/tabs';
  * PeriodTabs — the app's period / view selector (Monthly / Yearly / All Time, and the other small mode
  * switches), used across ~20 screens.
  *
- * Drawn with the design system's Tabs (Storybook "Components/Tabs"): the selected option is the kit's filled
+ * Drawn with the design system's Tabs (Storybook "Navigation/Tabs"): the selected option is the kit's filled
  * brand pill on a muted track — the same control as every other tab bar, in both themes. It used to be an MUI
  * ToggleButtonGroup with its own greys, a hard-coded navy and a 3px seat rule, so a page's period selector and
  * its kit tabs looked like two different systems side by side.
@@ -35,10 +35,7 @@ const PeriodTabs = ({ value, options, onChange, ariaLabel = 'Period selection', 
         }}
         className={cn('max-w-full', className)}
     >
-        <TabsList
-            aria-label={ariaLabel}
-            className="max-w-full justify-start overflow-x-auto scrollbar-none"
-        >
+        <TabsList aria-label={ariaLabel}>
             {options.map((option) => (
                 <TabsTrigger key={option.value} value={option.value} className="flex-none px-3">
                     {option.label}

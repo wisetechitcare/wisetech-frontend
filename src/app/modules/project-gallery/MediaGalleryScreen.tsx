@@ -1,4 +1,3 @@
-import { ToggleList, TOGGLE_TAB } from "@/ds/ui/tabs";
 import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "@/ds/ui/sonner";
 import {
@@ -28,7 +27,7 @@ import {
   InputGroupInput,
 } from "@/ds/ui/input-group";
 import { Item, ItemActions, ItemContent, ItemTitle } from "@/ds/ui/item";
-import { Tabs, TabsTrigger } from "@/ds/ui/tabs";
+import { Tabs, TabsTrigger, ToggleList } from "@/ds/ui/tabs";
 import { EmptyState } from "@/ds/patterns/empty-state";
 import { StatCard } from "@/ds/patterns/stat-card";
 import { apiErrorMessage } from "@utils/apiError";
@@ -67,7 +66,7 @@ export type GalleryLayout = "grid" | "list";
 type TypeFilter = "all" | "image" | "video";
 const ALL = "all";
 // Toolbar toggles: the shared pill look, compact so they sit level with search and sort.
-const BAR_TAB = cn(TOGGLE_TAB, "px-3 py-1");
+const BAR_TAB = "px-3 py-1";
 
 /** The Gallery tab of the project workspace: Project View / Site View (+ configured views), filters, upload, preview and one shared project cover. */
 export function MediaGalleryScreen({
@@ -388,7 +387,7 @@ export function MediaGalleryScreen({
         <Tabs value={view} onValueChange={(v) => switchView(v as GalleryView)} className="shrink-0">
           <ToggleList aria-label="Gallery view">
             {views.map((v) => (
-              <TabsTrigger key={v} value={v} className={TOGGLE_TAB}>
+              <TabsTrigger key={v} value={v}>
                 <Images /> {viewLabel(v)}
                 <Badge variant="neutral" className="tabular">
                   {items.filter((m) => m.view === v).length}

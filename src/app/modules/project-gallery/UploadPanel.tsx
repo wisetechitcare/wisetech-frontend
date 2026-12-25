@@ -3,12 +3,11 @@ import { AlertCircle, Check, Images, RefreshCw, Upload, Video, X } from "lucide-
 import type { Accept } from "react-dropzone"
 import { Button } from "@/ds/ui/button"
 import { Progress } from "@/ds/ui/progress"
-import { Tabs, TabsTrigger } from "@/ds/ui/tabs"
+import { Tabs, TabsTrigger, ToggleList } from "@/ds/ui/tabs"
 import { cn } from "@/ds/lib/utils"
 import FileUpload from "@app/modules/common/components/FileUpload"
 import { apiErrorMessage } from "@utils/apiError"
 import { GallerySelect, NONE, optionsWithNone } from "./GalleryDialogs"
-import { ToggleList, TOGGLE_TAB } from "@/ds/ui/tabs"
 import { IMAGE_MAX_MB, VIDEO_MAX_MB, formatSize, viewLabel, type Albums, type GalleryApi, type GalleryView } from "./media"
 
 type Status = "waiting" | "uploading" | "done" | "failed"
@@ -266,7 +265,7 @@ export function UploadPanel({
             >
               <ToggleList aria-label="Upload to">
                 {views.map((v) => (
-                  <TabsTrigger key={v} value={v} disabled={locked} className={TOGGLE_TAB}>
+                  <TabsTrigger key={v} value={v} disabled={locked}>
                     <Images /> {viewLabel(v)}
                   </TabsTrigger>
                 ))}

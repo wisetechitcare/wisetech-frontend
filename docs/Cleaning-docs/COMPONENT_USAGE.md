@@ -2,7 +2,7 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Buttons**, **Components / Toggle Group**, **Components / Cards**, **Components / Charts**, **Components / Progress**, **Patterns / Breakdown Bar**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Forms / Select / Icon Picker**, **Forms / Pickers / Color Picker** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Buttons**, **Components / Toggle Group**, **Navigation / Tabs**, **Components / Cards**, **Components / Charts**, **Components / Progress**, **Patterns / Breakdown Bar**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Forms / Select / Icon Picker**, **Forms / Pickers / Color Picker** and **Forms / Date & Time**.
 
 ---
 
@@ -80,6 +80,52 @@ const [view, setView] = useState<View>(View.CARDS)
 - Always give the group an `aria-label`.
 - A status filter with counts is `SegmentedFilter` (`src/ds/patterns/segmented-filter.tsx`). Switching page content is Tabs.
 - Only for a genuine segmented control. Tab bars (also `PeriodTabs`), filter chips and separate buttons keep their own component, even when they sit in a row.
+
+---
+
+## Tabs
+
+### Tabs — switch between related views
+
+File: `src/ds/ui/tabs.tsx` · Storybook: **Navigation / Tabs**
+
+It is shadcn's Base UI Tabs in the Maia style, with two variants: `blue` (a module's bar) and `pill` (a compact switch and the tabs of a detail page, the default).
+
+```tsx
+import { CalendarCheck, LayoutGrid } from "lucide-react"
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ds/ui/tabs"
+
+// Pass the tabs as a list. `icon`, `count` (hidden at 0) and `disabled` are optional
+<Tabs
+  variant="blue"
+  aria-label="Attendance"
+  tabs={[
+    { id: "overview", label: "Overview", icon: LayoutGrid },
+    { id: "mine", label: "My Attendance", icon: CalendarCheck, count: 2 },
+    { id: "rules", label: "Rules", disabled: true },
+  ]}
+  activeTabId={activeTab}
+  onTabChange={setActiveTab}
+>
+  <TabsContent value="overview">…</TabsContent>
+  <TabsContent value="mine">…</TabsContent>
+</Tabs>
+
+// Icon only, or other content in a tab: compose the parts
+<Tabs value={view} onValueChange={(next) => setView(next as View)}>
+  <TabsList variant="pill" aria-label="View">
+    <TabsTrigger value="grid" aria-label="Grid"><LayoutGrid aria-hidden /></TabsTrigger>
+  </TabsList>
+</Tabs>
+```
+
+- `variant` and `aria-label` go on `Tabs` when you pass `tabs`, and on `TabsList` when you compose the parts.
+- Always give the tabs an `aria-label`. The arrow keys move between tabs; Enter or Space selects.
+- Both scroll sideways when the tabs do not fit.
+- A period switch (Daily, Weekly, Monthly…) is `variant="pill"`. `PeriodTabs` stays for the screens that already use it.
+- A module's page bar (sticky, phone layout, a button on the right) is `PageTabs` (`src/ds/patterns/page-tabs.tsx`), not `blue` by hand.
+- `ToggleList` and `line` stay only for the screens that already use them.
 
 ---
 
