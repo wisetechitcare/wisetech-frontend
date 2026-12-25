@@ -54,10 +54,6 @@ const Yearly = ({ startDate, endDate }: YearlyProps) => {
             <TaskCustomChart
               data={chartData}
               title="Tasks By Status"
-              height={250}
-              width={250}
-              chartType="pie"
-              loading={loading}
             />
           </div>
         )}

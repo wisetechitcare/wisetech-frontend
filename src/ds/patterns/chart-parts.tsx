@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Tooltip } from "@/ds/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 
 import { toneColor, toneStyle } from "@/ds/lib/tone";
 import { cn } from "@/ds/lib/utils";
@@ -139,17 +139,21 @@ export function ChartTooltip({
   );
   return (
     <>
-      <Tooltip
-        open={open}
-        content={content}
-        className="border bg-popover text-popover-foreground shadow-md *:data-side:bg-popover *:data-side:fill-popover"
-      >
+      {/* The pointer passes through the bubble: over the mark, it would end the chart's hover and close itself. */}
+      <Tooltip open={open} disabled={!content} disableHoverablePopup>
         {/* 1px, not 0: Floating UI stops following an anchor without size when it moves. */}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute size-px"
-          style={{ left, top }}
+        <TooltipTrigger
+          render={
+            <span
+              aria-hidden
+              className="pointer-events-none absolute size-px"
+              style={{ left, top }}
+            />
+          }
         />
+        <TooltipContent className="border bg-popover text-popover-foreground shadow-md *:data-side:bg-popover *:data-side:fill-popover">
+          {content}
+        </TooltipContent>
       </Tooltip>
       <div role="status" className="sr-only">
         {open && content}

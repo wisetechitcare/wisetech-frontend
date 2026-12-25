@@ -555,7 +555,6 @@ module.exports = [
   "src/app/pages/employee/tasks/employeTeamLevel/components/LevelSection.tsx",
   "src/app/pages/employee/tasks/employeTeamLevel/components/VirtualizedEmployeeGrid.tsx",
   "src/app/pages/employee/tasks/taskOverView/TaskOverviewToggle.tsx",
-  "src/app/pages/employee/tasks/taskOverView/commonComponents/TaskCustomChart.tsx",
   "src/app/pages/employee/tasks/taskOverView/components/Custom.tsx",
   "src/app/pages/employee/tasks/taskOverView/components/Monthly.tsx",
   "src/app/pages/employee/tasks/taskOverView/components/Weekly.tsx",

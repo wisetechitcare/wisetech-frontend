@@ -469,9 +469,10 @@ miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated o
   2026-11-03). The live picker stores a swatch NAME (`KIT_SWATCHES`, from `TRIO`) or a hex; v2's `toneStyle()`
   resolves the same seven names plus any hex. — At each swap, read the stored value through `toneStyle()` /
   `Badge variant="custom"` instead of `TRIO` lookups, so stored colours keep rendering unchanged.
-- **Charts onto Recharts** (decided 2026-11-03: one engine) — four libraries in use today (`Graphs`, ApexCharts,
-  Nivo, Recharts). — Move each chart to Components/Chart when its screen is rebuilt; drop each library when its
-  last chart has moved.
+- **Charts onto TanStack Charts** (decided 2026-12-22: one engine, replaces the 2026-11-03 choice of Recharts) — three
+  libraries still draw charts (ApexCharts, ECharts, Recharts). — Move each chart to Components/Charts by the map in
+  `DATA_VISUALIZATION_AUDIT.md` (chunk 4); drop each library when its last chart has moved. Reimbursements stays on
+  Recharts for now.
 - **Live `StatTile` users get a bigger tile** — the v2 compact Stat Card (its replacement) now follows the benchmark:
   44px icon, 24px value, glow and lift (decided 2026-11-03). — Re-check the 11 `StatTile` screens' row density at
   the swap.

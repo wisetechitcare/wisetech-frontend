@@ -199,11 +199,29 @@ import { CartesianChart, SeriesCurve, SeriesMark } from "@/ds/patterns/cartesian
 
 // A smooth or stepped area
 series={[{ field: "cumulative", label: "Total Received", mark: SeriesMark.AREA, curve: SeriesCurve.STEP }]}
+
+// Stacked: series with the same `stack` name pile up, the first at the bottom. `tone` is the admin's status colour.
+// Statuses come from the server, so give their fields a prefix: TypeScript can then tell them from `month`
+interface StatusMonth {
+  month: string
+  [status: `status:${string}`]: number
+}
+
+<CartesianChart<StatusMonth>
+  aria-label="Monthly leads trend"
+  data={months} // { month: "Apr", "status:12": 8, "status:15": 5 }
+  x="month"
+  series={statuses.map((status) => ({ field: `status:${status.id}`, label: status.name, tone: status.color, mark: SeriesMark.AREA, stack: "status" }))}
+  onSelect={(row, selection) => openLeads(row.month, selection?.series.field)}
+/>
 ```
 
 - A `field` holds numbers. `null` leaves a gap: for a forecast, end the actual series at the current month and start the forecast there.
 - The value axis starts at zero. `formatValue` formats the axis and the tooltip.
-- Not supported yet: stacked columns or areas, a colour per series, a second value axis, zoom.
+- `stack` works on bars and areas. Bars with another `stack` name, or none, stand beside the stack. Lines never stack, so a target or an average keeps its own value.
+- `tone` takes a status, a hue or an admin's hex, like `DonutChart`'s. It colours the mark, the legend and the tooltip. Without it: the next chart colour.
+- `onSelect(row, selection)`: a click gives `selection.series` and `selection.value`. A click that misses gives the nearest series, lines included, so for a target or an average open the whole month. The arrow keys move by category, so Enter leaves `selection` out when there are several series: open the whole month then.
+- Not supported: a second value axis, zoom, amounts written on the marks.
 
 ### RankedBarList — amounts side by side
 

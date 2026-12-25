@@ -66,6 +66,11 @@ export const Default: Story = {
     await waitFor(() => expect(tip()).not.toBe(first))
     await userEvent.keyboard("{Enter}")
     await expect(tip()).toContain(selectItem.mock.lastCall?.[0].label)
+
+    // The bubble can cover the slice under the pointer, so the pointer has to pass through it.
+    const bubble = document.querySelector('[data-slot="tooltip-content"]')!
+    const { x, y, width, height } = bubble.getBoundingClientRect()
+    await expect(bubble.contains(document.elementFromPoint(x + width / 2, y + height / 2))).toBe(false)
   },
 }
 
