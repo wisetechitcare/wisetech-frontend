@@ -1,9 +1,8 @@
-// CompaniesByLocationAndStatus.tsx
 import React, { useMemo, useState } from "react";
 import { Box } from "@mui/material";
 import { ChartDialogModal } from "../components/ChartDialogModal";
 import dayjs from "dayjs";
-import { AnalyticsCard, RankedBarChart, ChartDatum, ChartMetric, applyMetric } from "@pages/dashboard/leadAnalytics";
+import { AnalyticsCard, ChartMetric, LeadRankingCard, RankedBarChart, applyMetric } from "@pages/dashboard/leadAnalytics";
 import { getCurrencySymbol } from '@utils/currency';
 import { canViewCommercial } from '@utils/can';
 import { WtField } from "@app/modules/common/components/ui";
@@ -40,6 +39,20 @@ export interface LocationAnalytics {
 
 }
 
+enum LocationLevel {
+  COUNTRY = "country",
+  STATE = "state",
+  CITY = "city",
+  LOCALITY = "locality",
+}
+
+const LEVELS = [
+  { level: LocationLevel.COUNTRY, label: "Country", color: "#0EA5E9", emptyHint: "No country data." },
+  { level: LocationLevel.STATE, label: "State", color: "#10B981", emptyHint: "No state data." },
+  { level: LocationLevel.CITY, label: "City", color: "#F59E0B", emptyHint: "No city data." },
+  { level: LocationLevel.LOCALITY, label: "Locality", color: "#8B5CF6", emptyHint: "No locality data." },
+];
+
 const normalize = (v?: string | null) => {
   if (v === null || v === undefined) return UNKNOWN;
   const s = String(v).trim();
@@ -51,14 +64,12 @@ const uniqueSorted = (arr: string[]) =>
   Array.from(new Set(arr)).sort((a, b) => a.localeCompare(b));
 
 export default function LeadByLocationAndStatus({data, startDate, endDate, entityScope = "lead", receivedOnly = false, metric = "count"}: {data: LocationAnalytics[], startDate?: dayjs.Dayjs, endDate?: dayjs.Dayjs, entityScope?: "lead" | "project", receivedOnly?: boolean, metric?: ChartMetric}) {
-  // console.log("leaddata",data);
-
   // default filters
   const [openLocation, setOpenLocation] = useState(false);
   // Which dimension was clicked (Country/State/City/Locality) — each maps to a
   // distinct EntityTablePage/ChartDialogModal prop so drilling into "By City"
   // never gets confused with "By Country" (see handleLevelClick below).
-  const [drillLevel, setDrillLevel] = useState<"country" | "state" | "city" | "locality" | null>(null);
+  const [drillLevel, setDrillLevel] = useState<LocationLevel | null>(null);
   const [locationId, setLocationId] = useState<string | null>(null);
   const [locationLabel, setLocationLabel] = useState<string | null>(null);
 
@@ -125,26 +136,19 @@ export default function LeadByLocationAndStatus({data, startDate, endDate, entit
     return ["All", ...uniqueSorted(data.map((item) => item.status))];
   }, [data]);
 
-  // Show all levels separately
-
-  // One handler per geographic level — clicking a bar in "By Country" must only
-  // ever filter by country (never state/city), and an N/A bar must show exactly
-  // the leads with no value on THAT dimension. Each level's chart data carries
-  // the real backend id (or "__NA__") as ChartDatum.id (see createChartData).
-  const handleLevelClick = (level: "country" | "state" | "city" | "locality") => (selectedLabel: string) => {
-    const grouped = { country: countryGrouped, state: stateGrouped, city: cityGrouped, locality: localityGrouped }[level];
-    const found = grouped.find((g) => g.name === selectedLabel);
+  // Clicking a bar in "By Country" only ever filters by country, and an N/A bar shows exactly the leads
+  // with no value on that level.
+  const handleLevelClick = (level: LocationLevel, rows: ReturnType<typeof groupByLevel>) => (selectedLabel: string) => {
+    const found = rows.find(({ name }) => name === selectedLabel);
     setDrillLevel(level);
     setLocationId(found?.id ?? NA);
     setLocationLabel(selectedLabel);
     setOpenLocation(true);
   };
 
-  // Create separate groupings for each geographic level, keyed by the real
-  // backend id (or "__NA__") rather than the display name — two different
-  // records that happen to share a display name (rare, but possible for city/
-  // locality) never get merged into one bar.
-  const createGroupedData = (getId: (item: LocationAnalytics) => string, getLabel: (item: LocationAnalytics) => string) => {
+  // Keyed by the real backend id (or "__NA__") rather than the display name: two different records that
+  // happen to share a name (possible for city and locality) never get merged into one bar.
+  const groupByLevel = (level: LocationLevel) => {
     const map: Record<string, {
       id: string;
       name: string;
@@ -154,8 +158,8 @@ export default function LeadByLocationAndStatus({data, startDate, endDate, entit
     }> = {};
 
     filteredData.forEach((item) => {
-      const id = getId(item);
-      const label = getLabel(item);
+      const id = item[`${level}Id`];
+      const label = normalize(item[level]);
       const color = item.color;
 
       if (!map[id]) {
@@ -172,15 +176,8 @@ export default function LeadByLocationAndStatus({data, startDate, endDate, entit
       map[id].totalCount += item.count;
     });
 
-    // Sort by lead count (descending) — RankedBarChart handles user-triggered sort
-    const result = Object.values(map).sort((a, b) => b.totalCount - a.totalCount);
-    return result;
+    return Object.values(map).sort((a, b) => b.totalCount - a.totalCount);
   };
-
-  const countryGrouped = useMemo(() => createGroupedData(item => item.countryId, item => normalize(item.country)), [filteredData]);
-  const stateGrouped = useMemo(() => createGroupedData(item => item.stateId, item => normalize(item.state)), [filteredData]);
-  const cityGrouped = useMemo(() => createGroupedData(item => item.cityId, item => normalize(item.city)), [filteredData]);
-  const localityGrouped = useMemo(() => createGroupedData(item => item.localityId, item => normalize(item.locality)), [filteredData]);
 
   // Change handlers with cascading resets (WtField onChange → string value)
   const handleChange = (key: keyof Filters) => (val: string) => {
@@ -224,32 +221,63 @@ export default function LeadByLocationAndStatus({data, startDate, endDate, entit
   const toFieldOptions = (values: string[]) =>
     values.map((v) => ({ value: v, label: v }));
 
-  // This chart is reused for both leads and projects, so the tooltip/subtitle
-  // noun follows the scope instead of always reading "Leads".
-  const entityNoun = entityScope === "project" ? "Projects" : "Leads";
-  const showMoney = canViewCommercial(entityScope === "project" ? "projects" : "crm.leads");
-  const locSubtitle = (what: string) =>
-    metric === "amount"
-      ? `Top ${what} by ${entityNoun.toLowerCase()} value · count in tooltip`
-      : `Top ${what} by ${entityNoun.toLowerCase()} volume${showMoney ? " · revenue in tooltip" : ""}`;
+  // Projects Overview still draws its own cards with this component.
+  const isProject = entityScope === "project";
+  const measure = `${isProject ? "projects" : "leads"} ${metric === "amount" ? "value" : "volume"}`;
+  const showMoney = canViewCommercial(isProject ? "projects" : "crm.leads");
+  const renderLevel = ({ level, label, color, emptyHint }: (typeof LEVELS)[number], index: number) => {
+    const rows = groupByLevel(level);
+    const chartData = applyMetric(
+      rows.map(({ id, name, totalCount, totalBudget }) => ({
+        id,
+        label: name,
+        value: totalCount,
+        totalCost: Math.round(totalBudget),
+      })),
+      metric,
+    );
+    const subtitle = `Top ${level === LocationLevel.LOCALITY ? "neighborhoods" : "locations"} by ${measure}`;
 
-  // Map grouped data into chart format for each level, then re-point it at the
-  // selected measure (count vs budget). The grouping above always accumulates
-  // both, so switching costs nothing.
-  const createChartData = (grouped: any[]) => applyMetric(
-    grouped.map((g) => ({
-      label: g.name,
-      value: g.totalCount,
-      totalCost: Math.round(g.totalBudget),
-      id: g.id,
-    })),
-    metric,
-  );
+    if (!isProject) {
+      return (
+        <LeadRankingCard
+          key={level}
+          title={`Leads By ${label}`}
+          description={subtitle}
+          data={chartData}
+          metric={metric}
+          showValue={showMoney}
+          tone={color}
+          emptyMessage={emptyHint}
+          onSelect={handleLevelClick(level, rows)}
+        />
+      );
+    }
 
-  const countryChartData: ChartDatum[] = createChartData(countryGrouped);
-  const stateChartData: ChartDatum[] = createChartData(stateGrouped);
-  const cityChartData: ChartDatum[] = createChartData(cityGrouped);
-  const localityChartData: ChartDatum[] = createChartData(localityGrouped);
+    const tooltipNote = metric === "amount" ? " · count in tooltip" : showMoney ? " · revenue in tooltip" : "";
+    return (
+      <AnalyticsCard
+        key={level}
+        title={`By ${label}`}
+        subtitle={`${subtitle}${tooltipNote}`}
+        index={index}
+        isEmpty={chartData.length === 0}
+        emptyHint={emptyHint}
+      >
+        <RankedBarChart
+          data={chartData}
+          onSelect={handleLevelClick(level, rows)}
+          showRevenue={showMoney && metric !== "amount"}
+          metric={metric}
+          entityLabel="Projects"
+          barColor={color}
+          height={380}
+          valueLabel
+          title={`Leads by ${label}`}
+        />
+      </AnalyticsCard>
+    );
+  };
 
   return (
     <>
@@ -334,92 +362,7 @@ export default function LeadByLocationAndStatus({data, startDate, endDate, entit
           </Box>
 
           <Box sx={{ borderRadius: 2 }}>
-            {/* Location Rankings — Compact Full Width Bar Charts */}
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              {/* Country Ranking */}
-              <AnalyticsCard
-                title="By Country"
-                subtitle={locSubtitle("locations")}
-                index={0}
-                isEmpty={countryChartData.length === 0}
-                emptyHint="No country data."
-              >
-                <RankedBarChart
-                  data={countryChartData}
-                  onSelect={handleLevelClick("country")}
-                  showRevenue={showMoney && metric !== "amount"}
-                  metric={metric}
-                  entityLabel={entityNoun}
-                  barColor="#0EA5E9"
-                  height={380}
-                  valueLabel
-                  title="Leads by Country"
-                />
-              </AnalyticsCard>
-
-              {/* State Ranking */}
-              <AnalyticsCard
-                title="By State"
-                subtitle={locSubtitle("locations")}
-                index={1}
-                isEmpty={stateChartData.length === 0}
-                emptyHint="No state data."
-              >
-                <RankedBarChart
-                  data={stateChartData}
-                  onSelect={handleLevelClick("state")}
-                  showRevenue={showMoney && metric !== "amount"}
-                  metric={metric}
-                  entityLabel={entityNoun}
-                  barColor="#10B981"
-                  height={380}
-                  valueLabel
-                  title="Leads by State"
-                />
-              </AnalyticsCard>
-
-              {/* City Ranking */}
-              <AnalyticsCard
-                title="By City"
-                subtitle={locSubtitle("locations")}
-                index={2}
-                isEmpty={cityChartData.length === 0}
-                emptyHint="No city data."
-              >
-                <RankedBarChart
-                  data={cityChartData}
-                  onSelect={handleLevelClick("city")}
-                  showRevenue={showMoney && metric !== "amount"}
-                  metric={metric}
-                  entityLabel={entityNoun}
-                  barColor="#F59E0B"
-                  height={380}
-                  valueLabel
-                  title="Leads by City"
-                />
-              </AnalyticsCard>
-
-              {/* Locality Ranking */}
-              <AnalyticsCard
-                title="By Locality"
-                subtitle={locSubtitle("neighborhoods")}
-                index={3}
-                isEmpty={localityChartData.length === 0}
-                emptyHint="No locality data."
-              >
-                <RankedBarChart
-                  data={localityChartData}
-                  onSelect={handleLevelClick("locality")}
-                  showRevenue={showMoney && metric !== "amount"}
-                  metric={metric}
-                  entityLabel={entityNoun}
-                  barColor="#8B5CF6"
-                  height={380}
-                  valueLabel
-                  title="Leads by Locality"
-                />
-              </AnalyticsCard>
-            </Box>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>{LEVELS.map(renderLevel)}</Box>
             {filteredData.length > 0 && (
               <Box
                 sx={{ mt: 3, display: "flex", gap: 3, justifyContent: "center" }}

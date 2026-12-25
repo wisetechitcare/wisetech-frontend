@@ -162,8 +162,8 @@ const LeadsPeriodOverview = ({ period: { mode, start, end }, metric }: LeadsPeri
             accent="#8B5CF6"
           />
           <AutoGrid min={440} stretch>
-            <YearlyPerformanceAnalytics startDate={start} />
-            <MonthlyBarWithTarget startDate={dates.startDate} />
+            <YearlyPerformanceAnalytics startYear={start.year()} />
+            <MonthlyBarWithTarget startYear={start.year()} />
           </AutoGrid>
           {trend}
         </section>

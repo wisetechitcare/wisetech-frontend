@@ -3,15 +3,20 @@ import { CircleAlert } from 'lucide-react';
 import { type ComponentProps, useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 
-import { Alert, AlertDescription } from '@/ds/ui/alert';
-import CustomPieCharts from "@pages/employee/leads/overview/commonComponents/LeadsCustomGraph";
-import CustomBarChart from "@pages/employee/projects/commonComponents/BarChart";
 import Loader from "@app/modules/common/utils/Loader";
-import YearlyStatusCountChart from "@pages/employee/projects/commonComponents/YearlyStatusCountChart";
+import { type ChartDatum, ClientAnalysisSection, LeadDonutCard, LeadRankingCard } from "@pages/dashboard/leadAnalytics";
+import LeadsConfigForm from "@pages/employee/leads/configuration/components/LeadsConfigForm";
 import LeadByLocationChart from "@pages/employee/leads/overview/commonComponents/LeadByLocationChart";
-import { ClientAnalysisSection } from "@pages/dashboard/leadAnalytics";
+import { FilterDropdown } from "@pages/employee/projects/commonComponents/FilterDropdown";
+import ProjectConfigForm from "@pages/employee/projects/configure/components/ProjectConfigForm";
+import Button from "@/components/common/button/Button";
+import { DonutChartVariant } from "@/ds/patterns/donut-chart";
+import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { ChartDialogModal } from "./ChartDialogModal";
+import LeadTrendCard from "./charts/LeadTrendCard";
 
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
+import type { LeadTrendMonth } from "@/lib/utils/leads/lead-trend";
 import {
   getLeadsByStatusAnalytics,
   getLeadsByServiceAnalytics,
@@ -31,9 +36,6 @@ import {
   convertDirectSourceData,
   convertReferralSourceData,
   convertSubcategoryData,
-  transformYearlyDatas,
-  transformYearlyDataReferralSources,
-  transformYearlyDataDirectSources,
 } from "@utils/leadsProjectCompaniesStatistics";
 import { canViewCommercial } from "@utils/can";
 
@@ -42,21 +44,64 @@ export type LeadDrillFilter = Pick<
   "statusId" | "serviceId" | "categoryId" | "referralId" | "sourceId" | "subCategoryId"
 >;
 
+interface CustomChartData {
+  statusData: ChartDatum[];
+  serviceData: ChartDatum[];
+  categoryData: ChartDatum[];
+  sourceData: ChartDatum[];
+  monthlyLeads: LeadTrendMonth[];
+  monthlyReferrals: LeadTrendMonth[];
+  monthlyDirectSources: LeadTrendMonth[];
+}
+
+enum LeadConfigType {
+  STATUS = "status",
+  SERVICE = "service",
+  CATEGORY = "category",
+  DIRECT_SOURCE = "direct-source",
+  REFERRAL = "referral",
+}
+
+interface LeadBreakdownConfig {
+  title: string;
+  data: ChartDatum[];
+  variant?: DonutChartVariant;
+  emptyMessage: string;
+  filterKey: string;
+  filterOptions: string[];
+  filterPlaceholder: string;
+  createType: LeadConfigType;
+  createLabel: string;
+  onSelect?: (label: string) => void;
+}
+
+const isFiltered = (value?: string) => !!value && value !== "all";
+
+/** The one part a filter names. A name that is no longer in the data filters nothing. */
+const filterByLabel = (data: ChartDatum[], label?: string) => {
+  const matches = data.filter((item) => item.label === label);
+  return matches.length > 0 ? matches : data;
+};
+
+const sortedLabels = (data: ChartDatum[]) =>
+  data.map(({ label }) => label).sort((a, b) => a.localeCompare(b));
+
 interface Props {
   startDate: dayjs.Dayjs;
   endDate: dayjs.Dayjs;
 }
 
 const Custom = ({ startDate, endDate }: Props) => {
-  const [chartData, setChartData] = useState<any>({
+  const [chartData, setChartData] = useState<CustomChartData>({
     statusData: [],
     serviceData: [],
     categoryData: [],
     sourceData: [],
-    yearlyData: [],
-    yearlyReferralSourceData: [],
-    yearlyDirectSourceData: [],
+    monthlyLeads: [],
+    monthlyReferrals: [],
+    monthlyDirectSources: [],
   });
+  const [createType, setCreateType] = useState<LeadConfigType | null>(null);
 
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
@@ -235,13 +280,9 @@ const Custom = ({ startDate, endDate }: Props) => {
               "source",
               "budget"
             ),
-            yearlyData: transformYearlyDatas(monthlyLeadsRes?.data || []),
-            yearlyReferralSourceData: transformYearlyDataReferralSources(
-              yearlyReferralSourceRes?.data || []
-            ),
-            yearlyDirectSourceData: transformYearlyDataDirectSources(
-              yearlyDirectSourceRes?.data || []
-            ),
+            monthlyLeads: monthlyLeadsRes?.data || [],
+            monthlyReferrals: yearlyReferralSourceRes?.data || [],
+            monthlyDirectSources: yearlyDirectSourceRes?.data || [],
           });
       } catch (error) {
         console.error("Error fetching chart data:", error);
@@ -320,231 +361,177 @@ const Custom = ({ startDate, endDate }: Props) => {
     )
   );
 
+  const canSeeValue = canViewCommercial("crm.leads");
+  const closeCreate = () => setCreateType(null);
+  const createForm = (type: LeadConfigType) => ({
+    show: createType === type,
+    onClose: closeCreate,
+    onSuccess: closeCreate,
+  });
+
+  const renderBreakdown = ({
+    filterKey,
+    filterOptions,
+    filterPlaceholder,
+    createType: type,
+    createLabel,
+    ...card
+  }: LeadBreakdownConfig) => (
+    <LeadDonutCard
+      {...card}
+      showValue={canSeeValue}
+      action={
+        <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
+          <Button variant={ButtonVariant.OUTLINE} size={ButtonSize.SM} onClick={() => setCreateType(type)}>
+            {createLabel}
+          </Button>
+          {filterOptions.length > 0 && (
+            <FilterDropdown
+              filterKey={filterPlaceholder}
+              options={filterOptions}
+              value={filters[filterKey] || ""}
+              onChange={(value) => handleFilterChange(filterKey, value)}
+              placeholder={filterPlaceholder}
+            />
+          )}
+        </div>
+      }
+    />
+  );
+
   return (
     <div className="container-fluid">
-      <div className="row g-4">
-        {/* Lead By Status */}
-        {settings?.showLeadsStatusChart && (
-          <div className="col-12 col-md-6">
-            <CustomPieCharts
-              data={chartData.statusData}
-              title="Lead By Status"
-              height={250}
-              chartType="pie"
-              showFilter={true}
-              filterOptions={chartData.statusData
-                .map((item: any) => item.label)
-                .sort((a: string, b: string) => a.localeCompare(b))}
-              filterValue={filters.status || ""}
-              onFilterChange={(value: string) =>
-                handleFilterChange("status", value)
-              }
-              filterPlaceholder="All Status"
-              key="status-chart"
-              onChartClick={handleStatusChartClick}
-            />
-          </div>
-        )}
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        {settings?.showLeadsStatusChart &&
+          renderBreakdown({
+            title: "Lead By Status",
+            data: filterByLabel(chartData.statusData, filters.status),
+            variant: DonutChartVariant.PIE,
+            emptyMessage: "Create leads to see status breakdown.",
+            filterKey: "status",
+            filterOptions: sortedLabels(chartData.statusData),
+            filterPlaceholder: "All Status",
+            createType: LeadConfigType.STATUS,
+            createLabel: "New Status",
+            onSelect: handleStatusChartClick,
+          })}
 
-        {/* Lead By Service */}
-        {settings?.showLeadsByServiceChart && (
-            <div className="col-12 col-md-6">
-              <CustomPieCharts
-                data={chartData.serviceData}
-                title="Lead By Service"
-                height={250}
-                chartType="donut"
-                showFilter={true}
-                filterOptions={chartData.serviceData
-                  .map((item: any) => item.label)
-                  .sort((a: string, b: string) => a.localeCompare(b))}
-                filterValue={filters.service || ""}
-                onFilterChange={(value: string) =>
-                  handleFilterChange("service", value)
-                }
-                filterPlaceholder="All Services"
-                key="service-chart"
-                onChartClick={handleServiceChartClick}
-              />
-            </div>
-          )}
+        {settings?.showLeadsByServiceChart &&
+          renderBreakdown({
+            title: "Lead By Service",
+            data: filterByLabel(chartData.serviceData, filters.service),
+            emptyMessage: "Add services to see lead distribution.",
+            filterKey: "service",
+            filterOptions: sortedLabels(chartData.serviceData),
+            filterPlaceholder: "All Services",
+            createType: LeadConfigType.SERVICE,
+            createLabel: "New Services",
+            onSelect: handleServiceChartClick,
+          })}
 
-        {/* Monthly Leads Trend — leads per month by LEAD status. */}
         {settings?.showLeadsMonthlyByStatus !== false &&
-          chartData.yearlyData.length > 0 && (
-            <div className="col-12">
-              <YearlyStatusCountChart
-                data={chartData.yearlyData}
-                title="Monthly Leads Trend"
-                height={400}
-                stacked={true}
-                isThisBelongsToLead
-                entityScope="lead"
-                startDate={startDate}
-                endDate={endDate}
-              />
+          chartData.monthlyLeads.some(({ data }) => data.length > 0) && (
+            <div className="md:col-span-2">
+              <LeadTrendCard title="Monthly Leads Trend" months={chartData.monthlyLeads} opensLeads />
             </div>
           )}
 
-        {/* Lead By Project Category */}
-        {settings?.showLeadsByProjectCategory && (
-            <div className="col-12 col-md-6">
-              <CustomPieCharts
-                data={chartData.categoryData}
-                title="Lead By Project Category"
-                height={250}
-                chartType="pie"
-                showFilter={true}
-                filterOptions={chartData.categoryData
-                  .map((item: any) => item.label)
-                  .sort((a: string, b: string) => a.localeCompare(b))}
-                filterValue={filters.category || ""}
-                onFilterChange={(value: string) =>
-                  handleFilterChange("category", value)
-                }
-                filterPlaceholder="All Categories"
-                key="category-chart"
-                onChartClick={handleCategoryChartClick}
-              />
-            </div>
-          )}
+        {settings?.showLeadsByProjectCategory &&
+          renderBreakdown({
+            title: "Lead By Project Category",
+            data: filterByLabel(chartData.categoryData, filters.category),
+            variant: DonutChartVariant.PIE,
+            emptyMessage: "Create project categories to view lead breakdown.",
+            filterKey: "category",
+            filterOptions: sortedLabels(chartData.categoryData),
+            filterPlaceholder: "All Categories",
+            createType: LeadConfigType.CATEGORY,
+            createLabel: "New Category",
+            onSelect: handleCategoryChartClick,
+          })}
 
-        {/* Lead By Source */}
-        {settings?.showLeadsBySource && (
-          <div className="col-12 col-md-6">
-            <CustomPieCharts
-              data={chartData.sourceData}
-              title="Lead By Source"
-              height={250}
-              chartType="donut"
-              showFilter={true}
-              filterOptions={chartData.sourceData.map(
-                (item: any) => item.label
-              )}
-              filterValue={filters.source || ""}
-              onFilterChange={(value: string) => {
-                handleFilterChange("source", value);
-              }}
-              filterPlaceholder="All Source"
-              key={`source-chart-${filters.source || "all"}`}
-              onChartClick={handleSourceChartClick}
-            />
-          </div>
-        )}
+        {settings?.showLeadsBySource &&
+          renderBreakdown({
+            title: "Lead By Source",
+            data: filterByLabel(chartData.sourceData, filters.source),
+            emptyMessage: "Add lead sources to see distribution.",
+            filterKey: "source",
+            filterOptions: chartData.sourceData.map(({ label }) => label),
+            filterPlaceholder: "All Source",
+            createType: LeadConfigType.DIRECT_SOURCE,
+            createLabel: "New Source Type",
+            onSelect: handleSourceChartClick,
+          })}
 
-        {/* Lead By Direct Source */}
-        {settings?.showLeadsFromDirect && (
-          <div className="col-12 col-md-6">
-            <CustomPieCharts
-              data={directSourceData}
-              title={
-                filters.directSource &&
-                filters.directSource !== "" &&
-                filters.directSource !== "all"
-                  ? `Leads From ${filters.directSource}`
-                  : "Leads From Direct Sources"
-              }
-              height={250}
-              chartType="donut"
-              showFilter={true}
-              filterOptions={directSourceFilterOptions}
-              filterValue={filters.directSource || ""}
-              onFilterChange={(value: string) => {
-                handleFilterChange("directSource", value);
-              }}
-              filterPlaceholder="All Status"
-              key={`direct-source-chart-${filters.directSource || "all"}`}
-              filterMode="external"
-            />
-          </div>
-        )}
+        {settings?.showLeadsFromDirect &&
+          renderBreakdown({
+            title: isFiltered(filters.directSource)
+              ? `Leads From ${filters.directSource}`
+              : "Leads From Direct Sources",
+            data: directSourceData,
+            emptyMessage: "Add direct sources to track lead channels.",
+            filterKey: "directSource",
+            filterOptions: directSourceFilterOptions,
+            filterPlaceholder: "All Status",
+            createType: LeadConfigType.DIRECT_SOURCE,
+            createLabel: "New Direct Sources",
+          })}
 
-        {/* Lead By Referral Source */}
-        {settings?.showLeadsFromReferral && (
-            <div className="col-12 col-md-6">
-              <CustomPieCharts
-                data={referralSourceData}
-                title={
-                  filters.referralStatus && filters.referralStatus !== ""
-                    ? `Referral Sources - ${filters.referralStatus}`
-                    : "Lead By Referral Source"
-                }
-                height={250}
-                chartType="donut"
-                showFilter={true}
-                filterOptions={referralStatusFilterOptions}
-                filterValue={filters.referralStatus || ""}
-                onFilterChange={(value: string) => {
-                  handleFilterChange("referralStatus", value);
-                }}
-                filterPlaceholder="All Status"
-                externalFilterValue={filters.referralStatus || ""} // Pass the actual filter value as a separate prop
-                key={`referral-source-chart-${filters.referralStatus || "all"}`}
-                filterMode="external"
-                onChartClick={handleReferralChartClick}
-              />
-            </div>
-          )}
+        {settings?.showLeadsFromReferral &&
+          renderBreakdown({
+            title: isFiltered(filters.referralStatus)
+              ? `Referral Sources - ${filters.referralStatus}`
+              : "Lead By Referral Source",
+            data: referralSourceData,
+            emptyMessage: "Add referral sources to see lead origins.",
+            filterKey: "referralStatus",
+            filterOptions: referralStatusFilterOptions,
+            filterPlaceholder: "All Status",
+            createType: LeadConfigType.REFERRAL,
+            createLabel: "New Referral Type",
+            onSelect: handleReferralChartClick,
+          })}
 
-        {/* Lead By Subcategory - Enhanced with Category Filtering */}
         {settings?.showLeadsBySubCategory && (
-            <div className="col-12">
-              <CustomBarChart
-                data={subcategoryData}
-                title={
-                  filters.subcategoryCategory &&
-                  filters.subcategoryCategory !== "" &&
-                  filters.subcategoryCategory !== "all"
-                    ? `Projects By Subcategory - ${filters.subcategoryCategory}`
-                    : "Projects By Subcategory"
-                }
-                height={400}
-                showFilter={true}
-                filterKey="subcategoryCategory" // Using separate filter key
-                filterOptions={categoryFilterOptions.sort(
-                  (a: string, b: string) => a.localeCompare(b)
-                )}
-                filterValue={filters.subcategoryCategory || ""}
-                onFilterChange={(value: string) => {
-                  handleFilterChange("subcategoryCategory", value);
-                }}
-                filterPlaceholder="All Categories"
-                key={`subcategory-chart-${
-                  filters.subcategoryCategory || "all"
-                }`}
-                onChartClick={handleSubCategoryChartClick}
-                sortMode={canViewCommercial('crm.leads') ? "budget" : "count"}
-                showValueAnnotation={canViewCommercial('crm.leads')}
-              />
-            </div>
-          )}
+          <div className="md:col-span-2">
+            <LeadRankingCard
+              title={
+                isFiltered(filters.subcategoryCategory)
+                  ? `Projects By Subcategory - ${filters.subcategoryCategory}`
+                  : "Projects By Subcategory"
+              }
+              data={subcategoryData}
+              showValue={canSeeValue}
+              emptyMessage="Create sub categories to view the ranking."
+              action={
+                <FilterDropdown
+                  filterKey="All Categories"
+                  options={categoryFilterOptions.sort((a, b) => a.localeCompare(b))}
+                  value={filters.subcategoryCategory || ""}
+                  onChange={(value) => handleFilterChange("subcategoryCategory", value)}
+                  placeholder="All Categories"
+                />
+              }
+              onSelect={handleSubCategoryChartClick}
+            />
+          </div>
+        )}
 
-        {/* Lead By Yearly refferal sources */}
         {settings?.showLeadsByYearlyReferralSource && (
-            <YearlyStatusCountChart
-              data={chartData.yearlyReferralSourceData}
-              title="Yearly Referral Sources"
-              height={400}
-              stacked={true}
-              showBudget={true}
-            />
-          )}
+          <div className="md:col-span-2">
+            <LeadTrendCard title="Yearly Referral Sources" months={chartData.monthlyReferrals} />
+          </div>
+        )}
 
-        {/* Lead By Yearly direct sources */}
         {settings?.showLeadsByYearlyDirectSource && (
-            <YearlyStatusCountChart
-              data={chartData.yearlyDirectSourceData}
-              title="Yearly Direct Sources"
-              height={400}
-              stacked={true}
-              showBudget={true}
-            />
-          )}
-
+          <div className="md:col-span-2">
+            <LeadTrendCard title="Yearly Direct Sources" months={chartData.monthlyDirectSources} />
+          </div>
+        )}
 
         {/* Client Analysis — company type / company / contact */}
         {settings?.showLeadsByCompanyType && (
-          <div className="col-12">
+          <div className="md:col-span-2">
             <ClientAnalysisSection
               startDate={startDate.format("YYYY-MM-DD")}
               endDate={endDate.format("YYYY-MM-DD")}
@@ -554,7 +541,7 @@ const Custom = ({ startDate, endDate }: Props) => {
 
         {/* Lead By Location */}
         {settings?.showLeadsByLocation && (
-          <div className="col-12">
+          <div className="md:col-span-2">
             <LeadByLocationChart
               data={locationRes?.data || []}
               startDate={startDate || undefined}
@@ -563,6 +550,12 @@ const Custom = ({ startDate, endDate }: Props) => {
           </div>
         )}
       </div>
+
+      <LeadsConfigForm {...createForm(LeadConfigType.STATUS)} type="status" title="Lead Status" />
+      <LeadsConfigForm {...createForm(LeadConfigType.DIRECT_SOURCE)} type="direct-source" title="Direct Source" />
+      <LeadsConfigForm {...createForm(LeadConfigType.REFERRAL)} type="referral" title="Referral Type" />
+      <ProjectConfigForm {...createForm(LeadConfigType.SERVICE)} type="service" title="Service" />
+      <ProjectConfigForm {...createForm(LeadConfigType.CATEGORY)} type="category" title="Category" />
 
       <ChartDialogModal
         open={drillOpen}

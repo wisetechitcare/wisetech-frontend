@@ -4,7 +4,6 @@ import AnalyticsHeader from "../leadAnalytics/AnalyticsHeader";
 import AnalyticsTabs, { AnalyticsTab } from "../leadAnalytics/AnalyticsTabs";
 import PipelinePerformance from "../leadAnalytics/PipelinePerformance";
 import RankedBarChart from "../leadAnalytics/RankedBarChart";
-import AcquisitionGauge from "../leadAnalytics/AcquisitionGauge";
 import ServiceCategoryTabs, { BreakdownTab } from "../leadAnalytics/ServiceCategoryTabs";
 import { ChartDatum, ChartMetric, applyMetric } from "../leadAnalytics/leadAnalyticsUtils";
 

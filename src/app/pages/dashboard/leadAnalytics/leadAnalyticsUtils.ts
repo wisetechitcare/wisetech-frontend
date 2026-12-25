@@ -258,44 +258,6 @@ export const toRanked = (data: ChartDatum[], limit?: number): RankedDatum[] => {
   return typeof limit === "number" ? ranked.slice(0, limit) : ranked;
 };
 
-/* ── Category → Sub-category hierarchy (sunburst) ──────────────────────── */
-
-export interface SunburstNode {
-  name: string;
-  value?: number;
-  itemStyle?: { color: string };
-  children?: SunburstNode[];
-}
-
-/**
- * Build a 2-level sunburst (Category → Sub-category) from the subcategory
- * analytics payload (array of categories, each with `subCategories[].leads[]`).
- */
-export const buildCategorySunburst = (raw: any[]): SunburstNode[] => {
-  const cats = Array.isArray(raw) ? raw : [];
-  const palette = buildPalette(cats.length);
-
-  return cats
-    .map((cat, i): SunburstNode => {
-      const color = cat.color || palette[i];
-      const children = (cat.subCategories || [])
-        .map((sc: any) => ({
-          name: sc.name,
-          value: Array.isArray(sc.leads) ? sc.leads.length : sc.value || 0,
-        }))
-        .filter((c: SunburstNode) => (c.value || 0) > 0);
-
-      const catTotal = children.reduce((s: number, c: SunburstNode) => s + (c.value || 0), 0);
-
-      return {
-        name: cat.name,
-        itemStyle: { color },
-        ...(children.length ? { children } : { value: catTotal }),
-      };
-    })
-    .filter((node) => (node.children?.length || 0) > 0 || (node.value || 0) > 0);
-};
-
 /* ── Pipeline Performance: status distribution model (PHASE 4 redesign) ──── */
 
 export type StatusGroup = "active" | "won" | "lost";

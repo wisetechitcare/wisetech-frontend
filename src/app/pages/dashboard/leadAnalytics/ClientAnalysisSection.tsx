@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from "react";
 import dayjs from "dayjs";
-import AnalyticsCard from "./AnalyticsCard";
 import AnalyticsHeader from "./AnalyticsHeader";
-import RankedBarChart from "./RankedBarChart";
+import LeadRankingCard from "./LeadRankingCard";
 import { ChartDatum, ChartMetric, applyMetric } from "./leadAnalyticsUtils";
 import { formatCurrencyCompact } from "@utils/currency";
 import { getLeadsByExternalReferralAnalytics } from "@services/lead";
 import { convertToChartData } from "@utils/leadsProjectCompaniesStatistics";
 import { ChartDialogModal } from "@pages/employee/leads/overview/components/ChartDialogModal";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 
 interface Props {
   /** Formatted range (YYYY-MM-DD) — must match the other analytics calls on the page. */
@@ -22,21 +22,18 @@ interface Props {
   metric?: ChartMetric;
 }
 
-const isEmpty = (d?: ChartDatum[]) =>
-  !d || d.length === 0 || d.every((x) => !x.value || x.value <= 0);
-
 const NA = "__NA__";
 type ViewKey = "companyType" | "company" | "contact";
 
 /**
- * Client Analysis — one full-width ranked bar chart with a segmented toggle to
+ * Client Analysis — one full-width ranking with a segmented toggle to
  * switch between three breakdowns, all sourced from EXTERNAL referrals
  * (Referral Details → External):
  *   • By Company Type (referring company's type)
  *   • By Company (referring company)
  *   • By Contact (referring contact)
  *
- * A single full-width chart (instead of three cramped columns) gives long company
+ * A single full-width ranking (instead of three cramped columns) gives long company
  * and contact names room to breathe. Self-contained: fetches its own analytics for
  * the given range so pages only drop it in with the dates they already compute.
  */
@@ -74,9 +71,7 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
     };
   }, [startDate, endDate]);
 
-  // Re-point each breakdown at the chosen measure. RankedBarChart plots `value`
-  // and keeps the count as `volumeValue` for its tooltip, so one swap covers all
-  // three views. Drill-down still matches on label, and `id` survives the map.
+  // Re-point each breakdown at the chosen measure, so one swap covers all three views. Drill-down still matches on label, and `id` survives the map.
   const byMetric = React.useMemo(
     () => ({
       companyType: applyMetric(companyTypeData, metric),
@@ -90,9 +85,8 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
     key: ViewKey;
     label: string;
     icon: string;
-    accent: string;
     data: ChartDatum[];
-    barColor?: string;
+    tone?: string;
     title: string;
     emptyHint: string;
   }[] = [
@@ -100,7 +94,6 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
       key: "companyType",
       label: "Company Type",
       icon: "bi-diagram-3",
-      accent: "#6366F1",
       data: byMetric.companyType,
       title: "Leads by Company Type",
       emptyHint: "No company-type data for this period.",
@@ -109,9 +102,8 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
       key: "company",
       label: "Company",
       icon: "bi-building",
-      accent: "#0EA5E9",
       data: byMetric.company,
-      barColor: "#0EA5E9",
+      tone: "#0EA5E9",
       title: "Leads by Company",
       emptyHint: "No company data for this period.",
     },
@@ -119,15 +111,15 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
       key: "contact",
       label: "Contact",
       icon: "bi-person",
-      accent: "#8B5CF6",
       data: byMetric.contact,
-      barColor: "#8B5CF6",
+      tone: "#8B5CF6",
       title: "Leads by Contact",
       emptyHint: "No contact data for this period.",
     },
   ];
 
   const activeView = views.find((v) => v.key === view) || views[0];
+  const ranking = `Ranked by lead ${isAmount ? "value" : "volume"}`;
   // Sum of whatever is plotted — lead count in Number mode, money in Amount mode.
   const activeTotal = activeView.data.reduce((sum, d) => sum + (d.value || 0), 0);
 
@@ -154,48 +146,14 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
   const drillEnd = endDate ? dayjs(endDate) : undefined;
 
   const segmentedToggle = (
-    <div
-      style={{
-        display: "flex",
-        gap: 4,
-        padding: 4,
-        background: "#EEF2F7",
-        borderRadius: 12,
-        flexWrap: "wrap",
-      }}
-    >
-      {views.map((v) => {
-        const isActive = v.key === view;
-        return (
-          <button
-            key={v.key}
-            type="button"
-            aria-pressed={isActive}
-            onClick={() => setView(v.key)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 7,
-              whiteSpace: "nowrap",
-              border: "none",
-              cursor: "pointer",
-              padding: "7px 14px",
-              borderRadius: 9,
-              fontFamily: "Inter, sans-serif",
-              fontWeight: 600,
-              fontSize: 13,
-              color: isActive ? v.accent : "#64748B",
-              background: isActive ? "#FFFFFF" : "transparent",
-              boxShadow: isActive ? "0 1px 3px rgba(15,23,42,0.10)" : "none",
-              transition: "all 0.18s ease",
-            }}
-          >
-            <AppIcon name={v.icon} className="fs-6" color={isActive ? v.accent : "#94A3B8"} />
-            {v.label}
-          </button>
-        );
-      })}
-    </div>
+    <ToggleGroup aria-label="Client breakdown" variant="outline" spacing={0} className="max-w-full overflow-x-auto scrollbar-none" value={[view]} onValueChange={([next]) => next && setView(next as ViewKey)}>
+      {views.map((v) => (
+        <ToggleGroupItem key={v.key} value={v.key}>
+          <AppIcon name={v.icon} />
+          {v.label}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 
   return (
@@ -210,35 +168,25 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
         icon="bi-buildings"
         accent="#EC4899"
       />
-      <AnalyticsCard
-        title={`By ${activeView.label}`}
-        subtitle={
-          isEmpty(activeView.data)
-            ? isAmount
-              ? "Ranked by lead value"
-              : "Ranked by lead volume"
-            : isAmount
-            ? `Ranked by lead value · ${activeView.data.length} groups · ${formatCurrencyCompact(
-                activeTotal
-              )} referral value`
-            : `Ranked by lead volume · ${activeView.data.length} groups · ${activeTotal} referral leads`
+      {segmentedToggle}
+      <LeadRankingCard
+        key={activeView.key}
+        title={activeView.title}
+        description={
+          activeTotal > 0
+            ? `${ranking} · ${activeView.data.length} groups · ${
+                isAmount
+                  ? `${formatCurrencyCompact(activeTotal)} referral value`
+                  : `${activeTotal} referral leads`
+              }`
+            : ranking
         }
-        index={0}
-        isEmpty={isEmpty(activeView.data)}
-        emptyHint={activeView.emptyHint}
-        headerRight={segmentedToggle}
-      >
-        <RankedBarChart
-          key={activeView.key}
-          data={activeView.data}
-          onSelect={handleSelect}
-          valueLabel
-          height={400}
-          barColor={activeView.barColor}
-          title={activeView.title}
-          metric={metric}
-        />
-      </AnalyticsCard>
+        data={activeView.data}
+        metric={metric}
+        tone={activeView.tone}
+        emptyMessage={activeView.emptyHint}
+        onSelect={handleSelect}
+      />
 
       <ChartDialogModal
         open={drill.open}

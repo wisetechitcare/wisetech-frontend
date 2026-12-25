@@ -10,6 +10,7 @@ import { Input } from "@/ds/ui/input";
 import { toast } from "@/ds/ui/sonner";
 import { Spinner } from "@/ds/ui/spinner";
 
+import { LeadValueType } from "@/lib/constants/leads/lead-value-type";
 import { getMonthlyTargets, saveMonthlyTargets } from "@services/lead";
 import { apiErrorMessage } from "@utils/apiError";
 
@@ -18,7 +19,7 @@ interface ManageTargetModalProps {
   onHide: () => void;
   onSave: () => void;
   initialYear?: number;
-  targetType?: "inquiry" | "received";
+  targetType: LeadValueType;
 }
 
 const months = [
@@ -43,7 +44,7 @@ const ManageTargetModal: React.FC<ManageTargetModalProps> = ({
   onHide,
   onSave,
   initialYear,
-  targetType = "inquiry",
+  targetType,
 }) => {
   const formId = useId();
   const [currentYear, setCurrentYear] = useState<number>(initialYear || dayjs().year());
