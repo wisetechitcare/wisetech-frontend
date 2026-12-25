@@ -38,7 +38,7 @@ export const Material: Story = {
   play: async () => {
     const page = within(document.body);
     await animationsSettled();
-    await userEvent.click(await page.findByRole('button', { name: 'Next' }));
+    await userEvent.click(await page.findByRole('button', { name: 'Save & Continue' }));
     await expect(await page.findByText('Enter an item name')).toBeVisible();
     await animationsSettled();
   },
@@ -49,10 +49,20 @@ export const Service: Story = { args: { initialValues: { type: ItemType.SERVICE 
 
 export const Labour: Story = { args: { initialValues: { type: ItemType.LABOUR } }, play: () => animationsSettled() };
 
+/** A product photo, drawn here so that the story loads nothing. */
+const SAMPLE_IMAGE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#dbe4f0"/><circle cx="200" cy="150" r="90" fill="none" stroke="#c2410c" stroke-width="34"/></svg>',
+)}`;
+
+export const WithImage: Story = {
+  args: { initialValues: { category: 'Electrical', name: 'Cable', image: { id: 'image-1', code: 'sample', url: SAMPLE_IMAGE } } },
+  play: () => animationsSettled(),
+};
+
 export const Suppliers: Story = {
   args: {
     initialValues: {
-      category: 'Electrical', name: 'Cable', unit: 'Mtr', gstRate: '18', suppliers: ['supplier-a'],
+      category: 'Electrical', name: 'Cable', unit: 'Metre (m)', gstRate: '18', suppliers: ['supplier-a'],
       preferredSupplier: 'supplier-a',
       supplierDetails: [
         { supplierId: 'supplier-a', name: 'Sample Supplier', partCode: '', leadTimeDays: '', minOrderQty: '' },
@@ -62,9 +72,10 @@ export const Suppliers: Story = {
   play: async () => {
     const page = within(document.body);
     await animationsSettled();
-    await userEvent.click(await page.findByRole('button', { name: 'Next' }));
-    await userEvent.click(await page.findByRole('button', { name: 'Next' }));
-    await expect(await page.findByLabelText('Supplier Code')).toBeVisible();
+    await userEvent.click(await page.findByRole('button', { name: 'Save & Continue' }));
+    await userEvent.click(await page.findByRole('button', { name: 'Save & Continue' }));
+    // The step fades in.
+    await waitFor(() => expect(page.getByLabelText('Supplier Code')).toBeVisible());
     await animationsSettled();
   },
 };
@@ -91,9 +102,23 @@ export const NewCategory: Story = {
   play: async () => {
     const page = within(document.body);
     await animationsSettled();
-    await userEvent.click(await page.findByRole('button', { name: 'New Category' }));
+    await userEvent.click(await page.findByLabelText(/^Category/));
+    await userEvent.click(await page.findByRole('option', { name: 'New Category' }));
     const name = await page.findByLabelText(/Category Name/);
     await waitFor(() => expect(name).toBeVisible());
+    await animationsSettled();
+  },
+};
+
+export const UnitList: Story = {
+  args: { initialValues: { category: 'Electrical', name: 'Cable' } },
+  beforeEach: signInToWrite,
+  play: async () => {
+    const page = within(document.body);
+    await animationsSettled();
+    await userEvent.click(await page.findByRole('button', { name: 'Save & Continue' }));
+    await userEvent.click(await page.findByLabelText(/^Base Unit/));
+    await waitFor(() => expect(page.getByRole('group', { name: 'Count' })).toBeVisible());
     await animationsSettled();
   },
 };
@@ -104,8 +129,9 @@ export const NewUnit: Story = {
   play: async () => {
     const page = within(document.body);
     await animationsSettled();
-    await userEvent.click(await page.findByRole('button', { name: 'Next' }));
-    await userEvent.click(await page.findByRole('button', { name: 'New Unit' }));
+    await userEvent.click(await page.findByRole('button', { name: 'Save & Continue' }));
+    await userEvent.click(await page.findByLabelText(/^Base Unit/));
+    await userEvent.click(await page.findByRole('option', { name: 'New Unit' }));
     const name = await page.findByLabelText(/Unit Name/);
     await waitFor(() => expect(name).toBeVisible());
     await animationsSettled();

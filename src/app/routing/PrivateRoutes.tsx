@@ -32,6 +32,7 @@ const Departments = lazy(() => import('@pages/company/Departments'))
 // Documents module. The HR directory and one employee's wall are separate routes;
 // `MyDocumentsPage` is the same wall scoped to the signed-in employee.
 const ItemMasterPage = lazy(() => import('@/modules/purchase/ItemMasterPage'))
+const ItemDetailPage = lazy(() => import('@/modules/purchase/ItemDetailPage'))
 const DocumentsDirectory = lazy(() => import('@pages/employee/documents/DocumentsDirectory'))
 const EmployeeDocumentsPage = lazy(() => import('@pages/employee/documents/EmployeeDocumentsPage'))
 const MyDocumentsPage = lazy(() => import('@pages/employee/documents/MyDocumentsPage'))
@@ -279,6 +280,17 @@ const PrivateRoutes = () => {
             <PackGuard pack="psa">
               <SuspensedView>
                 <ItemMasterPage />
+              </SuspensedView>
+            </PackGuard>
+          }
+        />
+        {/* The rest of the path is the open tab. */}
+        <Route
+          path='/purchase/items/:itemId/*'
+          element={
+            <PackGuard pack="psa">
+              <SuspensedView>
+                <ItemDetailPage />
               </SuspensedView>
             </PackGuard>
           }

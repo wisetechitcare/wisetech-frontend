@@ -6,7 +6,11 @@ import { useDebouncedValue } from '@/ds/hooks/use-debounced-value';
 import { findSimilarItems, getPurchaseLists, searchSuppliers } from '@/services/purchase';
 
 export const PURCHASE_LISTS_KEY = ['purchase', 'lists'] as const;
-export const SIMILAR_ITEMS_KEY = ['purchase', 'similar'] as const;
+/** The start of every query that a saved item changes: the list and the similar names. */
+export const ITEMS_KEY = ['purchase', 'items'] as const;
+
+/** Under a field that is settled when the item is made. */
+export const FIXED_HINT = 'Can’t be changed after the item is added';
 
 const TYPING_PAUSE_MS = 300;
 /** The service's limits for a similar-name search. */
@@ -36,7 +40,7 @@ export function useSimilarItems(type: ItemType, name: string) {
   const term = useDebouncedValue(name.trim(), TYPING_PAUSE_MS);
   const enabled = term.length >= MIN_SIMILAR_NAME && term.length <= MAX_SIMILAR_NAME;
   const { data } = useQuery({
-    queryKey: [...SIMILAR_ITEMS_KEY, type, term],
+    queryKey: [...ITEMS_KEY, 'similar', type, term],
     queryFn: () => findSimilarItems(type, term),
     enabled,
     staleTime: 30_000,

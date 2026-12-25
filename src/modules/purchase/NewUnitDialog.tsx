@@ -8,7 +8,7 @@ import { FieldError, FieldLegend, FieldSet } from '@/ds/ui/field';
 import NewEntryDialog, { type NewEntryProps } from './NewEntryDialog';
 
 import { ItemType } from './item-form';
-import { toOptions } from './usePurchaseLists';
+import { toOptions, usePurchaseLists } from './usePurchaseLists';
 import { createUnit, type PurchaseUnit } from '@/services/purchase';
 
 const NAME_LENGTH = 30;
@@ -32,6 +32,8 @@ interface NewUnitDialogProps extends NewEntryProps<PurchaseUnit> {
 export default function NewUnitDialog({ type, onChosen, ...props }: NewUnitDialogProps) {
   const [name, setName] = useState<string>('');
   const [decimals, setDecimals] = useState<string>('0');
+  const [uqc, setUqc] = useState<string>('');
+  const lists = usePurchaseLists();
   const [types, setTypes] = useState<ItemType[]>([type]);
   const notFor = `not used for ${TYPES.find((row) => row.value === type)?.plural}`;
 
@@ -46,7 +48,7 @@ export default function NewUnitDialog({ type, onChosen, ...props }: NewUnitDialo
         const issues = unitSchema.safeParse({ name, types }).error?.issues;
         return issues && Object.fromEntries(issues.map((issue) => [String(issue.path[0]), issue.message]));
       }}
-      create={() => createUnit({ name: name.trim(), decimals: Number(decimals), types })}
+      create={() => createUnit({ name: name.trim(), decimals: Number(decimals), types, ...(uqc && { uqc }) })}
       append={(lists, entry) => ({ ...lists, units: [...lists.units, entry] })}
       find={(lists, id) => lists.units.find((row) => row.id === id)}
       refusal={(entry) => (entry.types.includes(type) ? undefined : `It is ${notFor}.`)}
@@ -76,6 +78,15 @@ export default function NewUnitDialog({ type, onChosen, ...props }: NewUnitDialo
             onValueChange={setDecimals}
             error={!!errors.decimals}
             hint={errors.decimals}
+          />
+          <SelectField
+            id="new-unit-uqc"
+            label="GST Unit Code"
+            options={toOptions(lists.data?.uqcCodes ?? [])}
+            value={uqc}
+            onValueChange={setUqc}
+            error={!!errors.uqc}
+            hint={errors.uqc ?? 'For GST returns and e-invoices. Leave blank for time or job units.'}
           />
           <FieldSet className="grid gap-2" aria-describedby={errors.types ? 'new-unit-types-error' : undefined}>
             <FieldLegend variant="label">Used For</FieldLegend>

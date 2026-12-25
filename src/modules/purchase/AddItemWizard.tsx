@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm, useWatch, type Path } from 'react-hook-form';
+import { Package } from 'lucide-react';
 
 import Button from '@/components/common/button/Button';
 import { FullscreenWizardModal } from '@/ds/patterns/fullscreen-wizard';
-import { Stepper } from '@/ds/patterns/stepper';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
+import { WizardFooterActions } from '@/shared/form-engine/components/EnterpriseWizard/WizardFooterActions';
+import { WizardFrame } from '@/shared/form-engine/components/EnterpriseWizard/WizardFrame';
+import { SummarySidebar } from '@/shared/form-engine/components/SummarySidebar/SummarySidebar';
+import { WizardRail } from '@/shared/form-engine/components/WizardSidebar/WizardSidebar';
+import { CrmSection } from '@app/pages/employee/companies/forms/CrmSection';
 import ItemDetailsStep from './ItemDetailsStep';
+import { IMAGE_UPLOAD_KEY } from './ItemImageField';
 import SuppliersStep from './SuppliersStep';
 import UnitsTaxStep from './UnitsTaxStep';
 
@@ -14,29 +20,35 @@ import { useDiscardConfirm } from '@app/modules/common/components/ui/useDiscardC
 import { ButtonVariant } from '@/components/common/button/button-variants';
 import {
   AMOUNT_MESSAGE,
+  DAYS_MESSAGE,
   EMPTY_ITEM,
   STEP_FIELDS,
   firstStepWithError,
   itemResolver,
+  toFormValues,
   toItemPayload,
   type ItemFormValues,
 } from './item-form';
+import { ITEM_STEPS, itemSteps, itemSummary } from './item-overview';
 import { UNKNOWN_FAILURE, readSaveFailure } from './save-failure';
-import { PURCHASE_LISTS_KEY, SIMILAR_ITEMS_KEY, usePurchaseLists } from './usePurchaseLists';
+import { PURCHASE_LISTS_KEY, ITEMS_KEY, usePurchaseLists } from './usePurchaseLists';
 import { toast } from '@/ds/ui/sonner';
-import { createItem, toCreateItemBody, type CreateItemBody } from '@/services/purchase';
+import { createItem, toCreateItemBody, updateItem, type CreateItemBody, type ItemDetail } from '@/services/purchase';
 import { uid } from '@/utils/uid';
 
 export interface AddItemWizardProps {
   show: boolean;
   onClose: () => void;
   initialValues?: Partial<ItemFormValues>;
+  /** A saved item, to edit it instead of adding one. */
+  item?: ItemDetail;
+  /** Opens the item again as it is now, after someone else changed it. */
+  onReload?: () => void;
+  reloading?: boolean;
 }
 
-const STEPS = [{ label: 'Item' }, { label: 'Units & Tax' }, { label: 'Suppliers' }];
-
 enum FocusTarget {
-  FIRST_FIELD = 'input:not([type="hidden"]):not([tabindex="-1"]), textarea, [role="radio"]',
+  FIRST_FIELD = 'input:not([type="hidden"]):not([tabindex="-1"]):not(:disabled), textarea, [role="radio"]',
   FIRST_ERROR = '[aria-invalid="true"]',
 }
 
@@ -50,25 +62,34 @@ const clientErrorPaths = (errors: object, prefix = ''): string[] =>
     return 'type' in value && value.type === 'server' ? [] : [path];
   });
 
-export default function AddItemWizard({ show, onClose, initialValues }: AddItemWizardProps) {
+export default function AddItemWizard({ show, onClose, initialValues, item, onReload, reloading }: AddItemWizardProps) {
   const lists = usePurchaseLists();
   const form = useForm<ItemFormValues, typeof lists.data>({
-    defaultValues: { ...EMPTY_ITEM, ...initialValues },
+    defaultValues: item ? toFormValues(item) : { ...EMPTY_ITEM, ...initialValues },
     resolver: itemResolver,
     context: lists.data,
   });
   const queryClient = useQueryClient();
   const { mutateAsync } = useMutation({
-    mutationFn: ({ body, key }: { body: CreateItemBody; key: string }) => createItem(body, key),
+    mutationFn: async ({ body, key }: { body: CreateItemBody; key: string }) => {
+      if (!item) return `Item saved as ${(await createItem(body, key)).code}`;
+      // The version stands in for the key: a second send of the same change is refused.
+      await updateItem(item.id, item.version, body);
+      return 'Changes saved';
+    },
   });
   // One key per filled form: a retry sends it again, so one item is made however often Add is pressed.
   const keyRef = useRef<string>('');
   const [alreadySaved, setAlreadySaved] = useState<string>('');
+  const [conflict, setConflict] = useState<string>('');
   const { isDirty, isSubmitting } = form.formState;
+  // Saving now would leave the picture out without a word.
+  const uploading = useIsMutating({ mutationKey: IMAGE_UPLOAD_KEY }) > 0;
   const [step, setStep] = useState<number>(0);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const discard = useDiscardConfirm(() => isDirty, onClose, { title: 'Discard this item?' });
-  const isLastStep = step === STEPS.length - 1;
+  const bodyRef = useRef<HTMLElement>(null);
+  const discard = useDiscardConfirm(() => isDirty, onClose, { title: item ? 'Discard your changes?' : 'Discard this item?' });
+  const isLastStep = step === ITEM_STEPS.length - 1;
+  const title = item ? 'Edit Item' : 'Add Item';
 
   // A new object each time, so asking for the same target twice still moves focus.
   const [focusRequest, setFocusRequest] = useState<{ target: FocusTarget } | null>(null);
@@ -87,8 +108,8 @@ export default function AddItemWizard({ show, onClose, initialValues }: AddItemW
     bodyRef.current?.querySelector<HTMLElement>(focusRequest.target)?.focus();
   }, [focusRequest, isSubmitting]);
 
-  // Next validates by hand, so re-check the fields already showing an error as the values change.
-  const values = useWatch({ control: form.control });
+  // Continue validates by hand, so re-check the fields already showing an error as the values change.
+  const values = useWatch({ control: form.control }) as ItemFormValues;
   useEffect(() => {
     const invalid = clientErrorPaths(form.formState.errors) as Path<ItemFormValues>[];
     if (invalid.length) void form.trigger(invalid);
@@ -99,11 +120,20 @@ export default function AddItemWizard({ show, onClose, initialValues }: AddItemW
     const bad = [...(bodyRef.current?.querySelectorAll<HTMLInputElement>('input[type="number"]') ?? [])].filter(
       (input) => input.validity.badInput,
     );
-    bad.forEach((input) => form.setError(input.name as Path<ItemFormValues>, { message: AMOUNT_MESSAGE }));
+    bad.forEach((input) =>
+      form.setError(input.name as Path<ItemFormValues>, {
+        message: input.name.endsWith('leadTimeDays') ? DAYS_MESSAGE : AMOUNT_MESSAGE,
+      }));
     return bad.length > 0;
   };
 
-  // Next is the form's submit button, so Enter moves forward too.
+  /** Back and the step list: leaving a step takes its inputs away, half-typed ones with them. */
+  const goToStep = (next: number) => {
+    if (hasHalfTypedNumber()) focusFirstError();
+    else showStep(next);
+  };
+
+  // Save & Continue is the form's submit button, so Enter moves forward too.
   const handleNext = async (event: FormEvent) => {
     event.preventDefault();
     if (isLastStep) return;
@@ -117,16 +147,16 @@ export default function AddItemWizard({ show, onClose, initialValues }: AddItemW
     const body = toCreateItemBody(toItemPayload(submitted), lists.data);
     keyRef.current ||= uid();
     setAlreadySaved('');
+    setConflict('');
     let message = UNKNOWN_FAILURE;
     let isError = true;
     try {
-      const { code } = await mutateAsync({ body, key: keyRef.current });
-      message = `Item saved as ${code}`;
+      message = await mutateAsync({ body, key: keyRef.current });
       isError = false;
       keyRef.current = '';
       // A save can add a sub-category.
       void queryClient.invalidateQueries({ queryKey: PURCHASE_LISTS_KEY });
-      void queryClient.invalidateQueries({ queryKey: SIMILAR_ITEMS_KEY });
+      void queryClient.invalidateQueries({ queryKey: ITEMS_KEY });
       afterSave(submitted);
     } catch (error) {
       const failure = readSaveFailure(error, body, submitted);
@@ -134,8 +164,13 @@ export default function AddItemWizard({ show, onClose, initialValues }: AddItemW
       if (failure.alreadySaved) {
         keyRef.current = '';
         setAlreadySaved(failure.message);
-        void queryClient.invalidateQueries({ queryKey: SIMILAR_ITEMS_KEY });
+        void queryClient.invalidateQueries({ queryKey: ITEMS_KEY });
         // It stays above the buttons; a toast would repeat it over them.
+        message = '';
+      }
+      if (failure.conflict) {
+        setConflict(failure.message);
+        void queryClient.invalidateQueries({ queryKey: ITEMS_KEY });
         message = '';
       }
       if (failure.problems.length) {
@@ -153,9 +188,17 @@ export default function AddItemWizard({ show, onClose, initialValues }: AddItemW
     }
   };
 
-  // The save buttons appear where Next was, so the second click of a double click must not reach them.
+  // The save button appears where Save & Continue was, so the second click of a double click must not reach them.
   const save = (afterSave: (values: ItemFormValues) => void) => (event: MouseEvent) => {
     if (event.detail > 1) return;
+    if (hasHalfTypedNumber()) {
+      focusFirstError();
+      return;
+    }
+    if (item && !isDirty) {
+      onClose();
+      return;
+    }
     void form.handleSubmit(
       (submitted) => submit(submitted, afterSave),
       (errors) => {
@@ -175,88 +218,92 @@ export default function AddItemWizard({ show, onClose, initialValues }: AddItemW
       <FullscreenWizardModal
         show={show}
         onClose={discard.requestClose}
-        closeLabel="Close Add Item"
+        closeLabel={`Close ${title}`}
         closeDisabled={isSubmitting}
       >
         <FormProvider {...form}>
-          <form noValidate onSubmit={handleNext} className="flex h-full min-h-0 flex-col">
-            <header className="flex min-h-23 shrink-0 items-center bg-primary pr-16 pl-4 text-primary-foreground sm:pl-8">
-              <h2 className="text-lg font-semibold uppercase">Add Item</h2>
-            </header>
-            <div className="shrink-0 border-b border-border px-4 py-3 sm:px-8">
-              <Stepper steps={STEPS} activeStep={step} onStepClick={isSubmitting ? undefined : showStep} />
-            </div>
-
-            {/* What is being saved must not change: a success drops later edits. */}
-            <div ref={bodyRef} inert={isSubmitting} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8">
-              <div className="mx-auto max-w-5xl">
-                {lists.isError && (
-                  <Alert variant="danger" className="mb-4">
-                    <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-                      Couldn’t load categories and units. What you typed is kept.
-                      <Button
-                        type="button"
-                        variant={ButtonVariant.OUTLINE}
-                        loading={lists.isFetching}
-                        onClick={() => void lists.refetch()}
-                      >
-                        Retry
-                      </Button>
-                    </AlertDescription>
-                  </Alert>
-                )}
-                {step === 0 && <ItemDetailsStep />}
-                {step === 1 && <UnitsTaxStep />}
-                {step === 2 && <SuppliersStep />}
-              </div>
-            </div>
-
-            {alreadySaved && (
-              <Alert variant="warning" className="rounded-none px-4 sm:px-8">
-                <AlertDescription>{alreadySaved}</AlertDescription>
-              </Alert>
-            )}
-
-            <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border px-4 py-3 sm:px-8">
-              <Button
-                type="button"
-                variant={ButtonVariant.GHOST}
-                disabled={isSubmitting}
-                onClick={discard.requestClose}
-              >
-                Cancel
-              </Button>
-              {step > 0 && (
-                <Button
-                  type="button"
-                  variant={ButtonVariant.OUTLINE}
-                  disabled={isSubmitting}
-                  onClick={() => showStep(step - 1)}
-                >
-                  Back
-                </Button>
-              )}
-              {isLastStep ? (
+          <form noValidate onSubmit={handleNext} className="h-full min-h-0">
+            <WizardFrame
+              module="purchase-item"
+              icon={<Package className="size-6 md:size-8" />}
+              headerTitle={title}
+              headerSub={item ? `${item.code} · Update details, units, tax and suppliers` : 'Details, units, tax and suppliers'}
+              rail={
+                <WizardRail
+                  title="Item"
+                  steps={itemSteps(values, form.formState.errors, step, lists.data)}
+                  onStepClick={isSubmitting ? undefined : goToStep}
+                />
+              }
+              canvasRef={bodyRef}
+              // What is being saved must not change: a success drops later edits.
+              canvasInert={isSubmitting}
+              stepIndex={step}
+              stepCount={ITEM_STEPS.length}
+              title={ITEM_STEPS[step].title}
+              subtitle={ITEM_STEPS[step].subtitle}
+              summaryTitle="Item Summary"
+              summary={<SummarySidebar title="Item Summary" rows={itemSummary(values, item?.code)} />}
+              notice={
                 <>
-                  <Button
-                    key="save-another"
-                    type="button"
-                    variant={ButtonVariant.OUTLINE}
-                    loading={isSubmitting}
-                    onClick={save(startNextItem)}
-                  >
-                    Save and Add Another
-                  </Button>
-                  <Button key="save" type="button" loading={isSubmitting} onClick={save(onClose)}>
-                    Add Item
-                  </Button>
+                  {uploading && (
+                    <p role="status" className="m-0 shrink-0 px-4 py-2 text-right text-sm text-muted-foreground sm:px-8">
+                      Uploading the image. You can save when it is done.
+                    </p>
+                  )}
+                  {alreadySaved && (
+                    <Alert variant="warning" className="rounded-none px-4 sm:px-8">
+                      <AlertDescription>{alreadySaved}</AlertDescription>
+                    </Alert>
+                  )}
+                  {conflict && (
+                    <Alert variant="warning" className="rounded-none px-4 sm:px-8">
+                      <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                        {conflict}. Reload to see the item as it is now. What you typed here will be lost.
+                        <Button type="button" variant={ButtonVariant.OUTLINE} loading={reloading} onClick={onReload}>
+                          Reload
+                        </Button>
+                      </AlertDescription>
+                    </Alert>
+                  )}
                 </>
-              ) : (
-                <Button key="next" type="submit">
-                  Next
-                </Button>
+              }
+              footer={
+                <WizardFooterActions
+                  isSubmitting={isSubmitting}
+                  onCancel={discard.requestClose}
+                  onDirectSave={save(item ? onClose : startNextItem)}
+                  directSaveLabel={item ? 'Save Changes' : 'Save and Add Another'}
+                  directSaveDisabled={uploading}
+                  onBack={() => goToStep(step - 1)}
+                  backDisabled={step === 0}
+                  onNext={isLastStep ? save(onClose) : undefined}
+                  nextLabel={isLastStep ? (item ? 'Save Item' : 'Add Item') : 'Save & Continue'}
+                  nextDisabled={isLastStep && uploading}
+                />
+              }
+            >
+              {lists.isError && (
+                <Alert variant="danger" className="mb-4">
+                  <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                    Couldn’t load categories and units. What you typed is kept.
+                    <Button
+                      type="button"
+                      variant={ButtonVariant.OUTLINE}
+                      loading={lists.isFetching}
+                      onClick={() => void lists.refetch()}
+                    >
+                      Retry
+                    </Button>
+                  </AlertDescription>
+                </Alert>
               )}
-            </footer>
+              <CrmSection title={ITEM_STEPS[step].title}>
+                {step === 0 && <ItemDetailsStep item={item} />}
+                {step === 1 && <UnitsTaxStep isEditing={!!item} />}
+                {step === 2 && <SuppliersStep />}
+              </CrmSection>
+            </WizardFrame>
           </form>
         </FormProvider>
       </FullscreenWizardModal>

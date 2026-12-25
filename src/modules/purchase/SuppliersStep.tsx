@@ -99,7 +99,6 @@ export default function SuppliersStep() {
               name={field.name}
               error={fieldState.error}
               label="Preferred"
-              searchable={false}
               options={chosenOptions}
               value={field.value}
               onValueChange={field.onChange}

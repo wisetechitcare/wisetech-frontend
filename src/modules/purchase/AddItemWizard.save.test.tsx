@@ -37,7 +37,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const filled = { category: 'Electrical', name: 'Cable', unit: 'Mtr', gstRate: '18' };
+const filled = { category: 'Electrical', name: 'Cable', unit: 'Metre (m)', gstRate: '18' };
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 const input = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
 const open = async (props: Partial<AddItemWizardProps> = {}) => {
@@ -45,8 +45,8 @@ const open = async (props: Partial<AddItemWizardProps> = {}) => {
   await waitFor(() => expect(input(/^Category/).disabled).toBe(false));
 };
 const toStep3 = async () => {
-  await click('Next');
-  await click('Next');
+  await click('Save & Continue');
+  await click('Save & Continue');
 };
 const chooseSuppliers = async (...names: string[]) => {
   await userEvent.click(screen.getByRole('combobox', { name: /Suppliers/ }));
@@ -183,12 +183,12 @@ describe('saving', () => {
     await toStep3();
     await click('Save and Add Another');
     await userEvent.type(await screen.findByLabelText(/Item Name/), 'Pipe');
-    await click('Next');
+    await click('Save & Continue');
     await userEvent.click(await screen.findByLabelText(/GST Rate/));
     await userEvent.click(await screen.findByRole('option', { name: '18%' }));
     await userEvent.click(screen.getByLabelText(/Base Unit/));
-    await userEvent.click(await screen.findByRole('option', { name: 'Mtr' }));
-    await click('Next');
+    await userEvent.click(await screen.findByRole('option', { name: 'Metre (m)' }));
+    await click('Save & Continue');
     await save(2);
     expect(server.saves[1].key).not.toBe(server.saves[0].key);
   });
@@ -238,7 +238,7 @@ describe('while a save is in flight', () => {
     await click('Close Add Item');
     await userEvent.keyboard('{Escape}');
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: /Units & Tax/ })).toBeNull();
+    expect((screen.getByRole('button', { name: /Units & Tax/ }) as HTMLButtonElement).disabled).toBe(true);
     expect(input(/Barcode/).closest('[inert]')).not.toBeNull();
 
     release();

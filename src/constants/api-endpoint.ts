@@ -1056,6 +1056,11 @@ export const BIOMETRIC = {
     WEBHOOK:        'api/biometric/webhook',
 };
 
+/** The standard units of measure. */
+export const UNITS = {
+    LIST: 'api/units',
+};
+
 /** The Purchase service, not Express: the proxy sends this prefix to it. */
 export const PURCHASE = {
     LISTS:         'api/v1/purchase/lists',
@@ -1064,4 +1069,6 @@ export const PURCHASE = {
     ITEMS:         'api/v1/purchase/items',
     CATEGORIES:    'api/v1/purchase/categories',
     UNITS:         'api/v1/purchase/units',
+    IMAGES:        'api/v1/purchase/images',
+    LINKS:         'api/v1/purchase/links',
 };

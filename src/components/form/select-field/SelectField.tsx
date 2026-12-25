@@ -1,12 +1,17 @@
-import { useId, useMemo } from "react";
+import { useId, useMemo, useState } from "react";
+import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
+import { Plus } from "lucide-react";
 import type { FieldError } from "react-hook-form";
 
 import {
   Combobox,
+  ComboboxCollection,
   ComboboxContent,
   ComboboxEmpty,
+  ComboboxGroup,
   ComboboxInput,
   ComboboxItem,
+  ComboboxLabel,
   ComboboxList,
 } from "@/ds/ui/combobox";
 import { FieldShell } from "@/ds/ui/field";
@@ -20,6 +25,7 @@ import {
 
 import {
   FIELD_CONTROL_RADIUS,
+  FIELD_CONTROL_SURFACE,
   FIELD_MENU_RADIUS,
   hasFieldError,
   resolveFieldHint,
@@ -35,6 +41,14 @@ import { cn } from "@/lib/utils";
 export interface SelectOption {
   value: string;
   label: string;
+  /** The heading it stands under. Only with `searchable`, and then for every option. */
+  group?: string;
+}
+
+/** A last entry of the menu that does something instead of being chosen, e.g. "New Category". */
+export interface SelectAction {
+  label: string;
+  onSelect: () => void;
 }
 
 export interface SelectFieldProps {
@@ -54,10 +68,14 @@ export interface SelectFieldProps {
   loading?: boolean;
   creatable?: boolean;
   searchable?: boolean;
+  /** Only with `searchable`. Shown whatever is typed. */
+  action?: SelectAction;
   className?: string;
   triggerClassName?: string;
   "aria-label"?: string;
 }
+
+const ACTION_VALUE = "__select-field-action__";
 
 const byValue = (a: SelectOption, b: SelectOption) => a.value === b.value;
 
@@ -73,6 +91,7 @@ interface SelectControlProps {
   loading: boolean;
   isError: boolean;
   required: boolean;
+  action?: SelectAction;
   triggerClassName?: string;
   ariaLabel?: string;
   ariaDescribedBy?: string;
@@ -119,7 +138,8 @@ function SimpleSelectControl({
         aria-invalid={isError || undefined}
         aria-required={required || undefined}
         className={cn(
-          "h-11 w-full min-w-0 data-[size=default]:h-11",
+          "h-11 w-full min-w-0 px-4 data-[size=default]:h-11",
+          FIELD_CONTROL_SURFACE,
           FIELD_CONTROL_RADIUS,
           triggerClassName
         )}
@@ -148,6 +168,7 @@ function SearchableSelectControl({
   loading,
   isError,
   required,
+  action,
   triggerClassName,
   ariaLabel,
   ariaDescribedBy,
@@ -157,12 +178,51 @@ function SearchableSelectControl({
     [options, value]
   );
   const isDisabled = disabled || loading;
+  const [open, setOpen] = useState<boolean>(false);
+  const { contains } = ComboboxPrimitive.useFilter();
+  const grouped = options.some((option) => option.group);
+  const items = useMemo(() => {
+    const last = action ? [{ value: ACTION_VALUE, label: action.label }] : [];
+    if (!grouped) return [...options, ...last];
+    const groups = new Map<string, SelectOption[]>();
+    for (const option of options) {
+      const heading = option.group ?? "";
+      groups.set(heading, [...(groups.get(heading) ?? []), option]);
+    }
+    return [
+      ...Array.from(groups, ([heading, members]) => ({ heading, items: members })),
+      ...(action ? [{ heading: "", items: last }] : []),
+    ];
+  }, [options, action, grouped]);
+
+  const renderOption = (option: SelectOption) => (
+    <ComboboxItem
+      key={option.value}
+      value={option}
+      className={cn(option.value === ACTION_VALUE && "font-medium text-primary")}
+    >
+      {option.value === ACTION_VALUE && <Plus aria-hidden />}
+      {option.label}
+    </ComboboxItem>
+  );
 
   return (
     <Combobox
-      items={options}
+      items={items}
+      filter={(option: SelectOption, query: string) =>
+        option.value === ACTION_VALUE || contains(option.label, query)
+      }
+      open={open}
+      onOpenChange={setOpen}
       value={selected}
-      onValueChange={(next: SelectOption | null) => {
+      onValueChange={(next: SelectOption | null, details) => {
+        if (next?.value === ACTION_VALUE) {
+          // Not a choice: the value stays, and the menu makes way for what the action opens.
+          details.cancel();
+          setOpen(false);
+          action?.onSelect();
+          return;
+        }
         onValueChange?.(next?.value ?? "");
         if (next) {
           onOptionSelect?.(next);
@@ -182,16 +242,19 @@ function SearchableSelectControl({
         aria-label={ariaLabel}
         aria-describedby={ariaDescribedBy}
         aria-invalid={isError || undefined}
-        className={cn("h-11 w-full", FIELD_CONTROL_RADIUS, triggerClassName)}
+        className={cn("h-11 w-full [&>input]:pl-4", FIELD_CONTROL_SURFACE, FIELD_CONTROL_RADIUS, triggerClassName)}
       />
       <ComboboxContent className={FIELD_MENU_RADIUS}>
         <ComboboxEmpty>{SELECT_EMPTY_MESSAGE}</ComboboxEmpty>
         <ComboboxList>
-          {(option: SelectOption) => (
-            <ComboboxItem key={option.value} value={option}>
-              {option.label}
-            </ComboboxItem>
-          )}
+          {grouped
+            ? (group: { heading: string; items: SelectOption[] }) => (
+                <ComboboxGroup key={group.heading || group.items[0].value} items={group.items}>
+                  {group.heading && <ComboboxLabel>{group.heading}</ComboboxLabel>}
+                  <ComboboxCollection>{renderOption}</ComboboxCollection>
+                </ComboboxGroup>
+              )
+            : renderOption}
         </ComboboxList>
       </ComboboxContent>
     </Combobox>
@@ -243,11 +306,12 @@ function CreatableSelectControl({
       <ComboboxInput
         id={controlId}
         placeholder={loading ? SELECT_LOADING_PLACEHOLDER : placeholder}
+        showClear={!!selected && !isDisabled}
         disabled={isDisabled}
         aria-label={ariaLabel}
         aria-describedby={ariaDescribedBy}
         aria-invalid={isError || undefined}
-        className={cn("h-11 w-full", FIELD_CONTROL_RADIUS, triggerClassName)}
+        className={cn("h-11 w-full [&>input]:pl-4", FIELD_CONTROL_SURFACE, FIELD_CONTROL_RADIUS, triggerClassName)}
       />
       <ComboboxContent className={FIELD_MENU_RADIUS}>
         <ComboboxEmpty>{SELECT_CREATABLE_EMPTY_MESSAGE}</ComboboxEmpty>
@@ -280,6 +344,7 @@ const SelectField = ({
   loading = false,
   creatable = false,
   searchable = true,
+  action,
   className,
   triggerClassName,
   "aria-label": ariaLabel,
@@ -303,6 +368,7 @@ const SelectField = ({
     loading,
     isError,
     required,
+    action,
     triggerClassName,
     ariaLabel: ariaLabel ?? label,
   };

@@ -7,7 +7,7 @@ import { QueryClient } from '@tanstack/react-query';
 import AddItemWizard from './AddItemWizard';
 import { SAMPLE_LISTS } from './lists.fixtures';
 import { fakeServer, renderWithQueries } from './test-server';
-import { PURCHASE_LISTS_KEY, SIMILAR_ITEMS_KEY } from './usePurchaseLists';
+import { PURCHASE_LISTS_KEY, ITEMS_KEY } from './usePurchaseLists';
 import { usePurchaseRealtime } from './usePurchaseRealtime';
 
 const socket = vi.hoisted(() => {
@@ -109,7 +109,7 @@ describe('usePurchaseRealtime', () => {
     vi.useFakeTimers();
     receive('purchase:items.changed', { ids: ['item-1'] });
     act(() => vi.advanceTimersByTime(10_000));
-    expect(invalidate.mock.calls).toEqual([[{ queryKey: SIMILAR_ITEMS_KEY }]]);
+    expect(invalidate.mock.calls).toEqual([[{ queryKey: ITEMS_KEY }]]);
   });
 
   it('waits a moment and refetches once for a burst of changes', async () => {
@@ -123,7 +123,7 @@ describe('usePurchaseRealtime', () => {
     expect(invalidate).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(10_000));
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey).sort()).toEqual(
-      [PURCHASE_LISTS_KEY, SIMILAR_ITEMS_KEY],
+      [ITEMS_KEY, PURCHASE_LISTS_KEY],
     );
 
     // A later change is not swallowed by the earlier one, and nothing is left after the screen closes.

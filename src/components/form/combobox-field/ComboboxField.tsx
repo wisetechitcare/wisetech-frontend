@@ -18,6 +18,7 @@ import { FieldShell } from "@/ds/ui/field";
 import {
   FIELD_CHIP_RADIUS,
   FIELD_CONTROL_RADIUS,
+  FIELD_CONTROL_SURFACE,
   FIELD_MENU_RADIUS,
   hasFieldError,
   resolveFieldHint,
@@ -117,7 +118,7 @@ const ComboboxField = ({
           <ComboboxChips
             ref={anchor}
             aria-invalid={isError || undefined}
-            className={cn("min-h-11", FIELD_CONTROL_RADIUS)}
+            className={cn("min-h-11", FIELD_CONTROL_SURFACE, FIELD_CONTROL_RADIUS)}
           >
             <ComboboxValue>
               {(values: ComboboxOption[]) => (

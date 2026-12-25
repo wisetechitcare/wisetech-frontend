@@ -9,7 +9,7 @@ const category = (type: ItemType, name: string, parentId: string | null = null) 
   id: `category-${name}`, type, name, parentId,
 });
 
-const unit = (name: string, types: ItemType[]) => ({ id: `unit-${name}`, name, decimals: 2, types });
+const unit = (group: string, name: string, types: ItemType[]) => ({ id: `unit-${name}`, name, decimals: 2, types, group });
 
 export const SAMPLE_LISTS: PurchaseLists = {
   categories: [
@@ -20,14 +20,15 @@ export const SAMPLE_LISTS: PurchaseLists = {
     category(LABOUR, 'Electrician'),
   ],
   units: [
-    unit('Nos', [MATERIAL]),
-    unit('Mtr', [MATERIAL, LABOUR]),
-    unit('Kg', [MATERIAL]),
-    unit('Bag', [MATERIAL]),
-    unit('Set', [MATERIAL]),
-    unit('Job', [SERVICE]),
-    unit('Day', [SERVICE, LABOUR]),
+    unit('Count', 'Numbers (nos)', [MATERIAL]),
+    unit('Length', 'Metre (m)', [MATERIAL, LABOUR]),
+    unit('Weight', 'Kilogram (kg)', [MATERIAL]),
+    unit('Count', 'Bag', [MATERIAL]),
+    unit('Count', 'Set', [MATERIAL]),
+    unit('Work', 'Job', [SERVICE]),
+    unit('Time', 'Day', [SERVICE, LABOUR]),
   ],
   gstRates: ['0.25', '3', '5', '18', '40'],
   tdsWorkTypes: ['Contract', 'Professional', 'Technical'],
+  uqcCodes: ['MTR', 'NOS', 'PRS'],
 };

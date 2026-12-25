@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { io } from 'socket.io-client';
 
-import { PURCHASE_LISTS_KEY, SIMILAR_ITEMS_KEY } from './usePurchaseLists';
+import { PURCHASE_LISTS_KEY, ITEMS_KEY } from './usePurchaseLists';
 
 const BACKEND_URL = (import.meta.env.VITE_APP_WISE_TECH_BACKEND as string | undefined) || '';
 const SOCKET_PATH = '/api/v1/purchase/socket.io';
@@ -40,11 +40,11 @@ export function usePurchaseRealtime() {
 
     socket.on('purchase:lists.changed', () => soon(PURCHASE_LISTS_KEY));
     // A saved item changes what a name is similar to. A sub-category it added is a change of the lists.
-    socket.on('purchase:items.changed', () => soon(SIMILAR_ITEMS_KEY));
+    socket.on('purchase:items.changed', () => soon(ITEMS_KEY));
     // Whatever changed while there was no connection was never announced.
     socket.on('connect', () => {
       refetch(PURCHASE_LISTS_KEY);
-      refetch(SIMILAR_ITEMS_KEY);
+      refetch(ITEMS_KEY);
     });
     // Socket.IO does not come back by itself after the server drops or refuses a socket.
     socket.on('disconnect', (reason) => {

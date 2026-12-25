@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { EMPTY_ITEM, ItemType, TaxTreatment, firstStepWithError, itemResolver, toItemPayload, validateItem as validate } from './item-form';
+import { EMPTY_ITEM, ItemType, TaxTreatment, firstStepWithError, itemResolver, toItemPayload, validateItem as validate, valuesForType } from './item-form';
 import { SAMPLE_LISTS } from './lists.fixtures';
 import { toCreateItemBody } from '@/services/purchase';
 
 const validateItem = (values: typeof EMPTY_ITEM) => validate(values, SAMPLE_LISTS);
 
-const material = { ...EMPTY_ITEM, category: 'Electrical', name: 'Cable 4 sq mm', unit: 'Mtr', gstRate: '18' };
+const material = { ...EMPTY_ITEM, category: 'Electrical', name: 'Cable 4 sq mm', unit: 'Metre (m)', gstRate: '18' };
 
 describe('item form rules', () => {
   it('accepts a minimal material', () => expect(validateItem(material)).toEqual({}));
 
   it('flags a category and unit left over from another type', () => {
-    const errors = validateItem({ ...material, unit: 'Kg', type: ItemType.LABOUR });
+    const errors = validateItem({ ...material, unit: 'Kilogram (kg)', type: ItemType.LABOUR });
     expect(errors.category).toBe('Choose a trade');
     expect(errors.unit).toBe('Choose a pay basis');
   });
@@ -21,7 +21,7 @@ describe('item form rules', () => {
     expect(validateItem({ ...material, rate }).rate).toBe('Enter zero or more, up to 2 decimals'));
 
   it('rejects another unit equal to the base unit, and a zero factor', () => {
-    const errors = validateItem({ ...material, otherUnits: [{ unit: 'Mtr', factor: '0' }] });
+    const errors = validateItem({ ...material, otherUnits: [{ unit: 'Metre (m)', factor: '0' }] });
     expect(errors['otherUnits.0.unit']).toBe('This unit is already used');
     expect(errors['otherUnits.0.factor']).toBe('Enter a number greater than 0');
   });
@@ -162,7 +162,7 @@ describe('toCreateItemBody', () => {
       supplierDetails: [{ supplierId: 'b', name: 'Beta', partCode: 'P1', leadTimeDays: '', minOrderQty: '' }],
     })).toStrictEqual({
       type: 'material', categoryId: 'category-Electrical', subCategory: 'Cables & wires', name: 'Cable 4 sq mm',
-      unitId: 'unit-Mtr', purchaseUnitId: 'unit-Bag', otherUnits: [{ unitId: 'unit-Bag', factor: '50' }],
+      unitId: 'unit-Metre (m)', purchaseUnitId: 'unit-Bag', otherUnits: [{ unitId: 'unit-Bag', factor: '50' }],
       taxTreatment: 'taxable', gstRate: '18', trackStock: true,
       suppliers: [{ id: 'a', preferred: false }, { id: 'b', preferred: true, partCode: 'P1' }],
     });
@@ -171,5 +171,24 @@ describe('toCreateItemBody', () => {
   it('sends no minimum stock unless stock is tracked', () => {
     expect(body({ minStock: '4' }).minStock).toBe('4');
     expect(body({ minStock: '4', trackStock: false })).not.toHaveProperty('minStock');
+  });
+});
+
+describe('valuesForType', () => {
+  const material = { ...EMPTY_ITEM, category: 'Electrical', taxCode: '8544', otherUnits: [{ unit: 'Bag', factor: '50' }] };
+
+  it('keeps a unit both types have, with its factors', () => {
+    expect(valuesForType({ ...material, unit: 'Metre (m)' }, ItemType.LABOUR, SAMPLE_LISTS))
+      .toEqual({ type: 'labour', category: '', subCategory: '', taxCode: '' });
+  });
+
+  it('drops a unit only the old type has, and the factors that counted in it', () => {
+    expect(valuesForType({ ...material, unit: 'Kilogram (kg)' }, ItemType.LABOUR, SAMPLE_LISTS))
+      .toMatchObject({ unit: '', otherUnits: [{ unit: 'Bag', factor: '' }] });
+  });
+
+  it('keeps the SAC between service and labour, and changes nothing for the same type', () => {
+    expect(valuesForType({ ...EMPTY_ITEM, type: ItemType.SERVICE }, ItemType.LABOUR, SAMPLE_LISTS)).not.toHaveProperty('taxCode');
+    expect(valuesForType(material, ItemType.MATERIAL, SAMPLE_LISTS)).toEqual({});
   });
 });

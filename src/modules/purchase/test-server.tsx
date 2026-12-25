@@ -44,16 +44,24 @@ export function fakeServer() {
       };
       return { status: 201, data: row };
     }) as Handler,
+    uploads: [] as { file: File; type: string }[],
+    upload: (() => ({ status: 201, data: { id: 'image-1', code: 'code-1' } })) as Handler,
     searches: [] as string[],
     similarCalls: 0,
     lists: (() => ({ status: 200, data: SAMPLE_LISTS })) as Handler,
     suppliers: (() => ({ status: 200, data: SUPPLIERS })) as Handler,
     similar: (() => ({ status: 200, data: [] })) as Handler,
+    listCalls: [] as Record<string, unknown>[],
+    items: (() => ({ status: 200, data: { rows: [], total: 0 } })) as Handler,
+    /** Edits, deletes and restores, as sent. */
+    changes: [] as { method: string; url: string; body: Record<string, unknown> }[],
+    detail: (() => ({ status: 404, data: { message: 'This item does not exist' } })) as Handler,
+    change: (() => ({ status: 200, data: { id: 'item-1', version: 2 } })) as Handler,
     save: (() => ({ status: 201, data: { id: 'item-1', code: 'MAT-00001' } })) as Handler,
   };
   const route = (config: InternalAxiosRequestConfig) => {
     if (config.url?.endsWith('/lists')) return server.lists(config);
-    if (config.url?.endsWith('/suppliers')) {
+    if (config.method === 'get' && config.url?.endsWith('/suppliers')) {
       server.searches.push(config.params.search);
       return server.suppliers(config);
     }
@@ -64,6 +72,20 @@ export function fakeServer() {
     if (/\/(categories|units)$/.test(config.url ?? '')) {
       server.creates.push({ url: config.url ?? '', body: JSON.parse(config.data) });
       return server.create(config);
+    }
+    if (config.url?.endsWith('/images')) {
+      server.uploads.push({ file: config.data, type: String(config.headers['Content-Type']) });
+      return server.upload(config);
+    }
+    const [, one] = config.url?.split('/items/') ?? [];
+    if (one && config.method === 'get') return server.detail(config);
+    if (one) {
+      server.changes.push({ method: config.method ?? '', url: one, body: JSON.parse(config.data ?? '{}') });
+      return server.change(config);
+    }
+    if (config.method === 'get') {
+      server.listCalls.push(config.params);
+      return server.items(config);
     }
     server.saves.push({ body: JSON.parse(config.data), key: String(config.headers['Idempotency-Key']) });
     return server.save(config);

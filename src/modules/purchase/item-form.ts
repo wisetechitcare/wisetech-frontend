@@ -1,7 +1,7 @@
 import type { FieldErrors, Resolver } from 'react-hook-form';
 import * as z from 'zod';
 
-import type { PurchaseLists } from '@/services/purchase';
+import { itemImageUrl, type ItemDetail, type PurchaseLists, type UploadedImage } from '@/services/purchase';
 
 export enum ItemType {
   MATERIAL = 'material',
@@ -9,12 +9,43 @@ export enum ItemType {
   LABOUR = 'labour',
 }
 
+export const ITEM_TYPE_OPTIONS = [
+  { value: ItemType.MATERIAL, label: 'Material' },
+  { value: ItemType.SERVICE, label: 'Service' },
+  { value: ItemType.LABOUR, label: 'Labour' },
+];
+
 export enum TaxTreatment {
   TAXABLE = 'taxable',
   NIL = 'nil',
   EXEMPT = 'exempt',
   NON_GST = 'non_gst',
 }
+
+export const TAX_OPTIONS = [
+  { value: TaxTreatment.TAXABLE, label: 'Taxable' },
+  { value: TaxTreatment.NIL, label: 'Nil Rated' },
+  { value: TaxTreatment.EXEMPT, label: 'Exempt' },
+  { value: TaxTreatment.NON_GST, label: 'Non-GST' },
+];
+
+export const ITEM_LABELS: Record<ItemType, Record<'category' | 'name' | 'code' | 'taxCode' | 'description', string>> = {
+  [ItemType.MATERIAL]: {
+    category: 'Category', name: 'Item Name', code: 'Item Code', taxCode: 'HSN', description: 'Specification',
+  },
+  [ItemType.SERVICE]: {
+    category: 'Category', name: 'Service Name', code: 'Service Code', taxCode: 'SAC', description: 'Scope of Work',
+  },
+  [ItemType.LABOUR]: {
+    category: 'Trade', name: 'Work Title', code: 'Labour Code', taxCode: 'SAC', description: 'Work Description',
+  },
+};
+
+export const UNIT_LABEL: Record<ItemType, string> = {
+  [ItemType.MATERIAL]: 'Base Unit',
+  [ItemType.SERVICE]: 'Unit',
+  [ItemType.LABOUR]: 'Pay Basis',
+};
 
 export interface OtherUnit {
   unit: string;
@@ -54,6 +85,7 @@ export interface ItemFormValues {
   preferredSupplier: string;
   supplierDetails: SupplierDetail[];
   barcode: string;
+  image: UploadedImage | null;
 }
 
 export interface SupplierDetailPayload {
@@ -65,10 +97,11 @@ export interface SupplierDetailPayload {
 
 /** Money and quantities travel as decimal strings, so no value is rounded through floating point. */
 export type ItemPayload =
-  Partial<Omit<ItemFormValues, 'otherUnits' | 'supplierDetails'>> &
+  Partial<Omit<ItemFormValues, 'otherUnits' | 'supplierDetails' | 'image'>> &
   Pick<ItemFormValues, 'type' | 'category' | 'name' | 'unit' | 'taxTreatment'> & {
     otherUnits?: OtherUnit[];
     supplierDetails?: SupplierDetailPayload[];
+    imageId?: string;
   };
 
 export const EMPTY_ITEM: ItemFormValues = {
@@ -95,16 +128,34 @@ export const EMPTY_ITEM: ItemFormValues = {
   preferredSupplier: '',
   supplierDetails: [],
   barcode: '',
+  image: null,
 };
 
 export const STEP_FIELDS: (keyof ItemFormValues)[][] = [
-  ['type', 'category', 'subCategory', 'name', 'brand', 'size', 'finish', 'code', 'taxCode', 'description'],
+  ['type', 'image', 'category', 'subCategory', 'name', 'brand', 'size', 'finish', 'code', 'taxCode', 'description'],
   ['unit', 'otherUnits', 'purchaseUnit', 'taxTreatment', 'gstRate', 'rate', 'trackStock', 'minStock', 'tdsWorkType'],
   ['suppliers', 'preferredSupplier', 'supplierDetails', 'barcode'],
 ];
 
 export const firstStepWithError = (errors: object) =>
   STEP_FIELDS.findIndex((fields) => fields.some((field) => field in errors));
+
+/**
+ * What another type changes besides itself. Categories belong to one type and units to some, so
+ * one that is not offered any more goes; a conversion factor means nothing without its base unit.
+ */
+export function valuesForType(v: ItemFormValues, type: ItemType, lists?: PurchaseLists): Partial<ItemFormValues> {
+  if (type === v.type) return {};
+  const keepsUnit = !lists || lists.units.some((row) => row.name === v.unit && row.types.includes(type));
+  const sameTaxCode = (type === ItemType.MATERIAL) === (v.type === ItemType.MATERIAL);
+  return {
+    type,
+    category: '',
+    subCategory: '',
+    ...(!sameTaxCode && { taxCode: '' }),
+    ...(!keepsUnit && { unit: '', otherUnits: v.otherUnits.map((row) => ({ ...row, factor: '' })) }),
+  };
+}
 
 const TWO_DECIMALS = /^\d+(\.\d{1,2})?$/;
 const SIX_DECIMALS = /^\d+(\.\d{1,6})?$/;
@@ -122,6 +173,7 @@ const NUMBER_LENGTH = 32;
 export const MAX_OTHER_UNITS = 20;
 export const MAX_SUPPLIERS = 50;
 export const AMOUNT_MESSAGE = 'Enter zero or more, up to 2 decimals';
+export const DAYS_MESSAGE = 'Enter whole days, zero or more';
 
 const MAX_LENGTH = {
   name: 150, subCategory: 60, brand: 60, size: 60, finish: 60, code: 30, description: 2000, barcode: 64,
@@ -199,7 +251,7 @@ function itemSchema(v: ItemFormValues, lists?: PurchaseLists) {
   const supplierDetail = z.object({
     partCode: limited(PART_CODE_LENGTH),
     leadTimeDays: judged((days) =>
-      !days || (WHOLE.test(days) && Number(days) <= MAX_LEAD_TIME_DAYS) ? undefined : 'Enter whole days, zero or more'),
+      !days || (WHOLE.test(days) && Number(days) <= MAX_LEAD_TIME_DAYS) ? undefined : DAYS_MESSAGE),
     minOrderQty: judged(amountError),
   });
 
@@ -261,6 +313,42 @@ export const itemResolver: Resolver<ItemFormValues, PurchaseLists | undefined> =
   return { values: {}, errors: errors as FieldErrors<ItemFormValues> };
 };
 
+/** A saved item as the form shows it. Its code stays out: it cannot change, and an automatic one is refused. */
+export function toFormValues(item: ItemDetail): ItemFormValues {
+  return {
+    type: item.type,
+    category: item.category,
+    subCategory: item.subCategory ?? '',
+    name: item.name,
+    brand: item.brand ?? '',
+    size: item.size ?? '',
+    finish: item.finish ?? '',
+    code: '',
+    taxCode: item.taxCode ?? '',
+    description: item.description ?? '',
+    unit: item.unit,
+    otherUnits: item.otherUnits,
+    purchaseUnit: item.purchaseUnit ?? '',
+    taxTreatment: item.taxTreatment,
+    gstRate: item.gstRate ?? '',
+    rate: item.rate ?? '',
+    trackStock: item.trackStock,
+    minStock: item.minStock ?? '',
+    tdsWorkType: item.tdsWorkType ?? '',
+    suppliers: item.suppliers.map((row) => row.id),
+    preferredSupplier: item.suppliers.find((row) => row.preferred)?.id ?? '',
+    supplierDetails: item.suppliers.map((row) => ({
+      supplierId: row.id,
+      name: row.usable ? row.name : `${row.name} (inactive or blacklisted)`,
+      partCode: row.partCode ?? '',
+      leadTimeDays: row.leadTimeDays === null ? '' : String(row.leadTimeDays),
+      minOrderQty: row.minOrderQty ?? '',
+    })),
+    barcode: item.barcode ?? '',
+    image: item.imageId ? { id: item.imageId, url: itemImageUrl(item.imageId) } : null,
+  };
+}
+
 const compact = <T extends object>(value: T) =>
   Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as T;
 
@@ -300,6 +388,7 @@ export function toItemPayload(v: ItemFormValues): ItemPayload {
     trackStock: material ? v.trackStock : undefined,
     minStock: material && v.trackStock ? text(v.minStock) : undefined,
     barcode: material ? text(v.barcode) : undefined,
+    imageId: material ? v.image?.id : undefined,
     otherUnits: otherUnits.length ? otherUnits : undefined,
     purchaseUnit: material && [v.unit, ...otherUnits.map((row) => row.unit)].includes(v.purchaseUnit)
       ? text(v.purchaseUnit)

@@ -20,6 +20,7 @@ import { SUPPORT_VIEW_TOKEN_MARKER } from '@services/platformSupport'
 import { bootstrapSupportViewIfNeeded } from '../modules/platform/bootstrapSupportView'
 import GoogleContactsCallback from '@pages/employee/companies/contacts/components/GoogleContactsCallback'
 import ShareRedirect from '@pages/share/ShareRedirect'
+import SharedFile from '@pages/share/SharedFile'
 import CareersApplyPage from '@pages/public/careers/CareersApplyPage'
 import { App } from '../App'
 import { Spinner } from '@/ds/ui/spinner'
@@ -149,6 +150,8 @@ const router = createBrowserRouter(
       <Route path="google/contacts/callback" element={<GoogleContactsCallback />} />
       {/* A shared document link — opened by clients with no session, so it sits outside the auth branch too. */}
       <Route path="s/:code" element={<ShareRedirect />} />
+      {/* The same for a picture from Purchase. */}
+      <Route path="p/:code" element={<SharedFile />} />
       <Route index element={<RootRedirect />} />
       <Route path="auth/*" element={<AuthRoute />} />
       {/* Platform console — separate cookie/session; must sit before the tenant catch-all.

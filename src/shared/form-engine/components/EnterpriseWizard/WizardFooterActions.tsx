@@ -6,14 +6,15 @@ export interface WizardFooterActionsProps {
   isSubmitting: boolean;
   onCancel: () => void;
   /** Left-footer save: saves from any step without walking the rest of the form. */
-  onDirectSave: () => void;
+  onDirectSave: (event: React.MouseEvent) => void;
   directSaveLabel: string;
   directSaveDisabled?: boolean;
   /** Extra left-cluster content after the save (draft button, draft status). */
   leftExtra?: React.ReactNode;
   onBack: () => void;
   backDisabled: boolean;
-  onNext: () => void;
+  /** Left out, the button submits the form around it, so that Enter does the same. */
+  onNext?: (event: React.MouseEvent) => void;
   nextLabel: string;
   nextDisabled?: boolean;
   /** Replaces the primary button (e.g. Lead's "Save as Update" / "Save as Revision" pair). */
@@ -48,7 +49,7 @@ export function WizardFooterActions({
           Back
         </Button>
         {nextSlot ?? (
-          <Button type="button" onClick={onNext} disabled={isSubmitting || nextDisabled}>
+          <Button type={onNext ? "button" : "submit"} onClick={onNext} disabled={isSubmitting || nextDisabled}>
             {isSubmitting ? "Saving…" : nextLabel}
             <ChevronRight data-icon="inline-end" />
           </Button>

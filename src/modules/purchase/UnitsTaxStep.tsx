@@ -12,26 +12,17 @@ import NewUnitDialog from './NewUnitDialog';
 
 import { ButtonVariant } from '@/components/common/button/button-variants';
 import { formatCurrency } from '@utils/currency';
-import { MAX_OTHER_UNITS, ItemType, TaxTreatment, isAmount, type ItemFormValues } from './item-form';
-import { toOptions, usePurchaseLists } from './usePurchaseLists';
-
-const UNIT_LABEL: Record<ItemType, string> = {
-  [ItemType.MATERIAL]: 'Base Unit',
-  [ItemType.SERVICE]: 'Unit',
-  [ItemType.LABOUR]: 'Pay Basis',
-};
-
-const TAX_OPTIONS = [
-  { value: TaxTreatment.TAXABLE, label: 'Taxable' },
-  { value: TaxTreatment.NIL, label: 'Nil Rated' },
-  { value: TaxTreatment.EXEMPT, label: 'Exempt' },
-  { value: TaxTreatment.NON_GST, label: 'Non-GST' },
-];
+import { MAX_OTHER_UNITS, TAX_OPTIONS, UNIT_LABEL, ItemType, TaxTreatment, isAmount, type ItemFormValues } from './item-form';
+import { FIXED_HINT, toOptions, usePurchaseLists } from './usePurchaseLists';
 
 /** The select cannot return to empty by itself, so this entry clears it. */
 const NO_TDS = 'none';
 
-export default function UnitsTaxStep() {
+/** A unit without its symbol: a label is put in title case, which would make "mm" "Mm". */
+const unitWord = (name: string) => name.replace(/ \([^()]*\)$/, '');
+
+/** `isEditing`: a saved item keeps its base unit, as its quantities are counted in it. */
+export default function UnitsTaxStep({ isEditing = false }: { isEditing?: boolean }) {
   const { control, getValues, setValue, clearErrors, formState } = useFormContext<ItemFormValues>();
   const lists = usePurchaseLists();
   const loading = lists.isPending;
@@ -59,7 +50,9 @@ export default function UnitsTaxStep() {
   };
   const gstOptions = (lists.data?.gstRates ?? []).map((value) => ({ value, label: `${value}%` }));
   const unitsFor = (itemType: ItemType) =>
-    toOptions(lists.data?.units.filter((row) => row.types.includes(itemType)).map((row) => row.name) ?? []);
+    (lists.data?.units ?? [])
+      .filter((row) => row.types.includes(itemType))
+      .map(({ name, group }) => ({ value: name, label: name, group }));
   const rowsError = formState.errors.otherUnits?.message ?? formState.errors.otherUnits?.root?.message;
 
   return (
@@ -68,11 +61,14 @@ export default function UnitsTaxStep() {
         label="New Unit"
         dialog={(props) => <NewUnitDialog {...props} type={type} onChosen={(entry) => chooseUnit(entry.name)} />}
       >
-        <Controller
+        {(action) => <Controller
           control={control}
           name="unit"
           render={({ field, fieldState }) => (
             <SelectField
+              action={isEditing ? undefined : action}
+              disabled={isEditing}
+              hint={isEditing ? FIXED_HINT : undefined}
               name={field.name}
               label={UNIT_LABEL[type]}
               required
@@ -86,7 +82,7 @@ export default function UnitsTaxStep() {
               error={fieldState.error}
             />
           )}
-        />
+        />}
       </NewEntryField>
       <Controller
         control={control}
@@ -155,7 +151,7 @@ export default function UnitsTaxStep() {
                   render={({ field, fieldState }) => (
                     <NumberField
                       {...field}
-                      label={`Quantity in ${unit || 'Base Unit'}`}
+                      label={`Quantity in ${unitWord(unit) || 'Base Unit'}`}
                       showSteppers={false}
                       error={fieldState.error}
                     />
@@ -220,7 +216,7 @@ export default function UnitsTaxStep() {
         render={({ field, fieldState }) => (
           <NumberField
             {...field}
-            label={`${type === ItemType.LABOUR ? 'Rate per Worker' : 'Purchase Rate'} per ${unit || 'Unit'}, excluding GST`}
+            label={`${type === ItemType.LABOUR ? 'Rate per Worker' : 'Purchase Rate'} per ${unitWord(unit) || 'Unit'}, excluding GST`}
             showSteppers={false}
             hint={isAmount(rate) ? formatCurrency(rate.trim(), 'INR') : undefined}
             error={fieldState.error}
