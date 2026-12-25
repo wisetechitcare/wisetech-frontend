@@ -1,8 +1,10 @@
 import * as React from "react"
 import { ListTree } from "lucide-react"
 
+import Button from "@/components/common/button/Button"
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
+import IconButton from "@/components/common/button/IconButton"
 import { Badge } from "@/ds/ui/badge"
-import { Button } from "@/ds/ui/button"
 import { Label } from "@/ds/ui/label"
 import { Popover, PopoverDescription, PopoverHeader, PopoverTitle } from "@/ds/ui/popover"
 import { Switch } from "@/ds/ui/switch"
@@ -68,10 +70,10 @@ export function GroupingPanel({
               })}
             </ul>
             <div className="flex items-center justify-between gap-2 border-t border-border px-2 py-2">
-              <Button variant="ghost" size="sm" disabled={!levels} onClick={() => onExpandAll(!allExpanded)}>
+              <Button variant={ButtonVariant.GHOST} size={ButtonSize.SM} disabled={!levels} onClick={() => onExpandAll(!allExpanded)}>
                 {allExpanded ? "Collapse All" : "Expand All"}
               </Button>
-              <Button variant="ghost" size="sm" disabled={!levels} onClick={onClear}>
+              <Button variant={ButtonVariant.GHOST} size={ButtonSize.SM} disabled={!levels} onClick={onClear}>
                 Clear
               </Button>
             </div>
@@ -79,15 +81,24 @@ export function GroupingPanel({
         }
       >
         <TooltipTrigger
-          render={<Button variant={levels ? "tinted" : "outline"} size="icon" aria-label={name} className={levels ? "relative" : undefined} />}
-        >
-          <ListTree aria-hidden />
-          {levels > 0 && (
-            <Badge variant="brand" className="absolute -top-1.5 -right-1.5 h-4 min-w-4 px-1 text-[10px]">
-              {levels}
-            </Badge>
-          )}
-        </TooltipTrigger>
+          render={
+            <IconButton
+              variant={levels ? ButtonVariant.TINTED : ButtonVariant.OUTLINE}
+              label={name}
+              className={cn(levels > 0 && "relative")}
+              icon={
+                <>
+                  <ListTree aria-hidden />
+                  {levels > 0 && (
+                    <Badge variant="brand" className="absolute -top-1.5 -right-1.5 h-4 min-w-4 px-1 text-2xs">
+                      {levels}
+                    </Badge>
+                  )}
+                </>
+              }
+            />
+          }
+        />
       </Popover>
       <TooltipContent>{name}</TooltipContent>
     </Tooltip>

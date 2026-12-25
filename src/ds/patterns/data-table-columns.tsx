@@ -1,7 +1,9 @@
 import * as React from "react"
 import { ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, Eye } from "lucide-react"
 
-import { Button } from "@/ds/ui/button"
+import Button from "@/components/common/button/Button"
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
+import IconButton from "@/components/common/button/IconButton"
 import { Label } from "@/ds/ui/label"
 import { Popover, PopoverDescription, PopoverHeader, PopoverTitle } from "@/ds/ui/popover"
 import { Switch } from "@/ds/ui/switch"
@@ -23,33 +25,24 @@ export interface ColumnsPanelItem {
   canMoveRight?: boolean
 }
 
-/** A small icon tool with its own tooltip (pin / move — table ToolButton recipe, row size). */
-function IconToolButton({ label, pressed = false, disabled, onClick, children }: {
+interface PanelToolProps {
   label: string
+  icon: React.ReactNode
   pressed?: boolean
   disabled?: boolean
   onClick: () => void
-  children: React.ReactNode
-}) {
+}
+
+function PanelTool({ pressed = false, ...props }: PanelToolProps) {
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant={pressed ? "tinted" : "ghost"}
-            size="icon-xs"
-            aria-label={label}
-            aria-pressed={pressed || undefined}
-            disabled={disabled}
-            onClick={onClick}
-            className={cn(!pressed && "text-muted-foreground")}
-          />
-        }
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
+    <IconButton
+      {...props}
+      tooltip
+      variant={pressed ? ButtonVariant.TINTED : ButtonVariant.GHOST}
+      size={ButtonSize.XS}
+      aria-pressed={pressed || undefined}
+      className={cn(!pressed && "text-muted-foreground")}
+    />
   )
 }
 
@@ -122,38 +115,34 @@ export function ColumnsPanel({
                     </Label>
                     {showMove && (
                       <span className="flex shrink-0 items-center gap-0.5">
-                        <IconToolButton
+                        <PanelTool
                           label={`Move ${c.label} left`}
                           disabled={!c.canMoveLeft}
                           onClick={() => onMove(c.id, -1)}
-                        >
-                          <ArrowLeft aria-hidden />
-                        </IconToolButton>
-                        <IconToolButton
+                          icon={<ArrowLeft aria-hidden />}
+                        />
+                        <PanelTool
                           label={`Move ${c.label} right`}
                           disabled={!c.canMoveRight}
                           onClick={() => onMove(c.id, 1)}
-                        >
-                          <ArrowRight aria-hidden />
-                        </IconToolButton>
+                          icon={<ArrowRight aria-hidden />}
+                        />
                       </span>
                     )}
                     {pinnable && (
                       <span className="flex shrink-0 items-center gap-0.5">
-                        <IconToolButton
+                        <PanelTool
                           label={c.pin === "start" ? `Unpin ${c.label}` : `Pin ${c.label} to the left`}
                           pressed={c.pin === "start"}
                           onClick={() => onPin(c.id, c.pin === "start" ? false : "start")}
-                        >
-                          <ArrowLeftToLine aria-hidden />
-                        </IconToolButton>
-                        <IconToolButton
+                          icon={<ArrowLeftToLine aria-hidden />}
+                        />
+                        <PanelTool
                           label={c.pin === "end" ? `Unpin ${c.label}` : `Pin ${c.label} to the right`}
                           pressed={c.pin === "end"}
                           onClick={() => onPin(c.id, c.pin === "end" ? false : "end")}
-                        >
-                          <ArrowRightToLine aria-hidden />
-                        </IconToolButton>
+                          icon={<ArrowRightToLine aria-hidden />}
+                        />
                       </span>
                     )}
                   </li>
@@ -161,19 +150,17 @@ export function ColumnsPanel({
               })}
             </ul>
             <div className="flex items-center justify-between gap-2 border-t border-border px-2 py-2">
-              <Button variant="ghost" size="sm" disabled={visibleCount <= 1} onClick={onHideAll}>
+              <Button variant={ButtonVariant.GHOST} size={ButtonSize.SM} disabled={visibleCount <= 1} onClick={onHideAll}>
                 Hide All
               </Button>
-              <Button variant="ghost" size="sm" disabled={visibleCount === items.length} onClick={onShowAll}>
+              <Button variant={ButtonVariant.GHOST} size={ButtonSize.SM} disabled={visibleCount === items.length} onClick={onShowAll}>
                 Show All
               </Button>
             </div>
           </>
         }
       >
-        <TooltipTrigger render={<Button variant="outline" size="icon" aria-label="Show or hide columns" />}>
-          <Eye aria-hidden />
-        </TooltipTrigger>
+        <TooltipTrigger render={<IconButton variant={ButtonVariant.OUTLINE} label="Show or hide columns" icon={<Eye aria-hidden />} />} />
       </Popover>
       <TooltipContent>Show or hide columns</TooltipContent>
     </Tooltip>

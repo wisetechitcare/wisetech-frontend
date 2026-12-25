@@ -1,7 +1,10 @@
 import * as React from "react"
+
+import { ButtonVariant } from "@/components/common/button/button-variants"
+import IconButton from "@/components/common/button/IconButton"
 import { Badge } from "@/ds/ui/badge"
-import { Button } from "@/ds/ui/button"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip"
+
+import { cn } from "@/ds/lib/utils"
 
 /**
  * One icon tool in a toolbar's tool group (the Tooltip + ButtonGroup story recipes): `outline` at rest, `tinted`
@@ -30,27 +33,23 @@ export function ToolButton({
   const shown = count && count > 0 ? count : 0
   const name = shown ? `${label} ${shown} applied` : label
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant={active ? "tinted" : "outline"}
-            size="icon"
-            aria-label={name}
-            aria-pressed={pressed}
-            onClick={onClick}
-            className={shown ? "relative" : undefined}
-          />
-        }
-      >
-        {children}
-        {shown > 0 && (
-          <Badge variant="brand" className="absolute -top-1.5 -right-1.5 h-4 min-w-4 px-1 text-[10px]">
-            {shown}
-          </Badge>
-        )}
-      </TooltipTrigger>
-      <TooltipContent>{name}</TooltipContent>
-    </Tooltip>
+    <IconButton
+      tooltip
+      variant={active ? ButtonVariant.TINTED : ButtonVariant.OUTLINE}
+      label={name}
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={cn(shown > 0 && "relative")}
+      icon={
+        <>
+          {children}
+          {shown > 0 && (
+            <Badge variant="brand" className="absolute -top-1.5 -right-1.5 h-4 min-w-4 px-1 text-2xs">
+              {shown}
+            </Badge>
+          )}
+        </>
+      }
+    />
   )
 }

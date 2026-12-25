@@ -39,4 +39,15 @@ describe('DataTable column pinning', () => {
     renderTable()
     expect(actionsCell().className).not.toContain('sticky')
   })
+
+  it('keeps each filter box under its own heading when a middle column is pinned', () => {
+    viewport(false)
+    const columns: ColumnDef<Row>[] = [
+      { accessorKey: 'id', header: 'Code' },
+      { accessorKey: 'name', header: 'Name', meta: { pin: 'start' } },
+    ]
+    render(<DataTable<Row> caption="T" columns={columns} data={ROWS} getRowId={(r) => r.id} initialFiltersOpen />)
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Code'])
+    expect(screen.getAllByRole('textbox', { name: /^Filter/ }).map((i) => i.getAttribute('aria-label'))).toEqual(['Filter Name', 'Filter Code'])
+  })
 })

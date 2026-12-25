@@ -44,7 +44,7 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   vertically and keeps the horizontal scrollbar always in the viewport. Reference: Linear / Jira pattern
   (table area is bounded, pagination sits below the viewport scrollport).
 
-- **Column filter: `ColumnFilterCombobox` is single-select only** — `data-table.tsx:133–185`. The
+- **Column filter: `ColumnFilterCombobox` is single-select only** — `data-table-header.tsx`. The
   combobox reads only `filterValue[0]` and sends `string[] | undefined`. Multi-select in the filter row
   (like the facet chip strip) would require a `ComboboxChips` variant. Deferred pending UX spec.
 

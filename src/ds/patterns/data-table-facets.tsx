@@ -1,13 +1,14 @@
-import * as React from "react"
 import { X } from "lucide-react"
+
+import Button from "@/components/common/button/Button"
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants"
+
 import { cn } from "@/ds/lib/utils"
-import { Button } from "@/ds/ui/button"
 import {
   colDefMeta,
   columnLabel,
   type Column,
   type DataTableColumnMeta,
-  type FacetMeta,
   type FacetOption,
   type RowData,
 } from "./data-table-features"
@@ -52,10 +53,6 @@ export type FacetTable<T extends RowData> = {
   }
 }
 
-function readFacet(meta: DataTableColumnMeta | undefined): FacetMeta | undefined {
-  return meta?.facet
-}
-
 /** Columns that opt into facet chips via `meta.facet`. Explicit `options` live in the filter-row Combobox instead. */
 export function facetColumns<T extends RowData>(
   table: FacetTable<T>,
@@ -64,7 +61,7 @@ export function facetColumns<T extends RowData>(
   const out: FacetDef[] = []
   for (const col of table.getAllLeafColumns()) {
     const meta = colDefMeta(col.columnDef)
-    const facet = readFacet(meta)
+    const facet = meta?.facet
     if (!facet || !col.getCanFilter()) continue
     const cfg = typeof facet === "object" ? facet : {}
     // An explicit option list (even one still loading, i.e. empty) is authoritative and renders as a
@@ -115,9 +112,8 @@ export function DataTableFacets<T extends RowData>({
               return (
                 <Button
                   key={opt.value}
-                  type="button"
-                  size="sm"
-                  variant={on ? "secondary" : "outline"}
+                  size={ButtonSize.SM}
+                  variant={on ? ButtonVariant.SECONDARY : ButtonVariant.OUTLINE}
                   aria-pressed={on}
                   className={cn("h-7 rounded-full px-2.5 text-xs", on && "border-transparent")}
                   onClick={() => {
@@ -187,7 +183,7 @@ export function DataTableActiveFilters<T extends RowData>({
     const values = normalizeFilter(f.value)
     if (!values.length) continue
     const name = columnLabel(col)
-    const facet = readFacet(colDefMeta(col.columnDef))
+    const facet = colDefMeta(col.columnDef)?.facet
     const optionLabels =
       typeof facet === "object" && facet.options?.length
         ? new Map(facet.options.map((o) => [o.value, o.label ?? o.value]))
@@ -234,21 +230,19 @@ export function DataTableActiveFilters<T extends RowData>({
       {chips.map((chip) => (
         <Button
           key={chip.key}
-          type="button"
-          size="sm"
-          variant="secondary"
+          size={ButtonSize.SM}
+          variant={ButtonVariant.SECONDARY}
           className="h-7 gap-1 rounded-full px-2.5 text-xs"
           onClick={chip.onClear}
           aria-label={`Clear ${chip.label}`}
+          endIcon={<X className="size-3.5 opacity-70" aria-hidden />}
         >
-          <span className="max-w-56 truncate">{chip.label}</span>
-          <X className="size-3.5 opacity-70" aria-hidden />
+          <span className="block max-w-56 truncate">{chip.label}</span>
         </Button>
       ))}
       <Button
-        type="button"
-        size="sm"
-        variant="ghost"
+        size={ButtonSize.SM}
+        variant={ButtonVariant.GHOST}
         className="h-7 px-2 text-xs"
         onClick={() => {
           table.setGlobalFilter("")
