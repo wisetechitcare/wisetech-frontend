@@ -50,7 +50,6 @@ module.exports = [
   "src/app/modules/common/components/Graphs.tsx",
   "src/app/modules/common/components/LeaveSegmentChips.tsx",
   "src/app/modules/common/components/ManagerHandoverDialog.tsx",
-  "src/app/modules/common/components/MaterialHeaderTab.tsx",
   "src/app/modules/common/components/MultiSelectWithInlineCreate.tsx",
   "src/app/modules/common/components/NoAccessPage.tsx",
   "src/app/modules/common/components/NotificationBar.tsx",

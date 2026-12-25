@@ -65,6 +65,8 @@ function mount(path: string) {
   );
 }
 
+const eye = () => screen.queryByRole("button", { name: "Show amounts" });
+
 describe("reimbursement tab bar", () => {
   it("an employee with own-read only sees one tab, with the eye in the bar", () => {
     Object.assign(perms, { own: true, others: false, write: false });
@@ -72,8 +74,7 @@ describe("reimbursement tab bar", () => {
     expect(screen.getAllByRole("tab").map((t) => t.getAttribute("title") ?? t.textContent)).toHaveLength(1);
     expect(screen.getByRole("tab", { name: /My Reimbursements/i })).toBeTruthy();
     expect(screen.queryByRole("tab", { name: /Payment/i })).toBeNull();
-    const bar = document.querySelector('[data-slot="page-tabs-bar"]')!;
-    expect(bar.querySelector('button[aria-pressed]')).toBeTruthy(); // the eye
+    expect(eye()).toBeTruthy();
   });
 
   it("a finance admin sees all five tabs; the eye is only on the eye tabs", () => {
@@ -82,7 +83,7 @@ describe("reimbursement tab bar", () => {
     expect(screen.getAllByRole("tab")).toHaveLength(5);
     expect(screen.getByText("pay-panel")).toBeTruthy();
     // Payment is not an eye tab: no eye in the bar.
-    expect(document.querySelector('[data-slot="page-tabs-bar"] button[aria-pressed]')).toBeNull();
+    expect(eye()).toBeNull();
   });
 
   it("opens on Search Employee with the eye available", () => {
@@ -90,7 +91,7 @@ describe("reimbursement tab bar", () => {
     mount("/finance/reimbursements/search-employee");
     expect(screen.getAllByRole("tab")).toHaveLength(3);
     expect(screen.getByText("search-panel")).toBeTruthy();
-    expect(document.querySelector('[data-slot="page-tabs-bar"] button[aria-pressed]')).toBeTruthy();
+    expect(eye()).toBeTruthy();
   });
 
   it("a tab turned off in Access is absent, and the selection falls back off it", () => {
@@ -107,19 +108,18 @@ describe("reimbursement tab bar", () => {
   it("figures are in clear on a tab with no eye, and the eye state survives a round trip", () => {
     Object.assign(perms, { own: true, others: true, write: true });
     mount("/finance/reimbursements/my-reimbursements");
-    // By role, so the outgoing panel (still mounted, `hidden`, while it animates out) is not picked.
-    const panel = () => screen.getByRole("tabpanel");
+    const panel = () => screen.getByText(/-panel/);
 
     // Eye tab, hidden by default.
     expect(panel().textContent).toContain("Hidden");
-    fireEvent.click(screen.getByRole("button", { name: "Show amounts" }));
+    fireEvent.click(eye()!);
     expect(panel().textContent).not.toContain("Hidden");
 
     // Payment has no eye: clear, and no toggle in the bar.
     fireEvent.click(screen.getByRole("tab", { name: /Payment/i }));
     expect(panel().textContent).toContain("2,000");
     expect(panel().textContent).not.toContain("Hidden");
-    expect(document.querySelector('[data-slot="page-tabs-bar"] button[aria-pressed]')).toBeNull();
+    expect(eye()).toBeNull();
 
     // Back on an eye tab the choice is as it was left (shown), not reset to hidden.
     fireEvent.click(screen.getByRole("tab", { name: /Search Employee/i }));

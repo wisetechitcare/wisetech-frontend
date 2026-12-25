@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMediaQuery, useTheme } from "@mui/material";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { Tooltip } from "@/ds/ui/tooltip";
 
 export interface AnalyticsTab {
   id: string;
@@ -96,42 +97,42 @@ const AnalyticsTabs: React.FC<Props> = ({
         // also named. Four labelled tabs ("Services & Insights") cannot share ~300px.
         const iconOnly = isMobile && !isActive && !!t.icon;
         return (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={isActive}
-            aria-label={t.label}
-            title={iconOnly ? t.label : undefined}
-            onClick={() => select(t.id)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 7,
-              flex: isMobile ? (iconOnly ? "0 0 40px" : "1 1 auto") : "0 0 auto",
-              minWidth: 0,
-              height: 34,
-              whiteSpace: "nowrap",
-              border: "none",
-              cursor: "pointer",
-              padding: iconOnly ? 0 : "0 14px",
-              borderRadius: 9,
-              fontFamily: "Inter, sans-serif",
-              fontWeight: 600,
-              fontSize: 13,
-              color: isActive ? accent : "#64748B",
-              background: isActive ? "#FFFFFF" : "transparent",
-              boxShadow: isActive ? "0 1px 3px rgba(15,23,42,0.10)" : "none",
-              transition: "all 0.18s ease",
-            }}
-          >
-            {t.icon && (
-              <AppIcon name={t.icon} className="fs-6" color={isActive ? accent : "#94A3B8"} />
-            )}
-            {!iconOnly && (
-              <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{t.label}</span>
-            )}
-          </button>
+          <Tooltip key={t.id} content={iconOnly && t.label}>
+            <button
+              role="tab"
+              aria-selected={isActive}
+              aria-label={t.label}
+              onClick={() => select(t.id)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 7,
+                flex: isMobile ? (iconOnly ? "0 0 40px" : "1 1 auto") : "0 0 auto",
+                minWidth: 0,
+                height: 34,
+                whiteSpace: "nowrap",
+                border: "none",
+                cursor: "pointer",
+                padding: iconOnly ? 0 : "0 14px",
+                borderRadius: 9,
+                fontFamily: "Inter, sans-serif",
+                fontWeight: 600,
+                fontSize: 13,
+                color: isActive ? accent : "#64748B",
+                background: isActive ? "#FFFFFF" : "transparent",
+                boxShadow: isActive ? "0 1px 3px rgba(15,23,42,0.10)" : "none",
+                transition: "all 0.18s ease",
+              }}
+            >
+              {t.icon && (
+                <AppIcon name={t.icon} className="fs-6" color={isActive ? accent : "#94A3B8"} />
+              )}
+              {!iconOnly && (
+                <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{t.label}</span>
+              )}
+            </button>
+          </Tooltip>
         );
       })}
     </div>

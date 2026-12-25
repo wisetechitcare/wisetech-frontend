@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useDispatch } from "react-redux";
-import MaterialHeaderTab, {
+import ModuleTabBar, {
   TabItem,
-} from "@app/modules/common/components/MaterialHeaderTab";
+} from "@app/modules/common/components/ModuleTabBar";
 import { PageTitle } from "@metronic/layout/core";
 import type { AppDispatch } from "@redux/store";
 import { initializeChartSettings } from "@redux/slices/leadProjectCompanies";
@@ -17,7 +17,7 @@ import TaskOverview from "./taskOverView/TaskOverview";
 import { useTasksTabs } from "./TasksSectionBar";
 
 /**
- * The Tasks section's tab bar — the same MaterialHeaderTab every other section uses.
+ * The Tasks section's tab bar — the same ModuleTabBar every other section uses.
  *
  * The Tasks tab hosts the BOARD (TasksWorkspace), which is what /tasks has always rendered;
  * it measures its own start position (useFillViewport), so it absorbs the height of the bar
@@ -105,7 +105,7 @@ const TasksMain = () => {
         {tabItems[activeTab]?.title ?? "Tasks"}
       </PageTitle>
 
-      <MaterialHeaderTab
+      <ModuleTabBar
         tabItems={tabItems}
         onTabChange={setActiveTab}
         activeTab={activeTab}

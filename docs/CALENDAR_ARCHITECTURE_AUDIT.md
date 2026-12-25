@@ -261,7 +261,7 @@ calendar work leaves it alone (AD12).
 ## 4. Dependency and integration map
 
 ```
-/employees/calendar/*  (Calendar.tsx, MaterialHeaderTab, useTabRoute)
+/employees/calendar/*  (Calendar.tsx, ModuleTabBar, useTabRoute)
 ├─ Calendar   → CustomCalendar (E1) ── FullCalendar v6 (daygrid, multimonth, interaction | timegrid, bootstrap unused)
 │               ├─ toolbar: PeriodTabs + PeriodNavigator (P8 → kit Calendar D5)
 │               ├─ data: company.fetchPublicHolidays · fetchBranchById · fetchConfiguration ×13 · options.fetchAllColors

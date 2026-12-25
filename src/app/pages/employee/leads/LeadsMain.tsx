@@ -1,6 +1,6 @@
-import MaterialHeaderTab, {
+import ModuleTabBar, {
   TabItem,
-} from "@app/modules/common/components/MaterialHeaderTab";
+} from "@app/modules/common/components/ModuleTabBar";
 import { leadsIcons, projectsIcons } from "@metronic/assets/sidepanelicons";
 import LeadsConfigurationMain from "./configuration/LeadsConfigurationMain";
 import { useDispatch } from "react-redux";
@@ -72,7 +72,7 @@ const LeadsMain = () => {
         {tabItems[activeTab]?.title}
       </PageTitle>
 
-      <MaterialHeaderTab
+      <ModuleTabBar
         tabItems={tabItems}
         onTabChange={setActiveTab}
         activeTab={activeTab}

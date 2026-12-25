@@ -77,7 +77,7 @@ export function SensitiveProvider({
 /**
  * The eye switch: "Show amounts", pressed while they are shown (the state is announced).
  *
- * `variant="onPrimary"` is for the primary-coloured sticky tab bar (`PageTabs` `headerAction`), where the
+ * `variant="onPrimary"` is for the primary-coloured sticky tab bar (`ModuleTabBar` `headerAction`), where the
  * outline button would vanish: a frosted fill like the bar's tabs, a ring while amounts show, and on a
  * phone the label drops so it is an icon square beside the tabs (the tooltip and screen readers keep it).
  */

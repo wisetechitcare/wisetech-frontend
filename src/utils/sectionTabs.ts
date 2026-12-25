@@ -49,7 +49,7 @@ export const SECTION_TABS: Record<string, SectionTab[]> = {
     audit("contact"),
     configure("contacts"),
   ],
-  // Pages whose tab bar is filtered by MaterialHeaderTab (`accessSection`): keys are the tab titles
+  // Pages whose tab bar is filtered by ModuleTabBar (`accessSection`): keys are the tab titles
   // as slugs (tabSlug), so a tab is found by its name.
   // Tab titles in MeetingsMain, as slugs. `agenda` is shown as MOM; the key stays, saved access rules use it.
   meetings: [
@@ -127,15 +127,15 @@ export const SECTION_TABS: Record<string, SectionTab[]> = {
   ],
 };
 
-/** A tab's key from its title — how MaterialHeaderTab finds a tab by name ("My Leaves" → "my-leaves"). */
+/** A tab's key from its title — how ModuleTabBar finds a tab by name ("My Leaves" → "my-leaves"). */
 export const tabSlug = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export const tabKey = (section: string, tab: string) => `${section}/${tab}`;
 
 /**
  * Is a module tab hidden from this person? Turned off for them (Access → Advanced), or it is the
- * Configure tab and they lack Write on the section. The ONE rule every module tab bar applies —
- * the legacy `MaterialHeaderTab` and every kit `PageTabs` host (`hidden: isSectionTabHidden(…)`).
+ * Configure tab and they lack Write on the section. The ONE rule every module tab bar applies,
+ * through `ModuleTabBar` `accessSection`.
  * Read at render time; hosts re-render on a live access change by selecting `authz` from the store.
  */
 export const isSectionTabHidden = (section: string, title: string): boolean => {

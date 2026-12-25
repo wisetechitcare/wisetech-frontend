@@ -1,7 +1,7 @@
 import React from 'react'
 import { PageLink, PageTitle } from '@metronic/layout/core';
 import { useSelector } from 'react-redux';
-import MaterialHeaderTab, { TabItem } from '@app/modules/common/components/MaterialHeaderTab';
+import ModuleTabBar, { TabItem } from '@app/modules/common/components/ModuleTabBar';
 import { companyOverviewIcons, leadsIcons } from '@metronic/assets/sidepanelicons';
 import OrganizationProfileForm from '../organization/OrganizationProfileForm';
 import { RootState } from '@redux/store';
@@ -51,7 +51,7 @@ const OrganizationInfoProfileMain = () => {
       return (
           <>
               <PageTitle breadcrumbs={overviewBreadcrumbs}>{tabItems[activeTab].title}</PageTitle>
-              <MaterialHeaderTab tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} />
+              <ModuleTabBar tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} />
           </>
       )
 }

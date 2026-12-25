@@ -14,9 +14,11 @@ const cssFile = fs.existsSync('dist/assets')
 assert.ok(cssFile, 'no dist/assets/index-*.css — run `pnpm build` first');
 const css = fs.readFileSync(path.join('dist/assets', cssFile), 'utf8');
 
-// What emotion emits at runtime for the new `stickySx`, injected unlayered into <head>
-// exactly as MUI does.
-const EMOTION = '.harness-fix{position:sticky;top:0;z-index:99}@media (min-width:992px){.harness-fix{top:74px}}';
+// The bar's own classes and masthead height, read from the component so this can never test a stale copy.
+const barSource = fs.readFileSync(path.join(__dirname, '../src/app/modules/common/components/ModuleTabBar.tsx'), 'utf8');
+const [, BAR_CLASS] = barSource.match(/BAR_CLASS = '([^']+)'/);
+const [, MASTHEAD_HEIGHT] = barSource.match(/'--masthead-height': '([^']+)'/);
+const BAR = `class="${BAR_CLASS}" style="--masthead-height:${MASTHEAD_HEIGHT}"`;
 
 // What the bar must stay UNDER. These are the layout's own fixed furniture, and the
 // masthead's dropdowns in particular open downwards into the bar's band -- at z-index
@@ -50,7 +52,7 @@ const HTML = `
       <div class="post d-flex flex-column-fluid p-0 m-0" id="kt_post">
         <div style="width:100%">
           <div id="before" class="sticky top-0 ${LEGACY_VARIANT}:${LEGACY_UTILITY} z-50 min-h-11">OLD</div>
-          <div id="after" class="harness-fix z-50 min-h-11">NEW</div>
+          <div id="after" ${BAR}>NEW</div>
         </div>
       </div>
     </div>
@@ -76,7 +78,8 @@ const HTML = `
         );
         await page.addStyleTag({ content: css });
         await page.addStyleTag({ content: LEGACY });
-        await page.addStyleTag({ content: EMOTION });
+        // Smooth scrolling would still be moving when the positions are read below.
+        await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
 
         const r = await page.evaluate(() => {
             // This layout scrolls an inner element, not the document — find it.
@@ -119,9 +122,8 @@ const HTML = `
 
     // ── Stacking: the bar sits above the page and below the chrome ────────────────
     await page.setViewport({ width: 1440, height: 900 });
-    await page.setContent('<!doctype html><body><div id="bar" class="harness-fix"></div></body>');
+    await page.setContent(`<!doctype html><body><div id="bar" ${BAR}></div></body>`);
     await page.addStyleTag({ content: css });
-    await page.addStyleTag({ content: EMOTION });
     const stacking = await page.evaluate((selectors) => {
         const bar = Number(getComputedStyle(document.getElementById('bar')).zIndex);
         const others = {};
@@ -193,7 +195,7 @@ const HTML = `
     await browser.close();
 
     // The check: the old utilities are pinned to 0 at EVERY width (Bootstrap's
-    // `.top-0{top:0!important}` outranks the 74px variant), and the new sx offset
+    // `.top-0{top:0!important}` outranks the 74px variant), and the bar's own offset
     // clears the fixed strip at every width.
     for (const { width, r, overBefore, overAfter } of results) {
         // The defect: Bootstrap's `.top-0{top:0!important}` outranks the 74px variant,

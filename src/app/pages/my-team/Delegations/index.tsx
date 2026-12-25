@@ -1,5 +1,5 @@
 import { PageTitle } from '@metronic/layout/core';
-import MaterialHeaderTab, { TabItem } from '@app/modules/common/components/MaterialHeaderTab';
+import ModuleTabBar, { TabItem } from '@app/modules/common/components/ModuleTabBar';
 import { navbarIcon } from '@metronic/assets/sidepanelicons';
 import DelegationsTable from './DelegationsTable';
 import { useTabRoute } from '@app/hooks/useTabRoute';
@@ -25,7 +25,7 @@ function Delegations() {
   return (
     <>
       <PageTitle breadcrumbs={[]}>My Team - Delegations</PageTitle>
-      <MaterialHeaderTab tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} />
+      <ModuleTabBar tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} />
     </>
   );
 }

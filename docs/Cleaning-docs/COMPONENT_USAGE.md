@@ -124,7 +124,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ds/ui/tabs"
 - Always give the tabs an `aria-label`. The arrow keys move between tabs; Enter or Space selects.
 - Both scroll sideways when the tabs do not fit.
 - A period switch (Daily, Weekly, Monthly…) is `variant="pill"`. `PeriodTabs` stays for the screens that already use it.
-- A module's page bar (sticky, phone layout, a button on the right) is `PageTabs` (`src/ds/patterns/page-tabs.tsx`), not `blue` by hand.
+- A module's page bar (sticky, phone layout, a button on the right) is `ModuleTabBar` (`src/app/modules/common/components/ModuleTabBar.tsx`), not `blue` by hand.
+- Never put a `title` on a tab: it opens the browser's own tooltip. A tab that shows only an icon gets an `aria-label` and the shared `Tooltip`.
 - `ToggleList` and `line` stay only for the screens that already use them.
 
 ---

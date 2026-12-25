@@ -46,7 +46,7 @@ export const Segmented: React.FC<{
           key={o.value}
           value={o.value}
           disabled={o.disabled}
-          title={o.title}
+          aria-description={o.title}
           className="flex-1 px-2 py-1 text-xs"
         >
           {o.label}

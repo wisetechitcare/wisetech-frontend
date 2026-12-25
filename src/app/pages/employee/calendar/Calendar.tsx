@@ -1,5 +1,5 @@
 import CustomCalendar from '../CustomCalendar';
-import MaterialHeaderTab, { TabItem } from "@app/modules/common/components/MaterialHeaderTab";
+import ModuleTabBar, { TabItem } from "@app/modules/common/components/ModuleTabBar";
 import Holidays from './admin/Holidays';
 import Meetings from './views/Meetings';
 import { PageTitle } from '@metronic/layout/core';
@@ -8,9 +8,8 @@ import { hasPermission } from "@utils/authAbac";
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from "@constants/statistics";
 import { useTabRoute } from '@app/hooks/useTabRoute';
 
-// Sidebar-style tab icons: Bootstrap Icon fonts (`bi-*`) — the same icon system
-// the aside menu uses (see useNavigation.ts `fontIcon`). MaterialHeaderTab renders
-// a `bi-*` string as a Bootstrap `<i>` (and boxes it when the tab is selected).
+// Tab icons are `bi-*` names, the same ones the aside menu uses (see useNavigation.ts `fontIcon`).
+// ModuleTabBar draws the matching Lucide icon.
 function Calendar() {
   const tabItems: TabItem[] = [
     {
@@ -68,7 +67,7 @@ function Calendar() {
       <PageTitle breadcrumbs={calendarBreadcrumbs}>
         Calendar
       </PageTitle>
-      <MaterialHeaderTab tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} hideScrollButtons accessSection="calendar" />
+      <ModuleTabBar tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} hideScrollButtons accessSection="calendar" />
     </>
   )
 }

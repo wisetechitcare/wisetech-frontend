@@ -64,9 +64,7 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
  * these tests assert content and behaviour, never geometry. A test that genuinely needs a size can still
  * define its own.
  *
- * One default here instead of a copy per file — the same argument as matchMedia above, and
- * MaterialHeaderTab.test.tsx is the copy that had to exist before this. (It installs its own only when the
- * global is absent, so it now leaves this one alone and no longer deletes it in teardown.)
+ * One default here instead of a copy per file — the same argument as matchMedia above.
  */
 if (typeof globalThis.ResizeObserver === 'undefined') {
   (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = class {

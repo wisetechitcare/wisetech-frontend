@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageLink, PageTitle } from "@metronic/layout/core";
-import MaterialHeaderTab, { TabItem } from "@app/modules/common/components/MaterialHeaderTab";
+import ModuleTabBar, { TabItem } from "@app/modules/common/components/ModuleTabBar";
 import SalaryConfiguration from "./admin/SalaryConfiguration";
 import MySalary from "./admin/MySalary";
 import { useTabRoute } from "@app/hooks/useTabRoute";
@@ -78,7 +78,7 @@ function Salary() {
           same state. */}
       <SensitiveDataProvider>
         <SupportSessionBanner />
-        <MaterialHeaderTab
+        <ModuleTabBar
           tabItems={tabItems}
           activeTab={activeTab}
           onTabChange={setActiveTab}

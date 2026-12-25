@@ -487,8 +487,6 @@ module.exports = [
   "src/ds/patterns/mfa-enroll.tsx",
   "src/ds/patterns/option-picker-dialog.tsx",
   "src/ds/patterns/page-header.stories.tsx",
-  "src/ds/patterns/page-tabs.test.tsx",
-  "src/ds/patterns/page-tabs.tsx",
   "src/ds/patterns/period-navigator.tsx",
   "src/ds/patterns/person.tsx",
   "src/ds/patterns/record-header.tsx",

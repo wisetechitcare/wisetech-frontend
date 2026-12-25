@@ -4,12 +4,12 @@ import { toast } from "@/ds/ui/sonner"
 
 import { EmptyState } from "@/ds/patterns/empty-state"
 import { PageHeader } from "@/ds/patterns/page-header"
-import { PageTabs } from "@/ds/patterns/page-tabs"
 import { Badge } from "@/ds/ui/badge"
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/ds/ui/breadcrumb"
 import { Button } from "@/ds/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/ds/ui/dropdown-menu"
 import { SmartAvatar } from "@/ds/ui/smart-avatar"
+import { Tabs, TabsContent } from "@/ds/ui/tabs"
 import { BranchesTab } from "./BranchesTab"
 import { DevicesTab } from "./DevicesTab"
 import { OrgFormDialog } from "./OrgFormDialog"
@@ -119,40 +119,32 @@ export function OrganizationDetailScreen({ orgId, initialTab = OrgDetailTab.OVER
         />
       </div>
 
-      <PageTabs
-        value={tab}
-        onValueChange={(v) => setTab(v as OrgDetailTab)}
-        scrollOnChange={false}
-        items={[
-          {
-            value: OrgDetailTab.OVERVIEW,
-            label: "Overview",
-            icon: LayoutDashboard,
-            content: <OrgOverviewTab org={org} scope={scope} onEdit={() => setEditing(true)} onOpenTab={setTab} />,
-          },
-          {
-            value: OrgDetailTab.BRANCHES,
-            label: "Branches",
-            icon: Store,
-            badge: scope.branches.length,
-            content: <BranchesTab org={org} scope={scope} onShowDevices={showDevices} />,
-          },
-          {
-            value: OrgDetailTab.DEVICES,
-            label: "Devices",
-            icon: Fingerprint,
-            badge: scope.devices.length,
-            content: <DevicesTab scope={scope} branchFilter={deviceBranch} onBranchFilterChange={setDeviceBranch} />,
-          },
-          {
-            value: OrgDetailTab.FIELDS,
-            label: "Profile fields",
-            shortLabel: "Fields",
-            icon: ListChecks,
-            content: <ProfileFieldsTab key={org.id} org={org} />,
-          },
+      <Tabs
+        variant="blue"
+        aria-label="Organization"
+        className="gap-5"
+        activeTabId={tab}
+        onTabChange={setTab}
+        tabs={[
+          { id: OrgDetailTab.OVERVIEW, label: "Overview", icon: LayoutDashboard },
+          { id: OrgDetailTab.BRANCHES, label: "Branches", icon: Store, count: scope.branches.length },
+          { id: OrgDetailTab.DEVICES, label: "Devices", icon: Fingerprint, count: scope.devices.length },
+          { id: OrgDetailTab.FIELDS, label: "Profile fields", icon: ListChecks },
         ]}
-      />
+      >
+        <TabsContent value={OrgDetailTab.OVERVIEW}>
+          <OrgOverviewTab org={org} scope={scope} onEdit={() => setEditing(true)} onOpenTab={setTab} />
+        </TabsContent>
+        <TabsContent value={OrgDetailTab.BRANCHES}>
+          <BranchesTab org={org} scope={scope} onShowDevices={showDevices} />
+        </TabsContent>
+        <TabsContent value={OrgDetailTab.DEVICES}>
+          <DevicesTab scope={scope} branchFilter={deviceBranch} onBranchFilterChange={setDeviceBranch} />
+        </TabsContent>
+        <TabsContent value={OrgDetailTab.FIELDS}>
+          <ProfileFieldsTab key={org.id} org={org} />
+        </TabsContent>
+      </Tabs>
 
       {editing && <OrgFormDialog open onOpenChange={setEditing} org={org} />}
     </div>

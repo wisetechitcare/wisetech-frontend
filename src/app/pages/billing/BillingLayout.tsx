@@ -1,8 +1,8 @@
 import React, { useMemo } from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { PageTitle } from "@metronic/layout/core";
-import { PageTabs, type PageTabItem } from "@/ds/patterns/page-tabs";
 import ModuleOrgFilter from "@app/modules/common/components/ModuleOrgFilter";
+import ModuleTabBar, { type TabItem } from "@app/modules/common/components/ModuleTabBar";
 import { useOrgScope, toCompanyIdParam } from "@/hooks/useOrgScope";
 import { BILLING_BASE, BILLING_TABS, activeBillingTabIndex, billingDefaultPath, canOpenBillingTab } from "./constants/billingNav";
 import { type BillingOutletContext, useBillingOrgId } from "./useBillingOrgId";
@@ -10,12 +10,11 @@ import { type BillingOutletContext, useBillingOrgId } from "./useBillingOrgId";
 export { useBillingOrgId };
 
 /**
- * Billing module shell — sidebar → Billing → kit PageTabs → page.
+ * Billing module shell — sidebar → Billing → ModuleTabBar → page.
  *
  * ROUTE-DRIVEN, not state-driven: every tab is a real route, so a Billing page can be
  * linked to, bookmarked and back-buttoned. The tab bar only moves the URL; `<Outlet />`
- * renders the matched child once under the bar (same pattern as the old MaterialHeaderTab
- * host, without mounting an outlet per tab).
+ * renders the matched child once under the bar, so no tab carries a `component`.
  *
  * The organization filter lives HERE, in the tab bar, as it does on Recruitment: one control
  * for the whole module. Pages read it with `useBillingOrgId()` (from `./useBillingOrgId`).
@@ -53,14 +52,9 @@ const BillingLayout: React.FC = () => {
   }
 
   const activeTitle = tabs[activeIndex]?.title ?? "Billing";
-  const activePath = tabs[activeIndex]?.path;
-  const scoped = !UNSCOPED_PATHS.has(activePath);
+  const scoped = !UNSCOPED_PATHS.has(tabs[activeIndex]?.path);
 
-  const pageTabs: PageTabItem[] = tabs.map((tab) => ({
-    value: tab.path,
-    label: tab.title,
-    icon: tab.icon,
-  }));
+  const tabItems: TabItem[] = tabs.map(({ title, icon }) => ({ title, icon, component: null }));
 
   return (
     <>
@@ -69,11 +63,10 @@ const BillingLayout: React.FC = () => {
         {activeTitle}
       </PageTitle>
 
-      <PageTabs
-        className="min-[992px]:[--page-tabs-offset:74px]"
-        items={pageTabs}
-        value={activePath}
-        onValueChange={(path) => navigate(`${BILLING_BASE}/${path}`)}
+      <ModuleTabBar
+        tabItems={tabItems}
+        activeTab={activeIndex}
+        onTabChange={(index) => index !== activeIndex && navigate(`${BILLING_BASE}/${tabs[index].path}`)}
         headerAction={
           scoped ? (
             <ModuleOrgFilter scopeId={scopeId} setScopeId={setScopeId} selectOptions={selectOptions} hasChoice={hasChoice} />
@@ -81,8 +74,8 @@ const BillingLayout: React.FC = () => {
         }
       />
 
-      {/* Same gutter PageTabs uses when it hosts `content` panels. */}
-      <div className="px-3 pt-3 sm:px-5 sm:pt-7 lg:px-9">
+      {/* Same gutter ModuleTabBar gives its own panels. */}
+      <div className="px-3 sm:px-5 lg:px-9">
         <Outlet context={outletContext} />
       </div>
     </>

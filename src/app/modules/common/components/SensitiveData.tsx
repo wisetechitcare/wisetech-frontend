@@ -80,7 +80,7 @@ export function SensitiveDataProvider({
 export const useSensitiveData = () => useContext(Ctx);
 
 /**
- * The eye, for a page's sticky tab bar (`MaterialHeaderTab`'s `headerAction`). A heading-level
+ * The eye, for a page's sticky tab bar (`ModuleTabBar`'s `headerAction`). A heading-level
  * eye scrolls away, so hiding a figure halfway down meant scrolling back to the top; the bar
  * stays pinned.
  *

@@ -1,9 +1,9 @@
 import { useEffect, useMemo } from "react";
 import { bootstrapCourtesyDeskFromApi } from "./store/courtesyDeskStore";
 import { useLocation, useNavigate } from "react-router-dom";
-import MaterialHeaderTab, {
+import ModuleTabBar, {
   TabItem,
-} from "@app/modules/common/components/MaterialHeaderTab";
+} from "@app/modules/common/components/ModuleTabBar";
 import SensitiveDataProvider, {
   SensitiveDataHeaderToggle,
 } from "@app/modules/common/components/SensitiveData";
@@ -81,7 +81,7 @@ export default function CourtesyDeskMain() {
     <>
       <PageTitle breadcrumbs={breadcrumbs}>{TAB_TITLES[activeTab]}</PageTitle>
       <SensitiveDataProvider disabled={!eyeOn}>
-        <MaterialHeaderTab
+        <ModuleTabBar
           tabItems={tabItems}
           activeTab={activeTab}
           onTabChange={onTabChange}

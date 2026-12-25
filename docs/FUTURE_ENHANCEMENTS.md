@@ -215,7 +215,8 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   `onBrandBarButtonPressedClass` (inset ring). The light-surface twin `SensitiveDataBarToggle` is kit
   `outline` too.
 
-- **Phone tab-bar actions are sized in MUI `sx`** (2026-11-30) — `MaterialHeaderTab` forces every
+- ~~**Phone tab-bar actions are sized in MUI `sx`**~~ **Fixed 2026-12-25:** `ModuleTabBar` (was `MaterialHeaderTab`)
+  sizes them in Tailwind. Original note (2026-11-30) — `MaterialHeaderTab` forces every
   `headerAction` button to a square (width, height, radius) via Emotion, so the kit radius and padding lose
   on a phone. — When that bar moves to the kit, size the action in Tailwind and drop the `sx`.
 
@@ -236,11 +237,11 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
 - **Billing's own files are kit-only; its dependency GRAPH is not** (2026-11-20; table gate cleared
   2026-11-26) — every `.tsx` under `src/app/pages/billing` is free of MUI / KTIcon / Metronic imports, and
   billing tables are on kit `DataTable` (MaterialTable removed). `legacy-ui-reach` still reports chains into
-  legacy adapters (`MaterialHeaderTab`, `ModuleOrgFilter`, `WtField`, `ConfigPageLayout`, …) plus
+  legacy adapters (`ModuleOrgFilter`, `WtField`, `ConfigPageLayout`, …) plus
   `tasks/TaskFormDialog`. — Convert those adapters (KitMap rows); then billing can join `MUI_FREE_ROOTS`.
 
 - ~~**`BillingLayout` still uses Metronic `PageTitle` and `MaterialHeaderTab`**~~ **Partial (2026-11-26):**
-  tab bar → kit `PageTabs`. `PageTitle` kept as app-wide breadcrumb context (same as Reimbursement /
+  tab bar → kit `PageTabs` (since 2026-12-25 `ModuleTabBar`, which has no MUI). `PageTitle` kept as app-wide breadcrumb context (same as Reimbursement /
   Org Profile). Full Metronic breadcrumb retirement stays with the app-shell wave.
 
 - **Tax-rate "retired" rail changed shade** (2026-11-20) — `TaxRateSections` painted its retired-row rail
@@ -272,8 +273,7 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   tables and the batch panel move to the kit. (found 2026-11-09)
 - **Reimbursement migration — what is still legacy** (tracking, 2026-11-09; tables cleared 2026-11-26):
   Submission / payment / admin lists are on kit `DataTable`. Still legacy: Submission detail modal chrome
-  (`<style>`, hex backgrounds — FormDialog wave cleared `UnsavedChangesModal` app-wide 2026-11-30),
-  module `MaterialHeaderTab` page tabs.
+  (`<style>`, hex backgrounds — FormDialog wave cleared `UnsavedChangesModal` app-wide 2026-11-30).
 
 - ~~**App content background stays light in dark mode**~~ **Fixed 2026-11-09 (`ae4e95ed`):** dark `.content` now uses the kit `--background` token (src/main.css). Original note — `#kt_content` (`.content`, `$content-background:
 #F6F9FC` in `_metronic/.../layout/_content.scss`) has no dark override, so it shows through wherever a page
@@ -286,17 +286,15 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   1. `UnderlineTabs`: draw its inside with the kit `pill` and keep its props, sticky bar, edge fade and `actions` area, so its
      four screens do not change.
   2. `PendingRequestsTable`, `AnalyticsTabs`, `ServiceCategoryTabs`: fixed light colours that ignore dark mode.
-  3. `MaterialHeaderTab` → `PageTabs`, one module at a time, after the `PageTabs` phone fix below.
+  3. ~~`MaterialHeaderTab` → `PageTabs`, one module at a time~~ **Done differently (2026-12-25):** it draws the shared `Tabs`
+     `blue` inside, so all 23 module bars moved at once. It is now called `ModuleTabBar` and has no MUI left; `PageTabs` is deleted. See `docs/Cleaning-docs/TABS_BLUE_MIGRATION_AUDIT.md`.
   4. `TaskDetailPage`, `DocumentManagementCenter`, `PersonPicker`, `AppSettingsModal`; and `ReimbursementPeriodBar.tsx:38-44`,
      which rebuilds `PeriodTabs` by hand.
   5. Then rename the last `ToggleList` uses to `TabsList` and retire `line`. Correct two old comments on the way:
      `TimePeriodSelector.tsx:24` (describes a removed look) and `ui/patterns.tsx:625` (four call sites, not six).
 - **Billing document tabs are cut off on narrow screens** — `DocumentDetailPage.tsx:591`: the four `line` tabs need 356px; in a
   328px card they do not scroll and "Email" is cut off. — Add `max-w-full justify-start` to that `TabsList`. (found 2026-12-25)
-- **`PageTabs` is clipped on phones** — `page-tabs.tsx`: at 390px and 414px the tabs are 50px tall in a 44px strip, because the kit's
-  `group-data-horizontal/tabs:h-9` beats `h-auto`; and long names are cut ("My Reimbursem"), because the tab is
-  `whitespace-nowrap`. — Use `group-data-horizontal/tabs:h-auto` on the list and `whitespace-normal` on the phone name. The phone
-  bar gets 6–18px taller, so check it with the user. (found 2026-12-25)
+- ~~**`PageTabs` is clipped on phones**~~ **Gone (2026-12-25):** `PageTabs` is deleted; its three screens use `ModuleTabBar`.
 - ~~**Kit `Tabs` "line" variant draws no underline**~~ **Fixed** (checked 2026-12-25: 2px underline, light and dark). Original note — `src/ds/ui/tabs.tsx` positions the active underline with
   `group-data-horizontal/tabs:*`, but the Base UI root sets `data-orientation="horizontal"`, not
   `data-horizontal`, so the `::after` is zero-sized. Reimbursement → Payment uses the default (pill) variant
@@ -417,7 +415,6 @@ miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated o
   profile page's Branches frame onto the kit Form Dialog). **2026-11-17: `FormSchemaManager` (Manage form fields)
   moved to a kit Form Dialog, which cut the last legacy chain; `pages/company/organization` and
   `FormSchemaManager` are locked in `MUI_FREE_ROOTS`.** Still legacy elsewhere:
-  - `MaterialHeaderTab` should become a thin adapter over the kit `PageTabs` (affects every screen using it).
   - `PerOrgPrefixSettings` (inside the New Organization dialog) still renders MUI fields.
   - `PrefixSettingsForm` (Companies → Configure → Company prefix) still lays out with Bootstrap `col-md-*`
     classes, the legacy `TextInput` and the frozen `@/ds/ui/button` Button. — Move it to kit fields, a Tailwind

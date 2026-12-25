@@ -1,6 +1,6 @@
 import { canSection } from '@utils/can';
 import { BarChart, CalendarToday, AirplaneTicket, Rule } from '@mui/icons-material';
-import MaterialHeaderTab, { TabItem } from '@app/modules/common/components/MaterialHeaderTab';
+import ModuleTabBar, { TabItem } from '@app/modules/common/components/ModuleTabBar';
 import { PageLink, PageTitle } from '@metronic/layout/core';
 import IndividualView from './attendance/admin/IndividualView';
 import OverviewView from './attendance/admin/OverviewView';
@@ -102,7 +102,7 @@ const EmployeesAttendanceView = () => {
     return (
         <>
             <PageTitle breadcrumbs={newAttendanceWizardBreadcrumb}>Attendance</PageTitle>
-            <MaterialHeaderTab tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} accessSection="attendance.employees"/>
+            <ModuleTabBar tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} accessSection="attendance.employees"/>
         </>
     );
 };

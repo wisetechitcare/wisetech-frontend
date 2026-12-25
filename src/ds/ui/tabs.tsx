@@ -71,7 +71,7 @@ const tabsListVariants = cva(
   {
     variants: {
       variant: {
-        // The app's module bar (MaterialHeaderTab): its brand gradient, white on it in both themes. Scrolls when full.
+        // The app's module bar (ModuleTabBar): its brand gradient, white on it in both themes. Scrolls when full.
         blue: "w-full [--tab-px:--spacing(3.5)] justify-start gap-1 overflow-x-auto rounded-none bg-(--brand) bg-linear-to-r/srgb from-(--brand-bright)/60 via-(--brand) via-55% to-(--brand-deep) px-3 scrollbar-none group-data-horizontal/tabs:h-13",
         // The look of the app's detail pages (UnderlineTabs): an outlined capsule track. Scrolls when full.
         // The outline is an inset ring: Bootstrap's `.border` is !important and navy, and a scrolling parent cuts an outer ring.

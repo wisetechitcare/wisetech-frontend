@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import MaterialHeaderTab, { TabItem } from '@app/modules/common/components/MaterialHeaderTab';
+import ModuleTabBar, { TabItem } from '@app/modules/common/components/ModuleTabBar';
 import { useTabRoute } from '@app/hooks/useTabRoute';
 import { PageLink, PageTitle } from '@metronic/layout/core';
 import OverviewView from './attendance/personal/OverviewView';
@@ -89,7 +89,7 @@ const PersonalAttendanceView = () => {
     return (
         <>
             <PageTitle breadcrumbs={newAttendanceWizardBreadcrumb}>Attendance</PageTitle>
-            <MaterialHeaderTab tabItems={tabItems} onTabChange={setActiveTab} activeTab={activeTab} accessSection="attendance.personal" />
+            <ModuleTabBar tabItems={tabItems} onTabChange={setActiveTab} activeTab={activeTab} accessSection="attendance.personal" />
         </>
     );
 };

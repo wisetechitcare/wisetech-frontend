@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/ds/lib/utils";
 
 /**
- * The module-wide organization filter for `PageTabs` `headerAction`.
+ * The module-wide organization filter for `ModuleTabBar` `headerAction`.
  *
  * One control in the module's tab bar instead of a filter on every tab: the same org stays
  * selected as you move between tabs. Feed it `useOrgScope()`; the module passes the chosen id
@@ -66,7 +66,7 @@ export function ModuleOrgFilter({ scopeId, setScopeId, selectOptions, hasChoice 
         </Select>
       </div>
 
-      {/* Phone: icon + menu — matches PageTabs phone tab cell size. */}
+      {/* Phone: icon + menu — matches ModuleTabBar phone tab cell size. */}
       <div className="sm:hidden">
         <DropdownMenu>
           <DropdownMenuTrigger
