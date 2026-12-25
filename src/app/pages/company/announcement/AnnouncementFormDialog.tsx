@@ -27,11 +27,12 @@ import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { apiErrorMessage } from '@utils/apiError';
 import { uploadUserAsset } from '@services/uploader';
 import {
-    GlassDialog, SegmentedControl, WtButton, toast,
+    GlassDialog, WtButton, toast,
 } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
 import { DynamicIcon } from '@/ds/ui/dynamic-icon';
 import { DatePickerField } from '@/ds/ui/date-picker-field';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 import {
     POSTER_ACCEPT, POSTER_ASPECT, POSTER_HINT, POSTER_SIZE_HINT, inspectPosterFile,
 } from './announcementPoster';
@@ -297,15 +298,17 @@ export const AnnouncementFormDialog = ({
                         >
                             Share with
                         </Typography>
-                        <SegmentedControl<Audience>
-                            ariaLabel="Announcement audience"
-                            value={values.shareWith}
-                            onChange={(shareWith) => set({ shareWith })}
-                            options={[
-                                { value: ShareWith.EVERYONE as Audience, label: 'Everyone' },
-                                { value: ShareWith.SELECTED_MEMBERS as Audience, label: 'Selected members' },
-                            ]}
-                        />
+                        <ToggleGroup
+                            aria-label="Announcement audience"
+                            variant="outline"
+                            size="sm"
+                            spacing={0}
+                            value={[values.shareWith]}
+                            onValueChange={([next]) => next && set({ shareWith: next as Audience })}
+                        >
+                            <ToggleGroupItem value={ShareWith.EVERYONE}>Everyone</ToggleGroupItem>
+                            <ToggleGroupItem value={ShareWith.SELECTED_MEMBERS}>Selected members</ToggleGroupItem>
+                        </ToggleGroup>
                     </Box>
 
                     {values.shareWith === ShareWith.SELECTED_MEMBERS && (

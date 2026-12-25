@@ -90,7 +90,7 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   (the shared period control) and the same kit toolbar.
 - **`ToneChip` still renders an MUI Chip** (`ui/chips.tsx`). KitMap maps it to the kit Badge; convert it to a
   thin adapter like `StatusPill` (many callers — check soft/solid tints against the Badge variants first).
-- **`PeriodTabs` draws kit Tabs; KitMap says Toggle Group** ("Period" recipe). ~20 screens change look at once.
+- **`PeriodTabs` stays on kit Tabs** (user, 2026-12-24): do not move it to Toggle Group.
 - **MUI removal, whole codebase** (user, 2026-12-07: "I don't want these anymore"): 391 files / 619 imports /
   ~4,150 `sx` props at the start. Sequence: legacy shared components → thin kit adapters (largest reach per
   change), then screens module by module, then theme/shell, then uninstall (ADR-001 Phases 2–5). The

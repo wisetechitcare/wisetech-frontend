@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
+import { ViewLayout } from "@/constants/common";
 import dayjs from "dayjs";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { KTIcon, PAGE_SIZE_OPTIONS } from "@metronic/helpers";
@@ -17,7 +18,9 @@ import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
 import { DataTableExport } from "@/ds/patterns/data-table-export";
 import { RowAction } from "@/ds/patterns/row-action";
 import { WhatsAppIcon } from "@/ds/lib/icons/brandIcons";
-import { IdCard, Pencil } from "lucide-react";
+import { IdCard, LayoutGrid, List, Pencil } from "lucide-react";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { actionsColumn, dateColumn, employeeColumn } from "@app/modules/common/components/table/columns";
 import { useSelector } from "react-redux";
 import { RootState } from "@redux/store";
@@ -30,7 +33,7 @@ import { getEmployeeStatusString, calculateTotalExperience } from "@utils/employ
 import { employeeGenderLabel } from "@utils/employeeGender";
 import {
   ActionIconButton, AppIcon, AutoGrid, GlassSurface, Pager,
-  StatusCyclePill, CardsTableViewSwitch, type CardsTableView,
+  StatusCyclePill,
   riseInSx,
 } from "@app/modules/common/components/ui";
 import { Box, InputAdornment, Stack, TextField, Typography } from "@mui/material";
@@ -42,8 +45,7 @@ import OnboardingsInProgress from "./components/OnboardingsInProgress";
 import { ONBOARDING_CASES } from "@utils/featureFlags";
 
 type StatusType = "all" | "active" | "inactive";
-const VIEW_MODES = ["table", "cards"] as const satisfies ReadonlyArray<CardsTableView>;
-type ViewMode = CardsTableView;
+const VIEW_MODES = [ViewLayout.TABLE, ViewLayout.CARDS];
 
 /** Remembered across visits: a view preference that resets on every navigation is
  *  one the user has to keep re-picking. Guarded because storage THROWS, not just
@@ -145,7 +147,7 @@ const EmployeeListContent = () => {
   // Which employee's ID card is on screen. Held as {id, name} rather than a boolean
   // so the dialog can title itself before its own fetch resolves.
   const [idCardTarget, setIdCardTarget] = useState<{ id: string; name: string } | null>(null);
-  const [viewMode, setViewMode] = useRememberedChoice<ViewMode>(VIEW_MODE_KEY, VIEW_MODES, "table");
+  const [viewMode, setViewMode] = useRememberedChoice<ViewLayout>(VIEW_MODE_KEY, VIEW_MODES, ViewLayout.TABLE);
   // Card mode has no table, so it carries its own search box. Debounced before it
   // reaches `search`, exactly as MaterialTable debounces its own — otherwise every
   // keystroke would be a request.
@@ -645,7 +647,7 @@ const EmployeeListContent = () => {
   // writing here would fight it. Switching INTO cards starts from a blank box, so the
   // query resets with the view rather than persisting invisibly.
   useEffect(() => {
-    if (viewMode !== "cards") return;
+    if (viewMode !== ViewLayout.CARDS) return;
     setSearch(debouncedCardSearch ?? "");
   }, [viewMode, debouncedCardSearch]);
 
@@ -702,11 +704,24 @@ const EmployeeListContent = () => {
             value={selectedStatus}
             onChange={setSelectedStatus}
           />
-          <CardsTableViewSwitch
-            value={viewMode}
-            onChange={setViewMode}
-            ariaLabel="Employee list layout"
-          />
+          <ToggleGroup
+            aria-label="Employee list layout"
+            variant="outline"
+            spacing={0}
+            value={[viewMode]}
+            onValueChange={([next]) => next && setViewMode(next as ViewLayout)}
+          >
+            <Tooltip content="Cards">
+              <ToggleGroupItem value={ViewLayout.CARDS} aria-label="Cards">
+                <LayoutGrid aria-hidden />
+              </ToggleGroupItem>
+            </Tooltip>
+            <Tooltip content="List">
+              <ToggleGroupItem value={ViewLayout.TABLE} aria-label="List">
+                <List aria-hidden />
+              </ToggleGroupItem>
+            </Tooltip>
+          </ToggleGroup>
         </Box>
 
         {/*
@@ -721,7 +736,7 @@ const EmployeeListContent = () => {
           Card mode only: in table mode the table engine owns search, and a second
           box would send two different queries to the same list.
         */}
-        {viewMode === "cards" && (
+        {viewMode === ViewLayout.CARDS && (
           <TextField
             size="small"
             value={cardSearch}
@@ -756,7 +771,7 @@ const EmployeeListContent = () => {
             // free space and open a gap between them. On a phone that is always this
             // button (search is on its own line); on desktop it is search — unless
             // there is no search, in table mode, when it falls back here.
-            ml: { xs: "auto", sm: viewMode === "cards" ? 0 : "auto" },
+            ml: { xs: "auto", sm: viewMode === ViewLayout.CARDS ? 0 : "auto" },
             flexShrink: 0,
           }}
         >
@@ -794,7 +809,7 @@ const EmployeeListContent = () => {
         progress bar covers this state, and the first-load case is already handled above by the
         page-level guard. The other two server-sorted tables gate their Loader on
         isInitialLoading only; this one was the outlier. */}
-    {viewMode === "cards" ? (
+    {viewMode === ViewLayout.CARDS ? (
       <Box sx={{ mt: 2 }}>
         {displayedEmployees.length === 0 ? (
           <Typography sx={{ py: 6, textAlign: "center", color: "text.secondary", fontSize: 14 }}>

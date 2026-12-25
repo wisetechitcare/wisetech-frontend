@@ -13,10 +13,11 @@
 //   deleteStakeholderService,
 // } from "@services/projects";
 
+import { LayoutGrid, List } from 'lucide-react';
 import { withDeleteSection } from '@app/modules/common/components/ui/DeleteSection';
-import {
-  ActionIconButton, AppIcon, GridListViewSwitch,
-} from '@app/modules/common/components/ui';
+import { ActionIconButton, AppIcon } from '@app/modules/common/components/ui';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
+import { Tooltip } from '@/ds/ui/tooltip';
 import {
   getAllTasksStatus,
   createTasksStatus,
@@ -41,10 +42,11 @@ import { useEffect, useState } from "react";
 import { useEventBus } from "@hooks/useEventBus";
 import { useInvalidateTasks } from "@app/pages/employee/tasks/useTaskQueries";
 import { EVENT_KEYS } from "@constants/eventKeys";
+import { ViewLayout } from "@/constants/common";
 import { deleteConfirmation, errorConfirmation, successConfirmation } from "@utils/modal";
 import ProjectConfigForm from "./components/TaskConfigForm";
 import PresetTaskTree from "./components/PresetTaskTree";
-import StageBoard, { StageView } from "./components/StageBoard";
+import StageBoard from "./components/StageBoard";
 import {
   CategoryLike,
   SubCategoryLike,
@@ -118,7 +120,7 @@ const TasksConfigure = () => {
   const [editingStage, setEditingStage] = useState<ProjectItem | null>(null);
   // Cards read best for a handful of stages, the list for a long configuration — which one
   // suits depends on the data, so it is the user's choice rather than a fixed layout.
-  const [stageView, setStageView] = useState<StageView>('grid');
+  const [stageView, setStageView] = useState<ViewLayout>(ViewLayout.GRID);
   // Optional FILTER over the board, not a gate: every project type and its stages are shown by
   // default, and picking a node narrows to that one. Empty = show everything.
   const [scopeNodeId, setScopeNodeId] = useState('');
@@ -837,11 +839,24 @@ const TasksConfigure = () => {
                       onClick={() => handleScopeChange('')}
                     />
                   )}
-                  <GridListViewSwitch
-                    value={stageView}
-                    onChange={setStageView}
-                    ariaLabel="Stage layout"
-                  />
+                  <ToggleGroup
+                    aria-label="Stage layout"
+                    variant="outline"
+                    spacing={0}
+                    value={[stageView]}
+                    onValueChange={([next]) => next && setStageView(next as ViewLayout)}
+                  >
+                    <Tooltip content="Cards">
+                      <ToggleGroupItem value={ViewLayout.GRID} aria-label="Cards">
+                        <LayoutGrid aria-hidden />
+                      </ToggleGroupItem>
+                    </Tooltip>
+                    <Tooltip content="List">
+                      <ToggleGroupItem value={ViewLayout.LIST} aria-label="List">
+                        <List aria-hidden />
+                      </ToggleGroupItem>
+                    </Tooltip>
+                  </ToggleGroup>
                 </div>
               }
               primaryAction={{

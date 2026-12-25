@@ -9,6 +9,7 @@ import { getLeadsByExternalReferralAnalytics } from "@services/lead";
 import { convertToChartData } from "@utils/leadsProjectCompaniesStatistics";
 import { ChartDialogModal } from "@pages/employee/leads/overview/components/ChartDialogModal";
 import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 
 interface Props {
   /** Formatted range (YYYY-MM-DD) — must match the other analytics calls on the page. */
@@ -90,7 +91,6 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
     key: ViewKey;
     label: string;
     icon: string;
-    accent: string;
     data: ChartDatum[];
     barColor?: string;
     title: string;
@@ -100,7 +100,6 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
       key: "companyType",
       label: "Company Type",
       icon: "bi-diagram-3",
-      accent: "#6366F1",
       data: byMetric.companyType,
       title: "Leads by Company Type",
       emptyHint: "No company-type data for this period.",
@@ -109,7 +108,6 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
       key: "company",
       label: "Company",
       icon: "bi-building",
-      accent: "#0EA5E9",
       data: byMetric.company,
       barColor: "#0EA5E9",
       title: "Leads by Company",
@@ -119,7 +117,6 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
       key: "contact",
       label: "Contact",
       icon: "bi-person",
-      accent: "#8B5CF6",
       data: byMetric.contact,
       barColor: "#8B5CF6",
       title: "Leads by Contact",
@@ -154,48 +151,14 @@ const ClientAnalysisSection: React.FC<Props> = ({ startDate, endDate, metric = "
   const drillEnd = endDate ? dayjs(endDate) : undefined;
 
   const segmentedToggle = (
-    <div
-      style={{
-        display: "flex",
-        gap: 4,
-        padding: 4,
-        background: "#EEF2F7",
-        borderRadius: 12,
-        flexWrap: "wrap",
-      }}
-    >
-      {views.map((v) => {
-        const isActive = v.key === view;
-        return (
-          <button
-            key={v.key}
-            type="button"
-            aria-pressed={isActive}
-            onClick={() => setView(v.key)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 7,
-              whiteSpace: "nowrap",
-              border: "none",
-              cursor: "pointer",
-              padding: "7px 14px",
-              borderRadius: 9,
-              fontFamily: "Inter, sans-serif",
-              fontWeight: 600,
-              fontSize: 13,
-              color: isActive ? v.accent : "#64748B",
-              background: isActive ? "#FFFFFF" : "transparent",
-              boxShadow: isActive ? "0 1px 3px rgba(15,23,42,0.10)" : "none",
-              transition: "all 0.18s ease",
-            }}
-          >
-            <AppIcon name={v.icon} className="fs-6" color={isActive ? v.accent : "#94A3B8"} />
-            {v.label}
-          </button>
-        );
-      })}
-    </div>
+    <ToggleGroup aria-label="Client breakdown" variant="outline" spacing={0} className="max-w-full overflow-x-auto scrollbar-none" value={[view]} onValueChange={([next]) => next && setView(next as ViewKey)}>
+      {views.map((v) => (
+        <ToggleGroupItem key={v.key} value={v.key}>
+          <AppIcon name={v.icon} />
+          {v.label}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 
   return (

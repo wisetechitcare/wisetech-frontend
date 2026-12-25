@@ -38,11 +38,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Badge as MuiBadge, Box, CircularProgress, Stack, Typography, alpha, useTheme,
 } from '@mui/material';
+import { List, SquareKanban } from 'lucide-react';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 import { Tooltip } from '@/ds/ui/tooltip';
 import { KTIcon } from '@metronic/helpers';
-import { KanbanTableViewSwitch, type KanbanTableView } from '@app/modules/common/components/ui';
 import { useFillViewport } from '@app/hooks/useFillViewport';
 import { TaskFilterState, TaskRow, filtersToQuery, apiErrorMessage, activeFilterCount } from './taskDomain';
 import {
@@ -73,12 +74,12 @@ import BoardBottomNav, { WorkspacePanel } from './components/BoardBottomNav';
 import ProjectRail, { RailProject, RailGeneralTask, GENERAL_PREFIX } from './components/ProjectRail';
 import { readPinnedProjects } from './usePinnedProjects';
 import { useMeetingLanePosition, moveTo } from './useMeetingLanePosition';
+import { ViewLayout } from '@/constants/common';
 
 /** The synthetic lane's id, mirrored from the server (TaskAndTime.getTaskBoard). */
 const MEETINGS_LANE = '__meetings__';
 import { TaskStateBlock, TeamAvatars } from './components/primitives';
 
-type ViewMode = KanbanTableView;
 const VIEW_KEY = 'wt.tasks.view';
 /**
  * The board's selection, in the URL.
@@ -132,8 +133,8 @@ export const TasksWorkspace = () => {
     const navigate = useNavigate();
     const dark = theme.palette.mode === 'dark';
 
-    const [view, setView] = useState<ViewMode>(
-        () => (localStorage.getItem(VIEW_KEY) as ViewMode) || 'kanban',
+    const [view, setView] = useState<ViewLayout>(
+        () => (localStorage.getItem(VIEW_KEY) as ViewLayout) || ViewLayout.KANBAN,
     );
     /**
      * Which project (or general task) the board is showing — kept IN THE URL as `?scope=`.
@@ -269,7 +270,7 @@ export const TasksWorkspace = () => {
         return filtersToQuery(base);
     }, [filters, scopeSel, generalId]);
 
-    const boardQuery = useTaskBoard(query, view === 'kanban');
+    const boardQuery = useTaskBoard(query, view === ViewLayout.KANBAN);
     const invalidateTasks = useInvalidateTasks();
 
     /**
@@ -288,7 +289,7 @@ export const TasksWorkspace = () => {
     }, [invalidateTasks]);
     const listQuery = useTaskList(
         { ...query, page: String(page + 1), limit: String(rowsPerPage) },
-        view === 'table',
+        view === ViewLayout.TABLE,
     );
     // Same scope as the board itself, so the filter drawer cannot offer a stage this board does
     // not have — and does not hide one it does.
@@ -316,7 +317,7 @@ export const TasksWorkspace = () => {
     const pagination = listQuery.data?.data?.pagination;
     const canViewCost = Boolean(listQuery.data?.data?.costVisible);
 
-    const changeView = (next: ViewMode) => {
+    const changeView = (next: ViewLayout) => {
         setView(next);
         localStorage.setItem(VIEW_KEY, next);
     };
@@ -394,7 +395,7 @@ export const TasksWorkspace = () => {
         });
     };
 
-    const activeQuery = view === 'kanban' ? boardQuery : listQuery;
+    const activeQuery = view === ViewLayout.KANBAN ? boardQuery : listQuery;
 
     const headerTitle = activeGeneral?.taskName || activeProject?.title || 'Tasks';
 
@@ -499,11 +500,24 @@ export const TasksWorkspace = () => {
                             {/* Board vs Table stays on top, where it has always been: it chooses
                                 how THIS pane draws its data, which is a different question from
                                 the bottom bar's "which panes am I looking at". */}
-                            <KanbanTableViewSwitch
-                                ariaLabel="Task view"
-                                value={view}
-                                onChange={changeView}
-                            />
+                            <ToggleGroup
+                                aria-label="Task view"
+                                variant="outline"
+                                spacing={0}
+                                value={[view]}
+                                onValueChange={([next]) => next && changeView(next as ViewLayout)}
+                            >
+                                <Tooltip content="Board">
+                                    <ToggleGroupItem value={ViewLayout.KANBAN} aria-label="Board">
+                                        <SquareKanban aria-hidden />
+                                    </ToggleGroupItem>
+                                </Tooltip>
+                                <Tooltip content="Table">
+                                    <ToggleGroupItem value={ViewLayout.TABLE} aria-label="Table">
+                                        <List aria-hidden />
+                                    </ToggleGroupItem>
+                                </Tooltip>
+                            </ToggleGroup>
 
                             {/* Filtering is a burst activity — narrow, look, clear — so it lives
                                 in a panel that opens over the board and closes again, instead of
@@ -597,7 +611,7 @@ export const TasksWorkspace = () => {
                             />
                         )}
 
-                        {boardQuery.isFetching && view === 'kanban' && (
+                        {boardQuery.isFetching && view === ViewLayout.KANBAN && (
                             <Box
                                 aria-hidden
                                 className="absolute left-3 right-3 top-0 z-10 h-0.5 rounded-full"
@@ -621,7 +635,7 @@ export const TasksWorkspace = () => {
                                         }
                                     />
                                 </SurfacePanel>
-                            ) : view === 'kanban' ? (
+                            ) : view === ViewLayout.KANBAN ? (
                                 boardQuery.isLoading && columns.length === 0 ? (
                                     <Stack className="min-h-0 flex-1" alignItems="center" justifyContent="center">
                                         <CircularProgress />
@@ -747,7 +761,7 @@ export const TasksWorkspace = () => {
                         </Box>
                     </Box>
 
-                    {view === 'kanban' && !boardQuery.isLoading && (
+                    {view === ViewLayout.KANBAN && !boardQuery.isLoading && (
                         <Typography variant="caption" className="shrink-0" sx={{ color: 'text.disabled', px: 0.5 }}>
                             Showing {boardTotal} task{boardTotal === 1 ? '' : 's'}
                         </Typography>
@@ -824,7 +838,7 @@ export const TasksWorkspace = () => {
                 statuses={statusesQuery.data?.taskStatuses ?? []}
                 priorities={prioritiesQuery.data?.taskPriorities ?? []}
                 projects={projectsQuery.data?.projects ?? projects}
-                showStatusFilter={view === 'table'}
+                showStatusFilter={view === ViewLayout.TABLE}
             />
 
             <BoardBottomNav active={panels} onToggle={togglePanel} />

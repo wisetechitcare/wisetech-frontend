@@ -80,7 +80,7 @@ Need a UI control or server helper?
 | Toast / confirm | kit `toast` / `confirmDialog` | Raw Swal look |
 | Org filter data | `useOrgScope` | Invented org IDs |
 | Person pick | `EmployeePickerField` / `EmployeeSelectionDialog` | Bespoke employee dropdown; expand `AllEmployeesSearchDropdown` |
-| Cards / list / board layout toggle | `CardsListViewSwitch` / `BoardListViewSwitch` / `GridListViewSwitch` / `CardsTableViewSwitch` / `KanbanTableViewSwitch` / `DmsViewSwitch` — glyphs from `VIEW_MODE_ICONS` only | Private `ViewToggle`, Bootstrap `btn-group` List/Cards, `element-11`/`burger-menu` layout forks |
+| Cards / list / board layout toggle | Icon-only `ToggleGroup` from `@/ds/ui/toggle-group` | Private `ViewToggle`, Bootstrap `btn-group` List/Cards, `element-11`/`burger-menu` layout forks |
 
 **Brand CTA locked:** navy primary + white Cancel. Do not redesign in a feature PR.
 

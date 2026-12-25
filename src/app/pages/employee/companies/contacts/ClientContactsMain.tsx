@@ -17,12 +17,13 @@ import eventBus from "@utils/EventBus";
 import { useNavigate } from "react-router-dom";
 import dayjs, { Dayjs } from "dayjs";
 import { can, canDelete, canSection } from "@utils/can";
-import { SegmentedControl, WtButton } from "@app/modules/common/components/ui";
+import { WtButton } from "@app/modules/common/components/ui";
 import GoogleContactsImportDialog from "./components/GoogleContactsImportDialog";
 import { toContactFormPrefill, type ContactFormPrefill, type GoogleContactCandidate } from "./components/googleContactPrefill";
 import { useServerPagination } from "@hooks/useServerPagination";
 import { fetchAllPages } from "@utils/fetchAllPages";
 import { Button } from '@/ds/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 
 /**
  * "A2O Realty", or "A&O Realty (Vashi)" for a contact filed under a sub-company. Read off the
@@ -496,15 +497,22 @@ ${contact.note ? `📝 Note: ${contact.note}` : ""}`;
         <div className="d-flex align-items-center gap-2">
           {/* Shown once anything has been imported; a switch with an empty side is noise. */}
           {!isDrillDown && (googleCount > 0 || source === "GOOGLE") && (
-            <SegmentedControl
-              ariaLabel="Contact source"
-              value={source}
-              onChange={setSource}
-              options={[
-                { value: "ALL", label: "All", icon: <KTIcon iconName="people" className="fs-5" /> },
-                { value: "GOOGLE", label: "Google imported", count: googleCount, icon: <KTIcon iconName="address-book" className="fs-5" /> },
-              ]}
-            />
+            <ToggleGroup
+              aria-label="Contact source"
+              variant="outline"
+              size="sm"
+              spacing={0}
+              value={[source]}
+              onValueChange={([next]) => next && setSource(next as typeof source)}
+            >
+              <ToggleGroupItem value="ALL">
+                <KTIcon iconName="people" className="fs-5" /> All
+              </ToggleGroupItem>
+              <ToggleGroupItem value="GOOGLE">
+                <KTIcon iconName="address-book" className="fs-5" /> Google imported{" "}
+                <span className="text-muted-foreground tabular-nums">({googleCount})</span>
+              </ToggleGroupItem>
+            </ToggleGroup>
           )}
           {/*
             * Gated on the SAME permission the backend enforces. This only hides the button —
