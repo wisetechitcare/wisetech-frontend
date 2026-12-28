@@ -7,7 +7,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/ds/ui/dropdown-menu";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ds/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/ds/ui/select";
 import { cn } from "@/ds/lib/utils";
 
 /**
@@ -33,11 +39,18 @@ interface Props {
 const onPrimaryTrigger =
   "border-primary-foreground/20 bg-primary-foreground/14 text-primary-foreground shadow-none hover:bg-primary-foreground/18 hover:text-primary-foreground focus-visible:border-primary-foreground/40 focus-visible:ring-primary-foreground/50 data-placeholder:text-primary-foreground/80 [&_svg]:text-primary-foreground/85";
 
-export function ModuleOrgFilter({ scopeId, setScopeId, selectOptions, hasChoice }: Props) {
+export function ModuleOrgFilter({
+  scopeId,
+  setScopeId,
+  selectOptions,
+  hasChoice,
+}: Props) {
   if (!hasChoice) return null;
 
   const scopedToOne = scopeId !== ALL_ORGS;
-  const currentLabel = selectOptions.find((option) => option.value === scopeId)?.label ?? "Organization";
+  const currentLabel =
+    selectOptions.find((option) => option.value === scopeId)?.label ??
+    "Organization";
 
   return (
     <>
@@ -51,12 +64,12 @@ export function ModuleOrgFilter({ scopeId, setScopeId, selectOptions, hasChoice 
           <SelectTrigger
             size="sm"
             aria-label="Organization"
-            className={cn("min-w-[200px]", onPrimaryTrigger)}
+            className={cn("min-w-50", onPrimaryTrigger)}
           >
             <Building2 aria-hidden className="size-4 shrink-0 opacity-90" />
             <SelectValue />
           </SelectTrigger>
-          <SelectContent align="end" className="min-w-[220px]">
+          <SelectContent align="end" className="min-w-55">
             {selectOptions.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {option.label}
@@ -92,7 +105,7 @@ export function ModuleOrgFilter({ scopeId, setScopeId, selectOptions, hasChoice 
               />
             )}
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-[220px]">
+          <DropdownMenuContent align="end" className="min-w-55">
             {selectOptions.map((option) => {
               const selected = option.value === scopeId;
               return (
@@ -102,7 +115,9 @@ export function ModuleOrgFilter({ scopeId, setScopeId, selectOptions, hasChoice 
                   className={cn(selected && "font-bold text-primary")}
                 >
                   <span className="min-w-0 flex-1">{option.label}</span>
-                  {selected && <Check aria-hidden className="size-4 shrink-0" />}
+                  {selected && (
+                    <Check aria-hidden className="size-4 shrink-0" />
+                  )}
                 </DropdownMenuItem>
               );
             })}
