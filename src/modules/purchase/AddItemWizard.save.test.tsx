@@ -4,6 +4,7 @@ import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import AddItemWizard, { type AddItemWizardProps } from './AddItemWizard';
+import { ItemType } from './item-form';
 import { SAMPLE_LISTS } from './lists.fixtures';
 import { fakeServer, renderWithQueries, type Reply } from './test-server';
 
@@ -44,17 +45,23 @@ const open = async (props: Partial<AddItemWizardProps> = {}) => {
   renderWithQueries(<AddItemWizard show onClose={vi.fn()} initialValues={filled} {...props} />);
   await waitFor(() => expect(input(/^Category/).disabled).toBe(false));
 };
-const toStep3 = async () => {
+const toLast = () => click('Save & Continue');
+/** The step that a service has after the units. */
+const openVendors = async (over: AddItemWizardProps['initialValues'] = {}) => {
+  renderWithQueries(
+    <AddItemWizard show onClose={vi.fn()} initialValues={{ ...filled, type: ItemType.SERVICE, category: 'Electrical', unit: 'Job', ...over }} />,
+  );
+  await waitFor(() => expect(input(/^Category/).disabled).toBe(false));
   await click('Save & Continue');
   await click('Save & Continue');
 };
 const chooseSuppliers = async (...names: string[]) => {
-  await userEvent.click(screen.getByRole('combobox', { name: /Suppliers/ }));
+  await userEvent.click(screen.getByRole('combobox', { name: /Vendors/ }));
   for (const name of names) await userEvent.click(await screen.findByRole('option', { name }));
   await userEvent.keyboard('{Escape}');
 };
-const save = async (times = 1) => {
-  await click('Add Item');
+const save = async (times = 1, button = 'Add Item') => {
+  await click(button);
   await waitFor(() => expect(server.saves).toHaveLength(times));
 };
 const fail = (reply: Reply) => {
@@ -91,7 +98,7 @@ describe('saving', () => {
     succeed();
     const onClose = vi.fn();
     await open({ onClose });
-    await toStep3();
+    await toLast();
     await save();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(toast.success).toHaveBeenCalledWith('Item saved as MAT-00007');
@@ -101,7 +108,7 @@ describe('saving', () => {
   it('goes to the step and field a 422 names', async () => {
     fail(invalid('name', 'Not that name'));
     await open();
-    await toStep3();
+    await toLast();
     await save();
     expect(await screen.findByText('Not that name')).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(input(/Item Name/)));
@@ -110,47 +117,36 @@ describe('saving', () => {
   it('keeps a server error until that field changes', async () => {
     fail(invalid('name', 'Not that name'));
     await open();
-    await toStep3();
+    await toLast();
     await save();
     await screen.findByText('Not that name');
-    await userEvent.type(input(/Brand/), 'Acme');
+    await userEvent.type(input(/HSN Code/), '8544');
     expect(screen.getByText('Not that name')).toBeTruthy();
     await userEvent.type(input(/Item Name/), ' 2');
     await waitFor(() => expect(screen.queryByText('Not that name')).toBeNull());
   });
 
   it('shows a 409 on its field', async () => {
-    fail({ status: 409, data: { field: 'code', message: 'This code is already used' } });
+    fail({ status: 409, data: { field: 'name', message: 'An item with this name already exists' } });
     await open();
-    await toStep3();
+    await toLast();
     await save();
-    expect(await screen.findByText('This code is already used')).toBeTruthy();
-    expect(input(/Item Code/).getAttribute('aria-invalid')).toBe('true');
+    expect(await screen.findByText('An item with this name already exists')).toBeTruthy();
+    expect(input(/Item Name/).getAttribute('aria-invalid')).toBe('true');
   });
 
   it('maps supplierDetails.N to the supplier that was sent in that position', async () => {
     fail(invalid('supplierDetails.1', 'This supplier is inactive or blacklisted'));
-    await open();
-    await toStep3();
+    await openVendors();
     await chooseSuppliers('Supplier A', 'Supplier B');
-    await save();
+    await save(1, 'Add Service');
     expect(await screen.findByText('Supplier B: This supplier is inactive or blacklisted')).toBeTruthy();
   });
 
-  it('puts a supplier row field error on that row', async () => {
-    fail(invalid('supplierDetails.0.partCode', 'Bad code'));
+  it.each(['somethingElse', 'otherUnits.0.unit', 'supplierDetails.0'])('shows a problem with %s, which is not on screen, as a message', async (path) => {
+    fail(invalid(path, 'Unexpected rule'));
     await open();
-    await toStep3();
-    await chooseSuppliers('Supplier B');
-    await save();
-    expect(await screen.findByText('Bad code')).toBeTruthy();
-    expect(input(/Supplier Code/).getAttribute('aria-invalid')).toBe('true');
-  });
-
-  it('shows a problem that has no field on screen as a message', async () => {
-    fail(invalid('somethingElse', 'Unexpected rule'));
-    await open();
-    await toStep3();
+    await toLast();
     await save();
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Unexpected rule'));
   });
@@ -164,7 +160,7 @@ describe('saving', () => {
     fail(reply);
     const onClose = vi.fn();
     await open({ onClose });
-    await toStep3();
+    await toLast();
     await userEvent.type(input(/Barcode/), '890');
     await save();
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(message)));
@@ -180,7 +176,7 @@ describe('saving', () => {
 
   it('uses a new key for the next item', async () => {
     await open();
-    await toStep3();
+    await toLast();
     await click('Save and Add Another');
     await userEvent.type(await screen.findByLabelText(/Item Name/), 'Pipe');
     await click('Save & Continue');
@@ -188,7 +184,6 @@ describe('saving', () => {
     await userEvent.click(await screen.findByRole('option', { name: '18%' }));
     await userEvent.click(screen.getByLabelText(/Base Unit/));
     await userEvent.click(await screen.findByRole('option', { name: 'Metre (m)' }));
-    await click('Save & Continue');
     await save(2);
     expect(server.saves[1].key).not.toBe(server.saves[0].key);
   });
@@ -196,7 +191,7 @@ describe('saving', () => {
   it('says the item may already be saved when the key was used, and takes a new key', async () => {
     fail(invalid('idempotencyKey', 'This key was already used for a different item'));
     await open();
-    await toStep3();
+    await toLast();
     await save();
     expect((await screen.findByRole('alert')).textContent).toMatch(/may already be saved.*similar items.*under the name/i);
     expect(toast.error).not.toHaveBeenCalled();
@@ -209,7 +204,7 @@ describe('saving', () => {
     fail({ status: 401, data: { statusCode: 401, message: 'Unauthorized' } });
     const onClose = vi.fn();
     await open({ onClose });
-    await toStep3();
+    await toLast();
     await save();
     await waitFor(() => expect(session.end).toHaveBeenCalled());
     expect(toast.success).not.toHaveBeenCalled();
@@ -231,14 +226,14 @@ describe('while a save is in flight', () => {
     const release = hold();
     const onClose = vi.fn();
     await open({ onClose });
-    await toStep3();
+    await toLast();
     await save();
 
     expect((screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(true);
-    await click('Close Add Item');
+    await click('Close Add Material Item');
     await userEvent.keyboard('{Escape}');
     expect(onClose).not.toHaveBeenCalled();
-    expect((screen.getByRole('button', { name: /Units & Tax/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /^Step Item/ }) as HTMLButtonElement).disabled).toBe(true);
     expect(input(/Barcode/).closest('[inert]')).not.toBeNull();
 
     release();
@@ -249,62 +244,11 @@ describe('while a save is in flight', () => {
     fail({ status: 503 });
     const onClose = vi.fn();
     await open({ onClose });
-    await toStep3();
+    await toLast();
     await save();
     await waitFor(() => expect(input(/Barcode/).closest('[inert]')).toBeNull());
     await click('Cancel');
     expect(onClose).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('server errors on a row', () => {
-  const removeFirstSupplier = async (row: number) => {
-    fail(invalid(`supplierDetails.${row}.partCode`, 'Bad code'));
-    await open();
-    await toStep3();
-    await chooseSuppliers('Supplier A', 'Supplier B');
-    await save();
-    await screen.findByText('Bad code');
-    // Picking a chosen supplier again removes it.
-    await chooseSuppliers('Supplier A');
-    await waitFor(() => expect(screen.getAllByLabelText(/Supplier Code/)).toHaveLength(1));
-  };
-
-  it('go with a removed supplier, not to the one that takes its place', async () => {
-    await removeFirstSupplier(0);
-    expect(screen.queryByText('Bad code')).toBeNull();
-    expect(input(/Supplier Code/).getAttribute('aria-invalid')).not.toBe('true');
-  });
-
-  it('move with their supplier to its new row', async () => {
-    await removeFirstSupplier(1);
-    expect(screen.getByText('Bad code')).toBeTruthy();
-    expect(input(/Supplier Code/).getAttribute('aria-invalid')).toBe('true');
-  });
-
-  it('stay while other fields change', async () => {
-    fail(invalid('supplierDetails.0.partCode', 'Bad code'));
-    await open();
-    await toStep3();
-    await chooseSuppliers('Supplier B');
-    await save();
-    await screen.findByText('Bad code');
-    await userEvent.type(input(/Barcode/), '1');
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(screen.getByText('Bad code')).toBeTruthy();
-    await userEvent.type(input(/Supplier Code/), 'x');
-    await waitFor(() => expect(screen.queryByText('Bad code')).toBeNull());
-  });
-
-  it('stay on an other unit while other fields change', async () => {
-    fail(invalid('otherUnits.0.unit', 'Bad unit'));
-    await open({ initialValues: { ...filled, otherUnits: [{ unit: 'Bag', factor: '5' }] } });
-    await toStep3();
-    await save();
-    await screen.findByText('Bad unit');
-    await userEvent.type(input(/Purchase Rate/), '1');
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(screen.getByText('Bad unit')).toBeTruthy();
   });
 });
 
@@ -319,14 +263,11 @@ describe('the similar-items hint after a save', () => {
     await open();
     await waitFor(() => expect(server.similarCalls).toBe(1));
     server.similar = () => ({ status: 200, data: [tray] });
-    await toStep3();
+    await toLast();
     await click(button);
     await waitFor(() => expect(server.saves).toHaveLength(1));
-    // After "already saved" the wizard is still on the last step; the name is two steps back.
-    if (button === 'Add Item') {
-      await click('Back');
-      await click('Back');
-    }
+    // After "already saved" the wizard is still on the last step; the name is a step back.
+    if (button === 'Add Item') await click('Back');
     if (button !== 'Add Item') await userEvent.type(await screen.findByLabelText(/Item Name/), 'Cable');
     expect(await screen.findByText('Cable tray (MAT-00002)')).toBeTruthy();
   });
@@ -335,10 +276,9 @@ describe('the similar-items hint after a save', () => {
 describe('suppliers and similar items', () => {
   it('says it is searching during the pause before the search', async () => {
     server.suppliers = () => ({ status: 200, data: [] });
-    await open();
-    await toStep3();
+    await openVendors();
     await waitFor(() => expect(server.searches).toEqual(['']));
-    await userEvent.type(screen.getByRole('combobox', { name: /Suppliers/ }), 'Ac');
+    await userEvent.type(screen.getByRole('combobox', { name: /Vendors/ }), 'Ac');
     expect(screen.getByText('Searching…')).toBeTruthy();
     expect(server.searches).toEqual(['']);
   });
@@ -346,40 +286,34 @@ describe('suppliers and similar items', () => {
   it('says when the supplier limit is reached', async () => {
     const supplierDetails = Array.from({ length: 50 }, (_, index) =>
       ({ supplierId: `id-${index}`, name: `Vendor ${index}`, partCode: '', leadTimeDays: '', minOrderQty: '' }));
-    await open({
-      initialValues: { ...filled, suppliers: supplierDetails.map((row) => row.supplierId), supplierDetails },
-    });
-    await toStep3();
-    expect(screen.getByText('You can add up to 50 suppliers')).toBeTruthy();
+    await openVendors({ suppliers: supplierDetails.map((row) => row.supplierId), supplierDetails });
+    expect(screen.getByText('You can add up to 50 vendors / agencies')).toBeTruthy();
     await chooseSuppliers('Supplier A');
     expect(screen.queryByLabelText('Supplier A')).toBeNull();
-    expect(screen.getByText('You can add up to 50 suppliers')).toBeTruthy();
+    expect(screen.getByText('You can add up to 50 vendors / agencies')).toBeTruthy();
   });
 
   it('searches the server once typing stops', async () => {
-    await open();
-    await toStep3();
-    await userEvent.type(screen.getByRole('combobox', { name: /Suppliers/ }), 'Acme');
+    await openVendors();
+    await userEvent.type(screen.getByRole('combobox', { name: /Vendors/ }), 'Acme');
     await waitFor(() => expect(server.searches.at(-1)).toBe('Acme'));
     expect(server.searches).toEqual(['', 'Acme']);
   });
 
   it('keeps a chosen supplier when a later search does not return it', async () => {
-    await open();
-    await toStep3();
+    await openVendors();
     await chooseSuppliers('Supplier A');
     server.suppliers = () => ({ status: 200, data: [] });
-    await userEvent.type(screen.getByRole('combobox', { name: /Suppliers/ }), 'zzz');
+    await userEvent.type(screen.getByRole('combobox', { name: /Vendors/ }), 'zzz');
     await waitFor(() => expect(server.searches.at(-1)).toBe('zzz'));
     await userEvent.keyboard('{Escape}');
-    await save();
+    await save(1, 'Add Service');
     expect(server.saves[0].body.suppliers).toEqual([{ id: 'supplier-a', preferred: true }]);
   });
 
   it('says why when the supplier search is refused', async () => {
     server.suppliers = () => ({ status: 429, data: { statusCode: 429 } });
-    await open();
-    await toStep3();
+    await openVendors();
     expect(await screen.findByText(/Too many searches/)).toBeTruthy();
   });
 

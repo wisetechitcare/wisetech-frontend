@@ -1,9 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
+import { withLevels } from './item-categories';
+import { withTaxSettings } from './tax-settings';
 import type { ItemType } from './item-form';
 
 import { useDebouncedValue } from '@/ds/hooks/use-debounced-value';
-import { findSimilarItems, getPurchaseLists, searchSuppliers } from '@/services/purchase';
+import { findSimilarItems, getPurchaseLists, searchSuppliers, type PurchaseLists } from '@/services/purchase';
 
 export const PURCHASE_LISTS_KEY = ['purchase', 'lists'] as const;
 /** The start of every query that a saved item changes: the list and the similar names. */
@@ -19,7 +21,14 @@ const MAX_SIMILAR_NAME = 150;
 
 export const toOptions = (values: string[]) => values.map((value) => ({ value, label: value }));
 
-export const usePurchaseLists = () => useQuery({ queryKey: PURCHASE_LISTS_KEY, queryFn: getPurchaseLists });
+/** Short: a company type added in Companies is announced to nobody. */
+const LISTS_STALE_MS = 30_000;
+
+/** For a purchase service from before the levels and the named treatments. */
+const withDefaults = (lists: PurchaseLists) => withTaxSettings({ ...lists, categories: withLevels(lists.categories) });
+
+export const usePurchaseLists = () =>
+  useQuery({ queryKey: PURCHASE_LISTS_KEY, queryFn: getPurchaseLists, select: withDefaults, staleTime: LISTS_STALE_MS });
 
 export function useSupplierSearch(search: string) {
   const term = useDebouncedValue(search.trim(), TYPING_PAUSE_MS);

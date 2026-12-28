@@ -1,22 +1,26 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 import ItemMasterPage from './ItemMasterPage';
-import { fakeServer, renderWithQueries } from './test-server';
+import { fakeServer, renderWithQueries, stubPopupAnimations } from './test-server';
 
-import { ItemType, TaxTreatment } from './item-form';
+import { TAB_PATHS } from '@app/routing/tabPaths';
+import { ItemType } from './item-form';
+import { TaxTreatmentId } from './tax-settings';
+import { SAMPLE_LISTS } from './lists.fixtures';
 import type { ItemDetail, ItemRow } from '@/services/purchase';
-import { formatCurrencyDecimal } from '@utils/currency';
 import { store } from '@redux/store';
 import { fetchAuthzCapabilities } from '@redux/slices/authz';
 import { DEFAULT_TENANT_PACKS } from '@constants/entitlements';
 
 const io = vi.hoisted(() => vi.fn(() => ({ on: vi.fn(), connect: vi.fn(), disconnect: vi.fn() })));
 vi.mock('socket.io-client', () => ({ io }));
+
+beforeAll(stubPopupAnimations);
 
 const signIn = (read: boolean, write: boolean, psa = true, remove = false) =>
   store.dispatch(
@@ -44,13 +48,23 @@ const open = (search = '') =>
   renderWithQueries(
     <Provider store={store}>
       <MemoryRouter initialEntries={[`/purchase/items${search}`]}>
-        <ItemMasterPage />
+        <Routes>
+          {['', ...TAB_PATHS.items].map((tab) => (
+            <Route key={tab} path={`/purchase/items/${tab}`} element={<ItemMasterPage />} />
+          ))}
+          <Route path="/purchase/items/:itemId" element={null} />
+        </Routes>
         <Address />
       </MemoryRouter>
     </Provider>,
   );
 
-const addItem = () => screen.queryByRole('button', { name: 'Add Item' });
+const pickFilter = async (name: string) => {
+  await userEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+  await userEvent.click(await screen.findByRole('menuitemradio', { name }));
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+};
+const addItem = () => screen.queryByRole('button', { name: 'Add' });
 
 let server: ReturnType<typeof fakeServer>;
 beforeEach(() => {
@@ -60,19 +74,51 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('ItemMasterPage', () => {
-  it('opens the Add Item wizard with Write', async () => {
+  it('asks for the type, then opens its form', async () => {
     signIn(true, true);
     open();
     expect(screen.queryByLabelText(/Item Name/)).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Add Item' }));
-    expect(await screen.findByLabelText(/Item Name/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Service' }));
+    expect(await screen.findByLabelText(/Service Name/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Labour' }));
+    expect(await screen.findByLabelText(/Work Title/)).toBeTruthy();
   });
 
-  it('shows the page without Add Item when the person only has Read', () => {
+  it('shows the page without Add when the person only has Read', () => {
     signIn(true, false);
     open();
-    expect(screen.getByRole('heading', { name: 'Item Master' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Products List' })).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: 'Configure' })).toBeNull();
     expect(addItem()).toBeNull();
+  });
+
+  it('has a Configure tab with an address of its own, where the tax settings are changed', async () => {
+    signIn(true, true);
+    open();
+    await waitFor(() => expect(path).toBe('/purchase/items/products-list'));
+    await userEvent.click(screen.getByRole('tab', { name: 'Configure' }));
+    await waitFor(() => expect(path).toBe('/purchase/items/configure'));
+    expect(await screen.findByText('Non-GST')).toBeTruthy();
+    expect(screen.queryByText('Exempt')).toBeNull();
+    expect(addItem()).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'New GST Rate' }));
+    expect(await screen.findByRole('dialog', { name: 'New GST Rate' })).toBeTruthy();
+  });
+
+  it.each([
+    ['no tax treatments', undefined], ['their ids alone', ['taxable', 'non_gst']],
+  ])('opens Configure and the form on an older service, which sends %s', async (_, taxTreatments) => {
+    server.lists = () => ({ status: 200, data: { ...SAMPLE_LISTS, taxTreatments, gstRates: ['18'] } });
+    signIn(true, true);
+    open();
+    await userEvent.click(screen.getByRole('tab', { name: 'Configure' }));
+    expect(await screen.findByText('Non-GST')).toBeTruthy();
+    await userEvent.click(screen.getByRole('tab', { name: 'Products List' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Material' }));
+    expect(await screen.findByLabelText(/Item Name/)).toBeTruthy();
   });
 
   it('listens for live updates with Read, and not without', () => {
@@ -90,21 +136,22 @@ describe('ItemMasterPage', () => {
     signIn(false, false);
     open();
     expect(screen.getByText("You don't have access to Item Master")).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Item Master' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Products List' })).toBeNull();
     expect(addItem()).toBeNull();
   });
 
   it('stays closed when the plan has no PSA, whatever the role says', () => {
     signIn(true, true, false);
     open();
-    expect(screen.queryByRole('heading', { name: 'Item Master' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Products List' })).toBeNull();
     expect(addItem()).toBeNull();
   });
 
-  it('takes Add Item and the open wizard away when Write is revoked', async () => {
+  it('takes Add and the open wizard away when Write is revoked', async () => {
     signIn(true, true);
     open();
-    await userEvent.click(screen.getByRole('button', { name: 'Add Item' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Material' }));
     await screen.findByLabelText(/Item Name/);
     act(() => {
       signIn(true, false);
@@ -116,8 +163,8 @@ describe('ItemMasterPage', () => {
 
 describe('ItemMasterPage: the list', () => {
   const row = (over: Partial<ItemRow> = {}): ItemRow => ({
-    id: 'item-1', version: 1, code: 'MAT-00001', name: 'Copper Cable', type: ItemType.MATERIAL, brand: 'Polycab', size: '4 mm', finish: null,
-    category: 'Electrical', subCategory: 'Wires', unit: 'Metre', rate: '1234.50', gstRate: '18', imageId: 'image-1',
+    id: 'item-1', version: 1, code: 'EL-0001', name: 'Copper Cable', type: ItemType.MATERIAL, brand: 'Polycab', size: '4 mm', finish: null, modelNumber: null, parentCode: null, createdAt: '2026-12-01T10:00:00Z',
+    category: 'Electrical', subCategory: 'Wires', subService: null, unit: 'Metre', rate: '1234.50', gstRate: '18', imageId: 'image-1',
     updatedAt: '2026-12-01T10:00:00Z', ...over,
   });
   const answer = (rows: ItemRow[], total = rows.length) => () => ({ status: 200, data: { rows, total } });
@@ -132,7 +179,8 @@ describe('ItemMasterPage: the list', () => {
     server.items = answer([row(), row({ id: 'item-2', name: 'Painting', type: ItemType.SERVICE, rate: null, imageId: null })]);
     open();
     const items = await table();
-    for (const text of ['Polycab · 4 mm', 'MAT-00001', 'Electrical', formatCurrencyDecimal('1234.50', 'INR')]) expect(items.getAllByText(text).length).toBeGreaterThan(0);
+    for (const text of ['Polycab · 4 mm', 'EL-0001', 'Electrical']) expect(items.getAllByText(text).length).toBeGreaterThan(0);
+    expect(items.queryByRole('columnheader', { name: /Rate/ })).toBeNull();
     const picture = items.getByRole('button', { name: 'View image of Copper Cable' });
     expect(picture.querySelector('img')?.getAttribute('src')).toBe('/api/v1/purchase/images/image-1/thumb');
     expect(items.queryByRole('button', { name: 'View image of Painting' })).toBeNull();
@@ -141,9 +189,9 @@ describe('ItemMasterPage: the list', () => {
     expect(whole.getAttribute('src')).toBe('/api/v1/purchase/images/image-1');
     // It is drawn inside the row, whose click opens the item.
     await userEvent.click(whole);
-    expect(path).toBe('/purchase/items');
+    expect(path).toBe('/purchase/items/products-list');
     await userEvent.keyboard('{Escape}');
-    await userEvent.click(items.getAllByText('MAT-00001')[0]);
+    await userEvent.click(items.getAllByText('EL-0001')[0]);
     expect(path).toBe('/purchase/items/item-1');
   });
 
@@ -162,9 +210,9 @@ describe('ItemMasterPage: the list', () => {
     open('?page=2');
     await table();
     expect(last()).toMatchObject({ search: '', page: 2, pageSize: 25, sort: 'updatedAt', order: 'desc' });
-    await userEvent.type(screen.getByPlaceholderText(/Search name/), 'cable');
+    await userEvent.type(screen.getByPlaceholderText(/Search code/), 'cable');
     await waitFor(() => expect(last()).toMatchObject({ search: 'cable', page: 1 }));
-    await userEvent.click(screen.getByRole('button', { name: 'Labour' }));
+    await pickFilter('Labour');
     await waitFor(() => expect(last()).toMatchObject({ search: 'cable', type: 'labour', page: 1 }));
     await userEvent.click(within(screen.getByRole('table', { name: 'Items' })).getByRole('button', { name: /^Item/ }));
     await waitFor(() => expect(last()).toMatchObject({ sort: 'name', order: 'asc' }));
@@ -206,10 +254,11 @@ describe('ItemMasterPage: the list', () => {
   });
 
   const detail = (over: Partial<ItemDetail> = {}): ItemDetail => ({
-    id: 'item-1', version: 3, archived: false, type: ItemType.MATERIAL, code: 'MAT-00001', category: 'Electrical',
-    subCategory: 'Cables & wires', name: 'Copper Cable', brand: 'Polycab', size: '4 mm', finish: null, taxCode: null,
+    id: 'item-1', version: 3, archived: false, type: ItemType.MATERIAL, code: 'EL-0001', category: 'Electrical',
+    categoryId: 'category-Electrical', subCategoryId: 'category-Cables & wires', subCategory: 'Cables & wires',
+    subServiceId: null, subService: null, name: 'Copper Cable', brand: 'Polycab', size: '4 mm', finish: null, modelNumber: null, parent: null, variants: [], taxCode: null,
     description: null, unit: 'Metre (m)', purchaseUnit: 'Bag', otherUnits: [{ unit: 'Bag', factor: '90' }],
-    taxTreatment: TaxTreatment.TAXABLE, gstRate: '18', rate: '1234.5', trackStock: true, minStock: null, tdsWorkType: null,
+    taxTreatment: TaxTreatmentId.TAXABLE, gstRate: '18', rate: '1234.5', trackStock: true, minStock: null, tdsWorkType: null,
     barcode: null, imageId: 'image-1', createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z',
     suppliers: [{ id: 'old', name: 'Old Traders', preferred: true, approved: false, contact: null, partCode: null, leadTimeDays: 7, minOrderQty: null, usable: false }],
     ...over,
@@ -223,8 +272,8 @@ describe('ItemMasterPage: the list', () => {
     for (const [write, remove] of [[false, false], [true, false], [true, true]]) {
       signIn(true, write, true, remove);
       open();
-      expect([!!(await inTable('Edit Copper Cable')), !!(await inTable('Delete Copper Cable'))]).toEqual([write, remove]);
-      expect(!!screen.queryByRole('button', { name: 'Deleted' })).toBe(remove);
+      expect([!!(await inTable('Edit Copper Cable')), !!(await inTable('Archive Copper Cable'))]).toEqual([write, remove]);
+      expect(!!screen.queryByRole('button', { name: 'Archive' })).toBe(remove);
       cleanup();
     }
   });
@@ -237,24 +286,22 @@ describe('ItemMasterPage: the list', () => {
     open();
     await press('Edit Copper Cable');
     const name = await screen.findByLabelText<HTMLInputElement>(/Item Name/);
-    expect(screen.getAllByRole('heading', { name: 'Edit Item' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('heading', { name: 'Edit Material Item' }).length).toBeGreaterThan(0);
     const code = screen.getByLabelText<HTMLInputElement>(/Item Code/);
-    expect([code.value, code.disabled]).toEqual(['MAT-00001', true]);
+    expect([code.value, code.disabled]).toEqual(['EL-0001', true]);
     await waitFor(() => expect(server.similarCalls).toBeGreaterThan(0));
     expect(screen.queryByText(/Similar items/)).toBeNull();
     fireEvent.change(name, { target: { value: 'Copper Wire' } });
     await userEvent.click(screen.getByRole('button', { name: 'Save & Continue' }));
     expect((await screen.findByRole<HTMLInputElement>('combobox', { name: /^Base Unit/ })).disabled).toBe(true);
-    await userEvent.click(screen.getByRole('button', { name: 'Save & Continue' }));
-    expect((await screen.findAllByText(/Old Traders \(inactive or blacklisted\)/i)).length).toBeGreaterThan(0);
     const listed = server.listCalls.length;
     await save();
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Edit Item' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Edit Material Item' })).toBeNull());
     expect(server.changes).toEqual([{
       method: 'put',
       url: 'item-1',
       body: {
-        version: 3, type: 'material', categoryId: 'category-Electrical', subCategory: 'Cables & wires', name: 'Copper Wire',
+        version: 3, type: 'material', categoryId: 'category-Electrical', subCategoryId: 'category-Cables & wires', name: 'Copper Wire',
         brand: 'Polycab', size: '4 mm', unitId: 'unit-Metre (m)', purchaseUnitId: 'unit-Bag',
         otherUnits: [{ unitId: 'unit-Bag', factor: '90' }], taxTreatment: 'taxable', gstRate: '18', rate: '1234.5',
         trackStock: true, imageId: 'image-1', suppliers: [{ id: 'old', preferred: true, leadTimeDays: 7 }],
@@ -270,18 +317,18 @@ describe('ItemMasterPage: the list', () => {
     server.change = () => ({ status: 409, data: { field: 'version', message: 'Someone else changed this item' } });
     open();
     await press('Edit Copper Cable');
-    const brand = await screen.findByLabelText<HTMLInputElement>('Brand');
-    await userEvent.type(brand, ' X');
+    const hsn = await screen.findByLabelText<HTMLInputElement>(/HSN Code/);
+    await userEvent.type(hsn, '7408');
     await save();
     const reload = await screen.findByRole('button', { name: 'Reload' });
-    expect(brand.value).toBe('Polycab X');
-    server.detail = () => ({ status: 200, data: detail({ version: 4, brand: 'Havells' }) });
+    expect(hsn.value).toBe('7408');
+    server.detail = () => ({ status: 200, data: detail({ version: 4, taxCode: '8544' }) });
     await userEvent.click(reload);
-    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Brand').value).toBe('Havells'));
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>(/HSN Code/).value).toBe('8544'));
     expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
   });
 
-  it('closes without a save when nothing changed, and does not open a deleted item', async () => {
+  it('closes without a save when nothing changed, and does not open an archived item', async () => {
     signIn(true, true);
     server.items = answer([row()]);
     server.detail = () => ({ status: 200, data: detail() });
@@ -298,15 +345,15 @@ describe('ItemMasterPage: the list', () => {
     expect(screen.queryByLabelText(/Item Name/)).toBeNull();
   });
 
-  it('deletes after a question that names the item, which stays open when the server cannot be reached', async () => {
+  it('archives after a question that names the item, which stays open when the server cannot be reached', async () => {
     signIn(true, true, true, true);
     server.items = answer([row()]);
     open();
-    await press('Delete Copper Cable');
-    const question = await screen.findByRole('alertdialog', { name: /Delete Copper Cable\?/i });
+    await press('Archive Copper Cable');
+    const question = await screen.findByRole('alertdialog', { name: /Archive Copper Cable\?/i });
     expect(server.changes).toEqual([]);
     server.change = () => ({ status: 0 });
-    const confirm = () => userEvent.click(within(question).getByRole('button', { name: /Delete Item/i }));
+    const confirm = () => userEvent.click(within(question).getByRole('button', { name: /^Archive$/i }));
     await confirm();
     await waitFor(() => expect(server.changes).toHaveLength(1));
     expect(screen.queryByRole('alertdialog')).toBeTruthy();
@@ -316,19 +363,25 @@ describe('ItemMasterPage: the list', () => {
     expect(server.changes[1]).toEqual({ method: 'post', url: 'item-1/archive', body: { version: 1 } });
   });
 
-  it('lists the deleted items, where the only thing to do is restore one', async () => {
+  it('opens every archived item with the Archive button, where the only thing to do is restore one', async () => {
     signIn(true, true, true, true);
     server.items = answer([row()]);
     open();
     await table();
-    await userEvent.click(screen.getByRole('button', { name: 'Deleted' }));
+    await pickFilter('Labour');
+    await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     await waitFor(() => expect(last()).toMatchObject({ status: 'archived' }));
+    expect(last()?.type).toBeUndefined();
+    expect(screen.queryByRole('button', { name: 'Add' })).toBeNull();
     await screen.findAllByRole('button', { name: 'Restore Copper Cable' });
     expect(await inTable('Edit Copper Cable')).toBeNull();
-    expect(await inTable('Delete Copper Cable')).toBeNull();
+    expect(await inTable('Archive Copper Cable')).toBeNull();
     server.items = answer([]);
     await press('Restore Copper Cable');
-    expect(await screen.findByText(/No deleted items/i)).toBeTruthy();
+    expect(await screen.findByText(/No archived items/i)).toBeTruthy();
     expect(server.changes).toEqual([{ method: 'post', url: 'item-1/restore', body: { version: 1 } }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Items' }));
+    await waitFor(() => expect(last()?.status).toBeUndefined());
+    expect(await screen.findByRole('button', { name: 'Archive' })).toBeTruthy();
   });
 });

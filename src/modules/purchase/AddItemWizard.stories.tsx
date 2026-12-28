@@ -49,6 +49,11 @@ export const Service: Story = { args: { initialValues: { type: ItemType.SERVICE 
 
 export const Labour: Story = { args: { initialValues: { type: ItemType.LABOUR } }, play: () => animationsSettled() };
 
+export const Variant: Story = {
+  args: { initialValues: { category: 'Electrical', name: 'Cable', parent: { id: 'item-1', code: 'EL-0001', name: 'Cable' } } },
+  play: () => animationsSettled(),
+};
+
 /** A product photo, drawn here so that the story loads nothing. */
 const SAMPLE_IMAGE = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#dbe4f0"/><circle cx="200" cy="150" r="90" fill="none" stroke="#c2410c" stroke-width="34"/></svg>',
@@ -59,10 +64,21 @@ export const WithImage: Story = {
   play: () => animationsSettled(),
 };
 
+export const UnitsAndTax: Story = {
+  args: { initialValues: { category: 'Electrical', name: 'Cable', unit: 'Metre (m)', gstRate: '18' } },
+  play: async () => {
+    const page = within(document.body);
+    await animationsSettled();
+    await userEvent.click(await page.findByRole('button', { name: 'Save & Continue' }));
+    await waitFor(() => expect(page.getByLabelText('Barcode')).toBeVisible());
+    await animationsSettled();
+  },
+};
+
 export const Suppliers: Story = {
   args: {
     initialValues: {
-      category: 'Electrical', name: 'Cable', unit: 'Metre (m)', gstRate: '18', suppliers: ['supplier-a'],
+      type: ItemType.SERVICE, category: 'Electrical', name: 'Survey', unit: 'Job', gstRate: '18', suppliers: ['supplier-a'],
       preferredSupplier: 'supplier-a',
       supplierDetails: [
         { supplierId: 'supplier-a', name: 'Sample Supplier', partCode: '', leadTimeDays: '', minOrderQty: '' },
@@ -75,7 +91,7 @@ export const Suppliers: Story = {
     await userEvent.click(await page.findByRole('button', { name: 'Save & Continue' }));
     await userEvent.click(await page.findByRole('button', { name: 'Save & Continue' }));
     // The step fades in.
-    await waitFor(() => expect(page.getByLabelText('Supplier Code')).toBeVisible());
+    await waitFor(() => expect(page.getByLabelText(/^Preferred/)).toBeVisible());
     await animationsSettled();
   },
 };
@@ -95,19 +111,6 @@ const signInToWrite = () => {
       '',
     ),
   );
-};
-
-export const NewCategory: Story = {
-  beforeEach: signInToWrite,
-  play: async () => {
-    const page = within(document.body);
-    await animationsSettled();
-    await userEvent.click(await page.findByLabelText(/^Category/));
-    await userEvent.click(await page.findByRole('option', { name: 'New Category' }));
-    const name = await page.findByLabelText(/Category Name/);
-    await waitFor(() => expect(name).toBeVisible());
-    await animationsSettled();
-  },
 };
 
 export const UnitList: Story = {

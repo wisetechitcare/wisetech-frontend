@@ -1,7 +1,9 @@
 import type { FieldErrors, Resolver } from 'react-hook-form';
 import * as z from 'zod';
 
-import { itemImageUrl, type ItemDetail, type PurchaseLists, type UploadedImage } from '@/services/purchase';
+import { categoryChoices, withOwnCategories } from './item-categories';
+import { TaxTreatmentId, hasGstRate, treatmentOf } from './tax-settings';
+import { itemImageUrl, type ItemDetail, type ItemVariant, type PurchaseLists, type UploadedImage } from '@/services/purchase';
 
 export enum ItemType {
   MATERIAL = 'material',
@@ -15,29 +17,22 @@ export const ITEM_TYPE_OPTIONS = [
   { value: ItemType.LABOUR, label: 'Labour' },
 ];
 
-export enum TaxTreatment {
-  TAXABLE = 'taxable',
-  NIL = 'nil',
-  EXEMPT = 'exempt',
-  NON_GST = 'non_gst',
-}
-
-export const TAX_OPTIONS = [
-  { value: TaxTreatment.TAXABLE, label: 'Taxable' },
-  { value: TaxTreatment.NIL, label: 'Nil Rated' },
-  { value: TaxTreatment.EXEMPT, label: 'Exempt' },
-  { value: TaxTreatment.NON_GST, label: 'Non-GST' },
-];
-
-export const ITEM_LABELS: Record<ItemType, Record<'category' | 'name' | 'code' | 'taxCode' | 'description', string>> = {
+/** What each type calls the same fields. */
+export const ITEM_LABELS: Record<
+  ItemType,
+  Record<'name' | 'code' | 'taxCode' | 'description' | 'rate' | 'suppliers' | 'preferred', string>
+> = {
   [ItemType.MATERIAL]: {
-    category: 'Category', name: 'Item Name', code: 'Item Code', taxCode: 'HSN', description: 'Specification',
+    name: 'Item Name', code: 'Item Code', taxCode: 'HSN Code', description: 'Description',
+    rate: 'Rate', suppliers: 'Suppliers', preferred: 'Preferred Supplier',
   },
   [ItemType.SERVICE]: {
-    category: 'Category', name: 'Service Name', code: 'Service Code', taxCode: 'SAC', description: 'Scope of Work',
+    name: 'Service Name', code: 'Service Code', taxCode: 'SAC Code', description: 'Scope of Work',
+    rate: 'Rate', suppliers: 'Vendors / Agencies', preferred: 'Preferred Vendor / Agency',
   },
   [ItemType.LABOUR]: {
-    category: 'Trade', name: 'Work Title', code: 'Labour Code', taxCode: 'SAC', description: 'Work Description',
+    name: 'Work Title', code: 'Labour Code', taxCode: 'SAC Code', description: 'Work Description',
+    rate: 'Rate per Worker', suppliers: 'Labour Contractors', preferred: 'Preferred Contractor',
   },
 };
 
@@ -65,17 +60,28 @@ export interface ItemFormValues {
   type: ItemType;
   category: string;
   subCategory: string;
+  subService: string;
+  /** The main item that a new variant belongs to. */
+  parent: Pick<ItemVariant, 'id' | 'code' | 'name'> | null;
+  /** Of a variant: numbered by itself, not with a letter after the main item's code. */
+  ownNumber: boolean;
   name: string;
   brand: string;
+  modelNumber: string;
+  /** Its size or specification. */
   size: string;
+  /**
+   * Not asked for: finish, and a material's other units, purchase unit, stock and suppliers.
+   * An older item's are sent back as they were, or an edit would empty them.
+   */
   finish: string;
-  code: string;
   taxCode: string;
   description: string;
   unit: string;
   otherUnits: OtherUnit[];
   purchaseUnit: string;
-  taxTreatment: TaxTreatment;
+  /** The id of one of the company's treatments. */
+  taxTreatment: string;
   gstRate: string;
   rate: string;
   trackStock: boolean;
@@ -97,28 +103,32 @@ export interface SupplierDetailPayload {
 
 /** Money and quantities travel as decimal strings, so no value is rounded through floating point. */
 export type ItemPayload =
-  Partial<Omit<ItemFormValues, 'otherUnits' | 'supplierDetails' | 'image'>> &
+  Partial<Omit<ItemFormValues, 'otherUnits' | 'supplierDetails' | 'image' | 'parent'>> &
   Pick<ItemFormValues, 'type' | 'category' | 'name' | 'unit' | 'taxTreatment'> & {
     otherUnits?: OtherUnit[];
     supplierDetails?: SupplierDetailPayload[];
     imageId?: string;
+    parentId?: string;
   };
 
 export const EMPTY_ITEM: ItemFormValues = {
   type: ItemType.MATERIAL,
   category: '',
   subCategory: '',
+  subService: '',
+  parent: null,
+  ownNumber: false,
   name: '',
   brand: '',
+  modelNumber: '',
   size: '',
   finish: '',
-  code: '',
   taxCode: '',
   description: '',
   unit: '',
   otherUnits: [],
   purchaseUnit: '',
-  taxTreatment: TaxTreatment.TAXABLE,
+  taxTreatment: TaxTreatmentId.TAXABLE,
   gstRate: '',
   rate: '',
   trackStock: true,
@@ -132,54 +142,27 @@ export const EMPTY_ITEM: ItemFormValues = {
 };
 
 export const STEP_FIELDS: (keyof ItemFormValues)[][] = [
-  ['type', 'image', 'category', 'subCategory', 'name', 'brand', 'size', 'finish', 'code', 'taxCode', 'description'],
-  ['unit', 'otherUnits', 'purchaseUnit', 'taxTreatment', 'gstRate', 'rate', 'trackStock', 'minStock', 'tdsWorkType'],
-  ['suppliers', 'preferredSupplier', 'supplierDetails', 'barcode'],
+  ['image', 'name', 'category', 'subCategory', 'subService', 'brand', 'modelNumber', 'size', 'taxCode', 'description'],
+  ['unit', 'taxTreatment', 'gstRate', 'rate', 'barcode', 'tdsWorkType'],
+  // Not for a material: its suppliers are added on its own page.
+  ['suppliers', 'preferredSupplier'],
 ];
 
 export const firstStepWithError = (errors: object) =>
   STEP_FIELDS.findIndex((fields) => fields.some((field) => field in errors));
 
-/**
- * What another type changes besides itself. Categories belong to one type and units to some, so
- * one that is not offered any more goes; a conversion factor means nothing without its base unit.
- */
-export function valuesForType(v: ItemFormValues, type: ItemType, lists?: PurchaseLists): Partial<ItemFormValues> {
-  if (type === v.type) return {};
-  const keepsUnit = !lists || lists.units.some((row) => row.name === v.unit && row.types.includes(type));
-  const sameTaxCode = (type === ItemType.MATERIAL) === (v.type === ItemType.MATERIAL);
-  return {
-    type,
-    category: '',
-    subCategory: '',
-    ...(!sameTaxCode && { taxCode: '' }),
-    ...(!keepsUnit && { unit: '', otherUnits: v.otherUnits.map((row) => ({ ...row, factor: '' })) }),
-  };
-}
-
 const TWO_DECIMALS = /^\d+(\.\d{1,2})?$/;
-const SIX_DECIMALS = /^\d+(\.\d{1,6})?$/;
-const WHOLE = /^\d+$/;
 const HSN = /^(\d{4}|\d{6}|\d{8})$/;
 const SAC = /^99\d{4}$/;
-const CODE = /^[A-Za-z0-9\-/]+$/;
-/** The server numbers blank codes MAT-00001, SER-00001, LAB-00001. */
-const AUTOMATIC_CODE = /^(MAT|SER|LAB)-\d+$/i;
-const PLAIN_NUMBER = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
-/** numeric(12,2) and numeric(18,6) in the database. */
+/** numeric(12,2) in the database. */
 const MAX_AMOUNT = 9_999_999_999.99;
-const MAX_FACTOR = 1e12;
 const NUMBER_LENGTH = 32;
-export const MAX_OTHER_UNITS = 20;
 export const MAX_SUPPLIERS = 50;
 export const AMOUNT_MESSAGE = 'Enter zero or more, up to 2 decimals';
-export const DAYS_MESSAGE = 'Enter whole days, zero or more';
 
 const MAX_LENGTH = {
-  name: 150, subCategory: 60, brand: 60, size: 60, finish: 60, code: 30, description: 2000, barcode: 64,
+  name: 150, attribute: 60, description: 2000, barcode: 64,
 } as const;
-const PART_CODE_LENGTH = 60;
-const MAX_LEAD_TIME_DAYS = 3650;
 const tooLong = (max: number) => `Use ${max} characters or fewer`;
 
 const NAME_MESSAGE: Record<ItemType, string> = {
@@ -196,20 +179,6 @@ function amountError(value: string): string | undefined {
   return TWO_DECIMALS.test(value) ? 'Enter a smaller number' : AMOUNT_MESSAGE;
 }
 
-function factorError(value: string): string | undefined {
-  if (value.length > NUMBER_LENGTH) return tooLong(NUMBER_LENGTH);
-  if (!PLAIN_NUMBER.test(value) || !(Number(value) > 0)) return 'Enter a number greater than 0';
-  if (!SIX_DECIMALS.test(value)) return 'Use up to 6 decimals';
-  return Number(value) < MAX_FACTOR ? undefined : 'Enter a smaller number';
-}
-
-function codeError(value: string): string | undefined {
-  if (!value) return undefined;
-  if (value.length > MAX_LENGTH.code) return tooLong(MAX_LENGTH.code);
-  if (!CODE.test(value)) return 'Use letters, digits, - or /';
-  return AUTOMATIC_CODE.test(value) ? 'This pattern is reserved for automatic codes' : undefined;
-}
-
 /** A trimmed string that `problem` finds nothing wrong with. */
 const judged = (problem: (value: string) => string | undefined) =>
   z.string().trim().superRefine((value, context) => {
@@ -223,67 +192,58 @@ const limited = (max: number) => z.string().trim().max(max, { error: tooLong(max
 const chosen = (allowed: string[] | undefined, message: string) =>
   z.string().refine((value) => value !== '' && (!allowed || allowed.includes(value)), { error: message });
 
+/** The lists for one item: a saved one may keep a tax treatment or rate that is no longer offered. */
+export function listsFor(lists?: PurchaseLists, item?: ItemDetail): PurchaseLists | undefined {
+  if (!lists || !item) return lists;
+  const { taxTreatment, gstRate } = item;
+  return {
+    ...lists,
+    categories: withOwnCategories(lists.categories, item),
+    taxTreatments: lists.taxTreatments.some((entry) => entry.id === taxTreatment)
+      ? lists.taxTreatments
+      : [...lists.taxTreatments, treatmentOf(taxTreatment, gstRate !== null)],
+    gstRates: gstRate === null || lists.gstRates.some((entry) => entry.rate === gstRate)
+      ? lists.gstRates
+      : [...lists.gstRates, { rate: gstRate, defaultRate: null }],
+  };
+}
+
 /** Only the fields this type shows: an error on a hidden field could never be fixed. */
 function itemSchema(v: ItemFormValues, lists?: PurchaseLists) {
   const material = v.type === ItemType.MATERIAL;
   const labour = v.type === ItemType.LABOUR;
-  const categories = lists?.categories.filter((row) => row.type === v.type && !row.parentId).map((row) => row.name);
+  const choices = lists && categoryChoices(lists.categories, v);
   const units = lists?.units.filter((row) => row.types.includes(v.type)).map((row) => row.name);
   const hsn = material ? HSN : SAC;
   const taxCodeMessage = material ? 'HSN must be 4, 6 or 8 digits' : 'SAC must be 6 digits starting with 99';
 
-  const otherUnits = z
-    .array(z.object({ unit: chosen(units, 'Choose a unit'), factor: judged(factorError) }))
-    .max(MAX_OTHER_UNITS, { error: `Add at most ${MAX_OTHER_UNITS} other units` })
-    .superRefine(
-      (rows, context) => {
-        const used = new Set([v.unit]);
-        rows.forEach((row, index) => {
-          if (row.unit && used.has(row.unit)) {
-            context.addIssue({ code: 'custom', path: [index, 'unit'], message: 'This unit is already used' });
-          }
-          used.add(row.unit);
-        });
-      },
-      // Also beside a row's other errors.
-      { when: ({ value }) => Array.isArray(value) },
-    );
-  const supplierDetail = z.object({
-    partCode: limited(PART_CODE_LENGTH),
-    leadTimeDays: judged((days) =>
-      !days || (WHOLE.test(days) && Number(days) <= MAX_LEAD_TIME_DAYS) ? undefined : DAYS_MESSAGE),
-    minOrderQty: judged(amountError),
-  });
-
   return z.object({
-    category: chosen(categories, labour ? 'Choose a trade' : 'Choose a category'),
+    category: chosen(choices?.categories, 'Choose a category'),
     name: z.string().trim().min(1, { error: NAME_MESSAGE[v.type] })
       .max(MAX_LENGTH.name, { error: tooLong(MAX_LENGTH.name) }),
-    code: judged(codeError),
     taxCode: judged((value) => (!value || hsn.test(value) ? undefined : taxCodeMessage)),
     description: limited(MAX_LENGTH.description),
     unit: chosen(units, labour ? 'Choose a pay basis' : 'Choose a unit'),
     rate: judged(amountError),
-    suppliers: z.array(z.string()).max(MAX_SUPPLIERS, { error: `Add at most ${MAX_SUPPLIERS} suppliers` }),
-    ...(v.taxTreatment === TaxTreatment.TAXABLE && { gstRate: chosen(lists?.gstRates, 'Choose a GST rate') }),
+    taxTreatment: chosen(lists?.taxTreatments.map((entry) => entry.id), 'Choose a tax treatment'),
+    ...(hasGstRate(v.taxTreatment, lists) && { gstRate: chosen(lists?.gstRates.map((entry) => entry.rate), 'Choose a GST rate') }),
     ...(!material && {
+      suppliers: z.array(z.string()).max(MAX_SUPPLIERS, { error: `Add at most ${MAX_SUPPLIERS} suppliers` }),
       tdsWorkType: judged((value) =>
         !value || !lists || lists.tdsWorkTypes.includes(value) ? undefined : 'Choose a type of work'),
     }),
+    subCategory: judged((value) => (!value || !choices || choices.subCategories.includes(value) ? undefined : 'Choose a sub-category')),
+    subService: judged((value) => (!value || !choices || choices.subServices.includes(value) ? undefined : 'Choose a sub-service')),
     ...(material && {
-      subCategory: limited(MAX_LENGTH.subCategory),
-      brand: limited(MAX_LENGTH.brand),
-      size: limited(MAX_LENGTH.size),
-      finish: limited(MAX_LENGTH.finish),
+      brand: limited(MAX_LENGTH.attribute),
+      modelNumber: limited(MAX_LENGTH.attribute),
+      size: limited(MAX_LENGTH.attribute),
       barcode: limited(MAX_LENGTH.barcode),
-      ...(v.trackStock && { minStock: judged(amountError) }),
-      otherUnits,
-      supplierDetails: z.array(supplierDetail),
     }),
   });
 }
 
-/** Keys are field paths, e.g. `otherUnits.0.factor`. The first message of a path is kept. */
+/** Keys are field names. The first message of a path is kept. */
 export function validateItem(v: ItemFormValues, lists?: PurchaseLists): Record<string, string> {
   const errors: Record<string, string> = {};
   const result = itemSchema(v, lists).safeParse(v);
@@ -293,37 +253,28 @@ export function validateItem(v: ItemFormValues, lists?: PurchaseLists): Record<s
   return errors;
 }
 
-function setPath(target: Record<string, unknown>, path: string, value: unknown) {
-  const keys = path.split('.');
-  const last = keys.pop() as string;
-  let node = target;
-  keys.forEach((key, index) => {
-    node[key] ??= /^\d+$/.test(keys[index + 1] ?? last) ? [] : {};
-    node = node[key] as Record<string, unknown>;
-  });
-  node[last] = value;
-}
-
 /** The form's `context` is the server's lists. */
 export const itemResolver: Resolver<ItemFormValues, PurchaseLists | undefined> = async (values, lists) => {
   const found = Object.entries(validateItem(values, lists));
   if (!found.length) return { values, errors: {} };
-  const errors: Record<string, unknown> = {};
-  found.forEach(([path, message]) => setPath(errors, path, { type: 'validate', message }));
+  const errors = Object.fromEntries(found.map(([path, message]) => [path, { type: 'validate', message }]));
   return { values: {}, errors: errors as FieldErrors<ItemFormValues> };
 };
 
-/** A saved item as the form shows it. Its code stays out: it cannot change, and an automatic one is refused. */
+/** A saved item as the form shows it. Its code and main item stay out: they cannot change. */
 export function toFormValues(item: ItemDetail): ItemFormValues {
   return {
     type: item.type,
     category: item.category,
     subCategory: item.subCategory ?? '',
+    subService: item.subService ?? '',
+    parent: null,
+    ownNumber: false,
     name: item.name,
     brand: item.brand ?? '',
+    modelNumber: item.modelNumber ?? '',
     size: item.size ?? '',
     finish: item.finish ?? '',
-    code: '',
     taxCode: item.taxCode ?? '',
     description: item.description ?? '',
     unit: item.unit,
@@ -349,10 +300,20 @@ export function toFormValues(item: ItemDetail): ItemFormValues {
   };
 }
 
+/** What a new variant of an item starts from: all but what tells the variants apart, and its price. */
+export function variantOf(item: ItemDetail): Partial<ItemFormValues> {
+  const { type, category, subCategory, subService, name, brand, taxCode, description, unit, taxTreatment, gstRate, tdsWorkType } = toFormValues(item);
+  const { id, code } = item;
+  return {
+    type, category, subCategory, subService, name, brand, taxCode, description, unit, taxTreatment, gstRate, tdsWorkType,
+    parent: { id, code, name },
+  };
+}
+
 const compact = <T extends object>(value: T) =>
   Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as T;
 
-export function toItemPayload(v: ItemFormValues): ItemPayload {
+export function toItemPayload(v: ItemFormValues, lists?: PurchaseLists): ItemPayload {
   const material = v.type === ItemType.MATERIAL;
   const text = (value: string) => value.trim() || undefined;
   const otherUnits = material
@@ -373,22 +334,25 @@ export function toItemPayload(v: ItemFormValues): ItemPayload {
     name: v.name.trim(),
     unit: v.unit,
     taxTreatment: v.taxTreatment,
-    gstRate: v.taxTreatment === TaxTreatment.TAXABLE ? v.gstRate : undefined,
-    code: text(v.code),
+    gstRate: hasGstRate(v.taxTreatment, lists) ? v.gstRate : undefined,
+    parentId: v.parent?.id,
+    ownNumber: v.parent && v.ownNumber ? true : undefined,
     taxCode: text(v.taxCode),
     description: text(v.description),
     rate: text(v.rate),
     suppliers: v.suppliers.length ? v.suppliers : undefined,
     preferredSupplier: v.suppliers.includes(v.preferredSupplier) ? v.preferredSupplier : undefined,
     supplierDetails: supplierDetails.length ? supplierDetails : undefined,
-    subCategory: material ? text(v.subCategory) : undefined,
+    subCategory: text(v.subCategory),
+    subService: text(v.subService),
     brand: material ? text(v.brand) : undefined,
+    modelNumber: material ? text(v.modelNumber) : undefined,
     size: material ? text(v.size) : undefined,
     finish: material ? text(v.finish) : undefined,
     trackStock: material ? v.trackStock : undefined,
     minStock: material && v.trackStock ? text(v.minStock) : undefined,
     barcode: material ? text(v.barcode) : undefined,
-    imageId: material ? v.image?.id : undefined,
+    imageId: v.image?.id,
     otherUnits: otherUnits.length ? otherUnits : undefined,
     purchaseUnit: material && [v.unit, ...otherUnits.map((row) => row.unit)].includes(v.purchaseUnit)
       ? text(v.purchaseUnit)

@@ -274,16 +274,15 @@ const PrivateRoutes = () => {
         {/* Billing is its own top-level ERP module: one nested route tree that owns its
             header tabs, so every Billing page is a real URL under /billing/*. Access per
             tab is handled inside via the `billing.*` access areas. */}
-        <Route
-          path='/purchase/items'
-          element={
-            <PackGuard pack="psa">
-              <SuspensedView>
-                <ItemMasterPage />
-              </SuspensedView>
-            </PackGuard>
-          }
-        />
+        {tabRoutes(
+          '/purchase/items',
+          TAB_PATHS.items,
+          <PackGuard pack="psa">
+            <SuspensedView>
+              <ItemMasterPage />
+            </SuspensedView>
+          </PackGuard>,
+        )}
         {/* The rest of the path is the open tab. */}
         <Route
           path='/purchase/items/:itemId/*'

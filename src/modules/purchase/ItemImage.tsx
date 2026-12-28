@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { HardHat, Package, Wrench } from 'lucide-react';
+import { Package, Wrench } from 'lucide-react';
 
 import ItemImageDialog from './ItemImageDialog';
 
 import { ItemType } from './item-form';
+import { LabourIcon } from './labour-icon';
 import { itemImageUrl, type ItemRow } from '@/services/purchase';
 
-const PLACEHOLDER = { [ItemType.MATERIAL]: Package, [ItemType.SERVICE]: Wrench, [ItemType.LABOUR]: HardHat };
+const PLACEHOLDER = { [ItemType.MATERIAL]: Package, [ItemType.SERVICE]: Wrench, [ItemType.LABOUR]: LabourIcon };
 
 /** The item's picture, large enough to know it by. A click shows the whole of it. */
 export default function ItemImage({ item }: { item: Pick<ItemRow, 'name' | 'type' | 'imageId'> }) {

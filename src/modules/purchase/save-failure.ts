@@ -14,7 +14,7 @@ export interface SaveFailure {
   problems: Problem[];
   /** An earlier save under this key succeeded, and its answer never arrived. */
   alreadySaved: boolean;
-  /** Someone changed or deleted the item since it was opened. */
+  /** Someone changed the item or archived it since it was opened. */
   conflict: boolean;
 }
 
@@ -36,22 +36,20 @@ export const NO_ANSWER = `Couldn’t reach the server. ${KEPT} Try again.`;
 
 /** The fields that can show an error. */
 const SHOWN = new Set([
-  'category', 'subCategory', 'name', 'brand', 'size', 'finish', 'code', 'taxCode', 'description', 'unit',
-  'otherUnits', 'purchaseUnit', 'taxTreatment', 'gstRate', 'rate', 'minStock', 'tdsWorkType', 'suppliers',
-  'preferredSupplier', 'barcode', 'image',
+  'category', 'subCategory', 'subService', 'name', 'brand', 'modelNumber', 'size', 'taxCode', 'description', 'unit', 'taxTreatment', 'gstRate', 'rate',
+  'tdsWorkType', 'suppliers', 'preferredSupplier', 'barcode', 'image',
 ]);
-const SUPPLIER_ROW = /^supplierDetails\.(\d+)(?:\.(\w+))?$/;
+/** A material's form has no suppliers. */
+const isShown = (field: string, type: ItemType) =>
+  SHOWN.has(field) && !(type === ItemType.MATERIAL && /supplier/i.test(field));
+const SUPPLIER_ROW = /^supplierDetails\.(\d+)/;
 
 /** `supplierDetails.N` counts in the array that was sent, so the supplier is found by its id. */
 function onForm({ path, message }: Problem, body: CreateItemBody, values: ItemFormValues): Problem {
   const row = SUPPLIER_ROW.exec(path);
   if (!row) return { path, message };
   const id = body.suppliers?.[Number(row[1])]?.id;
-  const index = values.supplierDetails.findIndex((detail) => detail.supplierId === id);
-  if (row[2] && index >= 0 && values.type === ItemType.MATERIAL) {
-    return { path: `supplierDetails.${index}.${row[2]}`, message };
-  }
-  const name = values.supplierDetails[index]?.name;
+  const name = values.supplierDetails.find((detail) => detail.supplierId === id)?.name;
   return { path: 'suppliers', message: name ? `${name}: ${message}` : message };
 }
 
@@ -83,7 +81,7 @@ export function readSaveFailure(error: unknown, body: CreateItemBody, values: It
     data.validationError.forEach((problem) => {
       const { path, message } = onForm(problem, body, values);
       const field = path.split('.')[0];
-      if (!SHOWN.has(field) && field !== 'supplierDetails') unshown.push(message);
+      if (!isShown(field, values.type)) unshown.push(message);
       else found.set(path, found.has(path) ? `${found.get(path)}. ${message}` : message);
     });
     const problems = Array.from(found, ([path, message]) => ({ path, message }));
@@ -92,7 +90,19 @@ export function readSaveFailure(error: unknown, body: CreateItemBody, values: It
   return failure(BY_STATUS[status] ?? UNKNOWN_FAILURE);
 }
 
-/** Of opening, deleting or restoring an item, or changing its suppliers. `isFinal`: trying the same again cannot help. */
+/** Of saving the tax settings or a department code. */
+export function readSettingsFailure(error: unknown) {
+  const { response } = (error ?? {}) as ErrorReply;
+  if (!response) return NO_ANSWER;
+  const { status, data } = response;
+  // The app's sign-out answers instead.
+  if (status === 401) return '';
+  if (status === 403) return 'You don’t have permission to change these settings.';
+  if (status === 422 && data?.validationError?.length) return data.validationError.map((problem) => problem.message).join('. ');
+  return BY_STATUS[status] ?? 'Couldn’t save the settings. Your entries are kept. Try again.';
+}
+
+/** Of opening an item, archiving or restoring it, or changing its suppliers. `isFinal`: trying the same again cannot help. */
 export function readActionFailure(error: unknown, action: string) {
   const { response } = (error ?? {}) as ErrorReply;
   if (!response) return { message: 'Couldn’t reach the server. Try again.', isFinal: false };

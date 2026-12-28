@@ -51,7 +51,7 @@ export function useItems() {
   const result = useQuery({
     queryKey: [...ITEMS_KEY, 'list', query],
     queryFn: () => listItems(query),
-    // Not from active to deleted and back: their buttons differ.
+    // Not from active to archived and back: their buttons differ.
     placeholderData: (previous, previousQuery) =>
       (previousQuery?.queryKey[3] as ItemListQuery | undefined)?.status === query.status ? previous : undefined,
   });

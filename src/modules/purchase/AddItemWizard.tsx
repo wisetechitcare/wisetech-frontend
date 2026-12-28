@@ -20,16 +20,16 @@ import { useDiscardConfirm } from '@app/modules/common/components/ui/useDiscardC
 import { ButtonVariant } from '@/components/common/button/button-variants';
 import {
   AMOUNT_MESSAGE,
-  DAYS_MESSAGE,
   EMPTY_ITEM,
   STEP_FIELDS,
   firstStepWithError,
   itemResolver,
+  listsFor,
   toFormValues,
   toItemPayload,
   type ItemFormValues,
 } from './item-form';
-import { ITEM_STEPS, itemSteps, itemSummary } from './item-overview';
+import { FORM_TEXT, stepsFor, itemSteps, itemSummary } from './item-overview';
 import { UNKNOWN_FAILURE, readSaveFailure } from './save-failure';
 import { PURCHASE_LISTS_KEY, ITEMS_KEY, usePurchaseLists } from './usePurchaseLists';
 import { toast } from '@/ds/ui/sonner';
@@ -45,6 +45,8 @@ export interface AddItemWizardProps {
   /** Opens the item again as it is now, after someone else changed it. */
   onReload?: () => void;
   reloading?: boolean;
+  /** Back from the first step, to choose another type. */
+  onChangeType?: () => void;
 }
 
 enum FocusTarget {
@@ -62,12 +64,13 @@ const clientErrorPaths = (errors: object, prefix = ''): string[] =>
     return 'type' in value && value.type === 'server' ? [] : [path];
   });
 
-export default function AddItemWizard({ show, onClose, initialValues, item, onReload, reloading }: AddItemWizardProps) {
+export default function AddItemWizard({ show, onClose, initialValues, item, onReload, reloading, onChangeType }: AddItemWizardProps) {
   const lists = usePurchaseLists();
+  const ownLists = listsFor(lists.data, item);
   const form = useForm<ItemFormValues, typeof lists.data>({
     defaultValues: item ? toFormValues(item) : { ...EMPTY_ITEM, ...initialValues },
     resolver: itemResolver,
-    context: lists.data,
+    context: ownLists,
   });
   const queryClient = useQueryClient();
   const { mutateAsync } = useMutation({
@@ -88,8 +91,10 @@ export default function AddItemWizard({ show, onClose, initialValues, item, onRe
   const [step, setStep] = useState<number>(0);
   const bodyRef = useRef<HTMLElement>(null);
   const discard = useDiscardConfirm(() => isDirty, onClose, { title: item ? 'Discard your changes?' : 'Discard this item?' });
-  const isLastStep = step === ITEM_STEPS.length - 1;
-  const title = item ? 'Edit Item' : 'Add Item';
+  const changeType = useDiscardConfirm(() => isDirty, () => onChangeType?.(), {
+    title: 'Go back and discard this item?',
+    message: 'The details you entered will be lost.',
+  });
 
   // A new object each time, so asking for the same target twice still moves focus.
   const [focusRequest, setFocusRequest] = useState<{ target: FocusTarget } | null>(null);
@@ -110,6 +115,10 @@ export default function AddItemWizard({ show, onClose, initialValues, item, onRe
 
   // Continue validates by hand, so re-check the fields already showing an error as the values change.
   const values = useWatch({ control: form.control }) as ItemFormValues;
+  const text = FORM_TEXT[values.type];
+  const steps = stepsFor(values.type);
+  const isLastStep = step === steps.length - 1;
+  const title = `${item ? 'Edit' : 'Add'} ${text.title}`;
   useEffect(() => {
     const invalid = clientErrorPaths(form.formState.errors) as Path<ItemFormValues>[];
     if (invalid.length) void form.trigger(invalid);
@@ -121,9 +130,7 @@ export default function AddItemWizard({ show, onClose, initialValues, item, onRe
       (input) => input.validity.badInput,
     );
     bad.forEach((input) =>
-      form.setError(input.name as Path<ItemFormValues>, {
-        message: input.name.endsWith('leadTimeDays') ? DAYS_MESSAGE : AMOUNT_MESSAGE,
-      }));
+      form.setError(input.name as Path<ItemFormValues>, { message: AMOUNT_MESSAGE }));
     return bad.length > 0;
   };
 
@@ -143,8 +150,8 @@ export default function AddItemWizard({ show, onClose, initialValues, item, onRe
   };
 
   const submit = async (submitted: ItemFormValues, afterSave: (values: ItemFormValues) => void) => {
-    if (!lists.data) return;
-    const body = toCreateItemBody(toItemPayload(submitted), lists.data);
+    if (!ownLists) return;
+    const body = toCreateItemBody(toItemPayload(submitted, ownLists), ownLists);
     keyRef.current ||= uid();
     setAlreadySaved('');
     setConflict('');
@@ -154,8 +161,6 @@ export default function AddItemWizard({ show, onClose, initialValues, item, onRe
       message = await mutateAsync({ body, key: keyRef.current });
       isError = false;
       keyRef.current = '';
-      // A save can add a sub-category.
-      void queryClient.invalidateQueries({ queryKey: PURCHASE_LISTS_KEY });
       void queryClient.invalidateQueries({ queryKey: ITEMS_KEY });
       afterSave(submitted);
     } catch (error) {
@@ -208,8 +213,9 @@ export default function AddItemWizard({ show, onClose, initialValues, item, onRe
     )(event);
   };
 
-  const startNextItem = ({ type, category, subCategory }: ItemFormValues) => {
-    form.reset({ ...EMPTY_ITEM, type, category, subCategory });
+  const startNextItem = ({ type, category, subCategory, subService, parent, ownNumber }: ItemFormValues) => {
+    // The next variant starts like the first one did.
+    form.reset({ ...EMPTY_ITEM, ...(parent && initialValues), type, category, subCategory, subService, parent, ownNumber });
     showStep(0);
   };
 
@@ -227,11 +233,11 @@ export default function AddItemWizard({ show, onClose, initialValues, item, onRe
               module="purchase-item"
               icon={<Package className="size-6 md:size-8" />}
               headerTitle={title}
-              headerSub={item ? `${item.code} · Update details, units, tax and suppliers` : 'Details, units, tax and suppliers'}
+              headerSub={`${item ? `${item.code} · Update details` : 'Details'}, ${steps[2] ? `units, tax and ${steps[2].label.toLowerCase()}` : 'units and tax'}`}
               rail={
                 <WizardRail
-                  title="Item"
-                  steps={itemSteps(values, form.formState.errors, step, lists.data)}
+                  title={text.short}
+                  steps={itemSteps(values, form.formState.errors, step, ownLists)}
                   onStepClick={isSubmitting ? undefined : goToStep}
                 />
               }
@@ -239,11 +245,11 @@ export default function AddItemWizard({ show, onClose, initialValues, item, onRe
               // What is being saved must not change: a success drops later edits.
               canvasInert={isSubmitting}
               stepIndex={step}
-              stepCount={ITEM_STEPS.length}
-              title={ITEM_STEPS[step].title}
-              subtitle={ITEM_STEPS[step].subtitle}
-              summaryTitle="Item Summary"
-              summary={<SummarySidebar title="Item Summary" rows={itemSummary(values, item?.code)} />}
+              stepCount={steps.length}
+              title={steps[step].title}
+              subtitle={steps[step].subtitle}
+              summaryTitle={`${text.short} Summary`}
+              summary={<SummarySidebar title={`${text.short} Summary`} rows={itemSummary(values, item?.code, ownLists)} />}
               notice={
                 <>
                   {uploading && (
@@ -275,10 +281,10 @@ export default function AddItemWizard({ show, onClose, initialValues, item, onRe
                   onDirectSave={save(item ? onClose : startNextItem)}
                   directSaveLabel={item ? 'Save Changes' : 'Save and Add Another'}
                   directSaveDisabled={uploading}
-                  onBack={() => goToStep(step - 1)}
-                  backDisabled={step === 0}
+                  onBack={step === 0 ? changeType.requestClose : () => goToStep(step - 1)}
+                  backDisabled={step === 0 && !onChangeType}
                   onNext={isLastStep ? save(onClose) : undefined}
-                  nextLabel={isLastStep ? (item ? 'Save Item' : 'Add Item') : 'Save & Continue'}
+                  nextLabel={isLastStep ? (item ? `Save ${text.short}` : text.add) : 'Save & Continue'}
                   nextDisabled={isLastStep && uploading}
                 />
               }
@@ -298,9 +304,9 @@ export default function AddItemWizard({ show, onClose, initialValues, item, onRe
                   </AlertDescription>
                 </Alert>
               )}
-              <CrmSection title={ITEM_STEPS[step].title}>
+              <CrmSection title={steps[step].title}>
                 {step === 0 && <ItemDetailsStep item={item} />}
-                {step === 1 && <UnitsTaxStep isEditing={!!item} />}
+                {step === 1 && <UnitsTaxStep item={item} />}
                 {step === 2 && <SuppliersStep />}
               </CrmSection>
             </WizardFrame>
@@ -308,6 +314,7 @@ export default function AddItemWizard({ show, onClose, initialValues, item, onRe
         </FormProvider>
       </FullscreenWizardModal>
       {discard.dialog}
+      {changeType.dialog}
     </>
   );
 }

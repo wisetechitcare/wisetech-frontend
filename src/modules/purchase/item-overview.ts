@@ -1,25 +1,49 @@
-import { ITEM_TYPE_OPTIONS, STEP_FIELDS, TAX_OPTIONS, TaxTreatment, isAmount, validateItem, type ItemFormValues } from './item-form';
+import {
+  ITEM_LABELS, ITEM_TYPE_OPTIONS, ItemType, STEP_FIELDS, UNIT_LABEL, isAmount, validateItem, type ItemFormValues,
+} from './item-form';
+import { hasGstRate } from './tax-settings';
 
 import type { WizardRailStep } from '@/shared/form-engine/components/WizardSidebar/WizardSidebar';
 import type { SummaryRow } from '@/shared/form-engine/types/formEngine.types';
 import type { PurchaseLists } from '@/services/purchase';
 import { formatCurrencyDecimal } from '@utils/currency';
 
-export const ITEM_STEPS = [
-  { id: 'item', label: 'Item', title: 'Item Details', subtitle: 'Picture, name, category and codes' },
-  { id: 'units', label: 'Units & Tax', title: 'Units & Tax', subtitle: 'Units, GST, rate and stock' },
-  { id: 'suppliers', label: 'Suppliers', title: 'Suppliers', subtitle: 'Who you buy it from' },
-];
+/** The words around the form, by type. */
+export const FORM_TEXT = {
+  [ItemType.MATERIAL]: {
+    title: 'Material Item', short: 'Item', add: 'Add Item', details: 'Item Details',
+    detailsHint: 'Picture, name, category and codes', unitsHint: 'Unit, GST, rate and barcode',
+  },
+  [ItemType.SERVICE]: {
+    title: 'Service Item', short: 'Service', add: 'Add Service', details: 'Service Details',
+    detailsHint: 'Picture, name, category, codes and scope of work', unitsHint: 'Unit, GST, rate and TDS',
+  },
+  [ItemType.LABOUR]: {
+    title: 'Labour Work', short: 'Labour', add: 'Add Labour Entry', details: 'Work Details',
+    detailsHint: 'Picture, work title, category, codes and description', unitsHint: 'Pay basis, GST, rate and TDS',
+  },
+};
+
+export const stepsFor = (type: ItemType) => {
+  const { short, details, detailsHint, unitsHint } = FORM_TEXT[type];
+  const { suppliers } = ITEM_LABELS[type];
+  return [
+    { id: 'item', label: short, title: details, subtitle: detailsHint },
+    { id: 'units', label: 'Units & Tax', title: 'Units & Tax', subtitle: unitsHint },
+    // A material's are added on its own page.
+    ...(type === ItemType.MATERIAL ? [] : [{ id: 'suppliers', label: suppliers, title: suppliers, subtitle: 'Who you buy it from' }]),
+  ];
+};
 const SUPPLIERS_STEP = 2;
 
 /** The steps for the list on the left. A step is done when nothing in it would stop a save. */
 export function itemSteps(values: ItemFormValues, errors: object, current: number, lists?: PurchaseLists): WizardRailStep[] {
   const wrong = new Set(Object.keys(validateItem(values, lists)).map((path) => path.split('.')[0]));
-  return ITEM_STEPS.map(({ id, label, subtitle }, index) => {
+  return stepsFor(values.type).map(({ id, label, subtitle }, index) => {
     const fields: string[] = STEP_FIELDS[index];
     const valid = !fields.some((field) => wrong.has(field));
     // Nothing is required of the suppliers, so blank they count only once passed.
-    const isDone = valid && (index !== SUPPLIERS_STEP || index < current || values.suppliers.length > 0 || !!values.barcode);
+    const isDone = valid && (index !== SUPPLIERS_STEP || index < current || values.suppliers.length > 0);
     const hasShownError = fields.some((field) => field in errors);
     const status = hasShownError ? 'error' : index === current ? 'active' : isDone ? 'completed' : 'pending';
     return { id, label, subtitle, status, isDone: isDone && !hasShownError };
@@ -27,21 +51,25 @@ export function itemSteps(values: ItemFormValues, errors: object, current: numbe
 }
 
 /** What has been filled in so far, for the panel on the right. An empty value shows as a dash. */
-export function itemSummary(values: ItemFormValues, code?: string): SummaryRow[] {
+export function itemSummary(values: ItemFormValues, code?: string, lists?: PurchaseLists): SummaryRow[] {
   const labelOf = (options: { value: string; label: string }[], value: string) =>
     options.find((option) => option.value === value)?.label ?? value;
-  const gst = values.taxTreatment === TaxTreatment.TAXABLE
+  const gst = hasGstRate(values.taxTreatment, lists)
     ? values.gstRate && `${values.gstRate}%`
-    : labelOf(TAX_OPTIONS, values.taxTreatment);
+    : lists?.taxTreatments.find((entry) => entry.id === values.taxTreatment)?.name;
+  const labels = ITEM_LABELS[values.type];
   return [
-    { label: 'Name', value: values.name.trim(), isStrong: true },
-    { label: 'Code', value: code ?? (values.code.trim() || 'Automatic') },
+    { label: labels.name, value: values.name.trim(), isStrong: true },
+    { label: labels.code, value: code ?? 'Automatic' },
     { label: 'Type', value: labelOf(ITEM_TYPE_OPTIONS, values.type) },
-    { label: 'Category', value: [values.category, values.subCategory].filter(Boolean).join(' › ') },
-    { label: 'Base Unit', value: values.unit },
-    { label: 'Rate', value: isAmount(values.rate) ? formatCurrencyDecimal(values.rate.trim(), 'INR') : '' },
+    { label: 'Category', value: [values.category, values.subCategory, values.subService].filter(Boolean).join(' › ') },
+    ...(values.parent ? [{ label: 'Variant of', value: values.parent.code }] : []),
+    { label: UNIT_LABEL[values.type], value: values.unit },
+    { label: labels.rate, value: isAmount(values.rate) ? formatCurrencyDecimal(values.rate.trim(), 'INR') : '' },
     { label: 'GST', value: gst },
-    { label: 'Suppliers', value: values.suppliers.length ? String(values.suppliers.length) : '' },
-    { label: 'Preferred', value: values.supplierDetails.find((row) => row.supplierId === values.preferredSupplier)?.name },
+    ...(values.type === ItemType.MATERIAL ? [] : [
+      { label: labels.suppliers, value: values.suppliers.length ? String(values.suppliers.length) : '' },
+      { label: labels.preferred, value: values.supplierDetails.find((row) => row.supplierId === values.preferredSupplier)?.name },
+    ]),
   ];
 }

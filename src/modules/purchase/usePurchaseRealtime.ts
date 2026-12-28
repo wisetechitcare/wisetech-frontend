@@ -39,7 +39,7 @@ export function usePurchaseRealtime() {
     };
 
     socket.on('purchase:lists.changed', () => soon(PURCHASE_LISTS_KEY));
-    // A saved item changes what a name is similar to. A sub-category it added is a change of the lists.
+    // A saved item changes what a name is similar to.
     socket.on('purchase:items.changed', () => soon(ITEMS_KEY));
     // Whatever changed while there was no connection was never announced.
     socket.on('connect', () => {

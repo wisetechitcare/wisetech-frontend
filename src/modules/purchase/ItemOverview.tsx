@@ -3,7 +3,8 @@ import { FileText, History, IndianRupee, Ruler } from 'lucide-react';
 import { DescriptionList } from '@/ds/patterns/description-list';
 import { EntityCard } from '@/ds/patterns/entity-card';
 
-import { ITEM_LABELS, ItemType, TAX_OPTIONS, UNIT_LABEL } from './item-form';
+import { ITEM_LABELS, ItemType, UNIT_LABEL, listsFor } from './item-form';
+import { usePurchaseLists } from './usePurchaseLists';
 import type { ItemDetail } from '@/services/purchase';
 import { formatCurrencyDecimal } from '@utils/currency';
 import { formatDate } from '@utils/dateFormats';
@@ -12,29 +13,15 @@ import { formatDate } from '@utils/dateFormats';
 export default function ItemOverview({ item }: { item: ItemDetail }) {
   const labels = ITEM_LABELS[item.type];
   const isMaterial = item.type === ItemType.MATERIAL;
-  const taxLabel = TAX_OPTIONS.find((option) => option.value === item.taxTreatment)?.label;
+  const lists = usePurchaseLists();
+  const taxLabel = listsFor(lists.data, item)?.taxTreatments.find((entry) => entry.id === item.taxTreatment)?.name;
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <EntityCard title={isMaterial ? 'Units and Stock' : 'Unit'} icon={<Ruler />} tone="blue">
+      <EntityCard title="Unit" icon={<Ruler />} tone="blue">
         <DescriptionList
           rows={[
             { label: UNIT_LABEL[item.type], value: item.unit },
-            ...(isMaterial
-              ? [
-                  { label: 'Purchase Unit', value: item.purchaseUnit ?? 'Same as base unit' },
-                  {
-                    label: 'Other Units',
-                    value: item.otherUnits.length > 0 && (
-                      <ul className="m-0 list-none space-y-1 p-0">
-                        {item.otherUnits.map(({ unit, factor }) => <li key={unit}>1 {unit} = {factor} {item.unit}</li>)}
-                      </ul>
-                    ) || null,
-                  },
-                  { label: 'Track Stock', value: item.trackStock ? 'Yes' : 'No' },
-                  ...(item.trackStock ? [{ label: 'Minimum Stock', value: item.minStock && `${item.minStock} ${item.unit}` }] : []),
-                ]
-              : []),
           ]}
         />
       </EntityCard>

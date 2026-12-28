@@ -24,23 +24,17 @@ export const SUPPLIERS = [
 export function fakeServer() {
   const server = {
     saves: [] as { body: CreateItemBody; key: string }[],
-    /** New categories and units, as sent. */
+    /** New units, as sent. */
     creates: [] as { url: string; body: Record<string, unknown> }[],
     create: ((config) => {
       const body = JSON.parse(config.data);
-      const units = config.url?.endsWith('/units');
-      const row = { id: `new-${body.name}`, ...body, ...(!units && { parentId: null }) };
+      const row = { id: `new-${body.name}`, ...body };
       // Like the service, the next read of the lists has it.
       const read = server.lists;
       server.lists = async (next) => {
         const reply = await read(next);
         const data = reply.data as PurchaseLists;
-        return {
-          ...reply,
-          data: units
-            ? { ...data, units: [...data.units, row] }
-            : { ...data, categories: [...data.categories, row] },
-        };
+        return { ...reply, data: { ...data, units: [...data.units, row] } };
       };
       return { status: 201, data: row };
     }) as Handler,
@@ -57,6 +51,8 @@ export function fakeServer() {
     changes: [] as { method: string; url: string; body: Record<string, unknown> }[],
     detail: (() => ({ status: 404, data: { message: 'This item does not exist' } })) as Handler,
     change: (() => ({ status: 200, data: { id: 'item-1', version: 2 } })) as Handler,
+    taxSettings: ((config) => ({ status: 200, data: JSON.parse(config.data) })) as Handler,
+    department: (() => ({ status: 200, data: {} })) as Handler,
     save: (() => ({ status: 201, data: { id: 'item-1', code: 'MAT-00001' } })) as Handler,
   };
   const route = (config: InternalAxiosRequestConfig) => {
@@ -69,13 +65,22 @@ export function fakeServer() {
       server.similarCalls += 1;
       return server.similar(config);
     }
-    if (/\/(categories|units)$/.test(config.url ?? '')) {
+    if (config.url?.endsWith('/units')) {
       server.creates.push({ url: config.url ?? '', body: JSON.parse(config.data) });
       return server.create(config);
     }
     if (config.url?.endsWith('/images')) {
       server.uploads.push({ file: config.data, type: String(config.headers['Content-Type']) });
       return server.upload(config);
+    }
+    if (config.url?.endsWith('/tax-settings')) {
+      server.changes.push({ method: config.method ?? '', url: 'tax-settings', body: JSON.parse(config.data) });
+      return server.taxSettings(config);
+    }
+    const [, department] = config.url?.split('/departments/') ?? [];
+    if (department) {
+      server.changes.push({ method: config.method ?? '', url: `departments/${department}`, body: JSON.parse(config.data) });
+      return server.department(config);
     }
     const [, one] = config.url?.split('/items/') ?? [];
     if (one && config.method === 'get') return server.detail(config);
@@ -106,3 +111,16 @@ export const renderWithQueries = (element: ReactElement): RenderResult => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}>{element}</QueryClientProvider>);
 };
+
+/** jsdom lacks what the kit popups use to animate. */
+export function stubPopupAnimations() {
+  (globalThis as { SVGGeometryElement?: unknown }).SVGGeometryElement ??= class {};
+  Element.prototype.getAnimations ??= () => [];
+  Element.prototype.animate ??= function animate() {
+    const done = Promise.resolve();
+    return {
+      finished: done, ready: done, onfinish: null,
+      cancel() {}, finish() {}, pause() {}, play() {}, addEventListener() {}, removeEventListener() {},
+    } as unknown as Animation;
+  };
+}

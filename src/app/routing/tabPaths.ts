@@ -30,6 +30,7 @@ export const TAB_PATHS = {
     ],
     organizationProfile: ['organizations', 'configure'],
     employees: ['employees', 'configure'],
+    items: ['products-list', 'configure'],
     // Detail stays at /employees/meetings/:meetingId — static tab slugs must be registered first.
     meetings: [
         'overview',

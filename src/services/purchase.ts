@@ -2,13 +2,53 @@ import axios from 'axios';
 
 import { apiClient } from '@/lib/apiClient';
 import { PURCHASE } from '@constants/api-endpoint';
-import type { ItemPayload, ItemType, TaxTreatment } from '@/modules/purchase/item-form';
+import { categoryChoices } from '@/modules/purchase/item-categories';
+import type { ItemPayload, ItemType } from '@/modules/purchase/item-form';
 
-export interface PurchaseLists {
-  categories: { id: string; type: ItemType; name: string; parentId: string | null }[];
+export interface TaxTreatment {
+  id: string;
+  name: string;
+  /** An item with it has a GST rate too. */
+  hasRate: boolean;
+  /** Of a built-in one, which can be restored but not deleted. */
+  defaultName: string | null;
+}
+
+export interface GstRate {
+  rate: string;
+  /** Of a built-in one, which can be restored but not deleted. */
+  defaultRate: string | null;
+}
+
+/** What the item form offers for GST. Each company has its own. */
+export interface TaxSettings {
+  taxTreatments: TaxTreatment[];
+  gstRates: GstRate[];
+}
+
+/** An entry without an id is a new one. */
+export interface TaxSettingsBody {
+  taxTreatments: (Pick<TaxTreatment, 'name' | 'hasRate'> & { id?: string })[];
+  gstRates: GstRate[];
+}
+
+/** A company type, as the start of its items' codes. */
+export interface Department {
+  id: string;
+  name: string;
+  /** Two letters. */
+  code: string;
+  /** Items have it, so it can no longer change. */
+  locked: boolean;
+}
+
+export interface PurchaseLists extends TaxSettings {
+  /** None from a service from before the department codes. */
+  departments?: Department[];
+  /** `level`: see `CategoryLevel`. `type` comes only from a service from before every type shared them. */
+  categories: { id: string; type?: ItemType; name: string; parentId: string | null; level: number }[];
   /** `group` is the heading a unit stands under. */
   units: { id: string; name: string; decimals: number; types: ItemType[]; group: string }[];
-  gstRates: string[];
   tdsWorkTypes: string[];
   /** GST's Unit Quantity Codes. */
   uqcCodes: string[];
@@ -16,11 +56,6 @@ export interface PurchaseLists {
 
 export type PurchaseCategory = PurchaseLists['categories'][number];
 export type PurchaseUnit = PurchaseLists['units'][number];
-
-export interface CreateCategoryBody {
-  type: ItemType;
-  name: string;
-}
 
 export interface CreateUnitBody {
   name: string;
@@ -49,7 +84,7 @@ export enum ItemSort {
   UPDATED = 'updatedAt',
 }
 
-/** An archived item is one that was deleted: it can be restored. */
+/** An archived item can be restored, and is never deleted. */
 export enum ItemStatus {
   ACTIVE = 'active',
   ARCHIVED = 'archived',
@@ -76,12 +111,17 @@ export interface ItemRow {
   brand: string | null;
   size: string | null;
   finish: string | null;
+  modelNumber: string | null;
+  /** Of a variant's main item. */
+  parentCode: string | null;
   category: string;
   subCategory: string | null;
+  subService: string | null;
   unit: string;
   rate: string | null;
   gstRate: string | null;
   imageId: string | null;
+  createdAt: string;
   updatedAt: string;
 }
 
@@ -106,25 +146,44 @@ export interface ItemSupplier {
   contact: Record<'type' | 'phone' | 'email' | 'city' | 'state' | 'gstNumber', string | null> | null;
 }
 
-/** A whole item, for showing and editing it. Names, not ids; amounts are decimal strings. */
+export interface ItemVariant {
+  id: string;
+  code: string;
+  name: string;
+  modelNumber: string | null;
+  size: string | null;
+  archived: boolean;
+}
+
+/** A whole item, for showing and editing it. Units by name; amounts are decimal strings. */
 export interface ItemDetail {
   id: string;
   version: number;
   archived: boolean;
   type: ItemType;
   code: string;
+  categoryId: string;
   category: string;
+  subCategoryId: string | null;
   subCategory: string | null;
+  subServiceId: string | null;
+  subService: string | null;
   name: string;
   brand: string | null;
   size: string | null;
   finish: string | null;
+  modelNumber: string | null;
+  /** The main item, when this is a variant of one. */
+  parent: Pick<ItemVariant, 'id' | 'code' | 'name'> | null;
+  /** None from a service from before the variants. */
+  variants?: ItemVariant[];
   taxCode: string | null;
   description: string | null;
   unit: string;
   purchaseUnit: string | null;
   otherUnits: { unit: string; factor: string }[];
-  taxTreatment: TaxTreatment;
+  /** The id of a treatment. */
+  taxTreatment: string;
   gstRate: string | null;
   rate: string | null;
   trackStock: boolean;
@@ -157,18 +216,23 @@ export interface SharedFileInfo {
 export interface CreateItemBody {
   type: ItemType;
   categoryId: string;
-  subCategory?: string;
+  subCategoryId?: string;
+  subServiceId?: string;
   name: string;
   brand?: string;
   size?: string;
   finish?: string;
-  code?: string;
+  modelNumber?: string;
+  parentId?: string;
+  /** Of a variant: a number of its own in place of the main item's code and a letter. */
+  ownNumber?: boolean;
   taxCode?: string;
   description?: string;
   unitId: string;
   purchaseUnitId?: string;
   otherUnits?: { unitId: string; factor: string }[];
-  taxTreatment: TaxTreatment;
+  /** The id of a treatment. */
+  taxTreatment: string;
   gstRate?: string;
   rate?: string;
   trackStock?: boolean;
@@ -222,11 +286,13 @@ export const approveItemSupplier = (id: string, companyId: string, approved: boo
 
 export const removeItemSupplier = (id: string, companyId: string) => apiClient.delete(`${suppliersUrl(id)}/${companyId}`);
 
-export const createCategory = (body: CreateCategoryBody) =>
-  apiClient.post<PurchaseCategory>(PURCHASE.CATEGORIES, body).then((r) => r.data);
-
 export const createUnit = (body: CreateUnitBody) =>
   apiClient.post<PurchaseUnit>(PURCHASE.UNITS, body).then((r) => r.data);
+
+export const saveTaxSettings = (body: TaxSettingsBody) =>
+  apiClient.put<TaxSettings>(PURCHASE.TAX_SETTINGS, body).then((r) => r.data);
+
+export const saveDepartmentCode = (id: string, code: string) => apiClient.put(`${PURCHASE.DEPARTMENTS}/${id}`, { code });
 
 /** Long enough for a large photo on a slow phone connection. */
 const UPLOAD_TIMEOUT_MS = 120_000;
@@ -256,17 +322,18 @@ export const getSharedFile = (code: string) =>
 /** The wizard picks categories and units by name; the service takes their ids. */
 export function toCreateItemBody(payload: ItemPayload, lists: PurchaseLists): CreateItemBody {
   const {
-    category, unit, purchaseUnit, otherUnits, suppliers, preferredSupplier, supplierDetails, ...rest
+    category, subCategory = '', subService = '', unit, purchaseUnit, otherUnits, suppliers, preferredSupplier, supplierDetails, ...rest
   } = payload;
   const unitId = (name: string) =>
     lists.units.find((row) => row.name === name && row.types.includes(payload.type))?.id ?? '';
+  const { ids } = categoryChoices(lists.categories, { type: payload.type, category, subCategory, subService });
   const details = new Map(supplierDetails?.map(({ supplierId, ...row }) => [supplierId, row]));
 
   return {
     ...rest,
-    categoryId: lists.categories.find(
-      (row) => row.type === payload.type && !row.parentId && row.name === category,
-    )?.id ?? '',
+    categoryId: ids.categoryId ?? '',
+    ...(ids.subCategoryId && { subCategoryId: ids.subCategoryId }),
+    ...(ids.subServiceId && { subServiceId: ids.subServiceId }),
     unitId: unitId(unit),
     ...(purchaseUnit && { purchaseUnitId: unitId(purchaseUnit) }),
     ...(otherUnits && { otherUnits: otherUnits.map((row) => ({ unitId: unitId(row.unit), factor: row.factor })) }),

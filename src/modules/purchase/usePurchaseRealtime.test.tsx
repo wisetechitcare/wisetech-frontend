@@ -77,7 +77,7 @@ const open = async () => {
 const addCategory = () => {
   lists = {
     ...SAMPLE_LISTS,
-    categories: [...SAMPLE_LISTS.categories, { id: 'category-Solar', type: SAMPLE_LISTS.categories[0].type, name: 'Solar', parentId: null }],
+    categories: [...SAMPLE_LISTS.categories, { id: 'category-Solar', type: SAMPLE_LISTS.categories[0].type, name: 'Solar', parentId: null, level: 1 }],
   };
 };
 

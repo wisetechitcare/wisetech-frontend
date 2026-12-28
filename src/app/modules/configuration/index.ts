@@ -17,6 +17,9 @@ export type { ConfigSectionCardProps, ConfigSectionCardAction } from './ConfigSe
 export { ConfigColorChip, ConfigChipGrid } from './ConfigColorChip';
 export type { ConfigColorChipProps, ConfigChipAction } from './ConfigColorChip';
 
+export { default as ConfigItemChip } from './ConfigItemChip';
+export type { ConfigItem, ConfigItemChipProps } from './ConfigItemChip';
+
 export { default as ConfigSettingsRow } from './ConfigSettingsRow';
 export type { ConfigSettingsRowProps } from './ConfigSettingsRow';
 

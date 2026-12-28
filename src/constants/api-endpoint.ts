@@ -1067,8 +1067,9 @@ export const PURCHASE = {
     SUPPLIERS:     'api/v1/purchase/suppliers',
     SIMILAR_ITEMS: 'api/v1/purchase/items/similar',
     ITEMS:         'api/v1/purchase/items',
-    CATEGORIES:    'api/v1/purchase/categories',
     UNITS:         'api/v1/purchase/units',
+    TAX_SETTINGS:  'api/v1/purchase/tax-settings',
+    DEPARTMENTS:   'api/v1/purchase/departments',
     IMAGES:        'api/v1/purchase/images',
     LINKS:         'api/v1/purchase/links',
 };

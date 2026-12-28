@@ -1,6 +1,7 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2 } from 'lucide-react';
+import type { SortingState } from '@tanstack/react-table';
+import { Mail, Phone, Plus, Trash2 } from 'lucide-react';
 
 import Button from '@/components/common/button/Button';
 import IconButton from '@/components/common/button/IconButton';
@@ -10,13 +11,17 @@ import { DataTable } from '@/ds/patterns/data-table';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { SectionHeader } from '@/ds/patterns/section-header';
 import { Badge } from '@/ds/ui/badge';
+import { Card, CardContent } from '@/ds/ui/card';
 import AddSuppliersDialog from './AddSuppliersDialog';
+import FilterMenu from './FilterMenu';
 
 import { ButtonVariant } from '@/components/common/button/button-variants';
 import { readActionFailure } from './save-failure';
 import { ITEMS_KEY } from './usePurchaseLists';
-import type { ColumnDef } from '@/ds/patterns/data-table-features';
+import { useIsMobile } from '@/ds/hooks/use-mobile';
+import type { ColumnDef, Row } from '@/ds/patterns/data-table-features';
 import { toast } from '@/ds/ui/sonner';
+import { cn } from '@/lib/utils';
 import {
   addItemSuppliers,
   approveItemSupplier,
@@ -24,6 +29,25 @@ import {
   type ItemDetail,
   type ItemSupplier,
 } from '@/services/purchase';
+
+enum SupplierStatus {
+  APPROVED = 'Approved',
+  NOT_APPROVED = 'Not approved',
+}
+
+const ALL_STATUSES = 'all';
+const STATUS_OPTIONS = [
+  { value: ALL_STATUSES, label: 'All' },
+  ...Object.values(SupplierStatus).map((status) => ({ value: status, label: status })),
+];
+
+const statusOf = ({ approved }: ItemSupplier) => (approved ? SupplierStatus.APPROVED : SupplierStatus.NOT_APPROVED);
+const byApproval = (a: ItemSupplier, b: ItemSupplier) => Number(b.approved) - Number(a.approved);
+
+/** The table turns the result around for `desc`, so the approval is turned around first to stay on top. */
+const approvedFirst = (desc: boolean) => (a: Row<ItemSupplier>, b: Row<ItemSupplier>, column: string) =>
+  byApproval(a.original, b.original) * (desc ? -1 : 1) ||
+  String(a.getValue(column)).localeCompare(String(b.getValue(column)));
 
 interface RowActions {
   onApprove: (supplier: ItemSupplier, approved: boolean) => void;
@@ -35,12 +59,12 @@ interface RowActions {
 /** A context, as the columns must stay the same ones: new columns would remount every cell. */
 const RowActionsContext = createContext<RowActions | null>(null);
 
-function SupplierActions({ supplier }: { supplier: ItemSupplier }) {
+function SupplierActions({ supplier, className }: { supplier: ItemSupplier; className?: string }) {
   const actions = useContext(RowActionsContext);
   if (!actions) return null;
   const { onApprove, onRemove, saving } = actions;
   return (
-    <div className="flex items-center gap-3">
+    <div className={cn('flex items-center gap-3', className)}>
       <SwitchField
         label="Make List"
         className="w-auto"
@@ -55,6 +79,19 @@ function SupplierActions({ supplier }: { supplier: ItemSupplier }) {
     </div>
   );
 }
+
+const locationOf = ({ contact }: ItemSupplier) => [contact?.city, contact?.state].filter(Boolean).join(', ');
+
+const StatusBadge = ({ supplier }: { supplier: ItemSupplier }) => (
+  <Badge variant={supplier.approved ? 'success' : 'danger'} dot>{statusOf(supplier)}</Badge>
+);
+
+const SupplierFlags = ({ supplier }: { supplier: ItemSupplier }) => (
+  <div className="flex flex-wrap gap-1 empty:hidden">
+    {supplier.preferred && <Badge variant="brand">Preferred</Badge>}
+    {!supplier.usable && <Badge variant="amber">Inactive or blacklisted</Badge>}
+  </div>
+);
 
 const text = (label: string, value: (supplier: ItemSupplier) => string | null | undefined): ColumnDef<ItemSupplier> => ({
   id: label,
@@ -74,17 +111,29 @@ const COLUMNS: ColumnDef<ItemSupplier>[] = [
     cell: ({ row: { original: supplier } }) => (
       <div className="space-y-1">
         <div className="font-semibold text-foreground">{supplier.name}</div>
-        <div className="flex flex-wrap gap-1 empty:hidden">
-          {supplier.preferred && <Badge variant="brand">Preferred</Badge>}
-          {!supplier.usable && <Badge variant="amber">Inactive or blacklisted</Badge>}
-        </div>
+        <SupplierFlags supplier={supplier} />
       </div>
+    ),
+  },
+  {
+    id: 'status',
+    accessorFn: statusOf,
+    header: 'Status',
+    enableSorting: false,
+    meta: {
+      label: 'Status',
+      wrap: false,
+      tone: { [SupplierStatus.APPROVED]: 'success', [SupplierStatus.NOT_APPROVED]: 'danger' },
+    },
+    size: 140,
+    cell: ({ row: { original: supplier } }) => (
+      <StatusBadge supplier={supplier} />
     ),
   },
   text('Type', ({ contact }) => contact?.type),
   text('Phone', ({ contact }) => contact?.phone),
   text('Email', ({ contact }) => contact?.email),
-  text('Location', ({ contact }) => [contact?.city, contact?.state].filter(Boolean).join(', ')),
+  text('Location', locationOf),
   text('GSTIN', ({ contact }) => contact?.gstNumber),
 ];
 
@@ -101,6 +150,41 @@ const COLUMNS_WITH_ACTIONS: ColumnDef<ItemSupplier>[] = [
   },
 ];
 
+const CONTACT_LINK = 'flex min-h-8 items-center gap-2 text-primary';
+
+/** For a phone: the same green or red as the row, and the contact a tap away. */
+const supplierCard = (supplier: ItemSupplier) => {
+  const { contact } = supplier;
+  const about = [contact?.type, locationOf(supplier)].filter(Boolean).join(' · ');
+  return (
+    <Card
+      size="sm" variant="panel" tone={supplier.approved ? 'success' : 'danger'}
+      className="border-l-4 border-(--tone) bg-(--tone)/10"
+    >
+      <CardContent className="space-y-3">
+        <div className="space-y-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 text-base font-semibold wrap-anywhere text-foreground">{supplier.name}</div>
+            <StatusBadge supplier={supplier} />
+          </div>
+          <SupplierFlags supplier={supplier} />
+          {about && <div className="text-muted-foreground">{about}</div>}
+          {contact?.gstNumber && <div className="text-muted-foreground">GSTIN {contact.gstNumber}</div>}
+          {contact?.phone && (
+            <a href={`tel:${contact.phone}`} className={CONTACT_LINK}><Phone className="size-4 shrink-0" />{contact.phone}</a>
+          )}
+          {contact?.email && (
+            <a href={`mailto:${contact.email}`} className={CONTACT_LINK}>
+              <Mail className="size-4 shrink-0" /><span className="min-w-0 wrap-anywhere">{contact.email}</span>
+            </a>
+          )}
+        </div>
+        <SupplierActions supplier={supplier} className="justify-between border-t pt-3" />
+      </CardContent>
+    </Card>
+  );
+};
+
 const byId = (supplier: ItemSupplier) => supplier.id;
 
 interface ItemSuppliersProps {
@@ -108,10 +192,23 @@ interface ItemSuppliersProps {
   canEdit: boolean;
 }
 
-/** The approved make list, and under it every supplier, where the list is chosen. */
+/** Every supplier, those on the approved make list first. */
 export default function ItemSuppliers({ item, canEdit }: ItemSuppliersProps) {
   const [isAdding, setIsAdding] = useState<boolean>(false);
   const [removing, setRemoving] = useState<ItemSupplier | null>(null);
+  const [status, setStatus] = useState<string>(ALL_STATUSES);
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const desc = !!sorting[0]?.desc;
+  const columns = useMemo(
+    () => (canEdit ? COLUMNS_WITH_ACTIONS : COLUMNS).map((column) => ({ ...column, sortFn: approvedFirst(desc) })),
+    [canEdit, desc],
+  );
+  const suppliers = useMemo(
+    () => item.suppliers.filter((supplier) => status === ALL_STATUSES || statusOf(supplier) === status).sort(byApproval),
+    [item.suppliers, status],
+  );
+  const approvedCount = item.suppliers.filter(({ approved }) => approved).length;
+  const isPhone = useIsMobile();
   const queryClient = useQueryClient();
   /** Awaited, so that a change is not over before it shows. */
   const refresh = () => queryClient.invalidateQueries({ queryKey: ITEMS_KEY });
@@ -158,42 +255,56 @@ export default function ItemSuppliers({ item, canEdit }: ItemSuppliersProps) {
   );
 
   return (
-    <div className="space-y-8">
-      <section className="space-y-3">
-        <SectionHeader title="Approved Make List" description="The suppliers this item may be bought from." />
+    <div className="space-y-3">
+      <SectionHeader
+        title="Suppliers"
+        description={
+          item.suppliers.length
+            ? `${approvedCount} of ${item.suppliers.length} on the approved make list. Buy this item only from approved suppliers, shown in green.`
+            : undefined
+        }
+      />
+      <RowActionsContext.Provider value={canEdit ? actions : null}>
         <DataTable
-          caption="Approved make list"
-          columns={COLUMNS}
-          data={item.suppliers.filter((supplier) => supplier.approved)}
+          caption="Suppliers"
+          columns={columns}
+          data={suppliers}
           getRowId={byId}
-          searchPlaceholder="Search approved makes"
+          searchPlaceholder="Search suppliers"
           tools={false}
-          empty={
-            <EmptyState
-              size="sm"
-              title="No approved makes yet"
-              description={canEdit ? 'Turn on Make List beside a supplier below to add it here.' : undefined}
+          minWidth={1100}
+          sorting={sorting}
+          onSortingChange={setSorting}
+          filters={
+            <FilterMenu
+              groups={[{ label: 'Make list', value: status, options: STATUS_OPTIONS, onChange: setStatus }]}
+              onClear={() => setStatus(ALL_STATUSES)}
             />
           }
+          renderCard={supplierCard}
+          searchAction={isPhone && addButton}
+          toolbar={!isPhone && addButton}
+          empty={
+            item.suppliers.length ? (
+              <EmptyState
+                variant="no-match"
+                size="sm"
+                title={status === SupplierStatus.APPROVED ? 'No approved suppliers yet' : 'Every supplier is approved'}
+                description={
+                  canEdit && status === SupplierStatus.APPROVED ? 'Turn on Make List beside a supplier to approve it.' : undefined
+                }
+                action={
+                  <Button type="button" variant={ButtonVariant.OUTLINE} onClick={() => setStatus(ALL_STATUSES)}>
+                    Show All Suppliers
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState size="sm" title="No suppliers yet" description="The companies you buy this item from will be listed here." />
+            )
+          }
         />
-      </section>
-
-      <section className="space-y-3">
-        <SectionHeader title="Suppliers" description="Every company that supplies this item." />
-        <RowActionsContext.Provider value={canEdit ? actions : null}>
-          <DataTable
-            caption="Suppliers"
-            columns={canEdit ? COLUMNS_WITH_ACTIONS : COLUMNS}
-            data={item.suppliers}
-            getRowId={byId}
-            searchPlaceholder="Search suppliers"
-            tools={false}
-            minWidth={960}
-            toolbar={addButton}
-            empty={<EmptyState size="sm" title="No suppliers yet" description="The companies you buy this item from will be listed here." />}
-          />
-        </RowActionsContext.Provider>
-      </section>
+      </RowActionsContext.Provider>
 
       {canEdit && isAdding && (
         <AddSuppliersDialog

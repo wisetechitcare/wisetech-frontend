@@ -16,7 +16,7 @@ import type { RootState } from '@redux/store';
 export const ITEMS_SECTION = 'purchase.items';
 
 /**
- * Edit, delete and restore, for the list and an item's own page: what the person may do, and the dialogs to
+ * Edit, archive and restore, for the list and an item's own page: what the person may do, and the dialogs to
  * draw. Used by the page and not a row, which a refetch may take away.
  */
 export function useItemActions() {
@@ -43,7 +43,7 @@ export function useItemActions() {
       if (!item.archived) return setEditing(item);
       setEditing(null);
       refresh();
-      toast.error('This item was deleted.');
+      toast.error('This item is archived.');
     },
     onError: (error) => void report(error, 'open'),
   });
@@ -53,7 +53,7 @@ export function useItemActions() {
       refresh();
       toast.success(`${name} restored`);
     },
-    onError: (error) => void report(error, 'restore'),
+    onError: (error) => void report(error, 'change'),
   });
 
   const confirmDelete = async ({ id, version, name }: ItemRef) => {
@@ -61,11 +61,11 @@ export function useItemActions() {
       await archiveItem(id, version);
     } catch (error) {
       // Thrown again, it keeps the question open for another try.
-      if (!report(error, 'delete')) throw error;
+      if (!report(error, 'change')) throw error;
       return;
     }
     refresh();
-    toast.success(`${name} deleted`);
+    toast.success(`${name} archived`);
   };
 
   const openingId = opening.isPending ? opening.variables : undefined;
@@ -94,10 +94,10 @@ export function useItemActions() {
         <ConfirmDialog
           open
           onOpenChange={(open) => !open && setDeleting(null)}
-          variant="delete"
-          title={`Delete ${deleting.name}?`}
-          description="It leaves the item list and can no longer be chosen. You can restore it from Deleted."
-          confirmLabel="Delete Item"
+          variant="warning"
+          title={`Archive ${deleting.name}?`}
+          description="It leaves the item list and can no longer be chosen. Its code stays its own, and you can restore it any time from Archive."
+          confirmLabel="Archive"
           onConfirm={() => confirmDelete(deleting)}
         />
       )}

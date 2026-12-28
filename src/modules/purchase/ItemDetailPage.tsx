@@ -1,17 +1,21 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { BookOpenText, LayoutList, Pencil, RotateCcw, Trash2, Truck } from 'lucide-react';
+import { BookOpenText, Layers, LayoutList, Truck } from 'lucide-react';
 
 import Button from '@/components/common/button/Button';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { Skeleton } from '@/ds/ui/skeleton';
 import { SectionGuard } from '@app/modules/common/components/SectionGuard';
 import { UnderlineTabs } from '@app/modules/common/components/ui';
+import AddItemWizard from './AddItemWizard';
+import { ItemActionsContext, ItemButtons } from './ItemActions';
 import ItemHeader from './ItemHeader';
 import ItemOverview from './ItemOverview';
 import ItemSuppliers from './ItemSuppliers';
+import ItemVariants from './ItemVariants';
 
-import { ButtonVariant } from '@/components/common/button/button-variants';
+import { variantOf } from './item-form';
 import { ITEMS_PATH } from './ItemLink';
 import { ITEMS_SECTION, useItemActions } from './useItemActions';
 import { ITEMS_KEY } from './usePurchaseLists';
@@ -21,6 +25,7 @@ import { useTabKeyRoute } from '@app/hooks/useTabRoute';
 
 enum ItemTab {
   OVERVIEW = 'overview',
+  VARIANTS = 'variants',
   CATALOGUE = 'catalogue',
   SUPPLIERS = 'suppliers',
 }
@@ -34,6 +39,7 @@ function ItemDetails() {
   const state = useLocation().state as { listSearch?: string } | null;
   const { activeKey, setActiveKey } = useTabKeyRoute(undefined, TAB_KEYS);
   const { canWrite, handlers, dialogs } = useItemActions();
+  const [isAddingVariant, setIsAddingVariant] = useState<boolean>(false);
   usePurchaseRealtime();
   // Under the items' key, so that every change to an item, here or by someone else, reads it again.
   const { data: item, error, refetch } = useQuery({
@@ -68,8 +74,13 @@ function ItemDetails() {
   }
 
   const { onEdit, onDelete, onRestore, busyId } = handlers;
+  const canEdit = canWrite && !item.archived;
   const tabs = [
     { key: ItemTab.OVERVIEW, label: 'Overview', icon: LayoutList },
+    // A variant has none of its own.
+    ...(item.variants && !item.parent
+      ? [{ key: ItemTab.VARIANTS, label: 'Variants', icon: Layers, count: item.variants.length }]
+      : []),
     { key: ItemTab.CATALOGUE, label: 'Catalogue', icon: BookOpenText },
     { key: ItemTab.SUPPLIERS, label: 'Suppliers', icon: Truck, count: item.suppliers.length },
   ];
@@ -80,20 +91,9 @@ function ItemDetails() {
         item={item}
         onBack={back}
         actions={
-          item.archived
-            ? onRestore && (
-                <Button startIcon={<RotateCcw />} loading={busyId === item.id} onClick={() => onRestore(item)}>Restore</Button>
-              )
-            : (onEdit || onDelete) && (
-                <>
-                  {onDelete && (
-                    <Button variant={ButtonVariant.OUTLINE} startIcon={<Trash2 />} onClick={() => onDelete(item)}>Delete</Button>
-                  )}
-                  {onEdit && (
-                    <Button startIcon={<Pencil />} loading={busyId === item.id} onClick={() => onEdit(item)}>Edit</Button>
-                  )}
-                </>
-              )
+          <ItemActionsContext.Provider value={item.archived ? { onRestore, busyId } : { onEdit, onDelete, busyId }}>
+            <ItemButtons item={item} />
+          </ItemActionsContext.Provider>
         }
       />
       <UnderlineTabs
@@ -103,10 +103,16 @@ function ItemDetails() {
         onChange={setActiveKey}
       />
       {activeKey === ItemTab.OVERVIEW && <ItemOverview item={item} />}
+      {activeKey === ItemTab.VARIANTS && item.variants && !item.parent && (
+        <ItemVariants item={item} onAdd={canEdit ? () => setIsAddingVariant(true) : undefined} />
+      )}
       {activeKey === ItemTab.CATALOGUE && (
         <EmptyState title="No catalogue yet" description="Catalogues for this item will be shown here." />
       )}
-      {activeKey === ItemTab.SUPPLIERS && <ItemSuppliers item={item} canEdit={canWrite && !item.archived} />}
+      {activeKey === ItemTab.SUPPLIERS && <ItemSuppliers item={item} canEdit={canEdit} />}
+      {canEdit && isAddingVariant && (
+        <AddItemWizard show initialValues={variantOf(item)} onClose={() => setIsAddingVariant(false)} />
+      )}
       {dialogs}
     </div>
   );

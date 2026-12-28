@@ -29,17 +29,13 @@ afterEach(cleanup);
 /** Waits for the lists, which every field that picks from them needs. */
 const open = async (props: Partial<AddItemWizardProps> = {}) => {
   renderWithQueries(<AddItemWizard show onClose={vi.fn()} {...props} />);
-  await waitFor(() => expect((screen.getByLabelText(/^(Category|Trade)/) as HTMLInputElement).disabled).toBe(false));
+  await waitFor(() => expect((screen.getByLabelText(/^Category/) as HTMLInputElement).disabled).toBe(false));
 };
 const sent = async () => {
   await waitFor(() => expect(server.saves).toHaveLength(1));
   return server.saves[0].body;
 };
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
-const chooseType = async (name: string) => {
-  await userEvent.click(screen.getByLabelText(/^Type/));
-  await userEvent.click(await screen.findByRole('option', { name }));
-};
 const valueOf = (label: RegExp) => (screen.getByLabelText(label) as HTMLInputElement).value;
 
 describe('AddItemWizard: details step', () => {
@@ -50,26 +46,53 @@ describe('AddItemWizard: details step', () => {
     expect(screen.getByText('Choose a category')).toBeTruthy();
   });
 
-  it('relabels by type and keeps the typed name', async () => {
-    await open();
-    await userEvent.type(screen.getByLabelText(/Item Name/), 'Cable');
-    await chooseType('Labour');
-    expect(valueOf(/Work Title/)).toBe('Cable');
-    expect(screen.queryByText('Sub-Category')).toBeNull();
+  it.each([
+    [ItemType.MATERIAL, 'Add Material Item', ['Item Name', 'Category', 'Sub-Category', 'Sub-Service', 'Brand', 'Model Number', 'Size / Specification', 'Item Code', 'HSN Code', 'Description']],
+    [ItemType.SERVICE, 'Add Service Item', ['Service Name', 'Category', 'Sub-Category', 'Sub-Service', 'Service Code', 'SAC Code', 'Scope of Work']],
+    [ItemType.LABOUR, 'Add Labour Work', ['Work Title', 'Category', 'Sub-Category', 'Sub-Service', 'Labour Code', 'SAC Code', 'Work Description']],
+  ])('asks a %s for its own fields, the name first', async (type, title, labels) => {
+    await open({ initialValues: { type } });
+    expect(screen.getAllByText(title).length).toBeGreaterThan(0);
+    const fields = labels.map((label) => screen.getByLabelText(new RegExp(`^${label}`)));
+    const shown = [...document.querySelectorAll('input:not([type=file]):not([tabindex="-1"]), textarea')];
+    expect(shown.filter((field) => fields.includes(field as HTMLElement))).toEqual(fields);
+    expect(screen.queryByLabelText(type === ItemType.MATERIAL ? /^(Type|Finish)/ : /^(Type|Brand|Model|Finish|Size)/)).toBeNull();
   });
 
-  it('drops a category and unit the new type does not have, and their errors', async () => {
-    await open({ initialValues: { category: 'Electrical', name: 'Cable', unit: 'Kilogram (kg)', gstRate: '18', taxCode: '85' } });
-    await click('Save & Continue');
-    expect(await screen.findByText(/HSN must be/)).toBeTruthy();
-    await chooseType('Labour');
-    expect(valueOf(/^Trade/)).toBe('');
-    expect(valueOf(/^SAC/)).toBe('');
-    expect(screen.queryByText(/must be 6 digits/)).toBeNull();
-    await userEvent.click(screen.getByLabelText(/^Trade/));
-    await userEvent.click(await screen.findByRole('option', { name: 'Electrician' }));
-    await click('Save & Continue');
-    expect((await screen.findByLabelText(/Pay Basis/) as HTMLInputElement).value).toBe('');
+  it('says which code the item will get, and never asks for one', async () => {
+    await open({ initialValues: { category: 'Electrical' } });
+    const code = screen.getByLabelText(/^Item Code/) as HTMLInputElement;
+    expect([code.value, code.disabled]).toEqual(['Automatic', true]);
+    expect(screen.getByText('Given on save: EL- and the next number')).toBeTruthy();
+  });
+
+  it('adds a variant under its main item, with a letter or a number of its own', async () => {
+    const parent = { id: 'item-1', code: 'EL-0001', name: 'Cable' };
+    await open({ initialValues: { category: 'Electrical', name: 'Cable', unit: 'Metre (m)', gstRate: '18', parent } });
+    expect(screen.getByText('Given on save: EL-0001 and the next letter')).toBeTruthy();
+    await userEvent.type(screen.getByLabelText(/^Size/), '15mm');
+    await click('Save and Add Another');
+    await waitFor(() => expect(server.saves).toHaveLength(1));
+    expect(server.saves[0].body).toMatchObject({ parentId: 'item-1', name: 'Cable', size: '15mm' });
+    expect(server.saves[0].body).not.toHaveProperty('ownNumber');
+    // The next one starts like the first, without its size.
+    await waitFor(() => expect((screen.getByLabelText(/^Size/) as HTMLInputElement).value).toBe(''));
+    expect((screen.getByLabelText(/^Item Name/) as HTMLInputElement).value).toBe('Cable');
+    await userEvent.type(screen.getByLabelText(/^Size/), '20mm');
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Bought or stocked/i }));
+    await click('Save and Add Another');
+    await waitFor(() => expect(server.saves).toHaveLength(2));
+    expect(server.saves[1].body).toMatchObject({ parentId: 'item-1', ownNumber: true, size: '20mm' });
+  });
+
+  it('goes back to the choice of type, asking first when something was typed', async () => {
+    const onChangeType = vi.fn();
+    await open({ onChangeType });
+    await userEvent.type(screen.getByLabelText(/Item Name/), 'x');
+    await click('Back');
+    expect(onChangeType).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: /^discard/i }));
+    expect(onChangeType).toHaveBeenCalledTimes(1);
   });
 
   it('clears the sub-category when the category changes', async () => {
@@ -77,6 +100,32 @@ describe('AddItemWizard: details step', () => {
     await userEvent.click(screen.getByLabelText(/^Category/));
     await userEvent.click(await screen.findByRole('option', { name: 'Plumbing' }));
     expect(screen.queryByDisplayValue('Cables & wires')).toBeNull();
+  });
+
+  it.each(Object.values(ItemType))('offers a %s the sub-services under the choice above, and greys the field out where there are none', async (type) => {
+    await open({ initialValues: { type, name: 'Cable' } });
+    const pick = async (label: RegExp, option: string) => {
+      await userEvent.click(screen.getByLabelText(label));
+      await userEvent.click(await screen.findByRole('option', { name: option }));
+    };
+    const options = async (label: RegExp) => {
+      await userEvent.click(screen.getByLabelText(label));
+      const names = (await screen.findAllByRole('option')).map((one) => one.textContent);
+      await userEvent.keyboard('{Escape}');
+      return names;
+    };
+    expect((screen.getByLabelText(/^Sub-Category/) as HTMLInputElement).disabled).toBe(true);
+    await pick(/^Category/, 'Plumbing');
+    expect(screen.getByRole('combobox', { name: /^Sub-Service/ })).toHaveProperty('disabled', true);
+    await pick(/^Category/, 'Electrical');
+    expect(await options(/^Sub-Service/)).toEqual(['None', 'Earthing']);
+    expect(await options(/^Sub-Category/)).toEqual(['None', 'Cables & wires', 'Cable trays']);
+    await pick(/^Sub-Category/, 'Cables & wires');
+    await pick(/^Sub-Service/, 'Armoured');
+    expect(screen.getAllByDisplayValue('Armoured').length).toBeGreaterThan(0);
+    await pick(/^Sub-Category/, 'None');
+    expect(screen.queryByDisplayValue('Cables & wires')).toBeNull();
+    expect(screen.queryByDisplayValue('Armoured')).toBeNull();
   });
 
   it('closes at once when untouched', async () => {
@@ -102,37 +151,41 @@ describe('AddItemWizard: units and tax step', () => {
   it('shows the rate in rupees', async () => {
     await open({ initialValues: filled });
     await click('Save & Continue');
-    await userEvent.type(await screen.findByLabelText(/Purchase Rate per Metre, excluding GST/i), '125000');
+    await userEvent.type(await screen.findByLabelText(/^Rate per Metre, excluding GST/i), '125000');
     expect(screen.getByText(`${getCurrencySymbol('INR')}1,25,000`)).toBeTruthy();
   });
 
-  it('adds and removes another unit', async () => {
-    await open({ initialValues: filled });
-    await click('Save & Continue');
-    await userEvent.click(await screen.findByRole('button', { name: 'Add Unit' }));
-    await click('Remove Unit');
-    expect(screen.queryByRole('button', { name: 'Remove Unit' })).toBeNull();
-  });
-
-  it('shows the error on an unfinished unit row', async () => {
-    await open({ initialValues: { ...filled, otherUnits: [{ unit: 'Set', factor: '0' }] } });
-    await click('Save & Continue');
-    await userEvent.click(await screen.findByRole('button', { name: 'Save & Continue' }));
-    expect(await screen.findByText('Enter a number greater than 0')).toBeTruthy();
-  });
-
   it('shows TDS work type for service only', async () => {
-    await open({ initialValues: { ...filled, type: ItemType.SERVICE, category: 'Site Survey', unit: 'Job' } });
+    await open({ initialValues: { ...filled, type: ItemType.SERVICE, category: 'Electrical', unit: 'Job' } });
     await click('Save & Continue');
     expect(await screen.findByText('Type of Work for TDS')).toBeTruthy();
-    expect(screen.queryByLabelText(/Minimum Stock/)).toBeNull();
+    expect(screen.queryByLabelText(/Barcode/)).toBeNull();
+  });
+
+  it('ends with the rate and barcode for a material', async () => {
+    await open({ initialValues: filled });
+    await click('Save & Continue');
+    await userEvent.type(await screen.findByLabelText(/Barcode/), '890');
+    expect(screen.queryByLabelText(/Purchase Unit|Minimum Stock|Other Unit|Suppliers/)).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
+    await click('Add Item');
+    expect((await sent()).barcode).toBe('890');
+  });
+
+  it('offers only the tax treatments the company chose', async () => {
+    await open({ initialValues: filled });
+    await click('Save & Continue');
+    await userEvent.click(await screen.findByLabelText(/Tax Treatment/));
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['GST', 'Non-GST']);
   });
 });
 
 describe('AddItemWizard: suppliers and saving', () => {
   const filled = { category: 'Electrical', name: 'Cable', unit: 'Metre (m)', gstRate: '18' };
   const next = () => click('Save & Continue');
-  const toStep3 = async () => {
+  const service = { ...filled, type: ItemType.SERVICE, category: 'Electrical', unit: 'Job' };
+  const toVendors = async () => {
+    await open({ initialValues: service });
     await next();
     await next();
   };
@@ -141,7 +194,7 @@ describe('AddItemWizard: suppliers and saving', () => {
     server.save = () => new Promise((resolve) => setTimeout(resolve, 20, { status: 201, data: { code: 'MAT-00001' } }));
     const onClose = vi.fn();
     await open({ initialValues: filled, onClose });
-    await toStep3();
+    await next();
     await userEvent.dblClick(screen.getByRole('button', { name: 'Add Item' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(server.saves).toHaveLength(1);
@@ -152,30 +205,29 @@ describe('AddItemWizard: suppliers and saving', () => {
 
   it('keeps type and category for the next item', async () => {
     await open({ initialValues: filled });
-    await toStep3();
+    await next();
     await click('Save and Add Another');
     const name = await screen.findByLabelText(/Item Name/);
     await waitFor(() => expect((name as HTMLInputElement).value).toBe(''));
     await userEvent.type(name, 'Pipe');
     await next();
     expect(screen.queryByText('Choose a category')).toBeNull();
-    expect(await screen.findByLabelText(/Purchase Rate/)).toBeTruthy();
+    expect(await screen.findByLabelText(/^Rate per/)).toBeTruthy();
   });
 
   it('clears a preferred supplier that was removed', async () => {
     await open({ initialValues: { ...filled, suppliers: [], preferredSupplier: 'supplier-a' } });
-    await toStep3();
+    await next();
     await click('Add Item');
     expect((await sent()).suppliers).toBeUndefined();
   });
 
   it('makes the only chosen supplier the preferred one', async () => {
-    await open({ initialValues: filled });
-    await toStep3();
-    await userEvent.click(screen.getByRole('combobox', { name: /Suppliers/ }));
+    await toVendors();
+    await userEvent.click(screen.getByRole('combobox', { name: /Vendors/ }));
     await userEvent.click(await screen.findByRole('option', { name: 'Supplier B' }));
     await userEvent.keyboard('{Escape}');
-    await click('Add Item');
+    await click('Add Service');
     expect((await sent()).suppliers).toEqual([{ id: 'supplier-b', preferred: true }]);
   });
 });
@@ -204,49 +256,46 @@ describe('AddItemWizard: review fixes', () => {
   it('ignores the second click of a double click on the save button', async () => {
     await open({ initialValues: filled });
     await click('Save & Continue');
-    await click('Save & Continue');
     fireEvent.click(screen.getByRole('button', { name: 'Add Item' }), { detail: 2 });
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(server.saves).toHaveLength(0);
   });
 
   it('keeps a half-typed number from being lost on Back and on save', async () => {
-    await open({ initialValues: { ...filled, suppliers: ['supplier-a'],
-      supplierDetails: [{ supplierId: 'supplier-a', name: 'Supplier A', partCode: '', leadTimeDays: '', minOrderQty: '' }] } });
+    await open({ initialValues: filled });
     await click('Save & Continue');
-    await click('Save & Continue');
-    const days = await screen.findByLabelText(/Lead Time/);
-    Object.defineProperty(days, 'validity', { configurable: true, value: { badInput: true } });
+    const rate = await screen.findByLabelText(/^Rate per/);
+    Object.defineProperty(rate, 'validity', { configurable: true, value: { badInput: true } });
     await click('Add Item');
-    expect(await screen.findByText('Enter whole days, zero or more')).toBeTruthy();
+    expect(await screen.findByText('Enter zero or more, up to 2 decimals')).toBeTruthy();
     expect(server.saves).toHaveLength(0);
     await click('Back');
-    expect(screen.getByLabelText(/Lead Time/)).toBeTruthy();
-    Object.defineProperty(days, 'validity', { configurable: true, value: { badInput: false } });
+    expect(screen.getByLabelText(/^Rate per/)).toBeTruthy();
+    Object.defineProperty(rate, 'validity', { configurable: true, value: { badInput: false } });
     await click('Back');
-    expect(await screen.findByLabelText(/Base Unit/)).toBeTruthy();
+    expect(await screen.findByLabelText(/Item Name/)).toBeTruthy();
   });
 
   it('lets the preferred supplier be cleared', async () => {
-    await open({ initialValues: { ...filled, suppliers: ['supplier-a'], preferredSupplier: 'supplier-a',
+    await open({ initialValues: { ...filled, type: ItemType.SERVICE, category: 'Electrical', unit: 'Job',
+      suppliers: ['supplier-a'], preferredSupplier: 'supplier-a',
       supplierDetails: [{ supplierId: 'supplier-a', name: 'Supplier A', partCode: '', leadTimeDays: '', minOrderQty: '' }] } });
     await click('Save & Continue');
     await click('Save & Continue');
     await screen.findByLabelText(/Preferred/);
     await click('Clear');
-    await click('Add Item');
-    await waitFor(() => expect(server.saves).toHaveLength(1));
-    expect(server.saves[0].body.suppliers).toEqual([{ id: 'supplier-a', preferred: false }]);
+    await click('Add Service');
+    expect((await sent()).suppliers).toEqual([{ id: 'supplier-a', preferred: false }]);
   });
 
   it('blocks Next on a half-typed number', async () => {
-    await open({ initialValues: filled });
+    await open({ initialValues: { ...filled, type: ItemType.SERVICE, category: 'Electrical', unit: 'Job' } });
     await click('Save & Continue');
-    const stock = await screen.findByLabelText(/Minimum Stock/);
-    Object.defineProperty(stock, 'validity', { value: { badInput: true } });
+    const rate = await screen.findByLabelText(/^Rate per/);
+    Object.defineProperty(rate, 'validity', { value: { badInput: true } });
     await click('Save & Continue');
     expect(await screen.findByText('Enter zero or more, up to 2 decimals')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Add Item' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add Service' })).toBeNull();
   });
 });
 
@@ -271,62 +320,22 @@ describe('AddItemWizard: item data fixes', () => {
     expect(valueOf(/Base Unit/)).toBe('Kilogram (kg)');
   });
 
-  it('clears conversion factors when the base unit changes', async () => {
-    await open({ initialValues: { ...filled, otherUnits: [{ unit: 'Bag', factor: '50' }] } });
-    await click('Save & Continue');
-    await screen.findByLabelText(/Quantity in Kilogram$/);
-    await pick(/Base Unit/, 'Numbers (nos)');
-    expect(valueOf(/Quantity in Numbers$/)).toBe('');
-    expect(screen.getByText('Enter the quantity again for the new base unit')).toBeTruthy();
-  });
-
-  it('offers brand, size and finish for material only', async () => {
-    await open();
-    expect(screen.getByLabelText(/Brand/)).toBeTruthy();
-    expect(screen.getByLabelText(/^Size/)).toBeTruthy();
-    expect(screen.getByLabelText(/Finish/)).toBeTruthy();
-    await chooseType('Service');
-    expect(screen.queryByLabelText(/Brand/)).toBeNull();
-  });
-
   it('hides the GST rate when the item is not taxable', async () => {
     await open({ initialValues: filled });
     await click('Save & Continue');
-    await pick(/Tax Treatment/, 'Exempt');
+    await pick(/Tax Treatment/, 'Non-GST');
     expect(screen.queryByLabelText(/GST Rate/)).toBeNull();
-  });
-
-  it('hides minimum stock when stock is not tracked', async () => {
-    await open({ initialValues: filled });
-    await click('Save & Continue');
-    await userEvent.click(await screen.findByRole('switch', { name: 'Track Stock' }));
-    expect(screen.queryByLabelText(/Minimum Stock/)).toBeNull();
   });
 
   it('lets a chosen TDS work type be cleared', async () => {
     await open({
-      initialValues: { ...filled, type: ItemType.SERVICE, category: 'Site Survey', unit: 'Job', tdsWorkType: 'Contract' },
+      initialValues: { ...filled, type: ItemType.SERVICE, category: 'Electrical', unit: 'Job', tdsWorkType: 'Contract' },
     });
     await click('Save & Continue');
     await pick(/Type of Work for TDS/, 'Not applicable');
     await click('Save & Continue');
-    await click('Add Item');
+    await click('Add Service');
     expect((await sent()).tdsWorkType).toBeUndefined();
-  });
-
-  it('asks for supplier details', async () => {
-    await open({ initialValues: filled });
-    await click('Save & Continue');
-    await click('Save & Continue');
-    await userEvent.click(screen.getByRole('combobox', { name: /Suppliers/ }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Supplier B' }));
-    await userEvent.keyboard('{Escape}');
-    await userEvent.type(screen.getByLabelText(/Supplier Code/), 'P-9');
-    await userEvent.type(screen.getByLabelText(/Lead Time/), '7');
-    await click('Add Item');
-    expect((await sent()).suppliers).toEqual([
-      { id: 'supplier-b', preferred: true, partCode: 'P-9', leadTimeDays: 7 },
-    ]);
   });
 });
 
@@ -340,10 +349,7 @@ describe('AddItemWizard: item image', () => {
   // Past the picker's own filter, as a dropped file is.
   const choose = (file: File) => fireEvent.change(screen.getByLabelText('Item Image'), { target: { files: [file] } });
   const preview = () => screen.findByRole('img', { name: 'Item Image preview' });
-  const toLast = async () => {
-    await click('Save & Continue');
-    await click('Save & Continue');
-  };
+  const toLast = () => click('Save & Continue');
 
   it('uploads the file as it is, shows it and saves its id', async () => {
     await open({ initialValues: filled });
@@ -428,11 +434,16 @@ describe('AddItemWizard: item image', () => {
     expect(await screen.findByText(/no longer available/)).toBeTruthy();
   });
 
-  it('is for materials only', async () => {
-    await open({ initialValues: { ...filled, type: ItemType.SERVICE, category: 'Site Survey', unit: 'Job', image: { id: 'old', code: 'x', url: 'x' } } });
-    expect(screen.queryByLabelText('Item Image')).toBeNull();
+  it.each([
+    [ItemType.SERVICE, 'Job', 'Add Service'],
+    [ItemType.LABOUR, 'Day', 'Add Labour Entry'],
+  ])('is there for %s too', async (type, unit, save) => {
+    await open({ initialValues: { ...filled, type, unit } });
+    choose(photo());
+    await preview();
     await toLast();
-    await click('Add Item');
-    expect((await sent()).imageId).toBeUndefined();
+    await toLast();
+    await click(save);
+    expect((await sent()).imageId).toBe('image-1');
   });
 });

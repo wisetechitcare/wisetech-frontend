@@ -1,121 +1,77 @@
-import { Controller, useFormContext, useWatch, type Path } from 'react-hook-form';
+import { Controller, useFormContext, useWatch } from 'react-hook-form';
 
+import CheckboxField from '@/components/form/checkbox-field/CheckboxField';
 import Input from '@/components/form/input/Input';
 import SelectField from '@/components/form/select-field/SelectField';
 import TextArea from '@/components/form/text-area/TextArea';
+import { Alert, AlertDescription } from '@/ds/ui/alert';
 import ItemImageField from './ItemImageField';
-import NewCategoryDialog from './NewCategoryDialog';
-import NewEntryField from './NewEntryField';
 
-import { ITEM_LABELS, ITEM_TYPE_OPTIONS, ItemType, valuesForType, type ItemFormValues } from './item-form';
+import { categoryChoices } from './item-categories';
+import { ITEM_LABELS, ItemType, listsFor, type ItemFormValues } from './item-form';
 import { FIXED_HINT, toOptions, usePurchaseLists, useSimilarItems } from './usePurchaseLists';
 import type { ItemDetail } from '@/services/purchase';
 
-const ATTRIBUTES = [
-  { name: 'brand', label: 'Brand' },
-  { name: 'size', label: 'Size' },
-  { name: 'finish', label: 'Finish' },
-] as const;
+/** The select cannot return to empty by itself, so this entry clears it. */
+const NONE = 'none';
+const optional = (names: string[]) => [{ value: NONE, label: 'None' }, ...toOptions(names)];
+
+/** Of a material. */
+const ATTRIBUTES = [['brand', 'Brand'], ['modelNumber', 'Model Number'], ['size', 'Size / Specification']] as const;
 
 interface ItemDetailsStepProps {
-  /** The saved item being edited. Its type and code stay as they are. */
-  item?: Pick<ItemDetail, 'id' | 'code'>;
+  /** The saved item being edited. Its code stays as it is. */
+  item?: ItemDetail;
 }
 
 export default function ItemDetailsStep({ item }: ItemDetailsStepProps) {
-  const { control, getValues, setValue, clearErrors } = useFormContext<ItemFormValues>();
-  const [type, category, subCategory, name] = useWatch({
+  const { control, setValue, clearErrors } = useFormContext<ItemFormValues>();
+  const [type, category, subCategory, subService, name, parent, ownNumber] = useWatch({
     control,
-    name: ['type', 'category', 'subCategory', 'name'],
+    name: ['type', 'category', 'subCategory', 'subService', 'name', 'parent', 'ownNumber'],
   });
   const labels = ITEM_LABELS[type];
   const lists = usePurchaseLists();
-  const categories = lists.data?.categories.filter((row) => row.type === type) ?? [];
-  const parentId = categories.find((row) => !row.parentId && row.name === category)?.id;
-  const subCategories = categories.filter((row) => parentId && row.parentId === parentId).map((row) => row.name);
+  const isMaterial = type === ItemType.MATERIAL;
+  const { categories, subCategories, subServices } = categoryChoices(listsFor(lists.data, item)?.categories, {
+    type, category, subCategory, subService,
+  });
+  const department = lists.data?.departments?.find((row) => row.name === category);
+  const codeHint = parent && !ownNumber
+    ? `Given on save: ${parent.code} and the next letter`
+    : department ? `Given on save: ${department.code}- and the next number` : 'Given on save, by the category';
   const similar = useSimilarItems(type, name).filter((row) => row.id !== item?.id);
 
-  const chooseType = (next: ItemType) => {
-    const changes = Object.entries(valuesForType(getValues(), next, lists.data));
-    changes.forEach(([field, value]) => setValue(field as Path<ItemFormValues>, value, { shouldDirty: true }));
-    // They were about the old type's values.
-    clearErrors(changes.map(([field]) => field as Path<ItemFormValues>));
-  };
-
-  const chooseCategory = (next: string) => {
-    clearErrors('category');
-    setValue('category', next, { shouldDirty: true });
-    // A sub-category belongs to one category; keeping it would save a wrong pair.
-    if (next !== category) setValue('subCategory', '', { shouldDirty: true });
+  /** What stands under a choice goes with it: keeping it would save a wrong pair. */
+  const choose = (field: 'category' | 'subCategory' | 'subService', next: string) => {
+    if (next === { category, subCategory, subService }[field]) return;
+    clearErrors(field);
+    setValue(field, next, { shouldDirty: true });
+    if (field === 'category') choose('subCategory', '');
+    if (field !== 'subService') choose('subService', '');
   };
 
   const fields = (
     <div className="grid min-w-0 flex-1 content-start gap-4 sm:grid-cols-2">
-      <Controller
-        control={control}
-        name="type"
-        render={({ field }) => (
-          <SelectField
-            name={field.name}
-            label="Type"
-            required
-            searchable={false}
-            disabled={!!item}
-            hint={item && FIXED_HINT}
-            options={ITEM_TYPE_OPTIONS}
-            value={field.value}
-            onValueChange={(next) => chooseType(next as ItemType)}
-          />
-        )}
-      />
-      <NewEntryField
-        label="New Category"
-        dialog={(props) => (
-          <NewCategoryDialog {...props} type={type} onChosen={(entry) => chooseCategory(entry.name)} />
-        )}
-      >
-        {(action) => <Controller
-          control={control}
-          name="category"
-          render={({ field, fieldState }) => (
-            <SelectField
-              action={action}
-              name={field.name}
-              label={labels.category}
-              required
-              options={toOptions(categories.filter((row) => !row.parentId).map((row) => row.name))}
-              loading={lists.isPending}
-              value={field.value}
-              onValueChange={(next) => {
-                field.onChange(next);
-                // A sub-category belongs to one category; keeping it would save a wrong pair.
-                if (next !== field.value) setValue('subCategory', '', { shouldDirty: true });
-              }}
-              error={fieldState.error}
-            />
-          )}
-        />}
-      </NewEntryField>
-      {type === ItemType.MATERIAL && (
-        <Controller
-          control={control}
-          name="subCategory"
-          render={({ field, fieldState }) => (
-            <SelectField
-              creatable
-              loading={lists.isPending}
-              error={fieldState.error}
-              name={field.name}
-              label="Sub-Category"
-              placeholder="Choose or add a sub-category"
-              options={toOptions(
-                subCategory && !subCategories.includes(subCategory) ? [...subCategories, subCategory] : subCategories,
+      {parent && (
+        <Alert className="sm:col-span-2">
+          <AlertDescription className="space-y-3">
+            <p className="m-0">Variant of {parent.code} {parent.name}. Give the size, model or name that sets it apart.</p>
+            <Controller
+              control={control}
+              name="ownNumber"
+              render={({ field }) => (
+                <CheckboxField
+                  id="own-number"
+                  label="Bought or stocked by itself"
+                  hint={`It gets a number of its own instead of ${parent.code} with a letter`}
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                />
               )}
-              value={field.value}
-              onValueChange={field.onChange}
             />
-          )}
-        />
+          </AlertDescription>
+        </Alert>
       )}
       <div className="min-w-0">
         <Controller
@@ -140,25 +96,66 @@ export default function ItemDetailsStep({ item }: ItemDetailsStepProps) {
           )}
         </div>
       </div>
-      {type === ItemType.MATERIAL && ATTRIBUTES.map(({ name, label }) => (
+      <Controller
+        control={control}
+        name="category"
+        render={({ field, fieldState }) => (
+          <SelectField
+            name={field.name}
+            label="Category"
+            required
+            options={toOptions(categories)}
+            hint={lists.data && !categories.length ? 'Add company types in Companies → Configure first' : undefined}
+            loading={lists.isPending}
+            value={field.value}
+            onValueChange={(next) => choose('category', next)}
+            error={fieldState.error}
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="subCategory"
+        render={({ field, fieldState }) => (
+          <SelectField
+            loading={lists.isPending}
+            disabled={!subCategories.length}
+            error={fieldState.error}
+            name={field.name}
+            label="Sub-Category"
+            hint={category ? undefined : 'Choose a category first'}
+            options={optional(subCategories)}
+            value={field.value}
+            onValueChange={(next) => choose('subCategory', next === NONE ? '' : next)}
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="subService"
+        render={({ field, fieldState }) => (
+          <SelectField
+            loading={lists.isPending}
+            disabled={!subServices.length}
+            error={fieldState.error}
+            name={field.name}
+            label="Sub-Service"
+            hint={!subServices.length && subCategories.length && !subCategory ? 'Choose a sub-category first' : undefined}
+            options={optional(subServices)}
+            value={field.value}
+            onValueChange={(next) => choose('subService', next === NONE ? '' : next)}
+          />
+        )}
+      />
+      {isMaterial && ATTRIBUTES.map(([attribute, label]) => (
         <Controller
-          key={name}
+          key={attribute}
           control={control}
-          name={name}
+          name={attribute}
           render={({ field, fieldState }) => <Input {...field} label={label} error={fieldState.error} />}
         />
       ))}
-      {item ? (
-        <Input name="code" label={labels.code} value={item.code} disabled hint={FIXED_HINT} />
-      ) : (
-        <Controller
-          control={control}
-          name="code"
-          render={({ field, fieldState }) => (
-            <Input {...field} label={labels.code} hint="Assigned on save if left blank" error={fieldState.error} />
-          )}
-        />
-      )}
+      <Input name="code" label={labels.code} value={item?.code ?? 'Automatic'} disabled hint={item ? FIXED_HINT : codeHint} />
       <Controller
         control={control}
         name="taxCode"
@@ -178,10 +175,10 @@ export default function ItemDetailsStep({ item }: ItemDetailsStepProps) {
     </div>
   );
 
-  // Only a material has a picture. It leads on a phone and stands beside the fields on a wide screen.
+  // The picture leads on a phone and stands beside the fields on a wide screen.
   return (
     <div className="flex flex-col gap-6 lg:flex-row">
-      {type === ItemType.MATERIAL && <ItemImageField className="mx-auto w-full max-w-80 shrink-0 content-start lg:mx-0" />}
+      <ItemImageField className="mx-auto w-full max-w-80 shrink-0 content-start lg:mx-0" />
       {fields}
     </div>
   );
