@@ -18,7 +18,8 @@ const ATTENDANCE = [
 ]
 
 /**
- * Switch between related views. `blue` is a module's bar, `pill` (the default) a compact switch. Pass the tabs as a
+ * Switch between related views. `blue` is for a module's bar, which paints the
+ * dark background itself; `pill` (the default) is a compact switch. Pass the tabs as a
  * list: each takes an optional `icon`, `count` and `disabled`. They scroll sideways when they do not fit.
  */
 const meta = {
@@ -38,6 +39,7 @@ type Story = StoryObj<typeof meta>
 export const BlueTextOnly: Story = {
   args: {
     variant: 'blue',
+    className: 'bg-brand-500',
     'aria-label': 'Attendance',
     activeTabId: 'overview',
     tabs: ATTENDANCE.map(({ id, label }) => ({ id, label })),
@@ -48,10 +50,11 @@ export const BlueTextOnly: Story = {
 export const BlueWithIcon: Story = {
   args: {
     variant: 'blue',
+    className: 'gap-0 bg-brand-500',
     'aria-label': 'Attendance',
     activeTabId: 'overview',
     tabs: ATTENDANCE,
-    children: ATTENDANCE.map(({ id, label }) => <TabsContent key={id} value={id}>{label} content</TabsContent>),
+    children: ATTENDANCE.map(({ id, label }) => <TabsContent key={id} value={id} className="bg-background pt-2">{label} content</TabsContent>),
   },
   play: async ({ args, canvas }) => {
     const leaves = canvas.getByRole('tab', { name: 'My Leaves' })
@@ -66,7 +69,8 @@ export const BlueWithIcon: Story = {
     await userEvent.keyboard('{Enter}')
     await expect(canvas.getByRole('tab', { name: 'Rules' })).toHaveAttribute('aria-selected', 'true')
     await expect(canvas.getByRole('tab', { name: 'FAQs' })).toHaveAttribute('aria-disabled', 'true')
-    // The fill slides to the new tab: the contrast check must see it arrived.
+    await waitFor(() => expect(canvas.getByRole('tabpanel')).toHaveTextContent('Rules content'))
+    // The panel fades in: the contrast check must see it arrived.
     await animationsSettled()
   },
 }
@@ -74,6 +78,7 @@ export const BlueWithIcon: Story = {
 export const BlueWithCount: Story = {
   args: {
     variant: 'blue',
+    className: 'bg-brand-500',
     'aria-label': 'Attendance',
     activeTabId: 'my-leaves',
     tabs: [

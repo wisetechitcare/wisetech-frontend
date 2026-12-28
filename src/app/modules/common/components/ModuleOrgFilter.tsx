@@ -66,7 +66,7 @@ export function ModuleOrgFilter({ scopeId, setScopeId, selectOptions, hasChoice 
         </Select>
       </div>
 
-      {/* Phone: icon + menu — matches ModuleTabBar phone tab cell size. */}
+      {/* Phone: icon + menu. */}
       <div className="sm:hidden">
         <DropdownMenu>
           <DropdownMenuTrigger

@@ -120,7 +120,6 @@ export function OrganizationDetailScreen({ orgId, initialTab = OrgDetailTab.OVER
       </div>
 
       <Tabs
-        variant="blue"
         aria-label="Organization"
         className="gap-5"
         activeTabId={tab}

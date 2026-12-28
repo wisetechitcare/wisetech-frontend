@@ -16,8 +16,8 @@ const css = fs.readFileSync(path.join('dist/assets', cssFile), 'utf8');
 
 // The bar's own classes and masthead height, read from the component so this can never test a stale copy.
 const barSource = fs.readFileSync(path.join(__dirname, '../src/app/modules/common/components/ModuleTabBar.tsx'), 'utf8');
-const [, BAR_CLASS] = barSource.match(/BAR_CLASS = '([^']+)'/);
-const [, MASTHEAD_HEIGHT] = barSource.match(/'--masthead-height': '([^']+)'/);
+const [, BAR_CLASS] = barSource.match(/BAR_CLASS =\s*["']([^"']+)["']/);
+const [, MASTHEAD_HEIGHT] = barSource.match(/["']--masthead-height["']: ["']([^"']+)["']/);
 const BAR = `class="${BAR_CLASS}" style="--masthead-height:${MASTHEAD_HEIGHT}"`;
 
 // What the bar must stay UNDER. These are the layout's own fixed furniture, and the

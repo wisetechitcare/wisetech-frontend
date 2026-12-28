@@ -71,8 +71,8 @@ const tabsListVariants = cva(
   {
     variants: {
       variant: {
-        // The app's module bar (ModuleTabBar): its brand gradient, white on it in both themes. Scrolls when full.
-        blue: "w-full [--tab-px:--spacing(3.5)] justify-start gap-1 overflow-x-auto rounded-none bg-(--brand) bg-linear-to-r/srgb from-(--brand-bright)/60 via-(--brand) via-55% to-(--brand-deep) px-3 scrollbar-none group-data-horizontal/tabs:h-13",
+        // White tabs for a bar that paints its own dark background (ModuleTabBar). Scrolls when full.
+        blue: "w-full [--tab-px:--spacing(3.5)] justify-start gap-1 overflow-x-auto rounded-none px-3 scrollbar-none group-data-horizontal/tabs:h-13",
         // The look of the app's detail pages (UnderlineTabs): an outlined capsule track. Scrolls when full.
         // The outline is an inset ring: Bootstrap's `.border` is !important and navy, and a scrolling parent cuts an outer ring.
         pill: "max-w-full justify-center-safe gap-1 overflow-x-auto rounded-full bg-muted p-1 [--tab-px:--spacing(4)] scrollbar-none inset-ring-1 inset-ring-border inset-shadow-xs",
@@ -99,10 +99,9 @@ function TabsList({
       className={cn(tabsListVariants({ variant }), className)}
       {...props}
     >
-      {/* A custom (hidden) indicator switches off animate-ui's sliding one. That slid the blue pill
-          in after the label had already turned white, so the label vanished for a moment on click;
-          without it each tab paints its own pill and switches instantly. */}
-      {variant === "pill" && <TabsPrimitive.Indicator className="hidden" />}
+      {/* A custom (hidden) indicator switches off animate-ui's sliding one, which arrived late and from
+          off-screen; without it each tab paints its own fill and switches instantly. */}
+      {variant !== "line" && <TabsPrimitive.Indicator className="hidden" />}
       {children}
     </TabsPrimitive.List>
   )

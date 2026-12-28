@@ -2,6 +2,8 @@
 
 25 Dec 2026, branch `feat/mustafa/tabs-migration`. **Status: approved and migrated the same day.** All 23 bars use the shared Tabs. The component was then renamed from `MaterialHeaderTab` to `ModuleTabBar`, and its last MUI code was removed. Later the same day the three `PageTabs` bars (rows 24 to 26) moved to `ModuleTabBar` too, and `PageTabs` was deleted. The signed-in screens still need a look by eye.
 
+**Update, 28 Dec 2026:** phones use the same shared `blue` Tabs as desktop, with the phone look kept in Tailwind classes: icon beside the name when every tab fits on one line, otherwise icon above the name. The bar scrolls only when that does not fit either (Loans, Reimbursements, Recruitment). The separate phone bar and its width calculations are gone. The gradient lives only in `ModuleTabBar`, and `blue` has no background of its own.
+
 The target is the shared [tabs.tsx](../../src/ds/ui/tabs.tsx) with `variant="blue"` (Storybook: _Navigation / Tabs_, the three Blue stories). The other tab bars of the app are in [TABS_COMPONENT_AUDIT.md](TABS_COMPONENT_AUDIT.md).
 
 App (local): <http://localhost:5173>. Pages need a signed-in user. Replace `:taskId` and similar with a real record's id.
@@ -15,7 +17,7 @@ App (local): <http://localhost:5173>. Pages need a signed-in user. Replace `:tas
 | **Blue bars in the app** | **26** | |
 | In the code, but no route opens it | 1 | Not counted |
 
-**All 23 bars come from one component**, [ModuleTabBar.tsx](../../src/app/modules/common/components/ModuleTabBar.tsx). It used to draw MUI Tabs from 600px up. It now draws the shared Tabs there, and no screen file had to change. Phones keep their own bar.
+**All 23 bars come from one component**, [ModuleTabBar.tsx](../../src/app/modules/common/components/ModuleTabBar.tsx). It used to draw MUI Tabs from 600px up. It now draws the shared Tabs there, and no screen file had to change. Phones kept a separate bar until 28 Dec 2026.
 
 ## 2. Blue bars migrated
 
@@ -77,7 +79,7 @@ Checked in the code, and measured in the running app at 1280px, before and after
 |---|---|---|
 | Selected and hovered tab | 8px corners | Fully rounded |
 | Label | 13px | 14px |
-| Selected fill | Switches at once | Slides to the new tab |
+| Selected fill | Switches at once | Switches at once (it slid until 28 Dec 2026) |
 | Count | 11px | 12px |
 
 The arrows were kept because of **Recruitment** and **Loans**. Their tabs need about 1020px and 1005px. A 1280px screen has about 1015px beside the open menu, and Recruitment also shows its organization filter there. Calendar, Meetings, Gift Management and My Inbox hide the arrows, as before.
@@ -85,15 +87,15 @@ The arrows were kept because of **Recruitment** and **Loans**. Their tabs need a
 **How each point was handled. The shared Tabs did not change:**
 
 1. **Icons.** The `tabs` list takes icon components, but 22 of the 23 bars pass icon names such as `bi-gear`. So the bar composes `TabsList` and `TabsTrigger` with the existing `IconSlot`, which accepts both.
-2. **Buttons on the right** (rows 11, 12, 15, 16, 17). The whole row paints the gradient and the tab list inside it is transparent. Otherwise a seam shows.
+2. **Buttons on the right** (rows 11, 12, 15, 16, 17). The whole row paints the gradient; `blue` has no background. Otherwise a seam shows.
 3. **Count** (row 22). The bar keeps its own count, which stops at "99+". The shared `count` has no limit.
 4. **Panels.** The content stays where it was. `TabsContent` would set 14px text on every page.
-5. **Tests.** `ModuleTabBar.test.tsx` checks icons, selection, counts, hidden tabs, live access changes, the button on the right, the phone bar, and that a selected tab past the edge is scrolled into view.
+5. **Tests.** `ModuleTabBar.test.tsx` checks icons, selection, counts, hidden tabs, live access changes, the button on the right, and that a selected tab past the edge is scrolled into view.
 6. **Earlier plan.** `TABS_COMPONENT_AUDIT.md` and `FUTURE_ENHANCEMENTS.md` said these bars should move to `PageTabs`. The opposite was done, and both are updated.
 
 ## 5. Decisions
 
 1. **The change is inside `ModuleTabBar`.** Putting `Tabs` into each of the 23 screens would copy the sticky bar, phone layout and permission handling 23 times, which `DRY.md` forbids.
 2. **The three `PageTabs` bars use `ModuleTabBar` too**, so the app has one module bar. They were first left as they were.
-3. **Phones (under 600px) keep their bar**, with the icon above a short name. The blue variant has no phone layout.
+3. ~~**Phones (under 600px) keep their bar**, with the icon above a short name.~~ Since 28 Dec 2026 phones (under 640px) keep this look on the shared Tabs, without the arrows; the icon-only layouts are gone.
 4. **The visible changes in section 4 are accepted**, but the arrows stay: without them a mouse cannot easily reach the last Recruitment tabs.

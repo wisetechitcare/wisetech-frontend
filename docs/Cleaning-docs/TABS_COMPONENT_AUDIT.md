@@ -17,11 +17,11 @@ The 23 module bars drawn by `ModuleTabBar` (called `MaterialHeaderTab` until the
 | `TabsTrigger` | One tab. Adds Title Case to its text, as other kit components do |
 | `TabsContent` | Panel. Same as shadcn |
 | `ToggleList` | The old name of `TabsList`, for the screens that import it |
-| `ModuleTabBar` (`src/app/modules/common/components/ModuleTabBar.tsx`) | Module bar built on `Tabs`: sticky, icons, counts, hidden tabs, phone layouts |
+| `ModuleTabBar` (`src/app/modules/common/components/ModuleTabBar.tsx`) | Module bar built on `Tabs`: sticky, gradient background, icons, counts, hidden tabs |
 
 | Variant | Look | When it does not fit |
 |---|---|---|
-| `blue` | The app's module bar: brand gradient, every tab is rounded, the selected one is filled | Scrolls sideways |
+| `blue` | White tabs for the app's module bar, which paints the gradient: every tab is rounded, the selected one is filled | Scrolls sideways |
 | `pill` | The app's detail pages: outlined grey track, filled selected tab | Scrolls sideways |
 | `line` | Underline. Existing screens only | Does not scroll unless the screen adds it |
 
@@ -38,7 +38,7 @@ The 23 module bars drawn by `ModuleTabBar` (called `MaterialHeaderTab` until the
 
 | Screen / feature | File | Implementation | Category |
 |---|---|---|---|
-| Module bars: Leads, Projects, Tasks, Salary, Companies, Meetings, Employees, Billing, Reimbursements, Organization Profile and others, 26 in all | [ModuleTabBar.tsx](../../src/app/modules/common/components/ModuleTabBar.tsx) | `blue`; hand-built on phones | Module navigation |
+| Module bars: Leads, Projects, Tasks, Salary, Companies, Meetings, Employees, Billing, Reimbursements, Organization Profile and others, 26 in all | [ModuleTabBar.tsx](../../src/app/modules/common/components/ModuleTabBar.tsx) | `blue` | Module navigation |
 | Configure pages (Attendance, Leads, Projects, Salary, Tasks, Calendar) | [ConfigPageLayout.tsx:77](../../src/app/modules/configuration/ConfigPageLayout.tsx#L77) | `line` | Content tabs |
 | Billing document | [DocumentDetailPage.tsx:591](../../src/app/pages/billing/documents/DocumentDetailPage.tsx#L591) | `line` | Content tabs |
 | Meeting details | [MeetingsAgendaHubTab.tsx:1554](../../src/app/pages/employee/meetings/tabs/MeetingsAgendaHubTab.tsx#L1554) | `line`; `pill` on phones | Content tabs |
@@ -85,7 +85,7 @@ None of the hand-built bars above supports the arrow keys. Each tab can still be
 | Pattern | Use | Why |
 |---|---|---|
 | Content tabs | **Tabs**, `pill` | Each tab shows a different section |
-| Module navigation | **`ModuleTabBar`** | The tab is stored in the URL, but the page around it stays the same. It needs hidden tabs and phone layouts that plain Tabs should not carry |
+| Module navigation | **`ModuleTabBar`** | The tab is stored in the URL, but the page around it stays the same. It needs hidden tabs and a sticky gradient bar that plain Tabs should not carry |
 | Separate pages (My Profile) | **Links** | People expect to open them in a new browser tab |
 | Period selector | **Tabs**, `pill`. `PeriodTabs` stays for the screens that use it | Same look |
 | Day / Week / Month / Year in calendars | **`pill`** as it is | Kept by the 24 Dec decision |

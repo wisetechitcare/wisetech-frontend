@@ -31,26 +31,16 @@ const drawBar = (props: Partial<React.ComponentProps<typeof ModuleTabBar>> = {},
     </Provider>,
   )
 
-const mockPhone = () => {
-  const phone = { matches: true, addEventListener: () => {}, removeEventListener: () => {} } as unknown as MediaQueryList
-  vi.spyOn(window, 'matchMedia').mockReturnValue(phone)
-}
-
-const box = (left: number, width: number) => ({ left, right: left + width, width }) as DOMRect
-
 describe('ModuleTabBar icon', () => {
   const drawIcon = (icon: TabItem['icon']) =>
     drawBar({ tabItems: [{ title: 'One', icon, component: null }] }).container.querySelector('[role="tab"] svg')!
 
-  it.each([['a Lucide component', Tag], ['a bi- string', 'bi-tag']])('draws %s at 23px, and at 21px on a phone', (_, icon) => {
+  it.each([['a Lucide component', Tag], ['a bi- string', 'bi-tag']])('draws %s at 23px', (_, icon) => {
     expect(drawIcon(icon).getAttribute('class')).toContain('size-5.75')
-    cleanup()
-    mockPhone()
-    expect(drawIcon(icon).getAttribute('class')).toContain('size-5.25')
   })
 })
 
-describe('ModuleTabBar desktop bar', () => {
+describe('ModuleTabBar tabs', () => {
   it('selects a tab, reports its index, and mounts only that tab\'s content', () => {
     window.scrollTo = vi.fn()
     const onTabChange = vi.fn()
@@ -82,7 +72,7 @@ describe('ModuleTabBar desktop bar', () => {
 
   it('caps a count at 99+ and hides a zero', () => {
     drawBar({ activeTab: 0 })
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'Waiting99+', 'Finished', 'Configure'])
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', '99+Waiting', 'Finished', 'Configure'])
   })
 
   it('keeps the action beside the tabs, outside the tab list', () => {
@@ -91,56 +81,36 @@ describe('ModuleTabBar desktop bar', () => {
   })
 })
 
-describe('ModuleTabBar phone bar', () => {
-  it('selects a tab, caps the count, and leaves out a tab turned off for the person', () => {
-    window.scrollTo = vi.fn()
-    mockPhone()
-    const onTabChange = vi.fn()
-    drawBar({ activeTab: 1, onTabChange, accessSection: 'any' })
-    expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual(['Waiting', 'Finished', 'Configure'])
-    expect(screen.getByRole('tab', { name: 'Waiting' }).textContent).toContain('99+')
-    fireEvent.click(screen.getByRole('tab', { name: 'Configure' }))
-    expect(onTabChange).toHaveBeenCalledExactlyOnceWith(3)
-    expect(screen.getByText('configure content')).toBeTruthy()
-  })
-
-  it('names every tab when the ones still open fit, not counting those turned off', () => {
-    mockPhone()
-    access.hiddenTitles = ['Overview', 'Waiting']
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(box(0, 140))
-    drawBar({ activeTab: 2, accessSection: 'any' })
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Finished', 'Configure'])
-  })
-})
-
 describe('ModuleTabBar overflow', () => {
-  const drawOverflowing = () => {
+  const scrolledInto: Element[] = []
+  const drawWithTabsWidth = (tabsWidth: number) => {
     vi.stubGlobal('ResizeObserver', class {
       constructor(private readonly onResize: ResizeObserverCallback) {}
-      observe(target: Element) { this.onResize([{ target, contentRect: box(0, 200) } as ResizeObserverEntry], this) }
+      observe(target: Element) { this.onResize([{ target } as ResizeObserverEntry], this) }
       unobserve() {}
       disconnect() {}
     })
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400)
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(tabsWidth)
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200)
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      const list = this.closest('[role="tablist"]')
-      if (this === list || !list) return box(0, 200)
-      return box([...list.querySelectorAll('[role="tab"]')].indexOf(this) * 100 - list.scrollLeft, 100)
-    })
+    HTMLElement.prototype.scrollIntoView = function () { scrolledInto.push(this) }
     drawBar({ activeTab: 3 })
   }
+  const arrow = (side: 'left' | 'right') => screen.getByRole<HTMLButtonElement>('button', { name: `Scroll tabs ${side}` })
 
-  it('scrolls to a selected tab past the edge, and offers the arrow that leads back', () => {
-    drawOverflowing()
-    expect(screen.getByRole('tablist').scrollLeft).toBe(200)
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Scroll tabs left' }).disabled).toBe(false)
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Scroll tabs right' }).disabled).toBe(true)
+  it('brings the selected tab into view', () => {
+    drawWithTabsWidth(400)
+    expect(scrolledInto).toContain(screen.getByRole('tab', { name: 'Configure' }))
   })
 
-  it('scrolls to it on a phone too', () => {
-    mockPhone()
-    drawOverflowing()
-    expect(screen.getByRole('tablist').scrollLeft).toBe(200)
+  it('offers only the arrow that leads somewhere, at each end', () => {
+    drawWithTabsWidth(400)
+    expect([arrow('left').disabled, arrow('right').disabled]).toEqual([true, false])
+    fireEvent.scroll(screen.getByRole('tablist'), { target: { scrollLeft: 200 } })
+    expect([arrow('left').disabled, arrow('right').disabled]).toEqual([false, true])
+  })
+
+  it('shows no arrows while every tab fits', () => {
+    drawWithTabsWidth(200)
+    expect(screen.queryByRole('button')).toBeNull()
   })
 })

@@ -89,7 +89,7 @@ const [view, setView] = useState<View>(View.CARDS)
 
 File: `src/ds/ui/tabs.tsx` · Storybook: **Navigation / Tabs**
 
-It is shadcn's Base UI Tabs in the Maia style, with two variants: `blue` (a module's bar) and `pill` (a compact switch and the tabs of a detail page, the default).
+It is shadcn's Base UI Tabs in the Maia style, with two variants: `blue` (white tabs for a module's bar) and `pill` (a compact switch and the tabs of a detail page, the default).
 
 ```tsx
 import { CalendarCheck, LayoutGrid } from "lucide-react"
@@ -98,7 +98,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ds/ui/tabs"
 
 // Pass the tabs as a list. `icon`, `count` (hidden at 0) and `disabled` are optional
 <Tabs
-  variant="blue"
+  variant="pill"
   aria-label="Attendance"
   tabs={[
     { id: "overview", label: "Overview", icon: LayoutGrid },
@@ -124,7 +124,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ds/ui/tabs"
 - Always give the tabs an `aria-label`. The arrow keys move between tabs; Enter or Space selects.
 - Both scroll sideways when the tabs do not fit.
 - A period switch (Daily, Weekly, Monthly…) is `variant="pill"`. `PeriodTabs` stays for the screens that already use it.
-- A module's page bar (sticky, phone layout, a button on the right) is `ModuleTabBar` (`src/app/modules/common/components/ModuleTabBar.tsx`), not `blue` by hand.
+- A module's page bar (sticky, a button on the right) is `ModuleTabBar` (`src/app/modules/common/components/ModuleTabBar.tsx`), not `blue` by hand. `blue` has no background: `ModuleTabBar` paints the gradient.
 - Never put a `title` on a tab: it opens the browser's own tooltip. A tab that shows only an icon gets an `aria-label` and the shared `Tooltip`.
 - `ToggleList` and `line` stay only for the screens that already use them.
 
