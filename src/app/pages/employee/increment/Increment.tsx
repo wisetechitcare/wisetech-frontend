@@ -1,5 +1,5 @@
 import { PageLink, PageTitle } from "@metronic/layout/core";
-import MaterialHeaderTab, { TabItem } from "@app/modules/common/components/MaterialHeaderTab";
+import ModuleTabBar, { TabItem } from "@app/modules/common/components/ModuleTabBar";
 import AllEmployeesSearchDropdown from "@app/modules/common/components/AllEmployeesSearchDropdown";
 import { financeSalaryAllIcoon } from "@metronic/assets/sidepanelicons";
 import { useTabRoute } from "@app/hooks/useTabRoute";
@@ -41,7 +41,7 @@ function Increment() {
   return (
     <>
       <PageTitle breadcrumbs={breadcrumbs}>Increment</PageTitle>
-      <MaterialHeaderTab tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} accessSection="finance.increment" headerAction={<SecurityPinLockButton />} />
+      <ModuleTabBar tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} accessSection="finance.increment" headerAction={<SecurityPinLockButton />} />
     </>
   );
 }

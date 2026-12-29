@@ -19,7 +19,7 @@ import { Badge } from '@/ds/ui/badge';
 import { WtButton, tonePair } from '@app/modules/common/components/ui';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { Info } from 'lucide-react';
-import MaterialHeaderTab, { TabItem } from '@app/modules/common/components/MaterialHeaderTab';
+import ModuleTabBar, { TabItem } from '@app/modules/common/components/ModuleTabBar';
 import type { SemanticTone } from '@app/theme/tokens';
 import { RejectReasonModal } from '@pages/employee/reimbursement/shared/ReimbursementBatchShared';
 import { BatchDetailModal } from '@pages/employee/reimbursement/shared/ReimbursementBatchShared';
@@ -710,7 +710,7 @@ export default function Approvals() {
         <>
             <PageTitle breadcrumbs={[]}>My Inbox</PageTitle>
 
-            <MaterialHeaderTab
+            <ModuleTabBar
                 tabItems={tabItems}
                 activeTab={activeTab}
                 onTabChange={setActiveTab}

@@ -77,7 +77,7 @@ export function SensitiveProvider({
 /**
  * The eye switch: "Show amounts", pressed while they are shown (the state is announced).
  *
- * `variant="onPrimary"` is for the primary-coloured sticky tab bar (`PageTabs` `headerAction`), where the
+ * `variant="onPrimary"` is for the primary-coloured sticky tab bar (`ModuleTabBar` `headerAction`), where the
  * outline button would vanish: a frosted fill like the bar's tabs, a ring while amounts show, and on a
  * phone the label drops so it is an icon square beside the tabs (the tooltip and screen readers keep it).
  */
@@ -111,7 +111,7 @@ export function SensitiveToggle({
                 "bg-primary-foreground/8 text-primary-foreground/90 hover:bg-primary-foreground/14 hover:text-primary-foreground",
                 "aria-pressed:border-transparent aria-pressed:bg-primary-foreground/16 aria-pressed:text-primary-foreground aria-pressed:shadow-[inset_0_0_0_1.5px_color-mix(in_oklch,var(--primary-foreground)_75%,transparent)] aria-pressed:hover:bg-primary-foreground/20 aria-pressed:hover:text-primary-foreground",
                 "focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-primary-foreground/70",
-                // Phone: a 36px cell matching the bar's phone tabs, glyph a little larger, no label.
+                // Phone: a 36px cell, glyph a little larger, no label.
                 "max-sm:size-9 max-sm:min-w-0 max-sm:rounded-[10px] max-sm:bg-primary-foreground/10 max-sm:px-0 max-sm:aria-pressed:bg-primary-foreground/18 max-sm:aria-pressed:shadow-none",
                 className,
               )}

@@ -1,15 +1,10 @@
-import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
-import { PageTabs, type PageTabItem } from '@/ds/patterns/page-tabs';
+import ModuleTabBar from '@app/modules/common/components/ModuleTabBar';
 import { PageLink, PageTitle } from '@metronic/layout/core';
-import type { RootState } from '@redux/store';
 import { IOrgNode } from '@models/company';
 import { useTabRoute } from '@app/hooks/useTabRoute';
-import { isSectionTabHidden } from '@utils/sectionTabs';
 import OrganizationsPage from './OrganizationsPage';
-
-const ACCESS_SECTION = 'settings.profile';
 
 const breadcrumbs: Array<PageLink> = [
     { title: 'Company', path: '#', isSeparator: false, isActive: false },
@@ -32,30 +27,14 @@ function OrganizationProfileMain() {
     // omitted base picked up the app-wide `/*` splat and redirected to /organizations → 404.
     const { activeTab, setActiveTab } = useTabRoute('/company/organization-profile', tabItems.map((t) => t.title));
 
-    // Tabs turned off for this person (Access → Advanced). Subscribed so a live access change re-renders the bar.
-    useSelector((s: RootState) => (s as any).authz?.deniedTabs);
-    useSelector((s: RootState) => (s as any).authz?.access);
-
-    const pageTabs: PageTabItem[] = tabItems.map((t) => ({
-        value: t.title,
-        label: t.title,
-        icon: t.icon,
-        content: t.component,
-        hidden: isSectionTabHidden(ACCESS_SECTION, t.title),
-    }));
-
     return (
         <>
             <PageTitle breadcrumbs={breadcrumbs}>Organization Profile</PageTitle>
-            <PageTabs
-                // The masthead is fixed from 992px up and 74px tall; below that it scrolls away.
-                className="min-[992px]:[--page-tabs-offset:74px]"
-                items={pageTabs}
-                value={tabItems[activeTab]?.title}
-                onValueChange={(title) => {
-                    const idx = tabItems.findIndex((t) => t.title === title);
-                    if (idx >= 0) setActiveTab(idx);
-                }}
+            <ModuleTabBar
+                tabItems={tabItems}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                accessSection="settings.profile"
             />
         </>
     );

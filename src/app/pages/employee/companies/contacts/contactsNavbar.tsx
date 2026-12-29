@@ -1,4 +1,4 @@
-import MaterialHeaderTab, { TabItem } from "@app/modules/common/components/MaterialHeaderTab";
+import ModuleTabBar, { TabItem } from "@app/modules/common/components/ModuleTabBar";
 import { leadsIcons, projectsIcons, projectOverviewIcons, calenderIcons, worldIcons } from "@metronic/assets/sidepanelicons";
 import { useEffect, useCallback } from "react";
 import { useEventBus } from "@hooks/useEventBus";
@@ -130,7 +130,7 @@ const ContactsNavbar = () => {
       <PageTitle breadcrumbs={contactBreadcrumbs}>
         {contact?.fullName || 'Contact'}
       </PageTitle>
-      <MaterialHeaderTab
+      <ModuleTabBar
         tabItems={tabItems}
         onTabChange={setActiveTab}
         activeTab={activeTab}

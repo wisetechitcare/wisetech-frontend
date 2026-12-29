@@ -148,14 +148,13 @@ const buildBuckets = (
   }
 
   // Pick the bucket granularity per mode.
-  let unit: "day" | "month" | "year";
+  let unit: "day" | "month";
   if (mode === "yearly") unit = "month";
-  else if (mode === "allyear") unit = "year";
   else if (mode === "custom")
     unit = to.diff(from, "day") > 45 ? "month" : "day";
   else unit = "day"; // daily / weekly / monthly
 
-  const fmt = unit === "day" ? "DD MMM" : unit === "month" ? "MMM YY" : "YYYY";
+  const fmt = unit === "day" ? "DD MMM" : "MMM YY";
   const buckets: Array<{ label: string; start: Dayjs; end: Dayjs }> = [];
   let cursor = from.startOf(unit);
   const last = to.endOf(unit);

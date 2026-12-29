@@ -1,4 +1,4 @@
-import TimePeriodSelector from "@app/modules/common/components/TimePeriodSelector";
+import PeriodTabs from "@app/modules/common/components/PeriodTabs";
 import { PeriodMode } from "@/constants/common";
 import { getAllLeadsComplete } from "@services/leads";
 import {
@@ -209,12 +209,7 @@ const ProjectTablePage = () => {
     [yearStart, today],
   );
 
-  const handleAlignmentChange = async (
-    _: React.MouseEvent<HTMLElement> | React.ChangeEvent<HTMLElement> | null,
-    newVal: string,
-  ) => {
-    if (!newVal) return;
-    const mode = newVal as PeriodMode;
+  const handleAlignmentChange = async (mode: PeriodMode) => {
     setAlignment(mode);
     localStorage.setItem("projectPeriodPreference", mode);
     try {
@@ -229,7 +224,7 @@ const ProjectTablePage = () => {
       const localPref = localStorage.getItem(
         "projectPeriodPreference",
       ) as PeriodMode | null;
-      if (localPref) {
+      if (localPref && Object.values(PeriodMode).includes(localPref)) {
         setAlignment(localPref);
       }
       try {
@@ -497,8 +492,6 @@ const ProjectTablePage = () => {
           ? !d.isBefore(yearStart.startOf("day")) &&
             !d.isAfter(yearEnd.endOf("day"))
           : false;
-      } else if (alignment === "allyear") {
-        dateMatch = true;
       } else if (alignment === "custom") {
         if (customStartDate || customEndDate) {
           if (!d) dateMatch = false;
@@ -564,9 +557,10 @@ const ProjectTablePage = () => {
     <>
       <div className="flex flex-col gap-3 border-b border-border bg-background px-4 py-3 md:px-6 lg:flex-row lg:items-center">
         <FilterToolbar className="min-w-0 flex-1">
-          <TimePeriodSelector
+          <PeriodTabs
             value={alignment}
-            onChange={(mode) => handleAlignmentChange({} as any, mode)}
+            onChange={handleAlignmentChange}
+            showCustom
           />
 
           {alignment === "daily" && (

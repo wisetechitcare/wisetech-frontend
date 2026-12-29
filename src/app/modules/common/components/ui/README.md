@@ -450,7 +450,7 @@ They live in `@app/modules/common/components/` (one level up from `ui/`).
 | Need | Use | Never |
 |---|---|---|
 | **Any data table** | **kit `DataTable`** (`@/ds/patterns/data-table`) | a hand-written `<Table>`/`<TableHead>`/`<TableRow>`; MaterialTable / MRT |
-| Tabbed page shell | `MaterialHeaderTab` | a bespoke `<Tabs>` row |
+| Tabbed page shell | `ModuleTabBar` | a bespoke `<Tabs>` row |
 | Date-period tabs / nav / filter | `PeriodTabs`, `PeriodNavigator`, `PeriodFilter` | a hand-rolled month stepper |
 | Export to Excel/CSV | `ExportButton` | a bespoke download handler |
 | Loading placeholder | `Skeleton` | a bare `<CircularProgress>` for list content |

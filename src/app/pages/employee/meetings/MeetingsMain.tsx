@@ -1,9 +1,9 @@
 /**
- * Dedicated Meetings workspace (sidebar). Same MaterialHeaderTab / useTabRoute pattern as Calendar.
+ * Dedicated Meetings workspace (sidebar). Same ModuleTabBar / useTabRoute pattern as Calendar.
  * Reuses MeetingDialog + MeetingsList for scheduling; minutes live on the MOM tab.
  */
 import { useMemo } from 'react';
-import MaterialHeaderTab, { TabItem } from '@app/modules/common/components/MaterialHeaderTab';
+import ModuleTabBar, { TabItem } from '@app/modules/common/components/ModuleTabBar';
 import { PageTitle } from '@metronic/layout/core';
 import { useTabRoute } from '@app/hooks/useTabRoute';
 import CalendarMeetingsTab from '../calendar/views/Meetings';
@@ -13,7 +13,7 @@ import MeetingsConfigureTab from './tabs/MeetingsConfigureTab';
 import { MeetingsLayout } from '@/lib/utils/meetings/meeting-row';
 
 // Who may open this page is decided by the route's SectionGuard (Read on Meetings); which tabs
-// show is decided by MaterialHeaderTab from the same section (Access → Meetings → Advanced).
+// show is decided by ModuleTabBar from the same section (Access → Meetings → Advanced).
 function MeetingsMain() {
   // Stable tab elements — recreating <MeetingsAgendaHubTab /> each render remounts the hub
   // and clears search / selection state while typing.
@@ -35,7 +35,7 @@ function MeetingsMain() {
   return (
     <>
       <PageTitle>Meetings</PageTitle>
-      <MaterialHeaderTab
+      <ModuleTabBar
         tabItems={tabItems}
         activeTab={activeTab}
         onTabChange={setActiveTab}

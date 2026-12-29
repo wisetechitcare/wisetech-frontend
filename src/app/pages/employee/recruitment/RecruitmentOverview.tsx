@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import dayjs from "dayjs";
 import {
   Bell,
   BarChart2,
@@ -30,6 +31,7 @@ import PeriodFilter, {
 import { queryKeys } from "@/lib/queryKeys";
 import ApplicationsDrillDown from "./ApplicationsDrillDown";
 import { apiErrorMessage } from "@utils/apiError";
+import { DATE_FORMATS } from "@utils/dateFormats";
 import { getRecruitmentOverview, type OrgScoped } from "@services/recruitment";
 import { PeriodMode } from "@/constants/common";
 import Button from "@/components/common/button/Button";
@@ -202,7 +204,11 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
     from?: string;
     to?: string;
     label: string;
-  }>({ label: "All Time" });
+  }>(() => ({
+    from: dayjs().startOf("year").toISOString(),
+    to: dayjs().endOf("year").toISOString(),
+    label: dayjs().format(DATE_FORMATS.YEAR_ONLY),
+  }));
 
   const onPeriodChange = useCallback((r: PeriodRange) => {
     setPeriod({
@@ -237,15 +243,7 @@ const RecruitmentOverview = ({ companyId }: OrgScoped) => {
       }
       actions={
         <PeriodFilter
-          initialMode={PeriodMode.ALL_YEAR}
-          allowedModes={[
-            PeriodMode.DAILY,
-            PeriodMode.WEEKLY,
-            PeriodMode.MONTHLY,
-            PeriodMode.YEARLY,
-            PeriodMode.ALL_YEAR,
-            PeriodMode.CUSTOM,
-          ]}
+          initialMode={PeriodMode.YEARLY}
           storageKey="recruitment:overview:period"
           dateStyle="compact"
           navMinWidth={150}

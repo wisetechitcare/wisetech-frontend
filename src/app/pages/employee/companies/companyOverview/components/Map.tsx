@@ -1752,7 +1752,7 @@ export default function Maps({
         ${mapStyles}
 
         /* ── Cancel the tab panel's own padding so the map's edges line up with
-           the tab bar above it. MaterialHeaderTab renders the bar outside the
+           the tab bar above it. ModuleTabBar renders the bar outside the
            padding and each panel inside "px-5 py-0 lg:px-9" — so cancel exactly
            that: 1.25rem, and 2.25rem from Tailwind's lg (1024px) up. ── */
         .map-outer-wrapper {

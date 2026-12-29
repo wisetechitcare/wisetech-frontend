@@ -2,7 +2,7 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Buttons**, **Components / Toggle Group**, **Components / Cards**, **Components / Charts**, **Components / Progress**, **Patterns / Breakdown Bar**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Forms / Select / Icon Picker**, **Forms / Pickers / Color Picker** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Buttons**, **Components / Toggle Group**, **Navigation / Tabs**, **Components / Cards**, **Components / Charts**, **Components / Progress**, **Patterns / Breakdown Bar**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Forms / Select / Icon Picker**, **Forms / Pickers / Color Picker** and **Forms / Date & Time**.
 
 ---
 
@@ -80,6 +80,54 @@ const [view, setView] = useState<View>(View.CARDS)
 - Always give the group an `aria-label`.
 - A status filter with counts is `SegmentedFilter` (`src/ds/patterns/segmented-filter.tsx`). Switching page content is Tabs.
 - Only for a genuine segmented control. Tab bars (also `PeriodTabs`), filter chips and separate buttons keep their own component, even when they sit in a row.
+
+---
+
+## Tabs
+
+### Tabs — switch between related views
+
+File: `src/ds/ui/tabs.tsx` · Storybook: **Navigation / Tabs**
+
+It is shadcn's Base UI Tabs in the Maia style, with two variants: `blue` (white tabs for a module's bar) and `pill` (a compact switch and the tabs of a detail page, the default).
+
+```tsx
+import { CalendarCheck, LayoutGrid } from "lucide-react"
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ds/ui/tabs"
+
+// Pass the tabs as a list. `icon`, `count` (hidden at 0) and `disabled` are optional
+<Tabs
+  variant="pill"
+  aria-label="Attendance"
+  tabs={[
+    { id: "overview", label: "Overview", icon: LayoutGrid },
+    { id: "mine", label: "My Attendance", icon: CalendarCheck, count: 2 },
+    { id: "rules", label: "Rules", disabled: true },
+  ]}
+  activeTabId={activeTab}
+  onTabChange={setActiveTab}
+>
+  <TabsContent value="overview">…</TabsContent>
+  <TabsContent value="mine">…</TabsContent>
+</Tabs>
+
+// Icon only, or other content in a tab: compose the parts
+<Tabs value={view} onValueChange={(next) => setView(next as View)}>
+  <TabsList variant="pill" aria-label="View">
+    <TabsTrigger value="grid" aria-label="Grid"><LayoutGrid aria-hidden /></TabsTrigger>
+  </TabsList>
+</Tabs>
+```
+
+- `variant` and `aria-label` go on `Tabs` when you pass `tabs`, and on `TabsList` when you compose the parts.
+- Always give the tabs an `aria-label`. The arrow keys move between tabs; Enter or Space selects.
+- Both scroll sideways when the tabs do not fit.
+- A period switch (Daily, Weekly, Monthly, Yearly, Custom) is `PeriodTabs` (`src/app/modules/common/components/PeriodTabs.tsx`), which draws the `pill` variant. Do not write the period tabs by hand. It shows Daily to Yearly by default, `showCustom` adds Custom, and `options` takes `PeriodMode` members for a shorter list, or `{ label, value }` for a choice that is not a period (Number, Amount). Do not add an "All Time" tab: `<PeriodTabs value={period} onChange={setPeriod} showCustom ariaLabel="Attendance period" />`.
+- The tab bar of a detail page (lead, project, company, contact, employee) is `UnderlineTabs` (from `@app/modules/common/components/ui`), not `pill` by hand. It draws the `pill` tabs, stays at the top while you scroll, fades at the ends when the tabs do not fit, and has room for a button on the right.
+- A module's page bar (sticky, a button on the right) is `ModuleTabBar` (`src/app/modules/common/components/ModuleTabBar.tsx`), not `blue` by hand. `blue` has no background: `ModuleTabBar` paints the gradient.
+- Never put a `title` on a tab: it opens the browser's own tooltip. A tab that shows only an icon gets an `aria-label` and the shared `Tooltip`.
+- `ToggleList` and `line` stay only for the screens that already use them.
 
 ---
 

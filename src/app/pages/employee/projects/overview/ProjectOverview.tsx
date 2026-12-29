@@ -38,6 +38,7 @@ import { PROJECT_CHART_SETTINGS_MODAL_TYPE } from "@constants/configurations-key
 import eventBus from "@utils/EventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import { canViewCommercial } from "@utils/can";
+import { PeriodMode } from "@/constants/common";
 
 /**
  * Project Overview Analytics — Project-focused dashboard.
@@ -54,7 +55,7 @@ const ProjectOverview = () => {
   const [alignment, setAlignment] = usePersistedState(
     "projectOverviewPeriodMode",
     "yearly",
-    ["monthly", "yearly", "alltime", "custom"] as const
+    ["monthly", "yearly", "custom"] as const
   );
 
   const [monthStart, setMonthStart] = useState(today.startOf("month"));
@@ -373,13 +374,9 @@ const ProjectOverview = () => {
         >
           <PeriodTabs
             value={alignment}
-            options={[
-              { label: "Monthly", value: "monthly" },
-              { label: "Yearly", value: "yearly" },
-              { label: "All Time", value: "alltime" },
-              { label: "Custom", value: "custom" },
-            ]}
-            onChange={(val) => setAlignment(val as typeof alignment)}
+            options={[PeriodMode.MONTHLY, PeriodMode.YEARLY]}
+            showCustom
+            onChange={setAlignment}
             ariaLabel="view selection"
           />
           {/* Compact navigator (fit-content on desktop, full-width on mobile via
@@ -467,7 +464,7 @@ const ProjectOverview = () => {
               { label: "Number", value: "count" },
               { label: "Amount", value: "amount" },
             ]}
-            onChange={(val) => setMetric(val as ChartMetric)}
+            onChange={setMetric}
             ariaLabel="measure selection"
           />
         </div>
