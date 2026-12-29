@@ -1,6 +1,6 @@
 import { DataTable } from '@/ds/patterns/data-table';
 import { DataTableExport } from "@/ds/patterns/data-table-export";
-import TimePeriodSelector from "@app/modules/common/components/TimePeriodSelector";
+import PeriodTabs from "@app/modules/common/components/PeriodTabs";
 import { PeriodMode } from "@/constants/common";
 import {
   Box,
@@ -845,12 +845,7 @@ const LeadNewLead: React.FC = () => {
     [yearStart, today],
   );
 
-  const handleAlignmentChange = async (
-    _: React.MouseEvent<HTMLElement> | React.ChangeEvent<HTMLElement> | null,
-    newVal: string,
-  ) => {
-    if (!newVal) return;
-    const mode = newVal as PeriodMode;
+  const handleAlignmentChange = async (mode: PeriodMode) => {
     setAlignment(mode);
     localStorage.setItem("leadPeriodPreference", mode);
     try {
@@ -866,7 +861,7 @@ const LeadNewLead: React.FC = () => {
       const localPref = localStorage.getItem(
         "leadPeriodPreference",
       ) as PeriodMode | null;
-      if (localPref) {
+      if (localPref && Object.values(PeriodMode).includes(localPref)) {
         setAlignment(localPref);
       }
 
@@ -1404,9 +1399,10 @@ const LeadNewLead: React.FC = () => {
           >
             {/* Period Selector Tabs */}
             <div style={{ marginRight: "4px" }}>
-              <TimePeriodSelector
+              <PeriodTabs
                 value={alignment}
-                onChange={(mode) => handleAlignmentChange({} as any, mode)}
+                onChange={handleAlignmentChange}
+                showCustom
               />
             </div>
 

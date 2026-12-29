@@ -1,7 +1,7 @@
 import React from "react";
 import { useSelector } from "react-redux";
 
-import MaterialHeaderTab, { TabItem } from "@app/modules/common/components/MaterialHeaderTab";
+import ModuleTabBar, { TabItem } from "@app/modules/common/components/ModuleTabBar";
 import { reimbursementsIcons } from "@metronic/assets/sidepanelicons";
 import { PageLink, PageTitle } from "@metronic/layout/core";
 import { RootState } from "@redux/store";
@@ -48,7 +48,7 @@ const EmployeesLoanMain: React.FC = () => {
   return (
     <>
       <PageTitle breadcrumbs={loanBreadcrumbs}>Loans</PageTitle>
-      <MaterialHeaderTab tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} />
+      <ModuleTabBar tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} />
     </>
   );
 };

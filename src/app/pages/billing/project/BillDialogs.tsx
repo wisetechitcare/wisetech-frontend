@@ -16,7 +16,7 @@ import { Progress } from "@/ds/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ds/ui/select";
 import { Separator } from "@/ds/ui/separator";
 import { Textarea } from "@/ds/ui/textarea";
-import { Tabs, TabsTrigger, ToggleList, TOGGLE_TAB } from "@/ds/ui/tabs";
+import { Tabs, TabsTrigger, ToggleList } from "@/ds/ui/tabs";
 import { cn } from "@/ds/lib/utils";
 import { formatCurrencyDecimal, getCurrencySymbol } from "@utils/currency";
 import { getBillingTaxRates } from "@services/billingConfig";
@@ -360,8 +360,8 @@ export const RaiseBillDialog: React.FC<{
                 <div className="flex min-w-0 flex-col gap-5">
                     <Tabs value={mode} onValueChange={(v) => switchMode(v as RaiseMode)}>
                         <ToggleList aria-label="How to bill" className="w-full">
-                            <TabsTrigger value="total" className={cn(TOGGLE_TAB, "flex-1")}>Bill a total</TabsTrigger>
-                            <TabsTrigger value="stages" className={cn(TOGGLE_TAB, "flex-1")}>Pick stages</TabsTrigger>
+                            <TabsTrigger value="total" className="flex-1">Bill a total</TabsTrigger>
+                            <TabsTrigger value="stages" className="flex-1">Pick stages</TabsTrigger>
                         </ToggleList>
                     </Tabs>
 

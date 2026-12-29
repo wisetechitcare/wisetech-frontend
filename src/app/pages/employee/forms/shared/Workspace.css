@@ -4,7 +4,7 @@
    All colour in this file mirrors the premium UI-kit tokens `T`
    (`@app/modules/common/components/ui/tokens` → LEGACY_UIKIT in
    `@app/theme/tokens`) — the WiseTech navy brand plus the left→right brand
-   gradient `T.color.brandGradientLeftToRight` that MaterialHeaderTab uses.
+   gradient `T.color.brandGradientLeftToRight` that ModuleTabBar uses.
    CSS cannot import the TS object, so each value is pinned here with the token
    it mirrors named in a comment — the same convention
    `_metronic/layout/premium-layout.css` uses. Change it there, mirror it here.

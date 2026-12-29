@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import MaterialHeaderTab, { type TabItem } from '@app/modules/common/components/MaterialHeaderTab';
+import ModuleTabBar, { type TabItem } from '@app/modules/common/components/ModuleTabBar';
 import { usePermission } from '@hooks/usePermission';
 import { tabSlug } from '@app/hooks/useTabRoute';
 import { canTab } from '@utils/can';
@@ -31,7 +31,7 @@ const TasksSectionBar: React.FC<{ children: React.ReactNode }> = ({ children }) 
     const tabs = useTasksTabs();
     const tabItems: TabItem[] = tabs.map((t) => ({ ...t, component: children }));
     return (
-        <MaterialHeaderTab
+        <ModuleTabBar
             tabItems={tabItems}
             activeTab={tabs.findIndex((t) => t.title === 'Tasks')}
             onTabChange={(index) => navigate(`/tasks/${tabSlug(tabs[index].title)}`)}

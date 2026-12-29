@@ -13,7 +13,7 @@ import { useSecurityPin } from './useSecurityPin';
  * During an active support session, Lock ends the support grant (PIN lock alone would leave
  * the gate open via the grant and look broken).
  *
- *   variant="bar"   frosted white on the navy tab bar (MaterialHeaderTab `headerAction`), the same
+ *   variant="bar"   frosted white on the navy tab bar (ModuleTabBar `headerAction`), the same
  *                   quiet cell as `SensitiveDataHeaderToggle` beside it. A solid white pill read as
  *                   the page's main action. Label hidden on phones.
  *   variant="light" an outline button for a light page header (`ListHeader` actions).

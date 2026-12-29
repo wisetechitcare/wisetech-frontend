@@ -118,11 +118,6 @@ const SalaryEmployeeData = () => {
     <>
       <SalaryPeriodToolbar
         alignment={alignment}
-        options={[
-          { label: 'Monthly', value: 'monthly' },
-          { label: 'Yearly', value: 'yearly' },
-          { label: 'All Time', value: 'allTime' },
-        ]}
         onAlignmentChange={(value) => setAlignment(value as "monthly" | "yearly" | "allTime")}
         periodLabel={alignment === 'monthly' ? month.format('MMM YYYY') : alignment === 'yearly' ? formatFiscalYearLabel(fiscalYear) : undefined}
         onPrevious={alignment === 'monthly' ? handlePrevMonth : alignment === 'yearly' ? handlePrevYear : undefined}

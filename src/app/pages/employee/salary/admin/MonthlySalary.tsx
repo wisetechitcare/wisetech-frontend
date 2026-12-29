@@ -9,6 +9,7 @@ import ExportButton from "@app/modules/common/components/ExportButton";
 import { useSalaryFilters, SalaryFilterToolbar, StatusFilter } from "./SalaryTableFilters";
 import { useSalaryMaster } from "@modules/payroll/hooks/useSalaryComponentNames";
 import QuickPayModal from "@modules/payroll/components/modals/QuickPayModal";
+import { PayrollLockDialog, PayrollLockMode } from "@modules/payroll/components/modals/PayrollLockDialog";
 import PayrollRunExclusionsDialog from "./PayrollRunExclusionsDialog";
 import { saveSelectedEmployee } from "@redux/slices/employee";
 import { saveToggleChange } from "@redux/slices/attendanceStats";
@@ -24,7 +25,6 @@ import { formatDate } from '@utils/dateFormats';
 import { payrollService } from "@modules/payroll/services/payrollService";
 import { usePayrollStatus, type PayrollPhase } from "@modules/payroll/hooks/usePayrollStatus";
 import { toast, confirmDialog } from "@app/modules/common/components/ui/feedback";
-import { showDialog } from "@app/modules/common/components/ui/dialogStore";
 import { Calculator, Lock, Unlock, Info } from "lucide-react";
 import { apiErrorMessage } from '@utils/apiError';
 import { canSection } from '@utils/can';
@@ -76,6 +76,7 @@ const PAY_ACTION_LABEL = ['Pay', 'Pay Govt', 'Paid ✓', 'Not generated', '-'];
 const PHASE_BADGE: Record<PayrollPhase, { label: string; variant: 'neutral' | 'warning' | 'success' }> = {
   NOT_GENERATED: { label: 'Not Generated', variant: 'neutral' },
   DRAFT: { label: 'Draft', variant: 'warning' },
+  PARTLY_LOCKED: { label: 'Partly Locked', variant: 'warning' },
   LOCKED: { label: 'Locked', variant: 'success' },
 };
 
@@ -95,7 +96,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
   // Employees the last payroll run left out, with the reason; opens the list after a run.
   const [runExclusions, setRunExclusions] = useState<{ configFailures: PayrollRunExclusion[]; failedEmployees: PayrollRunExclusion[] } | null>(null);
 
-  const { payroll, phase, refetch: refetchPayrollStatus } = usePayrollStatus(month.month() + 1, month.year());
+  const { payrolls, phase, lockedAt, lockedCount, refetch: refetchPayrollStatus } = usePayrollStatus(month.month() + 1, month.year());
 
   const triggerSalaryRefetch = useCallback(() => {
     dispatch(saveToggleChange(!toggleChange));
@@ -136,61 +137,11 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
     }
   }, [phase, month, refetchPayrollStatus, triggerSalaryRefetch]);
 
-  const handleLock = useCallback(async () => {
-    if (!payroll) return;
-    const confirmed = await confirmDialog({
-      icon: 'warning',
-      title: 'Lock Payroll',
-      text: `Lock ${month.format('MMMM YYYY')} payroll? Salary records become immutable — config changes will not affect this month. You can unlock later with a reason.`,
-      confirmText: 'Lock',
-    });
-    if (!confirmed) return;
-
-    setActionLoading(true);
-    try {
-      const result = await payrollService.lockPayroll(payroll.id);
-      await refetchPayrollStatus();
-      triggerSalaryRefetch();
-      toast({
-        icon: 'success',
-        title: 'Payroll Locked',
-        text: `${result?.data?.lockedCount ?? ''} salary records locked for ${month.format('MMMM YYYY')}.`,
-      });
-    } catch (err: any) {
-      toast({ icon: 'error', title: 'Lock Failed', text: apiErrorMessage(err, 'An error occurred.') });
-    } finally {
-      setActionLoading(false);
-    }
-  }, [payroll, month, refetchPayrollStatus, triggerSalaryRefetch]);
-
-  const handleUnlock = useCallback(async () => {
-    if (!payroll) return;
-    const result = await showDialog({
-      variant: 'warning',
-      title: 'Unlock Payroll',
-      message: `Why are you unlocking ${month.format('MMMM YYYY')} payroll? Unlocked records can be regenerated and will reflect current config.`,
-      confirmLabel: 'Unlock',
-      cancelLabel: 'Cancel',
-      input: { placeholder: 'Reason for unlocking…', label: 'Reason', required: true },
-    });
-    if (!result.isConfirmed || !result.value) return;
-
-    setActionLoading(true);
-    try {
-      const res = await payrollService.unlockPayroll(payroll.id, result.value);
-      await refetchPayrollStatus();
-      triggerSalaryRefetch();
-      toast({
-        icon: 'success',
-        title: 'Payroll Unlocked',
-        text: `${res?.data?.unlockedCount ?? ''} salary records unlocked. You can now regenerate.`,
-      });
-    } catch (err: any) {
-      toast({ icon: 'error', title: 'Unlock Failed', text: apiErrorMessage(err, 'An error occurred.') });
-    } finally {
-      setActionLoading(false);
-    }
-  }, [payroll, month, refetchPayrollStatus, triggerSalaryRefetch]);
+  const [lockDialog, setLockDialog] = useState<PayrollLockMode | null>(null);
+  const afterLockChange = useCallback(async () => {
+    await refetchPayrollStatus();
+    triggerSalaryRefetch();
+  }, [refetchPayrollStatus, triggerSalaryRefetch]);
 
   const filters = useSalaryFilters(employeesData);
   const { filteredEmployeeSummaries, statusFilter } = filters;
@@ -434,9 +385,14 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
       <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
         <div className="flex items-center gap-2">
           <Badge variant={PHASE_BADGE[phase].variant} dot>{PHASE_BADGE[phase].label}</Badge>
-          {phase === 'LOCKED' && payroll?.lockedAt && (
+          {phase === 'LOCKED' && lockedAt && (
             <span className="text-xs text-muted-foreground">
-              Locked on {formatDate(payroll.lockedAt)}
+              Locked on {formatDate(lockedAt)}
+            </span>
+          )}
+          {phase === 'PARTLY_LOCKED' && (
+            <span className="text-xs text-muted-foreground">
+              {lockedCount} of {payrolls.length} companies locked
             </span>
           )}
         </div>
@@ -453,14 +409,14 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                 <Calculator className="size-4" />
                 {phase === 'NOT_GENERATED' ? 'Generate Payroll' : 'Regenerate'}
               </Button>
-              {phase === 'DRAFT' && (
+              {(phase === 'DRAFT' || phase === 'PARTLY_LOCKED') && (
                 <Tooltip>
                   <TooltipTrigger
                     render={
                       <Button
                         variant="default"
                         size="sm"
-                        onClick={handleLock}
+                        onClick={() => setLockDialog(PayrollLockMode.LOCK)}
                         disabled={actionLoading || isLoading}
                       />
                     }
@@ -473,14 +429,14 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
               )}
             </>
           )}
-          {canWriteSalary && phase === 'LOCKED' && (
+          {canWriteSalary && (phase === 'LOCKED' || phase === 'PARTLY_LOCKED') && (
             <Tooltip>
               <TooltipTrigger
                 render={
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={handleUnlock}
+                    onClick={() => setLockDialog(PayrollLockMode.UNLOCK)}
                     disabled={actionLoading || isLoading}
                   />
                 }
@@ -829,6 +785,14 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
         periodLabel={month.format('MMMM YYYY')}
         configFailures={runExclusions?.configFailures ?? []}
         failedEmployees={runExclusions?.failedEmployees ?? []}
+      />
+
+      <PayrollLockDialog
+        mode={lockDialog}
+        payrolls={payrolls}
+        monthLabel={month.format('MMMM YYYY')}
+        onClose={() => setLockDialog(null)}
+        onDone={afterLockChange}
       />
 
       {/* Employee Salary Details Modal */}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Box, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
@@ -7,14 +7,13 @@ import { useSelector } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
 import { RootState } from '@redux/store';
 import EmployeeDetailsCard from '@pages/employee/salary/personal/views/my-salary/EmployeeDetailsCard';
-import PeriodTabs from "@app/modules/common/components/PeriodTabs";
 import PeriodNavigator from "@app/modules/common/components/PeriodNavigator";
 import { formatFiscalYearLabel } from '@utils/fiscalYearHelper';
 import { canSection } from '@utils/can';
 import { T } from '@app/modules/common/components/ui/tokens';
 import AddEditIncrementDialog from '@app/modules/employee/salary/AddEditIncrementDialog';
 import { IncrementRecord } from '@services/incrementService';
-import { useIncrementData, IncrementMode } from './useIncrementData';
+import { useIncrementData } from './useIncrementData';
 import IncrementDashboard from './components/IncrementDashboard';
 import { WtButton } from '@app/modules/common/components/ui/buttons';
 
@@ -57,9 +56,8 @@ function IncrementView({ fromAdmin = false }: { fromAdmin?: boolean }) {
         fromAdmin ? state.employee?.selectedEmployee : state.employee.currentEmployee
     );
 
-    // View mode and year live in the URL so refresh/share/back all restore state.
+    // The year lives in the URL so refresh/share/back all restore it.
     const [searchParams, setSearchParams] = useSearchParams();
-    const mode: IncrementMode = searchParams.get('view') === 'alltime' ? 'alltime' : 'yearly';
     const yearStr = resolveYear(searchParams.get('year'));
     const year = dayjs(`${yearStr}-01-01`);
 
@@ -72,19 +70,13 @@ function IncrementView({ fromAdmin = false }: { fromAdmin?: boolean }) {
         ? `${employee.users.firstName} ${employee.users.lastName ?? ''}`.trim()
         : 'Employee';
 
-    const updateParams = (updates: Record<string, string>) => {
+    const setYear = (d: Dayjs) => {
         setSearchParams(prev => {
             const next = new URLSearchParams(prev);
-            Object.entries(updates).forEach(([k, v]) => next.set(k, v));
+            next.set('year', d.format('YYYY'));
             return next;
         }, { replace: true });
     };
-
-    const handleModeChange = (_: React.MouseEvent<HTMLElement>, newMode: string | null) => {
-        if (newMode) updateParams({ view: newMode });
-    };
-
-    const setYear = (d: Dayjs) => updateParams({ year: d.format('YYYY') });
     const maxYear = latestFiscalStartYear(data.history);
     const isNextYearDisabled = year.year() >= maxYear;
 
@@ -97,7 +89,7 @@ function IncrementView({ fromAdmin = false }: { fromAdmin?: boolean }) {
                 onToggleSensitiveData={() => setShowSensitiveData(v => !v)}
             />
 
-            {/* ── Header: title + view toggle + year picker + add ── */}
+            {/* ── Header: title + year picker + add ── */}
             <Box sx={{
                 display: 'flex',
                 alignItems: 'center',
@@ -129,35 +121,23 @@ function IncrementView({ fromAdmin = false }: { fromAdmin?: boolean }) {
                 </Box>
 
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-                    <PeriodTabs
-                        value={mode}
-                        options={[
-                            { label: 'Yearly', value: 'yearly' },
-                            { label: 'All Time', value: 'alltime' },
-                        ]}
-                        onChange={(v) => handleModeChange(null as any, v)}
-                        ariaLabel="view selection"
+                    <PeriodNavigator
+                        onPrevious={() => setYear(year.subtract(1, 'year'))}
+                        onNext={() => {
+                            if (isNextYearDisabled) return;
+                            setYear(year.add(1, 'year'))
+                        }}
+                        label={formatFiscalYearLabel(`${yearStr}-${year.add(1, 'year').format('YYYY')}`)}
+                        disableNext={isNextYearDisabled}
+                        pickMaxDate={`${maxYear}-12-31`}
+                        pickGranularity="year"
+                        pickValue={year.startOf('year').format('YYYY-MM-DD')}
+                        onPickDate={(v) => {
+                            const next = dayjs(v).startOf('year');
+                            if (next.year() > maxYear) return;
+                            setYear(next);
+                        }}
                     />
-
-                    {mode === 'yearly' && (
-                        <PeriodNavigator
-                            onPrevious={() => setYear(year.subtract(1, 'year'))}
-                            onNext={() => {
-                                if (isNextYearDisabled) return;
-                                setYear(year.add(1, 'year'))
-                            }}
-                            label={formatFiscalYearLabel(`${yearStr}-${year.add(1, 'year').format('YYYY')}`)}
-                            disableNext={isNextYearDisabled}
-                            pickMaxDate={`${maxYear}-12-31`}
-                            pickGranularity="year"
-                            pickValue={year.startOf('year').format('YYYY-MM-DD')}
-                            onPickDate={(v) => {
-                                const next = dayjs(v).startOf('year');
-                                if (next.year() > maxYear) return;
-                                setYear(next);
-                            }}
-                        />
-                    )}
 
                     {canWrite && (
                         <WtButton
@@ -183,7 +163,7 @@ function IncrementView({ fromAdmin = false }: { fromAdmin?: boolean }) {
             </Box>
 
             <IncrementDashboard
-                mode={mode}
+                mode="yearly"
                 year={yearStr}
                 fromAdmin={fromAdmin}
                 showSensitiveData={showSensitiveData}
