@@ -420,8 +420,28 @@ export function buildSlipModel(input: SalarySlipExportInput): SlipModel {
             }
         }
 
-        const { qty, rateValue } = reconcile(amount, parsed, dailySalary, false);
         const explicitRate = item?.rateDisplay || item?.rateLabel;
+
+        // A fixed late-leave penalty is counted per application, never in days (backend
+        // LATE_APPLY_UNIT). An HR adjustment breaks count × rate, so then it is plain text.
+        if (item?.rateUnit === 'late apply') {
+            const rateAmount = num(item?.rateAmount);
+            const exact = !!parsed && Math.abs(parsed.qty * rateAmount - amount) < 0.005;
+            return {
+                name: rn(name),
+                detailsText: safe(item?.value),
+                qty: exact ? parsed.qty : null,
+                qtyUnit: '',
+                integralQty: true,
+                rateText: String(explicitRate),
+                rateValue: exact ? rateAmount : null,
+                rateUnit: exact ? 'late apply' : '',
+                slab: null,
+                amount,
+            };
+        }
+
+        const { qty, rateValue } = reconcile(amount, parsed, dailySalary, false);
 
         return {
             name: rn(name),

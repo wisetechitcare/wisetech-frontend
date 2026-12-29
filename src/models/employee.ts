@@ -75,6 +75,8 @@ export interface IEmployeesAttendance {
   checkoutWorkingMethod?: string;
   /** What the punch was for, worded by the server; null when no one stated one. */
   purposeSummary?: string | null;
+  purposeType?: PunchPurposeType | null;
+  purposeLabel?: string | null;
 }
 
 export interface WorkingMethod {
@@ -527,6 +529,15 @@ export interface IAttendanceRequests {
   /** What an On-site/Hybrid punch was for; absent on requests from before purposes were structured. */
   purposeType?: PunchPurposeType | null,
   purposeLabel?: string | null,
+  purposeLeadId?: string | null,
+  /** Work mode of the check-out, when it differs from the check-in's. */
+  checkoutWorkingMethod?: string | null,
+  checkInLocation?: string | null,
+  checkOutLocation?: string | null,
+  checkOutLatitude?: number | null,
+  checkOutLongitude?: number | null,
+  /** Filed by a live app punch under Site & Hybrid approval, not as a correction. */
+  isPunchApproval?: boolean,
   employeeId: string,
   employeeCode?: string,
   employeeName?: string,

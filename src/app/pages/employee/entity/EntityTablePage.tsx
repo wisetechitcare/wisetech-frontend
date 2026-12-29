@@ -1,4 +1,4 @@
-import TimePeriodSelector from "@app/modules/common/components/TimePeriodSelector";
+import PeriodTabs from "@app/modules/common/components/PeriodTabs";
 import { PeriodMode } from "@/constants/common";
 import {
   Box,
@@ -500,12 +500,7 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
     [yearStart, today],
   );
 
-  const handleAlignmentChange = async (
-    _: React.MouseEvent<HTMLElement> | React.ChangeEvent<HTMLElement> | null,
-    newVal: string,
-  ) => {
-    if (!newVal) return;
-    const mode = newVal as PeriodMode;
+  const handleAlignmentChange = async (mode: PeriodMode) => {
     setAlignment(mode);
     localStorage.setItem("leadPeriodPreference", mode);
     try {
@@ -520,7 +515,7 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
       const localPref = localStorage.getItem(
         "leadPeriodPreference",
       ) as PeriodMode | null;
-      if (localPref) {
+      if (localPref && Object.values(PeriodMode).includes(localPref)) {
         setAlignment(localPref);
       }
       try {
@@ -1457,8 +1452,6 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
           ? !d.isBefore(yearStart.startOf("day")) &&
             !d.isAfter(yearEnd.endOf("day"))
           : false;
-      } else if (alignment === "allyear") {
-        dateMatch = true;
       } else if (alignment === "custom") {
         if (customStartDate || customEndDate) {
           if (!d) dateMatch = false;
@@ -1889,20 +1882,11 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
               }}
             >
               {/* Period Selector Tabs */}
-              <div
-                style={{
-                  display: "flex",
-                  background: "#F1F5F9",
-                  borderRadius: "6px",
-                  padding: "2px",
-                  gap: "2px",
-                }}
-              >
-                <TimePeriodSelector
-                  value={alignment}
-                  onChange={(mode) => handleAlignmentChange({} as any, mode)}
-                />
-              </div>
+              <PeriodTabs
+                value={alignment}
+                onChange={handleAlignmentChange}
+                showCustom
+              />
 
               {/* Date Nav */}
               {alignment === "daily" && (

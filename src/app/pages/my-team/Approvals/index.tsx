@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, CircularProgress, Stack, Typography, useTheme } from '@mui/material';
 import { PageTitle } from '@metronic/layout/core';
-import { KTIcon } from '@metronic/helpers';
 import { getSocket } from '@utils/socketClient';
 import apiErrorMessage from '@utils/apiError';
+import eventBus from '@utils/EventBus';
 import { useEventBus } from '@hooks/useEventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
 import { usePermission } from '@hooks/usePermission';
@@ -15,22 +14,31 @@ import {
 } from '@services/employee';
 import { fetchInboxTasks, acknowledgeInboxTask, type InboxTask } from '@services/inbox';
 import { securityPinApi } from '@services/securityPin';
-import { Badge } from '@/ds/ui/badge';
-import { WtButton, tonePair } from '@app/modules/common/components/ui';
+import { AutoGrid } from '@/ds/patterns/auto-grid';
+import { EmptyState } from '@/ds/patterns/empty-state';
+import { Spinner } from '@/ds/ui/spinner';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
-import { Info } from 'lucide-react';
-import MaterialHeaderTab, { TabItem } from '@app/modules/common/components/MaterialHeaderTab';
-import type { SemanticTone } from '@app/theme/tokens';
+import { CircleCheck, Info } from 'lucide-react';
+import ModuleTabBar, { TabItem } from '@app/modules/common/components/ModuleTabBar';
+import { usePersistedState } from '@app/modules/common/hooks/usePersistedState';
 import { RejectReasonModal } from '@pages/employee/reimbursement/shared/ReimbursementBatchShared';
 import { BatchDetailModal } from '@pages/employee/reimbursement/shared/ReimbursementBatchShared';
 import QueryConversationDialog from '@pages/employee/reimbursement/components/QueryConversation';
 import ReimbursementEditModal from '@pages/employee/reimbursement/components/ReimbursementEditModal';
 import { fetchReimbursementById } from '@services/reimbursementVersions';
 import type { IReimbursementsUpdate } from '@models/employee';
-import { getApprovalDomain, APPROVAL_DOMAIN_KEYS } from './domains/registry';
+import { getApprovalDomain } from './domains/registry';
 import GenericDetail from './domains/GenericDetail';
 import type { ApprovalStep } from './domains/types';
-import InboxItemCard, { ageOf } from './InboxItem';
+import { filtersOf, isSelectable, stepRow, taskRow, withSelected, type InboxRow, type InboxSegment, type InboxSelection } from './inbox-rows';
+import { AWAITING_TASK_TYPES, isSystemPinSupportApproval, MY_TASK_TYPES, supportRequestId } from './inbox-tasks';
+import { InboxBulkBar } from './InboxBulkBar';
+import { InboxCard } from './InboxCard';
+import type { InboxRowHandlers } from './InboxRowActions';
+import { InboxTable } from './InboxTable';
+import { ALL_FILTER, InboxToolbar, InboxView } from './InboxToolbar';
+import { SEGMENTS } from './inbox-segments';
+import { useBulkDecision, type BulkDecision } from './useBulkDecision';
 
 /**
  * The Inbox.
@@ -57,77 +65,7 @@ import InboxItemCard, { ageOf } from './InboxItem';
  * because in an approval queue that is the thing that matters and nothing said it before.
  */
 
-type Segment = 'mine' | 'awaiting' | 'done';
-
-/**
- * Named for what is in them, in the words someone would use out loud.
- *
- * A label has to survive being read by a person who has never seen this screen and does not know
- * what an "instance", a "step" or a "query" is. So: who is holding it right now. `hint` says the
- * rest under the active tab rather than leaving it to be inferred.
- */
-const SEGMENTS: Array<{ key: Segment; label: string; hint: string; blank: string }> = [
-    {
-        key: 'mine',
-        label: 'Waiting for You',
-        hint: 'Yours to deal with — requests to approve or reject, and questions asked about your own expenses.',
-        blank: 'Nothing is waiting for you.',
-    },
-    {
-        key: 'awaiting',
-        label: 'With Someone Else',
-        hint: 'Nothing for you to do yet — requests you sent in, and ones you have already passed on.',
-        blank: 'Nothing is with anyone else right now.',
-    },
-    {
-        key: 'done',
-        label: 'Finished',
-        hint: 'All done — requests that were approved or rejected, and questions you have answered.',
-        blank: 'Nothing has finished yet.',
-    },
-];
-
-/** When a step reached the inbox. ISO strings, so a string compare is a date compare. */
-const submittedKey = (s: ApprovalStep) =>
-    String((s.requestDetails as any)?.submittedAt ?? s.instance.createdAt ?? '');
-
-/** Employee-facing and approver-actionable inbox tasks.
- *
- *  TASK_ASSIGNED belongs here because a task somebody put on your plate is waiting on you in
- *  exactly the sense this tab means. It arrives with the same alert that rings the bell, but
- *  unlike the bell it stays until the work is done, reassigned or dismissed. */
-const MY_TASK_TYPES = new Set([
-    'QUERY_RECEIVED', 'REJECTION_RECEIVED', 'ACTION_REQUIRED', 'QUERY_RESPONSE_RECEIVED',
-    'TASK_ASSIGNED',
-]);
-
-/** Tasks where you are waiting on someone else. */
-const AWAITING_TASK_TYPES = new Set<string>([]);
-
-const TASK_STYLE: Record<string, { tone: SemanticTone; icon: string; cta: string; label: string; doneLabel: string }> = {
-    QUERY_RECEIVED: { tone: 'warning', icon: 'message-text-2', cta: 'Answer', label: 'Question for You', doneLabel: 'You Answered' },
-    REJECTION_RECEIVED: { tone: 'danger', icon: 'cross-circle', cta: 'Mark as Seen', label: 'Expense Rejected', doneLabel: 'You Have Seen This' },
-    ACTION_REQUIRED: { tone: 'warning', icon: 'shield-cross', cta: 'Mark as read', label: 'Needs Your Attention', doneLabel: 'Marked as read' },
-    QUERY_RESPONSE_RECEIVED: { tone: 'cyan', icon: 'message-text-2', cta: 'Review', label: 'They Answered You', doneLabel: 'You Reviewed It' },
-    // Added on this branch; worded to match main's rewrite of the copy above.
-    TASK_ASSIGNED: { tone: 'brand', icon: 'abstract-26', cta: 'Open Task', label: 'Task Assigned to You', doneLabel: 'Task Closed' },
-};
-
-/** System PIN Support Access — approve/reject from Inbox (not the Support Access panel). */
-const isSystemPinSupportApproval = (task: InboxTask): boolean => {
-    if (task.entityType === 'system_pin_support_request') return true;
-    const kind = (task.payload as { kind?: string } | null)?.kind;
-    return kind === 'system_pin_support_approval';
-};
-
-const supportRequestId = (task: InboxTask): string | null => {
-    const fromPayload = (task.payload as { requestId?: string } | null)?.requestId;
-    if (typeof fromPayload === 'string' && fromPayload) return fromPayload;
-    return task.entityId || null;
-};
-
 export default function Approvals() {
-    const theme = useTheme();
     const navigate = useNavigate();
     const canApprove = usePermission('approvals.approve.team');
 
@@ -136,11 +74,14 @@ export default function Approvals() {
     // below because everything on this page keys off `segment`; the titles come from the same
     // module-level SEGMENTS the tabs are built from, so the two cannot drift.
     const { activeTab, setActiveTab } = useTabRoute(undefined, SEGMENTS.map((s) => s.label));
-    const segment: Segment = SEGMENTS[activeTab]?.key ?? 'mine';
+    const segment: InboxSegment = SEGMENTS[activeTab]?.key ?? 'mine';
     const [steps, setSteps] = useState<ApprovalStep[]>([]);
     const [tasks, setTasks] = useState<InboxTask[]>([]);
     const [loading, setLoading] = useState(true);
-    const [domainFilter, setDomainFilter] = useState<string | null>(null);
+    const [filter, setFilter] = useState<string>(ALL_FILTER);
+    const [view, setView] = usePersistedState<InboxView>('inbox.view', InboxView.CARDS, Object.values(InboxView));
+    /** Ticked items by row id, shared by the cards and the table. */
+    const [selection, setSelection] = useState<InboxSelection>({});
     const [busyId, setBusyId] = useState<string | null>(null);
 
     const [detail, setDetail] = useState<ApprovalStep | null>(null);
@@ -159,7 +100,7 @@ export default function Approvals() {
 
     /** One segment's contents. Both the visible list and the tab badges go through this, so a
         tab's number is produced by exactly the rule that builds its list. */
-    const fetchSegment = useCallback(async (seg: Segment) => {
+    const fetchSegment = useCallback(async (seg: InboxSegment) => {
         // Approvals and inbox tasks are independent. A 403 on approvals must NOT wipe
         // inbox cards (System PIN MFA removed, assigned tasks, etc.).
         const [approvals, myTasks] = await Promise.all([
@@ -204,11 +145,11 @@ export default function Approvals() {
     /** Per-tab totals, kept for ALL segments rather than only the open one. A badge that
         appears only on the tab you are already looking at tells you nothing — the point of
         the number is to say what is waiting on the tabs you are NOT looking at. */
-    const [counts, setCounts] = useState<Record<Segment, number>>({ mine: 0, awaiting: 0, done: 0 });
+    const [counts, setCounts] = useState<Record<InboxSegment, number>>({ mine: 0, awaiting: 0, done: 0 });
     /** Set only when the server capped the scan — see the note in fetchSegment. */
     const [queueBound, setQueueBound] = useState<{ limit: number; pendingSteps: number | null } | null>(null);
 
-    const load = useCallback(async (seg: Segment = segment) => {
+    const load = useCallback(async (seg: InboxSegment = segment) => {
         setLoading(true);
         try {
             // All three segments on every refresh: one code path keeps the open list and the
@@ -226,12 +167,14 @@ export default function Approvals() {
                     // left to exclude here.
                     acc[s.key] = results[i].steps.length + results[i].tasks.length;
                     return acc;
-                }, {} as Record<Segment, number>),
+                }, {} as Record<InboxSegment, number>),
             );
             const active = results[SEGMENTS.findIndex((s) => s.key === seg)];
             setQueueBound(active.meta?.truncated ? { limit: active.meta.limit ?? 0, pendingSteps: active.meta.pendingSteps ?? null } : null);
             setSteps(active.steps);
             setTasks(active.tasks);
+            // Keeps the sidebar badge in step with the list the user is looking at.
+            eventBus.emit(EVENT_KEYS.inboxChanged, {});
         } catch {
             setSteps([]);
             setTasks([]);
@@ -258,76 +201,36 @@ export default function Approvals() {
 
     /** Newest first — the most recently submitted request is the one the approver is looking
         for, and burying it under a month of older items is what made this list feel stale.
-        (It used to be oldest-first, on the theory that whatever has waited longest needs
-        deciding; the "waiting N days" line below still surfaces that, without ordering the
-        whole list around it.)
 
         In "Waiting for you", resubmitted items still float above the rest: the employee has
         already answered a query and is blocked on a re-review, which is more urgent than a
-        first look. Within each of those two groups the order is newest first. */
-    const sorted = useMemo(() => {
-        const filtered = [...steps];
-        // Descending: b vs a.
-        const byNewest = (a: ApprovalStep, b: ApprovalStep) =>
-            submittedKey(b).localeCompare(submittedKey(a));
+        first look. Tasks come before approvals, newest first as well. */
+    const rows = useMemo<InboxRow[]>(() => {
+        const context = { segment, canApprove };
+        const isResubmitted = (step: ApprovalStep) => segment === 'mine' && Number(step.requestDetails?.resubmittedCount ?? 0) > 0;
+        const byNewest = (a: InboxRow, b: InboxRow) => b.receivedAt.localeCompare(a.receivedAt);
+        const taskRows = tasks.map((t) => taskRow(t, context)).sort(byNewest);
+        const first = steps.filter(isResubmitted).map((s) => stepRow(s, context)).sort(byNewest);
+        const rest = steps.filter((s) => !isResubmitted(s)).map((s) => stepRow(s, context)).sort(byNewest);
+        return [...taskRows, ...first, ...rest];
+    }, [steps, tasks, segment, canApprove]);
 
-        if (segment === 'mine') {
-            filtered.sort((a, b) => {
-                const aResubmitted = (a.requestDetails as any)?.resubmittedCount > 0 ? 1 : 0;
-                const bResubmitted = (b.requestDetails as any)?.resubmittedCount > 0 ? 1 : 0;
-                if (aResubmitted !== bResubmitted) return bResubmitted - aResubmitted;
-                return byNewest(a, b);
-            });
-        } else {
-            filtered.sort(byNewest);
-        }
-
-        return filtered;
-    }, [steps, segment]);
-
-    /** Tasks are their own list rendered above the steps, so they need the same ordering —
-        otherwise "newest first" would hold for half the inbox and not the other half. */
-    const sortedTasks = useMemo(
-        () => [...tasks].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))),
-        [tasks],
-    );
-
-    /** Only domains that actually have something. A tab for an empty domain is furniture. */
-    const domainCounts = useMemo(() => {
-        // Local name kept distinct from the `counts` tab-badge state above; they are different
-        // numbers over different populations and shadowing one with the other invites a mix-up.
-        const perDomain = new Map<string, number>();
-        for (const s of sorted) {
-            const type = (s.instance.workflowType || '').toLowerCase();
-            const key = APPROVAL_DOMAIN_KEYS.includes(type) ? type : 'other';
-            perDomain.set(key, (perDomain.get(key) ?? 0) + 1);
-        }
-        return perDomain;
-    }, [sorted]);
-
-    const visible = useMemo(
-        () => (domainFilter
-            ? sorted.filter((s) => (s.instance.workflowType || '').toLowerCase() === domainFilter)
-            : sorted),
-        [sorted, domainFilter],
-    );
-
+    const filters = useMemo(() => filtersOf(rows), [rows]);
     // A filter that no longer matches anything would strand the reader on an empty list.
-    useEffect(() => {
-        if (domainFilter && !domainCounts.has(domainFilter)) setDomainFilter(null);
-    }, [domainCounts, domainFilter]);
+    const activeFilter = filters.some((f) => f.key === filter) ? filter : ALL_FILTER;
+    const visibleRows = useMemo(
+        () => (activeFilter === ALL_FILTER ? rows : rows.filter((r) => r.filterKey === activeFilter)),
+        [rows, activeFilter],
+    );
 
-    // Exactly what the list below renders: the domain-filtered steps plus the tasks, which are
-    // rendered in every segment. This drives the "nothing here" state, so counting tasks only
-    // under "mine" showed the empty message above a list that had rows in it.
-    const total = visible.length + sortedTasks.length;
-    // The list is newest-first, so the item that has waited longest is the LAST one, not the
-    // first. Reading sorted[0] here after the flip would have reported the newest item's age
-    // as the backlog.
-    const oldestStep = sorted.length ? sorted[sorted.length - 1] : null;
-    const oldest = oldestStep
-        ? ageOf((oldestStep.requestDetails as any)?.submittedAt ?? oldestStep.instance.createdAt)
-        : null;
+    // Read back through the rows on screen, so nothing hidden by a filter can be decided unseen.
+    const selectableRows = useMemo(() => visibleRows.filter(isSelectable), [visibleRows]);
+    const selectedRows = useMemo(() => selectableRows.filter((r) => selection[r.id]), [selectableRows, selection]);
+
+    const clearSelection = () => setSelection({});
+    const selectAll = () => setSelection(Object.fromEntries(selectableRows.map((r) => [r.id, true as const])));
+
+    useEffect(() => { setSelection({}); }, [segment]);
 
     // ── Actions ──────────────────────────────────────────────────────────────
 
@@ -378,6 +281,29 @@ export default function Approvals() {
             load();
         } finally {
             setBusyId(null);
+        }
+    };
+
+    const { isBusy: isBulkBusy, decide: decideBulk } = useBulkDecision(load);
+    const [isMarkingRead, setIsMarkingRead] = useState<boolean>(false);
+
+    const bulkDecide = async (action: BulkDecision, chosen: InboxRow[], reason?: string): Promise<boolean> => {
+        const hasDecided = await decideBulk(action, chosen.flatMap((r) => r.step?.instance.id ?? []), reason);
+        if (hasDecided) clearSelection();
+        return hasDecided;
+    };
+
+    const markSelectedRead = async (chosen: InboxRow[]) => {
+        setIsMarkingRead(true);
+        try {
+            const results = await Promise.allSettled(chosen.flatMap((r) => (r.task ? [acknowledgeInboxTask(r.task.id)] : [])));
+            const failed = results.filter((r) => r.status === 'rejected').length;
+            if (failed) errorConfirmation(`${failed} of ${results.length} could not be marked as read`);
+            else successConfirmation(`${results.length} marked as read`);
+            clearSelection();
+            await load();
+        } finally {
+            setIsMarkingRead(false);
         }
     };
 
@@ -497,206 +423,82 @@ export default function Approvals() {
         ? (getApprovalDomain(detail.instance.workflowType)?.Detail ?? GenericDetail)
         : undefined;
 
+    const rowHandlers: InboxRowHandlers = {
+        onOpen: (row) => { if (row.step) openStep(row.step); else if (row.task) openTask(row.task); },
+        onApprove: (row) => { if (row.step) void decide(row.step, 'approve'); else if (row.task) void decideSupport(row.task, true); },
+        onReject: (row) => { if (row.step) setRejectTarget(row.step); else if (row.task) void decideSupport(row.task, false); },
+        onMarkRead: (row) => { if (row.task) openTask(row.task); },
+    };
+    const isBulkRunning = isBulkBusy || isMarkingRead;
+    const isRowBusy = (row: InboxRow) => isBulkRunning || busyId === (row.step?.id ?? row.task?.id);
+
     const renderTabContent = () => (
-        <Box sx={{ maxWidth: 1100, mx: 'auto', width: '100%', pb: 6, pt: 2 }}>
-            {/* Domain filters, for the domains that actually have work. Shown from ONE domain
-                upwards: with a single domain the chips filter nothing, but they do say what
-                is in the list and where the control lives, which is what people came looking
-                for when everything in their inbox happened to be reimbursements. */}
-            {domainCounts.size >= 1 && (
-                <Stack direction="row" gap={0.75} flexWrap="wrap" sx={{ mb: 2 }}>
-                    <Badge variant='neutral' className="cursor-pointer">{`All ${sorted.length}`}</Badge>
-                    {[...domainCounts.entries()].map(([key, count]) => {
-                        const domain = getApprovalDomain(key);
-                        return <Badge variant={domain?.tone ?? 'neutral'} className="cursor-pointer" key={key}>{`${domain?.label ?? 'Other'} ${count}`}</Badge>;
-                    })}
-                </Stack>
+        <div className="flex w-full flex-col gap-4 pt-4 pb-12">
+            {rows.length > 0 && (
+                <InboxToolbar
+                    filters={filters}
+                    total={rows.length}
+                    filter={activeFilter}
+                    onFilterChange={(key) => { setFilter(key); clearSelection(); }}
+                    view={view}
+                    onViewChange={setView}
+                    selectableCount={selectableRows.length}
+                    selectedCount={selectedRows.length}
+                    onSelectAll={selectAll}
+                />
             )}
+
+            <InboxBulkBar
+                selected={selectedRows}
+                isBusy={isBulkRunning}
+                onApprove={(chosen) => bulkDecide('approve', chosen)}
+                onReject={(chosen, reason) => bulkDecide('reject', chosen, reason)}
+                onMarkRead={markSelectedRead}
+                onClear={clearSelection}
+            />
 
             {/* Said out loud, because a queue quietly cut at its ceiling would read as an empty
                 one to the person accountable for the work in it. The number counts the steps
                 naming them rather than the cards below, so the wording stays approximate. */}
             {!loading && queueBound && (
-                <Box sx={{ mb: 1.5 }}>
-                    <Alert variant="info">
-                        <Info aria-hidden />
-                        <AlertDescription>
-                            Showing the {queueBound.limit} longest-waiting items
-                            {queueBound.pendingSteps ? ` of about ${queueBound.pendingSteps}` : ''}. Work through
-                            these and the rest will follow.
-                        </AlertDescription>
-                    </Alert>
-                </Box>
+                <Alert variant="info" role="status">
+                    <Info aria-hidden />
+                    <AlertDescription>
+                        Showing the {queueBound.limit} longest-waiting items
+                        {queueBound.pendingSteps ? ` of about ${queueBound.pendingSteps}` : ''}. Work through
+                        these and the rest will follow.
+                    </AlertDescription>
+                </Alert>
             )}
 
-            {loading ? (
-                <Stack alignItems="center" sx={{ py: 10 }}><CircularProgress size={26} /></Stack>
-            ) : total === 0 ? (
-                <Stack alignItems="center" gap={1.25} sx={{ py: 10, textAlign: 'center' }}>
-                    <Box sx={{
-                        width: 56, height: 56, borderRadius: '16px', display: 'grid', placeItems: 'center',
-                        bgcolor: tonePair('success').soft, color: tonePair('success').fg,
-                    }}>
-                        <KTIcon iconName="check-circle" className="fs-2hx" />
-                    </Box>
-                    <Typography sx={{ fontWeight: 700, fontSize: 15 }}>
-                        {SEGMENTS.find((s) => s.key === segment)?.blank}
-                    </Typography>
-                </Stack>
+            {loading && rows.length === 0 ? (
+                <div className="flex justify-center py-20"><Spinner className="size-6 text-primary" /></div>
+            ) : rows.length === 0 ? (
+                <EmptyState icon={<CircleCheck />} title={SEGMENTS.find((s) => s.key === segment)?.blank} />
+            ) : view === InboxView.TABLE ? (
+                <InboxTable
+                    rows={visibleRows}
+                    segment={segment}
+                    isRowBusy={isRowBusy}
+                    selection={selection}
+                    onSelectionChange={setSelection}
+                    {...rowHandlers}
+                />
             ) : (
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' }, gap: 1.5 }}>
-                    {sortedTasks.map((task) => {
-                        const supportApproval = isSystemPinSupportApproval(task);
-                        const style = supportApproval
-                            ? {
-                                tone: 'warning' as SemanticTone,
-                                icon: 'shield-tick',
-                                cta: 'Approve',
-                                label: 'System PIN Support',
-                                doneLabel: 'Support decided',
-                            }
-                            : (TASK_STYLE[task.type] ?? TASK_STYLE.ACTION_REQUIRED);
-                        const pair = tonePair(style.tone);
-                        const busy = busyId === task.id;
-                        return (
-                            <Box
-                                key={task.id}
-                                tabIndex={0}
-                                onClick={() => openTask(task)}
-                                onKeyDown={(e) => { if (e.key === 'Enter') openTask(task); }}
-                                sx={{
-                                    position: 'relative', cursor: supportApproval && segment === 'mine' ? 'default' : 'pointer', minWidth: 0,
-                                    borderRadius: '12px', overflow: 'hidden',
-                                    border: `1px solid ${theme.palette.divider}`,
-                                    bgcolor: 'background.paper',
-                                    transition: 'all 200ms cubic-bezier(0.4, 0, 0.2, 1)',
-                                    display: 'flex', flexDirection: 'column',
-                                    height: '100%',
-                                    boxShadow: '0 1px 3px rgba(0,0,0,0.02), 0 1px 2px rgba(0,0,0,0.04)',
-                                    '&:hover': {
-                                        transform: 'translateY(-2px)',
-                                        borderColor: pair.fg,
-                                        boxShadow: `0 8px 24px -8px ${pair.fg}25, 0 4px 12px rgba(0,0,0,0.03)`
-                                    },
-                                    '&:focus-visible': { outline: `2px solid ${pair.fg}`, outlineOffset: 2 },
-                                }}
-                            >
-                                <Box sx={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, bgcolor: pair.fg }} />
-                                <Stack gap={1.2} sx={{ p: { xs: 1.75, sm: 2 }, flex: 1, display: 'flex', flexDirection: 'column' }}>
-                                    {/* Status badge */}
-                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                        <Box sx={{
-                                            width: 24, height: 24, borderRadius: '8px', flexShrink: 0,
-                                            display: 'grid', placeItems: 'center',
-                                            bgcolor: pair.soft, color: pair.fg,
-                                        }}>
-                                            <KTIcon iconName={style.icon} className="fs-6" />
-                                        </Box>
-                                        <Typography sx={{ fontSize: '10px', fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase', color: pair.fg, lineHeight: 1 }}>
-                                            {segment === 'done' ? style.doneLabel : style.label}
-                                        </Typography>
-                                    </Box>
-
-                                    {/* Title */}
-                                    <Typography sx={{ fontSize: '14px', fontWeight: 700, lineHeight: 1.4, color: 'text.primary' }}>
-                                        {task.title}
-                                    </Typography>
-
-                                    {/* Message preview */}
-                                    {task.message && (
-                                        <Box sx={{
-                                            p: 1.25,
-                                            borderRadius: '8px',
-                                            bgcolor: 'rgba(0, 0, 0, 0.02)',
-                                            borderLeft: `3px solid ${theme.palette.divider}`,
-                                            mt: 0.25
-                                        }}>
-                                            <Typography sx={{
-                                                fontSize: '11px',
-                                                color: 'text.secondary',
-                                                lineHeight: 1.45,
-                                                fontStyle: 'italic',
-                                                display: '-webkit-box',
-                                                WebkitLineClamp: 2,
-                                                WebkitBoxOrient: 'vertical',
-                                                overflow: 'hidden',
-                                            }}>
-                                                "{task.message}"
-                                            </Typography>
-                                        </Box>
-                                    )}
-
-                                    {/* Action button(s) */}
-                                    <Box sx={{ mt: 'auto', pt: 1 }}>
-                                        {supportApproval && segment === 'mine' ? (
-                                            <Stack direction="row" spacing={1}>
-                                                <WtButton
-                                                    size="small"
-                                                    disabled={busy}
-                                                    onClick={(e) => { e.stopPropagation(); void decideSupport(task, true); }}
-                                                    sx={{ flex: 1, fontSize: '11px', fontWeight: 650, py: 0.5, borderRadius: '8px' }}
-                                                >
-                                                    Approve
-                                                </WtButton>
-                                                <WtButton
-                                                    size="small"
-                                                    ghost
-                                                    disabled={busy}
-                                                    onClick={(e) => { e.stopPropagation(); void decideSupport(task, false); }}
-                                                    sx={{ flex: 1, fontSize: '11px', fontWeight: 650, py: 0.5, borderRadius: '8px' }}
-                                                >
-                                                    Reject
-                                                </WtButton>
-                                            </Stack>
-                                        ) : (
-                                            <WtButton size="small"
-                                                onClick={(e) => { e.stopPropagation(); openTask(task); }}
-                                                sx={{
-                                                    width: '100%',
-                                                    fontSize: '11px',
-                                                    fontWeight: 650,
-                                                    py: 0.5,
-                                                    px: 1,
-                                                    borderRadius: '8px',
-                                                    border: `1px solid ${pair.fg}`,
-                                                    color: pair.fg,
-                                                    background: 'transparent !important',
-                                                    boxShadow: 'none',
-                                                    transition: 'all 160ms cubic-bezier(.22,.61,.36,1)',
-                                                    '&:hover': {
-                                                        background: `${pair.fg}15 !important`,
-                                                        borderColor: pair.fg,
-                                                        color: pair.fg,
-                                                        boxShadow: `0 2px 8px ${pair.fg}24`,
-                                                    },
-                                                }}>
-                                                {segment === 'done' ? 'View' : style.cta}
-                                            </WtButton>
-                                        )}
-                                    </Box>
-                                </Stack>
-                            </Box>
-                        );
-                    })}
-
-                    {visible.map((step) => (
-                        <Box key={step.id} sx={{ gridColumn: { xs: 'span 1', sm: 'span 1', lg: 'span 1' }, height: '100%', display: 'flex', flexDirection: 'column' }}>
-                            <InboxItemCard
-                                step={step}
-                                canDecide={segment === 'mine' && canApprove}
-                                busy={busyId === step.id}
-                                onOpen={() => openStep(step)}
-                                onApprove={() => decide(step, 'approve')}
-                                onReject={() => setRejectTarget(step)}
-                                onAsk={((step.instance.workflowType || '').toLowerCase() === 'reimbursement') ? () => setBatchDetail({ batchId: step.instance.requestId, instanceId: step.instance.id }) : undefined}
-                                compact
-                                variant={segment}
-                            />
-                        </Box>
+                <AutoGrid min={340} stretch={visibleRows.length > 3}>
+                    {visibleRows.map((row) => (
+                        <InboxCard
+                            key={row.id}
+                            row={row}
+                            isBusy={isRowBusy(row)}
+                            isSelected={!!selection[row.id]}
+                            onSelectedChange={segment === 'mine' ? (r, on) => setSelection((prev) => withSelected(prev, r.id, on)) : undefined}
+                            {...rowHandlers}
+                        />
                     ))}
-                </Box>
-                )}
-        </Box>
+                </AutoGrid>
+            )}
+        </div>
     );
 
     const tabItems: TabItem[] = SEGMENTS.map((s) => ({
@@ -710,7 +512,7 @@ export default function Approvals() {
         <>
             <PageTitle breadcrumbs={[]}>My Inbox</PageTitle>
 
-            <MaterialHeaderTab
+            <ModuleTabBar
                 tabItems={tabItems}
                 activeTab={activeTab}
                 onTabChange={setActiveTab}

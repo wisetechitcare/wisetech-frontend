@@ -2,8 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/ds/ui/button";
 import { Card } from "@/ds/ui/card";
-import { Tabs, TabsTrigger } from "@/ds/ui/tabs";
-import { ToggleList, TOGGLE_TAB } from "@/ds/ui/tabs";
+import { Tabs, TabsTrigger, ToggleList } from "@/ds/ui/tabs";
 import { cn } from "@/ds/lib/utils";
 import { formatCurrencyDecimal } from "@utils/currency";
 import { formatDate } from "@utils/dateFormats";
@@ -254,10 +253,10 @@ export const BillPath: React.FC<{
             <div className={cn("min-w-0 flex-auto py-2.5", narrow ? "px-2" : "px-3")}>
                 <Tabs value={view} onValueChange={(v) => pick(v as BillView)} className="mb-2">
                     <ToggleList aria-label="Billing documents" className={narrow ? "w-full" : "w-fit"}>
-                        <TabsTrigger value="ALL" className={TOGGLE_TAB}>All</TabsTrigger>
-                        <TabsTrigger value="PROFORMA" className={TOGGLE_TAB}>Proforma</TabsTrigger>
-                        <TabsTrigger value="PAYMENT" className={TOGGLE_TAB}>Payments</TabsTrigger>
-                        <TabsTrigger value="INVOICE" className={TOGGLE_TAB}>Tax invoice</TabsTrigger>
+                        <TabsTrigger value="ALL">All</TabsTrigger>
+                        <TabsTrigger value="PROFORMA">Proforma</TabsTrigger>
+                        <TabsTrigger value="PAYMENT">Payments</TabsTrigger>
+                        <TabsTrigger value="INVOICE">Tax invoice</TabsTrigger>
                     </ToggleList>
                 </Tabs>
 

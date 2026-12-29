@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import AnalyticsCard from "./AnalyticsCard";
 import RankedBarChart from "./RankedBarChart";
+import { Tabs, TabsList, TabsTrigger } from "@/ds/ui/tabs";
+
 import { ChartDatum, ChartMetric } from "./leadAnalyticsUtils";
 import { canViewCommercial } from "@utils/can";
 
@@ -38,50 +40,15 @@ const ServiceCategoryTabs: React.FC<{
   if (!active) return null;
 
   const tabBar = (
-    <div
-      role="tablist"
-      aria-label="Breakdown"
-      style={{
-        display: "flex",
-        background: "#F1F5F9",
-        borderRadius: 10,
-        padding: 3,
-        gap: 2,
-        // Scroll the pills horizontally on narrow cards instead of overflowing.
-        overflowX: "auto",
-        maxWidth: "100%",
-        scrollbarWidth: "none",
-      }}
-    >
-      {tabs.map((t) => {
-        const selected = t.id === active.id;
-        return (
-          <button
-            key={t.id}
-            role="tab"
-            type="button"
-            aria-selected={selected}
-            onClick={() => setActiveId(t.id)}
-            style={{
-              border: "none",
-              cursor: "pointer",
-              borderRadius: 8,
-              padding: "6px 14px",
-              fontFamily: "Inter, sans-serif",
-              fontSize: 12.5,
-              fontWeight: 600,
-              whiteSpace: "nowrap",
-              color: selected ? "#0F172A" : "#64748B",
-              background: selected ? "#fff" : "transparent",
-              boxShadow: selected ? "0 1px 3px rgba(15,23,42,0.12)" : "none",
-              transition: "all 150ms ease",
-            }}
-          >
+    <Tabs value={active.id} onValueChange={setActiveId} className="min-w-0">
+      <TabsList aria-label="Breakdown">
+        {tabs.map((t) => (
+          <TabsTrigger key={t.id} value={t.id} className="max-sm:px-2 max-sm:text-xs">
             {t.label}
-          </button>
-        );
-      })}
-    </div>
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
   );
 
   return (

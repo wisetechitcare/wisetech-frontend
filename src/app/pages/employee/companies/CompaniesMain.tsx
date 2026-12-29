@@ -1,4 +1,4 @@
-import MaterialHeaderTab, {TabItem} from "@app/modules/common/components/MaterialHeaderTab";
+import ModuleTabBar, {TabItem} from "@app/modules/common/components/ModuleTabBar";
 import { calenderIcons, leadsIcons, reimbursementsIcons, worldIcons } from "@metronic/assets/sidepanelicons";
 import CompanyConfigMain from "./companyConfig/CompanyConfigMain";
 import CompanyOverview from "./companyOverview/CompanyOverview";
@@ -162,7 +162,7 @@ const CompaniesMain = () => {
       <PageTitle breadcrumbs={ProjectBreadcrumbs}>
         {tabItems[activeTab]?.title}
       </PageTitle>
-      <MaterialHeaderTab
+      <ModuleTabBar
         tabItems={tabItems}
         onTabChange={setActiveTab}
         activeTab={activeTab}

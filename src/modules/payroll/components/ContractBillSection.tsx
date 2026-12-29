@@ -4,6 +4,7 @@ import { payrollService } from '@modules/payroll/services/payrollService';
 import { uploadUserAsset } from '@services/uploader';
 import { sendContractBillToEmployee } from '@services/employee';
 import { errorConfirmation } from '@utils/modal';
+import { downloadErrorMessage } from '@utils/downloadError';
 import { toast } from '@/ds/ui/sonner';
 import { downloadBlobFromFetch } from '@app/pages/employee/documents/saveBlob';
 import { Employee } from '@redux/slices/employee';
@@ -83,7 +84,7 @@ const ContractBillSection: React.FC<ContractBillSectionProps> = ({
       });
     } catch (e) {
       console.error(e);
-      errorConfirmation('Failed to download contract bill PDF');
+      errorConfirmation(await downloadErrorMessage(e, 'Failed to download contract bill PDF'));
     } finally {
       setLoading(false);
       setIsDownloading(false);
@@ -133,7 +134,7 @@ const ContractBillSection: React.FC<ContractBillSectionProps> = ({
       }
     } catch (error) {
       console.error('Failed to send contract bill:', error);
-      errorConfirmation('Failed to send contract bill. Please try again.');
+      errorConfirmation(await downloadErrorMessage(error, 'Failed to send contract bill. Please try again.'));
     } finally {
       setLoading(false);
       setIsSending(false);

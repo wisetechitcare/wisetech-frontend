@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Tabs, TabsList, TabsTrigger } from '@/ds/ui/tabs';
+import { Tabs } from '@/ds/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ds/ui/select';
 import dayjs, { Dayjs } from 'dayjs';
 import { useEventBus } from '@hooks/useEventBus';
@@ -28,6 +28,7 @@ import PaymentDetailDrawer from '../../components/payment/PaymentDetailDrawer';
 import RecordPaymentModal, { PaymentSubmission } from '../../components/payment/RecordPaymentModal';
 import { useStoredState } from '@app/hooks/useStoredState';
 import { apiErrorMessage } from '@utils/apiError';
+import { PeriodMode } from '@/constants/common';
 
 /**
  * The payment desk.
@@ -39,8 +40,8 @@ import { apiErrorMessage } from '@utils/apiError';
  * answering.
  *
  * ONE period governs the whole screen. It opens on this month so September mixed outstanding
- * (WT-80) does not dump onto October; finance records that payment by navigating to September
- * (or All time). The two tabs read the period on different date axes on purpose:
+ * (WT-80) does not dump onto October; finance records that payment by navigating to September.
+ * The two tabs read the period on different date axes on purpose:
  * the queue asks "what do we still owe?" (submission date, so a partially-paid batch cannot
  * vanish from every month after its last payment) and the history asks "what moved?" (payment
  * date, matching the employee-facing payment history). See paymentData.ts.
@@ -55,6 +56,11 @@ const DATE_BASIS_OPTIONS: { value: QueueDateBasis; label: string }[] = [
     { value: 'submission', label: 'Submitted On' },
 ];
 
+enum PaymentView {
+    QUEUE = 'queue',
+    HISTORY = 'history',
+}
+
 function PaymentTab() {
     // ── Permission ────────────────────────────────────────────────────────────
     // The same grant the backend enforces on POST /reimbursement/payment, and the one that put
@@ -66,7 +72,8 @@ function PaymentTab() {
     const canPay = canSection('finance.reimbursements', 'write');
 
     // ── Period (one, for the whole screen) ────────────────────────────────────
-    const [filter, setFilter] = useStoredState<PeriodFilter>('filters:PaymentTab:period', 'monthly');
+    const [storedFilter, setFilter] = useStoredState<PeriodFilter>('filters:PaymentTab:period', 'monthly');
+    const filter = (storedFilter === 'allTime' ? 'monthly' : storedFilter) as PeriodFilter;
     // Which date puts a batch in a month — its expenses' month (default) or its submission day.
     const [dateBasis, setDateBasis] = useStoredState<QueueDateBasis>('filters:PaymentTab:dateBasis', 'expense');
     const [periodDate, setPeriodDate] = useState<Dayjs>(dayjs());
@@ -80,7 +87,7 @@ function PaymentTab() {
     const [refreshKey, setRefreshKey] = useState(0);
 
     // ── View state ────────────────────────────────────────────────────────────
-    const [tab, setTab] = useState<'queue' | 'history'>('queue');
+    const [tab, setTab] = useState<PaymentView>(PaymentView.QUEUE);
     const [stateFilter, setStateFilter] = useStoredState<PaymentState | null>('filters:PaymentTab:stateFilter', null);
     const [orgById, setOrgById] = useState<Map<string, EmployeeOrgDetail>>(new Map());
     // The payment run is the queue table's own selection; this clears it once the run is recorded.
@@ -221,7 +228,7 @@ function PaymentTab() {
     // rarely-changed org filters sit behind "Filters (n)" (Filter Toolbar recipe) so the row stays one line.
     const renderTableFilters = useCallback(() => (
         <>
-            {tab === 'queue' && (
+            {tab === PaymentView.QUEUE && (
                 <PaymentStatusRail breakdown={breakdown} value={stateFilter} onChange={setStateFilter} />
             )}
             <OrgFilterSheetButton filters={filters} />
@@ -326,22 +333,22 @@ function PaymentTab() {
               * filter row), not up here.
               */}
             <div className="mb-4 flex flex-wrap items-center gap-3 border-b border-border pb-3">
-                <Tabs value={tab} onValueChange={(v) => setTab(v as 'queue' | 'history')}>
-                    <TabsList aria-label="Payment view">
-                        <TabsTrigger value="queue">Queue ({queueRows.length})</TabsTrigger>
-                        <TabsTrigger value="history">History ({historyPayments.length})</TabsTrigger>
-                    </TabsList>
-                </Tabs>
+                <Tabs
+                    variant="pill"
+                    aria-label="Payment view"
+                    tabs={[
+                        { id: PaymentView.QUEUE, label: `Queue (${queueRows.length})` },
+                        { id: PaymentView.HISTORY, label: `History (${historyPayments.length})` },
+                    ]}
+                    activeTabId={tab}
+                    onTabChange={setTab}
+                />
 
                 <div className="ml-auto flex flex-wrap items-center gap-2">
                     <PeriodTabs
                         value={filter}
-                        options={[
-                            { label: 'Monthly', value: 'monthly' },
-                            { label: 'Yearly', value: 'yearly' },
-                            { label: 'All Time', value: 'allTime' },
-                        ]}
-                        onChange={(v) => handlePeriodChange(v as PeriodFilter)}
+                        options={[PeriodMode.MONTHLY, PeriodMode.YEARLY]}
+                        onChange={handlePeriodChange}
                         ariaLabel="Payment period"
                     />
                     {filter !== 'allTime' && (
@@ -357,7 +364,7 @@ function PaymentTab() {
                     )}
                     {/* Which date the period reads — a different KIND of choice from the period, so a labelled
                         Select, not a second identical tab bar. History is always by payment date. */}
-                    {tab === 'queue' && filter !== 'allTime' && (
+                    {tab === PaymentView.QUEUE && filter !== 'allTime' && (
                         <Select
                             items={DATE_BASIS_OPTIONS}
                             value={dateBasis}
@@ -381,7 +388,7 @@ function PaymentTab() {
                 <PaymentKpiCards kpis={kpis} loading={loading} />
             </div>
 
-            {tab === 'queue' ? (
+            {tab === PaymentView.QUEUE ? (
                 <>
                     <PaymentQueueTable
                         rows={queueRows}

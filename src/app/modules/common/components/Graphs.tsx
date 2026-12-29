@@ -38,6 +38,7 @@ import dayjs, { Dayjs } from 'dayjs';
 import { deleteConfirmation, errorConfirmation } from '@utils/modal';
 import { deleteAttendanceRequestById, fetchApprovalInstanceByRequest } from '@services/employee';
 import ApprovalStatusTracker from '@app/pages/approvals/ApprovalStatusTracker';
+import apiErrorMessage from '@utils/apiError';
 import { saveToggleChange } from '@redux/slices/attendanceStats';
 import { fetchCompanyOverview, fetchConfiguration } from '@services/company';
 import { getAttendanceRequest } from '@services/employee';
@@ -58,6 +59,8 @@ import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { useTimeFormat } from '@hooks/useTimeFormat';
 import { getTimeTokens } from '@utils/timeFormat';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
+import { RequestPurposeCell } from '@app/modules/common/components/attendance/RequestPurposeCell';
+import { requestPlacesText, requestPurposeText, requestWorkMode, statedRemark } from '@app/modules/common/components/attendance/request-display';
 
 // Attendance records carry `formattedDate` as "DD/MM/YYYY" (IST). Convert to ISO "YYYY-MM-DD"
 // so it can be matched against the backend's authoritative late-check-in dates.
@@ -1904,6 +1907,7 @@ export const ReportsTable = ({
     const [trackingRequestId, setTrackingRequestId] = useState<string | null>(null);
     const [trackInstanceId, setTrackInstanceId] = useState<string | null>(null);
     const [trackInstanceLoading, setTrackInstanceLoading] = useState(false);
+    const [trackError, setTrackError] = useState<string | null>(null);
     const [latitudeNew, setLatitudeNew] = useState<any>()
     const [longitudeNew, setLongitudeNew] = useState<any>()
     const toggleChange = store.getState().attendanceStats.toggleChange;
@@ -1963,13 +1967,15 @@ export const ReportsTable = ({
     const openTracker = async (requestId: string) => {
         setTrackingRequestId(requestId);
         setTrackInstanceId(null);
+        setTrackError(null);
         setTrackInstanceLoading(true);
         try {
             const res = await fetchApprovalInstanceByRequest('AttendanceRequests', requestId);
             const instance = res?.data ?? res;
             setTrackInstanceId(instance?.id ?? null);
-        } catch {
+        } catch (err) {
             setTrackInstanceId(null);
+            setTrackError(apiErrorMessage(err, 'Could not load the approval status'));
         } finally {
             setTrackInstanceLoading(false);
         }
@@ -2056,6 +2062,25 @@ export const ReportsTable = ({
             size: 120,
             minSize: 100,
             maxSize: 150,
+            meta: { exportValue: (r: any) => statedRemark(r.remarks) },
+            cell: ({ row }) => statedRemark(row.original.remarks) || <span className="text-muted-foreground">—</span>,
+        },
+        {
+            id: "purposeAndLocation",
+            accessorFn: (r: any) => [requestPurposeText(r), requestPlacesText(r)].filter(Boolean).join(' '),
+            header: "Purpose & Location",
+            size: 340,
+            minSize: 260,
+            maxSize: 420,
+            meta: { export: false },
+            cell: ({ row }) => <RequestPurposeCell request={row.original} />,
+        },
+        // One column on screen; a spreadsheet still gets the two apart, so each can be filtered.
+        {
+            id: "purpose",
+            accessorFn: (r: any) => requestPurposeText(r),
+            header: "Purpose",
+            meta: { exportOnly: true },
         },
         {
             accessorKey: "status",
@@ -2165,9 +2190,10 @@ export const ReportsTable = ({
             size: 120,
             minSize: 100,
             maxSize: 150,
-            meta: { defaultVisible: true },
+            meta: { defaultVisible: true, exportValue: (r: any) => requestWorkMode(r) },
             cell: ({ row }) => {
                 const renderedCellValue = row.original.workingMethod;
+                const workMode = requestWorkMode(row.original);
                 const { OFFICE, ON_SITE, REMOTE } = WORKING_METHOD_TYPE;
 
                 const colorMap: Record<string, string> = {
@@ -2183,10 +2209,10 @@ export const ReportsTable = ({
                                 width: "12px",
                                 height: "12px",
                                 borderRadius: "50%",
-                                backgroundColor: colorMap[renderedCellValue] || "#000"
+                                backgroundColor: colorMap[workMode.split(' → ')[0]] || "#000"
                             }}
                         ></span>
-                        {renderedCellValue}
+                        {workMode || renderedCellValue}
                     </div>
                 );
 
@@ -2201,6 +2227,12 @@ export const ReportsTable = ({
                         return renderedCellValue;
                 }
             }
+        },
+        {
+            id: "location",
+            accessorFn: (r: any) => requestPlacesText(r),
+            header: "Location",
+            meta: { exportOnly: true },
         },
         {
             accessorKey: "approvedById",
@@ -2238,7 +2270,7 @@ export const ReportsTable = ({
                 );
             },
         },
-        ...(!fromAdmin ? [{
+        {
             id: "actions",
             header: "Actions",
             size: 120,
@@ -2246,32 +2278,35 @@ export const ReportsTable = ({
             maxSize: 150,
             enableSorting: false,
             cell: ({ row }: any) => {
-                const deleteRes = hasPermission(resourceNameMapWithCamelCase.attendanceRequest, permissionConstToUseWithHasPermission.deleteOwn, row?.original);
+                // Someone else's request: track it here, decide or edit it from the approval screens.
+                const deleteRes = !fromAdmin && hasPermission(resourceNameMapWithCamelCase.attendanceRequest, permissionConstToUseWithHasPermission.deleteOwn, row?.original);
                 const isApproved = row.original.status === Status.Approved || row.original.statusNumber === Status.Approved;
-                const isPending = row.original.status === LeaveStatus.ApprovalPending;
-                const editRes = hasPermission(resourceNameMapWithCamelCase.attendanceRequest, permissionConstToUseWithHasPermission.editOwn, row?.original);
+                const editRes = !fromAdmin && hasPermission(resourceNameMapWithCamelCase.attendanceRequest, permissionConstToUseWithHasPermission.editOwn, row?.original);
+                const canEdit = editRes && !isApproved;
+                const canDelete = deleteRes && !isApproved;
+                const canTrack = !!row.original.hasApprovalInstance;
                 return (
                     <div className="flex gap-1">
-                        {editRes && !isApproved && (
+                        {canEdit && (
                             <RowAction label="Edit" size="icon-sm" onClick={() => raiseRequest(row.original)}>
                                 <Pencil className="size-4" aria-hidden />
                             </RowAction>
                         )}
-                        {deleteRes && !isApproved && (
+                        {canDelete && (
                             <RowAction label="Delete" size="icon-sm" tint="danger" onClick={() => deleteRequest(row.original)}>
                                 <Trash2 className="size-4" aria-hidden />
                             </RowAction>
                         )}
-                        {isPending && row.original.hasApprovalInstance && (
+                        {canTrack && (
                             <RowAction label="Track Approval" size="icon-sm" onClick={() => openTracker(row.original.id)}>
                                 <MapIcon className="size-4" aria-hidden />
                             </RowAction>
                         )}
-                        {((!editRes && !deleteRes) || isApproved) && !isPending && "Not Allowed"}
+                        {!canEdit && !canDelete && !canTrack && <span className="text-muted-foreground">—</span>}
                     </div>
                 );
             },
-        } as ColumnDef<any>] : []),
+        },
     ];
 
     const raiseRequest = (attendance: any) => setEditRow(attendance);
@@ -2357,7 +2392,7 @@ export const ReportsTable = ({
                 ) : (
                     <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
                         <CircleHelp aria-hidden className="size-8" />
-                        No approval workflow found for this request.
+                        {trackError ?? 'No approval workflow found for this request.'}
                     </div>
                 )}
             </FormDialog>

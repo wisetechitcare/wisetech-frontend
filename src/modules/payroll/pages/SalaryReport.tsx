@@ -47,7 +47,10 @@ const SalaryReport: React.FC<SalaryReportProps> = (props) => {
     const payrollData = usePayrollData(employee, year, month, isYearly, fromAdmin);
     const ui = useSalaryReport();
     const grossDist = useGrossDistribution(employee, month, year, ui.handleRefresh, monthlyApiData);
-    const { resolveName, resolveComponent } = useSalaryMaster();
+    const { resolveName, resolveComponent } = useSalaryMaster({
+        employeeId: employee?.id,
+        date: `${year}-${String(month).padStart(2, '0')}-01`,
+    });
 
     const { summaryData, tableRows, apiSalaryData, finalTotalGrossPayAmount } = useSalaryCalculations(
         monthlyApiData,

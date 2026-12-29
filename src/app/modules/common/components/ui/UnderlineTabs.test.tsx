@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { UnderlineTabs } from './patterns';
 
 afterEach(cleanup);
@@ -16,11 +16,11 @@ describe('UnderlineTabs responsiveness', () => {
     const { rerender } = render(
       <UnderlineTabs tabs={tabs} value="details" onChange={() => {}} />,
     );
-    const tabList = screen.getByRole('tablist');
     const accessTab = screen.getByRole('tab', { name: 'Access' });
+    const tabRow = accessTab.parentElement!;
 
-    Object.defineProperty(tabList, 'scrollLeft', { configurable: true, writable: true, value: 0 });
-    tabList.getBoundingClientRect = () => ({
+    Object.defineProperty(tabRow, 'scrollLeft', { configurable: true, writable: true, value: 0 });
+    tabRow.getBoundingClientRect = () => ({
       left: 0, right: 200, top: 0, bottom: 40, width: 200, height: 40, x: 0, y: 0, toJSON: () => ({}),
     });
     accessTab.getBoundingClientRect = () => ({
@@ -31,16 +31,16 @@ describe('UnderlineTabs responsiveness', () => {
       rerender(<UnderlineTabs tabs={tabs} value="access" onChange={() => {}} />);
     });
 
-    expect(tabList.scrollLeft).toBe(60);
+    expect(tabRow.scrollLeft).toBe(60);
   });
 
   test('keeps the selected tab visible when the viewport resizes', () => {
     render(<UnderlineTabs tabs={tabs} value="access" onChange={() => {}} />);
-    const tabList = screen.getByRole('tablist');
     const accessTab = screen.getByRole('tab', { name: 'Access' });
+    const tabRow = accessTab.parentElement!;
 
-    Object.defineProperty(tabList, 'scrollLeft', { configurable: true, writable: true, value: 0 });
-    tabList.getBoundingClientRect = () => ({
+    Object.defineProperty(tabRow, 'scrollLeft', { configurable: true, writable: true, value: 0 });
+    tabRow.getBoundingClientRect = () => ({
       left: 0, right: 200, top: 0, bottom: 40, width: 200, height: 40, x: 0, y: 0, toJSON: () => ({}),
     });
     accessTab.getBoundingClientRect = () => ({
@@ -49,6 +49,27 @@ describe('UnderlineTabs responsiveness', () => {
 
     act(() => fireEvent(window, new Event('resize')));
 
-    expect(tabList.scrollLeft).toBe(60);
+    expect(tabRow.scrollLeft).toBe(60);
+  });
+});
+
+describe('UnderlineTabs selection', () => {
+  test('reports a click, and keeps the page\'s tab selected when the page does not switch', () => {
+    const onChange = vi.fn();
+    render(
+      <UnderlineTabs
+        tabs={[{ key: 'details', label: 'Details', count: 4 }, { key: 'leads', label: 'Leads', count: 0 }, { key: 'audit', label: 'Audit' }]}
+        value="details"
+        onChange={onChange}
+        ariaLabel="Company sections"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Audit' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Audit' }));
+
+    expect(onChange.mock.calls.map(([key]) => key)).toEqual(['audit', 'audit']);
+    expect(screen.getByRole('tab', { selected: true }).textContent).toMatch(/^Details\s*4$/);
+    expect(screen.getByRole('tab', { name: 'Leads' }).textContent?.trim()).toBe('Leads');
   });
 });

@@ -67,4 +67,12 @@ describe("PaymentTab period navigation", () => {
 
     expect(findBareElements(container)).toEqual([]);
   });
+
+  it("opens on Monthly when All Time was saved before its tab was removed", () => {
+    localStorage.setItem("u:anon:filters:PaymentTab:period", JSON.stringify("allTime"));
+    render(<Provider store={configureStore({ reducer: () => ({}) })}><PaymentTab /></Provider>);
+
+    expect(screen.getByRole("tab", { name: "Monthly" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("button", { name: "Previous month" })).toBeTruthy();
+  });
 });

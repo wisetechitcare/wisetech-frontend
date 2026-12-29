@@ -98,7 +98,7 @@ export default function ReimbursementWorkspace({
   const [alignment, setAlignment] = usePersistedState<PeriodAlignment>(
     'reimbursementPeriodMode',
     'monthly',
-    ['monthly', 'yearly', 'allTime'] as const,
+    ['monthly', 'yearly'] as const,
   );
   const [periodDate, setPeriodDate] = useState<Dayjs>(dayjs());
 

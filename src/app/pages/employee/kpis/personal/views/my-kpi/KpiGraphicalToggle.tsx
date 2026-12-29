@@ -10,12 +10,13 @@ import AllTime from "@pages/employee/kpis/personal/views/my-kpi/AllTime";
 import { fetchRolesAndPermissions } from "@redux/slices/rolesAndPermissions";
 import { generateFiscalYearFromGivenYear } from "@utils/file";
 import dayjs, { Dayjs } from "dayjs";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { resourseAndView } from "@models/company";
 import { DateRangePickerField } from "@/ds/ui/date-picker-field";
 import { toWireDateRange } from "@utils/dateFormats";
 import Custom from './Custom'
+import { PeriodMode } from "@/constants/common";
 
 export type ToggleItemsCallBackFunctions = {
   daily: (date: Dayjs) => void;
@@ -135,10 +136,7 @@ const [weekEnd, setWeekEnd] = useState(() => {
     calculateFiscalYear();
   }, [dateSettingsEnabled, alignment]);
 
-  const handleChange = (
-    event: React.MouseEvent<HTMLElement>,
-    newAlignment: string
-  ) => {
+  const handleChange = (newAlignment: string) => {
     if (!newAlignment) return;
 
     setAlignment(newAlignment);
@@ -247,13 +245,9 @@ const [weekEnd, setWeekEnd] = useState(() => {
         <div className="col-12 col-sm-auto mb-3">
           <PeriodTabs
             value={alignment}
-            options={[
-              { label: 'Weekly', value: 'weekly' },
-              { label: 'Monthly', value: 'monthly' },
-              { label: 'Yearly', value: 'yearly' },
-              { label: 'Custom', value: 'custom' },
-            ]}
-            onChange={(val) => handleChange(null as any, val)}
+            options={[PeriodMode.WEEKLY, PeriodMode.MONTHLY, PeriodMode.YEARLY]}
+            showCustom
+            onChange={handleChange}
             ariaLabel="view selection"
           />
         </div>
