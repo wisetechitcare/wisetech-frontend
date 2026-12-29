@@ -1,7 +1,7 @@
 import * as React from "react"
 import { CircleAlert, CircleCheck, CircleHelp, Info, Trash2, TriangleAlert, Undo2 } from "lucide-react"
-import type { Tone } from "@/ds/lib/tone"
-import { Button } from "@/ds/ui/button"
+
+import Button from "@/components/common/button/Button"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -13,50 +13,44 @@ import {
   AlertDialogTitle,
 } from "@/ds/ui/alert-dialog"
 import { IconBox } from "./icon-box"
+import { CLOSE_REASONS, type ModalCloseReason } from "./modal"
 
-/** How it was closed without confirming: the Cancel button, Escape, or a click outside. */
-export type ConfirmDismissReason = "cancel" | "esc" | "backdrop"
+import { ButtonVariant } from "@/components/common/button/button-variants"
+import type { Tone } from "@/ds/lib/tone"
 
-export type ConfirmVariant = "confirm" | "delete" | "discard" | "warning" | "info" | "success" | "error"
+/** How it was closed without confirming: the Cancel button, the ✕, Escape, or a click outside. */
+export type ConfirmDismissReason = "cancel" | `${ModalCloseReason}`
 
-const VARIANTS: Record<
-  ConfirmVariant,
-  { icon: React.ReactNode; tone: Tone; button: "default" | "destructive" | "success"; confirm: string }
-> = {
-  confirm: { icon: <CircleHelp />, tone: "brand", button: "default", confirm: "Confirm" },
-  delete: { icon: <Trash2 />, tone: "danger", button: "destructive", confirm: "Delete" },
-  discard: { icon: <Undo2 />, tone: "warning", button: "destructive", confirm: "Discard changes" },
-  warning: { icon: <TriangleAlert />, tone: "warning", button: "default", confirm: "Continue" },
-  info: { icon: <Info />, tone: "info", button: "default", confirm: "OK" },
-  success: { icon: <CircleCheck />, tone: "success", button: "success", confirm: "OK" },
-  error: { icon: <CircleAlert />, tone: "danger", button: "default", confirm: "OK" },
+export enum ConfirmDialogKind {
+  CONFIRM = "confirm",
+  DELETE = "delete",
+  DISCARD = "discard",
+  WARNING = "warning",
+  INFO = "info",
+  SUCCESS = "success",
+  ERROR = "error",
 }
 
-/**
- * A question the user must answer before continuing — delete, discard, overwrite — or a notice they must
- * acknowledge. Replaces the live kit's `ConfirmDialog`, `confirmDialog()` / `alertDialog()` and SweetAlert.
- *
- * Name the confirm button after the action ("Delete employee"), never "Yes". `onConfirm` may return a
- * promise: the button shows a spinner and the dialog stays open until it settles (closed on success, kept
- * open on failure so the user can retry). Notices (`info`, `success`, `error`) pass `showCancel={false}`.
- */
-export function ConfirmDialog({
-  open,
-  onOpenChange,
-  variant = "confirm",
-  title,
-  description,
-  children,
-  confirmLabel,
-  cancelLabel = "Cancel",
-  onConfirm,
-  showCancel = true,
-  confirmDisabled,
-  secondaryAction,
-  danger = false,
-  onDismiss,
-  layer = "modal",
-}: {
+export type ConfirmVariant = `${ConfirmDialogKind}`
+
+export interface ConfirmVariantDefaults {
+  icon: React.ReactNode
+  tone: Tone
+  button: ButtonVariant
+  confirm: string
+}
+
+export const CONFIRM_VARIANTS: Record<ConfirmVariant, ConfirmVariantDefaults> = {
+  confirm: { icon: <CircleHelp />, tone: "brand", button: ButtonVariant.PRIMARY, confirm: "Confirm" },
+  delete: { icon: <Trash2 />, tone: "danger", button: ButtonVariant.DESTRUCTIVE, confirm: "Delete" },
+  discard: { icon: <Undo2 />, tone: "warning", button: ButtonVariant.DESTRUCTIVE, confirm: "Discard changes" },
+  warning: { icon: <TriangleAlert />, tone: "warning", button: ButtonVariant.PRIMARY, confirm: "Continue" },
+  info: { icon: <Info />, tone: "info", button: ButtonVariant.PRIMARY, confirm: "OK" },
+  success: { icon: <CircleCheck />, tone: "success", button: ButtonVariant.SUCCESS, confirm: "OK" },
+  error: { icon: <CircleAlert />, tone: "danger", button: ButtonVariant.PRIMARY, confirm: "OK" },
+}
+
+interface ConfirmDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   variant?: ConfirmVariant
@@ -77,9 +71,34 @@ export function ConfirmDialog({
   onDismiss?: (reason: ConfirmDismissReason) => void
   /** `alert`: above every other modal — for the imperative dialog service only. */
   layer?: "modal" | "alert"
-}) {
-  const v = VARIANTS[variant]
-  const [busy, setBusy] = React.useState(false)
+}
+
+/**
+ * `onConfirm` may return a promise: the button shows a spinner and the dialog stays open until it settles
+ * (closed on success, kept open on failure so the user can retry).
+ *
+ * @deprecated Use `ConfirmDialog` from `@/app/modules/common/components/ui`. This one goes away once its
+ * callers have moved.
+ */
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  variant = "confirm",
+  title,
+  description,
+  children,
+  confirmLabel,
+  cancelLabel = "Cancel",
+  onConfirm,
+  showCancel = true,
+  confirmDisabled,
+  secondaryAction,
+  danger = false,
+  onDismiss,
+  layer = "modal",
+}: ConfirmDialogProps) {
+  const v = CONFIRM_VARIANTS[variant]
+  const [busy, setBusy] = React.useState<boolean>(false)
 
   async function confirm() {
     if (!onConfirm) return onOpenChange(false)
@@ -99,10 +118,7 @@ export function ConfirmDialog({
       open={open}
       onOpenChange={(next, details) => {
         if (busy) return
-        if (!next && onDismiss) {
-          const reason = details?.reason
-          onDismiss(reason === "escape-key" ? "esc" : reason === "outside-press" ? "backdrop" : "cancel")
-        }
+        if (!next) onDismiss?.(CLOSE_REASONS[details.reason] ?? "cancel")
         onOpenChange(next)
       }}
     >
@@ -118,11 +134,11 @@ export function ConfirmDialog({
         <AlertDialogFooter>
           {showCancel && <AlertDialogCancel disabled={busy}>{cancelLabel}</AlertDialogCancel>}
           {secondaryAction && (
-            <Button variant="outline" disabled={busy} onClick={secondaryAction.onClick}>
+            <Button variant={ButtonVariant.OUTLINE} disabled={busy} onClick={secondaryAction.onClick}>
               {secondaryAction.label}
             </Button>
           )}
-          <Button variant={danger ? "destructive" : v.button} loading={busy} disabled={confirmDisabled} onClick={confirm}>
+          <Button variant={danger ? ButtonVariant.DESTRUCTIVE : v.button} loading={busy} disabled={confirmDisabled} onClick={confirm}>
             {confirmLabel ?? v.confirm}
           </Button>
         </AlertDialogFooter>

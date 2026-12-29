@@ -1,115 +1,117 @@
 import { useId, type ReactNode } from "react";
-import {
-  Box,
-  DialogContent,
-  Stack,
-  Typography,
-  alpha,
-  useTheme,
-} from "@mui/material";
-import { GlassDialog } from "./glass";
-import { GlassDialogActions } from "./GlassDialogActions";
-import { AppIcon } from "./AppIcon";
-import { WtButton, type WtCtaTone } from "./buttons";
-import { WtCloseButton } from "./tw/WtCloseButton";
-import { T } from "./tokens";
-import { TRIO } from "./patterns";
+import { CircleCheck, CircleX, TriangleAlert } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
+import * as z from "zod";
 
-export enum ConfirmDialogKind {
-  CONFIRM = "confirm",
-  DELETE = "delete",
-  DISCARD = "discard",
-  /** Notices — usually paired with `showCancel={false}` (one acknowledge button). */
-  SUCCESS = "success",
-  ERROR = "error",
-  INFO = "info",
-  WARNING = "warning",
+import Button from "@/components/common/button/Button";
+import TextArea from "@/components/form/text-area/TextArea";
+import {
+  CONFIRM_VARIANTS,
+  ConfirmDialogKind,
+  type ConfirmDismissReason,
+  type ConfirmVariant,
+  type ConfirmVariantDefaults,
+} from "@/ds/patterns/confirm-dialog";
+import { IconBox } from "@/ds/patterns/icon-box";
+import { Modal, ModalSize } from "@/ds/patterns/modal";
+import { DialogDescription, DialogTitle } from "@/ds/ui/dialog";
+import { AppIcon } from "./AppIcon";
+
+import { ButtonVariant } from "@/components/common/button/button-variants";
+
+export { ConfirmDialogKind };
+export type ConfirmDialogVariant = ConfirmVariant;
+export type ConfirmDialogDismissReason = ConfirmDismissReason;
+
+interface VariantOverrides extends Partial<ConfirmVariantDefaults> {
+  title: string;
+  cancel?: string;
 }
 
-/** The variant values; callers may pass a `ConfirmDialogKind` member or its string value. */
-export type ConfirmDialogVariant = `${ConfirmDialogKind}`;
-
-/**
- * How the dialog was dismissed. `cancel` = the Cancel button, `close` = the corner X,
- * `backdrop` = a click outside, `esc` = the Escape key.
- */
-export type ConfirmDialogDismissReason = "cancel" | "close" | "backdrop" | "esc";
-
-const VARIANT_DEFAULTS: Record<
-  ConfirmDialogVariant,
-  {
-    title: string;
-    confirmLabel: string;
-    cancelLabel: string;
-    iconName: string;
-    submitTone: WtCtaTone;
-    /** Icon-box accent. A getter: TRIO is read at render, not at import (import cycle via patterns). */
-    mediaColor: () => string;
-  }
-> = {
-  confirm: {
-    title: "Confirm",
-    confirmLabel: "Confirm",
-    cancelLabel: "Cancel",
-    iconName: "check-circle",
-    submitTone: "accent",
-    mediaColor: () => T.color.brand,
-  },
-  delete: {
-    title: "Confirm Deletion",
-    confirmLabel: "Delete",
-    cancelLabel: "Cancel",
-    iconName: "trash",
-    submitTone: "danger",
-    mediaColor: () => TRIO.rose.c,
-  },
-  /** Leaving a form with unsaved edits. Cancel keeps the user where they are. */
+const VARIANT_OVERRIDES: Record<ConfirmDialogVariant, VariantOverrides> = {
+  confirm: { title: "Confirm", icon: <CircleCheck /> },
+  delete: { title: "Confirm Deletion" },
   discard: {
     title: "Discard unsaved changes?",
-    confirmLabel: "Discard",
-    cancelLabel: "Keep editing",
-    iconName: "warning",
-    submitTone: "danger",
-    mediaColor: () => TRIO.amber.c,
+    icon: <TriangleAlert />,
+    confirm: "Discard",
+    cancel: "Keep editing",
   },
-  success: {
-    title: "Done",
-    confirmLabel: "OK",
-    cancelLabel: "Cancel",
-    iconName: "check-circle",
-    submitTone: "success",
-    mediaColor: () => TRIO.green.c,
-  },
+  success: { title: "Done" },
   error: {
     title: "That Didn't Work",
-    confirmLabel: "Close",
-    cancelLabel: "Cancel",
-    iconName: "cross-circle",
-    submitTone: "danger",
-    mediaColor: () => TRIO.rose.c,
+    icon: <CircleX />,
+    button: ButtonVariant.DESTRUCTIVE,
+    confirm: "Close",
   },
-  info: {
-    title: "Notice",
-    confirmLabel: "OK",
-    cancelLabel: "Cancel",
-    iconName: "information-5",
-    submitTone: "accent",
-    mediaColor: () => TRIO.blue.c,
-  },
-  warning: {
-    title: "Warning",
-    confirmLabel: "OK",
-    cancelLabel: "Cancel",
-    iconName: "warning",
-    submitTone: "accent",
-    mediaColor: () => TRIO.amber.c,
-  },
+  info: { title: "Notice" },
+  warning: { title: "Warning", confirm: "OK" },
 };
+
+const REASON_MAX_LENGTH = 250;
+
+const reasonSchema = z
+  .string()
+  .trim()
+  .min(1, "Enter a reason.")
+  .max(
+    REASON_MAX_LENGTH,
+    `Keep the reason within ${REASON_MAX_LENGTH} characters.`,
+  );
+
+interface ReasonFormProps {
+  id: string;
+  disabled: boolean;
+  onSubmit: (reason: string) => void;
+}
+
+function ReasonForm({ id, disabled, onSubmit }: ReasonFormProps) {
+  const {
+    control,
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({ defaultValues: { reason: "" } });
+  const { length } = useWatch({ control, name: "reason" });
+  const submit = handleSubmit(({ reason }) =>
+    onSubmit(reasonSchema.parse(reason)),
+  );
+
+  return (
+    <form
+      id={id}
+      noValidate
+      className="w-full text-left"
+      onSubmit={(event) => {
+        // React passes a portal's submit on to a form around the dialog.
+        event.stopPropagation();
+        void submit(event);
+      }}
+    >
+      <TextArea
+        {...register("reason", {
+          validate: (reason) =>
+            reasonSchema.safeParse(reason).error?.issues[0].message,
+        })}
+        id={`${id}-reason`}
+        label="Reason"
+        placeholder="Enter the reason"
+        hint={`${length}/${REASON_MAX_LENGTH} characters`}
+        error={errors.reason}
+        required
+        maxLength={REASON_MAX_LENGTH}
+        disabled={disabled}
+        className="max-h-32"
+      />
+    </form>
+  );
+}
 
 export interface ConfirmDialogProps {
   open: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  /** Gets the typed reason with `requireReason`, otherwise an empty string. */
+  onConfirm: (reason: string) => void;
   /** `confirm` = the default CTA; `delete` = danger CTA + trash media. */
   variant?: ConfirmDialogVariant;
   /** Overrides variant default title. */
@@ -124,8 +126,10 @@ export interface ConfirmDialogProps {
   /** Shown on the confirm CTA while `loading` is true. */
   loadingLabel?: string;
   confirmDisabled?: boolean;
-  /** Extra content under the message (lists, hints). */
+  /** Extra content under the message (lists, hints). For a reason use `requireReason`. */
   children?: ReactNode;
+  /** Asks for a reason (up to 250 characters) before confirming. */
+  requireReason?: boolean;
   /**
    * Rich body rendered in place of `message` (sanitised HTML from the dialog service, or any
    * node). `message` is ignored when this is set.
@@ -135,8 +139,6 @@ export interface ConfirmDialogProps {
   showCancel?: boolean;
   /** A third, outlined action between Cancel and Confirm (e.g. "Update Only"). */
   secondaryAction?: { label: string; onClick: () => void };
-  /** Overrides the variant's CTA tone — e.g. a warning icon with a danger button. */
-  confirmTone?: WtCtaTone;
   /**
    * Told HOW the dialog was dismissed. When set it is called INSTEAD of `onClose` for the
    * Cancel button, the corner X, a backdrop click and Escape.
@@ -147,7 +149,7 @@ export interface ConfirmDialogProps {
 }
 
 /**
- * Small alert-style dialog (shadcn AlertDialog “media” layout) on our Glass + WtButton kit.
+ * Small alert-style dialog (icon, title, message, equal buttons) on the design system's Modal.
  *
  * @example
  * <ConfirmDialog
@@ -172,128 +174,93 @@ export function ConfirmDialog({
   loadingLabel = "Please wait…",
   confirmDisabled = false,
   children,
+  requireReason = false,
   messageNode,
   showCancel = true,
   secondaryAction,
-  confirmTone,
   onDismiss,
   zIndex,
 }: ConfirmDialogProps) {
-  const theme = useTheme();
-  const defaults = VARIANT_DEFAULTS[variant];
-  const accent = defaults.mediaColor();
-  const resolvedTitle = title ?? defaults.title;
-  const resolvedConfirm = confirmLabel ?? defaults.confirmLabel;
-  const resolvedCancel = cancelLabel ?? defaults.cancelLabel;
-  const isDark = theme.palette.mode === "dark";
-  // MUI labels the dialog by a DialogTitle's id; the title here is a Typography, so wire it up.
-  const titleId = useId();
+  const reasonFormId = useId();
+  const defaults = {
+    cancel: "Cancel",
+    ...CONFIRM_VARIANTS[variant],
+    ...VARIANT_OVERRIDES[variant],
+  };
   const dismiss = (reason: ConfirmDialogDismissReason) => {
     if (onDismiss) onDismiss(reason);
     else onClose();
   };
 
   const media =
-    typeof icon === "string" || icon === undefined ? (
-      <AppIcon
-        name={typeof icon === "string" ? icon : defaults.iconName}
-        className="fs-2"
-      />
+    typeof icon === "string" ? (
+      <AppIcon name={icon} className="fs-2" />
     ) : (
-      icon
+      (icon ?? defaults.icon)
     );
 
   return (
-    <GlassDialog
+    <Modal
       open={open}
-      onClose={(_event, reason) => {
-        if (loading) return;
-        dismiss(reason === "escapeKeyDown" ? "esc" : "backdrop");
-      }}
-      maxWidth="xs"
-      fullWidth
-      plain
-      mobileFullScreen={false}
-      aria-labelledby={titleId}
-      sx={zIndex === undefined ? undefined : { zIndex }}
-    >
-      <DialogContent sx={{ pt: 3, pb: 1.5, px: 3, position: "relative" }}>
-        <Box sx={{ position: "absolute", top: 10, right: 10 }}>
-          <WtCloseButton
-            variant="plain"
-            size={34}
-            onClick={() => dismiss("close")}
-            disabled={loading}
-          />
-        </Box>
-
-        <Stack spacing={2} alignItems="center" textAlign="center">
-          <Box
-            sx={{
-              width: 56,
-              height: 56,
-              borderRadius: "16px",
-              display: "grid",
-              placeItems: "center",
-              color: accent,
-              bgcolor: alpha(accent, isDark ? 0.22 : 0.12),
-              border: `1px solid ${alpha(accent, 0.35)}`,
-            }}
-          >
-            {media}
-          </Box>
-          <Box sx={{ px: 1 }}>
-            <Typography id={titleId} variant="h5" fontWeight={700} sx={{ mb: 0.75 }}>
-              {resolvedTitle}
-            </Typography>
-            <Typography
-              variant="body1"
-              color="text.secondary"
-              component={messageNode ? "div" : "p"}
-              sx={{ lineHeight: 1.55, overflowWrap: "anywhere" }}
+      onClose={dismiss}
+      closeDisabled={loading}
+      size={ModalSize.SM}
+      zIndex={zIndex}
+      footer={
+        <>
+          {showCancel && (
+            <Button
+              variant={ButtonVariant.OUTLINE}
+              onClick={() => dismiss("cancel")}
+              disabled={loading}
             >
-              {messageNode ?? message}
-            </Typography>
-          </Box>
-          {children ? (
-            <Box sx={{ width: "100%", textAlign: "left" }}>{children}</Box>
-          ) : null}
-        </Stack>
-      </DialogContent>
-      <GlassDialogActions
-        sx={{
-          px: 2.5,
-          py: 2,
-          gap: 1.25,
-          // 50/50 footer — both CTAs share the modal width equally
-          "& > *": { flex: 1, minWidth: 0 },
-          // Three CTAs do not fit one row at 360px — wrap rather than crush the labels.
-          ...(secondaryAction && {
-            flexWrap: "wrap",
-            "& > *": { flex: "1 1 96px", minWidth: 0 },
-            "& > :not(style) ~ :not(style)": { ml: 0 },
-          }),
-        }}
-      >
-        {showCancel ? (
-          <WtButton ghost onClick={() => dismiss("cancel")} disabled={loading}>
-            {resolvedCancel}
-          </WtButton>
-        ) : null}
-        {secondaryAction ? (
-          <WtButton inverted onClick={secondaryAction.onClick} disabled={loading}>
-            {secondaryAction.label}
-          </WtButton>
-        ) : null}
-        <WtButton
-          tone={confirmTone ?? defaults.submitTone}
-          onClick={onConfirm}
-          disabled={loading || confirmDisabled}
-        >
-          {loading ? loadingLabel : resolvedConfirm}
-        </WtButton>
-      </GlassDialogActions>
-    </GlassDialog>
+              {cancelLabel ?? defaults.cancel}
+            </Button>
+          )}
+          {secondaryAction && (
+            <Button
+              variant={ButtonVariant.INVERTED}
+              onClick={secondaryAction.onClick}
+              disabled={loading}
+            >
+              {secondaryAction.label}
+            </Button>
+          )}
+          <Button
+            variant={defaults.button}
+            type={requireReason ? "submit" : "button"}
+            form={requireReason ? reasonFormId : undefined}
+            onClick={requireReason ? undefined : () => onConfirm("")}
+            disabled={loading || confirmDisabled}
+          >
+            {loading ? loadingLabel : (confirmLabel ?? defaults.confirm)}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col items-center gap-4 text-center">
+        <IconBox icon={media} tone={defaults.tone} size="xl" />
+        <div className="space-y-1.5 px-2">
+          <DialogTitle className="text-2xl leading-8 font-bold tracking-normal normal-case">
+            <span>{title ?? defaults.title}</span>
+          </DialogTitle>
+          <DialogDescription
+            render={messageNode ? <div /> : undefined}
+            className="text-base wrap-anywhere"
+          >
+            {messageNode ?? message}
+          </DialogDescription>
+        </div>
+        {children && <div className="w-full text-left">{children}</div>}
+        {requireReason && (
+          <ReasonForm
+            id={reasonFormId}
+            disabled={loading}
+            onSubmit={onConfirm}
+          />
+        )}
+      </div>
+    </Modal>
   );
 }
 

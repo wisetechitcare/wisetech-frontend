@@ -140,8 +140,8 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   `TRIO`. (found 2026-12-11, leave GTM wave 1: "Track Approval" now opens a grouped request's approval, keyed by
   its request group, and the backend flags grouped rows; edits now send new attachments into the owner's folder.)
   — Move the row actions to the shared `IconButton` (`TINTED`, Lucide, kit Tooltip) with a story. LF-7 is done
-  (wave 3): Revoke opens the kit `ConfirmDialog` with a required reason (story *Feedback & Overlays / Modal /
-  Confirm Dialog With Reason*), the reason reaches the audit row and the employee's bell, and the double success
+  (wave 3): Revoke opens the app `ConfirmDialog` with `requireReason` (story *Feedback & Overlays / Modal /
+  Confirm Dialog*), the reason reaches the audit row and the employee's bell, and the double success
   alert is gone.
 
 - **Leave GTM wave 3 leftovers: bulk reject and Convert Leaves errors** — (found 2026-12-11, leave GTM wave 3:
@@ -283,15 +283,15 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
 - **Tabs: move the hand-built tab bars to the shared `Tabs`, together in one phase** (user, 2026-12-25) — screens and files are
   listed in `docs/Cleaning-docs/TABS_COMPONENT_AUDIT.md` section 3; none of the hand-built bars supports the arrow keys. —
   Suggested order:
-  1. `UnderlineTabs`: draw its inside with the kit `pill` and keep its props, sticky bar, edge fade and `actions` area, so its
-     four screens do not change.
-  2. `PendingRequestsTable`, `AnalyticsTabs`, `ServiceCategoryTabs`: fixed light colours that ignore dark mode.
+  1. ~~`UnderlineTabs`: draw its inside with the kit `pill` and keep its props, sticky bar, edge fade and `actions` area, so its
+     four screens do not change.~~ **Done (2026-12-28).**
+  2. `PendingRequestsTable`: fixed light colours that ignore dark mode. **Deferred by the user (2026-12-28).** `AnalyticsTabs` and
+     `ServiceCategoryTabs` are done. See `docs/PILL_TABS_VARIANT_AUDIT.md`.
   3. ~~`MaterialHeaderTab` → `PageTabs`, one module at a time~~ **Done differently (2026-12-25):** it draws the shared `Tabs`
      `blue` inside, so all 23 module bars moved at once. It is now called `ModuleTabBar` and has no MUI left; `PageTabs` is deleted. See `docs/Cleaning-docs/TABS_BLUE_MIGRATION_AUDIT.md`.
-  4. `TaskDetailPage`, `DocumentManagementCenter`, `PersonPicker`, `AppSettingsModal`; and `ReimbursementPeriodBar.tsx:38-44`,
-     which rebuilds `PeriodTabs` by hand.
-  5. Then rename the last `ToggleList` uses to `TabsList` and retire `line`. Correct two old comments on the way:
-     `TimePeriodSelector.tsx:24` (describes a removed look) and `ui/patterns.tsx:625` (four call sites, not six).
+  4. `DocumentManagementCenter`, `PersonPicker`, `AppSettingsModal`. (`TaskDetailPage` and `ReimbursementPeriodBar` are done,
+     2026-12-28.)
+  5. Then rename the last `ToggleList` uses to `TabsList` and retire `line`.
 - **Billing document tabs are cut off on narrow screens** — `DocumentDetailPage.tsx:591`: the four `line` tabs need 356px; in a
   328px card they do not scroll and "Email" is cut off. — Add `max-w-full justify-start` to that `TabsList`. (found 2026-12-25)
 - ~~**`PageTabs` is clipped on phones**~~ **Gone (2026-12-25):** `PageTabs` is deleted; its three screens use `ModuleTabBar`.
@@ -406,10 +406,14 @@ miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated o
   `summary/plans/2026-11-26-materialtable-datatable-waves.md`.
 - **`DataTableExport` kit move (done 2026-11-26)** — `src/ds/patterns/data-table-export.tsx` +
   `registerDataTableExportButton`; thin adapter under `components/table` still wires ExportButton.
-- **Legacy `ui/ConfirmDialog.tsx` still draws its own GlassDialog** — used by `IdleLogoutGuard`,
-  `ConfirmDiscardDialog`, `useConfirmDialog` and `usePromptDialog`, while `DialogServiceHost` (every
-  `showDialog` / `errorConfirmation` call) already renders the kit Confirm Dialog. — Turn it into a thin adapter
-  over `@/ds/patterns/confirm-dialog` (old prop names only), then retire it with its last caller. (found 2026-11-17)
+- **Two confirm dialogs, two looks** — `ui/ConfirmDialog.tsx` (centred, on the kit `Modal` since 2026-12-29) is used by
+  `IdleLogoutGuard`, All Leave Requests, `ConfirmDiscardDialog`, `useConfirmDialog` and `usePromptDialog`; `DialogServiceHost` (every
+  `showDialog` / `errorConfirmation` call) draws `@/ds/patterns/confirm-dialog`. Both read `CONFIRM_VARIANTS`; the app one
+  overrides only what differs. Decided 2026-12-29: the app one stays, the kit one is deprecated. — Move the kit one's
+  callers, then delete it and move `CONFIRM_VARIANTS` into the app file. Before that: (1) the kit one waits for a promise
+  from `onConfirm` and blocks a second click, the app one needs `loading` from its caller; (2) `src/ds/patterns/form-dialog.tsx`
+  uses the kit one and `src/ds` imports no components from `src/app`, so the app one needs a shared home such as
+  `src/components/common`. (found 2026-11-17, updated 2026-12-29)
 - **Organization module → kit: what is still legacy** (tracking, 2026-11-17; phases 1–5a merged into
   `feat/multi-tenancy`, `18e3dc8a`; phase 5b moved the Biometric Devices dialog onto the kit Data Table and the
   profile page's Branches frame onto the kit Form Dialog). **2026-11-17: `FormSchemaManager` (Manage form fields)
@@ -423,8 +427,8 @@ miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated o
     `Alert`), confirms with `window.confirm`, and types its rows `any`. — Move it to the kit Form Dialog,
     Confirm Dialog and typed rows. (found 2026-12-11, while gating its writes on `settings.manage.all`)
   - ~~`UnsavedChangesModal` (~47 screens)~~ **Cleared 2026-11-30** — live screens are on FormDialog /
-    `FullscreenWizardModal` + `useDiscardConfirm`; adapter remains for unit tests only. Legacy
-    `ui/ConfirmDialog` (MUI) still remains → kit Confirm Dialog.
+    `FullscreenWizardModal` + `useDiscardConfirm`; adapter remains for unit tests only.
+    `ui/ConfirmDialog` is off MUI since 2026-12-29.
   - ~~**`FullscreenWizardModal` under `forms/shared`**~~ **Done 2026-11-30** — Patterns/Fullscreen Wizard
     (`src/ds/patterns/fullscreen-wizard` + story); app path is a thin re-export. Enterprise wizard layout
     CSS remains in `Workspace.css` (loaded by `EnterpriseFormWizard`).

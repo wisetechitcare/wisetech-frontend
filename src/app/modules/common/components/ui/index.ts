@@ -111,7 +111,7 @@ export type {
 } from './glass';
 // Shared Cancel/Save footer for GlassDialog — prefer over hand-rolled DialogActions sx.
 export { GlassDialogActions, type GlassDialogActionsProps } from './GlassDialogActions';
-// Alert-style confirm / delete dialog (Glass + WtButton). Prefer over window.confirm / raw MUI Dialog.
+// Alert-style confirm / delete dialog (on the design system's Modal). Prefer over window.confirm / raw MUI Dialog.
 export {
   ConfirmDialog,
   type ConfirmDialogProps,

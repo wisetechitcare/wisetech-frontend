@@ -12,6 +12,7 @@ const iconBoxVariants = cva(
         default: "size-10 rounded-xl [&>svg]:size-5",
         // The benchmark (Stat Card) icon tile: 44px, 20px glyph.
         lg: "size-11 rounded-2xl [&>svg]:size-5",
+        xl: "size-14 rounded-xl [&>svg]:size-6",
       },
     },
     defaultVariants: { size: "default" },
