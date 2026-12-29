@@ -222,15 +222,33 @@ const switcherIcon = (item: TabItem) => {
     return <IconSlot icon={item.icon} className="size-[21px]" />;
 };
 
+/** Sized in px: the app's root font is 13px, so rem sizes shrink the circle until the number touches its edge. */
+const badgeSx = (size: number, fontSize: number) => ({
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    boxSizing: 'border-box',
+    height: size,
+    minWidth: size,
+    // Grows sideways with the number: a circle for one digit, a pill for "11" and "99+".
+    px: `${Math.round(size * 0.3)}px`,
+    borderRadius: `${size / 2}px`,
+    fontSize,
+    fontWeight: 700,
+    lineHeight: 1,
+    fontVariantNumeric: 'tabular-nums',
+    whiteSpace: 'nowrap',
+});
+
 const countBadge = (count: number | undefined) =>
     typeof count === 'number' && count > 0 ? (
         <Box
             component="span"
-            className="inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none"
             // Deliberately white in BOTH modes: the badge sits on the brand-coloured
             // header bar, which stays dark either way, so a surface token would
             // lose its contrast in dark mode.
-            sx={{ bgcolor: 'common.white', color: T.color.brand }}
+            sx={{ ...badgeSx(16, 10), bgcolor: 'common.white', color: T.color.brand }}
         >
             {count > 99 ? '99+' : count}
         </Box>
@@ -359,12 +377,13 @@ const MaterialHeaderTab = ({ tabItems, onTabChange, activeTab, aboveContent, hid
                             <span className="mht-label">{tabItem.label ?? tabItem.title}</span>
                             <Box
                                 component="span"
-                                className="ml-1.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1.25 text-[11px] font-bold leading-none"
                                 // Badge tracks the tab's state so it reads as part of the
                                 // tab rather than a floating chip: solid white on the active
                                 // tab, soft translucent white on inactive tabs. Colours come
                                 // from `sx` because they are token-driven, not utilities.
                                 sx={{
+                                    ...badgeSx(20, 12),
+                                    ml: '8px',
                                     background: isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.25)',
                                     color: isSelected ? T.color.brand : '#ffffff',
                                 }}
@@ -470,7 +489,7 @@ const MaterialHeaderTab = ({ tabItems, onTabChange, activeTab, aboveContent, hid
                             <Box component="span" sx={{ position: 'relative', display: 'inline-flex', lineHeight: 1, flexShrink: 0 }}>
                                 {switcherIcon(item)}
                                 {typeof item.badge === 'number' && item.badge > 0 && (
-                                    <Box component="span" sx={{ position: 'absolute', top: -7, left: '100%', ml: '-7px' }}>
+                                    <Box component="span" sx={{ position: 'absolute', top: -5, left: '100%', ml: '-7px' }}>
                                         {countBadge(item.badge)}
                                     </Box>
                                 )}
