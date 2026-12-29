@@ -58,6 +58,8 @@ import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import { useTimeFormat } from '@hooks/useTimeFormat';
 import { getTimeTokens } from '@utils/timeFormat';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
+import { RequestPurposeCell } from '@app/modules/common/components/attendance/RequestPurposeCell';
+import { requestPlacesText, requestPurposeText, requestWorkMode, statedRemark } from '@app/modules/common/components/attendance/request-display';
 
 // Attendance records carry `formattedDate` as "DD/MM/YYYY" (IST). Convert to ISO "YYYY-MM-DD"
 // so it can be matched against the backend's authoritative late-check-in dates.
@@ -2056,6 +2058,25 @@ export const ReportsTable = ({
             size: 120,
             minSize: 100,
             maxSize: 150,
+            meta: { exportValue: (r: any) => statedRemark(r.remarks) },
+            cell: ({ row }) => statedRemark(row.original.remarks) || <span className="text-muted-foreground">—</span>,
+        },
+        {
+            id: "purposeAndLocation",
+            accessorFn: (r: any) => [requestPurposeText(r), requestPlacesText(r)].filter(Boolean).join(' '),
+            header: "Purpose & Location",
+            size: 340,
+            minSize: 260,
+            maxSize: 420,
+            meta: { export: false },
+            cell: ({ row }) => <RequestPurposeCell request={row.original} />,
+        },
+        // One column on screen; a spreadsheet still gets the two apart, so each can be filtered.
+        {
+            id: "purpose",
+            accessorFn: (r: any) => requestPurposeText(r),
+            header: "Purpose",
+            meta: { exportOnly: true },
         },
         {
             accessorKey: "status",
@@ -2165,9 +2186,10 @@ export const ReportsTable = ({
             size: 120,
             minSize: 100,
             maxSize: 150,
-            meta: { defaultVisible: true },
+            meta: { defaultVisible: true, exportValue: (r: any) => requestWorkMode(r) },
             cell: ({ row }) => {
                 const renderedCellValue = row.original.workingMethod;
+                const workMode = requestWorkMode(row.original);
                 const { OFFICE, ON_SITE, REMOTE } = WORKING_METHOD_TYPE;
 
                 const colorMap: Record<string, string> = {
@@ -2183,10 +2205,10 @@ export const ReportsTable = ({
                                 width: "12px",
                                 height: "12px",
                                 borderRadius: "50%",
-                                backgroundColor: colorMap[renderedCellValue] || "#000"
+                                backgroundColor: colorMap[workMode.split(' → ')[0]] || "#000"
                             }}
                         ></span>
-                        {renderedCellValue}
+                        {workMode || renderedCellValue}
                     </div>
                 );
 
@@ -2201,6 +2223,12 @@ export const ReportsTable = ({
                         return renderedCellValue;
                 }
             }
+        },
+        {
+            id: "location",
+            accessorFn: (r: any) => requestPlacesText(r),
+            header: "Location",
+            meta: { exportOnly: true },
         },
         {
             accessorKey: "approvedById",

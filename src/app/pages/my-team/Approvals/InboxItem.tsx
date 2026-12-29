@@ -9,6 +9,9 @@ import EmployeeIdentityCell from '@app/modules/common/components/EmployeeIdentit
 import { getApprovalDomain } from './domains/registry';
 import type { ApprovalStep } from './domains/types';
 import { getCurrencyLocale, formatCurrency, currencyPrefix } from '@utils/currency';
+import type { PunchLocation } from '@/components/common/punch-location/PunchLocationCard';
+import type { PunchPurpose } from '@/components/common/punch-purpose/PunchPurposeCard';
+import { summariseAttendance } from './summaries/attendance-summary';
 
 export interface Ageing {
     days: number;
@@ -88,21 +91,16 @@ export interface ItemSummary {
      * requisition, where the same slot holds the job description. Audit L3.
      */
     noteLabel?: string;
+    /** Where each punch was made, shown as a map card in the detail dialog. */
+    locations?: PunchLocation[];
+    /** The project, lead or reason an On-site / Hybrid punch was for. */
+    purpose?: PunchPurpose;
     /** One document the approver needs to see before deciding, e.g. an offer letter. */
     link?: { label: string; url: string };
 }
 
 const money = (v: unknown) =>
     `${currencyPrefix()}${Number(v ?? 0).toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-/** Worked span between two punches, `7h 14m`. Null unless both exist and run forwards. */
-const workedSpan = (from?: string | null, to?: string | null): string | null => {
-    if (!from || !to) return null;
-    const mins = dayjs(to).diff(dayjs(from), 'minute');
-    if (!Number.isFinite(mins) || mins <= 0) return null;
-    const [h, m] = [Math.floor(mins / 60), mins % 60];
-    return m ? `${h}h ${m}m` : `${h}h`;
-};
 
 const range = (from?: string | null, to?: string | null): string | null => {
     if (!from) return null;
@@ -111,18 +109,6 @@ const range = (from?: string | null, to?: string | null): string | null => {
     const end = to && dayjs(to).isValid() ? dayjs(to) : start;
     // `20 Jul, 2026` / `29 - 30 Jul, 2026`.
     return formatDateRange(start, end, true);
-};
-
-/**
- * `subType` is not something the employee typed — the backend derives it from which punches the
- * request carries (checkIn only / checkOut only / both). "Regularization" is the word the HR
- * system uses for that; it is not a word most people know, and the approver reading the card is
- * being asked to decide on it. These say what is actually being asked for.
- */
-const ATTENDANCE_TITLES: Record<string, string> = {
-    'Check-In': 'Check-in Correction',
-    'Check-Out': 'Check-out Correction',
-    Regularization: 'Attendance Correction',
 };
 
 /**
@@ -170,35 +156,7 @@ export const summarise = (step: ApprovalStep, variant: 'mine' | 'awaiting' | 'do
         return { title: d.subType || 'Leave', facts, note: d.reason || d.description, chips };
     }
 
-    if (type === 'attendance') {
-        // `checkIn`/`checkOut` are full ISO instants. Printed as-is they read
-        // "2026-08-18T06:31:00.000Z -> 2026-08-18T13:45:00.000Z" — the date twice over, in the
-        // wrong format, plus a zone suffix, for what is a punch pair on one day.
-        const day = d.dateFrom ?? d.checkIn ?? d.checkOut;
-        const inAt = d.checkIn ? formatTime(d.checkIn) : null;
-        const outAt = d.checkOut ? formatTime(d.checkOut) : null;
-        const worked = workedSpan(d.checkIn, d.checkOut);
-
-        const facts = [
-            day ? range(day) : null,
-            inAt ? `In ${inAt}` : null,
-            outAt ? `Out ${outAt}` : null,
-            worked ? `${worked} total` : null,
-        ].filter(Boolean) as string[];
-
-        const rows = [
-            day ? { label: 'Date', value: formatDate(day) } : null,
-            { label: 'Check-in', value: inAt ?? 'Not requested' },
-            { label: 'Check-out', value: outAt ?? 'Not requested' },
-            worked ? { label: 'Hours', value: worked } : null,
-        ].filter(Boolean) as ItemSummary['rows'];
-
-        const subType = d.subType as string | undefined;
-        return {
-            title: (subType && ATTENDANCE_TITLES[subType]) || subType || 'Attendance Correction',
-            facts, rows, note: d.reason || d.description,
-        };
-    }
+    if (type === 'attendance') return summariseAttendance(d);
 
     if (type === 'reimbursement') {
         const chips: ItemSummary['chips'] = [];
