@@ -298,16 +298,22 @@ const Yearly = ({
     const [tdsLabel, setTdsLabel] = useState<string | null>(null);
 
     useEffect(() => {
-        deductionMasterService.getAll().then((items: PayrollComponent[]) => {
+        if (!employeeId || !endDate) return;
+        let alive = true;
+        // Scoped to this employee, as of the end of the year shown. Unscoped, the server judges the
+        // request by an admin tab's PIN and My Salary never gets an answer.
+        deductionMasterService.getAll({ employeeId, date: endDate }).then((items: PayrollComponent[]) => {
+            if (!alive) return;
             const tdsComponent = items.find(
                 (item) => item.key === 'professionalFees' && item.isActive !== false
             );
             setTdsLabel(tdsComponent?.displayName ?? null);
         }).catch(() => {
             // If master fetch fails, fall back to breakdown detection
-            setTdsLabel(null);
+            if (alive) setTdsLabel(null);
         });
-    }, []);
+        return () => { alive = false; };
+    }, [employeeId, endDate]);
 
     const showTds = tdsLabel !== null;
 

@@ -60,6 +60,12 @@ export enum PunchPurposeType {
     OTHER = 'OTHER',
 }
 
+/** Remarks the server writes on a punch filed without a purpose; not something the employee said. */
+export const PUNCH_PLACEHOLDER_REMARKS = [
+    'On-site/Hybrid check-in — awaiting approval',
+    'On-site/Hybrid check-out — awaiting approval',
+];
+
 export const PUNCH_PURPOSE_LABEL: { [key in PunchPurposeType]: string } = {
     [PunchPurposeType.PROJECT]: 'Project',
     [PunchPurposeType.LEAD]: 'Lead',

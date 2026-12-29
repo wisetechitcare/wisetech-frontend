@@ -4,6 +4,8 @@ import { Badge } from '@/ds/ui/badge';
 import { GlassDialog, WtButton, tonePair } from '@app/modules/common/components/ui';
 import { BrandHeader } from '@/ds/patterns/brand-header';
 import { DynamicIcon } from '@/ds/ui/dynamic-icon';
+import { PunchLocationCard } from '@/components/common/punch-location/PunchLocationCard';
+import { PunchPurposeCard } from '@/components/common/punch-purpose/PunchPurposeCard';
 import { formatDate } from '@utils/dateFormats';
 import { summarise } from '../InboxItem';
 import { getApprovalDomain } from './registry';
@@ -99,6 +101,12 @@ export default function GenericDetail({
                     </Typography>
                 )}
 
+                {summary.purpose && <PunchPurposeCard {...summary.purpose} />}
+
+                {summary.locations?.map((location) => (
+                    <PunchLocationCard key={location.label} {...location} />
+                ))}
+
                 {summary.value && (
                     <Typography sx={{ fontSize: 20, fontWeight: 800, color: pair.fg, fontVariantNumeric: 'tabular-nums' }}>
                         {summary.value}
@@ -107,7 +115,7 @@ export default function GenericDetail({
 
                 {/* The requester's own words. For most of these domains — an attendance
                     correction, a leave-shaped request — this IS the thing being judged. */}
-                {summary.note && (
+                {summary.note && !summary.purpose && (
                     <Box sx={{ p: 1.25, borderRadius: '10px', bgcolor: 'action.hover', minWidth: 0 }}>
                         <Typography sx={{
                             fontSize: 10.5, fontWeight: 800, letterSpacing: '.06em',
