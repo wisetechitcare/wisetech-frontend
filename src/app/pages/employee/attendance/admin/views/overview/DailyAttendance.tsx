@@ -11,13 +11,14 @@ import AttendanceCheckCell, {
     formatAttendanceCheckExport,
     hasValidMapCoordinates,
 } from "@app/modules/common/components/AttendanceCheckCell";
+import { attendancePurposeOf } from "@app/modules/common/components/attendance-purpose";
 import AttendanceDurationCell from "@app/modules/common/components/AttendanceDurationCell";
 import {
     resolveCheckInColor,
     resolveCheckOutColor,
     shouldApplyCheckInColoring,
 } from "@utils/attendanceColorUtils";
-import { ATTENDANCE_STATUS, LeaveStatus, WORKING_METHOD_TYPE } from "@constants/attendance";
+import { ATTENDANCE_STATUS, LeaveStatus, PunchPurposeType, WORKING_METHOD_TYPE } from "@constants/attendance";
 import { toAbsoluteUrl } from "@metronic/helpers";
 import { IEmployeesAttendance } from "@models/employee";
 import { saveEmployeesAttendance } from "@redux/slices/attendance";
@@ -55,6 +56,8 @@ interface IEmployeesAttendanceResponse {
     longitude: number;
     remarks: string | null;
     purposeSummary?: string | null;
+    purposeType?: PunchPurposeType | null;
+    purposeLabel?: string | null;
     workingMethod: ModelWorkingMethod;
     checkInLocation: string;
     checkOutLocation: string;
@@ -220,6 +223,8 @@ export const transformAttendance = (attendance: IEmployeesAttendanceResponse[], 
             checkOutLongitude: empAttendance.checkOutLongitude,
             checkoutWorkingMethod: empAttendance.checkoutWorkingMethod?.type || '-NA-',
             purposeSummary: empAttendance.purposeSummary ?? null,
+            purposeType: empAttendance.purposeType ?? null,
+            purposeLabel: empAttendance.purposeLabel ?? null,
             // Server verdict: late mark waived after a late-night shift the previous day.
             lateWaived: (empAttendance as any).lateWaived === true,
             // The SERVER's full late verdict and the day's kind. Carried through the
@@ -573,8 +578,9 @@ function DailyAttendance({ date }: DailyAttendanceProps) {
                         coordinates={checkInCoords}
                         timeTone={checkInColor.tone}
                         timeTooltip={checkInColor.tooltip}
+                        purpose={layout === 'cell' ? attendancePurposeOf(employee) : null}
                     />
-                    {employee.purposeSummary && <PunchPurposeLine purpose={employee.purposeSummary} className="max-w-52" />}
+                    {layout === 'card' && employee.purposeSummary && <PunchPurposeLine purpose={employee.purposeSummary} />}
                 </div>
             ),
             checkOut: (

@@ -145,7 +145,7 @@ const ModuleTabBar = ({
                       {!!item.badge && item.badge > 0 && (
                         <span
                           className={cn(
-                            "inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1.25 text-xs font-bold leading-none max-sm:absolute max-sm:-top-1.5 max-sm:left-3.5 max-sm:h-3.5 max-sm:min-w-3.5 max-sm:px-1 max-sm:text-2xs sm:order-1",
+                            "inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-sm font-bold leading-none tabular-nums max-sm:absolute max-sm:-top-1.5 max-sm:left-3.5 max-sm:h-5 max-sm:min-w-5 max-sm:px-1 max-sm:text-2xs sm:order-1",
                             value === index
                               ? "bg-white text-brand-500"
                               : "bg-white/25 text-white max-sm:bg-white max-sm:text-brand-500",

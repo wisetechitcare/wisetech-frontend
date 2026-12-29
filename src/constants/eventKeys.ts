@@ -101,6 +101,8 @@ export type AppEventMap = {
     leaveRequestUpdated: { leaveId: string };
     /** An approval instance was decided or cancelled — approvals queues and badges refetch. */
     approvalUpdated: { instanceId?: string };
+    /** The Inbox page reloaded, usually after the user acted on something in it. */
+    inboxChanged: Record<string, never>;
     /** An admin changed what the signed-in person may see. */
     accessChanged: Record<string, never>;
     addonLeavesAllowanceUpdated: Record<string, never>;
@@ -224,6 +226,7 @@ export type AppEventMap = {
     leaveRequestCreated: 'leaveRequestCreated',
     leaveRequestUpdated: 'leaveRequestUpdated',
     approvalUpdated: 'approvalUpdated',
+    inboxChanged: 'inboxChanged',
     accessChanged: 'accessChanged',
     addonLeavesAllowanceUpdated: 'addonLeavesAllowanceUpdated',
     leaveOptionsUpdated: 'leaveOptionsUpdated',
