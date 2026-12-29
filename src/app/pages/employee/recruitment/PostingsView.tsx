@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Eye, Copy, Trash2, Plus, Megaphone } from "lucide-react";
+import { Eye, Copy, Share2, LayoutGrid, List, Trash2, Plus, Megaphone } from "lucide-react";
 import {
     toast, confirmDialog,
-    CardsListViewSwitch, type CardsListView,
 } from "@app/modules/common/components/ui";
 import Button from "@/components/common/button/Button";
 import IconButton from "@/components/common/button/IconButton";
@@ -12,6 +11,8 @@ import { ButtonSize, ButtonVariant } from "@/components/common/button/button-var
 import { DataTable } from "@/ds/patterns/data-table";
 import { Spinner } from "@/ds/ui/spinner";
 import { Badge } from "@/ds/ui/badge";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { Switch } from "@/ds/ui/switch";
 import { AutoGrid } from "@/ds/patterns/auto-grid";
 import { PageHeader } from "@/ds/patterns/page-header";
@@ -22,6 +23,7 @@ import DOMPurify from "dompurify";
 
 import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
+import { ViewLayout } from "@/constants/common";
 import { apiErrorMessage } from "@utils/apiError";
 import { canDelete, canSection } from "@utils/can";
 import { COPY, TERMS } from "./terms";
@@ -31,6 +33,7 @@ import {
 } from "@services/recruitment";
 import { isRoleOpenForCandidates } from "@utils/requisitions";
 import { postingColumns } from "./postingColumns";
+import { useShare } from "@/components/common/share/useShare";
 
 /**
  * Job adverts — the public face of an approved role.
@@ -47,9 +50,10 @@ const PostingsView = ({ companyId }: OrgScoped) => {
     const canRemove = canDelete("recruitment");
     const navigate = useNavigate();
     const qc = useQueryClient();
-    const [mode, setMode] = useRememberedChoice<CardsListView>(
-        "recruitment:adverts-view", ["cards", "list"], "cards",
+    const [mode, setMode] = useRememberedChoice<ViewLayout>(
+        "recruitment:adverts-view", [ViewLayout.CARDS, ViewLayout.LIST], ViewLayout.CARDS,
     );
+    const { share, shareDialog } = useShare();
     const [preview, setPreview] = useState<JobPosting | null>(null);
 
     const { data: postings = [], isLoading, isError, error, refetch } = useQuery({
@@ -91,10 +95,8 @@ const PostingsView = ({ companyId }: OrgScoped) => {
     const busy = (id: string) =>
         (publishMut.isPending && publishMut.variables?.id === id) || (deleteMut.isPending && deleteMut.variables === id);
 
-    const copyLink = async (p: JobPosting) => {
-        if (!p.publicUrl) return;
-        try { await navigator.clipboard.writeText(p.publicUrl); toast({ icon: "success", title: "Public link copied" }); }
-        catch { toast({ icon: "info", title: p.publicUrl }); }
+    const shareAdvert = (p: JobPosting) => {
+        if (p.publicUrl) share({ title: p.title, url: p.publicUrl });
     };
     const remove = async (p: JobPosting) => {
         if (await confirmDialog({
@@ -122,7 +124,7 @@ const PostingsView = ({ companyId }: OrgScoped) => {
             )}
             <IconButton icon={<Eye size={16} />} label="Preview advert" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setPreview(p)} />
             {p.publicUrl ? (
-                <IconButton icon={<Copy size={16} />} label="Copy public link" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => copyLink(p)} />
+                <IconButton icon={<Share2 size={16} />} label="Share public link" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => shareAdvert(p)} />
             ) : null}
             {canRemove && (
                 <IconButton
@@ -158,7 +160,7 @@ const PostingsView = ({ companyId }: OrgScoped) => {
             <div className="flex-1" />
             <IconButton icon={<Eye size={16} />} label="Preview advert" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => setPreview(p)} />
             {p.publicUrl ? (
-                <IconButton icon={<Copy size={16} />} label="Copy public link" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => copyLink(p)} />
+                <IconButton icon={<Share2 size={16} />} label="Share public link" variant={ButtonVariant.TINTED} size={ButtonSize.SM} tooltip onClick={() => shareAdvert(p)} />
             ) : null}
             {canRemove && (
                 <IconButton
@@ -189,11 +191,24 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                 description="Public adverts for approved roles — shown on the careers page."
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
-                        <CardsListViewSwitch
-                            ariaLabel="Job adverts view"
-                            value={mode}
-                            onChange={setMode}
-                        />
+                        <ToggleGroup
+                            aria-label="Job adverts view"
+                            variant="outline"
+                            spacing={0}
+                            value={[mode]}
+                            onValueChange={([next]) => next && setMode(next as ViewLayout)}
+                        >
+                            <Tooltip content="Cards">
+                                <ToggleGroupItem value={ViewLayout.CARDS} aria-label="Cards">
+                                    <LayoutGrid aria-hidden />
+                                </ToggleGroupItem>
+                            </Tooltip>
+                            <Tooltip content="List">
+                                <ToggleGroupItem value={ViewLayout.LIST} aria-label="List">
+                                    <List aria-hidden />
+                                </ToggleGroupItem>
+                            </Tooltip>
+                        </ToggleGroup>
                         {canWrite && approved.length > 0 && (
                             <Button size={ButtonSize.SM} startIcon={<Plus size={16} />} onClick={openAttach}>
                                 New Advert
@@ -234,7 +249,7 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                             ) : undefined
                         }
                     />
-                ) : mode === "list" ? (
+                ) : mode === ViewLayout.LIST ? (
                     <DataTable
                         caption="Recruitment Adverts"
                         columns={listColumns as any}
@@ -329,6 +344,7 @@ const PostingsView = ({ companyId }: OrgScoped) => {
                     </div>
                 </FormDialog>
             )}
+            {shareDialog}
         </div>
     );
 };

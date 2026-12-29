@@ -65,7 +65,7 @@ export const APPEARANCE_DEFAULTS: Record<string, AppearanceDefaults> = {
   [SHOW_MARRIAGE_ANNIVERSARY_INTERNAL_INACTIVE]: { enabled: false, color: FORMER_EMPLOYEE_COLOR, icon: MARRIAGE_ICON },
   [SHOW_MARRIAGE_ANNIVERSARY_EXTERNAL]: { enabled: false, color: "#4D7C0F", icon: MARRIAGE_ICON },
   [SHOW_WEEKENDS_ON_CALENDAR]: { enabled: false, icon: "lucide:tent-tree" },
-  [SHOW_HOLIDAYS_ON_CALENDAR]: { enabled: true, color: "#1E3A8A" },
+  [SHOW_HOLIDAYS_ON_CALENDAR]: { enabled: true, color: "#1E3A8A", icon: "lucide:party-popper" },
   [SHOW_MEETINGS_ON_CALENDAR]: { enabled: true, color: "#0C66E4", icon: "lucide:video" },
 
   [MEETING_KIND_PROJECT]: DEFAULT_MEETING_LOOKS.PROJECT,

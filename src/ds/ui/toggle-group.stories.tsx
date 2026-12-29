@@ -2,14 +2,16 @@ import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor } from 'storybook/test'
 import { Columns3, LayoutGrid, List } from 'lucide-react'
+
 import { ToggleGroup, ToggleGroupItem } from './toggle-group'
+import { SegmentedFilter, type SegmentOption } from '@/ds/patterns/segmented-filter'
+import { Tooltip } from '@/ds/ui/tooltip'
 
 import { animationsSettled } from '@/ds/lib/motion'
-import { SegmentedFilter, type SegmentOption } from '@/ds/patterns/segmented-filter'
 
 /**
- * Pick one view or period from a short set — Cards/List/Board, Day/Week/Month. Replaces the live kit's
- * `SegmentedControl`, `ViewModeSwitch` (and its six presets) and `PeriodTabs`.
+ * Pick one view or mode from a short set — Cards/List/Board, Light/Dark. Only for a genuine segmented
+ * control: tab bars, filter chips and separate buttons keep their own component.
  *
  * For a status filter with counts use the `SegmentedFilter` pattern (the Segmented Filter stories below): connected
  * outline segments, the selected one in the brand fill, a dot for each state's colour, shares in the tooltip.
@@ -43,6 +45,32 @@ export const ViewMode: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'List' }))
     await waitFor(() => expect(canvas.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true'))
     await expect(args.onValueChange).toHaveBeenCalledWith(['list'], expect.anything())
+  },
+}
+
+/** Icon only, where space is tight: each item needs its own `aria-label`, and a tooltip shows it on hover. */
+export const IconOnly: Story = {
+  args: { defaultValue: ['cards'], variant: 'outline', spacing: 0 },
+  render: (args) => (
+    <ToggleGroup aria-label="View" {...args}>
+      <Tooltip content="Cards">
+        <ToggleGroupItem value="cards" aria-label="Cards">
+          <LayoutGrid aria-hidden />
+        </ToggleGroupItem>
+      </Tooltip>
+      <Tooltip content="List">
+        <ToggleGroupItem value="list" aria-label="List">
+          <List aria-hidden />
+        </ToggleGroupItem>
+      </Tooltip>
+    </ToggleGroup>
+  ),
+  play: async ({ args, canvas }) => {
+    const list = canvas.getByRole('button', { name: 'List' })
+    await userEvent.click(list)
+    await waitFor(() => expect(list).toHaveAttribute('aria-pressed', 'true'))
+    await expect(args.onValueChange).toHaveBeenCalledWith(['list'], expect.anything())
+    await animationsSettled()
   },
 }
 

@@ -1,8 +1,7 @@
 import { Stack } from '@mui/material';
 import { TimePickerField } from '@/ds/ui/time-picker-field';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 import { WtField } from '@app/modules/common/components/ui/WtField';
-import { SegmentedControl } from '@app/modules/common/components/ui/SegmentedControl';
-import type { SegmentedOption } from '@app/modules/common/components/ui/SegmentedControl';
 import {
   KIND_LABEL,
   applyKind,
@@ -24,7 +23,7 @@ import {
  * wants, what a working method looks like, and what the remark asks for.
  *
  * Built on the MUI kit — `WtField` for the labelled inputs, the kit's `TimePickerField`
- * rather than `type="time"`, `SegmentedControl` for the kind. No Tailwind, no
+ * rather than `type="time"`, the kit's `ToggleGroup` for the kind. No
  * bespoke label markup: `WtField` owns the label/field/message pairing for the
  * whole app, which is why a select and a text box on one row cannot disagree
  * about height, radius or focus ring.
@@ -85,7 +84,7 @@ export function AttendanceRequestFields({
 }: AttendanceRequestFieldsProps) {
   const set = (patch: Partial<AttendanceRequestDraft>) => onChange({ ...value, ...patch });
 
-  const segments: Array<SegmentedOption<RequestKind>> = (kinds ?? []).map((k) => {
+  const segments = (kinds ?? []).map((k) => {
     const reason = kindDisabled?.(k) ?? null;
     return {
       value: k,
@@ -102,12 +101,28 @@ export function AttendanceRequestFields({
           to "Both" after seeing the times is one click, not a trip backwards. */}
       {segments.length > 1 && (
         <WtField label="What are you correcting?" required value={value.kind} onChange={noop}>
-          <SegmentedControl
-            options={segments}
-            value={value.kind}
-            onChange={(k) => onChange(applyKind(value, k))}
-            ariaLabel="What are you correcting"
-          />
+          <ToggleGroup
+            aria-label="What are you correcting"
+            variant="outline"
+            size="sm"
+            spacing={0}
+            className="max-w-full overflow-x-auto scrollbar-none"
+            value={[value.kind]}
+            onValueChange={([next]) => next && onChange(applyKind(value, next as RequestKind))}
+          >
+            {segments.map((s) => (
+              <ToggleGroupItem
+                key={s.value}
+                value={s.value}
+                disabled={s.disabled}
+                title={s.disabledReason}
+                // A closed choice still says why on hover.
+                className="disabled:pointer-events-auto disabled:cursor-not-allowed"
+              >
+                {s.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
         </WtField>
       )}
 

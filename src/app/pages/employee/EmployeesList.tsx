@@ -1,6 +1,6 @@
 import { canSection } from "@utils/can";
 import { useEffect, useState } from 'react';
-import MaterialHeaderTab, { TabItem } from '@app/modules/common/components/MaterialHeaderTab';
+import ModuleTabBar, { TabItem } from '@app/modules/common/components/ModuleTabBar';
 import { useTabRoute } from '@app/hooks/useTabRoute';
 import {companyLogoIcons, leadsIcons } from '@metronic/assets/sidepanelicons';
 import { PageLink, PageTitle } from '@metronic/layout/core';
@@ -54,7 +54,7 @@ function EmployeeList() {
     return (
         <>
             <PageTitle breadcrumbs={employeesBreadCrumb}>Employees Management</PageTitle>
-            <MaterialHeaderTab tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} accessSection="users" />
+            <ModuleTabBar tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} accessSection="users" />
         </>
     )
 }

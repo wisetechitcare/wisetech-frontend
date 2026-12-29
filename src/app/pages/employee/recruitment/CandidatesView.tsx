@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
-import { Briefcase, RefreshCw, CloudUpload, FileText, CheckCircle2, ShieldOff, Pencil, Trash2, Plus, Eye, EyeOff, Info, Search, X } from "lucide-react";
+import { Briefcase, RefreshCw, CloudUpload, FileText, CheckCircle2, ShieldOff, Pencil, Trash2, Plus, Eye, EyeOff, Info, LayoutGrid, List, Search, X } from "lucide-react";
 import { Badge } from '@/ds/ui/badge';
 import { Card } from "@/ds/ui/card";
 import { Spinner } from "@/ds/ui/spinner";
@@ -10,6 +10,8 @@ import { AutoGrid } from "@/ds/patterns/auto-grid";
 import { PageHeader } from "@/ds/patterns/page-header";
 import { EmptyState } from "@/ds/patterns/empty-state";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { DataTable } from '@/ds/patterns/data-table';
 import { pickedFilter } from "./columnFilters";
 import type { ColumnFiltersState } from "@tanstack/react-table";
@@ -17,13 +19,13 @@ import IconButton from "@/components/common/button/IconButton";
 import { ButtonVariant } from "@/components/common/button/button-variants";
 import {
     toast, confirmDialog,
-    CardsListViewSwitch, type CardsListView,
 } from "@app/modules/common/components/ui";
 import Button from "@/components/common/button/Button";
 import { ButtonSize } from "@/components/common/button/button-variants";
 
 import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
+import { ViewLayout } from "@/constants/common";
 import { COPY } from "./terms";
 import { formatDate } from "@utils/dateFormats";
 import { formatCurrencyCompact } from "@utils/currency";
@@ -73,14 +75,14 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
 
     const [addToRole, setAddToRole] = useState<Applicant | null>(null);
     /** Cards or list — remembered like Pipeline / Roles / Adverts. */
-    const [mode, setMode] = useRememberedChoice<CardsListView>(
-        "recruitment:candidates-view", ["cards", "list"], "cards",
+    const [mode, setMode] = useRememberedChoice<ViewLayout>(
+        "recruitment:candidates-view", [ViewLayout.CARDS, ViewLayout.LIST], ViewLayout.CARDS,
     );
     /** When on, names, photos and demographic-proxy fields are masked server-side. Session only. */
     const [blind, setBlind] = useState(false);
 
-    const sourceId = mode === "list" ? pickedFilter(columnFilters, "source") : "";
-    const hasAnyFilter = searchInput !== "" || (mode === "list" && columnFilters.length > 0);
+    const sourceId = mode === ViewLayout.LIST ? pickedFilter(columnFilters, "source") : "";
+    const hasAnyFilter = searchInput !== "" || (mode === ViewLayout.LIST && columnFilters.length > 0);
 
     // The server does the searching; sourceId and blind are also server-side. Key includes all so
     // React Query refetches when any changes. Cursor pages append via Load more.
@@ -447,11 +449,24 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                 description="Everyone on record — search by name, email, job title or employer."
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
-                        <CardsListViewSwitch
-                            ariaLabel="Candidates view"
-                            value={mode}
-                            onChange={setMode}
-                        />
+                        <ToggleGroup
+                            aria-label="Candidates view"
+                            variant="outline"
+                            spacing={0}
+                            value={[mode]}
+                            onValueChange={([next]) => next && setMode(next as ViewLayout)}
+                        >
+                            <Tooltip content="Cards">
+                                <ToggleGroupItem value={ViewLayout.CARDS} aria-label="Cards">
+                                    <LayoutGrid aria-hidden />
+                                </ToggleGroupItem>
+                            </Tooltip>
+                            <Tooltip content="List">
+                                <ToggleGroupItem value={ViewLayout.LIST} aria-label="List">
+                                    <List aria-hidden />
+                                </ToggleGroupItem>
+                            </Tooltip>
+                        </ToggleGroup>
                         <IconButton
                             icon={blind ? <Eye size={16} /> : <EyeOff size={16} />}
                             label={blind ? "Disable blind screening" : "Enable blind screening"}
@@ -476,7 +491,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                 )}
             </div>
 
-            {mode === "cards" && <div className="mb-4">{searchBox}</div>}
+            {mode === ViewLayout.CARDS && <div className="mb-4">{searchBox}</div>}
 
             {isLoading ? (
                 <div className="flex items-center justify-center py-12">
@@ -489,7 +504,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
                     description={apiErrorMessage(error, "Check your connection and try again.")}
                     action={<Button size={ButtonSize.SM} onClick={() => refetch()}>Retry</Button>}
                 />
-            ) : applicants.length === 0 && !(mode === "list" && hasAnyFilter) ? (
+            ) : applicants.length === 0 && !(mode === ViewLayout.LIST && hasAnyFilter) ? (
                 // A list with a search or filter keeps its table, or there would be nothing left to clear them with.
                 hasAnyFilter || search ? (
                     noMatch
@@ -508,7 +523,7 @@ const CandidatesView = ({ companyId }: OrgScoped) => {
             ) : (
                 <>
                 {listChrome}
-                {mode === "list" ? (
+                {mode === ViewLayout.LIST ? (
                     <DataTable
                         caption="Recruitment Candidates"
                         columns={listColumns as any}

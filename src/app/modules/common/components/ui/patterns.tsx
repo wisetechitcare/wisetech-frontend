@@ -1,4 +1,5 @@
 import { IconSlot, type IconComponent } from "@/ds/ui/dynamic-icon";
+import { Tabs, TabsList, TabsTrigger } from "@/ds/ui/tabs";
 import { Tooltip } from "@/ds/ui/tooltip";
 /**
  * Shared UI pattern atoms — **app-wide** primitives for the glassmorphism design system.
@@ -18,6 +19,7 @@ import { KTIcon } from "@metronic/helpers";
 import { GlassSurface } from "./glass";
 import { toTitleCase, titleCaseNode, HEADING_CASE_SX } from "./text";
 import { ICON_BOX_CLASS, TILE_LABEL_CLASS } from "./classNames";
+import { cn } from "@/lib/utils";
 
 /** Accent tone: foreground / fill / border — drives IconBox, StatusBadge, StatTile, and keylines. */
 export type Trio = { c: string; bg: string; bd: string };
@@ -535,37 +537,6 @@ export function StatusCyclePill<T extends string>({
   );
 }
 
-// ViewModeSwitch + layout presets live in ./ViewModeSwitch — re-exported here so
-// older `from './patterns'` imports keep working. Prefer the kit barrel.
-export {
-  ViewModeSwitch,
-  CardsListViewSwitch,
-  GridListViewSwitch,
-  BoardListViewSwitch,
-  CardsTableViewSwitch,
-  KanbanTableViewSwitch,
-  DmsViewSwitch,
-  VIEW_MODE_ICONS,
-  CARDS_LIST_VIEW_OPTIONS,
-  GRID_LIST_VIEW_OPTIONS,
-  BOARD_LIST_VIEW_OPTIONS,
-  CARDS_TABLE_VIEW_OPTIONS,
-  KANBAN_TABLE_VIEW_OPTIONS,
-  DMS_VIEW_OPTIONS,
-  viewModeSwitchTrackSx,
-  viewModeSwitchButtonSx,
-} from './ViewModeSwitch';
-export type {
-  ViewModeOption,
-  ViewModeSwitchProps,
-  CardsListView,
-  GridListView,
-  BoardListView,
-  CardsTableView,
-  KanbanTableView,
-  DmsViewMode,
-} from './ViewModeSwitch';
-
 export { AutoGrid } from './AutoGrid';
 
 /**
@@ -652,11 +623,12 @@ export interface UnderlineTabItem<K extends string = string> {
 }
 
 /**
- * The app's primary detail-page tab bar: the active tab is a filled brand pill.
- * (Named for its original underline look; kept so the six call sites didn't churn.)
+ * The app's primary detail-page tab bar: the shared `pill` Tabs at 48px, plus what a long bar needs —
+ * sticky, faded ends, the selected tab kept in view, and an `actions` slot.
+ * (Named for its original underline look; kept so its call sites didn't churn.)
  *
  * This is the *primary* level of navigation. Where a screen also needs a second
- * level inside a tab, that one is `SegmentedControl` — the two read as a
+ * level inside a tab, that one is the kit Toggle Group — the two read as a
  * hierarchy precisely because they do not look alike, so don't swap them.
  *
  * Extracted from the lead/project detail page, which had it inline; the contact
@@ -690,7 +662,7 @@ export function UnderlineTabs<K extends string>({
   // phone shows Leads / Projects / Commercial and nothing selected). Bring it into view by
   // moving the row only — scrollIntoView would also scroll the page.
   const listRef = React.useRef<HTMLDivElement>(null);
-  const tabRefs = React.useRef(new Map<K, HTMLButtonElement>());
+  const tabRefs = React.useRef(new Map<K, HTMLElement>());
   React.useEffect(() => {
     const keepActiveTabVisible = () => {
       const list = listRef.current;
@@ -752,122 +724,49 @@ export function UnderlineTabs<K extends string>({
           py: 0.75,
         }}
       >
-        {/* The track: a bordered capsule hugging the tabs. The fade mask sits on the inner
-            list so the track's border stays crisp while the tabs scroll under it. */}
-        <Box
-          sx={{
-            display: "flex",
-            flex: "0 1 auto",
-            minWidth: 0,
-            p: 0.5,
-            border: 1,
-            borderColor: "divider",
-            borderRadius: 999,
-            bgcolor: "action.hover",
-            boxShadow: "inset 0 1px 2px rgba(15, 23, 42, 0.06)",
-          }}
-        >
-          <Box
-            ref={listRef}
-            role="tablist"
-            aria-label={ariaLabel}
-            sx={{
-              display: "flex",
-              flexWrap: "nowrap",
-              gap: 0.5,
-              flex: 1,
-              minWidth: 0,
-              // Room for the active pill's shadow and focus ring, which overflow would clip.
-              p: 0.25,
-              overflowX: "auto",
-              // The scrollbar under a tab bar is chrome nobody needs; the row still scrolls.
-              scrollbarWidth: "none",
-              "&::-webkit-scrollbar": { display: "none" },
-              ...((more.start || more.end) && { maskImage: fade, WebkitMaskImage: fade }),
-            }}
-          >
-            {tabs.map((tab) => {
-              const isActive = tab.key === value;
-              const count = tab.count ?? 0;
-              return (
-                <Box
-                  key={tab.key}
-                  component="button"
-                  ref={(node: HTMLButtonElement | null) => {
-                    if (node) tabRefs.current.set(tab.key, node);
-                    else tabRefs.current.delete(tab.key);
-                  }}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => onChange(tab.key)}
-                  sx={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 1,
-                    px: 1.75,
-                    py: 0.875,
-                    border: 0,
-                    borderRadius: 999,
-                    bgcolor: isActive ? "primary.main" : "transparent",
-                    boxShadow: isActive ? 1 : "none",
-                    cursor: "pointer",
-                    whiteSpace: "nowrap",
-                    fontSize: "13.5px",
-                    fontWeight: isActive ? 700 : 500,
-                    color: isActive ? "primary.contrastText" : "text.secondary",
-                    // Only hover animates. Fading into the active state ran the hover's blue text into the
-                    // pill's blue background, hiding the label for a moment on click.
-                    transition: isActive ? "none" : "color .15s ease, background-color .15s ease",
-                    "&:hover": isActive
-                      ? {}
-                      : {
-                          color: "primary.main",
-                          bgcolor: (t: Theme) => alpha(t.palette.primary.main, t.palette.mode === "dark" ? 0.2 : 0.1),
-                        },
-                    // Icons follow the tab's text colour (white on the active pill); !important beats
-                    // global theme rules that colour <i> icons inside buttons.
-                    "& i": { color: "inherit !important" },
-                    "&:focus-visible": {
-                      outline: "2px solid",
-                      outlineColor: "primary.main",
-                      outlineOffset: 1,
-                    },
-                  }}
-                >
-                  {typeof tab.icon === "string" ? (
-                    <i className={tab.icon.startsWith("bi ") ? tab.icon : `bi ${tab.icon}`} />
-                  ) : (
-                    <IconSlot icon={tab.icon} className="size-4" />
-                  )}
-                  {tab.label}
-                  {count > 0 && (
-                    <Box
-                      component="span"
-                      sx={{
-                        fontSize: "11px",
-                        fontWeight: 700,
-                        borderRadius: 999,
-                        minWidth: 18,
-                        height: 18,
-                        px: 0.625,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        color: isActive
-                          ? "primary.main"
-                          : "text.secondary",
-                        bgcolor: isActive ? "primary.contrastText" : "action.selected",
-                      }}
-                    >
-                      {count}
-                    </Box>
-                  )}
-                </Box>
-              );
-            })}
-          </Box>
-        </Box>
+        <Tabs value={value} onValueChange={onChange} className="min-w-0">
+          <TabsList aria-label={ariaLabel} className="p-1.25 group-data-horizontal/tabs:h-12">
+            {/* The fade sits on this inner row, so the capsule's outline stays crisp. */}
+            <div
+              ref={listRef}
+              className="flex min-w-0 flex-1 gap-1 overflow-x-auto p-0.5 scrollbar-none"
+              style={more.start || more.end ? { maskImage: fade, WebkitMaskImage: fade } : undefined}
+            >
+              {tabs.map((tab) => {
+                const isActive = tab.key === value;
+                const count = tab.count ?? 0;
+                return (
+                  <TabsTrigger
+                    key={tab.key}
+                    value={tab.key}
+                    ref={(node: HTMLElement | null) => {
+                      if (node) tabRefs.current.set(tab.key, node);
+                      else tabRefs.current.delete(tab.key);
+                    }}
+                    className="h-8.5 px-3.5 [&_i]:text-inherit!"
+                  >
+                    {typeof tab.icon === "string" ? (
+                      <i className={tab.icon.startsWith("bi ") ? tab.icon : `bi ${tab.icon}`} aria-hidden />
+                    ) : (
+                      <IconSlot icon={tab.icon} className="size-3.5" />
+                    )}
+                    {tab.label}{" "}
+                    {count > 0 && (
+                      <span
+                        className={cn(
+                          "flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1.25 text-xs font-bold",
+                          isActive ? "bg-primary-foreground text-primary" : "bg-current/10",
+                        )}
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </TabsTrigger>
+                );
+              })}
+            </div>
+          </TabsList>
+        </Tabs>
         {actions && (
           <Box
             sx={{

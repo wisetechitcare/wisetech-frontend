@@ -1,11 +1,12 @@
 import { useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Trash2, Plus, Briefcase } from "lucide-react";
+import { Check, LayoutGrid, List, Trash2, Plus, Briefcase } from "lucide-react";
 import {
     toast, confirmDialog,
-    CardsListViewSwitch, type CardsListView,
 } from "@app/modules/common/components/ui";
 import { Badge } from "@/ds/ui/badge";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { Spinner } from "@/ds/ui/spinner";
 import { AutoGrid } from "@/ds/patterns/auto-grid";
 import { PageHeader } from "@/ds/patterns/page-header";
@@ -18,6 +19,7 @@ import { DataTable } from "@/ds/patterns/data-table";
 
 import { queryKeys } from "@/lib/queryKeys";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
+import { ViewLayout } from "@/constants/common";
 import { COPY, TERMS } from "./terms";
 import { useRecruitmentBranches } from "@/hooks/useRecruitmentBranches";
 import { useEmployeeLevels } from "@/hooks/useEmployeeLevels";
@@ -39,8 +41,8 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
     const navigate = useNavigate();
     const qc = useQueryClient();
 
-    const [mode, setMode] = useRememberedChoice<CardsListView>(
-        "recruitment:roles-view", ["cards", "list"], "cards",
+    const [mode, setMode] = useRememberedChoice<ViewLayout>(
+        "recruitment:roles-view", [ViewLayout.CARDS, ViewLayout.LIST], ViewLayout.CARDS,
     );
     const { byId: branchById } = useRecruitmentBranches({ companyId });
     const { levels } = useEmployeeLevels();
@@ -165,11 +167,24 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
                 description="A role is a request to hire. Raise it, then publish it to the careers page."
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
-                        <CardsListViewSwitch
-                            ariaLabel="Roles view"
-                            value={mode}
-                            onChange={setMode}
-                        />
+                        <ToggleGroup
+                            aria-label="Roles view"
+                            variant="outline"
+                            spacing={0}
+                            value={[mode]}
+                            onValueChange={([next]) => next && setMode(next as ViewLayout)}
+                        >
+                            <Tooltip content="Cards">
+                                <ToggleGroupItem value={ViewLayout.CARDS} aria-label="Cards">
+                                    <LayoutGrid aria-hidden />
+                                </ToggleGroupItem>
+                            </Tooltip>
+                            <Tooltip content="List">
+                                <ToggleGroupItem value={ViewLayout.LIST} aria-label="List">
+                                    <List aria-hidden />
+                                </ToggleGroupItem>
+                            </Tooltip>
+                        </ToggleGroup>
                         {canWrite && (
                             <Button size={ButtonSize.SM} startIcon={<Plus size={16} />} onClick={openCreate}>
                                 Create Role
@@ -200,7 +215,7 @@ const RequisitionsView = ({ companyId }: OrgScoped) => {
                             <Button onClick={openCreate}>Create Role</Button>
                         ) : undefined}
                     />
-                ) : mode === "list" ? (
+                ) : mode === ViewLayout.LIST ? (
                     <DataTable
                         caption="Recruitment Roles"
                         columns={listColumns as any}

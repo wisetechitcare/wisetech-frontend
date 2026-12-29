@@ -23,7 +23,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Box, CircularProgress, Stack, Typography, alpha, useTheme } from '@mui/material';
 import { KTIcon } from '@metronic/helpers';
 import { getTaskList } from '@services/tasks';
-import { SegmentedControl } from '@app/modules/common/components/ui';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 import { TaskRow, dueLabel, isTaskFinal, isTaskOverdue, shortTaskId } from '../tasks/taskDomain';
 import { TaskPriorityBadge, TaskProgress, TaskStatusBadge } from '../tasks/components/primitives';
 import { GENERAL_PREFIX } from '../tasks/components/ProjectRail';
@@ -86,15 +86,17 @@ const AssignedTasksInbox = () => {
                         ? 'Nothing assigned to you right now.'
                         : `${tasks.length} task${tasks.length === 1 ? '' : 's'} assigned to you.`}
                 </Typography>
-                <SegmentedControl
-                    ariaLabel="Which assigned tasks to show"
-                    value={bucket}
-                    onChange={(next) => setBucket(next as Bucket)}
-                    options={[
-                        { value: 'open', label: 'Open' },
-                        { value: 'all', label: 'All' },
-                    ]}
-                />
+                <ToggleGroup
+                    aria-label="Which assigned tasks to show"
+                    variant="outline"
+                    size="sm"
+                    spacing={0}
+                    value={[bucket]}
+                    onValueChange={([next]) => next && setBucket(next as Bucket)}
+                >
+                    <ToggleGroupItem value="open">Open</ToggleGroupItem>
+                    <ToggleGroupItem value="all">All</ToggleGroupItem>
+                </ToggleGroup>
             </Stack>
 
             {isError && (

@@ -1,48 +1,25 @@
 import React from "react";
 import { Select, MenuItem, SelectProps } from "@mui/material";
 
-import { PeriodMode } from "@/constants/common";
+import { PERIOD_LABELS, PeriodMode } from "@/constants/common";
 
 interface TimePeriodDropdownProps extends Omit<
   SelectProps,
   "value" | "onChange"
 > {
-  value: PeriodMode | string;
-  onChange: (event: any) => void;
-  showCustom?: boolean;
-  modes?: PeriodMode[];
+  value: string;
+  onChange: (mode: PeriodMode) => void;
 }
 
 const TimePeriodDropdown: React.FC<TimePeriodDropdownProps> = ({
   value,
   onChange,
-  showCustom = true,
-  modes = [
-    PeriodMode.DAILY,
-    PeriodMode.WEEKLY,
-    PeriodMode.MONTHLY,
-    PeriodMode.YEARLY,
-    PeriodMode.ALL_YEAR,
-  ],
   ...props
 }) => {
-  const defaultModes: PeriodMode[] = showCustom
-    ? [...modes, PeriodMode.CUSTOM]
-    : modes;
-
-  const labels: Record<PeriodMode, string> = {
-    daily: "Daily",
-    weekly: "Weekly",
-    monthly: "Monthly",
-    yearly: "Yearly",
-    allyear: "All Time",
-    custom: "Custom",
-  };
-
   return (
     <Select
       value={value}
-      onChange={onChange}
+      onChange={(event) => onChange(event.target.value as PeriodMode)}
       displayEmpty
       variant="outlined"
       size="small"
@@ -68,9 +45,9 @@ const TimePeriodDropdown: React.FC<TimePeriodDropdownProps> = ({
       }}
       {...props}
     >
-      {defaultModes.map((mode) => (
+      {Object.values(PeriodMode).map((mode) => (
         <MenuItem key={mode} value={mode}>
-          {labels[mode]}
+          {PERIOD_LABELS[mode]}
         </MenuItem>
       ))}
     </Select>

@@ -20,8 +20,7 @@ import { Badge } from "@/ds/ui/badge"
 import { Button } from "@/ds/ui/button"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/ds/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ds/ui/table"
-import { Tabs, TabsTrigger } from "@/ds/ui/tabs"
-import { ToggleList, TOGGLE_TAB } from "@/ds/ui/tabs";
+import { Tabs, TabsTrigger, ToggleList } from "@/ds/ui/tabs"
 import { ProjectAvatar } from "./ProjectAvatar"
 import { MediaGalleryScreen, type GalleryLayout } from "./MediaGalleryScreen"
 import { DEFAULT_ALBUMS, NOW, PROJECT, demoMedia, scene } from "./fixtures"
@@ -90,9 +89,9 @@ export function MediaGalleryPrototype({
         {/* Workspace tabs: only Gallery is built in this prototype. Mirrors the app's pill tab bar
             (UnderlineTabs in common/components/ui/patterns.tsx), which needs MUI so can't render here. */}
         <Tabs value="gallery" onValueChange={(v) => v !== "gallery" && toast.info("Only the Gallery tab is part of this prototype.")}>
-          <ToggleList aria-label="Project workspace" className="max-w-full justify-start overflow-x-auto">
+          <ToggleList aria-label="Project workspace">
             {TABS.map((t) => (
-              <TabsTrigger key={t.id} value={t.id} className={`${TOGGLE_TAB} flex-none`}>
+              <TabsTrigger key={t.id} value={t.id} className="flex-none">
                 {t.icon} {t.label}
               </TabsTrigger>
             ))}

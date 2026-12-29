@@ -112,7 +112,7 @@ export default function MeetingsCalendar({
   const calendarRef = useRef<CalendarRef>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [period, setPeriod] = useState<Period | null>(null);
-  const [legendPick, setLegendPick] = useState<LegendPick | null>(null);
+  const [legendPicks, setLegendPicks] = useState<LegendPick[]>([]);
   const [selection, setSelection] = useState<Selection>({
     day: dayKey(focusDate || dayjs()),
     isPicked: false,
@@ -157,7 +157,7 @@ export default function MeetingsCalendar({
   }, [selection]);
 
   const isShown = (meeting: MeetingRow) =>
-    matchesLegend(meeting, legendPick, viewerEmployeeId);
+    matchesLegend(meeting, legendPicks, viewerEmployeeId);
   const byDay = useMemo(() => meetingsByDay(meetings), [meetings]);
   const meetingsOn = (day: string) => byDay.get(day) ?? [];
   const shownOn = (date: Date) => meetingsOn(dayKey(date)).filter(isShown);
@@ -176,7 +176,7 @@ export default function MeetingsCalendar({
           ]),
       ...meetings
         .filter((meeting) =>
-          matchesLegend(meeting, legendPick, viewerEmployeeId),
+          matchesLegend(meeting, legendPicks, viewerEmployeeId),
         )
         .map((meeting) => {
           const look = meetingLookOf(meeting, appearance.looks);
@@ -197,7 +197,7 @@ export default function MeetingsCalendar({
     ],
     [
       meetings,
-      legendPick,
+      legendPicks,
       view,
       isDragOn,
       selection.day,
@@ -302,8 +302,8 @@ export default function MeetingsCalendar({
 
   const legend = (
     <MeetingsLegend
-      value={legendPick}
-      onValueChange={setLegendPick}
+      value={legendPicks}
+      onValueChange={setLegendPicks}
       appearance={appearance}
       meetings={inPeriod}
       viewerId={viewerEmployeeId}

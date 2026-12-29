@@ -1,5 +1,5 @@
 import { canSection } from "@utils/can";
-import MaterialHeaderTab, { TabItem } from '@app/modules/common/components/MaterialHeaderTab';
+import ModuleTabBar, { TabItem } from '@app/modules/common/components/ModuleTabBar';
 import { PageLink, PageTitle } from '@metronic/layout/core';
 import { RootState } from '@redux/store';
 import { useDispatch, useSelector } from 'react-redux';
@@ -62,7 +62,7 @@ function PersonalKpiMain() {
       <PageTitle breadcrumbs={LoanBreadcrumb}>
         Kpi
       </PageTitle>
-      <MaterialHeaderTab tabItems={visibleTabs} activeTab={activeTab} onTabChange={setActiveTab} />
+      <ModuleTabBar tabItems={visibleTabs} activeTab={activeTab} onTabChange={setActiveTab} />
     </>
   );
 }

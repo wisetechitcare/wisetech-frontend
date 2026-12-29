@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import MaterialHeaderTab, { TabItem } from '@app/modules/common/components/MaterialHeaderTab';
+import ModuleTabBar, { TabItem } from '@app/modules/common/components/ModuleTabBar';
 import { GIFT_MANAGEMENT_BASE } from './giftPaths';
 
 const TAB_TITLES = ['Overview', 'People Groups', 'Gift Runs', 'Configure'] as const;
@@ -43,7 +43,7 @@ export default function GiftManagementTabBar({
   };
 
   return (
-    <MaterialHeaderTab
+    <ModuleTabBar
       tabItems={tabItems}
       activeTab={activeTab}
       onTabChange={onTabChange}

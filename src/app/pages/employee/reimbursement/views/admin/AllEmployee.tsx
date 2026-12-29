@@ -28,6 +28,7 @@ import ByProject from './ByProject';
 import { useEventBus } from '@hooks/useEventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
 import { Users } from 'lucide-react';
+import { PeriodMode } from '@/constants/common';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -405,12 +406,8 @@ function AllEmployee() {
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <PeriodTabs
             value={alignment}
-            options={[
-              { label: 'Monthly', value: 'monthly' },
-              { label: 'Yearly', value: 'yearly' },
-              { label: 'All Time', value: 'allTime' },
-            ]}
-            onChange={(v) => setAlignment(v as PeriodAlignment)}
+            options={[PeriodMode.MONTHLY, PeriodMode.YEARLY]}
+            onChange={setAlignment}
             ariaLabel="Reimbursement period"
           />
           {alignment === 'monthly' && (

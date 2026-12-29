@@ -98,15 +98,16 @@ describe('PostingsView', () => {
     test('the copied link is the one the server built — never a domain from this bundle', async () => {
         renderView();
         await screen.findByText('Site Engineer');
-        await userEvent.click(screen.getByRole('button', { name: /copy public link/i }));
+        await userEvent.click(screen.getByRole('button', { name: /share public link/i }));
+        await userEvent.click(await screen.findByRole('button', { name: /copy link/i }));
         await waitFor(() => expect(written).toEqual(['https://careers.example.com/careers/site-engineer-ab12cd34']));
     });
 
-    test('with no careers site configured, Copy is not offered', async () => {
+    test('with no careers site configured, Share is not offered', async () => {
         api.getPostings.mockResolvedValue([{ ...posting, publicUrl: null }]);
         renderView();
         await screen.findByText('Site Engineer');
-        expect(screen.queryByRole('button', { name: /copy public link/i })).toBeNull();
+        expect(screen.queryByRole('button', { name: /share public link/i })).toBeNull();
         expect(written).toEqual([]);
     });
 

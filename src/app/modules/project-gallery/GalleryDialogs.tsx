@@ -13,12 +13,13 @@ import {
 import { Field, FieldError, FieldLabel } from "@/ds/ui/field";
 import { Input } from "@/ds/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ds/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/ds/ui/tabs";
+import { Tabs } from "@/ds/ui/tabs";
 import { cn } from "@/ds/lib/utils";
 import { CoverBadge } from "./MediaCard";
 import { mediaLabel, viewLabel, type GalleryView, type MediaItem } from "./media";
 /** "No value" for optional pickers, so "Not set" is a real option rather than an empty string. */
 export const NONE = "__none__";
+const ALL_VIEWS = "all";
 
 export function GallerySelect({
   label,
@@ -251,12 +252,12 @@ function CoverPicker({
   coverId: string | null;
   onPick: (id: string) => void;
 }) {
-  const [tab, setTab] = useState<"all" | GalleryView>("all");
+  const [tab, setTab] = useState<GalleryView>(ALL_VIEWS);
   const [picked, setPicked] = useState<string | null>(coverId);
   const images = items.filter((m) => m.kind === "image");
-  const shown = images.filter((m) => tab === "all" || m.view === tab);
-  const count = (v: "all" | GalleryView) =>
-    images.filter((m) => v === "all" || m.view === v).length;
+  const shown = images.filter((m) => tab === ALL_VIEWS || m.view === tab);
+  const count = (v: GalleryView) =>
+    images.filter((m) => v === ALL_VIEWS || m.view === v).length;
   // Built-in views always; configured ones only once they hold a photo.
   const views = [...new Set(["project", "site", ...images.map((m) => m.view)])];
   return (
@@ -268,16 +269,16 @@ function CoverPicker({
         </DialogDescription>
       </DialogHeader>
       <div className="flex min-h-0 flex-col gap-4">
-        <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-          <TabsList aria-label="Photos from">
-            <TabsTrigger value="all">All photos ({count("all")})</TabsTrigger>
-            {views.map((v) => (
-              <TabsTrigger key={v} value={v}>
-                {viewLabel(v)} ({count(v)})
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <Tabs
+          variant="pill"
+          aria-label="Photos from"
+          tabs={[
+            { id: ALL_VIEWS, label: `All photos (${count(ALL_VIEWS)})` },
+            ...views.map((v) => ({ id: v, label: `${viewLabel(v)} (${count(v)})` })),
+          ]}
+          activeTabId={tab}
+          onTabChange={setTab}
+        />
         <div
           className="-mx-1 grid min-h-0 grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3 overflow-y-auto p-1"
           role="radiogroup"

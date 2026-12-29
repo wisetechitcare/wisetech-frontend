@@ -4,7 +4,7 @@ import { usePersistedState } from "@app/modules/common/hooks/usePersistedState";
 import PeriodNavigator from "@app/modules/common/components/PeriodNavigator";
 import { handleDatesChange } from '@utils/statistics';
 import dayjs from 'dayjs';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Stack } from '@mui/material';
 import Monthly from './Monthly';
 import Yearly from './Yearly';
@@ -13,6 +13,7 @@ import { SalaryToggleItemsCallBackFunctions } from '../../../SalaryView';
 import { generateFiscalYearFromGivenYear } from '@utils/file';
 import { formatFiscalYearLabel } from '@utils/fiscalYearHelper';
 import { IMonthlyApiResponse } from '@redux/slices/salaryData';
+import { PeriodMode } from '@/constants/common';
 
 interface MaterialToggleProps {
     toggleItemsActions?: SalaryToggleItemsCallBackFunctions;
@@ -29,7 +30,7 @@ const SalaryReportToggle = ({ toggleItemsActions, fromAdmin = false, showSensiti
     const [alignment, setAlignment] = usePersistedState(
         'salaryReportPeriodMode',
         'monthly',
-        ['monthly', 'yearly', 'alltime'] as const
+        ['monthly', 'yearly'] as const
     );
 
     const [month, setMonth] = useState(dayjs());
@@ -81,10 +82,6 @@ const SalaryReportToggle = ({ toggleItemsActions, fromAdmin = false, showSensiti
         return date.isAfter(today, 'year');
     };
 
-    const handleChange = (event: React.MouseEvent<HTMLElement>, newAlignment: string) => {
-        if (newAlignment !== null) setAlignment(newAlignment);
-    };
-
     return (
         <>
             <Stack
@@ -102,12 +99,8 @@ const SalaryReportToggle = ({ toggleItemsActions, fromAdmin = false, showSensiti
             >
                 <PeriodTabs
                     value={alignment}
-                    options={[
-                        { label: 'Monthly', value: 'monthly' },
-                        { label: 'Yearly', value: 'yearly' },
-                        { label: 'All Time', value: 'alltime' },
-                    ]}
-                    onChange={(v) => handleChange(null as any, v)}
+                    options={[PeriodMode.MONTHLY, PeriodMode.YEARLY]}
+                    onChange={setAlignment}
                     ariaLabel="view selection"
                 />
 

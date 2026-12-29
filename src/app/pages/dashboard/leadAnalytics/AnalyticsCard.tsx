@@ -62,11 +62,12 @@ const AnalyticsCard: React.FC<AnalyticsCardProps> = ({
             display: "flex",
             alignItems: "flex-start",
             justifyContent: "space-between",
+            flexWrap: "wrap",
             gap: 12,
             width: "100%",
           }}
         >
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ flex: "1 1 120px", minWidth: 0 }}>
             <h3
               style={{
                 fontFamily: "Barlow, sans-serif",
@@ -94,7 +95,7 @@ const AnalyticsCard: React.FC<AnalyticsCardProps> = ({
             )}
           </div>
           {headerRight && (
-            <div style={{ display: "flex", gap: 10, alignItems: "center", flexShrink: 0 }}>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexShrink: 0, maxWidth: "100%" }}>
               {headerRight}
             </div>
           )}

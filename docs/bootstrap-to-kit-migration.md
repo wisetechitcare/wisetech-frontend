@@ -3,7 +3,7 @@
 **Status:** Active plan · **Date:** 2026-10-10 · **Owner:** Frontend  
 **Companion:** [`DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) · kit barrel `@app/modules/common/components/ui`
 
-~160 files still import `react-bootstrap`. The kit (Glass*, `WtButton`, `WtField`, `SegmentedControl`, `WtEmptyState`, …) is the target. This doc is the **controlled** way to finish the migration without thrashing every screen at once.
+~160 files still import `react-bootstrap`. The kit (Glass*, `WtButton`, `WtField`, `ToggleGroup`, `WtEmptyState`, …) is the target. This doc is the **controlled** way to finish the migration without thrashing every screen at once.
 
 ---
 
@@ -27,7 +27,7 @@ Use the kit barrel. Do **not** invent one-off maroon/navy hex buttons.
 |--------------------------|-------------|
 | `<Card>` / white box + `borderRadius: 12` | `GlassCard` (`preset="section"` / `"tile"` / `"row"`) |
 | Card / collection grid that stretches one tile full-bleed | **`AutoGrid`** (default `auto-fill` + max ~400; `stretch` opt-in only) |
-| Pill tabs (`#a94442`, rounded-full) | `SegmentedControl` |
+| Pill tabs (`#a94442`, rounded-full) | kit `Tabs` |
 | Primary / danger / Cancel buttons | **`WtButton`** only — recipe matrix in kit `ui/README.md` (navy primary + white `ghost` Cancel locked) |
 | Status / meta chips, Bootstrap `badge`, private `MetaPill` | **`ToneChip`** / `StatusBadge` only — one chip primitive |
 | Dialog Cancel + Submit footer | **`GlassDialogActions`** (or leave `ConfigureFormDialog` / `WtFormDialog`) |
@@ -75,7 +75,7 @@ Kit index: `src/app/modules/common/components/ui/README.md` (“Component index�
 | **Multi-select + “Add new”** | **`MultiSelectWithInlineCreate`** | Flat: **`WtField multiple`** (Sandwich floating label); grouped: `WtSelect` | `externalCreate` when parent owns the modal. Leads Services/Categories use floating path. |
 | **“+ Add …” on any labelled select** | **`addOption={{ onAdd, label? }}`** (`WtAddOption`) | Menu row (default) or label-row button | One prop — do not invent a second Add control. |
 | **Create option dialog** | **`CommonModal`** / `GlassDialog` | kit | Phase 2.1 done. |
-| **2–5 exclusive options** | **`SegmentedControl`** | — | Prefer over a dropdown. |
+| **2–5 exclusive options** | **`ToggleGroup`** | — | Prefer over a dropdown. |
 | **Legacy: avatar / colour / +Add** | `DropdownInput` | `WtSelect` | **Do not expand** — migrate plain fields to `WtFieldFormik`. |
 | **Header company/branch switcher** | `SelectInput` | `WtSelect` | Thin adapter only. |
 
@@ -200,7 +200,7 @@ Copy into the PR body:
 - [ ] Surface listed in bootstrap-to-kit-migration.md (§5 phase)
 - [ ] Dropdowns: reference file from §3.1 matched (or N/A)
 - [ ] No new react-bootstrap imports; removed or reduced count in this PR
-- [ ] Uses GlassCard / SegmentedControl / WtButton / GlassDialog / WtField as applicable
+- [ ] Uses GlassCard / ToggleGroup / WtButton / GlassDialog / WtField as applicable
 - [ ] Light + dark smoke (Appearance glass + material if dialogs/cards)
 - [ ] Empty / loading / error states use WtEmptyState or kit equivalents
 - [ ] No hardcoded CTA hex
@@ -228,7 +228,7 @@ Dashboard Phase 1: also hard-refresh `/dashboard` and confirm no mixed maroon pi
 
 - Migrating an entire product area in one PR “to get the count down”.  
 - Wrapping Bootstrap Modal in a Glass-looking `div` without replacing it — still Bootstrap focus trap / styles.  
-- Reintroducing pill clusters for filters when `SegmentedControl` fits (2–5 exclusive options).  
+- Reintroducing pill clusters for filters when `SegmentedFilter` fits (2–5 exclusive options).  
 - **New raw `react-select` or copy-paste `MenuList` styling** — use **`WtSelect`** and §3 benchmarks.  
 - Styling Metronic demo widgets “for completeness”.  
 - Touching entitlements / tenancy logic in a pure UI migration PR.

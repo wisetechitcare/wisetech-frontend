@@ -23,6 +23,9 @@ import {
   sumOf, usePoChip, useTrackerParams, type TrackerTile,
 } from "../components/trackerKit";
 import { apiErrorMessage } from '@utils/apiError';
+import { fetchBlob } from "@/components/common/share/ShareDialog";
+import { useShare } from "@/components/common/share/useShare";
+import { shareLinkFor } from "@services/billingDocuments";
 
 /**
  * The Proforma Tracker — the whole proforma process, at two grains.
@@ -114,15 +117,19 @@ const ProformaTrackerPage: React.FC = () => {
   );
   const proformas = useMemo(() => allProformas.filter((r) => proformaMatches(r, focus)), [allProformas, focus]);
 
+  const { share, shareDialog } = useShare();
   const access = useMutation({
-    mutationFn: ({ id, intent }: { id: string; intent: "DOWNLOAD" | "SHARE" }) => accessDocument(id, intent),
+    mutationFn: ({ id, intent }: { id: string; intent: "DOWNLOAD" | "SHARE"; name?: string }) => accessDocument(id, intent),
     onSuccess: async (result, variables) => {
       if (variables.intent === "SHARE") {
-        try {
-          await navigator.clipboard.writeText(result.url);
-          toast({ icon: "success", title: "Share link copied — valid for 7 days" });
-          return;
-        } catch { /* fall through and open it */ }
+        const title = variables.name ?? "Proforma";
+        share({
+          title,
+          url: result.previewCode ? shareLinkFor(result.previewCode) : result.url,
+          note: "The link works for 7 days.",
+          file: { name: `${title.replace(/[\\/]/g, "-")}.pdf`, load: () => fetchBlob(result.url) },
+        });
+        return;
       }
       window.open(result.url, "_blank", "noopener");
     },
@@ -355,8 +362,8 @@ const ProformaTrackerPage: React.FC = () => {
                     <DropdownMenuItem onClick={() => access.mutate({ id: r.documentId!, intent: "DOWNLOAD" })}>
                       <FileDown /> Download PDF
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => access.mutate({ id: r.documentId!, intent: "SHARE" })}>
-                      <Share2 /> Copy share link
+                    <DropdownMenuItem onClick={() => access.mutate({ id: r.documentId!, intent: "SHARE", name: (r.proformaNumber ?? r.billNumber) || undefined })}>
+                      <Share2 /> Share
                     </DropdownMenuItem>
                   </>
                 )}
@@ -441,6 +448,7 @@ const ProformaTrackerPage: React.FC = () => {
           }}
         />
       )}
+      {shareDialog}
     </div>
   );
 };

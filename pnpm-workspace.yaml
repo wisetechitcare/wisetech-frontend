@@ -28,6 +28,7 @@ overrides:
   ws: '>=8.23.0 <9'           # memory-exhaustion DoS from unbounded automatic pong responses (GHSA-37g9-w4hg-h9qr), via puppeteer-core and storybook. Capped at the major, like vite above
   unzipper: '>=0.12.4'        # Zip Slip arbitrary file write via sibling-prefix path validation bypass (GHSA-2756-j7rr-9464), via exceljs
   parse5: '>=8.1.1 <9'        # DoS via incorrect low-surrogate pairing (GHSA-wp8c-jm64-5g84), via jsdom. Capped at the major, like vite above
+  es-toolkit: '>=1.53.1 <2' # code injection via compat `template` options (GHSA-mc5p-3gj7-h877), via recharts. Capped at the major, like vite above
 
 # Advisories with NO patched release on npm yet, so no override can fix them. Each is skipped by
 # `pnpm audit` only until its fix ships: then delete the entry and add an override floor above.
@@ -52,13 +53,12 @@ allowBuilds:
   '@fortawesome/fontawesome-free': true
   '@swc/core': set this to true or false
 
-# React 19: these two declare an old React peer range but use no API React 19 removed
-# (checked their dist for findDOMNode, ReactDOM.render, string refs, legacy context).
+# React 19: react-table declares an old React peer range but uses no API React 19 removed
+# (checked its dist for findDOMNode, ReactDOM.render, string refs, legacy context).
 # Drop an entry once the package is replaced: react-table -> TanStack Table (ADR-001).
 peerDependencyRules:
   allowedVersions:
     react-table>react: '19'
-    react-copy-to-clipboard>react: '19'
     # @aws-amplify/ui-react-liveness declares React 19 itself but still depends on @xstate/react 3.
     '@xstate/react>react': '19'
 

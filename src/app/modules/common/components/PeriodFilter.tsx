@@ -61,17 +61,10 @@ interface Props {
   navMinWidth?: number | string;
 }
 
-const MODES: Array<{ key: PeriodMode; label: string }> = [
-  { key: PeriodMode.DAILY, label: "Daily" },
-  { key: PeriodMode.WEEKLY, label: "Weekly" },
-  { key: PeriodMode.MONTHLY, label: "Monthly" },
-  { key: PeriodMode.YEARLY, label: "Yearly" },
-  { key: PeriodMode.ALL_YEAR, label: "All Time" },
-  { key: PeriodMode.CUSTOM, label: "Custom" },
-];
+const MODES = Object.values(PeriodMode);
 
 /**
- * Segmented period filter (Daily / Weekly / Monthly / Yearly / All Time / Custom)
+ * Segmented period filter (Daily / Weekly / Monthly / Yearly / Custom)
  * with prev/next navigation per mode and a custom date range. Emits the resolved
  * { mode, start, end, label } whenever the selection changes.
  *
@@ -93,7 +86,7 @@ const PeriodFilter: React.FC<Props> = ({
   const [mode, setMode] = useState<PeriodMode>(() => {
     if (storageKey) {
       const saved = localStorage.getItem(storageKey);
-      if (saved && MODES.some((m) => m.key === saved)) {
+      if (saved && MODES.some((m) => m === saved)) {
         if (!allowedModes || allowedModes.includes(saved as PeriodMode)) {
           return saved as PeriodMode;
         }
@@ -104,7 +97,7 @@ const PeriodFilter: React.FC<Props> = ({
 
   const availableModes = useMemo(() => {
     return allowedModes
-      ? MODES.filter((m) => allowedModes.includes(m.key))
+      ? MODES.filter((m) => allowedModes.includes(m))
       : MODES;
   }, [allowedModes]);
 
@@ -187,8 +180,6 @@ const PeriodFilter: React.FC<Props> = ({
           end: anchor.endOf("year"),
           label: anchor.format(DATE_FORMATS.YEAR_ONLY),
         };
-      case "allyear":
-        return { mode, start: null, end: null, label: "All time" };
       case "custom": {
         const s = customStart ? dayjs(customStart).startOf("day") : null;
         const e = customEnd ? dayjs(customEnd).endOf("day") : null;
@@ -253,11 +244,8 @@ const PeriodFilter: React.FC<Props> = ({
       {showTabs && (
         <PeriodTabs
           value={mode}
-          options={availableModes.map((m) => ({
-            label: m.label,
-            value: m.key,
-          }))}
-          onChange={(v) => setMode(v as PeriodMode)}
+          options={availableModes}
+          onChange={setMode}
           ariaLabel="period filter"
         />
       )}
@@ -279,7 +267,7 @@ const PeriodFilter: React.FC<Props> = ({
       {mode === "custom" && (
         <DateRangePickerField
           aria-label="Custom date range"
-          className="w-full"
+          className="w-full md:w-80"
           value={toWireDateRange(customStart, customEnd)}
           onChange={(range) => {
             setCustomStart(range?.start ?? "");

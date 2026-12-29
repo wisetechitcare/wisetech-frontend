@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Dayjs } from "dayjs";
 import { getProjectTeamCount, getProjectExternalTeamCount } from "@services/projects";
 import { convertToChartData } from "@utils/leadsProjectCompaniesStatistics";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
 import AnalyticsHeader from "@pages/dashboard/leadAnalytics/AnalyticsHeader";
 import AnalyticsCard from "@pages/dashboard/leadAnalytics/AnalyticsCard";
 import RankedBarChart from "@pages/dashboard/leadAnalytics/RankedBarChart";
@@ -103,54 +104,11 @@ const ProjectTeamsSection = ({
   };
 
   const toggle = (
-    <div
-      style={{
-        display: "inline-flex",
-        background: "#F8FAFC",
-        borderRadius: 10,
-        padding: 4,
-        gap: 4,
-        border: "1px solid #E2E8F0",
-        boxShadow: "0 1px 3px rgba(15,23,42,0.08)",
-      }}
-    >
-      {(Object.keys(MODE_LABEL) as ExternalMode[]).map((m) => {
-        const active = externalMode === m;
-        return (
-          <button data-wt-control="segmented" aria-pressed={externalMode === m}
-            key={m}
-            type="button"
-            onClick={() => setExternalMode(m)}
-            style={{
-              border: "none",
-              cursor: "pointer",
-              padding: "6px 12px",
-              borderRadius: 8,
-              fontFamily: "Inter, sans-serif",
-              fontSize: 12,
-              fontWeight: active ? 600 : 500,
-              color: active ? "#1E40AF" : "#64748B",
-              background: active ? "#fff" : "transparent",
-              boxShadow: active ? "0 2px 4px rgba(15,23,42,0.08)" : "none",
-              whiteSpace: "nowrap",
-              transition: "all 0.2s ease",
-            }}
-            onMouseEnter={(e) => {
-              if (!active) {
-                e.currentTarget.style.background = "#F1F5F9";
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!active) {
-                e.currentTarget.style.background = "transparent";
-              }
-            }}
-          >
-            {MODE_LABEL[m]}
-          </button>
-        );
-      })}
-    </div>
+    <ToggleGroup aria-label="External team view" variant="outline" spacing={0} className="max-w-full overflow-x-auto scrollbar-none" value={[externalMode]} onValueChange={([next]) => next && setExternalMode(next as ExternalMode)}>
+      {(Object.keys(MODE_LABEL) as ExternalMode[]).map((m) => (
+        <ToggleGroupItem key={m} value={m}>{MODE_LABEL[m]}</ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 
   // One swap per dataset — RankedBarChart plots `value` and keeps the count as

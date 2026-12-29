@@ -19,7 +19,7 @@ import { EmptyState } from '@/ds/patterns/empty-state';
 import { Spinner } from '@/ds/ui/spinner';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { CircleCheck, Info } from 'lucide-react';
-import MaterialHeaderTab, { TabItem } from '@app/modules/common/components/MaterialHeaderTab';
+import ModuleTabBar, { TabItem } from '@app/modules/common/components/ModuleTabBar';
 import { usePersistedState } from '@app/modules/common/hooks/usePersistedState';
 import { RejectReasonModal } from '@pages/employee/reimbursement/shared/ReimbursementBatchShared';
 import { BatchDetailModal } from '@pages/employee/reimbursement/shared/ReimbursementBatchShared';
@@ -512,7 +512,7 @@ export default function Approvals() {
         <>
             <PageTitle breadcrumbs={[]}>My Inbox</PageTitle>
 
-            <MaterialHeaderTab
+            <ModuleTabBar
                 tabItems={tabItems}
                 activeTab={activeTab}
                 onTabChange={setActiveTab}

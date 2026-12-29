@@ -25,6 +25,7 @@ import {
     Box, CircularProgress, Divider, Grid, Menu, MenuItem,
     Stack, Typography, alpha, useTheme,
 } from '@mui/material';
+import { Clock, LayoutGrid, Rows3, TrendingUp } from 'lucide-react';
 import { Button } from '@/ds/ui/button';
 import { KTIcon } from '@metronic/helpers';
 import { confirmDialog, toast, WhatsAppIcon } from '@app/modules/common/components/ui';
@@ -41,6 +42,7 @@ import {
     TaskScopeBadge, TaskProgress, TaskAssignees, TaskStateBlock, AssigneeAvatar, TaskPriorityBadge,
 } from './components/primitives';
 import { Badge } from '@/ds/ui/badge';
+import { Tabs } from '@/ds/ui/tabs';
 import { Tooltip } from '@/ds/ui/tooltip';
 import { GENERAL_PREFIX } from './components/ProjectRail';
 import { NotifyOnWhatsAppDialog, notifiableFromTask } from './components/NotifyOnWhatsAppDialog';
@@ -125,6 +127,13 @@ const Plain = ({ children }: { children: React.ReactNode }) => (
     <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 500 }}>{children}</Typography>
 );
 
+enum TaskDetailTab {
+    OVERVIEW = 'overview',
+    SUBTASKS = 'subtasks',
+    TIMESHEET = 'timesheet',
+    ACTIVITY = 'activity',
+}
+
 export const TaskDetailPage = () => {
     const theme = useTheme();
     const dark = theme.palette.mode === 'dark';
@@ -132,7 +141,7 @@ export const TaskDetailPage = () => {
     const { taskId } = useParams<{ taskId: string }>();
     const now = useMemo(() => new Date(), []);
 
-    const [tab, setTab] = useState(0);
+    const [tab, setTab] = useState<TaskDetailTab>(TaskDetailTab.OVERVIEW);
     const [stageAnchor, setStageAnchor] = useState<HTMLElement | null>(null);
     const [editOpen, setEditOpen] = useState(false);
     const [subtaskOpen, setSubtaskOpen] = useState(false);
@@ -282,10 +291,10 @@ export const TaskDetailPage = () => {
     const progress = clampProgress(task.progress);
 
     const TABS = [
-        { label: 'Overview', icon: 'element-11' },
-        { label: 'Subtasks', icon: 'row-horizontal', count: subtasks.length || undefined },
-        { label: 'Timesheet', icon: 'time' },
-        { label: 'Activity', icon: 'chart-line-up' },
+        { id: TaskDetailTab.OVERVIEW, label: 'Overview', icon: LayoutGrid },
+        { id: TaskDetailTab.SUBTASKS, label: 'Subtasks', icon: Rows3, count: subtasks.length },
+        { id: TaskDetailTab.TIMESHEET, label: 'Timesheet', icon: Clock },
+        { id: TaskDetailTab.ACTIVITY, label: 'Activity', icon: TrendingUp },
     ];
 
     return (
@@ -438,39 +447,16 @@ export const TaskDetailPage = () => {
             </Menu>
 
             {/* ── tabs — pills, each with its glyph ── */}
-            <Stack
-                direction="row"
-                spacing={0.75}
-                role="tablist"
+            <Tabs
+                variant="pill"
                 aria-label="Task sections"
-                sx={{ my: 2.25, overflowX: 'auto', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}
-            >
-                {TABS.map((t, i) => {
-                    const active = tab === i;
-                    return (
-                        <Button
-                            key={t.label}
-                            role="tab"
-                            aria-selected={active}
-                            variant={active ? 'default' : 'ghost'}
-                            onClick={() => setTab(i)}
-                        >
-                            <span data-icon="inline-start" className="inline-flex"><KTIcon iconName={t.icon} className="fs-5" /></span>
-                            {t.label}
-                            {t.count ? (
-                                <Box component="span" sx={{
-                                    ml: 0.75, px: 0.75, borderRadius: 999, fontSize: 11, lineHeight: '18px',
-                                    bgcolor: active ? 'rgba(255,255,255,.25)' : alpha(theme.palette.primary.main, 0.1),
-                                }}>
-                                    {t.count}
-                                </Box>
-                            ) : null}
-                        </Button>
-                    );
-                })}
-            </Stack>
+                className="my-4.5"
+                tabs={TABS}
+                activeTabId={tab}
+                onTabChange={setTab}
+            />
 
-            {tab === 0 && (
+            {tab === TaskDetailTab.OVERVIEW && (
                 <Grid container spacing={2.25}>
                     <Grid item xs={12} md={8}>
                       <Stack spacing={2.25}>
@@ -635,7 +621,7 @@ export const TaskDetailPage = () => {
                 </Grid>
             )}
 
-            {tab === 1 && (
+            {tab === TaskDetailTab.SUBTASKS && (
                 <TaskSubtasksPanel
                     parent={task}
                     subtasks={subtasks}
@@ -648,7 +634,7 @@ export const TaskDetailPage = () => {
                 />
             )}
 
-            {tab === 2 && (
+            {tab === TaskDetailTab.TIMESHEET && (
                 <TaskTimePanel
                     task={task}
                     data={timesheetsQuery.data}
@@ -658,7 +644,7 @@ export const TaskDetailPage = () => {
                 />
             )}
 
-            {tab === 3 && (
+            {tab === TaskDetailTab.ACTIVITY && (
                 <TaskStateBlock
                     icon="time"
                     title="Activity history is not available yet"

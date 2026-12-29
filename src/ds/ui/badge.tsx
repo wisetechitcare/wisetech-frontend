@@ -47,8 +47,12 @@ const badgeVariants = cva(
         // auto-darkening/tinting. Legibility of the white label against it is the admin's call.
         custom: "bg-tone-strong text-white",
       },
+      // The shapes match the attendance calendar's marks: a filled day, a mark under the date, a solid ring, a dashed ring.
       dot: {
         true: "before:size-1.5 before:rounded-full before:bg-current before:content-['']",
+        small: "before:size-1 before:translate-y-0.5 before:rounded-full before:bg-current before:content-['']",
+        ring: "before:size-2 before:rounded-full before:border-2 before:border-current before:content-['']",
+        dashed: "before:size-2.5 before:rounded-full before:border-2 before:border-dashed before:border-current before:content-['']",
         false: "",
       },
     },

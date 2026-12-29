@@ -10,8 +10,7 @@
  *
  * Derived from `react-international-phone`'s country table — already a dependency — so
  * the button can restore every country the dropdown offers (218, not 44) and a hand-kept
- * list can no longer fall behind. Only the DATA is used from that package; the input
- * itself is still `react-phone-input-2`.
+ * list can no longer fall behind.
  */
 import { defaultCountries, parseCountry } from 'react-international-phone';
 

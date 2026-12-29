@@ -39,10 +39,10 @@ describe("paintOf", () => {
     expect(legendPaintOf(DayStatus.HOLIDAY, APPEARANCE)).toEqual(sunday);
   });
 
-  it("fills a day that is still open in the colour of what it waits for, and a regularised one in its own", () => {
-    expect(paintOf(day({ status: DayStatus.ABSENT, modifiers: [DayModifier.REQUEST_PENDING] }), APPEARANCE)).toMatchObject({ tone: colors.request_pending, fill: "solid" });
-    expect(paintOf(day({ modifiers: [DayModifier.MISSING_CHECK_OUT] }), APPEARANCE)).toMatchObject({ tone: colors.missing_check_out, fill: "solid" });
-    expect(legendPaintOf(DayModifier.MISSING_CHECK_OUT, APPEARANCE)).toMatchObject({ tone: colors.missing_check_out, fill: "solid" });
+  it("outlines a day that is still open in the colour of what it waits for, and fills a regularised one in its own", () => {
+    expect(paintOf(day({ status: DayStatus.ABSENT, modifiers: [DayModifier.REQUEST_PENDING] }), APPEARANCE)).toMatchObject({ tone: colors.request_pending, fill: "none", ring: "dashed" });
+    expect(paintOf(day({ modifiers: [DayModifier.MISSING_CHECK_OUT] }), APPEARANCE)).toMatchObject({ tone: colors.missing_check_out, fill: "none", ring: "solid" });
+    expect(legendPaintOf(DayModifier.MISSING_CHECK_OUT, APPEARANCE)).toMatchObject({ tone: colors.missing_check_out, fill: "none", ring: "solid" });
     expect(paintOf(day(REGULARISED), APPEARANCE)).toMatchObject({ tone: colors.regularized, fill: "solid" });
   });
 });

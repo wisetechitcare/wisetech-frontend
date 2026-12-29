@@ -130,7 +130,7 @@ const toCandidateRows = (rows: Applicant[]): ArchiveRow[] =>
 /**
  * Soft-deleted Roles / Adverts / Applications / Candidates.
  * Restore brings them back; Delete permanently cascades children (confirm always).
- * Uses kit SegmentedControl + DataTable selection + shared actionsColumn / dateColumn.
+ * Uses DataTable selection + shared actionsColumn / dateColumn.
  */
 const ArchiveView = ({ companyId }: OrgScoped) => {
   const canWrite = canSection("recruitment", "write");

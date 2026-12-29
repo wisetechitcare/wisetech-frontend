@@ -131,7 +131,7 @@ export default defineConfig({
             'vendor-pdf': ['@react-pdf/renderer'],
             'vendor-forms': ['formik', 'react-hook-form', 'yup', 'zod'],
             'vendor-table': ['@tanstack/react-table', 'react-table', '@tanstack/react-query'],
-            'vendor-maps': ['leaflet', 'react-leaflet', '@react-google-maps/api', '@vis.gl/react-google-maps'],
+            'vendor-maps': ['leaflet', 'react-leaflet'],
             'vendor-ui': ['framer-motion', 'react-select'],
             'vendor-utils': ['axios', 'dayjs', 'lodash', 'jszip'],
           };

@@ -64,6 +64,6 @@ export const buildEventConfig = (saved: Record<string, SavedAppearance>): Worksp
     },
     weekends: { enabled: weekends.enabled, icon: weekends.icon },
     meetings: appearanceOf(SHOW_MEETINGS_ON_CALENDAR),
-    holidays: { enabled: holidays.enabled, color: holidays.color },
+    holidays: { enabled: holidays.enabled, color: holidays.color, icon: holidays.icon },
   };
 };

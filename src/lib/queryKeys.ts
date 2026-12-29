@@ -41,6 +41,7 @@ export const queryKeys = {
     board: (filters: Record<string, unknown> = {}) => [...queryKeys.tasks.all, 'board', filters] as const,
     lists: () => [...queryKeys.tasks.all, 'list'] as const,
     list: (filters: Record<string, unknown> = {}) => [...queryKeys.tasks.lists(), filters] as const,
+    overview: (period?: { startDate: string; endDate: string }) => [...queryKeys.tasks.all, 'overview', period] as const,
     detail: (id: string) => [...queryKeys.tasks.all, 'detail', id] as const,
     subtasks: (id: string) => [...queryKeys.tasks.all, 'subtasks', id] as const,
     timesheets: (id: string) => [...queryKeys.tasks.all, 'timesheets', id] as const,
