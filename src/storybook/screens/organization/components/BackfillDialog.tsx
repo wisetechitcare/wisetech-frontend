@@ -34,12 +34,11 @@ export function BackfillDialog({ device, onOpenChange }: BackfillDialogProps) {
       title="Backfill past dates"
       description={device.name}
       icon={<CalendarRange />}
-      tone="info"
       size="sm"
       formId={FORM_ID}
       submitLabel="Start backfill"
       submitDisabled={!range}
-      dirty={!!range}
+      hasUnsavedChanges={!!range}
     >
       <form id={FORM_ID} noValidate onSubmit={submit} className="space-y-3">
         <DateRangePickerField label="Dates" value={range} onChange={setRange} isRequired />

@@ -240,7 +240,7 @@ const BillingConfigurePage: React.FC = () => {
         submitLabel={save.isPending ? "Updating…" : "Update"}
         submitting={save.isPending}
         submitDisabled={!canSave}
-        dirty={labelDirty}
+        hasUnsavedChanges={labelDirty}
       >
         <form
           id={STATUS_FORM_ID}

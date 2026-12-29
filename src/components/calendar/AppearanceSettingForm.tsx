@@ -85,7 +85,7 @@ export function AppearanceSettingForm({ onClose, onSaved, module, title, setting
               formId={FORM_ID}
               submitLabel="Save"
               submitting={isSubmitting}
-              dirty={form.dirty}
+              hasUnsavedChanges={form.dirty}
             >
               <Form id={FORM_ID} noValidate>
                 <FieldGroup className="gap-6 pt-2">

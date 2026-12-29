@@ -276,7 +276,7 @@ const TaxRateSections: React.FC = () => {
         submitLabel={save.isPending ? "Saving…" : draft?.id ? "Update" : "Create"}
         submitting={save.isPending}
         submitDisabled={!canSave}
-        dirty={!!draft}
+        hasUnsavedChanges={!!draft}
       >
         {draft && (
           <form

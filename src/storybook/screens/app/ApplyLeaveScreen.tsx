@@ -205,7 +205,7 @@ export function ApplyLeaveScreen({
       formId="apply-leave"
       submitLabel="Submit Request"
       submitDisabled={!hasDays || (needsAck && !ack)}
-      dirty={!!range || remarks !== ""}
+      hasUnsavedChanges={!!range || remarks !== ""}
     >
       <form id="apply-leave" onSubmit={submit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
         <FieldGroup className="min-w-0">

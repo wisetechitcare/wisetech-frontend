@@ -2,7 +2,7 @@
 
 Use these components. Do not build your own.
 
-More examples: Storybook → **Components / Buttons**, **Components / Toggle Group**, **Navigation / Tabs**, **Components / Cards**, **Components / Charts**, **Components / Progress**, **Patterns / Breakdown Bar**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Forms / Select / Icon Picker**, **Forms / Pickers / Color Picker** and **Forms / Date & Time**.
+More examples: Storybook → **Components / Buttons**, **Components / Toggle Group**, **Navigation / Tabs**, **Components / Cards**, **Components / Charts**, **Components / Progress**, **Patterns / Breakdown Bar**, **Components / Accordion**, **Components / Badge**, **Components / Item**, **Components / Calendar**, **Feedback & Overlays / Popover**, **Feedback & Overlays / Modal**, **Patterns / Brand Header**, **Forms / Select / Icon Picker**, **Forms / Pickers / Color Picker** and **Forms / Date & Time**.
 
 ---
 
@@ -724,6 +724,93 @@ const [open, setOpen] = useState<boolean>(false)
 - Don't set colours, shadow, radius or z-index on it.
 - Don't put a long form in it: use `FormDialog`.
 - Don't use it for a hint on hover (use `Tooltip`), a preview on hover (use `HoverCard`) or a list of actions (use `DropdownMenu`).
+
+---
+
+## Modal
+
+### Modal — any content in a dialog
+
+File: `src/ds/patterns/modal.tsx` · Storybook: **Feedback & Overlays / Modal / Modal**
+
+```tsx
+import { Laptop } from "lucide-react"
+
+import Button from "@/components/common/button/Button"
+import { Modal, ModalSize } from "@/ds/patterns/modal"
+
+<Modal
+  open={open}
+  onClose={() => setOpen(false)}
+  title="Assets to return"
+  description="Everything this employee has to hand back."
+  icon={<Laptop />}
+  size={ModalSize.LG}
+  footer={<Button onClick={markReturned}>Mark returned</Button>}
+>
+  <AssetsTable />
+</Modal>
+```
+
+- `description`, `icon`, `size` and `footer` are optional. The content scrolls; the header and footer stay in view.
+- Pass the footer buttons side by side, the main one last. In `SM` and `MD`, and on a phone, they share the width equally; from `LG` up they sit on the right.
+- `size` goes from `SM` to `XXL`. `subheader` stays in view under the header: for example a search bar.
+- `closeDisabled` blocks every way of closing, for example while saving. `modal={false}` keeps it open on a click outside.
+- For a create or edit form use `FormDialog`: it asks before unsaved changes are lost. For a yes / no question use the app `ConfirmDialog`.
+
+### FormDialog — create or edit a record
+
+File: `src/ds/patterns/form-dialog.tsx` · Storybook: **Feedback & Overlays / Modal / Form Dialog**
+
+```tsx
+import { Building2 } from "lucide-react"
+
+import { FormDialog } from "@/ds/patterns/form-dialog"
+
+<FormDialog
+  open={open}
+  onOpenChange={setOpen}
+  title="Add branch"
+  description="Holidays and the check-in radius are set per branch."
+  icon={<Building2 />}
+  formId="branch-form"
+  submitLabel="Add branch"
+  submitting={isSubmitting}
+  hasUnsavedChanges={isDirty}
+>
+  <form id="branch-form" onSubmit={handleSubmit(save)}>…</form>
+</FormDialog>
+```
+
+- It is the shared `Modal` with Cancel and Save, so the header, sizes and button layout are the same.
+- Always pass `hasUnsavedChanges`: Cancel, ✕, Escape and a click outside then ask "Discard unsaved changes?" first.
+- `submitting` shows the spinner on Save and blocks every way of closing.
+- `size` is `sm`, `default`, `lg`, `xl` or `2xl`: the same widths as `ModalSize` `SM` to `XXL`.
+- Without `formId` it is read-only: no footer, and the ✕ closes it.
+- A form with steps or many parts belongs in a wizard: `FullscreenWizard` (`@/ds/patterns/fullscreen-wizard`).
+- `footer` replaces Cancel and Save. It gets `requestClose`, which also asks before unsaved changes are lost.
+
+### BrandHeader — the header of modals, dialogs and wizards
+
+File: `src/ds/patterns/brand-header.tsx` · Storybook: **Patterns / Brand Header**
+
+`Modal` and `FormDialog` already draw it. Use it yourself only in a layout that has no header yet:
+
+```tsx
+<BrandHeader
+  title="New employee"
+  titleAs={DialogTitle}
+  subtitle="Step 2 of 6"
+  subtitleAs={DialogDescription}
+  icon={<UserRound />}
+  size="workspace"
+  rule="divider"
+  onClose={close}
+/>
+```
+
+- Don't build a navy header or its close button by hand.
+- Outside a dialog leave out `titleAs` and `subtitleAs`.
 
 ---
 

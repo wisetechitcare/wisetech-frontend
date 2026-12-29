@@ -76,6 +76,7 @@ const ScorecardTemplateSection = () => {
     // server-side. Kept as "" rather than null so the select stays controlled.
     const [ratingScale, setRatingScale] = useState("");
     const [decisionSet, setDecisionSet] = useState("");
+    const [openedTemplate, setOpenedTemplate] = useState<string>("");
 
     // The endpoint answers with the templates AND the vocabularies the API will
     // accept, so this editor cannot offer a scale the server would reject. The lists
@@ -129,9 +130,11 @@ const ScorecardTemplateSection = () => {
         setName("");
         setIsDefault(templates.length === 0); // the first template is the obvious default
         setDesignationId("");
-        setFactors([newFactor()]);
+        const opened = [newFactor()];
+        setFactors(opened);
         setRatingScale("");
         setDecisionSet("");
+        setOpenedTemplate(JSON.stringify(["", templates.length === 0, "", opened, "", ""]));
         setOpen(true);
     };
 
@@ -140,9 +143,11 @@ const ScorecardTemplateSection = () => {
         setName(t.name);
         setIsDefault(t.isDefault);
         setDesignationId(t.designationId ?? "");
-        setFactors(toDrafts(t));
+        const opened = toDrafts(t);
+        setFactors(opened);
         setRatingScale(t.ratingScale ?? "");
         setDecisionSet(t.decisionSet ?? "");
+        setOpenedTemplate(JSON.stringify([t.name, t.isDefault, t.designationId ?? "", opened, t.ratingScale ?? "", t.decisionSet ?? ""]));
         setOpen(true);
     };
 
@@ -268,6 +273,7 @@ const ScorecardTemplateSection = () => {
                 formId="scorecard-form"
                 submitting={saveMut.isPending}
                 submitDisabled={!canSave}
+                hasUnsavedChanges={JSON.stringify([name, isDefault, designationId, factors, ratingScale, decisionSet]) !== openedTemplate}
             >
                 <form
                     id="scorecard-form"

@@ -126,11 +126,4 @@ export const onBrandBarButtonClass =
 export const onBrandBarButtonPressedClass =
   "bg-white/16! ring-2 ring-inset ring-white/75 hover:bg-white/20!"
 
-/**
- * Circle close on `BrandHeader`. Explicit frost: mixing white in oklch painted a solid white pill and hid the X.
- * Story: Buttons / Tinted on header, and Patterns / Brand Header / With close.
- */
-export const onBrandCloseButtonClass =
-  "size-8! shrink-0! rounded-full! border-white/40! bg-white/15! p-0! text-white! shadow-none! hover:bg-white/25! [--tint:white]! [--tint-ink:white]!"
-
 export { Button, buttonVariants, type ButtonProps }

@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
-import { useDispatch } from 'react-redux';
+import { useEffect, useRef, useState } from "react";
+import { useDispatch } from "react-redux";
 import {
   ConfirmDialog,
   type ConfirmDialogDismissReason,
-} from '@app/modules/common/components/ui/ConfirmDialog';
-import { logoutUser } from '@redux/slices/auth';
-import { getAuth, AUTH_LOCAL_STORAGE_KEY } from '@app/modules/auth/core/AuthHelpers';
-import type { AppDispatch } from '@redux/store';
-import { signOut } from '@app/modules/auth/core/signOut';
+} from "@/components/common/modal/ConfirmDialog";
+import { logoutUser } from "@redux/slices/auth";
+import {
+  getAuth,
+  AUTH_LOCAL_STORAGE_KEY,
+} from "@app/modules/auth/core/AuthHelpers";
+import type { AppDispatch } from "@redux/store";
+import { signOut } from "@app/modules/auth/core/signOut";
 
 // Idle logout is DISABLED by default: sessions persist until the user signs
 // out explicitly (closing the browser / shutting down the PC never ends the
@@ -26,7 +29,7 @@ const ACTIVITY_WRITE_THROTTLE_MS = 2 * 1000;
 // writes its own activity here and every tab's check loop reads it, so an
 // idle background tab can never log out a user who is active in another tab
 // (each tab used to run a private timer and clear the shared session).
-const ACTIVITY_KEY = 'wt_last_activity_at';
+const ACTIVITY_KEY = "wt_last_activity_at";
 
 /**
  * Same layer as the dialog service (dialogService.tsx DIALOG_Z_INDEX): above MUI dialogs (1300),
@@ -48,10 +51,16 @@ const secondsLeft = ({ deadline, now }: WarningState) =>
 
 export const IdleLogoutGuard = () => {
   const dispatch = useDispatch<AppDispatch>();
-  const [warning, setWarning] = useState<WarningState>({ open: false, deadline: 0, now: 0 });
+  const [warning, setWarning] = useState<WarningState>({
+    open: false,
+    deadline: 0,
+    now: 0,
+  });
   // The two user choices live inside the effect's closure (they read/write its flags); the
   // dialog calls them through this ref.
-  const actionsRef = useRef<{ stay: () => void; signOut: () => void } | null>(null);
+  const actionsRef = useRef<{ stay: () => void; signOut: () => void } | null>(
+    null,
+  );
 
   // Countdown render tick. Derived from the deadline timestamp (not decremented per tick), so
   // it stays correct when the browser throttles timers in background tabs or after sleep. The
@@ -97,7 +106,8 @@ export const IdleLogoutGuard = () => {
     };
 
     // Programmatic close — no user choice is recorded (the old Swal.close()).
-    const closeWarning = () => setWarning((w) => (w.open ? { ...w, open: false } : w));
+    const closeWarning = () =>
+      setWarning((w) => (w.open ? { ...w, open: false } : w));
 
     // Leave this tab only (no server call) — used when another tab already
     // ended the session and blacklisted the token.
@@ -106,7 +116,7 @@ export const IdleLogoutGuard = () => {
       loggingOut = true;
       closeWarning();
       dispatch(logoutUser());
-      window.location.href = '/auth';
+      window.location.href = "/auth";
     };
 
     const performLogout = async () => {
@@ -163,7 +173,7 @@ export const IdleLogoutGuard = () => {
       } else if (idleFor >= IDLE_TIMEOUT_MS - WARNING_WINDOW_MS) {
         // Warn only in a visible tab — a hidden tab can't be interacted with,
         // and its check loop will still enforce the deadline.
-        if (document.visibilityState === 'visible') {
+        if (document.visibilityState === "visible") {
           showWarning(lastActivityAt() + IDLE_TIMEOUT_MS);
         }
       } else if (warningShown) {
@@ -191,26 +201,38 @@ export const IdleLogoutGuard = () => {
     // Re-evaluate immediately when the tab becomes visible again (after
     // sleep/tab switch) instead of waiting for the next throttled tick.
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === "visible") {
         check();
       }
     };
 
-    const events = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'] as const;
-    window.addEventListener('storage', handleStorage);
+    const events = [
+      "mousemove",
+      "keydown",
+      "click",
+      "scroll",
+      "touchstart",
+    ] as const;
+    window.addEventListener("storage", handleStorage);
     if (idleLogoutEnabled) {
-      events.forEach((event) => window.addEventListener(event, handleActivity, { passive: true }));
-      document.addEventListener('visibilitychange', handleVisibility);
+      events.forEach((event) =>
+        window.addEventListener(event, handleActivity, { passive: true }),
+      );
+      document.addEventListener("visibilitychange", handleVisibility);
       markActivity(true); // mounting (login / reload) counts as activity
     }
-    const intervalId = idleLogoutEnabled ? setInterval(check, CHECK_INTERVAL_MS) : null;
+    const intervalId = idleLogoutEnabled
+      ? setInterval(check, CHECK_INTERVAL_MS)
+      : null;
 
     return () => {
       if (intervalId) clearInterval(intervalId);
       actionsRef.current = null;
-      events.forEach((event) => window.removeEventListener(event, handleActivity));
-      window.removeEventListener('storage', handleStorage);
-      document.removeEventListener('visibilitychange', handleVisibility);
+      events.forEach((event) =>
+        window.removeEventListener(event, handleActivity),
+      );
+      window.removeEventListener("storage", handleStorage);
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -219,8 +241,8 @@ export const IdleLogoutGuard = () => {
     // Backdrop and Escape do nothing — the choice must be explicit (the old
     // allowOutsideClick / allowEscapeKey: false). The corner X is a click by a present
     // user closing the warning, so it counts as staying signed in.
-    if (reason === 'cancel') actionsRef.current?.signOut();
-    else if (reason === 'close') actionsRef.current?.stay();
+    if (reason === "cancel") actionsRef.current?.signOut();
+    else if (reason === "close") actionsRef.current?.stay();
   };
 
   return (
@@ -231,8 +253,8 @@ export const IdleLogoutGuard = () => {
       message=""
       messageNode={
         <>
-          Your session will expire in <strong>{secondsLeft(warning)}</strong> seconds due to
-          inactivity.
+          Your session will expire in <strong>{secondsLeft(warning)}</strong>{" "}
+          seconds due to inactivity.
           <br />
           <br />
           Would you like to stay signed in?

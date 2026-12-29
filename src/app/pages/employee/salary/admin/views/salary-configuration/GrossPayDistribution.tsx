@@ -353,7 +353,7 @@ const GrossPayDistribution = () => {
             submitLabel={loading ? "Saving…" : "Save Category"}
             submitting={loading}
             submitDisabled={!formikProps.isValid}
-            dirty={formikProps.dirty}
+            hasUnsavedChanges={formikProps.dirty}
           >
             <Form className="space-y-4" noValidate id={formId}>
               <div className="grid gap-4 sm:grid-cols-2">

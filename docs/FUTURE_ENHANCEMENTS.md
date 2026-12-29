@@ -224,6 +224,10 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   (`cyan`, `purple`, `amber`) but `BrandHeader` is always the navy band and the crimson rule
   (Patterns / Brand Header). — Remove the prop once those callers stop passing it.
 
+- **Two headers still built by hand** (2026-12-29) — `EnterpriseFormWizard` (`src/shared/form-engine`) draws its own
+  navy band with a different gradient, and `StatDetailModal` builds its own Back and Close inside `BrandHeader`.
+  Moving either changes the look of live screens. — Move them to `BrandHeader` when the wizards are migrated.
+
 - **`<style>{KEYFRAMES}</style>` is pasted into the DOM by 17 files** (2026-11-20) — the configuration
   animations (`cfgFadeIn`, `cfgSlideIn`, `cfgPulse`) and the `.cfg-tab-btn` focus rules ride along in a
   `<style>` block injected by every Configure page, by `ConfigPageLayout` and by `ErrorBoundary`. They are
@@ -406,14 +410,12 @@ miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated o
   `summary/plans/2026-11-26-materialtable-datatable-waves.md`.
 - **`DataTableExport` kit move (done 2026-11-26)** — `src/ds/patterns/data-table-export.tsx` +
   `registerDataTableExportButton`; thin adapter under `components/table` still wires ExportButton.
-- **Two confirm dialogs, two looks** — `ui/ConfirmDialog.tsx` (centred, on the kit `Modal` since 2026-12-29) is used by
+- **Two confirm dialogs, two looks** — `src/components/common/modal/ConfirmDialog.tsx` (centred, on the kit `Modal` since 2026-12-29) is used by
   `IdleLogoutGuard`, All Leave Requests, `ConfirmDiscardDialog`, `useConfirmDialog` and `usePromptDialog`; `DialogServiceHost` (every
   `showDialog` / `errorConfirmation` call) draws `@/ds/patterns/confirm-dialog`. Both read `CONFIRM_VARIANTS`; the app one
   overrides only what differs. Decided 2026-12-29: the app one stays, the kit one is deprecated. — Move the kit one's
-  callers, then delete it and move `CONFIRM_VARIANTS` into the app file. Before that: (1) the kit one waits for a promise
-  from `onConfirm` and blocks a second click, the app one needs `loading` from its caller; (2) `src/ds/patterns/form-dialog.tsx`
-  uses the kit one and `src/ds` imports no components from `src/app`, so the app one needs a shared home such as
-  `src/components/common`. (found 2026-11-17, updated 2026-12-29)
+  callers, then delete it and move `CONFIRM_VARIANTS` into the app file. Before that: the kit one waits for a promise
+  from `onConfirm` and blocks a second click, the app one needs `loading` from its caller. (found 2026-11-17, updated 2026-12-29)
 - **Organization module → kit: what is still legacy** (tracking, 2026-11-17; phases 1–5a merged into
   `feat/multi-tenancy`, `18e3dc8a`; phase 5b moved the Biometric Devices dialog onto the kit Data Table and the
   profile page's Branches frame onto the kit Form Dialog). **2026-11-17: `FormSchemaManager` (Manage form fields)
@@ -428,7 +430,7 @@ miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated o
     Confirm Dialog and typed rows. (found 2026-12-11, while gating its writes on `settings.manage.all`)
   - ~~`UnsavedChangesModal` (~47 screens)~~ **Cleared 2026-11-30** — live screens are on FormDialog /
     `FullscreenWizardModal` + `useDiscardConfirm`; adapter remains for unit tests only.
-    `ui/ConfirmDialog` is off MUI since 2026-12-29.
+    The app `ConfirmDialog` is off MUI since 2026-12-29.
   - ~~**`FullscreenWizardModal` under `forms/shared`**~~ **Done 2026-11-30** — Patterns/Fullscreen Wizard
     (`src/ds/patterns/fullscreen-wizard` + story); app path is a thin re-export. Enterprise wizard layout
     CSS remains in `Workspace.css` (loaded by `EnterpriseFormWizard`).

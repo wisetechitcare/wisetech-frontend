@@ -70,7 +70,7 @@ const SubServiceModal: React.FC<Props> = ({
   const nameError = attempted && !name.trim() ? "Name is required" : "";
   const parentError =
     attempted && !parentServiceId ? "Please choose a parent service" : "";
-  const dirty =
+  const hasUnsavedChanges =
     name.trim() !== (initialData?.name || "").trim() ||
     parentServiceId !== (initialData?.parentServiceId || defaultParentId || "");
 
@@ -127,7 +127,7 @@ const SubServiceModal: React.FC<Props> = ({
       formId={formId}
       submitLabel={saving ? "Saving…" : "Save"}
       submitting={saving}
-      dirty={dirty}
+      hasUnsavedChanges={hasUnsavedChanges}
     >
       <form id={formId} noValidate className="space-y-4" onSubmit={handleSubmit}>
         {error ? (

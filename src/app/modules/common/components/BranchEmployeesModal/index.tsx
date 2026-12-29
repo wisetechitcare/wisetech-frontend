@@ -64,7 +64,6 @@ export default function BranchEmployeesModal({ show, branchId, branchName, onClo
       title={`${branchName || 'Branch'} — Employees`}
       description={loading ? 'Loading…' : `${count} employee${count !== 1 ? 's' : ''} · open one to see the profile`}
       icon={<GitBranch aria-hidden />}
-      tone="cyan"
       size="lg"
     >
       {loading ? (

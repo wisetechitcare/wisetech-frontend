@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { TextField } from "@mui/material";
-import { ConfirmDialog } from "./ConfirmDialog";
+import { ConfirmDialog } from "@/components/common/modal/ConfirmDialog";
 
 export type AskPromptOptions = {
   title?: string;

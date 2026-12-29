@@ -77,7 +77,7 @@ interface ConfirmDialogProps {
  * `onConfirm` may return a promise: the button shows a spinner and the dialog stays open until it settles
  * (closed on success, kept open on failure so the user can retry).
  *
- * @deprecated Use `ConfirmDialog` from `@/app/modules/common/components/ui`. This one goes away once its
+ * @deprecated Use `ConfirmDialog` from `@/components/common/modal/ConfirmDialog`. This one goes away once its
  * callers have moved.
  */
 export function ConfirmDialog({

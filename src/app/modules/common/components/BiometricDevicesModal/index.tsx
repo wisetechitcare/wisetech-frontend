@@ -333,8 +333,8 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
   const [backfillDates, setBackfillDates] = useState({ fromDate: '', toDate: '' });
   const [backfillSubmitting, setBackfillSubmitting] = useState(false);
 
+  const todayIso = today(getLocalTimeZone()).toString();
   const openBackfill = (d: IBiometricDevice) => {
-    const todayIso = today(getLocalTimeZone()).toString();
     setBackfillDates({ fromDate: todayIso, toDate: todayIso });
     setBackfillTarget(d);
   };
@@ -595,7 +595,6 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
         title="Biometric devices"
         description={`${branchName} · ${loading ? 'Loading…' : `${devices.length} device${devices.length !== 1 ? 's' : ''}`}`}
         icon={<Fingerprint aria-hidden />}
-        tone="indigo"
         size="xl"
       >
         <div className="space-y-4">
@@ -650,11 +649,10 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
             title={editingId ? 'Edit device' : 'Add device'}
             description={branchName}
             icon={<Fingerprint aria-hidden />}
-            tone="indigo"
             formId={DEVICE_FORM_ID}
             submitLabel={editingId ? 'Update device' : 'Add device'}
             submitting={form.isSubmitting}
-            dirty={form.dirty}
+            hasUnsavedChanges={form.dirty}
           >
             <Form id={DEVICE_FORM_ID} noValidate>
               <FieldGroup>
@@ -782,11 +780,11 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
         title="Backfill past punches"
         description={backfillTarget?.name}
         icon={<CalendarRange aria-hidden />}
-        tone="indigo"
         size="sm"
         formId={BACKFILL_FORM_ID}
         submitLabel={backfillSubmitting ? 'Backfilling…' : 'Backfill'}
         submitting={backfillSubmitting}
+        hasUnsavedChanges={backfillDates.fromDate !== todayIso || backfillDates.toDate !== todayIso}
       >
         <form id={BACKFILL_FORM_ID} noValidate onSubmit={(e) => { e.preventDefault(); handleBackfill(); }} className="space-y-4">
           <p className="text-sm text-muted-foreground">
@@ -798,7 +796,7 @@ export default function BiometricDevicesModal({ show, branchId, branchName, onCl
             isRequired
             isDisabled={backfillSubmitting}
             // A backfill can't reach into the future, and the picker's range can't run backwards.
-            maxValue={today(getLocalTimeZone()).toString()}
+            maxValue={todayIso}
             value={toWireDateRange(backfillDates.fromDate, backfillDates.toDate)}
             onChange={(range) => setBackfillDates({ fromDate: range?.start ?? '', toDate: range?.end ?? '' })}
           />

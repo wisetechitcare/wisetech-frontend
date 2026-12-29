@@ -54,7 +54,7 @@ export function SpecHeadingDialog({ heading, spec, onClose, onSave, onReload }: 
 
   return (
     <FormDialog open onOpenChange={(open) => !open && onClose()} title={heading.title} size="lg" formId={formId}
-      submitting={saving} dirty={changed(base, inputs).length > 0}>
+      submitting={saving} hasUnsavedChanges={changed(base, inputs).length > 0}>
       {conflict && <ConflictNotice onReload={reload} />}
       <form id={formId} onSubmit={submit} noValidate>
         <HeadingFields heading={heading} inputs={inputs} onChange={setInputs} errors={errors} />

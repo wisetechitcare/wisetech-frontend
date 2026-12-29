@@ -525,7 +525,7 @@ export default function PlatformTenantDetailPage() {
         formId="tenant-profile-form"
         submitLabel="Save Changes"
         submitting={profileBusy}
-        dirty={Boolean(
+        hasUnsavedChanges={Boolean(
           tenant &&
             (profileForm.name !== tenant.name ||
               profileForm.address !== (tenant.address ?? '') ||

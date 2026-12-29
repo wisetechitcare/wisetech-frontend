@@ -142,7 +142,7 @@ const SignInMethod: React.FC = () => {
         formId="account-change-password"
         submitLabel="Update Password"
         submitting={pwBusy}
-        dirty={Boolean(currentPassword || newPassword || confirmPassword)}
+        hasUnsavedChanges={Boolean(currentPassword || newPassword || confirmPassword)}
       >
         <form id="account-change-password" className="grid gap-5 p-6" onSubmit={onChangePassword} noValidate>
           <FieldGroup className="gap-4">

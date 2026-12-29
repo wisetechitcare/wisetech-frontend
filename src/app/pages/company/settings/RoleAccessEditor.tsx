@@ -8,9 +8,8 @@ import { setSectionAccessLevel, setTabAccess } from "@services/employeeAccess";
 import { SECTION_TABS } from "@utils/sectionTabs";
 import { formatDate } from "@utils/dateFormats";
 import { SettingsSection, TRIO, WtButton } from '@app/modules/common/components/ui';
-import { FormDialog, FormDialogActions } from '@/ds/patterns/form-dialog';
+import { FormDialog } from '@/ds/patterns/form-dialog';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
-import { Button } from '@/ds/ui/button';
 import { Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Checkbox } from "@/ds/ui/checkbox";
 import { apiErrorMessage } from '@utils/apiError';
@@ -104,7 +103,7 @@ const RoleAccessEditor: React.FC<Props> = ({ roleId, roleName, setRefetch }) => 
     () => Array.from(new Set([...deniedTabs, ...origDeniedTabs])).filter((k) => deniedTabs.has(k) !== origDeniedTabs.has(k)),
     [deniedTabs, origDeniedTabs]
   );
-  const dirty = changedModules.length > 0 || changedTabs.length > 0;
+  const hasUnsavedChanges = changedModules.length > 0 || changedTabs.length > 0;
   const changeCount = changedModules.length + changedTabs.length;
   const tabs = useMemo(() => ({
     denied: deniedTabs,
@@ -184,8 +183,8 @@ const RoleAccessEditor: React.FC<Props> = ({ roleId, roleName, setRefetch }) => 
       }
       action={
         fullAccess || !editable ? undefined : (
-          <WtButton size="small" flat disabled={!dirty || saving} onClick={onSaveClick}>
-            {saving ? "Saving…" : dirty ? `Save ${changeCount} change${changeCount === 1 ? "" : "s"}` : "Saved"}
+          <WtButton size="small" flat disabled={!hasUnsavedChanges || saving} onClick={onSaveClick}>
+            {saving ? "Saving…" : hasUnsavedChanges ? `Save ${changeCount} change${changeCount === 1 ? "" : "s"}` : "Saved"}
           </WtButton>
         )
       }
@@ -219,76 +218,75 @@ const RoleAccessEditor: React.FC<Props> = ({ roleId, roleName, setRefetch }) => 
         title="Some people have their own setting"
         description="Tick who should reset to the role; others keep their personal setting"
         icon={<ShieldAlert aria-hidden />}
-        tone="warning"
         size="lg"
-        dirty={toReset.size > 0}
-        footer={(requestClose) => (
-          <FormDialogActions onCancel={requestClose}>
-            <Button
-              type="button"
-              onClick={() => saveAll((conflicts ?? []).filter((o) => toReset.has(overrideKey(o))))}
-            >
-              {toReset.size ? `Save and reset ${toReset.size}` : "Save, keep their settings"}
-            </Button>
-          </FormDialogActions>
-        )}
+        hasUnsavedChanges={toReset.size > 0}
+        formId="role-access-conflicts"
+        submitLabel={toReset.size ? `Save and reset ${toReset.size}` : "Save, keep their settings"}
       >
-        <p className="mb-3 text-sm text-muted-foreground">
-          These people hold the {roleName ? `"${roleName}"` : "this"} role but have a personal setting on a section you changed, so the
-          role change won't reach them.
-        </p>
-        <div className="mb-2 flex justify-end gap-2">
-          <WtButton ghost size="small" onClick={() => setToReset(new Set((conflicts ?? []).map(overrideKey)))}>Select all</WtButton>
-          <WtButton ghost size="small" onClick={() => setToReset(new Set())}>Clear</WtButton>
-        </div>
-        <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-border text-muted-foreground">
-                <th className="w-9 px-2 py-2" />
-                <th className="px-2 py-2 font-semibold">Person</th>
-                <th className="px-2 py-2 font-semibold">Section</th>
-                <th className="px-2 py-2 font-semibold">Their setting</th>
-                <th className="px-2 py-2 font-semibold">Role will give</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(conflicts ?? []).map((o) => {
-                const key = overrideKey(o);
-                const checked = toReset.has(key);
-                const tab = o.section.includes("/");
-                const roleGives = tab ? (deniedTabs.has(o.section) ? "off" : "on") : levels[o.section] || "none";
-                const toggle = () => setToReset((prev) => {
-                  const n = new Set(prev);
-                  if (n.has(key)) n.delete(key); else n.add(key);
-                  return n;
-                });
-                return (
-                  <tr
-                    key={key}
-                    className="cursor-pointer border-b border-border last:border-0 hover:bg-muted/40"
-                    onClick={toggle}
-                  >
-                    <td className="px-2 py-2" onClick={(e) => e.stopPropagation()}>
-                      <Checkbox
-                        checked={checked}
-                        onCheckedChange={() => toggle()}
-                        aria-label={`Reset ${o.name}'s ${labelOf(o.section)} to the role`}
-                      />
-                    </td>
-                    <td className="px-2 py-2 font-semibold">{o.name || "—"}</td>
-                    <td className="px-2 py-2">{labelOf(o.section)}</td>
-                    <td className="px-2 py-2">
-                      {LEVEL_TEXT[o.level] ?? o.level}
-                      {o.expiresAt ? <span className="text-muted-foreground"> (until {formatDate(o.expiresAt)})</span> : null}
-                    </td>
-                    <td className="px-2 py-2">{LEVEL_TEXT[roleGives] ?? roleGives}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <form
+          id="role-access-conflicts"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void saveAll((conflicts ?? []).filter((o) => toReset.has(overrideKey(o))));
+          }}
+        >
+          <p className="mb-3 text-sm text-muted-foreground">
+            These people hold the {roleName ? `"${roleName}"` : "this"} role but have a personal setting on a section you changed, so the
+            role change won't reach them.
+          </p>
+          <div className="mb-2 flex justify-end gap-2">
+            <WtButton type="button" ghost size="small" onClick={() => setToReset(new Set((conflicts ?? []).map(overrideKey)))}>Select all</WtButton>
+            <WtButton type="button" ghost size="small" onClick={() => setToReset(new Set())}>Clear</WtButton>
+          </div>
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-border text-muted-foreground">
+                  <th className="w-9 px-2 py-2" />
+                  <th className="px-2 py-2 font-semibold">Person</th>
+                  <th className="px-2 py-2 font-semibold">Section</th>
+                  <th className="px-2 py-2 font-semibold">Their setting</th>
+                  <th className="px-2 py-2 font-semibold">Role will give</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(conflicts ?? []).map((o) => {
+                  const key = overrideKey(o);
+                  const checked = toReset.has(key);
+                  const tab = o.section.includes("/");
+                  const roleGives = tab ? (deniedTabs.has(o.section) ? "off" : "on") : levels[o.section] || "none";
+                  const toggle = () => setToReset((prev) => {
+                    const n = new Set(prev);
+                    if (n.has(key)) n.delete(key); else n.add(key);
+                    return n;
+                  });
+                  return (
+                    <tr
+                      key={key}
+                      className="cursor-pointer border-b border-border last:border-0 hover:bg-muted/40"
+                      onClick={toggle}
+                    >
+                      <td className="px-2 py-2" onClick={(e) => e.stopPropagation()}>
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={() => toggle()}
+                          aria-label={`Reset ${o.name}'s ${labelOf(o.section)} to the role`}
+                        />
+                      </td>
+                      <td className="px-2 py-2 font-semibold">{o.name || "—"}</td>
+                      <td className="px-2 py-2">{labelOf(o.section)}</td>
+                      <td className="px-2 py-2">
+                        {LEVEL_TEXT[o.level] ?? o.level}
+                        {o.expiresAt ? <span className="text-muted-foreground"> (until {formatDate(o.expiresAt)})</span> : null}
+                      </td>
+                      <td className="px-2 py-2">{LEVEL_TEXT[roleGives] ?? roleGives}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </form>
       </FormDialog>
     </SettingsSection>
   );

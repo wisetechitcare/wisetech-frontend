@@ -62,12 +62,12 @@ export function SpecTemplateDialog({ template, categories, onClose, onSaved }: S
   const [categoryIds, setCategoryIds] = useState<string[]>(template?.categoryIds ?? []);
   const [headings, setHeadings] = useState<HeadingDraft[]>(() => toDrafts(template?.headings ?? []));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [dirty, setDirty] = useState<boolean>(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
 
   const edit = (next: HeadingDraft[]) => {
     setHeadings(next);
-    setDirty(true);
+    setHasUnsavedChanges(true);
   };
 
   const submit = async (event: FormEvent) => {
@@ -97,13 +97,13 @@ export function SpecTemplateDialog({ template, categories, onClose, onSaved }: S
 
   return (
     <FormDialog open onOpenChange={(open) => !open && onClose()} title={template ? 'Edit specification template' : 'New specification template'}
-      size="xl" formId={formId} submitting={saving} dirty={dirty}>
+      size="xl" formId={formId} submitting={saving} hasUnsavedChanges={hasUnsavedChanges}>
       <form id={formId} onSubmit={submit} noValidate className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <SpecField id={`${formId}-name`} label="Template name" type="text" required placeholder="e.g. Residential" value={name}
-            error={errors.name} onChange={(v) => { setName(String(v)); setDirty(true); }} />
+            error={errors.name} onChange={(v) => { setName(String(v)); setHasUnsavedChanges(true); }} />
           <SpecField id={`${formId}-types`} label="Project types (none = all)" type="multi" options={categories} value={categoryIds}
-            onChange={(v) => { setCategoryIds(v as string[]); setDirty(true); }} />
+            onChange={(v) => { setCategoryIds(v as string[]); setHasUnsavedChanges(true); }} />
         </div>
 
         {headings.map((heading, i) => (

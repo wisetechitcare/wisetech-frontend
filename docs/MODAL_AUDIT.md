@@ -4,9 +4,12 @@ Audited 28 Dec 2026 on `feat/mustafa/tabs-migration`, including its uncommitted 
 
 **Update, 29 Dec 2026** (`feat/mustafa/modal-clean`). The rest of this page is the state on 28 Dec.
 
-- The app `ConfirmDialog` (`ui/ConfirmDialog.tsx`) and `ConfirmDiscardDialog` are off MUI. They use a new kit shell, `Modal` (`src/ds/patterns/modal.tsx`). `usePromptDialog` still has one MUI text field inside.
+- The app `ConfirmDialog` and `ConfirmDiscardDialog` are off MUI. `ConfirmDialog` now lives in `src/components/common/modal/ConfirmDialog.tsx`; where this page says `ui/ConfirmDialog.tsx`, read that path. They use a new kit shell, `Modal` (`src/ds/patterns/modal.tsx`). `usePromptDialog` still has one MUI text field inside.
 - Both confirm dialogs read their icons, colours and button text from one table, `CONFIRM_VARIANTS` in `src/ds/patterns/confirm-dialog.tsx`.
 - Revoke in `AllLeaveRequest.tsx` moved from the kit `ConfirmDialog` to the app one: the app one now has 8 usages, the kit one 14. The story page "Confirm Dialog With Reason" is deleted; "Confirm Dialog" shows the reason box.
+- `BrandHeader` is the one header: `Modal` and `FormDialog` no longer build their own close button and description. The live wizards still draw their own band (`EnterpriseFormWizard.tsx`).
+- `FormDialog` is now built on `Modal`: one shell for the header, sizes, scrolling and footer. `Modal` takes `description`, `icon`, `subheader`, `modal` and five sizes. Cancel and Save share the width equally in small and medium sizes and on a phone; from large up they sit on the right. Every way of closing a form works as before, and `form-dialog.test.tsx` covers the discard question. That question is now the app `ConfirmDialog` (`variant="discard"`), not the kit one. The prop `dirty` is now called `hasUnsavedChanges`; `tone` and `cancelLabel` are gone, because they did nothing or were never passed. `sections` (the side menu) is gone too: only Branches and Organization profile used it, and a form that long belongs in a wizard. Where this page says "FormDialog `sections`" or "FormDialog `subheader` + `footer`" for a form with steps, read "wizard". Create Tenant and Execution Team still use `FormDialog` with `FormDialogActions`; they move to `FullscreenWizard` in a separate task. A read-only `FormDialog` has no Close button, only the ✕.
+- **`modal={false}` is not needed for MUI popups** (corrects "Gaps" in section 5 and point 2 in section 10). Tried in a browser: the MUI task picker, an MUI select and the full-screen report editor work either way. The one difference is that a click outside does not close the dialog. The three meeting dialogs still rely on that: the minutes editor does not pass `hasUnsavedChanges`, so a stray click would lose typed text.
 - New totals: 169 of 269 usages are on Base UI (63%). 100 are left, 89 of them on MUI.
 - **Decision 1 is made: the app `ConfirmDialog` is the one confirm dialog.** The kit one (`src/ds/patterns/confirm-dialog.tsx`) is marked deprecated and its callers move later. Where this page says "Kit ConfirmDialog" as the target, read "app `ConfirmDialog`".
 
@@ -101,8 +104,8 @@ HAND-BUILT             21 places that draw their own dark background and panel
 | ---------------------------------------- | ----------------- | -------------------------- | ---------------------------------------------------- |
 | `GlassDialog` (`ui/glass.tsx`)           | MUI               | 57                         | FormDialog, mostly                                   |
 | `GlassDialog` (`ui/tw/Glass.tsx`)        | framer-motion     | 10                         | FormDialog, mostly                                   |
-| `ConfirmDialog` (`ui/ConfirmDialog.tsx`) | Kit Modal (29 Dec) | 7                          | Kit ConfirmDialog                                    |
-| `ConfirmDiscardDialog`                   | Old ConfirmDialog | 1 (+4 inside other shells) | FormDialog `dirty`, or ConfirmDialog `discard`       |
+| `ConfirmDialog` (`src/components/common/modal/ConfirmDialog.tsx`) | Kit Modal (29 Dec) | 7                          | Kit ConfirmDialog                                    |
+| `ConfirmDiscardDialog`                   | Old ConfirmDialog | 1 (+4 inside other shells) | FormDialog `hasUnsavedChanges`, or ConfirmDialog `discard`       |
 | `ConfigureFormDialog`                    | GlassDialog       | 9                          | FormDialog `sm`                                      |
 | `CommonModal`                            | GlassDialog       | 2                          | FormDialog `sm`                                      |
 | `DeleteConfirmationModal`                | GlassDialog       | 1 hook, 4 screens          | ConfirmDialog with a select inside                   |
@@ -113,7 +116,7 @@ HAND-BUILT             21 places that draw their own dark background and panel
 | `WtSheet`                                | MUI Drawer        | 1                          | Sheet                                                |
 | `ShadcnDrawer`                           | MUI Drawer        | 1                          | Sheet. Despite its name it is MUI, not Shadcn        |
 | `FilterSheet` (`ui/FilterSheet.tsx`)     | Kit FilterSheet   | 3                          | Kit FilterSheet; it only renames props               |
-| `UnsavedChangesModal`                    | React-Bootstrap   | 0 (tests only)             | FormDialog `dirty`                                   |
+| `UnsavedChangesModal`                    | React-Bootstrap   | 0 (tests only)             | FormDialog `hasUnsavedChanges`                                   |
 | `WtFormDialog`                           | GlassDialog       | 0                          | FormDialog `sections`                                |
 
 ### Hand-built overlays (16 kinds, 21 places)
@@ -182,11 +185,11 @@ HAND-BUILT             21 places that draw their own dark background and panel
 
 **Gaps**
 
-- **`tone` does nothing.** It is kept so old calls compile; 13 usages still pass it.
+- **`tone` did nothing.** Removed on 29 Dec 2026, from `FormDialog` and from every screen that passed it.
 - **`footerStart` is hidden on phones** (`hidden sm:block`). So on a phone nobody can **Delete** in the employee level dialog (`FormModal.tsx:156`) or use **Clear note** in the billing tracker (`TrackerActions.tsx:143`). `FormSchemaManager/index.tsx:318` only loses a hint. ⚠️
-- **7 forms do not pass `dirty`**, so closing them loses what was typed without asking: Backfill past punches, Add to a Role, Schedule Interview, Interview Scorecard, New Scorecard, Reject with a reason, Lock or unlock payroll.
-- **41 usages have neither `formId` nor a custom footer.** Most only show details, which is right. Some hold a form with its own Save button, so they show an extra Close button and never ask before discarding: Loan Application (2), Record Payroll Payout, Modify Deductions, Modify Gross Distribution, and the Attendance settings dialogs.
-- **`modal={false}` is easy to miss.** Bodies with old MUI pickers need it, or the picker's popup cannot be clicked. Only 3 usages set it.
+- **Done 29 Dec: 7 forms now pass `hasUnsavedChanges`.** Before, closing them lost what was typed without asking: Backfill past punches, Add to a Role, Schedule Interview, Interview Scorecard, New Scorecard, Reject with a reason, Lock or unlock payroll.
+- **41 usages have neither `formId` nor a custom footer.** Most only show details, which is right. Some hold a form with its own Save button, so they never ask before discarding: Loan Application (2), Record Payroll Payout, Modify Deductions, Modify Gross Distribution, and the Attendance settings dialogs. Separate task.
+- **`modal={false}` is only for a dialog that must stay open on a click outside.** 3 usages set it.
 
 ### Other kit parts
 
@@ -214,11 +217,11 @@ HAND-BUILT             21 places that draw their own dark background and panel
 
 269 usages in 211 files. Paths are shortened: `pages/` is `src/app/pages/`, `employee/` is `src/app/pages/employee/`, `modules/` is `src/app/modules/` (payroll and audit are in `src/modules/`), and `components/` is `src/components/`.
 
-**What "Move to" means:** `FormDialog (read-only)` is FormDialog without `formId`: a header, a body and a Close button. "Dialog (stays)" means the plain kit Dialog is right, because the content is a viewer or an editor and a form shell would get in the way.
+**What "Move to" means:** `FormDialog (read-only)` is FormDialog without `formId`: a header with the ✕ and a body. "Dialog (stays)" means the plain kit Dialog is right, because the content is a viewer or an editor and a form shell would get in the way.
 
 **Can they use the shared components?** Yes, all 108 that are left. None needs a new library. The "Keep / watch" column marks the ones that need care, usually for one of these reasons:
 
-- **Old select popups** (MUI Autocomplete, MUI select, react-select, colour picker): move the field to the kit first, or set `modal={false}`.
+- **Old select popups** (MUI Autocomplete, MUI select, react-select, colour picker): they work inside the kit dialogs; move the field to the kit when you touch the screen.
 - **Opens on top of another dialog**: check order and focus.
 - **Large body** (over 300 lines): move the body into its own component first.
 
@@ -302,7 +305,7 @@ All of them already show the kit ConfirmDialog, so changing its look once change
 
 | Name                        | One                             | Two                                            |
 | --------------------------- | ------------------------------- | ---------------------------------------------- |
-| `ConfirmDialog`             | Kit                             | `ui/ConfirmDialog.tsx` (MUI)                   |
+| `ConfirmDialog`             | Kit                             | `src/components/common/modal/ConfirmDialog.tsx`                   |
 | `GlassDialog`               | `ui/glass.tsx` (MUI)            | `ui/tw/Glass.tsx` (framer-motion)              |
 | `OptionPickerDialog`        | Kit                             | `ui/pickers.tsx` (MUI)                         |
 | `FilterSheet`               | Kit                             | `ui/FilterSheet.tsx` (renames props)           |
@@ -326,7 +329,7 @@ All of them already show the kit ConfirmDialog, so changing its look once change
 
 ### The same job done several ways
 
-- **Asking "Discard unsaved changes?": 5 ways.** FormDialog `dirty`, GlassDialog's automatic check, `useUnsavedChangesGuard`, `useDiscardConfirm` (8 screens) and `UnsavedChangesModal` (not used). Keep FormDialog `dirty`; for wizards keep one hook, drawn with the kit ConfirmDialog.
+- **Asking "Discard unsaved changes?": 5 ways.** FormDialog `hasUnsavedChanges`, GlassDialog's automatic check, `useUnsavedChangesGuard`, `useDiscardConfirm` (8 screens) and `UnsavedChangesModal` (not used). Keep FormDialog `hasUnsavedChanges`; for wizards keep one hook, drawn with the kit ConfirmDialog.
 - **Asking "Are you sure?": 8 ways.** Kit ConfirmDialog, MUI ConfirmDialog, `useConfirmDialog` (5 screens), `usePromptDialog` (3), `confirmDialog` / `showDialog`, the helpers in `src/utils/modal.ts`, `useDeleteConfirmation` (4) and the browser's own. Keep two: the kit ConfirmDialog in a screen, and the dialog service from code.
 
 ### Not used, safe to remove after one last check ✅
@@ -353,7 +356,7 @@ All of them already show the kit ConfirmDialog, so changing its look once change
 
 | Feature                                                                     | Where it is today                                    | In the kit?                                       |
 | --------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------- |
-| Ask before discarding, on every way of closing                              | GlassDialog (automatic), FormDialog                  | Yes, but the screen must pass `dirty`             |
+| Ask before discarding, on every way of closing                              | GlassDialog (automatic), FormDialog                  | Yes, but the screen must pass `hasUnsavedChanges`             |
 | Stay open and allow a retry when saving fails                               | Kit ConfirmDialog                                    | Yes                                               |
 | Cannot close while saving                                                   | Several                                              | Yes                                               |
 | Session countdown that updates while open; Esc and Sign out differ          | `IdleLogoutGuard.tsx:227`                            | Yes: `children` and `onDismiss`                   |
@@ -373,8 +376,8 @@ All of them already show the kit ConfirmDialog, so changing its look once change
 ## 10. Risks and migration considerations
 
 1. **Dialogs behind dialogs** ⚠️. Chart drill-downs sit at 2100, confirmations at 2000 and forms at 1300. In the contacts drill-down, if the user turns on the Actions column, Edit and Delete open behind it. Any error notice does too, and so does the "Session Expiring" countdown (2000), so a user could be signed out without seeing it. The cause is the full-screen chart, drawn by hand at 2000. Make that chart a kit Dialog first, then the drill-down can use the normal layer. **Try this in a browser before planning around it.**
-2. **Old popups inside new dialogs.** A Base UI dialog blocks clicks outside itself, and MUI menus and date popups open outside. Move those fields to the kit first, or set `modal={false}` for now.
-3. **Lost discard question.** GlassDialog asks automatically; FormDialog only when the screen passes `dirty`. Every move must add it, or users lose typed work silently.
+2. **Old popups inside new dialogs.** Tried 29 Dec: MUI menus and pickers work inside the kit dialogs, so this no longer blocks a move.
+3. **Lost discard question.** GlassDialog asks automatically; FormDialog only when the screen passes `hasUnsavedChanges`. Every move must add it, or users lose typed work silently.
 4. **Visual changes to approve.** Widths differ: MUI `xs` 444px → `sm` 448px, `sm` 600px → `default` 576px, `md` 900px → `lg` 768px or `xl` 1024px, `lg` 1200px → `2xl` 1280px. `xl` (1536px, two import wizards) has no match. Phones lose the full-screen layout.
 5. **Code that looks for MUI or Bootstrap by class.** `notifications.css` hides the floating notifications under MUI and Bootstrap modals, but not under kit dialogs. `useScrollLockGuard.ts` already knows all three and can be simplified at the end.
 6. **Shared dropdown inputs.** `CommonModal` opens from every `DropdownInput`, inside a parent Formik form. Its Save must not submit the parent form.
@@ -422,7 +425,7 @@ Base UI (through Animate UI)
 | ------------------------------------------------ | ----------------------------------------------- |
 | Ask yes or no, delete, discard, or show a result | `ConfirmDialog`, or `confirmDialog()` from code |
 | Ask for a reason with the answer                 | `ConfirmDialog` with a field inside             |
-| Create or edit something                         | `FormDialog` with `formId` and `dirty`          |
+| Create or edit something                         | `FormDialog` with `formId` and `hasUnsavedChanges`          |
 | Show details                                     | `FormDialog` without `formId`                   |
 | Do a few steps                                   | `FormDialog` with `subheader` and `footer`      |
 | Do a long, multi-step form                       | `FullscreenWizard`                              |
@@ -437,7 +440,7 @@ Base UI (through Animate UI)
 1. No MUI, Bootstrap, Radix or hand-built backgrounds for a modal.
 2. No module-specific modal shells. A module gives the content, the kit gives the shell.
 3. Layers come from the tokens, never from a number in a screen.
-4. Every form in a dialog passes `dirty`.
+4. Every form in a dialog passes `hasUnsavedChanges`.
 
 ## Not checked
 

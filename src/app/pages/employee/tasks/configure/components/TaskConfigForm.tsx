@@ -303,7 +303,7 @@ const TaskConfigForm: React.FC<ConfigFormProps> = ({
             formId={FORM_ID}
             submitLabel={isSubmitting ? "Saving…" : isEditing ? "Update" : "Save"}
             submitting={isSubmitting}
-            dirty={fk.dirty}
+            hasUnsavedChanges={fk.dirty}
           >
             <Form id={FORM_ID} noValidate className="space-y-4">
               {error ? (

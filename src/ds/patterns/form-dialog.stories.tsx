@@ -1,9 +1,9 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, screen, userEvent, waitFor } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import { Building2 } from 'lucide-react'
 import { animationsSettled } from '@/ds/lib/motion'
-import { Button } from '@/ds/ui/button'
+import Button from '@/components/common/button/Button'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/ds/ui/field'
 import { Input } from '@/ds/ui/input'
 import { Textarea } from '@/ds/ui/textarea'
@@ -30,7 +30,7 @@ function AddBranch() {
         formId="add-branch"
         submitLabel="Add branch"
         submitting={saving}
-        dirty={name.length > 0}
+        hasUnsavedChanges={name.length > 0}
       >
         <form
           id="add-branch"
@@ -61,9 +61,9 @@ function AddBranch() {
 }
 
 /**
- * The dialog shell for creating or editing a record. The header is Patterns/Brand Header (the live
- * `GlassHeader`: navy gradient, crimson rule, frosted icon). Replaces `GlassDialog` + `GlassDialogActions`
- * and `UnsavedChangesModal`. The Save button submits the body's `<form>`.
+ * The dialog for creating or editing a record: the shared Modal (Feedback & Overlays/Modal/Modal) with Cancel /
+ * Save buttons and the "Discard unsaved changes?" question. Replaces `GlassDialog` + `GlassDialogActions` and
+ * `UnsavedChangesModal`. The Save button submits the body's `<form>`.
  *
  * Fullscreen multi-step wizards (Lead, New Company, Onboarding) do **not** use FormDialog —
  * they use Patterns/Fullscreen Wizard (`modal={false}` for nested config dialogs).
@@ -81,12 +81,23 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Fill in and Save: the form submits through the footer button. */
+/** Fill in and Save: the form submits through the footer button. Opened with the keyboard, one Escape closes it. Cancel and Save are equally wide. */
 export const Submit: Story = {
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Add Branch' }))
+    const trigger = canvas.getByRole('button', { name: 'Add Branch' })
+    trigger.focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true))
+    await animationsSettled()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await userEvent.click(trigger)
     const dialog = await screen.findByRole('dialog', { name: 'Add Branch' })
     await waitFor(() => expect(dialog).toBeVisible())
+    await animationsSettled()
+    const [cancel, save] = ['Cancel', 'Add Branch'].map((name) => within(dialog).getByRole('button', { name }).offsetWidth)
+    expect(cancel).toBe(save)
     await userEvent.type(screen.getByLabelText('Branch Name'), 'Pune')
     await userEvent.click(screen.getAllByRole('button', { name: 'Add Branch' }).at(-1)!)
     await waitFor(() => expect(onSave).toHaveBeenCalledWith('Pune'))

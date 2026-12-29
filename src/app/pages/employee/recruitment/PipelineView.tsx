@@ -10,7 +10,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
 import { Tooltip } from "@/ds/ui/tooltip";
 import { PageHeader } from "@/ds/patterns/page-header";
 import { EmptyState } from "@/ds/patterns/empty-state";
-import { FormDialog, FormDialogActions } from "@/ds/patterns/form-dialog";
+import { FormDialog } from "@/ds/patterns/form-dialog";
 import {
     toast, confirmDialog,
 } from "@app/modules/common/components/ui";
@@ -591,19 +591,18 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                 description="A reason is required for this stage"
                 icon={<AlertCircle size={20} />}
                 size="sm"
-                footer={(requestClose) => (
-                    <FormDialogActions onCancel={requestClose} disabled={moveMut.isPending}>
-                        <Button
-                            variant={ButtonVariant.DESTRUCTIVE}
-                            disabled={!rejectReasonId || moveMut.isPending}
-                            onClick={confirmReject}
-                        >
-                            Confirm
-                        </Button>
-                    </FormDialogActions>
-                )}
+                formId="candidate-reject"
+                submitLabel="Confirm"
+                submitVariant="destructive"
+                submitting={moveMut.isPending}
+                submitDisabled={!rejectReasonId}
+                hasUnsavedChanges={Boolean(rejectReasonId || rejectNote.trim())}
             >
-                <div className="flex flex-col gap-4">
+                <form
+                    id="candidate-reject"
+                    className="flex flex-col gap-4"
+                    onSubmit={(e) => { e.preventDefault(); confirmReject(); }}
+                >
                     {pending?.status.autoEmailBody && <EmailToggle checked={notify} onChange={setNotify} label="Email the candidate" />}
                     <div className="flex flex-col gap-1.5">
                         <label className="text-sm font-medium">
@@ -637,7 +636,7 @@ const PipelineView = ({ companyId }: OrgScoped) => {
                             rows={2}
                         />
                     </div>
-                </div>
+                </form>
             </FormDialog>
 
             {/* Interviews + scorecards for one application */}

@@ -76,6 +76,7 @@ export function AddToRoleDialog({ open, onClose, applicantId, applicantName, com
             submitLabel="Add to Role"
             submitting={addMut.isPending}
             submitDisabled={!requisitionId || addMut.isPending}
+            hasUnsavedChanges={requisitionId !== "" || notify}
         >
             <form
                 id="add-to-role"

@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import DOMPurify from "dompurify";
-import type { ConfirmDialogDismissReason, ConfirmDialogVariant } from "./ConfirmDialog";
+import type {
+  ConfirmDialogDismissReason,
+  ConfirmDialogVariant,
+} from "@/components/common/modal/ConfirmDialog";
 
 /**
  * The ONE imperative dialog in the app — `await showDialog({...})` from anywhere, including

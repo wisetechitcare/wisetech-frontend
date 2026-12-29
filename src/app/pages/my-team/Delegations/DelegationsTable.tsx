@@ -107,7 +107,7 @@ function CreateDelegationModal({ show, employees, currentEmployeeId, canDelegate
   const samePerson = Boolean(originalId && delegateId && originalId === delegateId);
   const isValid = Boolean(originalId && delegateId && dates) && !samePerson;
 
-  const dirty = Boolean(originalId !== currentEmployeeId || delegateId || dates || reason.trim());
+  const hasUnsavedChanges = Boolean(originalId !== currentEmployeeId || delegateId || dates || reason.trim());
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -146,7 +146,7 @@ function CreateDelegationModal({ show, employees, currentEmployeeId, canDelegate
       submitLabel={submitting ? 'Creating…' : 'Create Delegation'}
       submitting={submitting}
       submitDisabled={!isValid && attempted}
-      dirty={dirty}
+      hasUnsavedChanges={hasUnsavedChanges}
     >
       <form id={formId} noValidate className="space-y-4" onSubmit={handleSubmit}>
         <FieldGroup className="grid gap-4 sm:grid-cols-2">

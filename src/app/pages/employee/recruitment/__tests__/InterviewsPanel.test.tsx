@@ -137,3 +137,27 @@ describe('InterviewsPanel — rescheduling', () => {
         expect(screen.queryByRole('button', { name: /reschedule or edit/i })).toBeNull();
     });
 });
+
+describe('InterviewsPanel — unsaved changes', () => {
+    const closeDialog = () => userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    test('an untouched interview closes at once, a changed one asks first', async () => {
+        wrap();
+        await userEvent.click(await screen.findByRole('button', { name: /reschedule or edit/i }));
+        await closeDialog();
+        await waitFor(() => expect(screen.queryByText('Reschedule Interview')).toBeNull());
+
+        await userEvent.click(screen.getByRole('button', { name: /reschedule or edit/i }));
+        await userEvent.type(screen.getByLabelText(/location/i), ' office');
+        await closeDialog();
+        expect(await screen.findByText(/discard unsaved changes/i)).toBeTruthy();
+    });
+
+    test('scorecard comments are not lost without asking', async () => {
+        wrap();
+        await userEvent.click(await screen.findByRole('button', { name: /scorecard/i }));
+        await userEvent.type(await screen.findByLabelText(/comments/i), 'Strong on testing');
+        await closeDialog();
+        expect(await screen.findByText(/discard unsaved changes/i)).toBeTruthy();
+    });
+});

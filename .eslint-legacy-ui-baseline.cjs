@@ -66,8 +66,6 @@ module.exports = [
   "src/app/modules/common/components/ui/AutoGrid.tsx",
   "src/app/modules/common/components/ui/ConfigColorChip.tsx",
   "src/app/modules/common/components/ui/ConfigureFormDialog.tsx",
-  "src/app/modules/common/components/ui/ConfirmDialog.stories.tsx",
-  "src/app/modules/common/components/ui/ConfirmDialog.tsx",
   "src/app/modules/common/components/ui/ContactPicker.tsx",
   "src/app/modules/common/components/ui/DetailCard.test.tsx",
   "src/app/modules/common/components/ui/DetailCard.tsx",

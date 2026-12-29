@@ -2,7 +2,7 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
 import {
   ConfirmDialog,
   type ConfirmDialogVariant,
-} from "./ConfirmDialog";
+} from "@/components/common/modal/ConfirmDialog";
 
 export type AskConfirmOptions = {
   variant?: ConfirmDialogVariant;

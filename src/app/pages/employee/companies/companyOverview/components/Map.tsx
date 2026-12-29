@@ -946,14 +946,13 @@ const LocationMarker = React.memo(({
         title="Report Location Issue"
         description={`Reporting an issue for ${itemTitle}`}
         icon={<TriangleAlert aria-hidden />}
-        tone="danger"
         size="sm"
         formId={reportFormId}
         submitLabel={isSubmitting ? "Submitting…" : "Submit Report"}
         submitVariant="destructive"
         submitting={isSubmitting}
         submitDisabled={!isError && remark.trim() === "" && !loc.item?.isLocationIncorrect}
-        dirty={isError !== Boolean(loc.item?.isLocationIncorrect) || remark !== ((loc.item?.locationRemark ?? "") as string)}
+        hasUnsavedChanges={isError !== Boolean(loc.item?.isLocationIncorrect) || remark !== ((loc.item?.locationRemark ?? "") as string)}
       >
         <form
           id={reportFormId}

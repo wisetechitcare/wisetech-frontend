@@ -15,7 +15,7 @@ import {
 import { IconBox } from "@/ds/patterns/icon-box";
 import { Modal, ModalSize } from "@/ds/patterns/modal";
 import { DialogDescription, DialogTitle } from "@/ds/ui/dialog";
-import { AppIcon } from "./AppIcon";
+import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 
 import { ButtonVariant } from "@/components/common/button/button-variants";
 
@@ -118,7 +118,7 @@ export interface ConfirmDialogProps {
   title?: string;
   /** Main body copy. */
   message: string;
-  /** AppIcon name, or a custom node. Defaults from variant. */
+  /** A registry icon name, or a custom node. Defaults from variant. */
   icon?: string | ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
@@ -194,7 +194,7 @@ export function ConfirmDialog({
 
   const media =
     typeof icon === "string" ? (
-      <AppIcon name={icon} className="fs-2" />
+      <DynamicIcon name={icon} className="size-6" aria-hidden />
     ) : (
       (icon ?? defaults.icon)
     );

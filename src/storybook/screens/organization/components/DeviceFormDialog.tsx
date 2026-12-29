@@ -80,12 +80,12 @@ export function DeviceFormDialog({ open, onOpenChange, device, branches, branchI
   const { saveDevice } = useOrganizationStore()
   const creating = !device
   const [draft, setDraft] = useState<IBiometricDevice>(() => (device ? { ...device, password: "" } : blankDevice(branchId ?? branches[0]?.id ?? "")))
-  const [dirty, setDirty] = useState<boolean>(false)
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false)
   const [errors, setErrors] = useState<DeviceErrors>({})
 
   const update = (patch: Partial<IBiometricDevice>) => {
     setDraft((d) => ({ ...d, ...patch }))
-    setDirty(true)
+    setHasUnsavedChanges(true)
   }
   const branchItems = branches.map((b) => ({ value: b.id, label: b.name }))
 
@@ -113,8 +113,8 @@ export function DeviceFormDialog({ open, onOpenChange, device, branches, branchI
       size="lg"
       formId={FORM_ID}
       submitLabel={creating ? "Add device" : "Save changes"}
-      submitDisabled={!dirty}
-      dirty={dirty}
+      submitDisabled={!hasUnsavedChanges}
+      hasUnsavedChanges={hasUnsavedChanges}
     >
       <form id={FORM_ID} noValidate onSubmit={submit} className="space-y-8">
         <ChoiceCards<ConnectionMode>

@@ -69,12 +69,12 @@ const PaymentPlanModal: React.FC<PaymentPlanModalProps> = ({
   const [stageNumberingFormatId, setStageNumberingFormatId] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dirty, setDirty] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
 
   useEffect(() => {
     if (!show) return;
     setError(null);
-    setDirty(false);
+    setHasUnsavedChanges(false);
     if (isEditing && initialData) {
       setDescription(initialData.description || "");
       setIsDefault(!!initialData.isDefault);
@@ -95,7 +95,7 @@ const PaymentPlanModal: React.FC<PaymentPlanModalProps> = ({
     }
   }, [show, isEditing, initialData]);
 
-  const markDirty = () => setDirty(true);
+  const markDirty = () => setHasUnsavedChanges(true);
 
   const categoryNodes = useMemo(
     () => buildCategoryNodes(categories, subCategories),
@@ -202,7 +202,7 @@ const PaymentPlanModal: React.FC<PaymentPlanModalProps> = ({
       submitLabel={isSubmitting ? "Saving…" : isEditing ? "Update Plan" : "Save Plan"}
       submitting={isSubmitting}
       submitDisabled={!canSave}
-      dirty={dirty}
+      hasUnsavedChanges={hasUnsavedChanges}
     >
       <form
         id={FORM_ID}

@@ -293,7 +293,7 @@ function Settings() {
               submitLabel={editMode ? "Save Changes" : "Create Category"}
               submitting={loading}
               submitDisabled={!formikProps.isValid}
-              dirty={formikProps.dirty}
+              hasUnsavedChanges={formikProps.dirty}
             >
               <Form id={FORM_ID} noValidate>
                 <FieldGroup className="gap-6 pt-2">

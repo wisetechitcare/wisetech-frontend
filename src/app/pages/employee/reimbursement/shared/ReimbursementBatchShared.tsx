@@ -148,12 +148,12 @@ export function RejectReasonModal({
       size="sm"
       title={title ?? copy.title}
       icon={variant === 'reject' ? <CircleX /> : <CircleQuestionMark />}
-      tone={variant === 'reject' ? 'danger' : 'brand'}
       formId={formId}
       submitLabel={copy.confirm}
       submitVariant={variant === 'reject' ? 'destructive' : 'default'}
       submitting={submitting}
       submitDisabled={needsText && !trimmed}
+      hasUnsavedChanges={Boolean(trimmed) || category !== OTHER_TOPIC}
     >
       <form
         id={formId}

@@ -52,7 +52,7 @@ const openDialogAndCompareFooterButtons: Story['play'] = async ({ canvas }) => {
  * **The one modal for the whole app.** Use it for every confirm, delete, discard, warning
  * and success / error / info notice. Don't build a new modal for these.
  *
- * - Import: `import { ConfirmDialog } from '@/app/modules/common/components/ui'`
+ * - Import: `import { ConfirmDialog } from '@/components/common/modal/ConfirmDialog'`
  * - Pick a `variant`. It sets the icon, colour, title and button labels. Override any of them with props.
  * - `showCancel={false}` gives a single acknowledge button (notices).
  * - `secondaryAction` adds a third button, `loading` locks the modal while the action runs.
@@ -184,7 +184,7 @@ export const WithSecondaryAction: Story = {
   },
 }
 
-/** Any icon: pass an AppIcon name or your own node. */
+/** Any icon: pass a registry icon name or your own node. */
 export const CustomIcon: Story = {
   args: {
     variant: ConfirmDialogKind.DELETE,

@@ -31,7 +31,6 @@ const MODAL_COPY = {
     hint: 'A rejection reason is required.',
     confirm: 'Confirm Rejection',
     submitVariant: 'destructive' as const,
-    tone: 'danger' as const,
     icon: <ShieldX aria-hidden />,
   },
   'request-info': {
@@ -41,7 +40,6 @@ const MODAL_COPY = {
     hint: 'A question is required — it is what the employee sees.',
     confirm: 'Send question',
     submitVariant: 'default' as const,
-    tone: 'warning' as const,
     icon: <MessageCircleQuestion aria-hidden />,
   },
 };
@@ -68,14 +66,13 @@ export function RejectModal({ step, bulkCount = 0, onClose, onConfirm, submittin
         ? 'The same reason is saved on each request and sent to each employee'
         : 'This note is saved on the approval trail'}
       icon={copy.icon}
-      tone={copy.tone}
       size="lg"
       formId={formId}
       submitLabel={copy.confirm}
       submitVariant={copy.submitVariant}
       submitting={submitting}
       submitDisabled={!canSubmit}
-      dirty={trimmed.length > 0}
+      hasUnsavedChanges={trimmed.length > 0}
     >
       <form
         id={formId}

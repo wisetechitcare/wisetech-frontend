@@ -151,7 +151,7 @@ const NoteDialog: React.FC<{ row: Row | null; onClose: () => void; onSaved: () =
       submitLabel={saving ? "Saving…" : "Save note"}
       submitting={saving}
       submitDisabled={unchanged}
-      dirty={!unchanged}
+      hasUnsavedChanges={!unchanged}
       footerStart={row?.billingNote ? (
         <Button type="button" variant="tinted" className="[--tint:var(--cta-danger)]" disabled={saving} onClick={() => void save("")}>
           Clear note

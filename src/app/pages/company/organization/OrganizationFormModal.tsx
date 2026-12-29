@@ -151,7 +151,7 @@ export default function OrganizationFormModal({ show, parentOrg, onCreated, onCl
     finally { setSaving(false); }
   }
 
-  const dirty =
+  const hasUnsavedChanges =
     fiscalYear !== '' ||
     (Object.keys(blank) as (keyof FormState)[]).some((k) => form[k] !== blank[k]);
 
@@ -166,7 +166,7 @@ export default function OrganizationFormModal({ show, parentOrg, onCreated, onCl
       formId={FORM_ID}
       submitLabel="Create organization"
       submitting={saving}
-      dirty={dirty}
+      hasUnsavedChanges={hasUnsavedChanges}
     >
       <form
         id={FORM_ID}

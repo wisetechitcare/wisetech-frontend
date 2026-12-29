@@ -67,7 +67,7 @@ export function AddAgendaItemsDialog({
       submitLabel={payloads.length > 1 ? `Add ${payloads.length}` : 'Add'}
       submitting={saving}
       submitDisabled={payloads.length === 0 || loading}
-      dirty={payloads.length > 0}
+      hasUnsavedChanges={payloads.length > 0}
       // The task picker is MUI: its list portals outside the dialog.
       modal={false}
     >
