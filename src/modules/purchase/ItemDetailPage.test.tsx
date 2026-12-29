@@ -2,11 +2,12 @@
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import axios, { type AxiosAdapter } from 'axios';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 import ItemDetailPage from './ItemDetailPage';
-import { fakeServer, renderWithQueries, stubPopupAnimations } from './test-server';
+import { SUPPLIERS, fakeServer, renderWithQueries, stubPopupAnimations } from './test-server';
 
 import { ItemType } from './item-form';
 import { TaxTreatmentId } from './tax-settings';
@@ -19,11 +20,11 @@ vi.mock('socket.io-client', () => ({ io: () => ({ on: vi.fn(), connect: vi.fn(),
 
 beforeAll(stubPopupAnimations);
 
-const signIn = (write: boolean) =>
+const signIn = (write: boolean, companies = false) =>
   store.dispatch(
     fetchAuthzCapabilities.fulfilled(
       {
-        tier: null, access: { 'purchase.items': { read: true, write, delete: write } }, keys: [], records: {}, deniedTabs: [],
+        tier: null, access: { 'purchase.items': { read: true, write, delete: write }, 'crm.companies': { read: companies, write: false } }, keys: [], records: {}, deniedTabs: [],
         packs: { ...DEFAULT_TENANT_PACKS, psa: true },
       },
       '',
@@ -95,6 +96,19 @@ it('lists the suppliers with their details, and says which are approved; Read al
   expect(screen.queryByRole('button', { name: /Add Supplier|Remove/ })).toBeNull();
 });
 
+it('opens the company of a supplier, for someone who may see companies', async () => {
+  signIn(false);
+  open('/suppliers');
+  await screen.findByRole('table', { name: 'Suppliers' });
+  expect(table('Suppliers').queryByRole('link', { name: 'Acme' })).toBeNull();
+  cleanup();
+  signIn(false, true);
+  open('/suppliers');
+  await screen.findByRole('table', { name: 'Suppliers' });
+  await userEvent.click(table('Suppliers').getByRole('link', { name: 'Acme' }));
+  expect(place).toBe('/companies/acme/products');
+});
+
 it('keeps the approved suppliers on top however they are sorted, and filters by approval', async () => {
   signIn(false);
   const approved = { approved: true };
@@ -143,6 +157,37 @@ it('adds companies, leaving out those already there', async () => {
   expect(server.changes).toEqual([{ method: 'post', url: 'item-1/suppliers', body: { companyIds: ['supplier-b'] } }]);
 });
 
+it('offers the companies linked to the item\'s category, or all of them when asked or when none is linked', async () => {
+  signIn(true);
+  item = { ...item, suppliers: [] };
+  const asked: unknown[] = [];
+  server.suppliers = ({ params }) => {
+    asked.push(params.categoryIds);
+    const [a, b] = SUPPLIERS;
+    return { status: 200, data: params.categoryIds ? { rows: [a], categoryId: 'old' } : [a, b] };
+  };
+  open('/suppliers');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add Supplier' }));
+  const only = await screen.findByRole('checkbox', { name: /^only companies linked to electrical$/i });
+  expect(asked).toEqual(['old-sub,old']);
+  const companies = () => screen.getByRole('combobox', { name: /Companies/ });
+  await userEvent.click(companies());
+  expect(await screen.findByRole('option', { name: 'Supplier A' })).toBeTruthy();
+  expect(screen.queryByRole('option', { name: 'Supplier B' })).toBeNull();
+  await userEvent.keyboard('{Escape}');
+  await userEvent.click(only);
+  await waitFor(() => expect(asked).toEqual(['old-sub,old', undefined]));
+  await userEvent.click(companies());
+  expect(await screen.findByRole('option', { name: 'Supplier B' })).toBeTruthy();
+  cleanup();
+
+  server.suppliers = () => ({ status: 200, data: { rows: SUPPLIERS, categoryId: null } });
+  open('/suppliers');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add Supplier' }));
+  expect(await screen.findByText('No company is linked to Wires or Electrical yet, so all are shown.')).toBeTruthy();
+  expect(screen.queryByRole('checkbox', { name: /only companies/i })).toBeNull();
+});
+
 it('removes a supplier after a question', async () => {
   signIn(true);
   open('/suppliers');
@@ -176,11 +221,40 @@ it('lists the variants of an item and adds one; a variant links to its main item
   open('/variants');
   const row = within((await screen.findByText('EL-0001-A')).closest('tr')!);
   for (const text of ['Copper Cable 6', '6 mm', 'Archived']) expect(row.getByText(text)).toBeTruthy();
-  await userEvent.click(screen.getByRole('button', { name: 'Add Variant' }));
-  expect(await screen.findByText('Given on save: EL-0001 and the next letter')).toBeTruthy();
+  await userEvent.click(screen.getAllByRole('button', { name: 'Add Variant' })[0]);
+  expect((await screen.findByLabelText<HTMLInputElement>(/^Item Name/)).value).toBe('');
+  expect(screen.getByLabelText<HTMLInputElement>(/^Category/).value).toBe('Electrical');
   cleanup();
   item = { ...item, variants: [], parent: { id: 'item-9', code: 'EL-0009', name: 'Main Cable' } };
   open();
   expect(await screen.findByRole('link', { name: /EL-0009/ })).toBeTruthy();
   expect(screen.queryByText('Variants')).toBeNull();
+});
+
+it("shows the item's own catalogues with the company component; only a writer uploads", async () => {
+  const calls: string[] = [];
+  const catalogue = {
+    id: 'cat-1', name: 'Cables 2026', kind: 'image', fileName: 'cables.png', sizeBytes: 10, originalBytes: 10, pageCount: 1,
+    uploadedByName: null, createdAt: '2026-12-01T10:00:00Z', url: 'about:blank', downloadUrl: 'about:blank', previewUrls: [], previewCount: 0,
+  };
+  const adapter: AxiosAdapter = async (config) => {
+    calls.push(`${config.method} ${config.url}`);
+    return { status: 200, data: { catalogues: [catalogue] }, config, headers: {}, statusText: '' };
+  };
+  const real = axios.defaults.adapter;
+  axios.defaults.adapter = adapter;
+  try {
+    signIn(false);
+    open('/catalogue');
+    expect(await screen.findByText('Cables 2026')).toBeTruthy();
+    expect(calls).toEqual(['get /api/v1/purchase/items/item-1/catalogues']);
+    expect(screen.queryByRole('button', { name: 'Upload Catalogue' })).toBeNull();
+    cleanup();
+    signIn(true);
+    open('/catalogue');
+    await userEvent.click(await screen.findByRole('button', { name: 'Upload Catalogue' }));
+    expect(await screen.findByText('Upload catalogues')).toBeTruthy();
+  } finally {
+    axios.defaults.adapter = real;
+  }
 });

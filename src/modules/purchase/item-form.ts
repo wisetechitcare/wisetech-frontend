@@ -302,10 +302,10 @@ export function toFormValues(item: ItemDetail): ItemFormValues {
 
 /** What a new variant of an item starts from: all but what tells the variants apart, and its price. */
 export function variantOf(item: ItemDetail): Partial<ItemFormValues> {
-  const { type, category, subCategory, subService, name, brand, taxCode, description, unit, taxTreatment, gstRate, tdsWorkType } = toFormValues(item);
-  const { id, code } = item;
+  const { type, category, subCategory, subService, brand, taxCode, description, unit, taxTreatment, gstRate, tdsWorkType } = toFormValues(item);
+  const { id, code, name } = item;
   return {
-    type, category, subCategory, subService, name, brand, taxCode, description, unit, taxTreatment, gstRate, tdsWorkType,
+    type, category, subCategory, subService, name: '', brand, taxCode, description, unit, taxTreatment, gstRate, tdsWorkType,
     parent: { id, code, name },
   };
 }

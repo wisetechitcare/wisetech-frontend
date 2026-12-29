@@ -47,7 +47,7 @@ describe('AddItemWizard: details step', () => {
   });
 
   it.each([
-    [ItemType.MATERIAL, 'Add Material Item', ['Item Name', 'Category', 'Sub-Category', 'Sub-Service', 'Brand', 'Model Number', 'Size / Specification', 'Item Code', 'HSN Code', 'Description']],
+    [ItemType.MATERIAL, 'Add Material Item', ['Item Name', 'Category', 'Sub-Category', 'Sub-Service', 'Model Number', 'Size / Specification', 'Item Code', 'HSN Code', 'Description']],
     [ItemType.SERVICE, 'Add Service Item', ['Service Name', 'Category', 'Sub-Category', 'Sub-Service', 'Service Code', 'SAC Code', 'Scope of Work']],
     [ItemType.LABOUR, 'Add Labour Work', ['Work Title', 'Category', 'Sub-Category', 'Sub-Service', 'Labour Code', 'SAC Code', 'Work Description']],
   ])('asks a %s for its own fields, the name first', async (type, title, labels) => {
@@ -56,7 +56,7 @@ describe('AddItemWizard: details step', () => {
     const fields = labels.map((label) => screen.getByLabelText(new RegExp(`^${label}`)));
     const shown = [...document.querySelectorAll('input:not([type=file]):not([tabindex="-1"]), textarea')];
     expect(shown.filter((field) => fields.includes(field as HTMLElement))).toEqual(fields);
-    expect(screen.queryByLabelText(type === ItemType.MATERIAL ? /^(Type|Finish)/ : /^(Type|Brand|Model|Finish|Size)/)).toBeNull();
+    expect(screen.queryByLabelText(type === ItemType.MATERIAL ? /^(Type|Brand|Finish)/ : /^(Type|Brand|Model|Finish|Size)/)).toBeNull();
   });
 
   it('says which code the item will get, and never asks for one', async () => {
@@ -66,10 +66,11 @@ describe('AddItemWizard: details step', () => {
     expect(screen.getByText('Given on save: EL- and the next number')).toBeTruthy();
   });
 
-  it('adds a variant under its main item, with a letter or a number of its own', async () => {
+  it('adds a variant under its main item, without showing a code before it is saved', async () => {
     const parent = { id: 'item-1', code: 'EL-0001', name: 'Cable' };
     await open({ initialValues: { category: 'Electrical', name: 'Cable', unit: 'Metre (m)', gstRate: '18', parent } });
-    expect(screen.getByText('Given on save: EL-0001 and the next letter')).toBeTruthy();
+    expect(screen.getByText('Cable', { selector: 'strong' })).toBeTruthy();
+    expect(screen.queryByLabelText(/^Item Code/)).toBeNull();
     await userEvent.type(screen.getByLabelText(/^Size/), '15mm');
     await click('Save and Add Another');
     await waitFor(() => expect(server.saves).toHaveLength(1));
@@ -79,10 +80,9 @@ describe('AddItemWizard: details step', () => {
     await waitFor(() => expect((screen.getByLabelText(/^Size/) as HTMLInputElement).value).toBe(''));
     expect((screen.getByLabelText(/^Item Name/) as HTMLInputElement).value).toBe('Cable');
     await userEvent.type(screen.getByLabelText(/^Size/), '20mm');
-    await userEvent.click(screen.getByRole('checkbox', { name: /^Bought or stocked/i }));
     await click('Save and Add Another');
     await waitFor(() => expect(server.saves).toHaveLength(2));
-    expect(server.saves[1].body).toMatchObject({ parentId: 'item-1', ownNumber: true, size: '20mm' });
+    expect(server.saves[1].body).toMatchObject({ parentId: 'item-1', size: '20mm' });
   });
 
   it('goes back to the choice of type, asking first when something was typed', async () => {

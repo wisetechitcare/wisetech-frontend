@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import AddItemWizard, { type AddItemWizardProps } from './AddItemWizard';
 import { ItemType } from './item-form';
 import { SAMPLE_LISTS } from './lists.fixtures';
-import { fakeServer, renderWithQueries, type Reply } from './test-server';
+import { SUPPLIERS, fakeServer, renderWithQueries, type Reply } from './test-server';
 
 import { toast } from '@/ds/ui/sonner';
 
@@ -298,6 +298,17 @@ describe('suppliers and similar items', () => {
     await userEvent.type(screen.getByRole('combobox', { name: /Vendors/ }), 'Acme');
     await waitFor(() => expect(server.searches.at(-1)).toBe('Acme'));
     expect(server.searches).toEqual(['', 'Acme']);
+  });
+
+  it('asks for the companies of the chosen category', async () => {
+    const asked: unknown[] = [];
+    server.suppliers = ({ params }) => {
+      asked.push(params.categoryIds);
+      return { status: 200, data: { rows: SUPPLIERS, categoryId: 'category-Electrical' } };
+    };
+    await openVendors();
+    expect(await screen.findByRole('checkbox', { name: /^only companies linked to electrical$/i })).toBeTruthy();
+    expect(asked.at(-1)).toMatch(/category-Electrical$/);
   });
 
   it('keeps a chosen supplier when a later search does not return it', async () => {

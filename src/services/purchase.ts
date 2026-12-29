@@ -69,6 +69,15 @@ export interface PurchaseSupplier {
   name: string;
 }
 
+/**
+ * `categoryId`: the one they are linked to. Null when no company is linked to those asked for, so
+ * these are any; missing when the service did not narrow the search.
+ */
+export interface SupplierSearch {
+  rows: PurchaseSupplier[];
+  categoryId?: string | null;
+}
+
 export interface SimilarItem {
   id: string;
   name: string;
@@ -93,6 +102,8 @@ export enum ItemStatus {
 export interface ItemListQuery {
   search: string;
   type?: ItemType;
+  /** Only what this company supplies. */
+  supplierId?: string;
   /** Active when left out. */
   status?: ItemStatus;
   page: number;
@@ -121,6 +132,8 @@ export interface ItemRow {
   rate: string | null;
   gstRate: string | null;
   imageId: string | null;
+  /** Asked for one supplier: whether it is on the item's approved make list. */
+  approved?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -248,10 +261,14 @@ const MAX_SEARCH = 100;
 
 export const getPurchaseLists = () => apiClient.get<PurchaseLists>(PURCHASE.LISTS).then((r) => r.data);
 
-export const searchSuppliers = (search: string) =>
+/** `categoryIds`: an item's sub-category and category, the closest first. */
+export const searchSuppliers = (search: string, categoryIds: string[] = []) =>
   apiClient
-    .get<PurchaseSupplier[]>(PURCHASE.SUPPLIERS, { params: { search: search.slice(0, MAX_SEARCH) } })
-    .then((r) => r.data);
+    .get<SupplierSearch | PurchaseSupplier[]>(PURCHASE.SUPPLIERS, {
+      params: { search: search.slice(0, MAX_SEARCH), ...(categoryIds.length && { categoryIds: categoryIds.join(',') }) },
+    })
+    // Without categories, and from a service from before them, it is the companies alone.
+    .then(({ data }): SupplierSearch => (Array.isArray(data) ? { rows: data } : data));
 
 export const findSimilarItems = (type: ItemType, name: string) =>
   apiClient.get<SimilarItem[]>(PURCHASE.SIMILAR_ITEMS, { params: { type, name } }).then((r) => r.data);

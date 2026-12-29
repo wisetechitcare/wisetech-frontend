@@ -287,8 +287,7 @@ describe('ItemMasterPage: the list', () => {
     await press('Edit Copper Cable');
     const name = await screen.findByLabelText<HTMLInputElement>(/Item Name/);
     expect(screen.getAllByRole('heading', { name: 'Edit Material Item' }).length).toBeGreaterThan(0);
-    const code = screen.getByLabelText<HTMLInputElement>(/Item Code/);
-    expect([code.value, code.disabled]).toEqual(['EL-0001', true]);
+    expect(screen.queryByLabelText(/Item Code/)).toBeNull();
     await waitFor(() => expect(server.similarCalls).toBeGreaterThan(0));
     expect(screen.queryByText(/Similar items/)).toBeNull();
     fireEvent.change(name, { target: { value: 'Copper Wire' } });

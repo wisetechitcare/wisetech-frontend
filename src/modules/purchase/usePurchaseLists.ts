@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { withLevels } from './item-categories';
@@ -30,18 +31,45 @@ const withDefaults = (lists: PurchaseLists) => withTaxSettings({ ...lists, categ
 export const usePurchaseLists = () =>
   useQuery({ queryKey: PURCHASE_LISTS_KEY, queryFn: getPurchaseLists, select: withDefaults, staleTime: LISTS_STALE_MS });
 
-export function useSupplierSearch(search: string) {
+export interface LinkedCategory {
+  id: string;
+  name: string;
+}
+
+/** Only the companies linked to the item's category, the closest first in `categories`, until all are asked for. */
+export function useSupplierSearch(search: string, categories: LinkedCategory[] = []) {
+  const [isWide, setIsWide] = useState<boolean>(false);
+  const [linkedId, setLinkedId] = useState<string | null>(null);
+  const ids = categories.map(({ id }) => id);
   const term = useDebouncedValue(search.trim(), TYPING_PAUSE_MS);
   const query = useQuery({
-    queryKey: ['purchase', 'suppliers', term],
-    queryFn: () => searchSuppliers(term),
+    queryKey: ['purchase', 'suppliers', term, ids, isWide],
+    queryFn: () => searchSuppliers(term, isWide ? [] : ids),
     placeholderData: keepPreviousData,
     staleTime: 30_000,
     // A retry would only spend the person's search allowance.
     retry: false,
   });
-  // The pause before the search counts as searching too.
-  return { ...query, searching: query.isFetching || term !== search.trim() };
+  // The answer to the search before stays until the next one, and that may have been to all companies.
+  const categoryId = isWide ? linkedId : (query.data?.categoryId ?? (query.isPlaceholderData ? linkedId : null));
+  return {
+    isError: query.isError,
+    error: query.error,
+    companies: query.data?.rows ?? [],
+    // The pause before the search counts as searching too.
+    searching: query.isFetching || term !== search.trim(),
+    scope: {
+      /** That companies are linked to. */
+      linked: categories.find(({ id }) => id === categoryId),
+      /** Nothing is linked to the item's category, so every company is offered. */
+      isUnlinked: ids.length > 0 && !isWide && !query.isPlaceholderData && query.data?.categoryId === null,
+      isWide,
+      setIsWide: (wide: boolean) => {
+        setLinkedId(categoryId);
+        setIsWide(wide);
+      },
+    },
+  };
 }
 
 /** A warning only, so a failure shows nothing. */

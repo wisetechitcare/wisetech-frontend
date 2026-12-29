@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { SortingState } from '@tanstack/react-table';
 import { Mail, Phone, Plus, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 import Button from '@/components/common/button/Button';
 import IconButton from '@/components/common/button/IconButton';
@@ -29,6 +30,7 @@ import {
   type ItemDetail,
   type ItemSupplier,
 } from '@/services/purchase';
+import { canSection } from '@utils/can';
 
 enum SupplierStatus {
   APPROVED = 'Approved',
@@ -86,6 +88,14 @@ const StatusBadge = ({ supplier }: { supplier: ItemSupplier }) => (
   <Badge variant={supplier.approved ? 'success' : 'danger'} dot>{statusOf(supplier)}</Badge>
 );
 
+/** The company's name, opening its Products tab for someone who may see companies. */
+const SupplierName = ({ supplier: { id, name } }: { supplier: ItemSupplier }) =>
+  canSection('crm.companies') ? (
+    <Link to={`/companies/${id}/products`} className="font-semibold wrap-anywhere text-foreground hover:text-primary hover:underline">{name}</Link>
+  ) : (
+    <span className="font-semibold wrap-anywhere text-foreground">{name}</span>
+  );
+
 const SupplierFlags = ({ supplier }: { supplier: ItemSupplier }) => (
   <div className="flex flex-wrap gap-1 empty:hidden">
     {supplier.preferred && <Badge variant="brand">Preferred</Badge>}
@@ -110,7 +120,7 @@ const COLUMNS: ColumnDef<ItemSupplier>[] = [
     size: 240,
     cell: ({ row: { original: supplier } }) => (
       <div className="space-y-1">
-        <div className="font-semibold text-foreground">{supplier.name}</div>
+        <SupplierName supplier={supplier} />
         <SupplierFlags supplier={supplier} />
       </div>
     ),
@@ -164,7 +174,7 @@ const supplierCard = (supplier: ItemSupplier) => {
       <CardContent className="space-y-3">
         <div className="space-y-1">
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 text-base font-semibold wrap-anywhere text-foreground">{supplier.name}</div>
+            <div className="min-w-0 text-base"><SupplierName supplier={supplier} /></div>
             <StatusBadge supplier={supplier} />
           </div>
           <SupplierFlags supplier={supplier} />
@@ -184,6 +194,12 @@ const supplierCard = (supplier: ItemSupplier) => {
     </Card>
   );
 };
+
+/** A sub-category says more than its category, so its companies come first. */
+const linkedCategories = ({ subCategoryId, subCategory, categoryId, category }: ItemDetail) => [
+  ...(subCategoryId && subCategory ? [{ id: subCategoryId, name: subCategory }] : []),
+  { id: categoryId, name: category },
+];
 
 const byId = (supplier: ItemSupplier) => supplier.id;
 
@@ -271,7 +287,7 @@ export default function ItemSuppliers({ item, canEdit }: ItemSuppliersProps) {
           data={suppliers}
           getRowId={byId}
           searchPlaceholder="Search suppliers"
-          tools={false}
+          tools={!isPhone}
           minWidth={1100}
           sorting={sorting}
           onSortingChange={setSorting}
@@ -309,6 +325,7 @@ export default function ItemSuppliers({ item, canEdit }: ItemSuppliersProps) {
       {canEdit && isAdding && (
         <AddSuppliersDialog
           suppliers={item.suppliers}
+          categories={linkedCategories(item)}
           onClose={() => setIsAdding(false)}
           onAdd={(companyIds) => adding.mutate(companyIds)}
           isSaving={adding.isPending}

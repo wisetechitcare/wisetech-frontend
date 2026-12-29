@@ -10,7 +10,7 @@ import { toast } from "@app/modules/common/components/ui/feedback";
 import { apiErrorMessage } from "@utils/apiError";
 import { canSection } from "@utils/can";
 import { CatalogueActionsMenu, CatalogueViewer, DeleteDialog, RenameDialog, type CatalogueActions } from "@pages/employee/companies/companies/components/CompanyCatalogue";
-import { deleteCompanyCatalogue, getAllCatalogues, renameCompanyCatalogue, type CatalogueRow } from "@services/companyCatalogues";
+import { companyCataloguesUrl, deleteCompanyCatalogue, getAllCatalogues, renameCompanyCatalogue, type CatalogueRow } from "@services/companyCatalogues";
 
 const SHOWN = 2;
 
@@ -114,7 +114,7 @@ function CataloguesTable() {
         onSave={async (name) => {
           if (!renaming) return;
           try {
-            const updated = await renameCompanyCatalogue(renaming.companyId, renaming.id, name);
+            const updated = await renameCompanyCatalogue(companyCataloguesUrl(renaming.companyId), renaming.id, name);
             setRows((rs) => rs.map((r) => (r.id === updated.id ? { ...r, name: updated.name } : r)));
             setRenaming(null);
             toast({ icon: "success", title: "Catalogue renamed" });
@@ -129,7 +129,7 @@ function CataloguesTable() {
         onConfirm={async () => {
           if (!deleting) return;
           try {
-            await deleteCompanyCatalogue(deleting.companyId, deleting.id);
+            await deleteCompanyCatalogue(companyCataloguesUrl(deleting.companyId), deleting.id);
             setRows((rs) => rs.filter((r) => r.id !== deleting.id));
             setDeleting(null);
             toast({ icon: "success", title: "Catalogue deleted" });

@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { BookOpenText, Layers, LayoutList, Truck } from 'lucide-react';
+import { BookOpenText, Layers, LayoutList, Plus, Truck, Upload } from 'lucide-react';
 
 import Button from '@/components/common/button/Button';
+import { ButtonSize } from '@/components/common/button/button-variants';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { Skeleton } from '@/ds/ui/skeleton';
 import { SectionGuard } from '@app/modules/common/components/SectionGuard';
 import { UnderlineTabs } from '@app/modules/common/components/ui';
+import CompanyCatalogue from '@pages/employee/companies/companies/components/CompanyCatalogue';
 import AddItemWizard from './AddItemWizard';
 import { ItemActionsContext, ItemButtons } from './ItemActions';
 import ItemHeader from './ItemHeader';
@@ -36,10 +38,11 @@ const isNotFound = (error: unknown) => (error as { response?: { status?: number 
 function ItemDetails() {
   const { itemId = '' } = useParams();
   const navigate = useNavigate();
-  const state = useLocation().state as { listSearch?: string } | null;
+  const state = useLocation().state as { listSearch?: string; isFromElsewhere?: boolean } | null;
   const { activeKey, setActiveKey } = useTabKeyRoute(undefined, TAB_KEYS);
   const { canWrite, handlers, dialogs } = useItemActions();
   const [isAddingVariant, setIsAddingVariant] = useState<boolean>(false);
+  const [isUploadRequested, setIsUploadRequested] = useState<boolean>(false);
   usePurchaseRealtime();
   // Under the items' key, so that every change to an item, here or by someone else, reads it again.
   const { data: item, error, refetch } = useQuery({
@@ -47,7 +50,7 @@ function ItemDetails() {
     queryFn: () => getItem(itemId),
     retry: (count, failure) => !isNotFound(failure) && count < 2,
   });
-  const back = () => navigate(`${ITEMS_PATH}${state?.listSearch ?? ''}`);
+  const back = () => (state?.isFromElsewhere ? navigate(-1) : navigate(`${ITEMS_PATH}${state?.listSearch ?? ''}`));
 
   if (!item) {
     if (!error) {
@@ -78,8 +81,8 @@ function ItemDetails() {
   const tabs = [
     { key: ItemTab.OVERVIEW, label: 'Overview', icon: LayoutList },
     // A variant has none of its own.
-    ...(item.variants && !item.parent
-      ? [{ key: ItemTab.VARIANTS, label: 'Variants', icon: Layers, count: item.variants.length }]
+    ...(!item.parent
+      ? [{ key: ItemTab.VARIANTS, label: 'Variants', icon: Layers, count: item.variants?.length ?? 0 }]
       : []),
     { key: ItemTab.CATALOGUE, label: 'Catalogue', icon: BookOpenText },
     { key: ItemTab.SUPPLIERS, label: 'Suppliers', icon: Truck, count: item.suppliers.length },
@@ -92,7 +95,12 @@ function ItemDetails() {
         onBack={back}
         actions={
           <ItemActionsContext.Provider value={item.archived ? { onRestore, busyId } : { onEdit, onDelete, busyId }}>
-            <ItemButtons item={item} />
+            <div className="flex flex-wrap gap-2">
+              {canEdit && !item.parent && (
+                <Button type="button" startIcon={<Plus />} onClick={() => setIsAddingVariant(true)}>Add Variant</Button>
+              )}
+              <ItemButtons item={item} />
+            </div>
           </ItemActionsContext.Provider>
         }
       />
@@ -101,17 +109,27 @@ function ItemDetails() {
         tabs={tabs}
         value={activeKey as ItemTab}
         onChange={setActiveKey}
+        actions={canEdit && activeKey === ItemTab.CATALOGUE && (
+          <Button type="button" size={ButtonSize.SM} startIcon={<Upload />} onClick={() => setIsUploadRequested(true)}>Upload Catalogue</Button>
+        )}
       />
       {activeKey === ItemTab.OVERVIEW && <ItemOverview item={item} />}
-      {activeKey === ItemTab.VARIANTS && item.variants && !item.parent && (
+      {activeKey === ItemTab.VARIANTS && !item.parent && (
         <ItemVariants item={item} onAdd={canEdit ? () => setIsAddingVariant(true) : undefined} />
       )}
       {activeKey === ItemTab.CATALOGUE && (
-        <EmptyState title="No catalogue yet" description="Catalogues for this item will be shown here." />
+        <CompanyCatalogue
+          key={item.id}
+          owner="item"
+          ownerId={item.id}
+          canWrite={canEdit}
+          addRequested={isUploadRequested}
+          onAddHandled={() => setIsUploadRequested(false)}
+        />
       )}
       {activeKey === ItemTab.SUPPLIERS && <ItemSuppliers item={item} canEdit={canEdit} />}
       {canEdit && isAddingVariant && (
-        <AddItemWizard show initialValues={variantOf(item)} onClose={() => setIsAddingVariant(false)} />
+        <AddItemWizard show initialValues={variantOf(item)} parentItem={item} onClose={() => setIsAddingVariant(false)} />
       )}
       {dialogs}
     </div>

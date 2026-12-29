@@ -34,6 +34,10 @@ const extra = (accessorKey: 'parentCode' | 'brand' | 'modelNumber' | 'size', lab
 /** Kept in rupees, as the GST beside it is. */
 const rateOf = ({ rate }: ItemRow) => (rate === null ? '—' : formatCurrencyDecimal(rate, 'INR'));
 
+const MakeListBadge = ({ item: { approved } }: { item: ItemRow }) => (
+  <Badge variant={approved ? 'success' : 'danger'} dot>{approved ? 'Approved' : 'Not approved'}</Badge>
+);
+
 /**
  * All but the image, code, item, type, category and date start hidden: the column chooser brings them back. Sizes are the least a column needs;
  * larger ones would push the table past its frame, under the pinned actions.
@@ -122,6 +126,19 @@ const COLUMNS: ColumnDef<ItemRow>[] = [
   },
 ];
 
+/** Of one supplier. */
+const SUPPLIER_COLUMNS: ColumnDef<ItemRow>[] = [
+  ...COLUMNS,
+  {
+    accessorKey: 'approved',
+    header: 'Make List',
+    enableSorting: false,
+    meta: { label: 'Make List', wrap: false },
+    size: 130,
+    cell: ({ row }) => <MakeListBadge item={row.original} />,
+  },
+];
+
 const COLUMNS_WITH_ACTIONS: ColumnDef<ItemRow>[] = [
   ...COLUMNS,
   {
@@ -149,7 +166,10 @@ const itemCard = (item: ItemRow) => (
           <div className="font-medium text-foreground">
             {item.rate === null ? item.unit : `${rateOf(item)} / ${item.unit}`}
           </div>
-          <Badge variant="secondary" className="mt-auto">{typeLabel(item.type)}</Badge>
+          <div className="mt-auto flex flex-wrap gap-1">
+            <Badge variant="secondary">{typeLabel(item.type)}</Badge>
+            {item.approved !== undefined && <MakeListBadge item={item} />}
+          </div>
         </div>
       </div>
       <ItemButtons item={item} className="border-t pt-3" />
@@ -161,10 +181,12 @@ interface ItemTableProps extends ItemActionHandlers {
   /** Only for someone who may add. */
   onAdd?: () => void;
   onOpen: (item: ItemRow) => void;
+  /** Lists only what this company supplies. */
+  supplierId?: string;
 }
 
-export default function ItemTable({ onAdd, onOpen, onEdit, onDelete, onRestore, busyId }: ItemTableProps) {
-  const { data, isPending, isError, refetch, query, change } = useItems();
+export default function ItemTable({ onAdd, onOpen, onEdit, onDelete, onRestore, busyId, supplierId }: ItemTableProps) {
+  const { data, isPending, isError, refetch, query, change } = useItems(supplierId);
   const isPhone = useIsMobile();
   const isArchiveView = query.status === ItemStatus.ARCHIVED;
   // An archived item can only be restored.
@@ -184,7 +206,11 @@ export default function ItemTable({ onAdd, onOpen, onEdit, onDelete, onRestore, 
     <EmptyState
       size="sm"
       title="No items yet"
-      description="The materials, services and labour you buy will be listed here."
+      description={
+        supplierId
+          ? 'An item that has this company as a supplier will be listed here.'
+          : 'The materials, services and labour you buy will be listed here.'
+      }
       action={onAdd && <Button startIcon={<Plus />} onClick={onAdd}>Add Your First Item</Button>}
     />
   );
@@ -202,7 +228,7 @@ export default function ItemTable({ onAdd, onOpen, onEdit, onDelete, onRestore, 
       )}
       <DataTable
         caption="Items"
-        columns={hasActions ? COLUMNS_WITH_ACTIONS : COLUMNS}
+        columns={supplierId ? SUPPLIER_COLUMNS : hasActions ? COLUMNS_WITH_ACTIONS : COLUMNS}
         data={data?.rows ?? []}
         getRowId={(item) => item.id}
         onRowClick={onOpen}

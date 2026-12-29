@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { expect, screen, userEvent } from 'storybook/test';
 
 import ItemSuppliers from './ItemSuppliers';
@@ -33,7 +34,7 @@ const meta = {
   component: ItemSuppliers,
   args: { item: ITEM, canEdit: true },
   parameters: { layout: 'padded' },
-  decorators: [(Story) => <QueryClientProvider client={new QueryClient()}><Story /></QueryClientProvider>],
+  decorators: [(Story) => <QueryClientProvider client={new QueryClient()}><MemoryRouter><Story /></MemoryRouter></QueryClientProvider>],
 } satisfies Meta<typeof ItemSuppliers>;
 
 export default meta;

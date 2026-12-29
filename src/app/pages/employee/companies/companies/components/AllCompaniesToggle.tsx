@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate,  } from "react-router-dom";
 import { useTabKeyRoute } from "@app/hooks/useTabRoute";
 import { Box, Menu, MenuItem, Rating, Stack, Typography } from "@mui/material";
-import { BookOpenText, Upload } from "lucide-react";
+import { BookOpenText, Package, Upload } from "lucide-react";
 import { getClientCompanyById } from "@services/companies";
 import Overview from "./CompanyOverview";
 import NewCompanyForm from "./NewCompanyForm";
@@ -21,6 +21,7 @@ import Loader from "@app/modules/common/utils/Loader";
 import { getRatingByCompanyId } from "@services/projects";
 import SubCompanies from "./SubCompanies";
 import CompanyCatalogue from "./CompanyCatalogue";
+import CompanyProducts from "@/modules/purchase/CompanyProducts";
 import CompanyReferences from "./CompanyReferences";
 import { Badge } from '@/ds/ui/badge';
 import {
@@ -49,7 +50,8 @@ type TabType =
   | "rating"
   | "references"
   | "lead-reference"
-  | "catalogue";
+  | "catalogue"
+  | "products";
 
 // The section whose records a tab shows, where that isn't Companies itself.
 const TAB_SECTION: Partial<Record<TabType, string>> = {
@@ -57,11 +59,12 @@ const TAB_SECTION: Partial<Record<TabType, string>> = {
   leads: "crm.leads",
   projects: "projects",
   contacts: "crm.contacts",
+  products: "purchase.items",
 };
 
 /** Tab keys in render order — they ARE the path segment (/companies/<id>/branches). */
 const COMPANY_TAB_KEYS: TabType[] = [
-  "overview", "lead-reference", "references", "projects", "contacts", "subcompanies", "branches", "catalogue", "rating",
+  "overview", "lead-reference", "references", "projects", "contacts", "subcompanies", "branches", "products", "catalogue", "rating",
 ];
 
 const CompanyDetails = () => {
@@ -185,6 +188,7 @@ const CompanyDetails = () => {
     { key: "contacts", label: "Contacts", icon: "bi bi-person-lines-fill" },
     { key: "subcompanies", label: "Subcompanies", icon: "bi bi-diagram-3" },
     { key: "branches", label: "Branches", icon: "bi bi-geo-alt" },
+    { key: "products", label: "Products", icon: Package },
     { key: "catalogue", label: "Catalogue", icon: BookOpenText },
     { key: "rating", label: "Rating", icon: "bi bi-star" },
     ...(canAudit ? [{ key: "audit", label: "Audit", icon: "bi bi-clock-history" }] : []),
@@ -220,7 +224,9 @@ const CompanyDetails = () => {
       case "subcompanies":
         return <SubCompanies companyId={company.id} companyTypeId={company.companyTypeId} addRequested={addRequested} onAddHandled={() => setAddRequested(false)} />;
       case "catalogue":
-        return <CompanyCatalogue companyId={company.id} canWrite={canWrite} addRequested={addRequested} onAddHandled={() => setAddRequested(false)} />;
+        return <CompanyCatalogue ownerId={company.id} canWrite={canWrite} addRequested={addRequested} onAddHandled={() => setAddRequested(false)} />;
+      case "products":
+        return <CompanyProducts companyId={company.id} />;
       case "rating":
         return <CompaniesRating companyId={company.id} companyName={company.companyName} onRatingChange={setRating} />
       case "references":

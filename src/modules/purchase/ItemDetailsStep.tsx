@@ -1,6 +1,5 @@
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 
-import CheckboxField from '@/components/form/checkbox-field/CheckboxField';
 import Input from '@/components/form/input/Input';
 import SelectField from '@/components/form/select-field/SelectField';
 import TextArea from '@/components/form/text-area/TextArea';
@@ -9,7 +8,7 @@ import ItemImageField from './ItemImageField';
 
 import { categoryChoices } from './item-categories';
 import { ITEM_LABELS, ItemType, listsFor, type ItemFormValues } from './item-form';
-import { FIXED_HINT, toOptions, usePurchaseLists, useSimilarItems } from './usePurchaseLists';
+import { toOptions, usePurchaseLists, useSimilarItems } from './usePurchaseLists';
 import type { ItemDetail } from '@/services/purchase';
 
 /** The select cannot return to empty by itself, so this entry clears it. */
@@ -17,7 +16,7 @@ const NONE = 'none';
 const optional = (names: string[]) => [{ value: NONE, label: 'None' }, ...toOptions(names)];
 
 /** Of a material. */
-const ATTRIBUTES = [['brand', 'Brand'], ['modelNumber', 'Model Number'], ['size', 'Size / Specification']] as const;
+const ATTRIBUTES = [['modelNumber', 'Model Number'], ['size', 'Size / Specification']] as const;
 
 interface ItemDetailsStepProps {
   /** The saved item being edited. Its code stays as it is. */
@@ -26,9 +25,9 @@ interface ItemDetailsStepProps {
 
 export default function ItemDetailsStep({ item }: ItemDetailsStepProps) {
   const { control, setValue, clearErrors } = useFormContext<ItemFormValues>();
-  const [type, category, subCategory, subService, name, parent, ownNumber] = useWatch({
+  const [type, category, subCategory, subService, name, parent] = useWatch({
     control,
-    name: ['type', 'category', 'subCategory', 'subService', 'name', 'parent', 'ownNumber'],
+    name: ['type', 'category', 'subCategory', 'subService', 'name', 'parent'],
   });
   const labels = ITEM_LABELS[type];
   const lists = usePurchaseLists();
@@ -37,9 +36,7 @@ export default function ItemDetailsStep({ item }: ItemDetailsStepProps) {
     type, category, subCategory, subService,
   });
   const department = lists.data?.departments?.find((row) => row.name === category);
-  const codeHint = parent && !ownNumber
-    ? `Given on save: ${parent.code} and the next letter`
-    : department ? `Given on save: ${department.code}- and the next number` : 'Given on save, by the category';
+  const codeHint = department ? `Given on save: ${department.code}- and the next number` : 'Given on save, by the category';
   const similar = useSimilarItems(type, name).filter((row) => row.id !== item?.id);
 
   /** What stands under a choice goes with it: keeping it would save a wrong pair. */
@@ -55,21 +52,8 @@ export default function ItemDetailsStep({ item }: ItemDetailsStepProps) {
     <div className="grid min-w-0 flex-1 content-start gap-4 sm:grid-cols-2">
       {parent && (
         <Alert className="sm:col-span-2">
-          <AlertDescription className="space-y-3">
-            <p className="m-0">Variant of {parent.code} {parent.name}. Give the size, model or name that sets it apart.</p>
-            <Controller
-              control={control}
-              name="ownNumber"
-              render={({ field }) => (
-                <CheckboxField
-                  id="own-number"
-                  label="Bought or stocked by itself"
-                  hint={`It gets a number of its own instead of ${parent.code} with a letter`}
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                />
-              )}
-            />
+          <AlertDescription>
+            Variant of <strong>{parent.name}</strong> ({parent.code})
           </AlertDescription>
         </Alert>
       )}
@@ -155,7 +139,9 @@ export default function ItemDetailsStep({ item }: ItemDetailsStepProps) {
           render={({ field, fieldState }) => <Input {...field} label={label} error={fieldState.error} />}
         />
       ))}
-      <Input name="code" label={labels.code} value={item?.code ?? 'Automatic'} disabled hint={item ? FIXED_HINT : codeHint} />
+      {!parent && !item && (
+        <Input name="code" label={labels.code} value="Automatic" disabled hint={codeHint} />
+      )}
       <Controller
         control={control}
         name="taxCode"

@@ -29,9 +29,9 @@ function readQuery(params: URLSearchParams): ItemListQuery {
 }
 
 /** The page of items that the address asks for, so that Back and a reload keep the search, filter and page. */
-export function useItems() {
+export function useItems(supplierId?: string) {
   const [params, setParams] = useSearchParams();
-  const query = readQuery(params);
+  const query: ItemListQuery = { ...readQuery(params), supplierId };
   const { page, pageSize } = query;
 
   /** What changes the rows starts again at page 1, unless it names a page. `undefined` is the default. */

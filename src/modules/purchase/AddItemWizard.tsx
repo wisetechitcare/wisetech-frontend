@@ -42,6 +42,8 @@ export interface AddItemWizardProps {
   initialValues?: Partial<ItemFormValues>;
   /** A saved item, to edit it instead of adding one. */
   item?: ItemDetail;
+  /** The parent item, when adding a variant — ensures its categories are in the picker. */
+  parentItem?: ItemDetail;
   /** Opens the item again as it is now, after someone else changed it. */
   onReload?: () => void;
   reloading?: boolean;
@@ -64,9 +66,9 @@ const clientErrorPaths = (errors: object, prefix = ''): string[] =>
     return 'type' in value && value.type === 'server' ? [] : [path];
   });
 
-export default function AddItemWizard({ show, onClose, initialValues, item, onReload, reloading, onChangeType }: AddItemWizardProps) {
+export default function AddItemWizard({ show, onClose, initialValues, item, parentItem, onReload, reloading, onChangeType }: AddItemWizardProps) {
   const lists = usePurchaseLists();
-  const ownLists = listsFor(lists.data, item);
+  const ownLists = listsFor(lists.data, item ?? parentItem);
   const form = useForm<ItemFormValues, typeof lists.data>({
     defaultValues: item ? toFormValues(item) : { ...EMPTY_ITEM, ...initialValues },
     resolver: itemResolver,
@@ -305,7 +307,7 @@ export default function AddItemWizard({ show, onClose, initialValues, item, onRe
                 </Alert>
               )}
               <CrmSection title={steps[step].title}>
-                {step === 0 && <ItemDetailsStep item={item} />}
+                {step === 0 && <ItemDetailsStep item={item ?? parentItem} />}
                 {step === 1 && <UnitsTaxStep item={item} />}
                 {step === 2 && <SuppliersStep />}
               </CrmSection>
