@@ -65,7 +65,7 @@ export type IsoDateRangePreset = {
 }
 
 export interface DateRangePickerFieldProps
-  extends Omit<KitDateRangePickerProps<CalendarDate>, CalendarDateProps | "presets" | "canConfirm">,
+  extends Omit<KitDateRangePickerProps<CalendarDate>, CalendarDateProps | "presets" | "canConfirm" | "keepPendingStart">,
     IsoPickerProps {
   value: IsoDateRange | null | undefined
   /** Both ends as `YYYY-MM-DD`, or null once cleared. With `confirmSelection`, only on OK. */
@@ -182,10 +182,11 @@ function DateRangePickerField({
       {...constraints}
       presets={kitPresets}
       confirmSelection={confirmSelection}
+      keepPendingStart
       canConfirm={isCompleteRange(current)}
       value={current}
       onChange={(next) => {
-        const isDraft = confirmSelection && openRef.current
+        const isDraft = openRef.current && (confirmSelection || !next)
         if (isDraft || (next && !isCompleteRange(next))) hold(next)
         else commit(next)
       }}

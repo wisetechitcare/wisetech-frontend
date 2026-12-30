@@ -9,6 +9,7 @@ import MenuItem from "@mui/material/MenuItem";
 import { useDispatch } from "react-redux";
 import { resourseAndView } from "@models/company";
 import { DateRangePickerField } from "@/ds/ui/date-picker-field";
+import { cn } from "@/ds/lib/utils";
 import { toWireDateRange } from "@utils/dateFormats";
 import PeriodTabs from "@app/modules/common/components/PeriodTabs";
 import PeriodNavigator from "@app/modules/common/components/PeriodNavigator";
@@ -261,7 +262,7 @@ const [weekEnd, setWeekEnd] = useState(() => {
 
   return (
     <>
-      <div className="d-flex flex-row justify-content-between align-items-center">
+      <div className={cn("d-flex flex-row justify-content-between align-items-center", alignment === "custom" && "flex-wrap gap-2")}>
         <div className="d-flex flex-column d-md-block">
 
 
@@ -371,10 +372,10 @@ const [weekEnd, setWeekEnd] = useState(() => {
         )}
 
         {alignment === "custom" && (
-          <div className="d-flex align-items-center gap-4 mt-4">
+          <div className="d-flex align-items-center gap-4 w-full sm:w-auto">
             <DateRangePickerField
               aria-label="Custom date range"
-              className="w-80"
+              className="w-full sm:w-80"
               value={toWireDateRange(customStartDate, customEndDate)}
               onChange={(range) => {
                 const start = range ? dayjs(range.start) : undefined;

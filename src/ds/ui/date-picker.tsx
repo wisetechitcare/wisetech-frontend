@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { toCalendarDate } from "@internationalized/date"
 import { cn } from "cn"
 import { CalendarDaysIcon, XIcon } from "lucide-react"
 import {
@@ -12,12 +13,14 @@ import {
   Dialog,
   Group,
   Popover,
+  RangeCalendarStateContext,
   composeRenderProps,
   I18nProvider,
   useLocale,
   type DatePickerProps,
   type DateRangePickerProps,
   type DateValue,
+  type RangeValue,
 } from "@animate-ui/react/primitives/react-aria"
 
 import { AriaInputGroup, FieldChrome, type FieldChromeProps } from "@/ds/ui/aria-field"
@@ -26,6 +29,8 @@ import { Calendar, RangeCalendar, type FirstDayOfWeek } from "@/ds/ui/calendar"
 import { DateInput, DisplayDateLocale, DISPLAY_DATE_SEPARATOR } from "@/ds/ui/date-field"
 import { fieldVariants } from "@/ds/ui/field"
 import { popoverSurfaceClassName } from "@/ds/ui/popover"
+
+import { isCompleteDate } from "@/ds/lib/iso-date"
 
 function PickerTrigger() {
   return (
@@ -196,6 +201,8 @@ type DateRangePickerExtras = PickerCalendarOptions & {
   popoverBody?: React.ReactNode
   /** Extra controls on the confirm footer’s leading side (mode toggle, etc.). */
   popoverFooterStart?: React.ReactNode
+  /** Show a lone start date in the field and take the next day picked as the end. */
+  keepPendingStart?: boolean
   /** Enables the OK control while `confirmSelection` is on. */
   canConfirm?: boolean
   /** Called before the popover closes when the user presses OK. */
@@ -239,6 +246,31 @@ function RangePresets({
       ))}
     </div>
   )
+}
+
+function PendingStartSync() {
+  const picker = React.useContext(DateRangePickerStateContext)
+  const calendar = React.useContext(RangeCalendarStateContext)
+  const anchorDate = calendar?.anchorDate
+
+  React.useEffect(() => {
+    const { start, end } = picker?.value ?? {}
+    if (!calendar || !start || end) return
+    const day = toCalendarDate(start)
+    if (!isCompleteDate(day) || calendar.isInvalid(day)) return
+    calendar.setFocusedDate(day)
+    calendar.setAnchorDate(day)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  React.useEffect(() => {
+    if (!anchorDate) return
+    const pendingRange: RangeValue<DateValue | null> = { start: anchorDate, end: null }
+    picker?.setValue(pendingRange as RangeValue<DateValue>)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anchorDate])
+
+  return null
 }
 
 function RangeConfirmFooter({
@@ -314,6 +346,7 @@ function DateRangePicker<T extends DateValue>({
   popoverHeader,
   popoverBody,
   popoverFooterStart,
+  keepPendingStart = false,
   canConfirm = false,
   onConfirm,
   onCancel,
@@ -368,7 +401,10 @@ function DateRangePicker<T extends DateValue>({
                 hideOutsideDays={hideOutsideDays}
                 showWeekends={showWeekends}
                 showMonthYearSelect={showMonthYearSelect}
-              />
+                commitBehavior={keepPendingStart ? "reset" : "select"}
+              >
+                {keepPendingStart && <PendingStartSync />}
+              </RangeCalendar>
             </I18nProvider>
           )}
         </div>

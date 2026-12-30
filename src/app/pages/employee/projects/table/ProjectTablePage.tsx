@@ -637,7 +637,7 @@ const ProjectTablePage = () => {
           {alignment === "custom" && (
             <DateRangePickerField
               aria-label="Custom date range"
-              className="w-64"
+              className="w-full sm:w-80"
               value={toWireDateRange(customStartDate, customEndDate)}
               onChange={(range) => {
                 setCustomStartDate(range ? dayjs(range.start) : undefined);

@@ -152,8 +152,10 @@ function RangeCalendar<T extends DateValue>({
   showWeekends = true,
   showMonthYearSelect = true,
   firstDayOfWeek = DEFAULT_FIRST_DAY_OF_WEEK,
+  children,
   ...props
-}: Omit<RangeCalendarProps<T>, "visibleDuration"> & EngineProps) {
+}: Omit<RangeCalendarProps<T>, "visibleDuration" | "children"> &
+  EngineProps & { children?: React.ReactNode }) {
   return (
     <AriaRangeCalendar
       {...props}
@@ -175,6 +177,7 @@ function RangeCalendar<T extends DateValue>({
         firstDayOfWeek={firstDayOfWeek}
         isRange
       />
+      {children}
     </AriaRangeCalendar>
   );
 }

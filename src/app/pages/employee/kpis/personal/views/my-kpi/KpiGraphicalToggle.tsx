@@ -241,8 +241,8 @@ const [weekEnd, setWeekEnd] = useState(() => {
 
   return (
     <>
-      <div className="d-flex flex-md-row flex-column justify-content-lg-between align-items-lg-center justify-content-start align-items-start">
-        <div className="col-12 col-sm-auto mb-3">
+      <div className="d-flex flex-md-row flex-column justify-content-lg-between align-items-lg-center justify-content-start align-items-start gap-3 mb-3">
+        <div className="col-12 col-sm-auto">
           <PeriodTabs
             value={alignment}
             options={[PeriodMode.WEEKLY, PeriodMode.MONTHLY, PeriodMode.YEARLY]}
@@ -325,10 +325,10 @@ const [weekEnd, setWeekEnd] = useState(() => {
         )}
 
         {alignment === "custom" && (
-          <div className="d-flex align-items-center gap-4 mt-4">
+          <div className="d-flex align-items-center gap-4 w-full sm:w-auto">
             <DateRangePickerField
               aria-label="Custom date range"
-              className="w-80"
+              className="w-full sm:w-80"
               value={toWireDateRange(customStartDate, customEndDate)}
               onChange={(range) => {
                 const start = range ? dayjs(range.start) : undefined;

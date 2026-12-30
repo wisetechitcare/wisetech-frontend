@@ -289,10 +289,10 @@ const [weekEnd, setWeekEnd] = useState(() => {
                 )}
 
                 {alignment === "custom" && (
-                          <div className="d-flex align-items-center gap-4">
+                          <div className="d-flex align-items-center gap-4 w-full sm:w-auto">
                             <DateRangePickerField
                               aria-label="Custom date range"
-                              className="w-80"
+                              className="w-full sm:w-80"
                               value={toWireDateRange(customStartDate, customEndDate)}
                               onChange={(range) => {
                                 const start = range ? dayjs(range.start) : undefined;
