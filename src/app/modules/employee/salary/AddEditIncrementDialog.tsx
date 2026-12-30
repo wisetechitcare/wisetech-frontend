@@ -192,7 +192,7 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
     const delta = !amountProblem && amount != null && previousInBasis != null ? amount - previousInBasis : null;
     const deltaPct = delta != null && previousInBasis ? Number(((delta / previousInBasis) * 100).toFixed(2)) : null;
 
-    const dirty =
+    const hasUnsavedChanges =
         basisChoice != null && basisChoice !== (recordBasis ?? defaultBasis)
         || amount !== initialAmount
         || effectiveDate !== initialDate;
@@ -253,7 +253,7 @@ const AddEditIncrementDialog: React.FC<AddEditIncrementDialogProps> = ({
             formId={formId}
             submitLabel={isEdit ? 'Save Changes' : 'Create Increment'}
             submitting={submitting}
-            dirty={dirty}
+            hasUnsavedChanges={hasUnsavedChanges}
         >
             <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-5">
                 {serverError && (

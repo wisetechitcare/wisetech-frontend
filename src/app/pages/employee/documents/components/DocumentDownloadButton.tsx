@@ -5,7 +5,7 @@ import { toast } from "@app/modules/common/components/ui";
 import { downloadDocumentFile } from "@services/employee";
 import type { VaultDocument } from "@services/employee";
 import { resolveFileName } from "../documentKinds";
-import { saveBlob } from "../saveBlob";
+import { saveBlob } from "@/lib/utils/common/save-blob";
 
 interface DocumentDownloadButtonProps {
   employeeId: string;

@@ -76,7 +76,7 @@ const NoteModal = ({
       formId={formId}
       submitLabel={loading ? "Updating…" : "Update"}
       submitting={loading}
-      dirty={note !== baseline}
+      hasUnsavedChanges={note !== baseline}
     >
       <form id={formId} noValidate className="space-y-4" onSubmit={handleSubmit}>
         <FieldGroup>

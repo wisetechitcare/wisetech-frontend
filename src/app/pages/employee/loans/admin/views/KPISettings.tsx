@@ -581,7 +581,7 @@ export default function KpiSettings() {
               formId={editFormId}
               submitLabel={saving ? "Saving…" : "Save"}
               submitting={saving}
-              dirty={dirty}
+              hasUnsavedChanges={dirty}
             >
               <FormikForm id={editFormId} className="space-y-4">
                 <p className="m-0 text-sm text-muted-foreground">
@@ -692,7 +692,7 @@ export default function KpiSettings() {
               formId={addFormId}
               submitLabel={saving ? "Adding…" : "Add Factor"}
               submitting={saving}
-              dirty={dirty}
+              hasUnsavedChanges={dirty}
             >
               <FormikForm id={addFormId} className="space-y-4">
                 <TextInput

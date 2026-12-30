@@ -1,7 +1,7 @@
 import { resolveActiveOrg, resolveActiveOrgId } from '@utils/activeOrg';
 import { useState, useEffect } from 'react';
 import { Formik, FormikProps } from 'formik';
-import { Clapperboard, Image as ImageIcon, Landmark, Settings } from 'lucide-react';
+import { Landmark, Settings } from 'lucide-react';
 import { Button } from '@/ds/ui/button';
 import { DatePickerField } from '@/ds/ui/date-picker-field';
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/ds/ui/field';
@@ -16,7 +16,7 @@ import { uploadCompanyAsset } from '@services/uploader';
 import { successConfirmation, errorConfirmation } from '@utils/modal';
 import { ICompanyOverview, IFormSection, IFormField } from "@models/company";
 import { cloneDefaults, resolveFormSchema, buildValidationSchema, deriveCustomSections } from './formSchema';
-import OrganizationInfo, { isWideOrgField, orgSectionLook } from './OrganizationInfo';
+import OrganizationInfo, { isWideOrgField } from './OrganizationInfo';
 import FormSchemaManager from '@app/modules/common/components/FormSchemaManager';
 import DragDropFileField from '@app/modules/common/components/DragDropFileField';
 import eventBus from '@utils/EventBus';
@@ -291,8 +291,6 @@ const OrganizationProfileForm = ({ organizationId, onBack, onBranchesClick }: Or
             >
                 {(f) => {
                     const visibleSections = formSchema;
-                    const hasError = (s: IFormSection) => s.fields.some(fl =>
-                        fl.isSystem ? f.submitCount > 0 && !!(f.errors as any)[fl.id] : !!customErrors[fl.id]);
                     return (
                         <FormDialog
                             open={showEditModal}
@@ -301,15 +299,10 @@ const OrganizationProfileForm = ({ organizationId, onBack, onBranchesClick }: Or
                             description={f.values.name || undefined}
                             icon={<Landmark aria-hidden />}
                             size="2xl"
-                            sections={[
-                                { id: 'org-assets', label: 'Logo & stamp', icon: <ImageIcon aria-hidden /> },
-                                { id: 'org-splash', label: 'Splash screen', icon: <Clapperboard aria-hidden /> },
-                                ...visibleSections.map(s => ({ id: `org-${s.id}`, label: titleCase(s.title), icon: orgSectionLook(s.id).icon, invalid: hasError(s) })),
-                            ]}
                             formId={FORM_ID}
                             submitLabel={isCreate ? 'Create profile' : 'Save changes'}
                             submitting={loading}
-                            dirty={f.dirty || schemaDirty}
+                            hasUnsavedChanges={f.dirty || schemaDirty}
                         >
                             <form id={FORM_ID} noValidate onSubmit={(e) => { e.preventDefault(); f.handleSubmit(); }} className="space-y-8">
                                 {/* In the body (not the footer) so it is there on a phone too. */}
@@ -319,7 +312,7 @@ const OrganizationProfileForm = ({ organizationId, onBack, onBranchesClick }: Or
                                     </Button>
                                 </div>
 
-                                <section id="org-assets" className="scroll-mt-4">
+                                <section>
                                     <FieldSet>
                                         <FieldLegend>Logo &amp; stamp</FieldLegend>
                                         <FieldDescription>Shown on payslips, letters and the PDF profile</FieldDescription>
@@ -349,7 +342,7 @@ const OrganizationProfileForm = ({ organizationId, onBack, onBranchesClick }: Or
                                 {/* Played full-screen while the app loads, for this organization's people: one video for every
                                     screen (fit to the width on phones). The logo shows when there is none. Saved with the profile,
                                     which checks the stored file. */}
-                                <section id="org-splash" className="scroll-mt-4">
+                                <section>
                                     <FieldSet>
                                         <FieldLegend>Splash screen</FieldLegend>
                                         <FieldDescription>A short video shown while the app loads. Without one, the logo is shown.</FieldDescription>
@@ -371,7 +364,7 @@ const OrganizationProfileForm = ({ organizationId, onBack, onBranchesClick }: Or
                                     const fields = section.fields.filter(fl => !fl.hidden);
                                     const description = SECTION_DESCRIPTION[section.id];
                                     return (
-                                        <section key={section.id} id={`org-${section.id}`} className="scroll-mt-4">
+                                        <section key={section.id}>
                                             <FieldSet>
                                                 <FieldLegend>{titleCase(section.title)}</FieldLegend>
                                                 {description && <FieldDescription>{description}</FieldDescription>}

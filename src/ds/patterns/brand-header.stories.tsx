@@ -1,188 +1,149 @@
+import * as React from "react"
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect } from "storybook/test"
-import { Lock, Mail, XIcon } from "lucide-react"
-import { Button, onBrandCloseButtonClass } from "@/ds/ui/button"
+import { Building2, Mail } from "lucide-react"
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test"
+
+import Button from "@/components/common/button/Button"
 import { Card } from "@/ds/ui/card"
-import { BrandHeader } from "./brand-header"
+import { BrandHeader, type BrandHeaderProps } from "./brand-header"
+import { Modal } from "./modal"
+import { Stepper } from "./stepper"
+
+import { ButtonVariant } from "@/components/common/button/button-variants"
+import { animationsSettled } from "@/ds/lib/motion"
+
+const TITLE = "Add Branch"
+const DESCRIPTION = "Employees, holidays and the check-in radius are set per branch."
+const OPEN_LABEL = "Open modal"
+const WIZARD_STEPS = [{ label: "Basics" }, { label: "Details" }, { label: "Review" }]
+
+const bandOf = (heading: HTMLElement) => heading.closest("[data-slot='brand-header']")
+
+function HeaderInModal({ title, subtitle, icon }: BrandHeaderProps) {
+  const [open, setOpen] = React.useState<boolean>(false)
+  return (
+    <>
+      <Button variant={ButtonVariant.OUTLINE} onClick={() => setOpen(true)}>
+        {OPEN_LABEL}
+      </Button>
+      <Modal open={open} onClose={() => setOpen(false)} title={title} description={subtitle} icon={icon}>
+        <p>The modal draws this header from its own title, description and icon.</p>
+      </Modal>
+    </>
+  )
+}
 
 /**
- * The band from the live `GlassHeader`, in the v2 kit: darker brand into brand, a crimson rule,
- * a frosted icon tile, an uppercase title and a quiet subtitle. Form Dialog uses this same header.
+ * **The one WiseTech header for modals, dialogs and wizards:** navy gradient, crimson line, optional icon,
+ * description, back and close.
+ *
+ * - Import: `import { BrandHeader } from '@/ds/patterns/brand-header'`
+ * - `Modal` and `Form Dialog` already draw it: give them `title`, `description` and `icon`.
+ * - In your own dialog pass `titleAs={DialogTitle}` and `subtitleAs={DialogDescription}`, so screen readers announce both.
+ * - `onClose` shows the close button. `closeDisabled` locks it, e.g. while saving.
  */
 const meta = {
   title: "Patterns/Brand Header",
   component: BrandHeader,
-  args: {
-    title: "Employee Payrolls is Locked",
-    subtitle: "Auto-locks after 15 min idle",
-    icon: <Lock />,
-  },
-  decorators: [
-    (Story) => (
-      // The kit Card (`panel`: a frame, with none of a tile's glow or hover lift), not a
-      // hand-drawn surface — this file is scanned by src/ds/consistency.test.ts too. `py-0 gap-0`
-      // so the band sits flush at the top, exactly as it does in a Form Dialog.
-      <Card variant="panel" className="w-full max-w-md gap-0 py-0 shadow-lg">
-        <Story />
-      </Card>
-    ),
-  ],
+  args: { title: TITLE },
+  render: (args) => (
+    <Card variant="panel" className="w-full max-w-md gap-0 py-0 shadow-lg">
+      <BrandHeader {...args} />
+    </Card>
+  ),
 } satisfies Meta<typeof BrandHeader>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The lock card: one line when the name fits, balanced when it must wrap. */
-export const Locked: Story = {
+export const TitleOnly: Story = {
   play: async ({ canvas }) => {
-    const heading = canvas.getByRole("heading", { name: "Employee Payrolls is Locked" })
-    await expect(heading).toBeVisible()
-    await expect(canvas.getByText("Auto-locks after 15 min idle")).toBeVisible()
-    const band = heading.closest("[data-slot='brand-header']")
-    await expect(band?.getAttribute("class") ?? "").toContain("brand-deep")
-    await expect(band?.getAttribute("class") ?? "").toContain("brand-rule")
-    await expect(band?.scrollWidth ?? 0).toBeLessThanOrEqual((band?.clientWidth ?? 0) + 1)
+    const band = bandOf(canvas.getByRole("heading", { name: TITLE }))
+    await expect(band).toHaveClass("from-(--brand-deep)", "border-b-(--brand-rule)")
+    await expect(canvas.queryByRole("button")).toBeNull()
   },
 }
 
-/** A longer area name wraps in balance, and the rule still spans the card. */
-export const LongTitle: Story = {
-  args: {
-    title: "Salary Configuration is Locked",
-    subtitle: "Auto-locks after 15 min idle",
-  },
+export const WithDescription: Story = {
+  args: { subtitle: DESCRIPTION },
   play: async ({ canvas }) => {
-    const heading = canvas.getByRole("heading", { name: "Salary Configuration is Locked" })
-    const band = heading.closest("[data-slot='brand-header']")
-    await expect(band?.scrollWidth ?? 0).toBeLessThanOrEqual((band?.clientWidth ?? 0) + 1)
+    await expect(canvas.getByText(DESCRIPTION)).toBeVisible()
   },
 }
 
-/** The email-code step. Same tile and type, success gradient. */
-export const EmailCode: Story = {
-  args: {
-    tone: "success",
-    title: "Check Your Email",
-    subtitle: "Step 1 of 3",
-    icon: <Mail />,
+/** A long title wraps and stays inside the header. */
+export const WithIcon: Story = {
+  args: { title: "Salary Configuration for All Branches is Locked", subtitle: DESCRIPTION, icon: <Building2 /> },
+  play: async ({ canvas }) => {
+    const band = bandOf(canvas.getByRole("heading"))
+    await expect(band?.scrollWidth).toBeLessThanOrEqual((band?.clientWidth ?? 0) + 1)
   },
 }
 
-/** Close sits in the row, as on a dialog, so the title cannot slide under it. */
 export const WithClose: Story = {
-  args: {
-    title: "Absent Employees",
-    subtitle: "2 November 2026",
-    action: (
-      <Button
-        variant="tinted"
-        size="icon-sm"
-        aria-label="Close"
-        className={onBrandCloseButtonClass}
-      >
-        <XIcon />
-        <span className="sr-only">Close</span>
-      </Button>
-    ),
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Close" })).toBeVisible()
+  args: { subtitle: DESCRIPTION, icon: <Building2 />, onClose: fn() },
+  play: async ({ canvas, args }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Close" }))
+    await expect(args.onClose).toHaveBeenCalledOnce()
   },
 }
 
-/**
- * Drill-in navigation: a back control replaces the icon tile, so the dialog reads as a second
- * level rather than a different one. Pair with Close in `action` — Back never substitutes for it.
- */
+/** A second level inside the same dialog: Back takes the place of the icon. */
 export const WithBack: Story = {
-  args: {
-    title: "Add a New Field",
-    subtitle: "Attendance Correction",
-    icon: undefined,
-    onBack: () => {},
-    action: (
-      <Button variant="tinted" size="icon-sm" aria-label="Close" className={onBrandCloseButtonClass}>
-        <XIcon />
-        <span className="sr-only">Close</span>
-      </Button>
-    ),
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Back" })).toBeVisible()
-    await expect(canvas.queryByRole("button", { name: "Open menu" })).toBeNull()
+  args: { subtitle: "Organization settings", icon: <Building2 />, onBack: fn(), onClose: fn() },
+  play: async ({ canvas, args }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Back" }))
+    await expect(args.onBack).toHaveBeenCalledOnce()
+    await expect(args.onClose).not.toHaveBeenCalled()
   },
 }
 
-/**
- * Chrome height: the live `PlainDialogHeader` — a line of chrome above a simple editor, not a
- * banner. Same gradient and rule as the default size, just shorter.
- */
+export const InsideModal: Story = {
+  args: { subtitle: DESCRIPTION, icon: <Building2 /> },
+  render: (args) => <HeaderInModal {...args} />,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: new RegExp(OPEN_LABEL, "i") }))
+    const dialog = await screen.findByRole("dialog", { name: TITLE, description: DESCRIPTION })
+    await waitFor(() => expect(dialog).toBeVisible())
+    await animationsSettled()
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+  },
+}
+
+/** A full-screen wizard: more room, and a quiet line instead of the crimson one. */
+export const WizardLayout: Story = {
+  args: { size: "workspace", rule: "divider", subtitle: "Step 2 of 3", icon: <Building2 />, onClose: fn() },
+  render: (args) => (
+    <Card variant="panel" className="w-full max-w-3xl gap-0 py-0 shadow-lg">
+      <BrandHeader {...args} />
+      <div className="border-b border-border px-6 py-3">
+        <Stepper steps={WIZARD_STEPS} activeStep={1} />
+      </div>
+      <p className="px-6 py-5">The fields of the current step go here.</p>
+    </Card>
+  ),
+  play: async ({ canvas }) => {
+    await expect(bandOf(canvas.getByRole("heading", { name: TITLE }))).not.toHaveClass("border-b-(--brand-rule)")
+  },
+}
+
+/** For small dialogs with one or two fields. */
 export const Compact: Story = {
-  args: {
-    size: "compact",
-    title: "Rename Holiday",
-    subtitle: undefined,
-    icon: <Lock />,
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Rename Holiday" })).toBeVisible()
-  },
+  args: { size: "compact", title: "Rename Holiday", onClose: fn() },
 }
 
-/**
- * `onClose` renders the frosted close control for you — every `PlainDialogHeader` caller used to
- * rebuild this by hand. Prefer this over a hand-built `action` unless the close needs its own
- * wiring (a dialog's unsaved-changes guard, say).
- */
-export const CompactWithClose: Story = {
-  args: {
-    size: "compact",
-    title: "Rename Holiday",
-    subtitle: "Update this holiday's details",
-    icon: <Lock />,
-    onClose: () => {},
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Rename Holiday" })).toBeVisible()
-    await expect(canvas.getByRole("button", { name: "Close" })).toBeVisible()
-  },
+/** The step that asks for the emailed code. */
+export const Success: Story = {
+  args: { tone: "success", title: "Check Your Email", subtitle: "Step 1 of 3", icon: <Mail /> },
 }
 
-/**
- * Full-screen wizard shell: the live `WtWizardDialog`'s header — same gradient as `default`, a
- * touch more generous padding, and `rule="divider"` instead of the crimson accent.
- */
-export const Workspace: Story = {
-  args: {
-    size: "workspace",
-    rule: "divider",
-    title: "New Employee",
-    subtitle: "Step 2 of 6",
-  },
-  play: async ({ canvas }) => {
-    const heading = canvas.getByRole("heading", { name: "New Employee" })
-    const band = heading.closest("[data-slot='brand-header']")
-    await expect(band?.getAttribute("class") ?? "").not.toContain("brand-rule")
-    await expect(band?.getAttribute("class") ?? "").toContain("white/15")
-  },
-}
-
-/**
- * Quiet chrome: no banner, ink-coloured text on the body's own surface, a hairline instead of the
- * accent rule. Never carries an icon tile (a frosted glyph needs a frosted surface) — the back
- * control is the one exception, since it belongs to navigation, not decoration.
- */
+/** No navy band and no icon, for quiet settings panels. */
 export const Plain: Story = {
-  args: {
-    tone: "plain",
-    title: "Customize Cards Visibility",
-    subtitle: "Choose which charts appear on this overview",
-    icon: <Lock />,
-    onBack: () => {},
-  },
+  args: { tone: "plain", title: "Customize Cards Visibility", icon: <Building2 />, onClose: fn() },
   play: async ({ canvas }) => {
-    const band = canvas.getByRole("heading", { name: "Customize Cards Visibility" }).closest("[data-slot='brand-header']")
-    await expect(band?.getAttribute("class") ?? "").not.toContain("brand-deep")
-    await expect(canvas.getByRole("button", { name: "Back" })).toBeVisible()
+    const band = bandOf(canvas.getByRole("heading"))
+    await expect(band).not.toHaveClass("from-(--brand-deep)")
+    await expect(band?.querySelector("span[aria-hidden]")).toBeNull()
   },
 }

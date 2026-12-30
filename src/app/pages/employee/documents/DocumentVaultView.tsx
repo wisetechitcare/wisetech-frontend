@@ -17,7 +17,7 @@ import { formatDate } from "@utils/dateFormats";
 import { downloadDocumentArchive, fetchDocumentVault } from "@services/employee";
 import type { DocumentVault, VaultDocument, VaultDocumentCategory } from "@services/employee";
 import { CATEGORY_ORDER, DOCUMENT_KINDS } from "./documentKinds";
-import { saveBlob } from "./saveBlob";
+import { saveBlob } from "@/lib/utils/common/save-blob";
 import DocumentCard from "./components/DocumentCard";
 import DocumentListRow from "./components/DocumentListRow";
 import DocumentPreviewDialog from "./components/DocumentPreviewDialog";

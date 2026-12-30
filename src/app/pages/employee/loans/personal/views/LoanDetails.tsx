@@ -539,7 +539,7 @@ function LoanDetails() {
               formId={paymentFormId}
               submitLabel={loading ? "Please wait…" : (isUpdate ? "Update" : "Send Request")}
               submitting={loading}
-              dirty={fk.dirty}
+              hasUnsavedChanges={fk.dirty}
             >
               <form id={paymentFormId} className="space-y-4" onSubmit={fk.handleSubmit} noValidate>
                 <EditInstallmentFormSync isEditMode={isEditMode} selectedInstallmentForEdit={selectedInstallmentForEdit} />

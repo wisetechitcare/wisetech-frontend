@@ -2,6 +2,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/ds/ui/tooltip';
 
 import { useOpenRecord } from '@/hooks/useOpenRecord';
 import { PunchChip } from '@/components/common/punch-location/PunchChip';
+import { purposeNameOf } from './punch-purpose-name';
 import { PUNCH_PURPOSE_LABEL, PunchPurposeType } from '@constants/attendance';
 
 interface PunchPurposeCellProps {
@@ -24,27 +25,29 @@ export function PunchPurposeCell({ type, label, leadId }: PunchPurposeCellProps)
     const isProject = type === PunchPurposeType.PROJECT;
     const isOpenable = type !== PunchPurposeType.OTHER && canOpen(leadId, isProject);
 
+    const name = label ? purposeNameOf(label) : null;
+
     return (
-        <div className="flex min-w-0 items-center gap-2 text-xs">
+        <div className="flex min-w-0 items-start gap-2 text-xs">
             <PunchChip tone={TONE[type]} label={PUNCH_PURPOSE_LABEL[type]} />
             {label && (
-                <Tooltip>
+                <Tooltip disabled={name === label}>
                     <TooltipTrigger
                         render={
                             isOpenable ? (
                                 <button
                                     type="button"
                                     onClick={() => openRecord(leadId, isProject)}
-                                    className="min-w-0 truncate text-left leading-4.5 font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
+                                    className="min-w-0 text-left wrap-break-word leading-4.5 font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
                                 />
                             ) : (
-                                <span className="min-w-0 truncate leading-4.5 font-medium" />
+                                <span className="min-w-0 wrap-break-word leading-4.5 font-medium" />
                             )
                         }
                     >
-                        {label}
+                        {name}
                     </TooltipTrigger>
-                    <TooltipContent className="max-w-xs">{label}</TooltipContent>
+                    <TooltipContent side="bottom" align="start" className="max-w-xs">{label}</TooltipContent>
                 </Tooltip>
             )}
         </div>

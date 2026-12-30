@@ -506,6 +506,8 @@ export function DataTable<T extends RowData>({
   stateKey,
   rowReorder,
   canSelectRow,
+  rowSelection: controlledRowSelection,
+  onRowSelectionChange: onRowSelectionChangeProp,
   filters,
   reorderableColumns = true,
   pinnableColumns = true,
@@ -602,6 +604,12 @@ export function DataTable<T extends RowData>({
    * e.g. only batches with money still owed can join a payment run.
    */
   canSelectRow?: (row: T) => boolean
+  /**
+   * Ticked rows held by the parent, keyed by `getRowId` — for a page that shows the same rows another way too
+   * (cards beside the table). Not remembered with `stateKey`: the parent owns it.
+   */
+  rowSelection?: RowSelectionState
+  onRowSelectionChange?: (next: RowSelectionState) => void
   /**
    * Quick filters (org, branch, status) placed right after the search box — they narrow the same rows, so they
    * sit together; `toolbar` actions (export…) stay on the right.
@@ -724,7 +732,13 @@ export function DataTable<T extends RowData>({
     )
     return { ...fromMeta, ...(saved.visibility ?? {}) }
   })
-  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>(() => saved.rowSelection ?? {})
+  const [localRowSelection, setLocalRowSelection] = React.useState<RowSelectionState>(() => saved.rowSelection ?? {})
+  const rowSelection = controlledRowSelection ?? localRowSelection
+  const setRowSelection = (updater: RowSelectionState | ((old: RowSelectionState) => RowSelectionState)) => {
+    const next = typeof updater === "function" ? updater(rowSelection) : updater
+    if (!controlledRowSelection) setLocalRowSelection(next)
+    onRowSelectionChangeProp?.(next)
+  }
   // Pins the columns ask for (`meta.pin`): the default, and what Reset layout returns to.
   const defaultPinning = React.useMemo<PinState>(() => {
     const pinOf = (c: ColumnDef<T>) => colDefMeta(c)?.pin
@@ -978,10 +992,10 @@ export function DataTable<T extends RowData>({
       globalFilter: globalFilter || undefined,
       filtersOpen: showFilters,
       columnFilters: columnFilters.length ? columnFilters : undefined,
-      rowSelection: Object.keys(rowSelection).length ? rowSelection : undefined,
+      rowSelection: Object.keys(localRowSelection).length ? localRowSelection : undefined,
     }), 300)
     return () => window.clearTimeout(t)
-  }, [stateKey, columnSizing, columnVisibility, density, columnOrder, userPinning, grouping, sorting, pagination.pageSize, globalFilter, showFilters, columnFilters, rowSelection])
+  }, [stateKey, columnSizing, columnVisibility, density, columnOrder, userPinning, grouping, sorting, pagination.pageSize, globalFilter, showFilters, columnFilters, localRowSelection])
   // Fixed layout (drag to resize) once every visible column has a width — measured or remembered. Until then
   // the table lays out naturally, which is exactly what gets measured.
   const fixedLayout = resizableColumns && visibleIds.every((id) => columnSizing[id] !== undefined)

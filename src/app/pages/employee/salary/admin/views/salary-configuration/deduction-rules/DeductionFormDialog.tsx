@@ -60,7 +60,7 @@ export default function DeductionFormDialog<T extends FormikValues>({
           formId={formId}
           submitLabel="Save"
           submitting={saving}
-          dirty={dirty}
+          hasUnsavedChanges={dirty}
         >
           <Form id={formId} noValidate className="flex flex-col gap-5">
             {children}

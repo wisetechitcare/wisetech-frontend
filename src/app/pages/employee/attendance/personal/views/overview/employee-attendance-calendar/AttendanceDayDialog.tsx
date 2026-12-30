@@ -36,7 +36,6 @@ export function AttendanceDayDialog({
       title={dayjs(day.date).format("dddd, D MMMM YYYY")}
       description={legendLabel(day.status, appearance.labels)}
       size="sm"
-      footer={null}
     >
       <div className="flex flex-col gap-4">
         <AttendanceDaySummary day={day} appearance={appearance} />

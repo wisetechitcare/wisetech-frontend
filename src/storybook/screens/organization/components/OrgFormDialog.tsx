@@ -1,5 +1,5 @@
-import { createElement, useState, type FormEvent } from "react"
-import { Building2, CalendarClock, Image as ImageIcon } from "lucide-react"
+import { useState, type FormEvent } from "react"
+import { Building2 } from "lucide-react"
 import { toast } from "@/ds/ui/sonner"
 
 import { FormDialog } from "@/ds/patterns/form-dialog"
@@ -14,11 +14,9 @@ import { DAYS_PER_WEEK, HOURS_PER_DAY } from "@/storybook/screens/organization/c
 import { defaultSections } from "@/storybook/screens/organization/fixtures/organization"
 import { BuiltinFieldId, ProfileInputKind, type Organization } from "@/storybook/screens/organization/types/organization"
 import { fixFieldsMessage } from "@/storybook/screens/organization/utils/format"
-import { aprilToMarchContaining, fieldValue, orgPathLabel, sectionIcon } from "@/storybook/screens/organization/utils/organization"
+import { aprilToMarchContaining, fieldValue, orgPathLabel } from "@/storybook/screens/organization/utils/organization"
 
 const FORM_ID = "org-form"
-const BRANDING_SECTION_ID = `${FORM_ID}-branding`
-const SCHEDULE_SECTION_ID = `${FORM_ID}-schedule`
 const CREATE_FIELDS: BuiltinFieldId[] = [
   BuiltinFieldId.NAME,
   BuiltinFieldId.FISCAL_YEAR,
@@ -52,17 +50,17 @@ interface OrgFormDialogProps {
   onSaved?: (org: Organization) => void
 }
 
-/** Create asks only for what is needed to start; edit shows every profile section with a nav rail. */
+/** Create asks only for what is needed to start; edit shows every profile section. */
 export function OrgFormDialog({ open, onOpenChange, org, parentId = null, onSaved }: OrgFormDialogProps) {
   const { orgs, saveOrg } = useOrganizationStore()
   const creating = !org
   const [draft, setDraft] = useState<Organization>(() => org ?? blankOrg(parentId))
-  const [dirty, setDirty] = useState<boolean>(false)
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const update = (patch: Partial<Organization>) => {
     setDraft((d) => ({ ...d, ...patch }))
-    setDirty(true)
+    setHasUnsavedChanges(true)
   }
   const setValue = (field: IFormField, value: string) =>
     field.id === BuiltinFieldId.NAME ? update({ name: value }) : update({ values: { ...draft.values, [field.id]: value } })
@@ -154,12 +152,6 @@ export function OrgFormDialog({ open, onOpenChange, org, parentId = null, onSave
     </FieldGroup>
   )
 
-  const navSections = [
-    { id: BRANDING_SECTION_ID, label: "Branding", icon: <ImageIcon /> },
-    ...draft.sections.map((s) => ({ id: `${FORM_ID}-${s.id}`, label: s.title, icon: createElement(sectionIcon(s.id)) })),
-    { id: SCHEDULE_SECTION_ID, label: "Work schedule", icon: <CalendarClock /> },
-  ]
-
   return (
     <FormDialog
       open={open}
@@ -170,9 +162,8 @@ export function OrgFormDialog({ open, onOpenChange, org, parentId = null, onSave
       size={creating ? "default" : "xl"}
       formId={FORM_ID}
       submitLabel={creating ? "Create organization" : "Save changes"}
-      submitDisabled={!creating && !dirty}
-      dirty={dirty}
-      sections={creating ? undefined : navSections}
+      submitDisabled={!creating && !hasUnsavedChanges}
+      hasUnsavedChanges={hasUnsavedChanges}
     >
       <form id={FORM_ID} noValidate onSubmit={submit} className="space-y-8">
         {creating && (
@@ -184,17 +175,17 @@ export function OrgFormDialog({ open, onOpenChange, org, parentId = null, onSave
         )}
         {!creating && (
           <>
-            <FieldSet id={BRANDING_SECTION_ID} className="scroll-mt-4">
+            <FieldSet>
               <FieldLegend>Branding</FieldLegend>
               {branding}
             </FieldSet>
             {draft.sections.map((section) => (
-              <FieldSet key={section.id} id={`${FORM_ID}-${section.id}`} className="scroll-mt-4">
+              <FieldSet key={section.id}>
                 <FieldLegend>{section.title}</FieldLegend>
                 <FieldGroup className="grid gap-4 sm:grid-cols-2">{section.fields.filter((f) => !f.hidden).map(control)}</FieldGroup>
               </FieldSet>
             ))}
-            <FieldSet id={SCHEDULE_SECTION_ID} className="scroll-mt-4">
+            <FieldSet>
               <FieldLegend>Work schedule</FieldLegend>
               {schedule}
             </FieldSet>

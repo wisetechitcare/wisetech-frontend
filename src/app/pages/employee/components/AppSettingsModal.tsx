@@ -658,7 +658,7 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ show, onClose, onSu
                         formId={formId}
                         submitLabel={isSubmitting ? "Saving…" : "Save Changes"}
                         submitting={isSubmitting}
-                        dirty={fk.dirty}
+                        hasUnsavedChanges={fk.dirty}
                     >
                         <FormikForm id={formId}>
                             <ModalContent

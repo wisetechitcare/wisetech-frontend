@@ -389,7 +389,7 @@ export default function PlatformSettingsPage() {
         formId="platform-mfa-disable"
         submitLabel="Disable And Re-enrol"
         submitting={mfaBusy}
-        dirty={Boolean(mfaCode)}
+        hasUnsavedChanges={Boolean(mfaCode)}
       >
         <form id="platform-mfa-disable" className="grid gap-5 p-6" onSubmit={onDisableMfa} noValidate>
           {mfaError ? (
@@ -425,7 +425,7 @@ export default function PlatformSettingsPage() {
         formId="platform-change-password"
         submitLabel="Update Password"
         submitting={pwBusy}
-        dirty={Boolean(currentPassword || newPassword || confirmPassword)}
+        hasUnsavedChanges={Boolean(currentPassword || newPassword || confirmPassword)}
       >
         <form id="platform-change-password" className="grid gap-5 p-6" onSubmit={onChangePassword} noValidate>
           {pwError ? (
@@ -715,7 +715,7 @@ export default function PlatformSettingsPage() {
         submitLabel={editing ? 'Save Changes' : 'Create Plan'}
         submitting={saving}
         submitDisabled={!form.name.trim()}
-        dirty={Boolean(form.name || form.description || form.code)}
+        hasUnsavedChanges={Boolean(form.name || form.description || form.code)}
       >
         <form id="platform-plan-form" className="grid gap-4 p-6" onSubmit={onSave} noValidate>
           {formError ? (

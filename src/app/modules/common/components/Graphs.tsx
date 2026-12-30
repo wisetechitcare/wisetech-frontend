@@ -38,6 +38,7 @@ import dayjs, { Dayjs } from 'dayjs';
 import { deleteConfirmation, errorConfirmation } from '@utils/modal';
 import { deleteAttendanceRequestById, fetchApprovalInstanceByRequest } from '@services/employee';
 import ApprovalStatusTracker from '@app/pages/approvals/ApprovalStatusTracker';
+import apiErrorMessage from '@utils/apiError';
 import { saveToggleChange } from '@redux/slices/attendanceStats';
 import { fetchCompanyOverview, fetchConfiguration } from '@services/company';
 import { getAttendanceRequest } from '@services/employee';
@@ -1906,6 +1907,7 @@ export const ReportsTable = ({
     const [trackingRequestId, setTrackingRequestId] = useState<string | null>(null);
     const [trackInstanceId, setTrackInstanceId] = useState<string | null>(null);
     const [trackInstanceLoading, setTrackInstanceLoading] = useState(false);
+    const [trackError, setTrackError] = useState<string | null>(null);
     const [latitudeNew, setLatitudeNew] = useState<any>()
     const [longitudeNew, setLongitudeNew] = useState<any>()
     const toggleChange = store.getState().attendanceStats.toggleChange;
@@ -1965,13 +1967,15 @@ export const ReportsTable = ({
     const openTracker = async (requestId: string) => {
         setTrackingRequestId(requestId);
         setTrackInstanceId(null);
+        setTrackError(null);
         setTrackInstanceLoading(true);
         try {
             const res = await fetchApprovalInstanceByRequest('AttendanceRequests', requestId);
             const instance = res?.data ?? res;
             setTrackInstanceId(instance?.id ?? null);
-        } catch {
+        } catch (err) {
             setTrackInstanceId(null);
+            setTrackError(apiErrorMessage(err, 'Could not load the approval status'));
         } finally {
             setTrackInstanceLoading(false);
         }
@@ -2266,7 +2270,7 @@ export const ReportsTable = ({
                 );
             },
         },
-        ...(!fromAdmin ? [{
+        {
             id: "actions",
             header: "Actions",
             size: 120,
@@ -2274,32 +2278,35 @@ export const ReportsTable = ({
             maxSize: 150,
             enableSorting: false,
             cell: ({ row }: any) => {
-                const deleteRes = hasPermission(resourceNameMapWithCamelCase.attendanceRequest, permissionConstToUseWithHasPermission.deleteOwn, row?.original);
+                // Someone else's request: track it here, decide or edit it from the approval screens.
+                const deleteRes = !fromAdmin && hasPermission(resourceNameMapWithCamelCase.attendanceRequest, permissionConstToUseWithHasPermission.deleteOwn, row?.original);
                 const isApproved = row.original.status === Status.Approved || row.original.statusNumber === Status.Approved;
-                const isPending = row.original.status === LeaveStatus.ApprovalPending;
-                const editRes = hasPermission(resourceNameMapWithCamelCase.attendanceRequest, permissionConstToUseWithHasPermission.editOwn, row?.original);
+                const editRes = !fromAdmin && hasPermission(resourceNameMapWithCamelCase.attendanceRequest, permissionConstToUseWithHasPermission.editOwn, row?.original);
+                const canEdit = editRes && !isApproved;
+                const canDelete = deleteRes && !isApproved;
+                const canTrack = !!row.original.hasApprovalInstance;
                 return (
                     <div className="flex gap-1">
-                        {editRes && !isApproved && (
+                        {canEdit && (
                             <RowAction label="Edit" size="icon-sm" onClick={() => raiseRequest(row.original)}>
                                 <Pencil className="size-4" aria-hidden />
                             </RowAction>
                         )}
-                        {deleteRes && !isApproved && (
+                        {canDelete && (
                             <RowAction label="Delete" size="icon-sm" tint="danger" onClick={() => deleteRequest(row.original)}>
                                 <Trash2 className="size-4" aria-hidden />
                             </RowAction>
                         )}
-                        {isPending && row.original.hasApprovalInstance && (
+                        {canTrack && (
                             <RowAction label="Track Approval" size="icon-sm" onClick={() => openTracker(row.original.id)}>
                                 <MapIcon className="size-4" aria-hidden />
                             </RowAction>
                         )}
-                        {((!editRes && !deleteRes) || isApproved) && !isPending && "Not Allowed"}
+                        {!canEdit && !canDelete && !canTrack && <span className="text-muted-foreground">—</span>}
                     </div>
                 );
             },
-        } as ColumnDef<any>] : []),
+        },
     ];
 
     const raiseRequest = (attendance: any) => setEditRow(attendance);
@@ -2385,7 +2392,7 @@ export const ReportsTable = ({
                 ) : (
                     <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
                         <CircleHelp aria-hidden className="size-8" />
-                        No approval workflow found for this request.
+                        {trackError ?? 'No approval workflow found for this request.'}
                     </div>
                 )}
             </FormDialog>

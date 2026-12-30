@@ -114,9 +114,9 @@ export const EditProfile: Story = {
   args: { initialOrgId: ORG_IDS.MEP },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getAllByRole("button", { name: "Edit Profile" })[0])
-    const nav = await screen.findByRole("navigation", { name: "Form sections" })
-    await expect(within(nav).getByRole("link", { name: "Bank Details" })).toBeInTheDocument()
-    await expect(within(nav).getByRole("link", { name: "Insurance" })).toBeInTheDocument()
+    const dialog = await screen.findByRole("dialog", { name: "Edit Profile" })
+    await expect(within(dialog).getByRole("group", { name: "Bank Details" })).toBeInTheDocument()
+    await expect(within(dialog).getByRole("group", { name: "Insurance" })).toBeInTheDocument()
     await animationsSettled()
   },
 }

@@ -350,7 +350,7 @@ function Monthly({ month, resource, viewOthers, viewOwn }: { month: Dayjs, resou
                         formId={paymentFormId}
                         submitLabel={loading ? 'Please wait…' : (isUpdate ? 'Update' : 'Send Request')}
                         submitting={loading}
-                        dirty={fk.dirty}
+                        hasUnsavedChanges={fk.dirty}
                     >
                         <form id={paymentFormId} className="space-y-4" onSubmit={fk.handleSubmit} noValidate>
                             <div className="flex flex-wrap gap-6 rounded-lg border border-border bg-muted/30 px-3 py-3 text-sm">

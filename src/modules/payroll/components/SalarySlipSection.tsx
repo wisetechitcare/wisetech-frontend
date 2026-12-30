@@ -15,7 +15,7 @@ import { isAdminRole } from '@utils/media.utils';
 import { canSection } from '@utils/can';
 import { payrollService } from '@modules/payroll/services/payrollService';
 import { downloadSalarySlipXlsx, downloadSalarySlipCsv } from '@modules/payroll/utils/salarySlipExport';
-import { downloadBlobFromFetch } from '@app/pages/employee/documents/saveBlob';
+import { downloadBlobFromFetch } from '@/lib/utils/common/save-blob';
 import { Button } from '@/ds/ui/button';
 
 interface SalarySlipSectionProps {

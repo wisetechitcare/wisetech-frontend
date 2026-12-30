@@ -140,7 +140,7 @@ const FormModal: React.FC<FormModalProps> = ({
     return false;
   };
 
-  const dirty =
+  const hasUnsavedChanges =
     Boolean(levelName.trim()) ||
     Boolean(selectedEmployee) ||
     selectedEmployees.length > 0 ||
@@ -165,7 +165,7 @@ const FormModal: React.FC<FormModalProps> = ({
       formId={formId}
       submitLabel={submitLabelForMode(mode)}
       submitDisabled={isSubmitDisabled()}
-      dirty={dirty}
+      hasUnsavedChanges={hasUnsavedChanges}
       footerStart={
         showDelete ? (
           <Button type="button" variant="outline" onClick={handleDelete}>

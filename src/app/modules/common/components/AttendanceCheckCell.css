@@ -11,7 +11,6 @@
 .attendance-check-cell__meta {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 4px;
   margin-top: 4px;
   min-width: 0;
@@ -28,7 +27,14 @@
   font-weight: 500;
   line-height: 1.6;
   white-space: nowrap;
+  flex-shrink: 0;
   max-width: 160px;
+  overflow: hidden;
+}
+
+/* The ellipsis has to be on the text itself: a flex box clips loose text without one. */
+.attendance-check-cell__chip-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -49,10 +55,54 @@
   color: #6c757d;
 }
 
+.attendance-check-cell__chip--project {
+  background-color: #eef2ff;
+  color: #4338ca;
+}
+
+.attendance-check-cell__chip--lead {
+  background-color: #ecfeff;
+  color: #0e7490;
+}
+
+/* The method and purpose chips share a width, so what follows them lines up. */
+.attendance-check-cell:not(.attendance-check-cell--card) .attendance-check-cell__chip:first-child {
+  justify-content: center;
+  min-width: 54px;
+}
+
+/* Fills the column but asks for no width of its own, so a long purpose wraps
+   instead of making the whole table wider. */
+.attendance-check-cell__purpose {
+  width: 0;
+  min-width: 100%;
+  margin-top: 4px;
+}
+
+.attendance-check-cell__purpose-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.attendance-check-cell__purpose-text {
+  min-width: 0;
+  padding: 1px 0 1px 7px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
 /* Location chip */
 .attendance-check-cell__chip--location {
   background-color: #f0f2f5;
   color: #495057;
+  flex-shrink: 1;
+  min-width: 0;
   max-width: 180px;
 }
 
@@ -72,11 +122,6 @@
   outline: none;
 }
 
-.attendance-check-cell__chip-icon {
-  font-size: 0.7rem;
-  flex-shrink: 0;
-}
-
 @media (max-width: 767.98px) {
   .attendance-check-cell__chip--location {
     max-width: 110px;
@@ -84,6 +129,10 @@
 }
 
 /* A phone card has the row width, so the address wraps instead of ending in an ellipsis. */
+.attendance-check-cell--card .attendance-check-cell__meta {
+  flex-wrap: wrap;
+}
+
 .attendance-check-cell--card .attendance-check-cell__chip,
 .attendance-check-cell--card .attendance-check-cell__chip--location {
   max-width: 100%;

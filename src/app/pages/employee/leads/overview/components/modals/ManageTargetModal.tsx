@@ -115,7 +115,7 @@ const ManageTargetModal: React.FC<ManageTargetModalProps> = ({
   };
 
   const targetLabel = targetType.charAt(0).toUpperCase() + targetType.slice(1);
-  const dirty = targetData.some((v, i) => v !== baseline[i]);
+  const hasUnsavedChanges = targetData.some((v, i) => v !== baseline[i]);
 
   return (
     <FormDialog
@@ -131,7 +131,7 @@ const ManageTargetModal: React.FC<ManageTargetModalProps> = ({
       submitLabel={saving ? "Saving…" : `Sync ${targetLabel} Targets`}
       submitting={saving}
       submitDisabled={loading}
-      dirty={dirty}
+      hasUnsavedChanges={hasUnsavedChanges}
       subheader={
         <div className="flex items-center justify-between gap-2">
           <Button

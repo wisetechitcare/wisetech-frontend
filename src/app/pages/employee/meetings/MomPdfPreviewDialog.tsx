@@ -13,7 +13,7 @@ import { Skeleton } from '@/ds/ui/skeleton';
 import { cn } from '@/lib/utils';
 
 import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
-import { saveBlob } from '@pages/employee/documents/saveBlob';
+import { saveBlob } from '@/lib/utils/common/save-blob';
 import { downloadMeetingMinutesPdf } from '@services/meetingAgendaMom';
 import { apiErrorMessage } from '@utils/apiError';
 import { useShare } from "@/components/common/share/useShare";

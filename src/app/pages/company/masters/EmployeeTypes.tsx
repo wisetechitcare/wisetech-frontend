@@ -250,7 +250,7 @@ function EmployeeTypes() {
                     formId={FORM_ID}
                     submitLabel={editMode ? 'Update Employee Type' : 'Create Employee Type'}
                     submitting={saving}
-                    dirty={fk.dirty}
+                    hasUnsavedChanges={fk.dirty}
                   >
                     <Form id={FORM_ID} noValidate className="space-y-4">
                       {formError ? (

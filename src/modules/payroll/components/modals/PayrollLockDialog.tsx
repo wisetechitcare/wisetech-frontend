@@ -135,6 +135,7 @@ export function PayrollLockDialog({ mode, payrolls, monthLabel, onClose, onDone 
       submitLabel={copy.submit}
       submitting={submitting}
       submitDisabled={!targets.length || (isUnlock && !reason.trim())}
+      hasUnsavedChanges={reason.trim() !== ''}
       size="sm"
     >
       <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-4">

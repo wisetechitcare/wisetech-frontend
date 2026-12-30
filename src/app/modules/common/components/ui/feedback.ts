@@ -1,7 +1,7 @@
-import { createElement, type ReactNode } from 'react';
-import { toast as sonnerToast } from '@/ds/ui/sonner';
-import type { ConfirmDialogVariant } from './ConfirmDialog';
-import { sanitizeHtml, showDialog, type DialogResult } from './dialogStore';
+import { createElement, type ReactNode } from "react";
+import { toast as sonnerToast } from "@/ds/ui/sonner";
+import type { ConfirmDialogVariant } from "@/components/common/modal/ConfirmDialog";
+import { sanitizeHtml, showDialog, type DialogResult } from "./dialogStore";
 
 /**
  * Kit feedback helpers — toast, alert and confirm — for code that wants a one-liner.
@@ -16,7 +16,12 @@ import { sanitizeHtml, showDialog, type DialogResult } from './dialogStore';
  */
 
 /** The notice kinds the helpers accept. `question` reads as `info`. */
-export type FeedbackIcon = 'success' | 'error' | 'warning' | 'info' | 'question';
+export type FeedbackIcon =
+  | "success"
+  | "error"
+  | "warning"
+  | "info"
+  | "question";
 
 export interface FeedbackOptions {
   icon?: FeedbackIcon;
@@ -26,17 +31,17 @@ export interface FeedbackOptions {
 }
 
 const VARIANT_FOR_ICON: Record<FeedbackIcon, ConfirmDialogVariant> = {
-  success: 'success',
-  error: 'error',
-  warning: 'warning',
-  info: 'info',
-  question: 'info',
+  success: "success",
+  error: "error",
+  warning: "warning",
+  info: "info",
+  question: "info",
 };
 
 function toastDescription(opts: FeedbackOptions): ReactNode | undefined {
   const html = sanitizeHtml(opts.html);
   if (html !== undefined) {
-    return createElement('div', { dangerouslySetInnerHTML: { __html: html } });
+    return createElement("div", { dangerouslySetInnerHTML: { __html: html } });
   }
   return opts.text;
 }
@@ -49,25 +54,42 @@ function toastDescription(opts: FeedbackOptions): ReactNode | undefined {
  * Resolves immediately (it no longer waits for the toast to close), so `await toast(...)`
  * still compiles and runs; nothing after it is held up by the notice.
  */
-export function toast(opts: FeedbackOptions & { timer?: number; onClick?: () => void; actionLabel?: string }): Promise<void> {
+export function toast(
+  opts: FeedbackOptions & {
+    timer?: number;
+    onClick?: () => void;
+    actionLabel?: string;
+  },
+): Promise<void> {
   const duration = opts.timer ?? 3200;
   const description = toastDescription(opts);
   // Optional action, e.g. "take me to the field this is about" — a real button, so keyboards and screen readers reach it.
-  const action = opts.onClick ? { action: { label: opts.actionLabel ?? 'Go there', onClick: opts.onClick } } : {};
-  const options = { ...(description !== undefined ? { description } : {}), duration, ...action };
+  const action = opts.onClick
+    ? {
+        action: {
+          label: opts.actionLabel ?? "Go there",
+          onClick: opts.onClick,
+        },
+      }
+    : {};
+  const options = {
+    ...(description !== undefined ? { description } : {}),
+    duration,
+    ...action,
+  };
 
   switch (opts.icon) {
-    case 'success':
+    case "success":
       sonnerToast.success(opts.title, options);
       break;
-    case 'error':
+    case "error":
       sonnerToast.error(opts.title, options);
       break;
-    case 'warning':
+    case "warning":
       sonnerToast.warning(opts.title, options);
       break;
-    case 'info':
-    case 'question':
+    case "info":
+    case "question":
       sonnerToast.info(opts.title, options);
       break;
     default:
@@ -77,28 +99,34 @@ export function toast(opts: FeedbackOptions & { timer?: number; onClick?: () => 
 }
 
 /** Alert with a single acknowledge button. */
-export function alertDialog(opts: FeedbackOptions & { confirmText?: string }): Promise<DialogResult> {
+export function alertDialog(
+  opts: FeedbackOptions & { confirmText?: string },
+): Promise<DialogResult> {
   return showDialog({
-    variant: opts.icon ? VARIANT_FOR_ICON[opts.icon] : 'info',
+    variant: opts.icon ? VARIANT_FOR_ICON[opts.icon] : "info",
     title: opts.title,
     message: opts.text,
     html: opts.html,
-    confirmLabel: opts.confirmText ?? 'OK',
+    confirmLabel: opts.confirmText ?? "OK",
     showCancel: false,
   });
 }
 
 /** Confirm — resolves true when confirmed. Pass `danger` for destructive actions. */
 export async function confirmDialog(
-  opts: FeedbackOptions & { confirmText?: string; cancelText?: string; danger?: boolean },
+  opts: FeedbackOptions & {
+    confirmText?: string;
+    cancelText?: string;
+    danger?: boolean;
+  },
 ): Promise<boolean> {
   const res = await showDialog({
-    variant: opts.danger ? 'delete' : VARIANT_FOR_ICON[opts.icon ?? 'warning'],
+    variant: opts.danger ? "delete" : VARIANT_FOR_ICON[opts.icon ?? "warning"],
     title: opts.title,
     message: opts.text,
     html: opts.html,
-    confirmLabel: opts.confirmText ?? 'Confirm',
-    cancelLabel: opts.cancelText ?? 'Cancel',
+    confirmLabel: opts.confirmText ?? "Confirm",
+    cancelLabel: opts.cancelText ?? "Cancel",
     danger: opts.danger,
   });
   return res.isConfirmed;

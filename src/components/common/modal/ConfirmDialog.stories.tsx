@@ -1,17 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, screen, userEvent } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor } from 'storybook/test'
 import { Archive } from 'lucide-react'
-import { DialogTitle } from '@mui/material'
-import { ThemeProvider } from '@mui/material/styles'
 
-import { Button } from '@/ds/ui/button'
+import Button from '@/components/common/button/Button'
 import { ConfirmDialog, ConfirmDialogKind } from './ConfirmDialog'
-import { GlassDialog } from './glass'
-import { GlassDialogActions } from './GlassDialogActions'
 
-import { BRAND_PRESETS } from '@/app/theme/appearance'
-import { makeWisetechTheme } from '@/app/theme/wisetechTheme'
+import { ButtonVariant } from '@/components/common/button/button-variants'
+import { animationsSettled } from '@/ds/lib/motion'
 
 const OPEN_DIALOG_LABEL = 'Open modal'
 const CANCEL_LABEL = 'Cancel'
@@ -31,7 +27,7 @@ function DialogTrigger({ onClose, renderDialog }: DialogTriggerProps) {
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
+      <Button variant={ButtonVariant.OUTLINE} onClick={() => setOpen(true)}>
         {OPEN_DIALOG_LABEL}
       </Button>
       {renderDialog(open, close)}
@@ -44,6 +40,7 @@ const widthOf = (element: Element) => element.getBoundingClientRect().width
 const openDialogAndCompareFooterButtons: Story['play'] = async ({ canvas }) => {
   await userEvent.click(canvas.getByRole('button', { name: new RegExp(OPEN_DIALOG_LABEL, 'i') }))
   const cancel = await screen.findByRole('button', { name: CANCEL_LABEL })
+  await animationsSettled()
   const confirm = cancel.nextElementSibling!
   const footerWidth = widthOf(cancel.parentElement!)
 
@@ -55,26 +52,17 @@ const openDialogAndCompareFooterButtons: Story['play'] = async ({ canvas }) => {
  * **The one modal for the whole app.** Use it for every confirm, delete, discard, warning
  * and success / error / info notice. Don't build a new modal for these.
  *
- * - Import: `import { ConfirmDialog } from '@/app/modules/common/components/ui'`
+ * - Import: `import { ConfirmDialog } from '@/components/common/modal/ConfirmDialog'`
  * - Pick a `variant`. It sets the icon, colour, title and button labels. Override any of them with props.
  * - `showCancel={false}` gives a single acknowledge button (notices).
- * - `secondaryAction` adds a third button, `loading` locks the modal while the action runs,
- *   `children` adds extra content under the message.
- * - Two buttons always split the footer 50/50. Form modals use the same footer (`GlassDialogActions`).
+ * - `secondaryAction` adds a third button, `loading` locks the modal while the action runs.
+ * - `requireReason` asks for a reason (up to 250 characters) and passes it to `onConfirm`. It is the only field.
+ * - Two buttons always split the footer 50/50.
+ * - For a form use Form Dialog. For any other content use Modal, which this is built on.
  */
 const meta = {
   title: 'Feedback & Overlays/Modal/Confirm Dialog',
   component: ConfirmDialog,
-  decorators: [
-    (Story, { globals }) => {
-      const brandPreset = BRAND_PRESETS.find((preset) => preset.id === globals.brand) ?? BRAND_PRESETS[0]
-      return (
-        <ThemeProvider theme={makeWisetechTheme(globals.mode, brandPreset.brand)}>
-          <Story />
-        </ThemeProvider>
-      )
-    },
-  ],
   render: (args) => (
     <DialogTrigger
       onClose={args.onClose}
@@ -100,15 +88,36 @@ export const Confirm: Story = {
   play: openDialogAndCompareFooterButtons,
 }
 
-/** Destructive action: danger button, named after what it does. */
+/** Destructive action: danger button, named after what it does. `requireReason` asks why first. */
 export const Delete: Story = {
   args: {
     variant: ConfirmDialogKind.DELETE,
     title: 'Delete Meera Joshi?',
     message: 'Her attendance, leave and payslips stay in reports. This cannot be undone.',
     confirmLabel: 'Delete employee',
+    requireReason: true,
   },
-  play: openDialogAndCompareFooterButtons,
+  play: async (context) => {
+    await openDialogAndCompareFooterButtons(context)
+    const { onConfirm } = context.args
+    const reason = screen.getByRole('textbox', { name: 'Reason' })
+    const confirm = screen.getByRole('button', { name: /delete employee/i })
+    const dialogHeight = screen.getByRole('dialog').offsetHeight
+
+    await userEvent.click(confirm)
+    await expect(await screen.findByText('Enter a reason.')).toBeVisible()
+    await expect(reason).toHaveFocus()
+    await expect(onConfirm).not.toHaveBeenCalled()
+
+    await userEvent.paste('\n'.repeat(300))
+    await expect(reason).toHaveValue('\n'.repeat(250))
+    await expect(screen.getByRole('dialog').offsetHeight - dialogHeight).toBeLessThanOrEqual(32)
+
+    await userEvent.clear(reason)
+    await userEvent.type(reason, ' Left the company ')
+    await userEvent.click(confirm)
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledWith('Left the company'))
+  },
 }
 
 /** Leaving a form with unsaved edits. Cancel keeps the user where they are. */
@@ -121,7 +130,7 @@ export const Discard: Story = {
   },
 }
 
-/** Risky but allowed: warning icon. Use `confirmTone="danger"` for a red button. */
+/** Risky but allowed: warning icon. */
 export const Warning: Story = {
   args: {
     variant: ConfirmDialogKind.WARNING,
@@ -175,24 +184,7 @@ export const WithSecondaryAction: Story = {
   },
 }
 
-/** Extra content under the message (lists, hints). */
-export const WithExtraContent: Story = {
-  args: {
-    variant: ConfirmDialogKind.DELETE,
-    title: 'Delete 3 Branches?',
-    message: 'These branches and their devices will be removed:',
-    confirmLabel: 'Delete branches',
-    children: (
-      <ul className="list-disc ps-5 text-sm">
-        <li>Pune</li>
-        <li>Nashik</li>
-        <li>Nagpur</li>
-      </ul>
-    ),
-  },
-}
-
-/** Any icon: pass an AppIcon name or your own node. */
+/** Any icon: pass a registry icon name or your own node. */
 export const CustomIcon: Story = {
   args: {
     variant: ConfirmDialogKind.DELETE,
@@ -209,20 +201,4 @@ export const Loading: Story = {
     loading: true,
     loadingLabel: 'Publishing…',
   },
-}
-
-/** Form modals use the same footer (GlassDialogActions): Cancel + Save split 50/50 too. */
-export const FormFooter: Story = {
-  render: (args) => (
-    <DialogTrigger
-      onClose={args.onClose}
-      renderDialog={(open, close) => (
-        <GlassDialog open={open} onClose={close} maxWidth="xs" fullWidth>
-          <DialogTitle>Edit album</DialogTitle>
-          <GlassDialogActions onCancel={close} onSubmit={args.onConfirm} />
-        </GlassDialog>
-      )}
-    />
-  ),
-  play: openDialogAndCompareFooterButtons,
 }

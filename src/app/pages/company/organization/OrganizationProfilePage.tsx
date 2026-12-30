@@ -61,7 +61,6 @@ export default function OrganizationProfilePage() {
         title="Branches"
         description="Manage this organization’s locations"
         icon={<Building2 aria-hidden />}
-        tone="cyan"
         size="xl"
       >
         <Branches

@@ -104,7 +104,7 @@ export const BillingTrackerTaskDialog: React.FC<BillingTrackerTaskDialogProps> =
 
   const nameOk = Boolean(values.taskName.trim());
   const canSave = nameOk && !createMutation.isPending;
-  const dirty =
+  const hasUnsavedChanges =
     Boolean(values.taskName.trim()) ||
     Boolean(values.taskDescription?.trim()) ||
     Boolean(values.dueDate) ||
@@ -145,7 +145,7 @@ export const BillingTrackerTaskDialog: React.FC<BillingTrackerTaskDialogProps> =
       submitLabel={createMutation.isPending ? "Creating…" : "Create task"}
       submitting={createMutation.isPending}
       submitDisabled={!canSave}
-      dirty={dirty}
+      hasUnsavedChanges={hasUnsavedChanges}
     >
       <form
         id={FORM_ID}

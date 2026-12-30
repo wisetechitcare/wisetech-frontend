@@ -277,7 +277,7 @@ function CustomRules() {
             submitLabel={loading ? "Saving…" : "Save Rule"}
             submitting={loading}
             submitDisabled={!formikProps.isValid}
-            dirty={formikProps.dirty}
+            hasUnsavedChanges={formikProps.dirty}
           >
             <Form className="space-y-4" noValidate id={formId}>
               <TextInput

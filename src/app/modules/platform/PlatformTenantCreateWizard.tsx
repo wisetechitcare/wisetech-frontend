@@ -113,7 +113,7 @@ export function PlatformTenantCreateWizard({ open, onOpenChange, onCreated }: Pl
   const [workEmailAvail, setWorkEmailAvail] = useState<ProvisionAvailabilitySlot | null>(null)
   const [workEmailChecking, setWorkEmailChecking] = useState(false)
 
-  const dirty =
+  const hasUnsavedChanges =
     orgName.trim() !== '' ||
     orgAddress.trim() !== '' ||
     hoAddress.trim() !== '' ||
@@ -647,9 +647,8 @@ export function PlatformTenantCreateWizard({ open, onOpenChange, onCreated }: Pl
       title="Create Tenant"
       description="Root organization, head office, packs, and the first Owner — all or nothing."
       icon={<Building2 aria-hidden />}
-      tone="brand"
       size="2xl"
-      dirty={dirty}
+      hasUnsavedChanges={hasUnsavedChanges}
       submitting={busy}
       subheader={<Stepper steps={[...WIZARD_STEPS]} activeStep={step} completed={completed} />}
       footer={(requestClose) => (

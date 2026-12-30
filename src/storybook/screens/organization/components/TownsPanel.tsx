@@ -69,11 +69,10 @@ export function TownsPanel() {
         title="Rename town"
         description={renaming ? `Branches in ${renaming.name} move with it.` : undefined}
         icon={<Pencil />}
-        tone="cyan"
         size="sm"
         formId={RENAME_FORM_ID}
         submitDisabled={!trimmed || duplicate || trimmed === renaming?.name}
-        dirty={trimmed !== renaming?.name}
+        hasUnsavedChanges={trimmed !== renaming?.name}
       >
         <form id={RENAME_FORM_ID} noValidate onSubmit={rename}>
           <Field data-invalid={duplicate || undefined}>

@@ -954,7 +954,7 @@ const TeamsSection: React.FC<{ lead: any }> = ({ lead }) => {
         icon={<Users aria-hidden />}
         size={teamStep === 2 ? 'xl' : 'default'}
         submitting={savingTeam}
-        dirty={Boolean(draftTeamId) || rosterDraft.length > 0}
+        hasUnsavedChanges={Boolean(draftTeamId) || rosterDraft.length > 0}
         footer={(requestClose) =>
           teamStep === 1 ? (
             <FormDialogActions onCancel={requestClose} disabled={savingTeam}>

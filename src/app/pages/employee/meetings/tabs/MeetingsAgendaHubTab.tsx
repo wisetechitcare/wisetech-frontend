@@ -79,7 +79,7 @@ import { projectContactOptions, type ContactOption } from '@app/modules/common/c
 import { sectioned } from '../momAttendeeOptions';
 import { useAgendaStatusOptions } from '../useAgendaStatusOptions';
 
-import { saveBlob } from '../../documents/saveBlob';
+import { saveBlob } from '@/lib/utils/common/save-blob';
 
 // Loaded on first use: it brings the PDF renderer.
 const MomPdfPreviewDialog = lazy(() => import('../MomPdfPreviewDialog'));

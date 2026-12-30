@@ -75,6 +75,8 @@ export interface IEmployeesAttendance {
   checkoutWorkingMethod?: string;
   /** What the punch was for, worded by the server; null when no one stated one. */
   purposeSummary?: string | null;
+  purposeType?: PunchPurposeType | null;
+  purposeLabel?: string | null;
 }
 
 export interface WorkingMethod {

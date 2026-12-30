@@ -405,13 +405,12 @@ export default function PlatformSupportPage() {
         title="New Support Session"
         description={`Normal requests need tenant Admin approval (max ${policy.supportNormalMaxMinutes} min). Break-glass starts now (max ${policy.supportBreakGlassMaxMinutes} min) and alerts Admins.`}
         icon={<Headset aria-hidden />}
-        tone="brand"
         formId="support-create-form"
         submitLabel={breakGlass ? 'Start Break-Glass' : 'Request Access'}
         submitVariant={breakGlass ? 'destructive' : 'default'}
         submitting={createBusy}
         submitDisabled={!rootOrganizationId || reason.trim().length < reasonMin}
-        dirty={Boolean(rootOrganizationId || reason || totpCode)}
+        hasUnsavedChanges={Boolean(rootOrganizationId || reason || totpCode)}
       >
         <form id="support-create-form" className="grid gap-4 p-6" onSubmit={onCreate} noValidate>
           {createError ? (
@@ -517,7 +516,7 @@ export default function PlatformSupportPage() {
         submitLabel="Activate"
         submitting={activateBusy}
         submitDisabled={activateCode.trim().length !== 6}
-        dirty={Boolean(activateCode)}
+        hasUnsavedChanges={Boolean(activateCode)}
       >
         <form id="support-activate-form" className="grid gap-4 p-6" onSubmit={onActivate} noValidate>
           <MfaCodeField
@@ -542,7 +541,7 @@ export default function PlatformSupportPage() {
         submitLabel="Enter Tenant App"
         submitting={viewAsBusy}
         submitDisabled={!employeeId || (viewAsBusy && employees.length === 0)}
-        dirty={Boolean(employeeId)}
+        hasUnsavedChanges={Boolean(employeeId)}
       >
         <form id="support-view-as-form" className="grid gap-4 p-6" onSubmit={onViewAs} noValidate>
           {viewAsBusy && employees.length === 0 ? (

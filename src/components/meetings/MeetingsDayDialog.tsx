@@ -88,7 +88,7 @@ export function MeetingsDayDialog({
             <ScheduleMeetingButton className="ms-auto" onClick={() => create(halfOpening(day, DayHalf.AM))} />
           )}
         </>
-      ) : null}
+      ) : undefined}
     >
       {meetings.length === 0 ? (
         <DayMeetings {...dayProps} onCreate={create} />

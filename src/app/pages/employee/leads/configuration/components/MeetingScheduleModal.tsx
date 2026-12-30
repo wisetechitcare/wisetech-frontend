@@ -95,12 +95,12 @@ const MeetingScheduleModal: React.FC<MeetingScheduleModalProps> = ({
   const [brackets, setBrackets] = useState<DraftBracket[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dirty, setDirty] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
 
   useEffect(() => {
     if (!show) return;
     setError(null);
-    setDirty(false);
+    setHasUnsavedChanges(false);
     if (isEditing && initialData) {
       setName(initialData.name || "");
       setDescription(initialData.description || "");
@@ -118,7 +118,7 @@ const MeetingScheduleModal: React.FC<MeetingScheduleModalProps> = ({
     }
   }, [show, isEditing, initialData]);
 
-  const markDirty = () => setDirty(true);
+  const markDirty = () => setHasUnsavedChanges(true);
 
   const updateBracket = (bi: number, patch: Partial<DraftBracket>) => {
     setBrackets((prev) => prev.map((b, i) => (i === bi ? { ...b, ...patch } : b)));
@@ -240,7 +240,7 @@ const MeetingScheduleModal: React.FC<MeetingScheduleModalProps> = ({
       submitLabel={isSubmitting ? "Saving…" : isEditing ? "Update Schedule" : "Save Schedule"}
       submitting={isSubmitting}
       submitDisabled={!name.trim() || brackets.length === 0}
-      dirty={dirty}
+      hasUnsavedChanges={hasUnsavedChanges}
     >
       <form
         id={FORM_ID}

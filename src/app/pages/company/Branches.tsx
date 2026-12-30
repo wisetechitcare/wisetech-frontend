@@ -2,7 +2,7 @@ import { resolveActiveOrgId } from '@utils/activeOrg';
 import React, { useEffect, useRef, useState } from 'react'
 import { Form, Formik, FormikProps, FormikValues } from 'formik'
 import * as Yup from 'yup'
-import { Building2, Clock, LocateFixed, MapPin, Plus, Settings2, TriangleAlert, Info } from 'lucide-react'
+import { Building2, Clock, LocateFixed, MapPin, Plus, TriangleAlert, Info } from 'lucide-react'
 import { PageLink, PageTitle } from '@metronic/layout/core'
 import { Alert, AlertDescription } from '@/ds/ui/alert'
 import { Badge } from '@/ds/ui/badge'
@@ -782,21 +782,14 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
               title={editMode ? 'Edit branch' : 'New branch'}
               description="Location, address and attendance coordinates"
               icon={<Building2 aria-hidden />}
-              tone="cyan"
               size="2xl"
               formId={FORM_ID}
               submitLabel={editMode ? 'Save changes' : 'Create branch'}
               submitting={loading}
-              dirty={formikProps.dirty}
-              sections={[
-                { id: 'branch-details', label: 'Branch details', icon: <Building2 aria-hidden />, invalid: Boolean(err('name')) },
-                { id: 'branch-location', label: 'Location', icon: <MapPin aria-hidden />, invalid: Boolean(err('countryId') || err('stateId') || err('cityId') || err('postalCode')) },
-                { id: 'branch-coordinates', label: 'Map coordinates', icon: <LocateFixed aria-hidden />, invalid: Boolean(err('latitude') || err('longitude') || err('address')) },
-                { id: 'branch-preferences', label: 'Preferences', icon: <Settings2 aria-hidden /> },
-              ]}
+              hasUnsavedChanges={formikProps.dirty}
             >
               <Form id={FORM_ID} noValidate className="space-y-8">
-                <section id="branch-details" className="scroll-mt-4">
+                <section>
                   <FieldSet>
                     <FieldLegend>Branch details</FieldLegend>
                     <AutoGrid min={220} stretch>
@@ -831,7 +824,7 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
                   </FieldSet>
                 </section>
 
-                <section id="branch-location" className="scroll-mt-4">
+                <section>
                   <FieldSet>
                     <FieldLegend>Location</FieldLegend>
                     <AutoGrid min={220} stretch>
@@ -925,7 +918,7 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
                   </FieldSet>
                 </section>
 
-                <section id="branch-coordinates" className="scroll-mt-4">
+                <section>
                   <FieldSet>
                     <FieldLegend>Map coordinates</FieldLegend>
                     <FieldDescription>Used to validate on-site attendance check-ins.</FieldDescription>
@@ -960,7 +953,7 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
                   </FieldSet>
                 </section>
 
-                <section id="branch-preferences" className="scroll-mt-4">
+                <section>
                   <FieldSet>
                     <FieldLegend>Preferences</FieldLegend>
                     <AutoGrid min={220} stretch>

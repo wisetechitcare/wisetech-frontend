@@ -6,7 +6,7 @@ import { BrandHeader } from "@/ds/patterns/brand-header";
 import { downloadDocumentFile } from "@services/employee";
 import type { VaultDocument } from "@services/employee";
 import { DOCUMENT_KINDS, getFileKind, resolveFileName } from "../documentKinds";
-import { saveBlob } from "../saveBlob";
+import { saveBlob } from "@/lib/utils/common/save-blob";
 
 interface DocumentPreviewDialogProps {
   /** Whose vault the document belongs to — the download is served per employee. */

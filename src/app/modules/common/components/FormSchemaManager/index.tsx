@@ -222,7 +222,7 @@ export default function FormSchemaManager({ show, sections, onSave, onClose, inf
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show]);
 
-  const dirty = useMemo(() => !!opened && JSON.stringify(local) !== opened, [local, opened]);
+  const hasUnsavedChanges = useMemo(() => !!opened && JSON.stringify(local) !== opened, [local, opened]);
   const active = local.find(s => s.id === activeId);
 
   const patchSection = (patch: Partial<IFormSection>) =>
@@ -321,11 +321,10 @@ export default function FormSchemaManager({ show, sections, onSave, onClose, inf
       title="Manage form fields"
       description={`${builtinCount} built-in · ${customCount} custom section${customCount !== 1 ? 's' : ''} · ${totalCustomFields} custom field${totalCustomFields !== 1 ? 's' : ''}`}
       icon={<Settings2 aria-hidden />}
-      tone="blue"
       size="2xl"
       formId={FORM_ID}
       submitLabel="Apply changes"
-      dirty={dirty}
+      hasUnsavedChanges={hasUnsavedChanges}
       footerStart={<span className="text-xs text-muted-foreground">Changes apply after you save the form.</span>}
     >
       <form id={FORM_ID} noValidate onSubmit={(e) => { e.preventDefault(); handleSave(); }}

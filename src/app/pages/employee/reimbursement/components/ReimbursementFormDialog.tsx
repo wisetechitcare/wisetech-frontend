@@ -140,7 +140,7 @@ export function ReimbursementFormDialog(props: ReimbursementFormDialogProps) {
           formId="reimbursement-form"
           submitLabel={props.submitLabel}
           submitting={props.submitting || formik.isSubmitting}
-          dirty={formik.dirty}
+          hasUnsavedChanges={formik.dirty}
         >
           {props.banner && <div className="mb-5">{props.banner}</div>}
           <Form id="reimbursement-form" noValidate>

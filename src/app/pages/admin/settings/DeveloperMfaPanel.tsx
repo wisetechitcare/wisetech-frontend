@@ -439,14 +439,13 @@ function DeveloperMfaPanelBody() {
                 title="Disable MFA"
                 description="Enter a current authenticator code to turn MFA off."
                 icon={<ShieldOff aria-hidden />}
-                tone="danger"
                 size="sm"
                 formId="system-pin-mfa-disable"
                 submitLabel="Disable MFA"
                 submitVariant="destructive"
                 submitting={busy}
                 submitDisabled={code.length !== 6}
-                dirty={code.length > 0}
+                hasUnsavedChanges={code.length > 0}
             >
                 <form id="system-pin-mfa-disable" className="grid gap-4" onSubmit={(event) => { event.preventDefault(); void disableSelf(); }} noValidate>
                     {error ? (
@@ -476,7 +475,7 @@ function DeveloperMfaPanelBody() {
                 submitLabel="Use recovery code"
                 submitting={busy}
                 submitDisabled={code.trim().length < 8}
-                dirty={code.trim().length > 0}
+                hasUnsavedChanges={code.trim().length > 0}
             >
                 <form id="system-pin-mfa-recovery" className="grid gap-4" onSubmit={(event) => { event.preventDefault(); void recoverSelf(); }} noValidate>
                     {error ? (

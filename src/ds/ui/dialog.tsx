@@ -52,14 +52,16 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  portalProps,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  portalProps?: DialogPrimitive.Portal.Props
 }) {
   // Crisp text at rest: see useSettledWhenOpen (src/ds/lib/motion.ts).
   const settledRef = useSettledRef()
   return (
-    <DialogPortal>
+    <DialogPortal {...portalProps}>
       <DialogOverlay />
       <DialogPrimitive.Popup
         ref={settledRef}

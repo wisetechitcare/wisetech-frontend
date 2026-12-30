@@ -1,10 +1,12 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, userEvent, within } from 'storybook/test'
-import { Button } from '@/ds/ui/button'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+import Button from '@/components/common/button/Button'
+import { BrandHeader } from './brand-header'
 import { FullscreenWizard } from './fullscreen-wizard'
 import { FormDialogActions } from './form-dialog'
 import { Stepper } from './stepper'
+import { ButtonVariant } from '@/components/common/button/button-variants'
 
 /**
  * Viewport-sized wizard host for Lead / company / onboarding. Not Patterns/Form Dialog —
@@ -48,12 +50,7 @@ function DemoWizard() {
         className="bg-muted/30"
       >
         <div className="flex h-full min-h-0 flex-col bg-background">
-          <header className="flex h-[92px] shrink-0 items-center border-b border-border bg-primary px-6 text-primary-foreground">
-            <div>
-              <p className="m-0 text-xs font-semibold uppercase tracking-wide opacity-80">Demo</p>
-              <h2 className="m-0 text-lg font-semibold">Add Record</h2>
-            </div>
-          </header>
+          <BrandHeader size="workspace" rule="divider" title="Add Record" subtitle="Demo" className="h-27" />
           <div className="border-b border-border px-6 py-3">
             <Stepper
               steps={steps}
@@ -69,7 +66,7 @@ function DemoWizard() {
           <footer className="shrink-0 border-t border-border px-6 py-4">
             <FormDialogActions onCancel={() => setOpen(false)}>
               {step > 0 ? (
-                <Button type="button" variant="outline" onClick={() => setStep((s) => s - 1)}>
+                <Button type="button" variant={ButtonVariant.OUTLINE} onClick={() => setStep((s) => s - 1)}>
                   Back
                 </Button>
               ) : null}
@@ -97,8 +94,9 @@ export const OpenAndClose: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Open Wizard' }))
     const close = await within(document.body).findByRole('button', { name: 'Close demo wizard' })
-    await expect(close).toBeVisible()
+    await waitFor(() => expect(close).toBeVisible())
     await userEvent.click(close)
+    await waitFor(() => expect(within(document.body).queryByRole('dialog')).not.toBeInTheDocument())
     await expect(canvas.getByRole('button', { name: 'Open Wizard' })).toBeVisible()
   },
 }

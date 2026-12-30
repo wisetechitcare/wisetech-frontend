@@ -196,12 +196,14 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
     const [round, setRound] = useState(1);
     const [scoreFor, setScoreFor] = useState<Interview | null>(null);
     const [score, setScore] = useState<ScorecardPayload>(blankScorecard());
+    const [scoreChanged, setScoreChanged] = useState<boolean>(false);
     const [historyId, setHistoryId] = useState<string | null>(null);
     // When true, the slot is offered for self-scheduling instead of directly booked.
     const [offered, setOffered] = useState(false);
     // Consent for the dialog in front of the user: scheduling, or cancelling.
     const [notify, setNotify] = useState(false);
     const [cancelFor, setCancelFor] = useState<Interview | null>(null);
+    const [openedSchedule, setOpenedSchedule] = useState<string>("");
 
     // The rubric for the interview being scored. Resolved server-side from the
     // requisition's designation, falling back to the tenant default; null is an ordinary
@@ -217,11 +219,17 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
     const decisions = rubric?.decisions;
     /** A rating the server would accept. Its absence is why Save was failing on press. */
     const ratingGiven = !!scale && score.overallRating >= scale.min && score.overallRating <= scale.max;
-    const setFactor = (factorId: string, value: number | null) =>
+    const editScore = (patch: Partial<ScorecardPayload>) => {
+        setScoreChanged(true);
+        setScore((prev) => ({ ...prev, ...patch }));
+    };
+    const setFactor = (factorId: string, value: number | null) => {
+        setScoreChanged(true);
         setScore((prev) => {
             const { [factorId]: _cleared, ...rest } = prev.factorScores ?? {};
             return { ...prev, factorScores: value === null ? rest : { ...rest, [factorId]: value } };
         });
+    };
 
     // Once the server says which vocabulary applies, values the rubric would REJECT are
     // replaced; a rating the interviewer already entered inside the range is left alone.
@@ -311,8 +319,10 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
         setEditingId(null);
         setOffered(false);
         setNotify(false);
-        setForm({ ...emptySchedule(), applicationId, scheduledStart: toLocalInput(start), scheduledEnd: toLocalInput(end) });
+        const opened = { ...emptySchedule(), applicationId, scheduledStart: toLocalInput(start), scheduledEnd: toLocalInput(end) };
+        setForm(opened);
         setRound(interviews.length + 1);
+        setOpenedSchedule(JSON.stringify([opened, interviews.length + 1, false, false]));
         setScheduleOpen(true);
     };
 
@@ -320,7 +330,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
         setEditingId(iv.id);
         // What was chosen for this interview before, shown so it can be changed.
         setNotify(iv.emailNotify ?? false);
-        setForm({
+        const opened = {
             applicationId,
             type: iv.type,
             mode: iv.mode,
@@ -329,8 +339,10 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
             meetingLink: iv.meetingLink ?? "",
             location: iv.location ?? "",
             panelistIds: iv.panelistIds ?? [],
-        });
+        };
+        setForm(opened);
         setRound(iv.round);
+        setOpenedSchedule(JSON.stringify([opened, iv.round, offered, iv.emailNotify ?? false]));
         setScheduleOpen(true);
     };
 
@@ -341,7 +353,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
         setNotify(iv.emailNotify ?? false);
         setCancelFor(iv);
     };
-    const openScorecard = (iv: Interview) => { setScore(blankScorecard()); setScoreFor(iv); };
+    const openScorecard = (iv: Interview) => { setScore(blankScorecard()); setScoreChanged(false); setScoreFor(iv); };
 
     const endAfterStart = !!form.scheduledStart && !!form.scheduledEnd && dayjs(form.scheduledEnd).isAfter(dayjs(form.scheduledStart));
     // OFFERED slots don't require panelists — the panel is invited after the candidate books.
@@ -467,6 +479,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                 submitLabel={editingId ? (notify ? "Save & Notify" : "Save") : offered ? "Offer slot" : notify ? "Schedule & Invite" : "Schedule"}
                 submitting={scheduleMut.isPending}
                 submitDisabled={!canSchedule}
+                hasUnsavedChanges={JSON.stringify([form, round, offered, notify]) !== openedSchedule}
             >
                 <form
                     id="interview-schedule"
@@ -569,6 +582,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                 // validates the rating against the scale, so an unset one was an enabled button
                 // that failed on press.
                 submitDisabled={!ratingGiven || !decisions || !score.recommendation}
+                hasUnsavedChanges={scoreChanged}
             >
                 <form
                     id="interview-scorecard"
@@ -612,7 +626,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                                 <RatingControl
                                     scale={scale}
                                     value={score.overallRating >= scale.min ? score.overallRating : ""}
-                                    onChange={(v) => setScore({ ...score, overallRating: v ?? -1 })}
+                                    onChange={(v) => editScore({ overallRating: v ?? -1 })}
                                     ariaLabel={`Overall rating — ${scale.label}`}
                                     className="w-full"
                                 />
@@ -625,7 +639,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                                 <OptionSelect
                                     id="interview-decision"
                                     value={score.recommendation}
-                                    onChange={(v) => setScore({ ...score, recommendation: v })}
+                                    onChange={(v) => editScore({ recommendation: v })}
                                     options={decisions.options.map((o) => ({ value: o.value, label: o.label }))}
                                 />
                             </Field>
@@ -640,7 +654,7 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
                             id="interview-comments"
                             rows={3}
                             value={score.comments ?? ""}
-                            onChange={(e) => setScore({ ...score, comments: e.target.value })}
+                            onChange={(e) => editScore({ comments: e.target.value })}
                             placeholder="What did you see? Evidence beats adjectives."
                         />
                     </Field>

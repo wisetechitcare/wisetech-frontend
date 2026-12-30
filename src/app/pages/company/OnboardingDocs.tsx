@@ -291,7 +291,7 @@ function OnBoardingDocs() {
                             formId={FORM_ID}
                             submitLabel={editMode ? 'Update Document' : 'Create Document'}
                             submitting={saving}
-                            dirty={fk.dirty}
+                            hasUnsavedChanges={fk.dirty}
                         >
                             <Form id={FORM_ID} noValidate className="space-y-4">
                                 {formError ? (

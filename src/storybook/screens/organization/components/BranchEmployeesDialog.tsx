@@ -30,7 +30,6 @@ export function BranchEmployeesDialog({ branch, onOpenChange }: BranchEmployeesD
       title="Employees"
       description={branch ? `${branch.name} · ${plural(people.length, "employee")}` : undefined}
       icon={<Users />}
-      tone="info"
     >
       <div className="space-y-3">
         <InputGroup>

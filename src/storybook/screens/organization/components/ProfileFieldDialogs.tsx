@@ -33,7 +33,7 @@ export function FieldDialog({ field, takenLabels, onSubmit, onOpenChange }: Fiel
   const [required, setRequired] = useState<boolean>(field?.required ?? false)
   const trimmed = label.trim()
   const duplicate = takenLabels.some((l) => l.toLowerCase() === trimmed.toLowerCase() && l !== field?.label)
-  const dirty = trimmed !== (field?.label ?? "") || type !== initialType || required !== (field?.required ?? false)
+  const hasUnsavedChanges = trimmed !== (field?.label ?? "") || type !== initialType || required !== (field?.required ?? false)
   const typeFixed = field?.isSystem && (field.fixedType || field.essential)
 
   function submit(e: FormEvent) {
@@ -52,8 +52,8 @@ export function FieldDialog({ field, takenLabels, onSubmit, onOpenChange }: Fiel
       size="sm"
       formId={FIELD_FORM_ID}
       submitLabel={field ? "Apply" : "Add field"}
-      submitDisabled={!trimmed || duplicate || !dirty}
-      dirty={dirty}
+      submitDisabled={!trimmed || duplicate || !hasUnsavedChanges}
+      hasUnsavedChanges={hasUnsavedChanges}
     >
       <form id={FIELD_FORM_ID} noValidate onSubmit={submit}>
         <FieldGroup className="gap-4">
@@ -121,7 +121,7 @@ export function SectionDialog({ title, onSubmit, onOpenChange }: SectionDialogPr
       formId={SECTION_FORM_ID}
       submitLabel={title ? "Rename" : "Add section"}
       submitDisabled={!trimmed || trimmed === title}
-      dirty={trimmed !== (title ?? "")}
+      hasUnsavedChanges={trimmed !== (title ?? "")}
     >
       <form id={SECTION_FORM_ID} noValidate onSubmit={submit}>
         <Field>

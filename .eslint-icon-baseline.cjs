@@ -43,7 +43,6 @@ module.exports = [
   "src/app/modules/common/components/ui/ActionIconButton.tsx",
   "src/app/modules/common/components/ui/ClearFiltersButton.tsx",
   "src/app/modules/common/components/ui/ConfigColorChip.tsx",
-  "src/app/modules/common/components/ui/ConfirmDialog.tsx",
   "src/app/modules/common/components/ui/ContactPicker.tsx",
   "src/app/modules/common/components/ui/EntityIdentityHeader.tsx",
   "src/app/modules/common/components/ui/MasterListSection.tsx",

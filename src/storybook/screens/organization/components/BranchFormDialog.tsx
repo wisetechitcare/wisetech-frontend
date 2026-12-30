@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react"
-import { Clock, Crosshair, LocateFixed, MapPin, MapPinned, Navigation } from "lucide-react"
+import { LocateFixed, MapPin, Navigation } from "lucide-react"
 import { toast } from "@/ds/ui/sonner"
 
 import { FormDialog } from "@/ds/patterns/form-dialog"
@@ -21,12 +21,6 @@ import { fixFieldsMessage } from "@/storybook/screens/organization/utils/format"
 import { orgPathLabel } from "@/storybook/screens/organization/utils/organization"
 
 const FORM_ID = "branch-form"
-const SECTION = {
-  DETAILS: `${FORM_ID}-details`,
-  LOCATION: `${FORM_ID}-location`,
-  CHECK_IN: `${FORM_ID}-checkin`,
-  PREFERENCES: `${FORM_ID}-prefs`,
-} as const
 const MAX_LATITUDE = 90
 const MAX_LONGITUDE = 180
 const COORDINATE_DECIMALS = 6
@@ -84,13 +78,13 @@ export function BranchFormDialog({ open, onOpenChange, branch, orgId = "" }: Bra
   const { orgs, branches, towns, addTown, saveBranch } = useOrganizationStore()
   const creating = !branch
   const [draft, setDraft] = useState<Branch>(() => branch ?? blankBranch(orgId))
-  const [dirty, setDirty] = useState<boolean>(false)
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false)
   const [errors, setErrors] = useState<BranchErrors>({})
   const [townQuery, setTownQuery] = useState<string>(draft.town)
 
   const update = (patch: Partial<Branch>) => {
     setDraft((d) => ({ ...d, ...patch }))
-    setDirty(true)
+    setHasUnsavedChanges(true)
   }
 
   const country = COUNTRIES.find((c) => c.code === draft.country)
@@ -178,8 +172,8 @@ export function BranchFormDialog({ open, onOpenChange, branch, orgId = "" }: Bra
     </Field>
   )
 
-  const section = (id: string, title: string, children: ReactNode, description?: string) => (
-    <FieldSet id={id} className="scroll-mt-4">
+  const section = (title: string, children: ReactNode, description?: string) => (
+    <FieldSet>
       <FieldLegend>{title}</FieldLegend>
       {description && <FieldDescription>{description}</FieldDescription>}
       <FieldGroup className="grid gap-4 sm:grid-cols-2">{children}</FieldGroup>
@@ -193,22 +187,14 @@ export function BranchFormDialog({ open, onOpenChange, branch, orgId = "" }: Bra
       title={creating ? "New branch" : "Edit branch"}
       description={creating ? "Where people work and check in." : draft.name}
       icon={<MapPin />}
-      tone="cyan"
       size="lg"
       formId={FORM_ID}
       submitLabel={creating ? "Create branch" : "Save changes"}
-      submitDisabled={!dirty}
-      dirty={dirty}
-      sections={[
-        { id: SECTION.DETAILS, label: "Details", icon: <MapPin /> },
-        { id: SECTION.LOCATION, label: "Location", icon: <MapPinned /> },
-        { id: SECTION.CHECK_IN, label: "Check-in point", icon: <Crosshair /> },
-        { id: SECTION.PREFERENCES, label: "Preferences", icon: <Clock /> },
-      ]}
+      submitDisabled={!hasUnsavedChanges}
+      hasUnsavedChanges={hasUnsavedChanges}
     >
       <form id={FORM_ID} noValidate onSubmit={submit} className="space-y-8">
         {section(
-          SECTION.DETAILS,
           "Details",
           <>
             {text("name", "Branch name")}
@@ -232,7 +218,6 @@ export function BranchFormDialog({ open, onOpenChange, branch, orgId = "" }: Bra
         )}
 
         {section(
-          SECTION.LOCATION,
           "Location",
           <>
             {select(
@@ -291,7 +276,6 @@ export function BranchFormDialog({ open, onOpenChange, branch, orgId = "" }: Bra
         )}
 
         {section(
-          SECTION.CHECK_IN,
           "Check-in point",
           <>
             {text("latitude", "Latitude", "decimal")}
@@ -309,7 +293,6 @@ export function BranchFormDialog({ open, onOpenChange, branch, orgId = "" }: Bra
         )}
 
         {section(
-          SECTION.PREFERENCES,
           "Preferences",
           <>
             <Field>

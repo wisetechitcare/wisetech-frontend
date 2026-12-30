@@ -469,7 +469,7 @@ export default function PlatformHomePage() {
         formId={inviteResult ? undefined : 'invite-operator-form'}
         submitLabel="Create Invite"
         submitting={inviteBusy}
-        dirty={!inviteResult && Boolean(email || displayName)}
+        hasUnsavedChanges={!inviteResult && Boolean(email || displayName)}
       >
         <div className="grid gap-4 p-6">
           {inviteResult ? (
@@ -569,7 +569,7 @@ export default function PlatformHomePage() {
         formId="edit-operator-form"
         submitLabel="Save Changes"
         submitting={editBusy}
-        dirty={Boolean(
+        hasUnsavedChanges={Boolean(
           editTarget && (editName !== editTarget.displayName || editRole !== editTarget.platformRole),
         )}
       >

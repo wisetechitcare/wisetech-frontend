@@ -208,7 +208,7 @@ const LoanRules = ({ fromAdmin = false }: { fromAdmin?: boolean }) => {
             submitLabel={loading ? "Saving…" : "Save Changes"}
             submitting={loading}
             submitDisabled={!fk.isValid}
-            dirty={fk.dirty}
+            hasUnsavedChanges={fk.dirty}
           >
             <form
               id={formId}
