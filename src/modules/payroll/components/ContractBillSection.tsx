@@ -6,7 +6,7 @@ import { sendContractBillToEmployee } from '@services/employee';
 import { errorConfirmation } from '@utils/modal';
 import { downloadErrorMessage } from '@utils/downloadError';
 import { toast } from '@/ds/ui/sonner';
-import { downloadBlobFromFetch } from '@app/pages/employee/documents/saveBlob';
+import { downloadBlobFromFetch } from '@/lib/utils/common/save-blob';
 import { Employee } from '@redux/slices/employee';
 import { Button } from '@/ds/ui/button';
 

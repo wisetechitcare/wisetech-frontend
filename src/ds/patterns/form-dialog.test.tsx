@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
+import Button from "@/components/common/button/Button"
 import { FormDialog } from "./form-dialog"
 
 afterEach(cleanup)
@@ -78,9 +79,9 @@ describe("FormDialog", () => {
   it("guards the close that a custom footer gets", () => {
     const onOpenChange = renderDialog({
       hasUnsavedChanges: true,
-      footer: (requestClose) => <button onClick={requestClose}>Leave wizard</button>,
+      footer: (requestClose) => <Button onClick={requestClose}>Leave Wizard</Button>,
     })
-    fireEvent.click(button("Leave wizard"))
+    fireEvent.click(button("Leave Wizard"))
     expect(question()).toBeTruthy()
     expect(onOpenChange).not.toHaveBeenCalled()
   })

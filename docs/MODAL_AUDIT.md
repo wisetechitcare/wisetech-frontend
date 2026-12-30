@@ -13,6 +13,8 @@ Audited 28 Dec 2026 on `feat/mustafa/tabs-migration`, including its uncommitted 
 - New totals: 169 of 269 usages are on Base UI (63%). 100 are left, 89 of them on MUI.
 - **Decision 1 is made: the app `ConfirmDialog` is the one confirm dialog.** The kit one (`src/ds/patterns/confirm-dialog.tsx`) is marked deprecated and its callers move later. Where this page says "Kit ConfirmDialog" as the target, read "app `ConfirmDialog`".
 
+**Update, 30 Dec 2026.** `ShareDialog` (`src/components/common/share/ShareDialog.tsx`) is now on the kit `Modal` instead of the plain `Dialog`: navy header with the share icon, the note as its description, size `MD`. `useShare` and the 11 screens that use it did not change. The plain `Dialog` now has 17 direct usages, not 18. The totals stay the same, because both are on Base UI.
+
 **Goal:** one Modal / Dialog system for the whole app, built only on Shadcn Base UI in the Maia style (`src/ds`).
 
 ✅ = confirmed in the code · ⚠️ = read from the code, not tried in a browser
@@ -266,7 +268,7 @@ All of them already show the kit ConfirmDialog, so changing its look once change
 | Feedback & Overlays / Modal / Confirm Dialog | **Old MUI** ConfirmDialog | 12      | Calls itself "the one modal for the whole app", but most of the app shows the kit one. Needs the MUI theme to draw |
 | … / Confirm Dialog With Reason               | Kit ConfirmDialog         | 2       | The only stories of the real one. None show delete, discard, warning or notices                                    |
 | … / Form Dialog                              | Kit FormDialog            | 1       | Matches the Add Branch reference. Missing: asks before discarding, saving, details only, section menu, stepper     |
-| … / Share Dialog                             | Kit Dialog                | 6       | Good: one per real state                                                                                           |
+| … / Share Dialog                             | Kit Modal (30 Dec)        | 6       | Good: one per real state                                                                                           |
 | Feedback & Overlays / Sheet                  | Kit Sheet and FilterSheet | 7       | Good                                                                                                               |
 | Patterns / Fullscreen Wizard                 | Kit FullscreenWizard      | 1       | Enough                                                                                                             |
 | Navigation / Command                         | Command                   | 2       | Component is not used in the app                                                                                   |
@@ -616,7 +618,7 @@ Paths are shortened as in section 6. Sizes in "Move to" are suggestions.
 | `employee/meetings/SiteReportPreviewDialog.tsx:71`                 | Dialog      | Preview a site report              | Dialog (stays)              | Page preview, download, share                                 |
 | `employee/meetings/tabs/MeetingsOverviewTab.tsx:486`               | Dialog      | Mark yourself absent with a reason | ConfirmDialog + reason      | —                                                             |
 | `employee/MeetingViewModal.tsx:103`                                | Dialog      | Meeting details                    | FormDialog (read-only) `sm` | Loading and not-found states                                  |
-| `components/common/share/ShareDialog.tsx:271`                      | Dialog      | Share a link or file               | Dialog (stays)              | Shared component with 6 stories                               |
+| `components/common/share/ShareDialog.tsx:340`                      | Modal       | Share a link or file               | Done 30 Dec: Modal `MD`     | Shared component with 6 stories                               |
 | `components/meetings/SeriesScope.tsx:48`                           | Dialog      | This meeting, or the whole series? | ConfirmDialog + radio       | Returns a promise                                             |
 
 #### Kit ConfirmDialog (15)

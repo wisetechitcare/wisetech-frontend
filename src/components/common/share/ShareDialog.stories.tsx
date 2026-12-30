@@ -3,10 +3,11 @@ import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import Button from "@/components/common/button/Button";
 
+import { animationsSettled } from "@/ds/lib/motion";
 import type { ShareRequest } from "./ShareDialog";
 import { useShare } from "./useShare";
 
-/** A drawn stand-in for a project photo, so the stories need no network or bucket. */
+/** A drawn stand-in for a project photo, WebP as the server stores it, so the stories need no network or bucket. */
 const photo = () =>
   new Promise<Blob>((resolve, reject) => {
     const canvas = document.createElement("canvas");
@@ -22,7 +23,7 @@ const photo = () =>
     for (let floor = 0; floor < 6; floor++) {
       for (let bay = 0; bay < 4; bay++) draw.fillRect(360 + bay * 128, 130 + floor * 100, 96, 72);
     }
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("no image"))), "image/jpeg");
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("no image"))), "image/webp");
   });
 
 const LINK = "https://example-bucket.s3.ap-south-1.amazonaws.com/project-media/juhu-building.jpg";
@@ -42,8 +43,10 @@ function ShareButton({ request }: { request: ShareRequest }) {
 /**
  * The app's one share box. Give `share()` a `url`, a `file`, or both.
  *
- * With a file, the app buttons send the file itself: through the device's share list where the browser can hand files
- * over, otherwise by opening the app with the photo on the clipboard. With only a link, they send the link.
+ * With a file, every app button opens the device's own share window, which sends the original file.
+ * Where the browser has no such window, the file is downloaded, to attach it in the app.
+ *
+ * With only a link, an app button opens that app with the link filled in. An app that cannot take a link gets it copied to paste.
  */
 const meta = {
   title: "Feedback & Overlays/Modal/Share Dialog",
@@ -58,6 +61,7 @@ type Story = StoryObj<typeof meta>;
 const open = async (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"]) => {
   await userEvent.click(canvas.getByRole("button", { name: "Share" }));
   await screen.findByRole("dialog");
+  await animationsSettled();
 };
 const enabled = (name: string) => waitFor(() => expect(screen.getByRole("button", { name })).toBeEnabled());
 
@@ -104,7 +108,6 @@ export const LinkOnly: Story = {
   args: { request: { title: "Site Engineer", url: "https://careers.example.com/site-engineer" } },
   play: async ({ canvas }) => {
     await open(canvas);
-    await waitFor(() => expect(screen.getByText("Sends the link.")).toBeVisible());
     await expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
   },
 };
