@@ -140,15 +140,15 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   `TRIO`. (found 2026-12-11, leave GTM wave 1: "Track Approval" now opens a grouped request's approval, keyed by
   its request group, and the backend flags grouped rows; edits now send new attachments into the owner's folder.)
   — Move the row actions to the shared `IconButton` (`TINTED`, Lucide, kit Tooltip) with a story. LF-7 is done
-  (wave 3): Revoke opens the app `ConfirmDialog` with `requireReason` (story *Feedback & Overlays / Modal /
-  Confirm Dialog*), the reason reaches the audit row and the employee's bell, and the double success
+  (wave 3): Revoke opens the app `ConfirmDialog` with `requireReason` (story _Feedback & Overlays / Modal /
+  Confirm Dialog_), the reason reaches the audit row and the employee's bell, and the double success
   alert is gone.
 
 - **Leave GTM wave 3 leftovers: bulk reject and Convert Leaves errors** — (found 2026-12-11, leave GTM wave 3:
   apply/update show the server's reason instead of "Bad request" (LF-6), a failed preview lookup warns instead of
   silently using zero (LF-8), My Leaves shows a retry state instead of an empty table (LF-18) and its deletes report
   failures (LF-1).) LF-5 done: bulk reject opens the queue's reason dialog (`Approvals/RejectModal.tsx`, moved out
-  of `DomainApprovalQueue.tsx` with a story, *Screens / Approvals / Reject Modal*) and sends the one reason with
+  of `DomainApprovalQueue.tsx` with a story, _Screens / Approvals / Reject Modal_) and sends the one reason with
   every decision; the server now refuses a reason-less bulk reject too. LF-4 done: `ConvertLeavesModal.tsx` showed
   nothing when the server refused (now a toast with its reason), reported a duplicate as "submitted", and
   confirmed the browser's estimate; both it and `EncashTransferLeavesModal.tsx` now confirm the amount the server
@@ -217,6 +217,8 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
 
 - ~~**Phone tab-bar actions are sized in MUI `sx`**~~ **Fixed 2026-12-25:** `ModuleTabBar` (was `MaterialHeaderTab`)
   sizes them in Tailwind. Original note (2026-11-30) — `MaterialHeaderTab` forces every
+- ~~**Phone tab-bar actions are sized in MUI `sx`**~~ **Fixed 2026-12-25:** `ModuleTabBar` (was `MaterialHeaderTab`)
+  sizes them in Tailwind. Original note (2026-11-30) — `MaterialHeaderTab` forces every
   `headerAction` button to a square (width, height, radius) via Emotion, so the kit radius and padding lose
   on a phone. — When that bar moves to the kit, size the action in Tailwind and drop the `sx`.
 
@@ -242,9 +244,11 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   2026-11-26) — every `.tsx` under `src/app/pages/billing` is free of MUI / KTIcon / Metronic imports, and
   billing tables are on kit `DataTable` (MaterialTable removed). `legacy-ui-reach` still reports chains into
   legacy adapters (`ModuleOrgFilter`, `WtField`, `ConfigPageLayout`, …) plus
+  legacy adapters (`ModuleOrgFilter`, `WtField`, `ConfigPageLayout`, …) plus
   `tasks/TaskFormDialog`. — Convert those adapters (KitMap rows); then billing can join `MUI_FREE_ROOTS`.
 
 - ~~**`BillingLayout` still uses Metronic `PageTitle` and `MaterialHeaderTab`**~~ **Partial (2026-11-26):**
+  tab bar → kit `PageTabs` (since 2026-12-25 `ModuleTabBar`, which has no MUI). `PageTitle` kept as app-wide breadcrumb context (same as Reimbursement /
   tab bar → kit `PageTabs` (since 2026-12-25 `ModuleTabBar`, which has no MUI). `PageTitle` kept as app-wide breadcrumb context (same as Reimbursement /
   Org Profile). Full Metronic breadcrumb retirement stays with the app-shell wave.
 
@@ -277,6 +281,7 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   tables and the batch panel move to the kit. (found 2026-11-09)
 - **Reimbursement migration — what is still legacy** (tracking, 2026-11-09; tables cleared 2026-11-26):
   Submission / payment / admin lists are on kit `DataTable`. Still legacy: Submission detail modal chrome
+  (`<style>`, hex backgrounds — FormDialog wave cleared `UnsavedChangesModal` app-wide 2026-11-30).
   (`<style>`, hex backgrounds — FormDialog wave cleared `UnsavedChangesModal` app-wide 2026-11-30).
 
 - ~~**App content background stays light in dark mode**~~ **Fixed 2026-11-09 (`ae4e95ed`):** dark `.content` now uses the kit `--background` token (src/main.css). Original note — `#kt_content` (`.content`, `$content-background:
@@ -1201,7 +1206,7 @@ unexpected error, which the server logs and never sends to the browser.
 ## Payroll: Deduction Rules settings (moved to the kit 2026-12-10, Wave 1 P0-1 / P0-3)
 
 `salary-configuration/DeductionRules.tsx` loads and saves; `deduction-rules/` holds the Professional Tax and Provident
-Fund sections, their dialogs and the config types (Storybook: *Screens / Payroll / Deduction Rules*). The PF section
+Fund sections, their dialogs and the config types (Storybook: _Screens / Payroll / Deduction Rules_). The PF section
 has the wage-cap switch (`providentFund.applyWageCeiling`, absent = on), which payroll reads from the next run.
 
 - **The server accepts any DEDUCTIONS payload.** `featureConfigValidation.ts` has no validator for this module, so a
@@ -1222,7 +1227,7 @@ has the wage-cap switch (`providentFund.applyWageCeiling`, absent = on), which p
 ## Biometric devices: Push Link panel (added 2026-12-11)
 
 `BiometricDevicesModal/PushLinkPanel.tsx` lets an admin create the tenant's own biometric push link (shown once, copied
-from the new kit pattern *Forms / Input / Copy Field*, `src/ds/patterns/copy-field.tsx`).
+from the new kit pattern _Forms / Input / Copy Field_, `src/ds/patterns/copy-field.tsx`).
 
 - **`BiometricDevicesModal/index.tsx` is 809 lines** (limit 600) and loads its devices and branches with `useEffect`
   fetches into local state rather than React Query. — Split the device table, the add/edit form and the stat cards into
@@ -1231,7 +1236,6 @@ from the new kit pattern *Forms / Input / Copy Field*, `src/ds/patterns/copy-fie
   media card, document detail, invoice and proforma trackers, meeting view, recruitment postings, audit diff viewer,
   and inside the kit `mfa-enroll` and `record-header`. — Where the value sits in a field, render `CopyField`; where it is
   an icon action, add a copy helper to the kit once and reuse it.
-
 
 ## Onboarding draft that survives closing the browser (found 2026-12-15, onboarding a new joiner)
 
@@ -1314,11 +1318,12 @@ shown explicitly, follow the same pattern used in `CandidateDocumentsSection.tsx
 The public apply form (`src/app/pages/public/careers/CareersApplyPage.tsx`) bypasses Turnstile
 in development (the backend's `verifyTurnstile` returns `{ ok: true, skipped: true }` when
 `TURNSTILE_SECRET_KEY` is unset and not in production). For production, wire in the widget:
+
 1. Set `VITE_TURNSTILE_SITE_KEY` in the production env.
 2. Load the Cloudflare Turnstile script (`https://challenges.cloudflare.com/turnstile/v0/api.js`)
    and render a `cf-turnstile` widget inside the form.
 3. On callback, capture the token and pass it as `turnstileToken` to `submitPublicApplication`.
-No backend change is needed — the backend already validates the token when present.
+   No backend change is needed — the backend already validates the token when present.
 
 ## IPv6-aware rate limiting on public apply route (H7 refinement, found 2026-12-15)
 
@@ -1336,6 +1341,7 @@ production, delete together: the flag, `wizard/browser-draft.ts`, `wizard/browse
 `NewEmployeeWizard.tsx`, and `stashConversion` / `takeConversion` / `linkConvertedEmployee` in `services/recruitment.ts`.
 
 Also noticed, not changed:
+
 - `NewEmployeeWizard.tsx` is still about 1,550 lines (it was 2,036). The Yup schemas and the edit path are the next parts to move out.
 - First and last names must have at least 4 letters, so "Rao" or "Ali" cannot be entered.
 - The Upload Documents notice says PDF only, while the picker also accepts other types.

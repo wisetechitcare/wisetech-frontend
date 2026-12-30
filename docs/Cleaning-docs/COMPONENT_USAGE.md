@@ -131,6 +131,54 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ds/ui/tabs"
 
 ---
 
+## Tabs
+
+### Tabs — switch between related views
+
+File: `src/ds/ui/tabs.tsx` · Storybook: **Navigation / Tabs**
+
+It is shadcn's Base UI Tabs in the Maia style, with two variants: `blue` (white tabs for a module's bar) and `pill` (a compact switch and the tabs of a detail page, the default).
+
+```tsx
+import { CalendarCheck, LayoutGrid } from "lucide-react"
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ds/ui/tabs"
+
+// Pass the tabs as a list. `icon`, `count` (hidden at 0) and `disabled` are optional
+<Tabs
+  variant="pill"
+  aria-label="Attendance"
+  tabs={[
+    { id: "overview", label: "Overview", icon: LayoutGrid },
+    { id: "mine", label: "My Attendance", icon: CalendarCheck, count: 2 },
+    { id: "rules", label: "Rules", disabled: true },
+  ]}
+  activeTabId={activeTab}
+  onTabChange={setActiveTab}
+>
+  <TabsContent value="overview">…</TabsContent>
+  <TabsContent value="mine">…</TabsContent>
+</Tabs>
+
+// Icon only, or other content in a tab: compose the parts
+<Tabs value={view} onValueChange={(next) => setView(next as View)}>
+  <TabsList variant="pill" aria-label="View">
+    <TabsTrigger value="grid" aria-label="Grid"><LayoutGrid aria-hidden /></TabsTrigger>
+  </TabsList>
+</Tabs>
+```
+
+- `variant` and `aria-label` go on `Tabs` when you pass `tabs`, and on `TabsList` when you compose the parts.
+- Always give the tabs an `aria-label`. The arrow keys move between tabs; Enter or Space selects.
+- Both scroll sideways when the tabs do not fit.
+- A period switch (Daily, Weekly, Monthly, Yearly, Custom) is `PeriodTabs` (`src/app/modules/common/components/PeriodTabs.tsx`), which draws the `pill` variant. Do not write the period tabs by hand. It shows Daily to Yearly by default, `showCustom` adds Custom, and `options` takes `PeriodMode` members for a shorter list, or `{ label, value }` for a choice that is not a period (Number, Amount). Do not add an "All Time" tab: `<PeriodTabs value={period} onChange={setPeriod} showCustom ariaLabel="Attendance period" />`.
+- The tab bar of a detail page (lead, project, company, contact, employee) is `UnderlineTabs` (from `@app/modules/common/components/ui`), not `pill` by hand. It draws the `pill` tabs, stays at the top while you scroll, fades at the ends when the tabs do not fit, and has room for a button on the right.
+- A module's page bar (sticky, a button on the right) is `ModuleTabBar` (`src/app/modules/common/components/ModuleTabBar.tsx`), not `blue` by hand. `blue` has no background: `ModuleTabBar` paints the gradient.
+- Never put a `title` on a tab: it opens the browser's own tooltip. A tab that shows only an icon gets an `aria-label` and the shared `Tooltip`.
+- `ToggleList` and `line` stay only for the screens that already use them.
+
+---
+
 ## Cards
 
 `Card`, `StatCard`, `EntityCard`, `ItemCard` and `SettingsSection` take `hoverable` to switch the hover effect on or off as the screen needs it. `false` keeps the card's look and only drops the hover reaction.
@@ -734,10 +782,10 @@ const [open, setOpen] = useState<boolean>(false)
 File: `src/ds/patterns/modal.tsx` · Storybook: **Feedback & Overlays / Modal / Modal**
 
 ```tsx
-import { Laptop } from "lucide-react"
+import { Laptop } from "lucide-react";
 
-import Button from "@/components/common/button/Button"
-import { Modal, ModalSize } from "@/ds/patterns/modal"
+import Button from "@/components/common/button/Button";
+import { Modal, ModalSize } from "@/ds/patterns/modal";
 
 <Modal
   open={open}
@@ -749,7 +797,7 @@ import { Modal, ModalSize } from "@/ds/patterns/modal"
   footer={<Button onClick={markReturned}>Mark returned</Button>}
 >
   <AssetsTable />
-</Modal>
+</Modal>;
 ```
 
 - `description`, `icon`, `size` and `footer` are optional. The content scrolls; the header and footer stay in view.
@@ -763,9 +811,9 @@ import { Modal, ModalSize } from "@/ds/patterns/modal"
 File: `src/ds/patterns/form-dialog.tsx` · Storybook: **Feedback & Overlays / Modal / Form Dialog**
 
 ```tsx
-import { Building2 } from "lucide-react"
+import { Building2 } from "lucide-react";
 
-import { FormDialog } from "@/ds/patterns/form-dialog"
+import { FormDialog } from "@/ds/patterns/form-dialog";
 
 <FormDialog
   open={open}
@@ -778,8 +826,10 @@ import { FormDialog } from "@/ds/patterns/form-dialog"
   submitting={isSubmitting}
   hasUnsavedChanges={isDirty}
 >
-  <form id="branch-form" onSubmit={handleSubmit(save)}>…</form>
-</FormDialog>
+  <form id="branch-form" onSubmit={handleSubmit(save)}>
+    …
+  </form>
+</FormDialog>;
 ```
 
 - It is the shared `Modal` with Cancel and Save, so the header, sizes and button layout are the same.
