@@ -70,6 +70,8 @@ export interface ApprovalInstance {
         id: string;
         branchId?: string;
         dateOfJoining?: string | Date | null;
+        /** Profile photo URL. */
+        avatar?: string | null;
         users: { firstName: string; lastName: string };
     };
 }

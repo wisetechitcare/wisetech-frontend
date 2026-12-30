@@ -111,7 +111,7 @@ export function summariseAttendance(d: AttendanceRequestDetails): ItemSummary {
     const chips: NonNullable<ItemSummary['chips']> = [];
     if (mode) chips.push({ label: mode, tone: METHOD_TONE[d.checkInMethod ?? d.checkOutMethod ?? ''] ?? 'neutral' });
     if (purpose && purpose.type !== PunchPurposeType.OTHER) chips.push({ label: PUNCH_PURPOSE_LABEL[purpose.type], tone: 'brand' });
-    if (d.isAdminRaised) chips.push({ label: 'Raised by admin', tone: 'warning' });
+    if (d.isAdminRaised) chips.push({ label: 'Raised by admin', tone: 'neutral' });
 
     const locations = [
         d.checkIn ? punchLocation('Check-in location', d.checkInLocation, d.checkInCoords) : null,

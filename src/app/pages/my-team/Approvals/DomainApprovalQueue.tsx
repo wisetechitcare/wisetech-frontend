@@ -4,7 +4,7 @@ import { usePermission } from '@hooks/usePermission';
 import { useEventBus } from '@hooks/useEventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
 import { Check, CircleHelp, Eye, Loader2, Lock, RefreshCw, X } from 'lucide-react';
-import { fetchPendingApprovals, fetchAllApprovalInstances, processApprovalAction, fetchReimbursementBatchById, decideLeaveSegment, processBatchRequestAction, bulkDecideApprovals } from '@services/employee';
+import { fetchPendingApprovals, fetchAllApprovalInstances, processApprovalAction, fetchReimbursementBatchById, decideLeaveSegment, processBatchRequestAction } from '@services/employee';
 import { successConfirmation, errorConfirmation } from '@utils/modal';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
@@ -15,6 +15,7 @@ import { BatchDetailModal, fmtAmount } from '@pages/employee/reimbursement/share
 import dayjs from 'dayjs';
 import { getApprovalDomain, getApprovalDetail } from './domains/registry';
 import { RejectModal } from './RejectModal';
+import { useBulkDecision, type BulkDecision } from './useBulkDecision';
 import { tonePair, type SemanticTone } from '@app/theme/tokens';
 import { formatTime } from '@utils/dateFormats';
 import { currencyPrefix } from '@utils/currency';
@@ -82,7 +83,7 @@ type ApprovalStep = {
       // own branch/DOJ.
       branchId?: string;
       dateOfJoining?: string | Date | null;
-      /** Profile photo. Not in APPROVAL_EMPLOYEE_SELECT yet, so the avatar shows initials until it is. */
+      /** Profile photo URL. */
       avatar?: string | null;
       users: { firstName: string; lastName: string };
     };
@@ -828,50 +829,16 @@ function DomainApprovalQueue({ domainTypes, mode = 'include' }: DomainApprovalQu
     [steps],
   );
 
-  // ── Bulk decisions ──────────────────────────────────────────────────────────
-  // Automates the repetitive part of approving; every item still goes through the normal
-  // single-decision path server-side, so balances, arrears and chain advancement are
-  // unchanged.
-  const [bulkBusy, setBulkBusy] = useState(false);
+  const { isBusy: bulkBusy, decide: decideBulk } = useBulkDecision(() => load());
 
   // Bulk reject asks for one reason first (LF-5), like a single reject; the server refuses without one.
   const [bulkReject, setBulkReject] = useState<{ selected: DisplayStep[]; clear: () => void } | null>(null);
 
-  const runBulk = useCallback(async (
-    action: 'approve' | 'reject',
-    selected: DisplayStep[],
-    clear: () => void,
-    comments?: string,
-  ): Promise<boolean> => {
-    if (bulkBusy || selected.length === 0) return false;
-    setBulkBusy(true);
-    try {
-      const ids = [...new Set(selected.map((s) => s.instance.id))];
-      const res = await bulkDecideApprovals(ids, action, comments);
-      const { decided = 0, failed = 0, results = [] } = res?.data ?? {};
-      if (failed > 0) {
-        // Name the reasons: "3 approved, 2 could not be actioned" alone leaves the user
-        // guessing whether they did something wrong.
-        const reasons = [...new Set(results.filter((r: any) => r.outcome === 'failed').map((r: any) => r.reason))];
-        // errorConfirmation turns newlines into <br>, so the reasons list one per line.
-        const summary = `${decided} ${action === 'approve' ? 'approved' : 'rejected'}, ${failed} could not be actioned.`;
-        errorConfirmation([summary, ...reasons].join('\n'), 'Partly completed');
-      } else {
-        successConfirmation(
-          `${decided} request${decided === 1 ? '' : 's'} ${action === 'approve' ? 'approved' : 'rejected'}.`,
-          action === 'approve' ? 'Approved!' : 'Rejected',
-        );
-      }
-      clear();
-      await load();
-      return true;
-    } catch (err: any) {
-      errorConfirmation(apiErrorMessage(err, 'Please try again.'));
-      return false;
-    } finally {
-      setBulkBusy(false);
-    }
-  }, [bulkBusy, load]);
+  const runBulk = async (action: BulkDecision, selected: DisplayStep[], clear: () => void, comments?: string): Promise<boolean> => {
+    const hasDecided = await decideBulk(action, selected.map((s) => s.instance.id), comments);
+    if (hasDecided) clear();
+    return hasDecided;
+  };
 
   if (!canApprove) {
     return (
