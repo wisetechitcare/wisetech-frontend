@@ -3,7 +3,7 @@ import { ListChecks, Pencil, Plus, Trash2 } from 'lucide-react';
 
 import { SpecTemplateDialog } from './SpecTemplateDialog';
 import { ConfigSectionCard } from '@app/modules/configuration';
-import { ConfirmDialog } from '@/ds/patterns/confirm-dialog';
+import { ConfirmDialog, ConfirmDialogKind } from '@/components/common/modal/ConfirmDialog';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { toast } from '@/ds/ui/sonner';
 import IconButton from '@/components/common/button/IconButton';
@@ -24,6 +24,7 @@ export function SpecTemplatesSection() {
   /** `null` = closed, `'new'` = creating. */
   const [editing, setEditing] = useState<SpecTemplate | 'new' | null>(null);
   const [deleting, setDeleting] = useState<SpecTemplate | null>(null);
+  const [removing, setRemoving] = useState<boolean>(false);
 
   const load = useCallback(async () => {
     try {
@@ -44,6 +45,7 @@ export function SpecTemplatesSection() {
   const remove = async (template: SpecTemplate) => {
     let message = 'Could not delete the template.';
     let isError = true;
+    setRemoving(true);
     try {
       const response = await deleteSpecTemplate(template.id);
       message = response.message || message;
@@ -55,6 +57,7 @@ export function SpecTemplatesSection() {
       if (isError) toast.error(message);
       else toast.success(message);
       setDeleting(null);
+      setRemoving(false);
     }
   };
 
@@ -99,11 +102,12 @@ export function SpecTemplatesSection() {
       )}
       <ConfirmDialog
         open={!!deleting}
-        onOpenChange={(open) => !open && setDeleting(null)}
-        variant="delete"
+        onClose={() => setDeleting(null)}
+        variant={ConfirmDialogKind.DELETE}
         title={`Delete ${deleting?.name ?? 'template'}?`}
-        description="A template that is used on a lead cannot be deleted."
-        onConfirm={async () => { if (deleting) await remove(deleting); }}
+        message="A template that is used on a lead cannot be deleted."
+        loading={removing}
+        onConfirm={() => deleting && remove(deleting)}
       />
     </ConfigSectionCard>
   );

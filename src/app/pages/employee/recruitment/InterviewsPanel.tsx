@@ -28,7 +28,7 @@ import { apiErrorMessage } from "@utils/apiError";
 import { canSection } from "@utils/can";
 import { COPY } from "./terms";
 import { EmailToggle } from "./EmailToggle";
-import { ConfirmDialog } from "@/ds/patterns/confirm-dialog";
+import { ConfirmDialog, ConfirmDialogKind } from "@/components/common/modal/ConfirmDialog";
 import {
     getApplicationInterviews, createInterview, updateInterview, submitScorecard, getApplicationEvaluation,
     type Interview, type InterviewPayload, type ScorecardPayload, type ApplicationInterviewsResult,
@@ -556,13 +556,14 @@ const InterviewsPanel = ({ applicationId, applicantName }: Props) => {
 
             <ConfirmDialog
                 open={!!cancelFor}
-                onOpenChange={(o) => { if (!o) setCancelFor(null); }}
-                variant="warning"
+                onClose={() => setCancelFor(null)}
+                variant={ConfirmDialogKind.WARNING}
                 title="Cancel this interview?"
-                description={cancelFor ? `Round ${cancelFor.round} with ${applicantName}` : undefined}
+                message={cancelFor ? `Round ${cancelFor.round} with ${applicantName}` : ""}
                 confirmLabel="Cancel interview"
                 cancelLabel="Keep it"
-                onConfirm={() => { if (cancelFor) statusMut.mutate({ id: cancelFor.id, status: "CANCELLED", notify }); }}
+                loading={statusMut.isPending}
+                onConfirm={() => { if (cancelFor) statusMut.mutate({ id: cancelFor.id, status: "CANCELLED", notify }, { onSettled: () => setCancelFor(null) }); }}
             >
                 <EmailToggle checked={notify} onChange={setNotify} label="Email the candidate and panel" />
             </ConfirmDialog>

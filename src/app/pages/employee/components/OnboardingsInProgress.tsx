@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import Button from "@/components/common/button/Button";
 import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
-import { ConfirmDialog } from "@/ds/patterns/confirm-dialog";
+import { ConfirmDialog, ConfirmDialogKind } from "@/components/common/modal/ConfirmDialog";
 import { FormDialog } from "@/ds/patterns/form-dialog";
 import { RowAction } from "@/ds/patterns/row-action";
 import { Badge } from "@/ds/ui/badge";
@@ -32,6 +32,7 @@ function OnboardingsInProgress() {
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [toCancel, setToCancel] = useState<OpenOnboarding | null>(null);
+  const [isCancelling, setIsCancelling] = useState<boolean>(false);
   const { data: people = [] } = useQuery({ queryKey: queryKeys.onboarding.open(), queryFn: fetchOpenOnboardings });
 
   if (people.length === 0) return null;
@@ -41,14 +42,16 @@ function OnboardingsInProgress() {
 
   const cancel = async () => {
     if (!toCancel) return;
+    setIsCancelling(true);
     try {
       await cancelOnboarding(toCancel.id);
       toast.success("Onboarding cancelled.");
+      setToCancel(null);
     } catch (error) {
       toast.error(apiErrorMessage(error, "The onboarding was not cancelled. Please try again."));
-      throw error;
     } finally {
       await queryClient.invalidateQueries({ queryKey: queryKeys.onboarding.all });
+      setIsCancelling(false);
     }
   };
 
@@ -89,12 +92,13 @@ function OnboardingsInProgress() {
 
       <ConfirmDialog
         open={Boolean(toCancel)}
-        onOpenChange={(next) => { if (!next) setToCancel(null); }}
-        variant="delete"
+        onClose={() => setToCancel(null)}
+        variant={ConfirmDialogKind.DELETE}
         title={toCancel ? `Cancel onboarding of ${nameOf(toCancel)}?` : "Cancel onboarding?"}
-        description="The form and every file uploaded for this person are deleted. This cannot be undone."
+        message="The form and every file uploaded for this person are deleted. This cannot be undone."
         confirmLabel="Cancel onboarding"
         cancelLabel="Keep"
+        loading={isCancelling}
         onConfirm={cancel}
       />
     </>

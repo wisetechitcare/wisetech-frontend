@@ -16,6 +16,7 @@ import { IconBox } from "@/ds/patterns/icon-box";
 import { Modal, ModalSize } from "@/ds/patterns/modal";
 import { DialogDescription, DialogTitle } from "@/ds/ui/dialog";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import { Spinner } from "@/ds/ui/spinner";
 
 import { ButtonVariant } from "@/components/common/button/button-variants";
 
@@ -231,6 +232,7 @@ export function ConfirmDialog({
             type={requireReason ? "submit" : "button"}
             form={requireReason ? reasonFormId : undefined}
             onClick={requireReason ? undefined : () => onConfirm("")}
+            startIcon={loading && <Spinner aria-hidden />}
             disabled={loading || confirmDisabled}
           >
             {loading ? loadingLabel : (confirmLabel ?? defaults.confirm)}

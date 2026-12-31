@@ -39,7 +39,7 @@ import { getCurrencySymbol, currencyPrefix } from '@utils/currency';
 import { useStoredState } from '@app/hooks/useStoredState';
 import { Button } from '@/ds/ui/button';
 import { FormDialog } from '@/ds/patterns/form-dialog';
-import { ConfirmDialog } from '@/ds/patterns/confirm-dialog';
+import { ConfirmDialog, ConfirmDialogKind } from '@/components/common/modal/ConfirmDialog';
 import { Eye, FileDown, MessageSquareText, Pencil, ReceiptText, Trash2 } from 'lucide-react';
 import { Badge } from '@/ds/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ds/ui/tooltip';
@@ -478,15 +478,13 @@ function SubmissionDetailModal({
       {/* Editing a batch an approver already passed resets the whole chain — say so before it happens. */}
       <ConfirmDialog
         open={showPartialApprovalWarning}
-        onOpenChange={(next) => {
-          if (!next) {
-            setShowPartialApprovalWarning(false);
-            setPendingEditRow(null);
-          }
+        onClose={() => {
+          setShowPartialApprovalWarning(false);
+          setPendingEditRow(null);
         }}
-        variant="warning"
+        variant={ConfirmDialogKind.WARNING}
         title="Editing will reset approval"
-        description="This batch has already been approved at one or more levels. Saving changes resets the whole approval and resubmits it from Level 1, so every approver reviews the new details."
+        message="This batch has already been approved at one or more levels. Saving changes resets the whole approval and resubmits it from Level 1, so every approver reviews the new details."
         confirmLabel="Edit and reset approval"
         onConfirm={() => {
           setEditRow(pendingEditRow);

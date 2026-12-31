@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { securityPinApi, lockError } from '@services/securityPin';
 import { Button } from '@/ds/ui/button';
-import { ConfirmDialog } from '@/ds/patterns/confirm-dialog';
+import { ConfirmDialog, ConfirmDialogKind } from '@/components/common/modal/ConfirmDialog';
 import { toast } from '@/ds/ui/sonner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ds/ui/tooltip';
 import { useSecurityPinPolicy, announcePolicyChange } from './useSecurityPinPolicy';
@@ -15,6 +15,7 @@ import { useSecurityPinPolicy, announcePolicyChange } from './useSecurityPinPoli
 export function SecurityPinResetButton({ employeeId }: { employeeId: string }) {
     const { data } = useSecurityPinPolicy({ kind: 'employee', employeeId });
     const [open, setOpen] = useState(false);
+    const [resetting, setResetting] = useState<boolean>(false);
     const emp = data?.kind === 'employee' ? data.employee : null;
     if (!emp || !emp.hasPin || emp.editable === false) return null;
 
@@ -32,19 +33,23 @@ export function SecurityPinResetButton({ employeeId }: { employeeId: string }) {
             </Tooltip>
             <ConfirmDialog
                 open={open}
-                onOpenChange={setOpen}
-                variant="delete"
+                onClose={() => setOpen(false)}
+                variant={ConfirmDialogKind.DELETE}
                 title="Reset their security PIN?"
-                description="Their current PIN stops working. Next time they open a protected tab they set a new one with a code sent to their email."
+                message="Their current PIN stops working. Next time they open a protected tab they set a new one with a code sent to their email."
                 confirmLabel="Reset PIN"
+                loading={resetting}
                 onConfirm={async () => {
+                    setResetting(true);
                     try {
                         await securityPinApi.resetEmployeePin(employeeId);
                         toast.success('PIN reset. They will set a new one with an email code.');
                         announcePolicyChange();
+                        setOpen(false);
                     } catch (e) {
                         toast.error(lockError(e).message);
-                        throw e;
+                    } finally {
+                        setResetting(false);
                     }
                 }}
             />

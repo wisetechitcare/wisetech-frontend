@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { keepPreviousData, useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { UserCircle2, MessageSquare, Wallet, UserCheck, Trash2, Plus, Eye, EyeOff, Info, AlertCircle, List, Settings2, SquareKanban, Users } from "lucide-react";
+import { UserCircle2, MessageSquare, Wallet, UserCheck, Trash2, Plus, Eye, EyeOff, Info, AlertCircle, CircleHelp, List, Settings2, SquareKanban, Users } from "lucide-react";
 import { Badge } from '@/ds/ui/badge';
 import { Spinner } from "@/ds/ui/spinner";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/ds/ui/select";
@@ -21,7 +21,7 @@ import { canDelete, canSection } from "@utils/can";
 import { COPY } from "./terms";
 import { applicantToFormikValues } from "./candidateProfile";
 import { EmailToggle } from "./EmailToggle";
-import { ConfirmDialog } from "@/ds/patterns/confirm-dialog";
+import { ConfirmDialog } from "@/components/common/modal/ConfirmDialog";
 import { draftSnapshot } from "../wizard/draft-snapshot";
 import { CASE_PARAM } from "@/hooks/use-onboarding-case";
 import { openCandidateOnboarding } from "@services/onboarding";
@@ -570,13 +570,15 @@ const PipelineView = ({ companyId }: OrgScoped) => {
             {/* A stage with an email asks before anything is sent */}
             <ConfirmDialog
                 open={!!emailAsk}
-                onOpenChange={(o) => { if (!o) setEmailAsk(null); }}
+                onClose={() => setEmailAsk(null)}
+                icon={<CircleHelp />}
                 title={`Move to "${emailAsk?.status.name ?? ""}"?`}
-                description="This stage has an email for the candidate. It is sent only if you switch it on."
+                message="This stage has an email for the candidate. It is sent only if you switch it on."
                 confirmLabel="Move candidate"
+                loading={moveMut.isPending}
                 onConfirm={() => {
                     if (emailAsk) {
-                        moveMut.mutate({ id: emailAsk.application.id, statusId: emailAsk.status.id, revisionCount: emailAsk.application.revisionCount, notify });
+                        moveMut.mutate({ id: emailAsk.application.id, statusId: emailAsk.status.id, revisionCount: emailAsk.application.revisionCount, notify }, { onSettled: () => setEmailAsk(null) });
                     }
                 }}
             >

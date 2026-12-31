@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from '@/ds/ui/sonner'
-import { Headset, MoreHorizontal, Plus, ShieldAlert } from 'lucide-react'
+import { Headset, MoreHorizontal, Plus, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { Button } from '@/ds/ui/button'
 import { Badge } from '@/ds/ui/badge'
 import { Textarea } from '@/ds/ui/textarea'
@@ -21,7 +21,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ds/ui/tooltip'
 import { EmptyState } from '@/ds/patterns/empty-state'
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table'
-import { ConfirmDialog } from '@/ds/patterns/confirm-dialog'
+import { ConfirmDialog, ConfirmDialogKind } from '@/components/common/modal/ConfirmDialog'
 import { FormDialog } from '@/ds/patterns/form-dialog'
 import { formatDateTime } from '@utils/dateFormats'
 import { listPlatformTenants, type PlatformTenant } from '@services/platformTenants'
@@ -109,6 +109,7 @@ export default function PlatformSupportPage() {
   const [viewAsBusy, setViewAsBusy] = useState(false)
 
   const [endTarget, setEndTarget] = useState<PlatformSupportSession | null>(null)
+  const [endBusy, setEndBusy] = useState<boolean>(false)
 
   const tenantName = useMemo(() => {
     const map = new Map(tenants.map((t) => [t.id, t.name]))
@@ -570,24 +571,26 @@ export default function PlatformSupportPage() {
 
       <ConfirmDialog
         open={Boolean(endTarget)}
-        onOpenChange={(open) => {
-          if (!open) setEndTarget(null)
-        }}
-        variant="warning"
-        danger
+        onClose={() => setEndTarget(null)}
+        variant={ConfirmDialogKind.DELETE}
+        icon={<TriangleAlert />}
         title={endTarget?.status === 'PENDING' ? 'Cancel this request?' : 'End support session?'}
-        description={
-          endTarget?.status === 'PENDING'
-            ? 'The pending request is cancelled. You can create a new one later.'
-            : 'View-as access stops immediately. You can request again later.'
-        }
+        message={endTarget?.status === 'PENDING' ? 'The pending request is cancelled. You can create a new one later.' : 'View-as access stops immediately. You can request again later.'}
         confirmLabel={endTarget?.status === 'PENDING' ? 'Cancel request' : 'End session'}
+        loading={endBusy}
         onConfirm={async () => {
           if (!endTarget) return
-          await endPlatformSupportSession(endTarget.id)
-          toast.success(endTarget.status === 'PENDING' ? 'Request cancelled' : 'Session ended')
-          setEndTarget(null)
-          await refresh()
+          setEndBusy(true)
+          try {
+            await endPlatformSupportSession(endTarget.id)
+            toast.success(endTarget.status === 'PENDING' ? 'Request cancelled' : 'Session ended')
+            setEndTarget(null)
+            await refresh()
+          } catch (err) {
+            toast.error(platformApiError(err))
+          } finally {
+            setEndBusy(false)
+          }
         }}
       />
     </PlatformShell>

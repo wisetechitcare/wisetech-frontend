@@ -26,7 +26,7 @@ import { useNavigate } from 'react-router-dom'
 import { SectionHeader } from '@/ds/patterns/section-header'
 import { SettingsRow, SettingsSection } from '@/ds/patterns/settings-section'
 import { DescriptionList } from '@/ds/patterns/description-list'
-import { ConfirmDialog } from '@/ds/patterns/confirm-dialog'
+import { ConfirmDialog, ConfirmDialogKind } from '@/components/common/modal/ConfirmDialog'
 import { EmptyState } from '@/ds/patterns/empty-state'
 import { FormDialog } from '@/ds/patterns/form-dialog'
 import { TENANT_PACK_KEYS, TENANT_PACK_META } from '@constants/entitlements'
@@ -121,6 +121,7 @@ export default function PlatformSettingsPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<PlatformCommercialPlan | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState<boolean>(false)
 
   const [policyForm, setPolicyForm] = useState<PolicyFormState | null>(null)
   const [policySaving, setPolicySaving] = useState(false)
@@ -243,6 +244,7 @@ export default function PlatformSettingsPage() {
 
   async function onDeactivate() {
     if (!deleteTarget) return
+    setDeleteBusy(true)
     try {
       await deletePlatformPlan(deleteTarget.id)
       toast.success('Plan deactivated')
@@ -250,7 +252,8 @@ export default function PlatformSettingsPage() {
       await refresh()
     } catch (err) {
       toast.error(platformApiError(err))
-      throw err
+    } finally {
+      setDeleteBusy(false)
     }
   }
 
@@ -795,18 +798,16 @@ export default function PlatformSettingsPage() {
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null)
-        }}
-        variant="delete"
-        danger
+        onClose={() => setDeleteTarget(null)}
+        variant={ConfirmDialogKind.DELETE}
         title="Deactivate this plan?"
-        description={
+        message={
           deleteTarget
             ? `“${deleteTarget.name}” will be hidden from new tenants. Reactivate anytime from Show inactive.`
-            : undefined
+            : ''
         }
         confirmLabel="Deactivate"
+        loading={deleteBusy}
         onConfirm={() => onDeactivate()}
       />
     </PlatformShell>

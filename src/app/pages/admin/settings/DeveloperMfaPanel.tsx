@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import { Info, KeyRound, Lock, RefreshCw, ShieldCheck, ShieldOff, Users } from 'lucide-react';
 import type { RootState } from '@redux/store';
 
-import { ConfirmDialog } from '@/ds/patterns/confirm-dialog';
+import { ConfirmDialog, ConfirmDialogKind } from '@/components/common/modal/ConfirmDialog';
 import { MfaCodeField } from '@/ds/patterns/mfa-enroll';
 import { DataTable, SortableHeader, type ColumnDef } from '@/ds/patterns/data-table';
 import { EmptyState } from '@/ds/patterns/empty-state';
@@ -500,11 +500,12 @@ function DeveloperMfaPanelBody() {
 
             <ConfirmDialog
                 open={removeTarget !== null}
-                onOpenChange={(open) => { if (!open) setRemoveTarget(null); }}
-                variant="delete"
+                onClose={() => setRemoveTarget(null)}
+                variant={ConfirmDialogKind.DELETE}
                 title={removeTarget ? `Remove MFA for ${removeTarget.name}?` : 'Remove MFA?'}
-                description="Their authenticator stops working immediately. They must set it up again. Recovery codes are cleared."
+                message="Their authenticator stops working immediately. They must set it up again. Recovery codes are cleared."
                 confirmLabel="Remove MFA"
+                loading={busyId === removeTarget?.userId}
                 onConfirm={async () => {
                     if (!removeTarget) return;
                     const row = removeTarget;
@@ -514,9 +515,9 @@ function DeveloperMfaPanelBody() {
                         toast.success(`MFA removed for ${row.name}`);
                         if (row.userId === myUserId) setMode('idle');
                         await refreshAll();
+                        setRemoveTarget(null);
                     } catch (e) {
                         toast.error(lockError(e).message);
-                        throw e;
                     } finally {
                         setBusyId(null);
                     }

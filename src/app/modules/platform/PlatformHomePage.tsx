@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from '@/ds/ui/sonner'
-import { Copy, MoreHorizontal, Pencil, UserPlus } from 'lucide-react'
+import { Copy, MoreHorizontal, Pencil, TriangleAlert, UserPlus } from 'lucide-react'
 import { Button } from '@/ds/ui/button'
 import { Badge } from '@/ds/ui/badge'
 import { Input } from '@/ds/ui/input'
@@ -19,7 +19,7 @@ import { cn } from '@/ds/lib/utils'
 import { EmptyState } from '@/ds/patterns/empty-state'
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table'
 import { FormDialog } from '@/ds/patterns/form-dialog'
-import { ConfirmDialog } from '@/ds/patterns/confirm-dialog'
+import { ConfirmDialog, ConfirmDialogKind } from '@/components/common/modal/ConfirmDialog'
 import {
   clearPlatformOperatorLockout,
   disablePlatformOperator,
@@ -100,7 +100,9 @@ export default function PlatformHomePage() {
   const [editError, setEditError] = useState<string | null>(null)
 
   const [disableTarget, setDisableTarget] = useState<PlatformOperator | null>(null)
+  const [disableBusy, setDisableBusy] = useState<boolean>(false)
   const [resetMfaTarget, setResetMfaTarget] = useState<PlatformOperator | null>(null)
+  const [resetMfaBusy, setResetMfaBusy] = useState<boolean>(false)
 
   const refresh = useCallback(async () => {
     setListError(null)
@@ -199,6 +201,7 @@ export default function PlatformHomePage() {
 
   async function onConfirmDisable() {
     if (!disableTarget) return
+    setDisableBusy(true)
     try {
       await disablePlatformOperator(disableTarget.id)
       toast.success('Operator disabled')
@@ -206,7 +209,8 @@ export default function PlatformHomePage() {
       await refresh()
     } catch (err) {
       toast.error(platformApiError(err))
-      throw err
+    } finally {
+      setDisableBusy(false)
     }
   }
 
@@ -222,6 +226,7 @@ export default function PlatformHomePage() {
 
   async function onResetMfa() {
     if (!resetMfaTarget) return
+    setResetMfaBusy(true)
     try {
       await resetPlatformOperatorMfa(resetMfaTarget.id)
       toast.success('Authenticator reset — they must enrol again at next sign-in')
@@ -229,7 +234,8 @@ export default function PlatformHomePage() {
       await refresh()
     } catch (err) {
       toast.error(platformApiError(err))
-      throw err
+    } finally {
+      setResetMfaBusy(false)
     }
   }
 
@@ -611,34 +617,32 @@ export default function PlatformHomePage() {
 
       <ConfirmDialog
         open={Boolean(disableTarget)}
-        onOpenChange={(open) => {
-          if (!open) setDisableTarget(null)
-        }}
-        variant="warning"
-        danger
+        onClose={() => setDisableTarget(null)}
+        variant={ConfirmDialogKind.DELETE}
+        icon={<TriangleAlert />}
         title="Disable this operator?"
-        description={
+        message={
           disableTarget
             ? `${disableTarget.displayName} (${disableTarget.email}) will lose platform access immediately.`
-            : undefined
+            : ''
         }
         confirmLabel="Disable"
+        loading={disableBusy}
         onConfirm={() => onConfirmDisable()}
       />
       <ConfirmDialog
         open={Boolean(resetMfaTarget)}
-        onOpenChange={(open) => {
-          if (!open) setResetMfaTarget(null)
-        }}
-        variant="warning"
-        danger
+        onClose={() => setResetMfaTarget(null)}
+        variant={ConfirmDialogKind.DELETE}
+        icon={<TriangleAlert />}
         title="Reset authenticator?"
-        description={
+        message={
           resetMfaTarget
             ? `${resetMfaTarget.displayName} (${resetMfaTarget.email}) loses their current authenticator and recovery codes immediately. All their platform sessions end. They must sign in with password and enrol a new authenticator.`
-            : undefined
+            : ''
         }
         confirmLabel="Reset authenticator"
+        loading={resetMfaBusy}
         onConfirm={onResetMfa}
       />
     </PlatformShell>

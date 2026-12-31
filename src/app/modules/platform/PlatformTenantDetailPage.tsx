@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from '@/ds/ui/sonner'
-import { ArrowLeft, Building2, Mail, Package, PauseCircle, Pencil, PlayCircle } from 'lucide-react'
+import { ArrowLeft, Building2, CircleHelp, Mail, Package, PauseCircle, Pencil, PlayCircle, TriangleAlert } from 'lucide-react'
 import { Button } from '@/ds/ui/button'
 import { Badge } from '@/ds/ui/badge'
 import { Card, CardContent, CardHeader } from '@/ds/ui/card'
@@ -25,7 +25,7 @@ import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/ds/u
 import { SectionHeader } from '@/ds/patterns/section-header'
 import { DescriptionList } from '@/ds/patterns/description-list'
 import { EmptyState } from '@/ds/patterns/empty-state'
-import { ConfirmDialog } from '@/ds/patterns/confirm-dialog'
+import { ConfirmDialog, ConfirmDialogKind } from '@/components/common/modal/ConfirmDialog'
 import { FormDialog } from '@/ds/patterns/form-dialog'
 import {
   getPlatformTenant,
@@ -103,6 +103,7 @@ export default function PlatformTenantDetailPage() {
   )
   const [suspendOpen, setSuspendOpen] = useState(false)
   const [reactivateOpen, setReactivateOpen] = useState(false)
+  const [statusBusy, setStatusBusy] = useState<boolean>(false)
   const [resendSetupOpen, setResendSetupOpen] = useState(false)
   const [resendSetupBusy, setResendSetupBusy] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -202,22 +203,38 @@ export default function PlatformTenantDetailPage() {
 
   const onSuspend = async () => {
     if (!id) return
-    const next = await suspendPlatformTenant(id)
-    setTenant(next)
-    const nextPacks = packsFromTenant(next.packs)
-    setDraftPacks(nextPacks)
-    setPlanId(resolvePlanId(nextPacks))
-    toast.success('Tenant suspended')
+    setStatusBusy(true)
+    try {
+      const next = await suspendPlatformTenant(id)
+      setTenant(next)
+      const nextPacks = packsFromTenant(next.packs)
+      setDraftPacks(nextPacks)
+      setPlanId(resolvePlanId(nextPacks))
+      toast.success('Tenant suspended')
+      setSuspendOpen(false)
+    } catch (err) {
+      toast.error(platformApiError(err))
+    } finally {
+      setStatusBusy(false)
+    }
   }
 
   const onReactivate = async () => {
     if (!id) return
-    const next = await reactivatePlatformTenant(id)
-    setTenant(next)
-    const nextPacks = packsFromTenant(next.packs)
-    setDraftPacks(nextPacks)
-    setPlanId(resolvePlanId(nextPacks))
-    toast.success('Tenant reactivated')
+    setStatusBusy(true)
+    try {
+      const next = await reactivatePlatformTenant(id)
+      setTenant(next)
+      const nextPacks = packsFromTenant(next.packs)
+      setDraftPacks(nextPacks)
+      setPlanId(resolvePlanId(nextPacks))
+      toast.success('Tenant reactivated')
+      setReactivateOpen(false)
+    } catch (err) {
+      toast.error(platformApiError(err))
+    } finally {
+      setStatusBusy(false)
+    }
   }
 
   const onResendOwnerSetup = async () => {
@@ -232,9 +249,9 @@ export default function PlatformTenantDetailPage() {
           ? `Setup mail sent to ${result.sentTo[0]}`
           : `Setup mail sent to ${result.sentTo.length} addresses`,
       )
+      setResendSetupOpen(false)
     } catch (err) {
       toast.error(platformApiError(err))
-      throw err
     } finally {
       setResendSetupBusy(false)
     }
@@ -583,29 +600,31 @@ export default function PlatformTenantDetailPage() {
 
       <ConfirmDialog
         open={suspendOpen}
-        onOpenChange={setSuspendOpen}
-        variant="warning"
-        danger
+        onClose={() => setSuspendOpen(false)}
+        variant={ConfirmDialogKind.DELETE}
+        icon={<TriangleAlert />}
         title={`Suspend ${tenant?.name ?? 'tenant'}?`}
-        description="People in this org family will be refused sign-in and live API sessions until you reactivate."
+        message="People in this org family will be refused sign-in and live API sessions until you reactivate."
         confirmLabel="Suspend tenant"
+        loading={statusBusy}
         onConfirm={onSuspend}
       />
       <ConfirmDialog
         open={reactivateOpen}
-        onOpenChange={setReactivateOpen}
-        variant="confirm"
+        onClose={() => setReactivateOpen(false)}
+        icon={<CircleHelp />}
         title={`Reactivate ${tenant?.name ?? 'tenant'}?`}
-        description="Sign-in and API access resume for this org family."
+        message="Sign-in and API access resume for this org family."
         confirmLabel="Reactivate tenant"
+        loading={statusBusy}
         onConfirm={onReactivate}
       />
       <ConfirmDialog
         open={resendSetupOpen}
-        onOpenChange={setResendSetupOpen}
-        variant="confirm"
+        onClose={() => setResendSetupOpen(false)}
+        icon={<CircleHelp />}
         title="Resend Owner password-setup email?"
-        description={
+        message={
           tenant?.ownerContactEmail
             ? `Sends a fresh 24-hour setup link to the Owner (${tenant.ownerContactEmail}${
                 tenant.ownerSetup?.workEmail &&
@@ -615,7 +634,9 @@ export default function PlatformTenantDetailPage() {
               }). Limited to 3 sends per day with a 10-minute cooldown.`
             : 'Sends a fresh 24-hour setup link to the Owner work and recovery inboxes. Limited to 3 sends per day with a 10-minute cooldown.'
         }
-        confirmLabel={resendSetupBusy ? 'Sending…' : 'Send setup mail'}
+        confirmLabel="Send setup mail"
+        loading={resendSetupBusy}
+        loadingLabel="Sending…"
         onConfirm={onResendOwnerSetup}
       />
     </PlatformShell>
