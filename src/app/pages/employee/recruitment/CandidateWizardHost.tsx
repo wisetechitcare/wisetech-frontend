@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Formik, Form, type FormikProps } from "formik";
 import * as Yup from "yup";
+import { workExperienceDatesTest } from "../wizard/workExperienceDates";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Box, CircularProgress } from "@mui/material";
 import { AppIcon, EntityIdentityHeader, toast, useDiscardConfirm } from "@app/modules/common/components/ui";
@@ -44,6 +45,7 @@ const buildCandidateSchema = (roleRequired: boolean) =>
     requisitionId: roleRequired
       ? Yup.string().trim().required("Choose the role they are applying for")
       : Yup.string().trim().nullable(),
+    workExpInfo: Yup.array().test(workExperienceDatesTest),
   }).test("contact", CONTACT_REQUIRED_MSG, function (values) {
     const hasContact = Boolean(
       String(values?.personalEmailId ?? "").trim() || String(values?.personalPhoneNumber ?? "").trim(),

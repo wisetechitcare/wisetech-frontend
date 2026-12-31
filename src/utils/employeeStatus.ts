@@ -113,18 +113,46 @@ export const wasEmployedDuring = (
  * @param employee - Employee object with dateOfJoining, dateOfExit, and rejoin history
  * @returns Human-readable duration, e.g. "3 Months", "2 Years 4 Months", or "-"
  */
-export const calculateTotalExperience = (employee: Employee): string => {
-  if (!employee?.dateOfJoining) return '-';
+export const calculateTotalExperience = (employee: Employee): string => sumExperience(employee, []);
+
+interface PreviousExperience {
+  fromDate?: Date | string | null;
+  toDate?: Date | string | null;
+}
+
+/**
+ * Career-long experience: every previous employer plus the time here. Jobs that overlap
+ * are counted once, and a job without a From Date cannot be counted.
+ */
+export const calculateOverallExperience = (
+  employee: Employee & { EmployeePreviousExperience?: PreviousExperience[] | null },
+): string => {
+  const today = dayjs();
+  const periods: Period[] = [];
+  for (const job of employee?.EmployeePreviousExperience ?? []) {
+    if (!job.fromDate) continue;
+    const start = dayjs(job.fromDate);
+    // The last day was worked, so 1 Jan – 31 Dec is a full year. No To Date ("Currently
+    // work here") means the job ran until they joined us.
+    const end = job.toDate ? dayjs(job.toDate).add(1, 'day') : dayjs(employee.dateOfJoining ?? today);
+    const clamped = end.isAfter(today) ? today : end;
+    if (start.isBefore(clamped)) periods.push({ start, end: clamped });
+  }
+  return sumExperience(employee, periods);
+};
+
+type Period = { start: dayjs.Dayjs; end: dayjs.Dayjs };
+
+const sumExperience = (employee: Employee, previous: Period[]): string => {
+  if (!employee?.dateOfJoining && !previous.length) return '-';
 
   const today = dayjs();
-
-  type Period = { start: ReturnType<typeof dayjs>; end: ReturnType<typeof dayjs> };
-  const periods: Period[] = [];
+  const periods: Period[] = [...previous];
 
   const joinDate = dayjs(employee.dateOfJoining);
   const exitDate = employee.dateOfExit ? dayjs(employee.dateOfExit) : today;
   const firstEnd = exitDate.isAfter(today) ? today : exitDate;
-  if (!joinDate.isAfter(firstEnd)) {
+  if (employee.dateOfJoining && !joinDate.isAfter(firstEnd)) {
     periods.push({ start: joinDate, end: firstEnd });
   }
 

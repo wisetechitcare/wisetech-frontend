@@ -29,7 +29,7 @@ import { usePermission } from "@hooks/usePermission";
 import { permissionConstToUseWithHasPermission, resourceNameMapWithCamelCase } from "@constants/statistics";
 import { fetchAllBranches } from "@services/company";
 import Loader from "@app/modules/common/utils/Loader";
-import { getEmployeeStatusString, calculateTotalExperience } from "@utils/employeeStatus";
+import { getEmployeeStatusString, calculateOverallExperience, calculateTotalExperience } from "@utils/employeeStatus";
 import { employeeGenderLabel } from "@utils/employeeGender";
 import {
   ActionIconButton, AppIcon, AutoGrid, GlassSurface, Pager,
@@ -102,6 +102,7 @@ const mapEmployeeRow = (obj: Record<string, any>, branchesData: any[]) => {
     ...obj,
     users: `${obj.users.firstName} ${obj.users.lastName}`,
     experience: calculateTotalExperience(obj as any),
+    overallExperience: calculateOverallExperience(obj as any),
     designations: obj.designations ? obj?.designations?.role : "N/A",
     departments: obj.departments ? obj.departments.name : "N/A",
     dateOfJoining: obj.dateOfJoining ? dayjs(obj.dateOfJoining).format("DD/MM/YYYY") : "N/A",
@@ -253,13 +254,21 @@ const EmployeeListContent = () => {
     {
       accessorKey: "experience",
       // "Tenure", not "Total Experience": this counts time at WiseTech only.
-      // Previous employers live in EmployeePreviousExperience and are NOT included.
+      // Previous employers are counted in "Overall Experience" below.
       header: "Tenure",
       sortFn: (rowA: any, rowB: any) => {
         const monthsA = parseExperienceToMonths(rowA.getValue("experience"));
         const monthsB = parseExperienceToMonths(rowB.getValue("experience"));
         return monthsA - monthsB;
       },
+      cell: ({ getValue }) => (getValue() as string) || "N/A",
+    },
+    {
+      accessorKey: "overallExperience",
+      // Not sortable: the value is computed in the browser, so no SQL column
+      // reproduces this order. With manualSorting the arrow would do nothing.
+      enableSorting: false,
+      header: "Overall Experience",
       cell: ({ getValue }) => (getValue() as string) || "N/A",
     },
     {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { deductionsToSave, detailsPayload, employeePayload, newLoginPayload, restoreDraft, storedDatesForForm, type WizardValues } from "./hire-payload";
+import { deductionsToSave, detailsPayload, employeePayload, newLoginPayload, restoreDraft, storedDatesForForm, storedRejoinForForm, storedWorkExpForForm, type WizardValues } from "./hire-payload";
 
 const values = (over: Partial<WizardValues> = {}): WizardValues => ({
   firstName: "Asha", lastName: "Rao", personalEmailId: "asha@home.example", personalPhoneNumber: "9811111111", dateOfBirth: "1995-05-05",
@@ -123,5 +123,21 @@ describe("storedDatesForForm", () => {
 
   it("leaves a date that is not set empty instead of inventing one", () => {
     expect(storedDatesForForm({ dateOfJoining: null, users: {} })).toEqual({ dateOfBirth: "", dateOfJoining: "", dateOfExit: "", anniversary: "" });
+  });
+});
+
+describe("stored rows with dates", () => {
+  it("gives the pickers plain days, and reads a job without an end as the current one", () => {
+    expect(storedWorkExpForForm([
+      { id: "1", fromDate: "2020-01-01T00:00:00.000Z", toDate: "2021-01-01T00:00:00.000Z" },
+      { id: "2", fromDate: "2021-01-01T00:00:00.000Z", toDate: null },
+      { id: "3", fromDate: null, toDate: null },
+    ])).toEqual([
+      { id: "1", fromDate: "2020-01-01", toDate: "2021-01-01", isCurrentEmployer: false },
+      { id: "2", fromDate: "2021-01-01", toDate: "", isCurrentEmployer: true },
+      { id: "3", fromDate: "", toDate: "", isCurrentEmployer: false },
+    ]);
+    expect(storedRejoinForForm([{ dateOfReJoining: "2024-02-01T00:00:00.000Z", dateOfReExit: null }]))
+      .toEqual([{ dateOfReJoining: "2024-02-01", dateOfReExit: "" }]);
   });
 });

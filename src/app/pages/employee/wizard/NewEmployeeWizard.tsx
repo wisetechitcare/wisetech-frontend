@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/ds/ui/alert';
 import { toast } from '@/ds/ui/sonner';
 import { Info } from 'lucide-react';
 import * as Yup from "yup";
+import { workExperienceDatesTest } from "./workExperienceDates";
 import dayjs from "dayjs";
 import { DATE_FORMATS, formatDate } from "@utils/dateFormats";
 import { alertDialog, confirmDialog, ConfirmDiscardDialog, safeHtml } from "@app/modules/common/components/ui";
@@ -65,7 +66,7 @@ import { hireFromBrowser } from "./browser-hire";
 import { documentUploadName, filesNotUploaded, PROFILE_PHOTO, storedFileFields } from "./draft-snapshot";
 import { hireFromCase } from "./case-hire";
 import {
-  calendarDay, deductionsToSave, storedDatesForForm, hasDocumentInfo, hasFamilyInfo, hasWorkExpInfo, readProfessionalFeesEnabled, reimbursementLimit,
+  calendarDay, deductionsToSave, storedDatesForForm, storedRejoinForForm, storedWorkExpForForm, hasDocumentInfo, hasFamilyInfo, hasWorkExpInfo, readProfessionalFeesEnabled, reimbursementLimit,
   type WizardValues,
 } from "./hire-payload";
 import { identityFromDocuments } from "./identityDocuments";
@@ -449,7 +450,8 @@ const newEmployeeWizardSchema = [
       }),
       // Work experience is fully optional during onboarding — a partially
       // filled entry is allowed, so starting one field no longer forces the rest.
-    ),
+      // Dates are the exception: once one is entered, they have to make sense.
+    ).test(workExperienceDatesTest),
   }),
   Yup.object({
     // Marked required in the UI (AppSettings) — enforce it here so the asterisk is honest.
@@ -1349,7 +1351,8 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
         bankInfo: wizardData?.bankInfo ?? initialState.bankInfo,
         educationalInfo: withDefaultEducationInfo(wizardData?.educationalInfo),
         familyInfo: withDefaultFamilyInfo(wizardData?.familyInfo),
-        workExpInfo: withDefaultWorkExpInfo(wizardData?.workExpInfo),
+        workExpInfo: withDefaultWorkExpInfo(storedWorkExpForForm(wizardData?.workExpInfo)),
+        ...(wizardData?.rejoinHistory?.length && { rejoinHistory: storedRejoinForForm(wizardData.rejoinHistory) }),
         addressInfo: { ...wizardData.addressInfo, ...presentAddress },
         emergencyDetails: wizardData?.emergencyDetails || { bloodGroup: "", allergies: "", emergencyContactName: "", emergencyContactNumber: "" },
         appRole: wizardData?.roles[0]?.id,

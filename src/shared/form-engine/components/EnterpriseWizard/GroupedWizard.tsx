@@ -380,6 +380,7 @@ export function GroupedWizard<TProps>({
     if (Object.keys(formErrors).length > 0) {
       toast({ icon: 'error', title: "Please fill in all required fields before submitting." });
       Object.keys(formErrors).forEach((k) => setFieldTouched(k, true));
+      routeToFirstError(formErrors);
       return;
     }
     onFinalSave();

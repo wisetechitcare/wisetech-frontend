@@ -104,6 +104,22 @@ export const storedDatesForForm = (stored: Row | undefined) => ({
   anniversary: calendarDay(stored?.anniversary),
 });
 
+/** Stored jobs for the form. "Currently work here" is not a column: a job that started and has no end IS current. */
+export const storedWorkExpForForm = (rows: Row[] | undefined): Row[] =>
+  (rows ?? []).map((row) => ({
+    ...row,
+    fromDate: calendarDay(row.fromDate),
+    toDate: calendarDay(row.toDate),
+    isCurrentEmployer: Boolean(row.fromDate && !row.toDate),
+  }));
+
+export const storedRejoinForForm = (rows: Row[] | undefined): Row[] =>
+  (rows ?? []).map((row) => ({
+    ...row,
+    dateOfReJoining: calendarDay(row.dateOfReJoining),
+    dateOfReExit: calendarDay(row.dateOfReExit),
+  }));
+
 export const reimbursementLimit = (raw: unknown): number | null =>
   isFilled(raw) && !Number.isNaN(Number(raw)) ? Number(raw) : null;
 
