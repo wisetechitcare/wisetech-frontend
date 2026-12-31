@@ -44,6 +44,7 @@ import { Eye, FileDown, MessageSquareText, Pencil, ReceiptText, Trash2 } from 'l
 import { Badge } from '@/ds/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ds/ui/tooltip';
 import { DataTable, SortableHeader, type ColumnDef } from '@/ds/patterns/data-table';
+import { sumShown } from '@/ds/patterns/data-table-totals';
 import { usePermittedRows } from '@app/modules/common/components/table/usePermittedRows';
 import { DataTableExport } from '@/ds/patterns/data-table-export';
 
@@ -230,7 +231,7 @@ function SubmissionDetailModal({
     () => [
       ...buildReimbursementLineColumns(
         { resolveClientType, resolveClientCompany, resolveProject },
-        { total: detailTotal, onPreview: handleViewDocument },
+        { showTotal: true, onPreview: handleViewDocument },
       ),
       {
         id: 'status',
@@ -849,11 +850,6 @@ function SubmissionsTable({
   // Refresh when any reimbursement changes on any connected client (WebSocket)
   useEventBus(EVENT_KEYS.reimbursementChanged, () => { setRefreshKey((k) => k + 1); });
 
-  const rowsTotal = useMemo(
-    () => rows.reduce((sum, r) => sum + Number(r._totalAmount || 0), 0),
-    [rows],
-  );
-
   const columns = useMemo<ColumnDef<any, any>[]>(
     () => [
       {
@@ -897,7 +893,7 @@ function SubmissionsTable({
         cell: ({ row }) => (
           <SensitiveValue className="tabular">{currencyPrefix()}{fmtAmount(row.original._totalAmount)}</SensitiveValue>
         ),
-        footer: () => <SensitiveValue className="tabular">{currencyPrefix()}{fmtAmount(rowsTotal)}</SensitiveValue>,
+        footer: ({ table }) => <SensitiveValue className="tabular">{currencyPrefix()}{fmtAmount(sumShown(table, (r) => r._totalAmount))}</SensitiveValue>,
       },
       {
         accessorKey: '_status',
@@ -952,7 +948,7 @@ function SubmissionsTable({
       },
     ],
     // The eye is read by <SensitiveValue> at render time, so it is not a dependency of this memo.
-    [rowsTotal, mode],
+    [mode],
   );
 
   // Status is a filter the user controls, defaulting to All. Six screens used to hard-code

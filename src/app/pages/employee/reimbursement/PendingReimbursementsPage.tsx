@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom';
 import { useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
 import { DataTable, SortableHeader, type ColumnDef } from '@/ds/patterns/data-table';
+import { sumShown } from '@/ds/patterns/data-table-totals';
 import { toneStyle } from '@/ds/lib/tone';
 
 import { Form, Formik, FormikValues } from 'formik';
@@ -47,6 +48,7 @@ import { currencyPrefix } from '@utils/currency';
 import { Button as KitButton } from '@/ds/ui/button';
 import { pressableProps } from '@app/modules/common/components/ui/a11y';
 import { apiErrorMessage } from '@utils/apiError';
+import { sendForApprovalError } from './sendForApprovalError';
 
 const BACKEND = import.meta.env.VITE_APP_WISE_TECH_BACKEND as string;
 
@@ -255,6 +257,7 @@ const PendingReimbursementsPage = forwardRef<PendingReimbursementsPageHandle, Pe
   const loadDrafts = useCallback(async () => {
     if (!employeeId) return;
     setLoading(true);
+    setDraftsError(false);
     try {
       const res = await fetchPendingReimbursementDrafts(employeeId);
       setDrafts(res?.data?.drafts || res?.drafts || []);
@@ -365,17 +368,23 @@ const PendingReimbursementsPage = forwardRef<PendingReimbursementsPageHandle, Pe
       helpers.startNextExpense();
     } catch (err) {
       setFormLoading(false);
+      errorConfirmation(
+        apiErrorMessage(err, 'Your entries are still in the form. Try saving again in a moment.'),
+        "Couldn't Save the Expense",
+      );
     }
   };
 
   const handleDelete = async (id: string) => {
-    const confirmed = await deleteConfirmation('Draft deleted.');
+    // Announced only once it has really been deleted.
+    const confirmed = await deleteConfirmation('Draft deleted.', 'Delete', 'Deleted', false);
     if (!confirmed) return;
     try {
       await deletePendingReimbursementDraft(id);
+      successConfirmation('Draft deleted.');
       loadDrafts();
-    } catch {
-      errorConfirmation('Failed to delete draft');
+    } catch (err) {
+      errorConfirmation(apiErrorMessage(err, 'The draft is still in your list. Try again in a moment.'), "Couldn't Delete the Draft");
     }
   };
 
@@ -401,8 +410,8 @@ const PendingReimbursementsPage = forwardRef<PendingReimbursementsPageHandle, Pe
       successConfirmation(`${deleted} draft${deleted === 1 ? '' : 's'} deleted.`);
       loadDrafts();
       return true;
-    } catch {
-      errorConfirmation('Failed to delete the selected drafts');
+    } catch (err) {
+      errorConfirmation(apiErrorMessage(err, 'Refresh the page to see which drafts are left, then try again.'), "Couldn't Delete the Drafts");
       return false;
     }
   };
@@ -414,7 +423,7 @@ const PendingReimbursementsPage = forwardRef<PendingReimbursementsPageHandle, Pe
   const handleSendForApproval = async (scope: 'month' | 'all') => {
     const sendMonth = scope === 'month' ? monthKey : null;
     const sending = sendMonth ? filteredDrafts : drafts;
-    if (!sending.length) { errorConfirmation('No pending requests to submit'); return; }
+    if (!sending.length) { errorConfirmation('There are no drafts to send. Add an expense first.', 'Nothing to Send'); return; }
     const months = [...new Set(sending.map((d) => expenseMonthKey(d.expenseDate)))].sort();
     const expenses = `${sending.length} expense${sending.length === 1 ? '' : 's'}`;
     const confirmed = await genericConfirmation(
@@ -441,10 +450,10 @@ const PendingReimbursementsPage = forwardRef<PendingReimbursementsPageHandle, Pe
         'Sent for Approval',
       );
       loadDrafts();
-    } catch (err: any) {
-      errorConfirmation(apiErrorMessage(err, 'Failed to submit batch'));
-      // 409 = the drafts were sent or changed elsewhere mid-send; the list on screen is stale.
-      if (err?.response?.status === 409) loadDrafts();
+    } catch (err) {
+      const failure = sendForApprovalError(err);
+      errorConfirmation(failure.message, failure.title);
+      if (failure.reload) loadDrafts();
     } finally {
       setSubmitting(false);
     }
@@ -508,7 +517,7 @@ const PendingReimbursementsPage = forwardRef<PendingReimbursementsPageHandle, Pe
           {row.original.isExceedingLimit && <OverLimitChip />}
         </span>
       ),
-      footer: () => <SensitiveValue className="tabular">{fmtAmount(totalAmount)}</SensitiveValue>,
+      footer: ({ table }) => <SensitiveValue className="tabular">{fmtAmount(sumShown(table, (r) => r.amount))}</SensitiveValue>,
     },
     {
       id: 'route',
@@ -564,7 +573,7 @@ const PendingReimbursementsPage = forwardRef<PendingReimbursementsPageHandle, Pe
       ),
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- handleEdit/handleDelete are stable in effect (state setters + loadDrafts)
-  ], [resolveClientType, resolveClientCompany, resolveProject, totalAmount]);
+  ], [resolveClientType, resolveClientCompany, resolveProject]);
 
   // ── Render ─────────────────────────────────────────────────────────────────
 

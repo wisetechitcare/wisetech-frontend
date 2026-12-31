@@ -9,6 +9,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/ds/ui/dropdown-menu";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
+import { sumShown } from "@/ds/patterns/data-table-totals";
 import { toast } from "@app/modules/common/components/ui/feedback";
 import { formatCurrencyDecimal } from "@utils/currency";
 import { formatDate } from "@utils/dateFormats";
@@ -20,7 +21,7 @@ import { useBillingOrgId } from "../useBillingOrgId";
 import { BillingStatusBadge, ProjectFilterBanner } from "../components";
 import {
   DASH, DueCell, Money, NumberDate, StateCounts, StatusChips, TRACKER_TABLE, TRIO, TotalLabel, TrackerToolbar,
-  sumOf, usePoChip, useTrackerParams, type TrackerTile,
+  usePoChip, useTrackerParams, type TrackerTile,
 } from "../components/trackerKit";
 import { apiErrorMessage } from '@utils/apiError';
 import { fetchBlob } from "@/components/common/share/ShareDialog";
@@ -158,7 +159,7 @@ const ProformaTrackerPage: React.FC = () => {
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.contractValue} bold />,
       // Totals count projects in billing only (PO approved or a proforma raised) — see `inBilling`.
-      footer: () => <Money value={sumOf(projects, (p) => (p.inBilling ? p.contractValue : 0))} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (p) => (p.inBilling ? p.contractValue : 0))} bold />,
     },
     {
       accessorFn: (p) => p.raisedAmount ?? 0, id: "raisedAmount", header: "Raised on Proformas", size: 190,
@@ -177,13 +178,13 @@ const ProformaTrackerPage: React.FC = () => {
           </div>
         );
       },
-      footer: () => <Money value={sumOf(projects, (p) => p.raisedAmount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (p) => p.raisedAmount)} bold />,
     },
     {
       accessorFn: (p) => p.notRaisedAmount ?? -1, id: "notRaisedAmount", header: "Still to Raise", size: 150,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.notRaisedAmount} bold tone={(row.original.notRaisedAmount ?? 0) > 0 ? TRIO.slate.c : undefined} />,
-      footer: () => <Money value={sumOf(projects, (p) => (p.inBilling ? p.notRaisedAmount : 0))} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (p) => (p.inBilling ? p.notRaisedAmount : 0))} bold />,
     },
     {
       // `?.`: the table also runs accessors over its own placeholder rows (loading skeletons), which carry no `counts`.
@@ -194,19 +195,19 @@ const ProformaTrackerPage: React.FC = () => {
       accessorFn: (p) => p.draftAmount ?? 0, id: "draftAmount", header: "In Draft", size: 140,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.draftAmount} muted={!row.original.draftAmount} />,
-      footer: () => <Money value={sumOf(projects, (p) => p.draftAmount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (p) => p.draftAmount)} bold />,
     },
     {
       accessorFn: (p) => p.issuedAmount ?? 0, id: "issuedAmount", header: "Issued", size: 140,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.issuedAmount} muted={!row.original.issuedAmount} />,
-      footer: () => <Money value={sumOf(projects, (p) => p.issuedAmount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (p) => p.issuedAmount)} bold />,
     },
     {
       accessorFn: (p) => p.receivedAmount ?? 0, id: "receivedAmount", header: "Received", size: 140,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.receivedAmount} tone="success" muted={!row.original.receivedAmount} />,
-      footer: () => <Money value={sumOf(projects, (p) => p.receivedAmount)} bold tone="success" />,
+      footer: ({ table }) => <Money value={sumShown(table, (p) => p.receivedAmount)} bold tone="success" />,
     },
     {
       accessorFn: (p) => p.outstandingAmount ?? 0, id: "outstandingAmount", header: "Outstanding", size: 160,
@@ -224,7 +225,7 @@ const ProformaTrackerPage: React.FC = () => {
           </div>
         );
       },
-      footer: () => <Money value={sumOf(projects, (p) => p.outstandingAmount)} bold tone="danger" />,
+      footer: ({ table }) => <Money value={sumShown(table, (p) => p.outstandingAmount)} bold tone="danger" />,
     },
     {
       accessorFn: (p) => p.nextDueDate ?? "", id: "nextDueDate", header: "Next Due", size: 130,
@@ -280,7 +281,7 @@ const ProformaTrackerPage: React.FC = () => {
       accessorFn: (r) => r.amount ?? 0, id: "amount", header: "Taxable", size: 140,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.amount} />,
-      footer: () => <Money value={sumOf(proformas, (r) => r.amount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.amount)} bold />,
     },
     {
       accessorFn: (r) => r.gstAmount ?? 0, id: "gstAmount", header: "GST", size: 130,
@@ -291,25 +292,25 @@ const ProformaTrackerPage: React.FC = () => {
           {row.original.gstRate > 0 && <p className="text-[11px] text-muted-foreground">{row.original.gstRate}%</p>}
         </div>
       ),
-      footer: () => <Money value={sumOf(proformas, (r) => r.gstAmount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.gstAmount)} bold />,
     },
     {
       accessorFn: (r) => r.totalAmount ?? 0, id: "totalAmount", header: "Proforma Value", size: 150,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.totalAmount} bold />,
-      footer: () => <Money value={sumOf(proformas, (r) => r.totalAmount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.totalAmount)} bold />,
     },
     {
       accessorFn: (r) => r.tdsAmount ?? 0, id: "tdsAmount", header: "TDS", size: 120,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.tdsAmount} muted={!row.original.tdsAmount} />,
-      footer: () => <Money value={sumOf(proformas, (r) => r.tdsAmount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.tdsAmount)} bold />,
     },
     {
       accessorFn: (r) => r.receivedAmount ?? 0, id: "receivedAmount", header: "Received", size: 140,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.receivedAmount} tone="success" muted={!row.original.receivedAmount} />,
-      footer: () => <Money value={sumOf(proformas, (r) => r.receivedAmount)} bold tone="success" />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.receivedAmount)} bold tone="success" />,
     },
     {
       accessorFn: (r) => r.outstandingAmount ?? 0, id: "outstandingAmount", header: "Outstanding", size: 140,
@@ -317,7 +318,7 @@ const ProformaTrackerPage: React.FC = () => {
       cell: ({ row }) => (
         <Money value={row.original.outstandingAmount} bold tone={row.original.outstandingAmount > 0 ? "danger" : undefined} muted={!row.original.outstandingAmount} />
       ),
-      footer: () => <Money value={sumOf(proformas, (r) => r.outstandingAmount)} bold tone="danger" />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.outstandingAmount)} bold tone="danger" />,
     },
     {
       accessorFn: (r) => r.dueDate ?? "", id: "dueDate", header: "Due Date", size: 140,

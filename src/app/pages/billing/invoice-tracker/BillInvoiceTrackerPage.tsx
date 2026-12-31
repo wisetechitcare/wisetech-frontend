@@ -2,12 +2,13 @@ import React, { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
+import { sumShown } from "@/ds/patterns/data-table-totals";
 import { formatCurrencyDecimal } from "@utils/currency";
 import { formatDate } from "@utils/dateFormats";
 import { getProformaTracker, type ProformaTrackerRow } from "@services/billingTrackers";
 import type { SettlementLine } from "@services/bills";
 import { useBillingOrgId } from "../useBillingOrgId";
-import { DASH, DueCell, Money, TRACKER_TABLE, TRIO, TotalLabel, sumOf } from "../components/trackerKit";
+import { DASH, DueCell, Money, TRACKER_TABLE, TRIO, TotalLabel } from "../components/trackerKit";
 import { BillingStatusTint } from "../components";
 import { lineStatusOf } from "../project/projectBillingRules";
 
@@ -58,7 +59,7 @@ const BillInvoiceTrackerPage: React.FC = () => {
       accessorFn: (r) => r.settlement.basic.amount, id: "billAmount", header: "Bill Amount", size: 160,
       meta: { exportType: "currency" },
       cell: ({ row }) => <ComponentCell line={row.original.settlement.basic} />,
-      footer: () => <Money value={sumOf(bills, (r) => r.settlement.basic.amount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.settlement.basic.amount)} bold />,
     },
     {
       accessorFn: (r) => r.settlement.gst.amount, id: "gstAmount", header: "GST", size: 150,
@@ -66,13 +67,13 @@ const BillInvoiceTrackerPage: React.FC = () => {
       cell: ({ row }) => (
         <ComponentCell line={row.original.settlement.gst} note={row.original.gstRate ? `${row.original.gstRate}%` : undefined} />
       ),
-      footer: () => <Money value={sumOf(bills, (r) => r.settlement.gst.amount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.settlement.gst.amount)} bold />,
     },
     {
       accessorFn: (r) => r.settlement.tds?.amount ?? 0, id: "tdsAmount", header: "TDS", size: 150,
       meta: { exportType: "currency" },
       cell: ({ row }) => <ComponentCell line={row.original.settlement.tds} />,
-      footer: () => <Money value={sumOf(bills, (r) => r.settlement.tds?.amount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.settlement.tds?.amount)} bold />,
     },
     {
       accessorFn: (r) => r.settlement.total, id: "billValue", header: "Bill Value", size: 200,
@@ -92,13 +93,13 @@ const BillInvoiceTrackerPage: React.FC = () => {
           </BillingStatusTint>
         );
       },
-      footer: () => <Money value={sumOf(bills, (r) => r.settlement.total)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.settlement.total)} bold />,
     },
     {
       accessorFn: (r) => r.settlement.received, id: "received", header: "Received", size: 140,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.settlement.received} tone="success" muted={!row.original.settlement.received} />,
-      footer: () => <Money value={sumOf(bills, (r) => r.settlement.received)} bold tone="success" />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.settlement.received)} bold tone="success" />,
     },
     {
       accessorFn: (r) => r.settlement.pending, id: "pending", header: "Pending", size: 140,
@@ -106,7 +107,7 @@ const BillInvoiceTrackerPage: React.FC = () => {
       cell: ({ row }) => (
         <Money value={row.original.settlement.pending} bold tone={row.original.settlement.pending > 0 ? "danger" : undefined} muted={!row.original.settlement.pending} />
       ),
-      footer: () => <Money value={sumOf(bills, (r) => r.settlement.pending)} bold tone="danger" />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.settlement.pending)} bold tone="danger" />,
     },
     {
       accessorFn: (r) => r.dueDate ?? "", id: "dueDate", header: "Due Date", size: 140,
@@ -118,7 +119,7 @@ const BillInvoiceTrackerPage: React.FC = () => {
       meta: { wrap: false },
       cell: ({ row }) => (row.original.lastPaymentAt ? formatDate(row.original.lastPaymentAt) : DASH),
     },
-  ], [bills]);
+  ], []);
 
   return (
     <div className="pb-8">

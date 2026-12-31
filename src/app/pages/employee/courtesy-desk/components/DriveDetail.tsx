@@ -25,6 +25,7 @@ import { BrandHeader } from "@/ds/patterns/brand-header";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { Button, buttonVariants } from "@/ds/ui/button";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
+import { sumShown } from "@/ds/patterns/data-table-totals";
 import { DataTableExport } from "@/ds/patterns/data-table-export";
 import { toast } from '@/ds/ui/sonner';
 import { sortOptionsAlphabetically } from "@utils/sortUtils";
@@ -735,25 +736,6 @@ export default function DriveDetail() {
     void updateRecipientToApi(driveId, recipientId, patch).catch(toastApiErr);
   };
 
-  const tableAmountTotal = useMemo(() => {
-    if (!drive) return 0;
-    const cost = Number(drive.costPerGift);
-    if (!Number.isFinite(cost) || cost < 0) return 0;
-    return tableRows.reduce(
-      (sum, r) => sum + cost * recipientQty(r.quantity),
-      0,
-    );
-  }, [drive, tableRows]);
-
-  const tableQuantityTotal = useMemo(
-    () =>
-      tableRows.reduce(
-        (sum, recipient) => sum + recipientQty(recipient.quantity),
-        0,
-      ),
-    [tableRows],
-  );
-
   const columns = useMemo<ColumnDef<CourtesyRecipient>[]>(() => {
     const unitCost = Number(drive?.costPerGift);
     const hasCost = Number.isFinite(unitCost) && unitCost >= 0;
@@ -919,9 +901,11 @@ export default function DriveDetail() {
             onCommit={(quantity) => patchRecipient(row.original.id, { quantity })}
           />
         ),
-        footer: () => (
+        footer: ({ table }) => (
           <Typography fontWeight={800} sx={{ fontSize: "0.8rem" }}>
-            {drive ? formatGiftQty(tableQuantityTotal, drive) : tableQuantityTotal.toLocaleString()}
+            {drive
+              ? formatGiftQty(sumShown(table, (r) => recipientQty(r.quantity)), drive)
+              : sumShown(table, (r) => recipientQty(r.quantity)).toLocaleString()}
           </Typography>
         ),
       },
@@ -945,7 +929,7 @@ export default function DriveDetail() {
             {formatCurrencyCompact(amountOf(row.original))}
           </Box>
         ),
-        footer: () => (
+        footer: ({ table }) => (
           <Box
             component="span"
             className={sensitive.cls}
@@ -955,7 +939,7 @@ export default function DriveDetail() {
               fontSize: "0.8rem",
             }}
           >
-            {formatCurrencyCompact(tableAmountTotal)}
+            {formatCurrencyCompact(sumShown(table, amountOf))}
           </Box>
         ),
       },
@@ -1113,8 +1097,6 @@ export default function DriveDetail() {
     recipientIsInactive,
     runEditable,
     sensitive.cls,
-    tableAmountTotal,
-    tableQuantityTotal,
   ]);
 
   if (!drive) {

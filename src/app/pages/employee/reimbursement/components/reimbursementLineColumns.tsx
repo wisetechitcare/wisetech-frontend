@@ -1,3 +1,4 @@
+import { sumShown } from '@/ds/patterns/data-table-totals';
 import dayjs from 'dayjs';
 import { FileText, FileX } from 'lucide-react';
 import { SortableHeader, type ColumnDef } from '@/ds/patterns/data-table';
@@ -26,8 +27,8 @@ export interface LineColumnResolvers {
 }
 
 export interface LineColumnOptions {
-    /** Footer total for the amount column; omitted = no total. */
-    total?: number;
+    /** Adds a footer total to the amount column. */
+    showTotal?: boolean;
     /** Opens a receipt. Without it the receipt column shows whether one is attached, no button. */
     onPreview?: (url: string) => void;
 }
@@ -36,7 +37,7 @@ const text = (v: unknown) => (v == null || v === '' ? NO_VALUE : String(v));
 
 export const buildReimbursementLineColumns = (
     { resolveClientType, resolveClientCompany, resolveProject }: LineColumnResolvers,
-    { total, onPreview }: LineColumnOptions = {},
+    { showTotal = false, onPreview }: LineColumnOptions = {},
 ): ColumnDef<any, any>[] => [
     {
         accessorKey: 'expenseDate',
@@ -52,7 +53,7 @@ export const buildReimbursementLineColumns = (
                 </div>
             );
         },
-        footer: () => (total === undefined ? null : <span className="uppercase">Total</span>),
+        footer: () => (showTotal ? <span className="uppercase">Total</span> : null),
     },
     {
         id: 'clientType',
@@ -95,7 +96,7 @@ export const buildReimbursementLineColumns = (
                 {row.original.isExceedingLimit && <OverLimitChip />}
             </span>
         ),
-        footer: () => (total === undefined ? null : <SensitiveValue className="tabular">{currencyPrefix()}{fmtAmount(total)}</SensitiveValue>),
+        footer: ({ table }) => (showTotal ? <SensitiveValue className="tabular">{currencyPrefix()}{fmtAmount(sumShown(table, (r) => r.amount))}</SensitiveValue> : null),
     },
     {
         accessorKey: 'fromLocation',
