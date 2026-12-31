@@ -34,11 +34,17 @@ describe('meeting repeats', () => {
             .toEqual(['2026-12-07 10:00', '2027-01-04 10:00', '2027-02-01 10:00']);
     });
 
-    it('monthly on the 31st skips short months', () => {
-        const s = dayjs('2027-01-31T09:00:00');
-        const out = expandOccurrences({ freq: 'MONTHLY', interval: 1, monthlyBy: 'DATE', end: { type: 'COUNT', count: 3 } },
+    it('monthly on the same date', () => {
+        const out = days(ruleForPreset('MONTHLY_DATE', start)!);
+        expect(out).toHaveLength(10);
+        expect(out.slice(0, 3)).toEqual(['2026-12-07 10:00', '2027-01-07 10:00', '2027-02-07 10:00']);
+    });
+
+    it('monthly on the 31st uses the last day of shorter months, then returns to the 31st', () => {
+        const s = dayjs('2026-12-31T09:00:00');
+        const out = expandOccurrences({ freq: 'MONTHLY', interval: 1, monthlyBy: 'DATE', end: { type: 'COUNT', count: 5 } },
             s.toISOString(), s.add(1, 'hour').toISOString()).map((o) => dayjs(o.startDate).format('MM-DD'));
-        expect(out).toEqual(['01-31', '03-31', '05-31']);
+        expect(out).toEqual(['12-31', '01-31', '02-28', '03-31', '04-30']);
     });
 
     it('ends on a date, and never past a year or 100 times', () => {
@@ -55,6 +61,8 @@ describe('meeting repeats', () => {
 
     it('speaks like Google', () => {
         expect(presetLabel('WEEKLY', start)).toBe('Weekly on Monday');
+        expect(presetLabel('MONTHLY_DATE', start)).toBe('Monthly on day 7');
+        expect(presetLabel('MONTHLY_DATE', dayjs('2026-12-31'))).toBe('Monthly on day 31 (or the last day of a shorter month)');
         expect(presetLabel('MONTHLY_NTH', start)).toBe('Monthly on the first Monday');
         expect(describeRule(ruleForPreset('WEEKDAYS', start)!, start)).toBe('Every weekday · 10 times');
     });

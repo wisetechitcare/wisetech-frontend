@@ -37,6 +37,8 @@ import {
     POSTER_ACCEPT, POSTER_ASPECT, POSTER_HINT, POSTER_SIZE_HINT, inspectPosterFile,
 } from './announcementPoster';
 import PosterFrame from './PosterFrame';
+import { MeetingRepeatField } from '@/app/pages/employee/MeetingRepeatField';
+import { parseRule, validateRule, type RecurrenceRule } from '@/app/pages/employee/meetingRecurrence';
 
 type Audience = typeof ShareWith.EVERYONE | typeof ShareWith.SELECTED_MEMBERS;
 
@@ -62,6 +64,7 @@ interface FormValues {
     shareWith: Audience;
     fromDate: string;
     toDate: string;
+    recurrence: RecurrenceRule | null;
     selectedUsers: UserOption[];
     imageUrl: string;
 }
@@ -72,6 +75,7 @@ const EMPTY: FormValues = {
     shareWith: ShareWith.EVERYONE as Audience,
     fromDate: '',
     toDate: '',
+    recurrence: null,
     selectedUsers: [],
     imageUrl: '',
 };
@@ -142,6 +146,7 @@ export const AnnouncementFormDialog = ({
                 shareWith: (announcement.shareWith as Audience) ?? ShareWith.EVERYONE,
                 fromDate: toWire(announcement.fromDate),
                 toDate: toWire(announcement.toDate),
+                recurrence: parseRule(announcement.recurrence),
                 // The API returns the audience on the `users` relation; `selectedUsers` is only
                 // ever the name on the way IN. Reading just `selectedUsers` — as the old edit
                 // form did — meant every SELECTED_MEMBERS announcement reopened with an empty
@@ -181,6 +186,11 @@ export const AnnouncementFormDialog = ({
         }
         if (values.shareWith === ShareWith.SELECTED_MEMBERS && !values.selectedUsers.length) {
             e.selectedUsers = 'Choose at least one person';
+        }
+        // The repeat picker shows its own message; this only stops the save.
+        if (values.recurrence && values.fromDate) {
+            const problem = validateRule(values.recurrence, dayjs(values.fromDate));
+            if (problem) e.recurrence = problem;
         }
         return e;
     }, [values]);
@@ -236,6 +246,7 @@ export const AnnouncementFormDialog = ({
                 shareWith: values.shareWith,
                 fromDate: values.fromDate,
                 toDate: values.toDate,
+                recurrence: values.recurrence,
                 imageUrl: values.imageUrl,
                 // Only the chosen audience travels — a leftover roster on an EVERYONE
                 // announcement would connect people the sender never picked.
@@ -373,6 +384,30 @@ export const AnnouncementFormDialog = ({
                                 isInvalid={touched && !!errors.toDate}
                                 errorMessage={errors.toDate}
                             />
+                        </Grid>
+                        {/* The meetings' repeat picker, as is: the dates above are the first run,
+                            and the announcement comes back on each date the rule lands on. */}
+                        <Grid item xs={12}>
+                            <Typography
+                                component="p"
+                                sx={{
+                                    mb: 0.75, fontSize: 11, fontWeight: 700,
+                                    letterSpacing: '.08em', textTransform: 'uppercase', color: 'text.secondary',
+                                }}
+                            >
+                                Repeat
+                            </Typography>
+                            {values.fromDate ? (
+                                <MeetingRepeatField
+                                    start={dayjs(values.fromDate)}
+                                    value={values.recurrence}
+                                    onChange={(recurrence) => set({ recurrence })}
+                                />
+                            ) : (
+                                <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
+                                    Pick the start date first.
+                                </Typography>
+                            )}
                         </Grid>
                     </Grid>
 
