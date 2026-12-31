@@ -53,13 +53,18 @@ describe('dialogService', () => {
     await expect(res).resolves.toEqual({ isConfirmed: false, isDenied: true, isDismissed: false });
   });
 
-  // The kit alert dialog has no corner X: it is answered with its buttons or dismissed with Escape.
   it('reports Escape as dismiss: esc', async () => {
     render(<DialogServiceHost />);
     let res!: Promise<DialogResult>;
     act(() => { res = showDialog({ title: 'Closable' }); });
-    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     await expect(res).resolves.toMatchObject({ isDismissed: true, dismiss: 'esc' });
+  });
+
+  it('sits above every other modal', () => {
+    render(<DialogServiceHost />);
+    act(() => { void showDialog({ title: 'On top' }); });
+    expect(screen.getByRole('dialog').closest('[style*="--z-modal: 2000"]')).toBeTruthy();
   });
 
   it('returns the input value and blocks confirm while a required input is empty', async () => {

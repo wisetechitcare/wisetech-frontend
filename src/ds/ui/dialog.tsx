@@ -24,7 +24,7 @@ function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
 }
 
 /**
- * The ONE modal scrim: Dialog, AlertDialog and Sheet all use it, so every modal dims the page the same way.
+ * The ONE modal scrim: Dialog and Sheet both use it, so every modal dims the page the same way.
  * Same values as the app's GlassDialog (theme tokens glass.scrim / scrimBlur), so v2 and legacy modals match.
  * The fade is Animate UI's (Motion) — no CSS animate-in beside it.
  */

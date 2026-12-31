@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 import { CircleHelp } from "lucide-react";
-import {
-    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
-    AlertDialogHeader, AlertDialogMedia, AlertDialogTitle,
-} from "@/ds/ui/alert-dialog";
+
+import { ConfirmDialog } from "@/components/common/modal/ConfirmDialog";
+
 import { toast } from "@app/modules/common/components/ui";
 import { setVersionStatus } from "@services/billingDocuments";
 import type { ProjectBillingRow } from "@services/bills";
@@ -66,35 +65,32 @@ const ProformaApprovalDialog: React.FC<{
     };
 
     return (
-        <AlertDialog open={!!request} onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogMedia><CircleHelp /></AlertDialogMedia>
-                    <AlertDialogTitle>
-                        {one ? "Has the client approved this proforma?" : "Has the client approved these proformas?"}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {one ? (
-                            <>
-                                <strong className="text-foreground">{one.proformaNumber ?? "The proforma"}</strong> is{" "}
-                                {STATUS_WORD[one.proformaVersionStatus ?? ""] ?? "pending"} — the client has not approved it yet.
-                            </>
-                        ) : (
-                            <>
-                                {bills.map((b) => b.proformaNumber ?? b.billNumber).join(", ")} are not approved by the client yet.
-                            </>
-                        )}{" "}
-                        To {request?.action}, it must be approved. Confirm only if the client has accepted it.
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel disabled={saving}>Not yet</AlertDialogCancel>
-                    <AlertDialogAction loading={saving} onClick={approve}>
-                        Yes, approved — continue
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+            open={!!request}
+            onClose={onClose}
+            onConfirm={approve}
+            icon={<CircleHelp />}
+            title={one ? "Has the client approved this proforma?" : "Has the client approved these proformas?"}
+            message=""
+            messageNode={
+                <>
+                    {one ? (
+                        <>
+                            <strong className="text-foreground">{one.proformaNumber ?? "The proforma"}</strong> is{" "}
+                            {STATUS_WORD[one.proformaVersionStatus ?? ""] ?? "pending"} — the client has not approved it yet.
+                        </>
+                    ) : (
+                        <>
+                            {bills.map((b) => b.proformaNumber ?? b.billNumber).join(", ")} are not approved by the client yet.
+                        </>
+                    )}{" "}
+                    To {request?.action}, it must be approved. Confirm only if the client has accepted it.
+                </>
+            }
+            confirmLabel="Yes, approved — continue"
+            cancelLabel="Not yet"
+            loading={saving}
+        />
     );
 };
 

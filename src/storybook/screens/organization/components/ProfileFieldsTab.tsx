@@ -2,7 +2,7 @@ import { useState } from "react"
 import { ArrowDown, ArrowUp, Eye, EyeOff, FolderInput, Lock, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react"
 import { toast } from "@/ds/ui/sonner"
 
-import { ConfirmDialog } from "@/ds/patterns/confirm-dialog"
+import { ConfirmDialog, ConfirmDialogKind } from "@/components/common/modal/ConfirmDialog"
 import { SectionHeader } from "@/ds/patterns/section-header"
 import { Badge } from "@/ds/ui/badge"
 import { Button } from "@/ds/ui/button"
@@ -253,13 +253,14 @@ export function ProfileFieldsTab({ org }: ProfileFieldsTabProps) {
       )}
       <ConfirmDialog
         open={!!removing}
-        onOpenChange={(open) => !open && setRemoving(null)}
-        variant="delete"
+        onClose={() => setRemoving(null)}
+        variant={ConfirmDialogKind.DELETE}
         title={`Remove ${removing?.title}?`}
-        description={removing?.fields.length ? `Its ${plural(removing.fields.length, "field")} and their values go with it once you save.` : "It has no fields."}
+        message={removing?.fields.length ? `Its ${plural(removing.fields.length, "field")} and their values go with it once you save.` : "It has no fields."}
         confirmLabel="Remove section"
         onConfirm={() => {
           if (removing) setSections((list) => list.filter((s) => s.id !== removing.id))
+          setRemoving(null)
         }}
       />
     </div>

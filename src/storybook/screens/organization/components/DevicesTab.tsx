@@ -2,7 +2,7 @@ import { useMemo, useState } from "react"
 import { CalendarRange, CircleCheck, Fingerprint, History, MoreHorizontal, Pencil, PlugZap, Plus, Power, RefreshCw, Trash2, TriangleAlert } from "lucide-react"
 import { toast } from "@/ds/ui/sonner"
 
-import { ConfirmDialog } from "@/ds/patterns/confirm-dialog"
+import { ConfirmDialog, ConfirmDialogKind } from "@/components/common/modal/ConfirmDialog"
 import { DataTable, SortableHeader, type ColumnDef } from "@/ds/patterns/data-table"
 import { EmptyState } from "@/ds/patterns/empty-state"
 import { StatCard } from "@/ds/patterns/stat-card"
@@ -246,12 +246,13 @@ export function DevicesTab({ scope, branchFilter, onBranchFilterChange }: Device
       {backfillOf && <BackfillDialog device={backfillOf} onOpenChange={(open) => !open && setBackfillOf(null)} />}
       <ConfirmDialog
         open={!!deleting}
-        onOpenChange={(open) => !open && setDeleting(null)}
-        variant="delete"
+        onClose={() => setDeleting(null)}
+        variant={ConfirmDialogKind.DELETE}
         title={`Delete ${deleting?.name}?`}
-        description="Punches already imported stay. New punches from this device stop arriving."
+        message="Punches already imported stay. New punches from this device stop arriving."
         confirmLabel="Delete device"
         onConfirm={() => {
+          setDeleting(null)
           if (!deleting) return
           deleteDevice(deleting.id)
           toast.success(`${deleting.name} deleted.`)

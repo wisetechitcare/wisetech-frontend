@@ -2121,8 +2121,7 @@ function ComponentPanel({
   const handleDelete = async (item: PayrollComponent) => {
     // All components are now permanently deleted (hard delete)
     const { isConfirmed, value: reason } = await showDialog({
-      variant: "warning",
-      danger: true,
+      variant: "delete",
       title: `Permanently delete "${item.displayName}"?`,
       message:
         "This permanently removes the component and its history. Salary records already calculated are unaffected. This cannot be undone.",

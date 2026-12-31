@@ -493,7 +493,6 @@ module.exports = [
   "src/ds/patterns/tree-table.stories.tsx",
   "src/ds/patterns/tree-table.tsx",
   "src/ds/patterns/video-field.tsx",
-  "src/ds/ui/alert-dialog.tsx",
   "src/ds/ui/breadcrumb.stories.tsx",
   "src/ds/ui/button.stories.tsx",
   "src/ds/ui/button.test.ts",

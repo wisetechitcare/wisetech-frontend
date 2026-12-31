@@ -29,7 +29,6 @@ describe('releaseStrandedScrollLock', () => {
       '<div role="dialog" aria-modal="true"></div>',
       // The kit's Base UI dialogs: no aria-modal, open state is data-open.
       '<div role="dialog" data-open=""></div>',
-      '<div role="alertdialog" data-open=""></div>',
     ]) {
       document.body.innerHTML = html;
       document.body.style.overflow = 'hidden';

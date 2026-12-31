@@ -6,7 +6,7 @@ import { sanitizeHtml, showDialog, type DialogResult } from "./dialogStore";
 /**
  * Kit feedback helpers — toast, alert and confirm — for code that wants a one-liner.
  *
- * `alertDialog` / `confirmDialog` render the kit ConfirmDialog through the dialog service
+ * `alertDialog` / `confirmDialog` render the app ConfirmDialog through the dialog service
  * (`showDialog`), so there is one dialog skin app-wide. `toast` goes to `@/ds` sonner
  * (mounted once as `<Toaster />` from `@/ds/ui/sonner` in App.tsx).
  *
@@ -127,7 +127,6 @@ export async function confirmDialog(
     html: opts.html,
     confirmLabel: opts.confirmText ?? "Confirm",
     cancelLabel: opts.cancelText ?? "Cancel",
-    danger: opts.danger,
   });
   return res.isConfirmed;
 }

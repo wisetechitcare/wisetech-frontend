@@ -1,8 +1,9 @@
 import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ConfirmDialog } from "@/ds/patterns/confirm-dialog";
+import { ConfirmDialog } from "@/components/common/modal/ConfirmDialog";
 import { Field, FieldLabel } from "@/ds/ui/field";
 import { Input } from "@/ds/ui/input";
 import {
+  closeDialog,
   dismissed,
   getSnapshot,
   sanitizeHtml,
@@ -24,22 +25,24 @@ export {
   type DialogResult,
 } from "./dialogStore";
 
+/** Above every modal the service can be called from, legacy 1500-level ones included. */
+const DIALOG_Z_INDEX = 2000;
+
 /** A rich body: a node as given, or sanitised markup. Lists inside it keep their bullets and indent. */
 function bodyFor(opts: DialogOptions): ReactNode | undefined {
   if (opts.messageNode !== undefined) return opts.messageNode;
   if (opts.html === undefined) return undefined;
   return (
     <div
-      className="text-sm text-muted-foreground [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:text-left [&_ul]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:text-left"
+      className="[&_ol]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:text-left [&_ul]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:text-left"
       dangerouslySetInnerHTML={{ __html: sanitizeHtml(opts.html) ?? "" }}
     />
   );
 }
 
 /**
- * Renders the head of the dialog queue with the design system's ConfirmDialog — the one dialog skin for every
- * `showDialog` / `successConfirmation` / `errorConfirmation` / `deleteConfirmation`… call (160 files), on the
- * kit's `alert` layer so a dialog opened from inside any modal is never behind it. Mount ONCE (App.tsx).
+ * Renders the head of the dialog queue with the app's ConfirmDialog — the one dialog skin for every
+ * `showDialog` / `successConfirmation` / `errorConfirmation` / `deleteConfirmation`… call. Mount ONCE (App.tsx).
  */
 export function DialogServiceHost() {
   const current = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
@@ -74,18 +77,18 @@ export function DialogServiceHost() {
       // A new key per dialog: a chained dialog (confirm → success) mounts fresh, with its own focus and
       // entrance, instead of morphing the previous one's content.
       key={shown.id}
-      layer="alert"
+      zIndex={DIALOG_Z_INDEX}
       open={head !== null}
-      // Settling is done by onConfirm / onDismiss / the deny action; closing itself needs nothing more.
-      onOpenChange={() => {}}
+      onClose={closeDialog}
       onDismiss={(reason) => settle(shown.id, dismissed(reason))}
-      variant={opts.variant ?? "confirm"}
+      variant={opts.variant}
       title={opts.title}
-      description={body === undefined && opts.message ? opts.message : undefined}
+      icon={opts.icon}
+      message={opts.message ?? ""}
+      messageNode={body}
       confirmLabel={opts.confirmLabel}
       cancelLabel={opts.cancelLabel}
-      showCancel={opts.showCancel ?? true}
-      danger={opts.danger}
+      showCancel={opts.showCancel}
       confirmDisabled={blocked}
       onConfirm={confirm}
       secondaryAction={
@@ -97,7 +100,6 @@ export function DialogServiceHost() {
           : undefined
       }
     >
-      {body}
       {input ? (
         <Field>
           <FieldLabel htmlFor={inputId}>{input.label ?? opts.title}</FieldLabel>

@@ -1,9 +1,9 @@
 import { useState } from "react"
-import { ArrowUpRight, Fingerprint, MapPin, MoreHorizontal, Pencil, Plus, Search, Trash2, Users } from "lucide-react"
+import { ArrowUpRight, CircleHelp, Fingerprint, MapPin, MoreHorizontal, Pencil, Plus, Search, Trash2, Users } from "lucide-react"
 import { toast } from "@/ds/ui/sonner"
 
+import { ConfirmDialog, ConfirmDialogKind } from "@/components/common/modal/ConfirmDialog"
 import { AutoGrid } from "@/ds/patterns/auto-grid"
-import { ConfirmDialog } from "@/ds/patterns/confirm-dialog"
 import { EmptyState } from "@/ds/patterns/empty-state"
 import { EntityCard } from "@/ds/patterns/entity-card"
 import { SectionHeader } from "@/ds/patterns/section-header"
@@ -144,25 +144,26 @@ export function BranchesTab({ org, scope, onShowDevices }: BranchesTabProps) {
 
       <ConfirmDialog
         open={!!promoting}
-        onOpenChange={(open) => !open && setPromoting(null)}
-        variant="confirm"
+        onClose={() => setPromoting(null)}
+        icon={<CircleHelp />}
         title={`Make ${promoting?.name} a sub-organization?`}
-        description={`A sub-organization named “${promoting?.name}” is created under ${promotingParent?.name}, and this branch${
+        message={`A sub-organization named “${promoting?.name}” is created under ${promotingParent?.name}, and this branch${
           promoting?.employeeCount ? ` with its ${plural(promoting.employeeCount, "employee")}` : ""
         } moves into it. Employees keep their branch.`}
         confirmLabel="Promote"
         onConfirm={() => {
           const created = promoting && promoteBranch(promoting.id)
           if (created) toast.success(`${created.name} is now a sub-organization.`)
+          setPromoting(null)
         }}
       />
 
       <ConfirmDialog
         open={!!deleting}
-        onOpenChange={(open) => !open && setDeleting(null)}
-        variant={deletingEmployees ? "warning" : "delete"}
+        onClose={() => setDeleting(null)}
+        variant={deletingEmployees ? ConfirmDialogKind.WARNING : ConfirmDialogKind.DELETE}
         title={deletingEmployees ? "Can't delete yet" : `Delete ${deleting?.name}?`}
-        description={
+        message={
           deletingEmployees
             ? `${deleting?.name} still has ${plural(deletingEmployees, "employee")}. Move them to another branch first.`
             : `Its ${plural(devicesAt(deleting?.id ?? "").length, "biometric device")} are removed too. This can't be undone.`
@@ -170,6 +171,7 @@ export function BranchesTab({ org, scope, onShowDevices }: BranchesTabProps) {
         showCancel={!deletingEmployees}
         confirmLabel={deletingEmployees ? "OK" : "Delete branch"}
         onConfirm={() => {
+          setDeleting(null)
           if (!deleting || deletingEmployees) return
           deleteBranch(deleting.id)
           toast.success(`${deleting.name} deleted.`)

@@ -6,7 +6,7 @@ import { escapeHtml } from '@app/modules/common/components/ui/safeHtml';
 
 /**
  * Legacy confirmation helpers — same names, signatures and return values as before, now
- * rendered by the kit ConfirmDialog through the dialog service. Functions that used to return
+ * rendered by the app ConfirmDialog through the dialog service. Functions that used to return
  * `Swal.fire(...)` return its successor, `DialogResult` (the same `isConfirmed` / `isDenied` /
  * `isDismissed` / `dismiss` fields).
  *
@@ -93,14 +93,13 @@ export const removeConfirmation = async (message: string, confirmButtonText: str
     return false;
 };
 
-export const genericConfirmation = async (title: string, text: string, confirmButtonText: string = 'Confirm', icon: 'warning' | 'info' | 'question' = 'warning'): Promise<boolean> => {
+export const genericConfirmation = async (title: string, text: string, confirmButtonText: string = 'Confirm', variant: 'warning' | 'delete' = 'warning'): Promise<boolean> => {
     const result = await showDialog({
-        variant: icon === 'warning' ? 'warning' : 'info',
+        variant,
         title,
         message: text,
         confirmLabel: confirmButtonText,
         cancelLabel: 'Cancel',
-        danger: true,
     });
 
     return result.isConfirmed;
@@ -108,12 +107,12 @@ export const genericConfirmation = async (title: string, text: string, confirmBu
 
 export const rejectConfirmation = async (confirmButtonText: string = 'Reject'): Promise<boolean> => {
     const result = await showDialog({
-        variant: 'warning',
+        variant: 'delete',
+        icon: 'warning',
         title: 'Confirm Rejection',
         message: 'Are you sure you want to reject this request?',
         confirmLabel: confirmButtonText,
         cancelLabel: 'Cancel',
-        danger: true,
     });
 
     return result.isConfirmed;
@@ -140,7 +139,7 @@ export const customConfirmation = async (
             + '<li><strong>Update Only:</strong> Modifies the current record without version tracking.</li>'
             + '</ul>',
         confirmLabel: confirmButtonText,
-        // "Update Only" is its own button. Cancel, the corner X, a backdrop click and Escape
+        // "Update Only" is its own button. Cancel, the corner X and Escape
         // are all a real abort — never a silent "update only" choice.
         denyLabel: cancelButtonText,
         cancelLabel: 'Cancel',

@@ -43,6 +43,12 @@ export const Towns: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Used by 2 branches")).toBeInTheDocument()
     await expect(canvas.getByText("Not used yet")).toBeInTheDocument()
+
+    await userEvent.click(canvas.getByRole("button", { name: "Delete Vashi" }))
+    const blocked = await screen.findByRole("dialog", { name: "Town in use" })
+    await userEvent.click(within(blocked).getByRole("button", { name: "OK" }))
+    await waitFor(() => expect(blocked).not.toBeInTheDocument())
+    await expect(canvas.getByRole("button", { name: "Delete Vashi" })).toBeInTheDocument()
   },
 }
 

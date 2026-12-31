@@ -15,6 +15,8 @@ Audited 28 Dec 2026 on `feat/mustafa/tabs-migration`, including its uncommitted 
 
 **Update, 30 Dec 2026.** `ShareDialog` (`src/components/common/share/ShareDialog.tsx`) is now on the kit `Modal` instead of the plain `Dialog`: navy header with the share icon, the note as its description, size `MD`. `useShare` and the 11 screens that use it did not change. The plain `Dialog` now has 17 direct usages, not 18. The totals stay the same, because both are on Base UI.
 
+**Update, 31 Dec 2026.** The dialog service now draws the app `ConfirmDialog`, at layer 2000 (`DIALOG_Z_INDEX` in `dialogService.tsx`; the `--z-alert` token is gone). Every service dialog is centred, has a ✕, and stays open on a click outside. `danger` is gone from `showDialog`: a delete uses `variant: 'delete'`, and another risky action uses `delete` with its own `icon`. The Storybook organization screens moved too, and the kit `ConfirmDialog` (`src/ds/patterns/confirm-dialog.tsx`) is deleted. Its icons, colours and button text (`CONFIRM_VARIANTS`) are now in the app `ConfirmDialog`. `ProformaApprovalDialog`, the last user of the kit `AlertDialog`, moved as well, so `src/ds/ui/alert-dialog.tsx` is deleted.
+
 **Goal:** one Modal / Dialog system for the whole app, built only on Shadcn Base UI in the Maia style (`src/ds`).
 
 ✅ = confirmed in the code · ⚠️ = read from the code, not tried in a browser

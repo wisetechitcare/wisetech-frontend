@@ -1,52 +1,99 @@
-import { useId, type ReactNode } from "react";
-import { CircleCheck, CircleX, TriangleAlert } from "lucide-react";
+import { useId, type MouseEvent, type ReactNode } from "react";
+import { CircleCheck, CircleX, Info, Trash2, TriangleAlert } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import * as z from "zod";
 
 import Button from "@/components/common/button/Button";
 import TextArea from "@/components/form/text-area/TextArea";
-import {
-  CONFIRM_VARIANTS,
-  ConfirmDialogKind,
-  type ConfirmDismissReason,
-  type ConfirmVariant,
-  type ConfirmVariantDefaults,
-} from "@/ds/patterns/confirm-dialog";
 import { IconBox } from "@/ds/patterns/icon-box";
-import { Modal, ModalSize } from "@/ds/patterns/modal";
+import { Modal, ModalCloseReason, ModalSize } from "@/ds/patterns/modal";
 import { DialogDescription, DialogTitle } from "@/ds/ui/dialog";
 import { DynamicIcon } from "@/ds/ui/dynamic-icon";
 import { Spinner } from "@/ds/ui/spinner";
 
 import { ButtonVariant } from "@/components/common/button/button-variants";
+import type { Tone } from "@/ds/lib/tone";
 
-export { ConfirmDialogKind };
-export type ConfirmDialogVariant = ConfirmVariant;
-export type ConfirmDialogDismissReason = ConfirmDismissReason;
+export enum ConfirmDialogKind {
+  CONFIRM = "confirm",
+  DELETE = "delete",
+  DISCARD = "discard",
+  WARNING = "warning",
+  INFO = "info",
+  SUCCESS = "success",
+  ERROR = "error",
+}
 
-interface VariantOverrides extends Partial<ConfirmVariantDefaults> {
+export type ConfirmDialogVariant = `${ConfirmDialogKind}`;
+/** How it was closed without confirming: the Cancel button, the ✕, or Escape. A click outside does nothing. */
+export type ConfirmDialogDismissReason =
+  | "cancel"
+  | Exclude<`${ModalCloseReason}`, "backdrop">;
+
+interface VariantDefaults {
   title: string;
+  icon: ReactNode;
+  tone: Tone;
+  button: ButtonVariant;
+  confirm: string;
   cancel?: string;
 }
 
-const VARIANT_OVERRIDES: Record<ConfirmDialogVariant, VariantOverrides> = {
-  confirm: { title: "Confirm", icon: <CircleCheck /> },
-  delete: { title: "Confirm Deletion" },
+const CONFIRM_VARIANTS: Record<ConfirmDialogVariant, VariantDefaults> = {
+  confirm: {
+    title: "Confirm",
+    icon: <CircleCheck />,
+    tone: "brand",
+    button: ButtonVariant.PRIMARY,
+    confirm: "Confirm",
+  },
+  delete: {
+    title: "Confirm Deletion",
+    icon: <Trash2 />,
+    tone: "danger",
+    button: ButtonVariant.DESTRUCTIVE,
+    confirm: "Delete",
+  },
   discard: {
     title: "Discard unsaved changes?",
     icon: <TriangleAlert />,
+    tone: "warning",
+    button: ButtonVariant.DESTRUCTIVE,
     confirm: "Discard",
     cancel: "Keep editing",
   },
-  success: { title: "Done" },
+  warning: {
+    title: "Warning",
+    icon: <TriangleAlert />,
+    tone: "warning",
+    button: ButtonVariant.PRIMARY,
+    confirm: "OK",
+  },
+  info: {
+    title: "Notice",
+    icon: <Info />,
+    tone: "info",
+    button: ButtonVariant.PRIMARY,
+    confirm: "OK",
+  },
+  success: {
+    title: "Done",
+    icon: <CircleCheck />,
+    tone: "success",
+    button: ButtonVariant.SUCCESS,
+    confirm: "OK",
+  },
   error: {
     title: "That Didn't Work",
     icon: <CircleX />,
+    tone: "danger",
     button: ButtonVariant.DESTRUCTIVE,
     confirm: "Close",
   },
-  info: { title: "Notice" },
-  warning: { title: "Warning", confirm: "OK" },
+};
+
+const ignoreDoubleClick = (action: () => void) => (event: MouseEvent) => {
+  if (event.detail < 2) action();
 };
 
 const REASON_MAX_LENGTH = 250;
@@ -142,7 +189,7 @@ export interface ConfirmDialogProps {
   secondaryAction?: { label: string; onClick: () => void };
   /**
    * Told HOW the dialog was dismissed. When set it is called INSTEAD of `onClose` for the
-   * Cancel button, the corner X, a backdrop click and Escape.
+   * Cancel button, the corner X and Escape.
    */
   onDismiss?: (reason: ConfirmDialogDismissReason) => void;
   /** Stacking override — the dialog service lifts itself above already-open modals. */
@@ -183,11 +230,7 @@ export function ConfirmDialog({
   zIndex,
 }: ConfirmDialogProps) {
   const reasonFormId = useId();
-  const defaults = {
-    cancel: "Cancel",
-    ...CONFIRM_VARIANTS[variant],
-    ...VARIANT_OVERRIDES[variant],
-  };
+  const defaults = CONFIRM_VARIANTS[variant];
   const dismiss = (reason: ConfirmDialogDismissReason) => {
     if (onDismiss) onDismiss(reason);
     else onClose();
@@ -203,7 +246,9 @@ export function ConfirmDialog({
   return (
     <Modal
       open={open}
-      onClose={dismiss}
+      onClose={(reason) => {
+        if (reason !== ModalCloseReason.BACKDROP) dismiss(reason);
+      }}
       closeDisabled={loading}
       size={ModalSize.SM}
       zIndex={zIndex}
@@ -212,16 +257,16 @@ export function ConfirmDialog({
           {showCancel && (
             <Button
               variant={ButtonVariant.OUTLINE}
-              onClick={() => dismiss("cancel")}
+              onClick={ignoreDoubleClick(() => dismiss("cancel"))}
               disabled={loading}
             >
-              {cancelLabel ?? defaults.cancel}
+              {cancelLabel ?? defaults.cancel ?? "Cancel"}
             </Button>
           )}
           {secondaryAction && (
             <Button
               variant={ButtonVariant.INVERTED}
-              onClick={secondaryAction.onClick}
+              onClick={ignoreDoubleClick(secondaryAction.onClick)}
               disabled={loading}
             >
               {secondaryAction.label}
@@ -231,7 +276,11 @@ export function ConfirmDialog({
             variant={defaults.button}
             type={requireReason ? "submit" : "button"}
             form={requireReason ? reasonFormId : undefined}
-            onClick={requireReason ? undefined : () => onConfirm("")}
+            onClick={
+              requireReason
+                ? undefined
+                : ignoreDoubleClick(() => onConfirm(""))
+            }
             startIcon={loading && <Spinner aria-hidden />}
             disabled={loading || confirmDisabled}
           >

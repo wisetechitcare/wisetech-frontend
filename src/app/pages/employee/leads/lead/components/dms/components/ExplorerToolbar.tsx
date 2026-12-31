@@ -42,7 +42,8 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({ onUploadClick 
       const confirmed = await genericConfirmation(
         "Confirm Bulk Deletion",
         `Are you sure you want to delete ${state.selectedFiles.length} file(s)? This action cannot be undone.`,
-        "Delete Files"
+        "Delete Files",
+        "delete",
       );
       
       if (confirmed) {

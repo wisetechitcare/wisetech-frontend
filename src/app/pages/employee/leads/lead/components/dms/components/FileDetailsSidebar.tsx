@@ -5,7 +5,7 @@ import { useDMS } from '../store/DmsContext';
 import { canDelete, canSection } from '@utils/can';
 import * as dmsService from '../services/dmsService';
 import { formatBytes, formatDate, getStatusConfig, getExportTypeConfig } from '../utils/dmsUtils';
-import { successConfirmation, errorConfirmation, rejectConfirmation } from '@utils/modal';
+import { successConfirmation, errorConfirmation, genericConfirmation } from '@utils/modal';
 import type { DMSFile } from '../types/dms.types';
 import { Button } from '@/ds/ui/button';
 
@@ -45,8 +45,11 @@ export const FileDetailsSidebar: React.FC<FileDetailsSidebarProps> = ({ file, on
 
   const handleDelete = async () => {
     try {
-      const confirmed = await rejectConfirmation(
-        'Are you sure you want to permanently delete this document? This action cannot be undone.'
+      const confirmed = await genericConfirmation(
+        'Confirm Deletion',
+        'Are you sure you want to permanently delete this document? This action cannot be undone.',
+        'Delete',
+        'delete',
       );
       
       if (confirmed) {

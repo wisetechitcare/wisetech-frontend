@@ -20,16 +20,30 @@ describe('ConfirmDialog', () => {
     ['cancel', () => fireEvent.click(button('Cancel'))],
     ['close', () => fireEvent.click(button('Close'))],
     ['esc', () => fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })],
-    ['backdrop', () => {
-      fireEvent.pointerDown(backdrop());
-      fireEvent.mouseDown(backdrop());
-      fireEvent.click(backdrop());
-    }],
   ])('reports %s to onDismiss instead of onClose', (reason, dismiss) => {
     const { onClose, onDismiss } = renderDialog();
     dismiss();
     expect(onDismiss).toHaveBeenCalledExactlyOnceWith(reason);
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('stays open on a click outside', () => {
+    const { onClose, onDismiss } = renderDialog();
+    fireEvent.pointerDown(backdrop());
+    fireEvent.mouseDown(backdrop());
+    fireEvent.click(backdrop());
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('ignores the second click of the double-click that opened it', () => {
+    const later = vi.fn();
+    const { onConfirm, onDismiss } = renderDialog({ secondaryAction: { label: 'Later', onClick: later } });
+    ['Cancel', 'Later', 'Confirm'].forEach((name) => fireEvent.click(button(name), { detail: 2 }));
+    [onDismiss, later, onConfirm].forEach((action) => expect(action).not.toHaveBeenCalled());
+
+    fireEvent.click(button('Confirm'), { detail: 1 });
+    expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
   it('calls onClose when there is no onDismiss', () => {

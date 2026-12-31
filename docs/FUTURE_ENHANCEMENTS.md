@@ -415,12 +415,8 @@ miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated o
   `summary/plans/2026-11-26-materialtable-datatable-waves.md`.
 - **`DataTableExport` kit move (done 2026-11-26)** — `src/ds/patterns/data-table-export.tsx` +
   `registerDataTableExportButton`; thin adapter under `components/table` still wires ExportButton.
-- **Two confirm dialogs, two looks** — `src/components/common/modal/ConfirmDialog.tsx` (centred, on the kit `Modal` since 2026-12-29) is used by
-  `IdleLogoutGuard`, All Leave Requests, `ConfirmDiscardDialog`, `useConfirmDialog` and `usePromptDialog`; `DialogServiceHost` (every
-  `showDialog` / `errorConfirmation` call) draws `@/ds/patterns/confirm-dialog`. Both read `CONFIRM_VARIANTS`; the app one
-  overrides only what differs. Decided 2026-12-29: the app one stays, the kit one is deprecated. — Move the kit one's
-  callers, then delete it and move `CONFIRM_VARIANTS` into the app file. Before that: the kit one waits for a promise
-  from `onConfirm` and blocks a second click, the app one needs `loading` from its caller. (found 2026-11-17, updated 2026-12-29)
+- ~~**Two confirm dialogs, two looks**~~ **Done (2026-12-31)** — `src/components/common/modal/ConfirmDialog.tsx` is the only confirm
+  dialog: every live screen, `DialogServiceHost` and the Storybook screens use it. The kit one is deleted. (found 2026-11-17)
 - **Organization module → kit: what is still legacy** (tracking, 2026-11-17; phases 1–5a merged into
   `feat/multi-tenancy`, `18e3dc8a`; phase 5b moved the Biometric Devices dialog onto the kit Data Table and the
   profile page's Branches frame onto the kit Form Dialog). **2026-11-17: `FormSchemaManager` (Manage form fields)

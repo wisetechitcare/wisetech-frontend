@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react"
 import { MapPinned, Pencil } from "lucide-react"
 import { toast } from "@/ds/ui/sonner"
 
-import { ConfirmDialog } from "@/ds/patterns/confirm-dialog"
+import { ConfirmDialog, ConfirmDialogKind } from "@/components/common/modal/ConfirmDialog"
 import { FormDialog } from "@/ds/patterns/form-dialog"
 import { MasterList, type MasterItem } from "@/ds/patterns/master-list"
 import { SectionHeader } from "@/ds/patterns/section-header"
@@ -85,10 +85,10 @@ export function TownsPanel() {
 
       <ConfirmDialog
         open={!!deleting}
-        onOpenChange={(open) => !open && setDeleting(null)}
-        variant={inUse ? "warning" : "delete"}
+        onClose={() => setDeleting(null)}
+        variant={inUse ? ConfirmDialogKind.WARNING : ConfirmDialogKind.DELETE}
         title={inUse ? "Town in use" : `Delete ${deleting?.name}?`}
-        description={
+        message={
           inUse
             ? `${deleting?.name} is used by ${plural(inUse, "branch", "branches")}. Move them to another town first.`
             : "It disappears from the branch form's town list."
@@ -96,6 +96,7 @@ export function TownsPanel() {
         showCancel={!inUse}
         confirmLabel={inUse ? "OK" : "Delete town"}
         onConfirm={() => {
+          setDeleting(null)
           if (!deleting || inUse) return
           deleteTown(deleting.id)
           toast.success(`${deleting.name} deleted.`)

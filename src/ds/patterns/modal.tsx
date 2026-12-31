@@ -23,7 +23,7 @@ export enum ModalCloseReason {
   ESC = "esc",
 }
 
-export const CLOSE_REASONS: Partial<Record<string, ModalCloseReason>> = {
+const CLOSE_REASONS: Partial<Record<string, ModalCloseReason>> = {
   "escape-key": ModalCloseReason.ESC,
   "outside-press": ModalCloseReason.BACKDROP,
 }

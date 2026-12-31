@@ -7,7 +7,7 @@ import type {
 
 /**
  * The ONE imperative dialog in the app — `await showDialog({...})` from anywhere, including
- * plain `.ts` helpers that cannot render JSX. Every confirm / alert / prompt renders the kit
+ * plain `.ts` helpers that cannot render JSX. Every confirm / alert / prompt renders the app
  * `ConfirmDialog`; there is no second dialog skin.
  *
  * It replaces SweetAlert2. `DialogResult` is a superset of the SweetAlert result fields callers
@@ -34,6 +34,8 @@ export interface DialogInputOptions {
 export interface DialogOptions {
   variant?: ConfirmDialogVariant;
   title: string;
+  /** A registry icon name, or a custom node. Defaults from variant. */
+  icon?: ReactNode;
   /** Plain text body. */
   message?: string;
   /** Markup body — sanitised here before it is rendered. Wins over `message`. */
@@ -46,8 +48,6 @@ export interface DialogOptions {
   showCancel?: boolean;
   /** Adds a third, outlined button; choosing it resolves `isDenied: true`. */
   denyLabel?: string;
-  /** Danger CTA regardless of variant (a destructive confirm with a warning icon). */
-  danger?: boolean;
   /** Renders a text field; its value comes back on `DialogResult.value` when confirmed. */
   input?: DialogInputOptions;
 }

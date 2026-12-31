@@ -2,7 +2,7 @@ import { useMemo, useState } from "react"
 import { Building2, ChevronsDownUp, ChevronsUpDown, Network, Plus, Search, Store, Users } from "lucide-react"
 import { toast } from "@/ds/ui/sonner"
 
-import { ConfirmDialog } from "@/ds/patterns/confirm-dialog"
+import { ConfirmDialog, ConfirmDialogKind } from "@/components/common/modal/ConfirmDialog"
 import { EmptyState } from "@/ds/patterns/empty-state"
 import { PageHeader } from "@/ds/patterns/page-header"
 import { StatCard } from "@/ds/patterns/stat-card"
@@ -156,13 +156,14 @@ export function OrganizationsScreen({ initialTab = OrgListTab.HIERARCHY, onOpenO
       <BranchEmployeesDialog branch={peopleOf} onOpenChange={(open) => !open && setPeopleOf(null)} />
       <ConfirmDialog
         open={!!deleting}
-        onOpenChange={(open) => !open && setDeleting(null)}
-        variant={blocker ? "warning" : "delete"}
+        onClose={() => setDeleting(null)}
+        variant={blocker ? ConfirmDialogKind.WARNING : ConfirmDialogKind.DELETE}
         title={blocker ? "Can't delete yet" : `Delete ${deleting?.name}?`}
-        description={blocker ?? "Its profile and custom fields are removed. This can't be undone."}
+        message={blocker ?? "Its profile and custom fields are removed. This can't be undone."}
         showCancel={!blocker}
         confirmLabel={blocker ? "OK" : "Delete organization"}
         onConfirm={() => {
+          setDeleting(null)
           if (!deleting || blocker) return
           deleteOrg(deleting.id)
           toast.success(`${deleting.name} deleted.`)

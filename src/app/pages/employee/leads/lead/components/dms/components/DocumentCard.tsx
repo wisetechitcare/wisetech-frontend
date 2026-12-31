@@ -117,7 +117,8 @@ const FileActionsDropdown: React.FC<{ file: DMSFile; onClose: () => void; onPrev
         const confirmed = await genericConfirmation(
           "Confirm Deletion",
           "Are you sure you want to delete this file? This action cannot be undone.",
-          "Delete File"
+          "Delete File",
+          "delete",
         );
         if (confirmed) {
           await deleteFiles([file.id]);

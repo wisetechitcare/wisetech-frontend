@@ -15,7 +15,7 @@ function Blockers({ blockers }: BlockersProps) {
   return (
     <div className="grid gap-3 text-sm">
       <p className="text-muted-foreground">It still holds work that would be lost with it:</p>
-      <ul className="grid list-disc gap-1 ps-5">
+      <ul className="grid list-disc gap-1 ps-5 text-left">
         {blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}
       </ul>
       <p className="text-muted-foreground">Remove these from the meeting's timesheets, MoM and site report, then delete it.</p>
@@ -51,7 +51,6 @@ export async function confirmMeetingDeletion(meetingId: string): Promise<Meeting
     input: { placeholder: "Reason (optional)" },
     confirmLabel: "Delete",
     cancelLabel: "Keep it",
-    danger: true,
   });
   return result.isConfirmed ? { reason: result.value ?? "" } : null;
 }

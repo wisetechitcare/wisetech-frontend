@@ -325,7 +325,8 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
     const confirmed = await genericConfirmation(
       'Confirm Deletion',
       `Are you sure you want to delete "${branch.name}"? This action cannot be undone.`,
-      'Delete'
+      'Delete',
+      'delete',
     )
     if (!confirmed) return
     try {
