@@ -13,7 +13,7 @@ import { SalaryToggleItemsCallBackFunctions } from '../../../SalaryView';
 import { generateFiscalYearFromGivenYear } from '@utils/file';
 import { formatFiscalYearLabel } from '@utils/fiscalYearHelper';
 import { IMonthlyApiResponse } from '@redux/slices/salaryData';
-import { PeriodMode } from '@/constants/common';
+import { PERIOD_LABELS, PeriodMode } from '@/constants/common';
 
 interface MaterialToggleProps {
     toggleItemsActions?: SalaryToggleItemsCallBackFunctions;
@@ -30,7 +30,7 @@ const SalaryReportToggle = ({ toggleItemsActions, fromAdmin = false, showSensiti
     const [alignment, setAlignment] = usePersistedState(
         'salaryReportPeriodMode',
         'monthly',
-        ['monthly', 'yearly'] as const
+        ['monthly', 'yearly', 'alltime'] as const
     );
 
     const [month, setMonth] = useState(dayjs());
@@ -99,7 +99,7 @@ const SalaryReportToggle = ({ toggleItemsActions, fromAdmin = false, showSensiti
             >
                 <PeriodTabs
                     value={alignment}
-                    options={[PeriodMode.MONTHLY, PeriodMode.YEARLY]}
+                    options={[PeriodMode.MONTHLY, PeriodMode.YEARLY, { label: PERIOD_LABELS[PeriodMode.ALL_YEAR], value: 'alltime' }]}
                     onChange={setAlignment}
                     ariaLabel="view selection"
                 />

@@ -1452,6 +1452,8 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
           ? !d.isBefore(yearStart.startOf("day")) &&
             !d.isAfter(yearEnd.endOf("day"))
           : false;
+      } else if (alignment === "allyear") {
+        dateMatch = true;
       } else if (alignment === "custom") {
         if (customStartDate || customEndDate) {
           if (!d) dateMatch = false;
@@ -1884,8 +1886,8 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
               {/* Period Selector Tabs */}
               <PeriodTabs
                 value={alignment}
+                options={Object.values(PeriodMode)}
                 onChange={handleAlignmentChange}
-                showCustom
               />
 
               {/* Date Nav */}
