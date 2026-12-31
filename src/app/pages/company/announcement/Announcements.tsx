@@ -7,6 +7,7 @@ import { KTCard, KTCardBody, KTIcon } from "@metronic/helpers";
 import { deleteAnnouncementById, getAllAnnouncements, reorderAnnouncements } from "@services/company";
 import { miscellaneousIcons } from "../../../../_metronic/assets/miscellaneousicons";
 import dayjs from "dayjs";
+import { Repeat } from "lucide-react";
 import { ShareWith } from "@constants/statistics";
 import CreateAnnouncementButton from "@pages/dashboard/views/CreateAnnouncementButton";
 import { errorConfirmation, successConfirmation } from "@utils/modal";
@@ -14,6 +15,8 @@ import { confirmDialog, DragHandle, ReorderableGroup, toast, type DragHandleProp
 import { IAnnouncement } from "@models/company";
 import { canDelete, canSection } from "@utils/can";
 import AnnouncementFormDialog from "./AnnouncementFormDialog";
+import { ANNOUNCEMENT_STATUS_LABEL, AnnouncementStatus, announcementStatus, currentOrNextRun } from "./announcement-status";
+import { describeRule, parseRule } from "@/app/pages/employee/meetingRecurrence";
 import { Button } from "@/ds/ui/button";
 import { Typography } from "@mui/material";
 
@@ -159,11 +162,12 @@ function Announcements() {
                                     onReorder={(page: IAnnouncement[]) => setAnnouncementsList(withPage(page))}
                                     onReorderEnd={(page: IAnnouncement[]) => { void handleReorderEnd(page); }}
                                     renderItem={(announcement: IAnnouncement, handleProps?: DragHandleProps) => {
-                                    const now = new Date().getTime();
-                                    const fromTime = new Date(announcement.fromDate).getTime();
-                                    const toTime = new Date(announcement.toDate).getTime();
-                                    const isLive = fromTime <= now && toTime >= now;
-                                    const notStarted = fromTime > now;
+                                    const status = announcementStatus(announcement);
+                                    const isLive = status === AnnouncementStatus.LIVE;
+                                    // A repeating announcement shows the run on now, or the next one.
+                                    const repeatRule = parseRule(announcement.recurrence);
+                                    const run = (repeatRule && currentOrNextRun(announcement))
+                                        || { from: dayjs(announcement.fromDate), to: dayjs(announcement.toDate) };
                                     return (
                                         <div className="d-flex my-5 gap-8 align-items-center">
                                             {handleProps && <DragHandle handleProps={handleProps} />}
@@ -303,7 +307,7 @@ function Announcements() {
                                                                     fontWeight: "500",
                                                                 }}
                                                             >
-                                                                {notStarted ? "Not Started" : "Ended"}
+                                                                {ANNOUNCEMENT_STATUS_LABEL[status]}
                                                             </div>
                                                         </div>
                                                     )}
@@ -320,8 +324,8 @@ function Announcements() {
                                                             fontWeight: "500",
                                                         }}
                                                     >
-                                                        {dayjs(announcement.fromDate).format("DD MMM YYYY")} -{" "}
-                                                        {dayjs(announcement.toDate).format("DD MMM YYYY")}
+                                                        {run.from.format("DD MMM YYYY")} -{" "}
+                                                        {run.to.format("DD MMM YYYY")}
                                                     </div>
                                                     <img
                                                         src={miscellaneousIcons.Rectangle95}
@@ -350,6 +354,19 @@ function Announcements() {
                                                                     : "Selected Members"}
                                                         </div>
                                                     </div>
+                                                    {repeatRule && (
+                                                        <>
+                                                            <img
+                                                                src={miscellaneousIcons.Rectangle95}
+                                                                alt=""
+                                                                className="d-none d-md-inline mx-3"
+                                                            />
+                                                            <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                                                                <Repeat className="size-3.5" aria-hidden />
+                                                                {describeRule(repeatRule, dayjs(announcement.fromDate))}
+                                                            </div>
+                                                        </>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>

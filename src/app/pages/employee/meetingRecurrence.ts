@@ -44,8 +44,12 @@ const nthWeekdayIn = (month: Dayjs, weekday: number, n: number): Dayjs | null =>
     return d.month() === first.month() ? d : null;
 };
 
+/** "day 12"; from the 29th on it says what happens in a month without that date. */
+const monthDayLabel = (start: Dayjs): string =>
+    `day ${start.date()}${start.date() > 28 ? ' (or the last day of a shorter month)' : ''}`;
+
 /** The quick picks Google offers, worded for the chosen start date. */
-export type RepeatPreset = 'NONE' | 'DAILY' | 'WEEKLY' | 'MONTHLY_NTH' | 'YEARLY' | 'WEEKDAYS' | 'CUSTOM';
+export type RepeatPreset = 'NONE' | 'DAILY' | 'WEEKLY' | 'MONTHLY_DATE' | 'MONTHLY_NTH' | 'YEARLY' | 'WEEKDAYS' | 'CUSTOM';
 
 export const presetLabel = (preset: RepeatPreset, start: Dayjs): string => {
     const day = DAY_NAMES[start.day()];
@@ -53,6 +57,7 @@ export const presetLabel = (preset: RepeatPreset, start: Dayjs): string => {
         case 'NONE': return 'Does not repeat';
         case 'DAILY': return 'Daily';
         case 'WEEKLY': return `Weekly on ${day}`;
+        case 'MONTHLY_DATE': return `Monthly on ${monthDayLabel(start)}`;
         case 'MONTHLY_NTH': return `Monthly on the ${ORDINALS[nthOfMonth(start) - 1]} ${day}`;
         case 'YEARLY': return `Annually on ${start.format('MMMM D')}`;
         case 'WEEKDAYS': return 'Every weekday (Monday to Friday)';
@@ -60,7 +65,7 @@ export const presetLabel = (preset: RepeatPreset, start: Dayjs): string => {
     }
 };
 
-export const REPEAT_PRESETS: RepeatPreset[] = ['NONE', 'DAILY', 'WEEKLY', 'MONTHLY_NTH', 'YEARLY', 'WEEKDAYS', 'CUSTOM'];
+export const REPEAT_PRESETS: RepeatPreset[] = ['NONE', 'DAILY', 'WEEKLY', 'MONTHLY_DATE', 'MONTHLY_NTH', 'YEARLY', 'WEEKDAYS', 'CUSTOM'];
 
 /** Presets end after 10 occurrences by default — change it under Custom. */
 export const DEFAULT_END: RecurrenceRule['end'] = { type: 'COUNT', count: 10 };
@@ -70,6 +75,7 @@ export const ruleForPreset = (preset: RepeatPreset, start: Dayjs): RecurrenceRul
         case 'NONE': return null;
         case 'DAILY': return { freq: 'DAILY', interval: 1, end: DEFAULT_END };
         case 'WEEKLY': return { freq: 'WEEKLY', interval: 1, byWeekday: [start.day()], end: DEFAULT_END };
+        case 'MONTHLY_DATE': return { freq: 'MONTHLY', interval: 1, monthlyBy: 'DATE', end: DEFAULT_END };
         case 'MONTHLY_NTH': return { freq: 'MONTHLY', interval: 1, monthlyBy: 'NTH_WEEKDAY', end: DEFAULT_END };
         case 'YEARLY': return { freq: 'YEARLY', interval: 1, end: { type: 'COUNT', count: 2 } };
         case 'WEEKDAYS': return { freq: 'WEEKLY', interval: 1, byWeekday: [1, 2, 3, 4, 5], end: DEFAULT_END };
@@ -99,7 +105,8 @@ export const validateRule = (rule: RecurrenceRule, start: Dayjs): string | null 
 
 /**
  * Every occurrence of the rule, starting with the given meeting itself. Keeps the wall-clock
- * time and duration; skips dates a rule can't land on (Feb 30, a missing 5th Tuesday).
+ * time and duration; a monthly date a month doesn't have (the 31st)
+ * falls on its last day, and yearly Feb 29 is skipped in non-leap years.
  */
 export const expandOccurrences = (rule: RecurrenceRule, startIso: string, endIso: string) => {
     const start = dayjs(startIso);
@@ -127,7 +134,7 @@ export const expandOccurrences = (rule: RecurrenceRule, startIso: string, endIso
             if (month.isAfter(until)) break;
             const d = rule.monthlyBy === 'NTH_WEEKDAY'
                 ? nthWeekdayIn(month, start.day(), nthOfMonth(start))
-                : (start.date() <= month.daysInMonth() ? month.date(start.date()) : null);
+                : month.date(Math.min(start.date(), month.daysInMonth()));
             if (d) push(atTime(d));
         } else {
             const year = start.add(step * rule.interval, 'year');
@@ -151,7 +158,7 @@ export const describeRule = (rule: RecurrenceRule, start: Dayjs): string => {
     } else if (rule.freq === 'MONTHLY') {
         base = rule.monthlyBy === 'NTH_WEEKDAY'
             ? `${every('Monthly')} on the ${ORDINALS[nthOfMonth(start) - 1]} ${DAY_NAMES[start.day()]}`
-            : `${every('Monthly')} on day ${start.date()}`;
+            : `${every('Monthly')} on ${monthDayLabel(start)}`;
     } else base = `${every('Annually')} on ${start.format('MMMM D')}`;
     const end = rule.end.type === 'COUNT' ? `${rule.end.count} times` : `until ${dayjs(rule.end.until).format('YYYY.MM.DD')}`;
     return `${base} · ${end}`;

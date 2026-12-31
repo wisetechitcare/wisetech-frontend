@@ -28,7 +28,7 @@ import PaymentDetailDrawer from '../../components/payment/PaymentDetailDrawer';
 import RecordPaymentModal, { PaymentSubmission } from '../../components/payment/RecordPaymentModal';
 import { useStoredState } from '@app/hooks/useStoredState';
 import { apiErrorMessage } from '@utils/apiError';
-import { PeriodMode } from '@/constants/common';
+import { PERIOD_LABELS, PeriodMode } from '@/constants/common';
 
 /**
  * The payment desk.
@@ -40,8 +40,8 @@ import { PeriodMode } from '@/constants/common';
  * answering.
  *
  * ONE period governs the whole screen. It opens on this month so September mixed outstanding
- * (WT-80) does not dump onto October; finance records that payment by navigating to September.
- * The two tabs read the period on different date axes on purpose:
+ * (WT-80) does not dump onto October; finance records that payment by navigating to September
+ * (or All Time). The two tabs read the period on different date axes on purpose:
  * the queue asks "what do we still owe?" (submission date, so a partially-paid batch cannot
  * vanish from every month after its last payment) and the history asks "what moved?" (payment
  * date, matching the employee-facing payment history). See paymentData.ts.
@@ -72,8 +72,7 @@ function PaymentTab() {
     const canPay = canSection('finance.reimbursements', 'write');
 
     // ── Period (one, for the whole screen) ────────────────────────────────────
-    const [storedFilter, setFilter] = useStoredState<PeriodFilter>('filters:PaymentTab:period', 'monthly');
-    const filter = (storedFilter === 'allTime' ? 'monthly' : storedFilter) as PeriodFilter;
+    const [filter, setFilter] = useStoredState<PeriodFilter>('filters:PaymentTab:period', 'monthly');
     // Which date puts a batch in a month — its expenses' month (default) or its submission day.
     const [dateBasis, setDateBasis] = useStoredState<QueueDateBasis>('filters:PaymentTab:dateBasis', 'expense');
     const [periodDate, setPeriodDate] = useState<Dayjs>(dayjs());
@@ -347,7 +346,7 @@ function PaymentTab() {
                 <div className="ml-auto flex flex-wrap items-center gap-2">
                     <PeriodTabs
                         value={filter}
-                        options={[PeriodMode.MONTHLY, PeriodMode.YEARLY]}
+                        options={[PeriodMode.MONTHLY, PeriodMode.YEARLY, { label: PERIOD_LABELS[PeriodMode.ALL_YEAR], value: 'allTime' }]}
                         onChange={handlePeriodChange}
                         ariaLabel="Payment period"
                     />

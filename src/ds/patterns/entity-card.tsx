@@ -13,6 +13,11 @@ export interface EntityCardProps {
   title: string
   /** Show a long title in full over several lines instead of cutting it to one. */
   wrapTitle?: boolean
+  /**
+   * Show the title exactly as typed. Use it for a name someone entered (a branch, a person), which Title Case
+   * would otherwise recase: "ASS JOGESHWARI bhai" must not read "ASS JOGESHWARI Bhai" here and "bhai" elsewhere.
+   */
+  titleAsWritten?: boolean
   subtitle?: React.ReactNode
   /** A picture in front of the title, such as an avatar. */
   leading?: React.ReactNode
@@ -43,6 +48,7 @@ export interface EntityCardProps {
 export function EntityCard({
   title,
   wrapTitle = false,
+  titleAsWritten = false,
   subtitle,
   leading,
   trailing,
@@ -65,6 +71,8 @@ export function EntityCard({
   const isButton = !isLink && !!onOpen && !disabled
   const isClickable = isLink || isButton
   const isHoverable = hoverable ?? isClickable
+  // An element, so Button (which title-cases plain text children) shows it as given.
+  const shownTitle = <span>{titleAsWritten ? title : titleCase(title)}</span>
 
   return (
     <Card
@@ -82,7 +90,7 @@ export function EntityCard({
           <h3 data-slot="entity-title" className="flex items-center gap-1 text-base leading-snug">
             <span className={wrapTitle ? "min-w-0 font-semibold wrap-break-word" : "truncate"}>
               {isLink ? (
-                <CardLink href={href}>{titleCase(title)}</CardLink>
+                <CardLink href={href}>{shownTitle}</CardLink>
               ) : isButton ? (
                 <Button
                   variant="link"
@@ -96,10 +104,10 @@ export function EntityCard({
                     wrapTitle && "shrink border-0 text-start whitespace-normal",
                   )}
                 >
-                  {titleCase(title)}
+                  {shownTitle}
                 </Button>
               ) : (
-                titleCase(title)
+                shownTitle
               )}
             </span>
             {isLink && <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />}

@@ -9,6 +9,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/ds/ui/dropdown-menu";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
+import { sumShown } from "@/ds/patterns/data-table-totals";
 import { toast } from "@app/modules/common/components/ui/feedback";
 import { formatCurrencyDecimal } from "@utils/currency";
 import { formatDate } from "@utils/dateFormats";
@@ -20,7 +21,7 @@ import { useBillingOrgId } from "../useBillingOrgId";
 import { BillingStatusBadge, ProjectFilterBanner } from "../components";
 import {
   DASH, DueCell, Money, NumberDate, StateCounts, StatusChips, TRACKER_TABLE, TRIO, TotalLabel, TrackerToolbar,
-  sumOf, usePoChip, useTrackerParams, type TrackerTile,
+  usePoChip, useTrackerParams, type TrackerTile,
 } from "../components/trackerKit";
 import { fetchBlob } from "@/components/common/share/ShareDialog";
 import { useShare } from "@/components/common/share/useShare";
@@ -181,7 +182,7 @@ const InvoiceTrackerPage: React.FC = () => {
       accessorFn: (p) => p.billedAmount ?? 0, id: "billedAmount", header: "Billed", size: 150,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.billedAmount} bold muted={!row.original.billedAmount} />,
-      footer: () => <Money value={sumOf(projects, (p) => p.billedAmount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (p) => p.billedAmount)} bold />,
     },
     {
       accessorFn: (p) => p.invoicedAmount ?? 0, id: "invoicedAmount", header: "Invoiced", size: 190,
@@ -200,7 +201,7 @@ const InvoiceTrackerPage: React.FC = () => {
           </div>
         );
       },
-      footer: () => <Money value={sumOf(projects, (p) => p.invoicedAmount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (p) => p.invoicedAmount)} bold />,
     },
     {
       accessorFn: (p) => p.notInvoicedAmount ?? 0, id: "notInvoicedAmount", header: "To Invoice", size: 170,
@@ -222,7 +223,7 @@ const InvoiceTrackerPage: React.FC = () => {
           </div>
         );
       },
-      footer: () => <Money value={sumOf(projects, (p) => p.notInvoicedAmount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (p) => p.notInvoicedAmount)} bold />,
     },
     {
       accessorFn: (p) => p.counts?.total ?? 0, id: "invoices", header: "Tax Invoices", size: 260,
@@ -232,7 +233,7 @@ const InvoiceTrackerPage: React.FC = () => {
       accessorFn: (p) => p.receivedAmount ?? 0, id: "receivedAmount", header: "Received", size: 140,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.receivedAmount} tone="success" muted={!row.original.receivedAmount} />,
-      footer: () => <Money value={sumOf(projects, (p) => p.receivedAmount)} bold tone="success" />,
+      footer: ({ table }) => <Money value={sumShown(table, (p) => p.receivedAmount)} bold tone="success" />,
     },
     {
       accessorFn: (p) => p.outstandingAmount ?? 0, id: "outstandingAmount", header: "Outstanding", size: 160,
@@ -250,13 +251,13 @@ const InvoiceTrackerPage: React.FC = () => {
           </div>
         );
       },
-      footer: () => <Money value={sumOf(projects, (p) => p.outstandingAmount)} bold tone="danger" />,
+      footer: ({ table }) => <Money value={sumShown(table, (p) => p.outstandingAmount)} bold tone="danger" />,
     },
     {
       accessorFn: (p) => p.tdsPendingAmount ?? 0, id: "tdsPendingAmount", header: "TDS Not Deposited", size: 160,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.tdsPendingAmount} tone={row.original.tdsPendingAmount > 0 ? TRIO.amber.c : undefined} muted={!row.original.tdsPendingAmount} />,
-      footer: () => <Money value={sumOf(projects, (p) => p.tdsPendingAmount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (p) => p.tdsPendingAmount)} bold />,
     },
     {
       accessorFn: (p) => p.nextDueDate ?? "", id: "nextDueDate", header: "Next Due", size: 130,
@@ -276,7 +277,7 @@ const InvoiceTrackerPage: React.FC = () => {
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.contractValue} />,
       // Totals count projects in billing only — see `inBilling`.
-      footer: () => <Money value={sumOf(projects, (p) => (p.inBilling ? p.contractValue : 0))} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (p) => (p.inBilling ? p.contractValue : 0))} bold />,
     },
     { accessorFn: (p) => p.followUpManagerName ?? DASH, id: "followUpManagerName", header: "Follow-up Manager", size: 170 },
     { accessorFn: (p) => p.organizationName ?? DASH, id: "organizationName", header: "Organization", size: 220 },
@@ -322,7 +323,7 @@ const InvoiceTrackerPage: React.FC = () => {
       accessorFn: (r) => r.amount ?? 0, id: "amount", header: "Taxable", size: 140,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.amount} />,
-      footer: () => <Money value={sumOf(invoices, (r) => r.amount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.amount)} bold />,
     },
     {
       accessorFn: (r) => r.gstAmount ?? 0, id: "gstAmount", header: "GST", size: 130,
@@ -333,13 +334,13 @@ const InvoiceTrackerPage: React.FC = () => {
           {row.original.gstRate > 0 && <p className="text-[11px] text-muted-foreground">{row.original.gstRate}%</p>}
         </div>
       ),
-      footer: () => <Money value={sumOf(invoices, (r) => r.gstAmount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.gstAmount)} bold />,
     },
     {
       accessorFn: (r) => r.totalAmount ?? 0, id: "totalAmount", header: "Invoice Value", size: 150,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.totalAmount} bold />,
-      footer: () => <Money value={sumOf(invoices, (r) => r.totalAmount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.totalAmount)} bold />,
     },
     {
       accessorFn: (r) => r.tdsAmount ?? 0, id: "tdsAmount", header: "TDS", size: 140,
@@ -357,13 +358,13 @@ const InvoiceTrackerPage: React.FC = () => {
           </div>
         );
       },
-      footer: () => <Money value={sumOf(invoices, (r) => r.tdsAmount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.tdsAmount)} bold />,
     },
     {
       accessorFn: (r) => r.receivedAmount ?? 0, id: "receivedAmount", header: "Received", size: 140,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.receivedAmount} tone="success" muted={!row.original.receivedAmount} />,
-      footer: () => <Money value={sumOf(invoices, (r) => r.receivedAmount)} bold tone="success" />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.receivedAmount)} bold tone="success" />,
     },
     {
       accessorFn: (r) => r.outstandingAmount ?? 0, id: "outstandingAmount", header: "Outstanding", size: 140,
@@ -371,7 +372,7 @@ const InvoiceTrackerPage: React.FC = () => {
       cell: ({ row }) => (
         <Money value={row.original.outstandingAmount} bold tone={row.original.outstandingAmount > 0 ? "danger" : undefined} muted={!row.original.outstandingAmount} />
       ),
-      footer: () => <Money value={sumOf(invoices, (r) => r.outstandingAmount)} bold tone="danger" />,
+      footer: ({ table }) => <Money value={sumShown(table, (r) => r.outstandingAmount)} bold tone="danger" />,
     },
     {
       accessorFn: (r) => r.dueDate ?? "", id: "dueDate", header: "Due Date", size: 140,
@@ -466,15 +467,15 @@ const InvoiceTrackerPage: React.FC = () => {
       accessorFn: (b) => b.totalAmount ?? 0, id: "totalAmount", header: "Bill Value", size: 150,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.totalAmount} bold />,
-      footer: () => <Money value={sumOf(queue, (b) => b.totalAmount)} bold />,
+      footer: ({ table }) => <Money value={sumShown(table, (b) => b.totalAmount)} bold />,
     },
     {
       accessorFn: (b) => b.receivedAmount ?? 0, id: "receivedAmount", header: "Received", size: 150,
       meta: { exportType: "currency" },
       cell: ({ row }) => <Money value={row.original.receivedAmount} tone="success" muted={!row.original.receivedAmount} />,
-      footer: () => <Money value={sumOf(queue, (b) => b.receivedAmount)} bold tone="success" />,
+      footer: ({ table }) => <Money value={sumShown(table, (b) => b.receivedAmount)} bold tone="success" />,
     },
-  ], [queue]);
+  ], []);
 
   const shown = view === "projects" ? projects.length : view === "invoices" ? invoices.length : queue.length;
   const shownNoun = view === "projects" ? "projects" : view === "invoices" ? "invoices" : "bills";

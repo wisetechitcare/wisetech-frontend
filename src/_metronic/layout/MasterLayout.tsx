@@ -14,6 +14,7 @@ import {MenuComponent} from '../assets/ts/components'
 import {BottomNav} from '@components/navigation/BottomNavigation'
 import {NotificationCenter} from '@components/notifications'
 import {useHomeBrand} from '@hooks/useHomeBrand'
+import BirthdayCelebration from '@app/modules/common/utils/BirthdayConfetti'
 import './premium-layout.css'
 
 const MasterLayout = () => {
@@ -49,6 +50,9 @@ const MasterLayout = () => {
                 had no standing navigation of its own; the workspace shell's application rail
                 is that navigation now, and on Home the bar was pointing at the very screen
                 you were already looking at. Its breadcrumb lives in WorkspaceHeader. */}
+
+            {/* Phones and tablets only, where the header has room for just a button. */}
+            <BirthdayCelebration placement='strip' />
 
             <div className='post d-flex flex-column-fluid p-0 m-0' id='kt_post'>
               <Content>

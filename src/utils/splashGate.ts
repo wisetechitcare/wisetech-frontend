@@ -3,14 +3,15 @@ import type { AxiosInstance } from 'axios';
 /**
  * When the pre-React splash (index.html) goes away.
  *
- * index.html decides what it looks like: on the first open in a browser tab, the full intro (the logo with a filling
- * bar, or the organization's video played through once); on every later load in that tab (reloads, signing in) only a
+ * index.html decides what it looks like: on the first open of the day, the full intro (the logo with a filling bar, or
+ * the organization's video played through once); on every later load that day (reopening, reloads, signing in) only a
  * slim progress bar along the top. Either way it lifts when BOTH:
  *   1. its intro has finished (`data-intro-done`; the top bar has no intro) — so the intro always plays to the end, and
  *   2. the app is ready: the first route's code is in (route Suspense fallbacks `holdSplash('route')`) and the page's
  *      data has settled (no call in flight for QUIET_MS), capped at DATA_MAX_MS.
  * Once the intro is over it waits for the app at most INTRO_GRACE_MS; whatever is still loading then continues under
  * the app's own top progress bar. A failsafe ends the wait regardless, so a stuck chunk can never trap the user.
+ * Before the app mounts none of this runs yet: index.html reports a slow or failed download itself.
  */
 const FINISH_MS = 350; // the bar runs to 100% (and glows) before the exit
 // The exit in splash-screen.css: the full splash's staged fade (0.15s delay + 0.6s), the top bar's plain one.
@@ -161,7 +162,7 @@ export const holdSplash = (kind: HoldKind = 'route'): (() => void) => {
 
 /**
  * Cover a load that happens without a page reload — signing in, where the dashboard otherwise loads in the open.
- * index.html picks the look: the intro has already played in this tab, so this is the top bar. It lifts by the same
+ * index.html picks the look: the intro has already played today, so this is the top bar. It lifts by the same
  * rules as at startup.
  */
 export const showSplashAgain = (): void => {

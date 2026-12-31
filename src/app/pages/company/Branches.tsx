@@ -1,3 +1,5 @@
+import { describeBranchStaff } from './branchStaff'
+import { BranchRename, branchSavedMessage, confirmBranchRename } from './confirmBranchRename'
 import { resolveActiveOrgId } from '@utils/activeOrg';
 import React, { useEffect, useRef, useState } from 'react'
 import { Form, Formik, FormikProps, FormikValues } from 'formik'
@@ -85,7 +87,6 @@ const branchSchema = Yup.object({
   cityId: Yup.string().required().label('City'),
   countryId: Yup.string().required().label('Country'),
   stateId: Yup.string().required().label('State'),
-  locality: Yup.string().optional().label('Locality'),
   postalCode: Yup.string()
     .required()
     .max(L.postalCode, `Postal Code must be at most ${L.postalCode} characters`)
@@ -156,7 +157,6 @@ let initialState = {
   countryId: '',
   cityId: '',
   stateId: '',
-  locality: '',
   postalCode: '',
   latitude: '',
   longitude: '',
@@ -292,12 +292,12 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
   const [geoStatus, setGeoStatus] = useState<{ busy: boolean; message: string }>({ busy: false, message: '' })
 
   const handlePromoteBranch = async (branch: any) => {
-    const empCount = branch._count?.Employees ?? 0
+    const staff = describeBranchStaff(branch)
     const confirmed = await confirmDialog({
       title: 'Promote to Sub-Organization?',
       // safeHtml: `branch.name` is user-entered and `html` renders as markup, so a name
       // containing tags would otherwise become elements (the dialog also DOMPurifies it).
-      html: safeHtml`This will create a sub-organization <b>"${branch.name}"</b> under the current organization and move this branch${empCount ? ` and its ${empCount} employee(s)` : ''} into it. Employees stay in this branch.`,
+      html: safeHtml`This will create a sub-organization <b>"${branch.name}"</b> under the current organization and move this branch${staff ? ` and its ${staff}` : ''} into it. Employees stay in this branch.`,
       icon: 'question',
       confirmText: 'Promote',
       cancelText: 'Cancel',
@@ -317,9 +317,13 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
   }
 
   const handleDeleteBranch = async (branch: any) => {
-    const empCount = branch._count?.Employees ?? 0
-    if (empCount > 0) {
-      errorConfirmation(`This branch has ${empCount} employee(s). Reassign them before deleting.`)
+    // Former staff count too: deleting a branch deletes every employee record still in it.
+    const staff = describeBranchStaff(branch)
+    if (staff) {
+      errorConfirmation(
+        `${branch.name} still has ${staff}. Move them to another branch first, so their records are kept.`,
+        "Can't Delete This Branch",
+      )
       return
     }
     const confirmed = await genericConfirmation(
@@ -386,7 +390,6 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
       countryId: '',
       cityId: '',
       stateId: '',
-      locality: '',
       postalCode: '',
       latitude: '',
       longitude: '',
@@ -420,7 +423,6 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
       name,
       stateId,
       countryId,
-      locality,
       latitude,
       longitude,
       currency,
@@ -445,7 +447,6 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
     initialState = {
       address,
       cityId,
-      locality: locality || '',
       countryId,
       name,
       stateId,
@@ -489,6 +490,10 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
 
   const handleSubmit = async (values: any, _actions: FormikValues) => {
     try {
+      // `initialState` still holds the branch as it was opened. Cancel keeps the form open, nothing saved.
+      const name = values.name.trim()
+      const rename = editMode ? await confirmBranchRename(branchId, initialState.name, name) : BranchRename.NEW_ONLY
+      if (rename === BranchRename.CANCELLED) return
       setLoading(true)
 
       if (editMode) {
@@ -497,12 +502,14 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
         }
         await updateBranchById(branchId, {
           ...values,
+          name,
+          renamePastAttendance: rename === BranchRename.EVERYWHERE,
           latitude: Number(values.latitude),
           longitude: Number(values.longitude),
           showDateIn12HourFormat: toBranchTimeFormat(values.showDateIn12HourFormat),
         })
         setLoading(false)
-        successConfirmation('Branch updated.')
+        successConfirmation(branchSavedMessage(rename, initialState.name, name))
         setShow(false)
         setEditMode(false)
         return
@@ -906,8 +913,6 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
                       {/* City is free text: the city dataset isn't available offline (the CSC API
                           needs a key) and cities are stored by name. */}
                       <BranchTextField form={formikProps} name="cityId" label="City" required />
-
-                      <BranchTextField form={formikProps} name="locality" label="Locality" />
 
                       <BranchTextField form={formikProps} name="postalCode" label="Postal code" required inputMode="numeric" maxLength={L.postalCode} />
                     </AutoGrid>

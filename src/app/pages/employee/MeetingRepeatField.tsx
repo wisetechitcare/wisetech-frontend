@@ -196,7 +196,7 @@ export function MeetingRepeatField({
               {value.freq === "MONTHLY" && (
                 <Select
                   items={[
-                    { value: "DATE", label: `Monthly on day ${start.date()}` },
+                    { value: "DATE", label: presetLabel("MONTHLY_DATE", start) },
                     {
                       value: "NTH_WEEKDAY",
                       label: presetLabel("MONTHLY_NTH", start),
@@ -211,7 +211,7 @@ export function MeetingRepeatField({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="DATE">{`Monthly on day ${start.date()}`}</SelectItem>
+                    <SelectItem value="DATE">{presetLabel("MONTHLY_DATE", start)}</SelectItem>
                     <SelectItem value="NTH_WEEKDAY">
                       {presetLabel("MONTHLY_NTH", start)}
                     </SelectItem>

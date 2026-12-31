@@ -3,6 +3,7 @@ import dayjs, { Dayjs } from 'dayjs';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/ds/lib/utils';
 import { DataTable, SortableHeader, type ColumnDef } from '@/ds/patterns/data-table';
+import { sumShown } from '@/ds/patterns/data-table-totals';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { PersonCell } from '@/ds/patterns/person';
 import { SectionHeader } from '@/ds/patterns/section-header';
@@ -28,7 +29,7 @@ import ByProject from './ByProject';
 import { useEventBus } from '@hooks/useEventBus';
 import { EVENT_KEYS } from '@constants/eventKeys';
 import { Users } from 'lucide-react';
-import { PeriodMode } from '@/constants/common';
+import { PERIOD_LABELS, PeriodMode } from '@/constants/common';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -325,72 +326,72 @@ function AllEmployee() {
       meta: { label: 'Requested', exportType: 'currency', exportTotal: true },
       header: ({ column }) => <SortableHeader column={column} title="Requested" />,
       cell: ({ row }) => money(row.original.totalRequestAmount, 'text-foreground'),
-      footer: () => money(columnTotals.totalRequestAmount, 'text-foreground'),
+      footer: ({ table }) => money(sumShown(table, (r) => r.totalRequestAmount), 'text-foreground'),
     },
     {
       accessorKey: 'totalApprovedAmount',
       meta: { label: 'Approved', exportType: 'currency', exportTotal: true },
       header: ({ column }) => <SortableHeader column={column} title="Approved" />,
       cell: ({ row }) => money(row.original.totalApprovedAmount, 'text-success-foreground', true),
-      footer: () => money(columnTotals.totalApprovedAmount, 'text-success-foreground'),
+      footer: ({ table }) => money(sumShown(table, (r) => r.totalApprovedAmount), 'text-success-foreground'),
     },
     {
       accessorKey: 'totalPendingAmount',
       meta: { label: 'Pending Approval', exportType: 'currency', exportTotal: true },
       header: ({ column }) => <SortableHeader column={column} title="Pending" />,
       cell: ({ row }) => money(row.original.totalPendingAmount, 'text-warning-foreground'),
-      footer: () => money(columnTotals.totalPendingAmount, 'text-warning-foreground'),
+      footer: ({ table }) => money(sumShown(table, (r) => r.totalPendingAmount), 'text-warning-foreground'),
     },
     {
       accessorKey: 'totalPaidAmount',
       meta: { label: 'Paid', exportType: 'currency', exportTotal: true },
       header: ({ column }) => <SortableHeader column={column} title="Paid" />,
       cell: ({ row }) => money(row.original.totalPaidAmount, 'text-info-foreground', true),
-      footer: () => money(columnTotals.totalPaidAmount, 'text-info-foreground'),
+      footer: ({ table }) => money(sumShown(table, (r) => r.totalPaidAmount), 'text-info-foreground'),
     },
     {
       accessorKey: 'totalRemainingAmount',
       meta: { label: 'Remaining', exportType: 'currency', exportTotal: true },
       header: ({ column }) => <SortableHeader column={column} title="Remaining" />,
       cell: ({ row }) => money(row.original.totalRemainingAmount, 'text-tone-purple-foreground', true),
-      footer: () => money(columnTotals.totalRemainingAmount, 'text-tone-purple-foreground'),
+      footer: ({ table }) => money(sumShown(table, (r) => r.totalRemainingAmount), 'text-tone-purple-foreground'),
     },
     {
       accessorKey: 'totalRejectedAmount',
       meta: { label: 'Rejected', exportType: 'currency', exportTotal: true },
       header: ({ column }) => <SortableHeader column={column} title="Rejected" />,
       cell: ({ row }) => money(row.original.totalRejectedAmount, 'text-destructive-foreground', true),
-      footer: () => money(columnTotals.totalRejectedAmount, 'text-destructive-foreground'),
+      footer: ({ table }) => money(sumShown(table, (r) => r.totalRejectedAmount), 'text-destructive-foreground'),
     },
     {
       accessorKey: 'totalRequests',
       meta: { label: 'Requests', exportType: 'number', exportTotal: true },
       header: ({ column }) => <SortableHeader column={column} title="Requests" />,
       cell: ({ row }) => count(row.original.totalRequests, 'text-foreground'),
-      footer: () => count(columnTotals.totalRequests, 'text-foreground'),
+      footer: ({ table }) => count(sumShown(table, (r) => r.totalRequests), 'text-foreground'),
     },
     {
       accessorKey: 'approvedCount',
       meta: { label: 'Approved Requests', exportType: 'number', exportTotal: true },
       header: ({ column }) => <SortableHeader column={column} title="Approved Requests" />,
       cell: ({ row }) => count(row.original.approvedCount, 'text-success-foreground', true),
-      footer: () => count(columnTotals.approvedCount, 'text-success-foreground'),
+      footer: ({ table }) => count(sumShown(table, (r) => r.approvedCount), 'text-success-foreground'),
     },
     {
       accessorKey: 'pendingCount',
       meta: { label: 'Pending Requests', exportType: 'number', exportTotal: true },
       header: ({ column }) => <SortableHeader column={column} title="Pending Requests" />,
       cell: ({ row }) => count(row.original.pendingCount, 'text-warning-foreground'),
-      footer: () => count(columnTotals.pendingCount, 'text-warning-foreground'),
+      footer: ({ table }) => count(sumShown(table, (r) => r.pendingCount), 'text-warning-foreground'),
     },
     {
       accessorKey: 'rejectedCount',
       meta: { label: 'Rejected Requests', exportType: 'number', exportTotal: true },
       header: ({ column }) => <SortableHeader column={column} title="Rejected Requests" />,
       cell: ({ row }) => count(row.original.rejectedCount, 'text-destructive-foreground', true),
-      footer: () => count(columnTotals.rejectedCount, 'text-destructive-foreground'),
+      footer: ({ table }) => count(sumShown(table, (r) => r.rejectedCount), 'text-destructive-foreground'),
     },
-  ], [columnTotals]);
+  ], []);
 
   const openEmployee = (r: EmployeeSummary) =>
     navigate('/finance/reimbursements', { state: { goToSearchEmployee: true, employeeId: r.employeeId } });
@@ -406,7 +407,7 @@ function AllEmployee() {
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <PeriodTabs
             value={alignment}
-            options={[PeriodMode.MONTHLY, PeriodMode.YEARLY]}
+            options={[PeriodMode.MONTHLY, PeriodMode.YEARLY, { label: PERIOD_LABELS[PeriodMode.ALL_YEAR], value: 'allTime' }]}
             onChange={setAlignment}
             ariaLabel="Reimbursement period"
           />

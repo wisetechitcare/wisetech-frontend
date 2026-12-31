@@ -6,6 +6,7 @@ import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/ds/ui/table';
 import { DataTable, SortableHeader, type ColumnDef } from '@/ds/patterns/data-table';
+import { sumShown } from '@/ds/patterns/data-table-totals';
 import { DescriptionList } from '@/ds/patterns/description-list';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { PersonCell } from '@/ds/patterns/person';
@@ -57,16 +58,6 @@ export default function PaymentQueueTable({
     onClearFilters,
     renderFilters,
 }: PaymentQueueTableProps) {
-    const totals = useMemo(() => rows.reduce(
-        (t, r) => ({
-            approved: t.approved + r.approvedAmount,
-            paid: t.paid + r.paidAmount,
-            remaining: t.remaining + r.remainingAmount,
-            requests: t.requests + r.totalRequests,
-        }),
-        { approved: 0, paid: 0, remaining: 0, requests: 0 },
-    ), [rows]);
-
     const columns = useMemo<ColumnDef<PaymentBatchRow, any>[]>(() => [
         {
             accessorKey: 'submissionId',
@@ -95,21 +86,21 @@ export default function PaymentQueueTable({
             meta: { label: 'Requests', exportType: 'number', exportTotal: true },
             header: ({ column }) => <SortableHeader column={column} title="Requests" />,
             cell: ({ row }) => <span className="tabular">{row.original.totalRequests}</span>,
-            footer: () => <span className="tabular">{totals.requests}</span>,
+            footer: ({ table }) => <span className="tabular">{sumShown(table, (r) => r.totalRequests)}</span>,
         },
         {
             accessorKey: 'approvedAmount',
             meta: { label: 'Approved', exportType: 'currency', exportTotal: true },
             header: ({ column }) => <SortableHeader column={column} title="Approved" />,
             cell: ({ row }) => money(row.original.approvedAmount),
-            footer: () => money(totals.approved),
+            footer: ({ table }) => money(sumShown(table, (r) => r.approvedAmount)),
         },
         {
             accessorKey: 'paidAmount',
             meta: { label: 'Already Paid', exportType: 'currency', exportTotal: true },
             header: ({ column }) => <SortableHeader column={column} title="Already Paid" />,
             cell: ({ row }) => money(row.original.paidAmount, 'text-success-foreground'),
-            footer: () => money(totals.paid, 'text-success-foreground'),
+            footer: ({ table }) => money(sumShown(table, (r) => r.paidAmount), 'text-success-foreground'),
         },
         {
             accessorKey: 'remainingAmount',
@@ -120,7 +111,7 @@ export default function PaymentQueueTable({
                 row.original.remainingAmount,
                 row.original.remainingAmount > 0 ? 'font-bold text-foreground' : 'text-success-foreground',
             ),
-            footer: () => money(totals.remaining, 'font-bold'),
+            footer: ({ table }) => money(sumShown(table, (r) => r.remainingAmount), 'font-bold'),
         },
         {
             accessorKey: 'state',
@@ -150,7 +141,7 @@ export default function PaymentQueueTable({
                     : <Button size="sm" variant="outline" onClick={() => onView(r)}>View</Button>;
             },
         },
-    ], [canPay, onPay, onView, totals]);
+    ], [canPay, onPay, onView]);
 
     // Nothing owed at all → the page's own empty state. A FILTER that matches nothing stays inside the table
     // (below), so the filters that caused it remain on screen to change — replacing the whole table hid them.

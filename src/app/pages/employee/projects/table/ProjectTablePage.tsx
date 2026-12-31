@@ -492,6 +492,8 @@ const ProjectTablePage = () => {
           ? !d.isBefore(yearStart.startOf("day")) &&
             !d.isAfter(yearEnd.endOf("day"))
           : false;
+      } else if (alignment === "allyear") {
+        dateMatch = true;
       } else if (alignment === "custom") {
         if (customStartDate || customEndDate) {
           if (!d) dateMatch = false;
@@ -559,8 +561,8 @@ const ProjectTablePage = () => {
         <FilterToolbar className="min-w-0 flex-1">
           <PeriodTabs
             value={alignment}
+            options={Object.values(PeriodMode)}
             onChange={handleAlignmentChange}
-            showCustom
           />
 
           {alignment === "daily" && (

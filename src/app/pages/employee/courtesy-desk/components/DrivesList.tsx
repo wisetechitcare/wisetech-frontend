@@ -6,6 +6,7 @@ import { toast } from '@/ds/ui/sonner';
 import { apiErrorMessage } from "@utils/apiError";
 import { canDelete } from "@utils/can";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
+import { sumShown } from "@/ds/patterns/data-table-totals";
 import { DataTableExport } from "@/ds/patterns/data-table-export";
 import { RowAction } from "@/ds/patterns/row-action";
 import Button from "@/components/common/button/Button";
@@ -115,11 +116,6 @@ export default function DrivesList() {
     });
   }, [drives, filters]);
 
-  const filteredAmountTotal = useMemo(
-    () => filteredDrives.reduce((sum, d) => sum + giftRunTotalAmount(d), 0),
-    [filteredDrives],
-  );
-
   const columns = useMemo<ColumnDef<CourtesyDrive>[]>(
     () => [
       {
@@ -187,7 +183,7 @@ export default function DrivesList() {
             {formatCurrencyCompact(giftRunTotalAmount(row.original))}
           </Box>
         ),
-        footer: () => (
+        footer: ({ table }) => (
           <Box
             component="span"
             className={sensitive.cls}
@@ -197,7 +193,7 @@ export default function DrivesList() {
               fontSize: "0.8rem",
             }}
           >
-            {formatCurrencyCompact(filteredAmountTotal)}
+            {formatCurrencyCompact(sumShown(table, giftRunTotalAmount))}
           </Box>
         ),
       },
@@ -368,7 +364,6 @@ export default function DrivesList() {
       ask,
       askText,
       desk.config,
-      filteredAmountTotal,
       giftRunStatuses,
       navigate,
       sensitive.cls,
