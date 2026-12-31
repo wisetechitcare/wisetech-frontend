@@ -1,6 +1,7 @@
 import { Company } from "@models/companies";
 import { useEffect, useState } from "react";
 import { Link, Typography } from "@mui/material";
+import { Link as RouterLink } from "react-router-dom";
 import NoteModal from "./NoteModal";
 import { getClientBranchesByCompanyId } from "@services/lead";
 import { getAllCompanyTypes } from "@services/companies";
@@ -33,6 +34,23 @@ export const companyStatusChip = (status?: string | null) =>
     <Badge variant={status === "ACTIVE" ? "success" : "danger"}>{status === "ACTIVE" ? "Active" : status === "CLOSED" ? "Inactive" : status}</Badge>
   ) : DASH;
 
+/** Who referred this company: an employee, or an outside contact and/or their company. */
+const referenceValue = (ref: any) => {
+  if (ref.referenceType === "INTERNAL") {
+    const u = ref.internalReferenceEmployee?.users;
+    return [u?.firstName, u?.lastName].filter(Boolean).join(" ") || DASH;
+  }
+  const { externalReferenceContact: contact, referralCompany } = ref;
+  if (!contact && !referralCompany) return DASH;
+  return (
+    <>
+      {contact && <Link component={RouterLink} to={`/contacts/${contact.id}`} underline="hover" sx={{ fontSize: "inherit" }}>{contact.fullName}</Link>}
+      {contact && referralCompany && " · "}
+      {referralCompany && <Link component={RouterLink} to={`/companies/${referralCompany.id}`} underline="hover" sx={{ fontSize: "inherit" }}>{referralCompany.companyName}</Link>}
+    </>
+  );
+};
+
 interface OverviewProps {
   company: Company;
 }
@@ -55,6 +73,8 @@ const Overview = ({ company }: OverviewProps) => {
 
   const coords = coordsOf(company.latitude, company.longitude);
 
+  const references = company.references ?? [];
+
   return (
     <>
       <CardGrid>
@@ -73,7 +93,16 @@ const Overview = ({ company }: OverviewProps) => {
           <DetailRow label="Phone 2" value={telLink(company.phone2)} />
           <DetailRow label="Email" value={mailLink(company.email)} />
           <DetailRow label="Fax" value={company.fax || DASH} />
-          <DetailRow label="Website" value={webLink(company.website)} isLast />
+          <DetailRow label="Website" value={webLink(company.website)} />
+          {references.length === 0 && <DetailRow label="Reference" value={DASH} isLast />}
+          {references.map((ref, i) => (
+            <DetailRow
+              key={ref.id}
+              label={ref.referenceType === "INTERNAL" ? "Internal Reference" : "External Reference"}
+              value={referenceValue(ref)}
+              isLast={i === references.length - 1}
+            />
+          ))}
         </DetailCard>
 
         <DetailCard title="Address" subtitle="Registered location" icon="bi bi-geo-alt" accentColor="teal">

@@ -29,6 +29,7 @@ import { Button } from "@/ds/ui/button";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Select from "react-select";
 import { errorConfirmation, successConfirmation } from "@utils/modal";
+import { apiErrorMessage } from "@utils/apiError";
 import eventBus from "@utils/EventBus";
 import CompanyConfigForm from "../../companyConfig/components/CompanyConfigForm";
 import { useEventBus } from "@hooks/useEventBus";
@@ -153,13 +154,29 @@ const validationSchema = Yup.object().shape({
   services: Yup.array().of(Yup.string()),
 });
 
+// A chosen Referral Type needs its contact — the API rejects the reference without one.
+const REFERENCES_VALIDATION = Yup.array().of(
+  Yup.object({
+    internalReferenceEmployeeId: Yup.string().when("referenceType", {
+      is: "INTERNAL",
+      then: (s) => s.required("Select a Referral Contact, or clear the Referral Type"),
+    }),
+    externalReferenceContactId: Yup.string().when("referenceType", {
+      is: "EXTERNAL",
+      then: (s) => s.required("Select a Referral Contact, or clear the Referral Type"),
+    }),
+  })
+);
+
 // Built-ins an admin marked required in Manage Fields. Multi-selects need a pick, text
 // needs content; the blacklist toggle and the references list have no "empty" to reject.
 const ARRAY_FIELDS = new Set(["companyTypes", "subTypes", "services"]);
 const UNREQUIRABLE = new Set(["blacklisted", "references", "companyName"]);
 const schemaFor = (sections: IFormSection[]) =>
-  validationSchema.shape(
-    Object.fromEntries(
+  validationSchema.shape({
+    // Only while the section is on screen, or the error would have nowhere to show.
+    ...(sections.some((s) => s.fields.some((f) => f.id === "references" && !f.hidden)) && { referenceType: REFERENCES_VALIDATION }),
+    ...Object.fromEntries(
       sections
         .flatMap((s) => s.fields)
         .filter((f) => f.isSystem && f.required && !f.hidden && !UNREQUIRABLE.has(f.id))
@@ -170,8 +187,8 @@ const schemaFor = (sections: IFormSection[]) =>
           // Keep the field's own rule (email format…) and add presence on top.
           return [f.id, (base instanceof Yup.StringSchema ? base : Yup.string()).trim().required(msg)];
         })
-    )
-  );
+    ),
+  });
 
 // Shared by every schema-driven form; re-exported for existing importers.
 export { missingCustomFields } from "@app/modules/common/components/FormSchemaManager/builtinSchema";
@@ -993,14 +1010,12 @@ const NewCompanyForm: React.FC<Props> = ({
       console.error(err);
       // Surface the real reason instead of failing silently (which looked like
       // "Save does nothing"). Handles both raw axios errors and unwrapped bodies.
-      const message =
-        err?.response?.data?.message ||
-        err?.response?.data?.detail ||
-        err?.data?.message ||
-        err?.data?.detail ||
-        err?.message ||
-        "Failed to save the company. Please review the form and try again.";
-      errorConfirmation(message);
+      errorConfirmation(
+        apiErrorMessage(
+          err?.response ? err : { response: err },
+          "Failed to save the company. Please review the form and try again."
+        )
+      );
     } finally {
       setSubmitting(false);
     }
@@ -1206,7 +1221,7 @@ const NewCompanyForm: React.FC<Props> = ({
                                             <DropDownInput
                                               formikField={`referenceType.${index}.internalReferenceEmployeeId`}
                                               inputLabel="Referral Contact"
-                                              isRequired={false}
+                                              isRequired={true}
                                               options={(() => {
                                                 // Safety net (same pattern as the external contact dropdown
                                                 // below): a previously-saved referrer who has since gone
@@ -1320,7 +1335,7 @@ const NewCompanyForm: React.FC<Props> = ({
                                               <DropDownInput
                                                 formikField={`referenceType.${index}.externalReferenceContactId`}
                                                 inputLabel="Referral Contact"
-                                                isRequired={false}
+                                                isRequired={true}
                                                 options={(() => {
                                                   if (!reference.externalReferenceCompanyId) return contactOptions;
                                                   const scoped = contactsByCompanyId.get(reference.externalReferenceCompanyId) || [];

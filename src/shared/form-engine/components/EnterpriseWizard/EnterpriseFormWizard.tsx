@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useCallback, useRef } from "react";
-import { useFormikContext } from "formik";
+import { getIn, setNestedObjectValues, useFormikContext } from "formik";
+import { firstErroredStepIndex } from "../../utils/stepValidation";
 import { toast } from '@/ds/ui/sonner';
 import { ChevronLeft, ChevronRight, FileText } from "lucide-react";
 import { EnterpriseWizardStep, WizardActionConfig, WizardReviewConfig, WizardSummaryConfig } from "../../types/formEngine.types";
@@ -95,6 +96,19 @@ function StepWizard<TValues = any, TStepProps = any>({
     }
   }, [currentStep, visibleSteps.length, onStepChange]);
 
+  // List fields need each nested path touched, or their inline messages stay hidden.
+  const touchField = useCallback((field: string, error: unknown) => {
+    const touched = error && typeof error === "object" ? setNestedObjectValues(error, true) : true;
+    setFieldTouched(field, touched as boolean, false);
+  }, [setFieldTouched]);
+
+  /** Show every error and open the first step that has one. */
+  const revealErrors = useCallback((errors: object) => {
+    toast.error("Please fill in all required fields before submitting.");
+    Object.entries(errors).forEach(([key, error]) => touchField(key, error));
+    goToStep(firstErroredStepIndex(errors, visibleSteps.map((s) => ({ fields: s.fields ?? [] }))));
+  }, [touchField, goToStep, visibleSteps]);
+
   const handleNext = useCallback(async () => {
     const errors = await validateForm();
     const currentFields = visibleSteps[currentStep]?.fields || [];
@@ -104,14 +118,13 @@ function StepWizard<TValues = any, TStepProps = any>({
 
     if (hasErrorInCurrentStep) {
       toast.error("Please fill in all required fields in this step before proceeding.");
-      currentFields.forEach((field: string) => setFieldTouched(field, true));
+      currentFields.forEach((field: string) => touchField(field, getIn(errors, field)));
       return;
     }
 
     if (isSaveStep) {
       if (Object.keys(errors).length > 0) {
-        toast.error("Please fill in all required fields before submitting.");
-        Object.keys(errors).forEach((key) => setFieldTouched(key, true));
+        revealErrors(errors);
         return;
       }
       if (actions.onFinalSave) actions.onFinalSave();
@@ -119,7 +132,7 @@ function StepWizard<TValues = any, TStepProps = any>({
     } else {
       goToStep(currentStep + 1);
     }
-  }, [isSaveStep, currentStep, goToStep, submitForm, actions, validateForm, setFieldTouched, visibleSteps]);
+  }, [isSaveStep, currentStep, goToStep, submitForm, actions, validateForm, touchField, revealErrors, visibleSteps]);
 
   const handleBack = useCallback(() => {
     if (!isFirstStep) goToStep(currentStep - 1);
@@ -129,8 +142,7 @@ function StepWizard<TValues = any, TStepProps = any>({
   const saveAfterValidation = async (save: () => void) => {
     const errors = await validateForm();
     if (Object.keys(errors).length > 0) {
-      toast.error("Please fill in all required fields before submitting.");
-      Object.keys(errors).forEach((key) => setFieldTouched(key, true));
+      revealErrors(errors);
       return;
     }
     save();
