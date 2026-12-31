@@ -64,7 +64,7 @@ interface Props {
 const MODES = Object.values(PeriodMode);
 
 /**
- * Segmented period filter (Daily / Weekly / Monthly / Yearly / Custom)
+ * Segmented period filter (Daily / Weekly / Monthly / Yearly / All Time / Custom)
  * with prev/next navigation per mode and a custom date range. Emits the resolved
  * { mode, start, end, label } whenever the selection changes.
  *
@@ -180,6 +180,8 @@ const PeriodFilter: React.FC<Props> = ({
           end: anchor.endOf("year"),
           label: anchor.format(DATE_FORMATS.YEAR_ONLY),
         };
+      case "allyear":
+        return { mode, start: null, end: null, label: "All time" };
       case "custom": {
         const s = customStart ? dayjs(customStart).startOf("day") : null;
         const e = customEnd ? dayjs(customEnd).endOf("day") : null;

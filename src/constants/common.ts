@@ -3,6 +3,7 @@ export enum PeriodMode {
   WEEKLY = "weekly",
   MONTHLY = "monthly",
   YEARLY = "yearly",
+  ALL_YEAR = "allyear",
   CUSTOM = "custom",
 }
 
@@ -11,6 +12,7 @@ export const PERIOD_LABELS: Record<PeriodMode, string> = {
   [PeriodMode.WEEKLY]: "Weekly",
   [PeriodMode.MONTHLY]: "Monthly",
   [PeriodMode.YEARLY]: "Yearly",
+  [PeriodMode.ALL_YEAR]: "All Time",
   [PeriodMode.CUSTOM]: "Custom",
 };
 

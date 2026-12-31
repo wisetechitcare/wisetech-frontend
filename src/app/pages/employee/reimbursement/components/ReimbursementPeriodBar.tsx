@@ -4,7 +4,7 @@ import PeriodTabs from "@app/modules/common/components/PeriodTabs";
 import { PeriodNavigator } from "@/ds/patterns/period-navigator";
 import { generateFiscalYearFromGivenYear } from "@utils/file";
 import { formatFiscalYearLabel } from "@utils/fiscalYearHelper";
-import { PeriodMode } from "@/constants/common";
+import { PERIOD_LABELS, PeriodMode } from "@/constants/common";
 
 export type PeriodAlignment = 'monthly' | 'yearly' | 'allTime';
 
@@ -38,7 +38,7 @@ const ReimbursementPeriodBar = ({ alignment, date, onChange, actionSlot }: Props
     <div className="mb-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <PeriodTabs
         value={alignment}
-        options={[PeriodMode.MONTHLY, PeriodMode.YEARLY]}
+        options={[PeriodMode.MONTHLY, PeriodMode.YEARLY, { label: PERIOD_LABELS[PeriodMode.ALL_YEAR], value: 'allTime' }]}
         onChange={(next) => onChange(next, date)}
         ariaLabel="Reimbursement period"
       />

@@ -77,3 +77,11 @@ peerDependencyRules:
 patchedDependencies:
   '@storybook/addon-vitest@10.6.7': patches/@storybook__addon-vitest@10.6.7.patch
   cmdk@1.1.1: patches/cmdk@1.1.1.patch
+
+# echarts-for-react 3.0.6 imports tslib but does not declare it, so it only resolved through pnpm's
+# hoisted link and Vite failed with 'Failed to resolve import "tslib"' when that link was missing.
+# Drop this once the package declares tslib itself.
+packageExtensions:
+  echarts-for-react@3.0.6:
+    dependencies:
+      tslib: ^2.8.1

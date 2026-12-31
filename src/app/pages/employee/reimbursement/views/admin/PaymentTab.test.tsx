@@ -68,11 +68,11 @@ describe("PaymentTab period navigation", () => {
     expect(findBareElements(container)).toEqual([]);
   });
 
-  it("opens on Monthly when All Time was saved before its tab was removed", () => {
+  it("restores a saved All Time choice, which has no period to step through", () => {
     localStorage.setItem("u:anon:filters:PaymentTab:period", JSON.stringify("allTime"));
     render(<Provider store={configureStore({ reducer: () => ({}) })}><PaymentTab /></Provider>);
 
-    expect(screen.getByRole("tab", { name: "Monthly" }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("button", { name: "Previous month" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "All Time" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("button", { name: /Previous (month|year)/ })).toBeNull();
   });
 });

@@ -2,7 +2,7 @@ import PeriodNavigator, { PeriodPickGranularity } from '@app/modules/common/comp
 import PeriodTabs from '@app/modules/common/components/PeriodTabs';
 import { Box } from '@mui/material';
 
-import { PeriodMode } from '@/constants/common';
+import { PERIOD_LABELS, PeriodMode } from '@/constants/common';
 
 interface SalaryPeriodToolbarProps {
     alignment: string;
@@ -43,7 +43,7 @@ const SalaryPeriodToolbar = ({
         >
             <PeriodTabs
                 value={alignment}
-                options={[PeriodMode.MONTHLY, PeriodMode.YEARLY]}
+                options={[PeriodMode.MONTHLY, PeriodMode.YEARLY, { label: PERIOD_LABELS[PeriodMode.ALL_YEAR], value: 'allTime' }]}
                 onChange={onAlignmentChange}
                 ariaLabel="salary period view selection"
             />

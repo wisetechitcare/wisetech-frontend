@@ -45,11 +45,14 @@ const TimePeriodDropdown: React.FC<TimePeriodDropdownProps> = ({
       }}
       {...props}
     >
-      {Object.values(PeriodMode).map((mode) => (
-        <MenuItem key={mode} value={mode}>
-          {PERIOD_LABELS[mode]}
-        </MenuItem>
-      ))}
+      {/* Only My Attendance uses this, and it has no All Time view. */}
+      {Object.values(PeriodMode)
+        .filter((mode) => mode !== PeriodMode.ALL_YEAR)
+        .map((mode) => (
+          <MenuItem key={mode} value={mode}>
+            {PERIOD_LABELS[mode]}
+          </MenuItem>
+        ))}
     </Select>
   );
 };
