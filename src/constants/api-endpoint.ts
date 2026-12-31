@@ -136,6 +136,7 @@ export const COMPANY = {
     GET_ALL_BRANCHES: "api/company/branches",
     GET_BRANCH_BY_ID: "api/company/branch/:branchId",
     UPDATE_BRANCH_BY_ID: "api/company/branch/:branchId",
+    COUNT_BRANCH_NAME_USAGE: "api/company/branch/:branchId/name-usage",
     DELETE_BRANCH_BY_ID: "api/company/branches/:id",
     CREATE_DEPARTMENTS: "api/company/departments",
     GET_ALL_DEPARTMENTS: "api/company/departments",
