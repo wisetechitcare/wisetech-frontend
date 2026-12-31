@@ -6,7 +6,7 @@ const API_BASE_URL = import.meta.env.VITE_APP_WISE_TECH_BACKEND;
 export const fetchCurrentUser = async (id: string) => {
     try {
         const endpoint = `${API_BASE_URL}/${USERS.FETCH_USER_BY_ID.replace(':userId', id)}`;
-        const { data } = await axios.get(endpoint);
+        const { data } = await axios.get(endpoint, { timeout: 30_000 }); // startup waits on this: a hung call must fail and retry
         return data;
     }
     catch (err) {

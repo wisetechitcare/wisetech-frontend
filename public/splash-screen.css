@@ -236,7 +236,7 @@ html[data-bs-theme='dark'] .splash-orb {
 }
 
 /* ── Top bar ────────────────────────────────────────────────────
-   Every load after the intro has played in this tab (reloads, signing in): no screen, just the bar along the top,
+   Every load after the day's intro has played (reopening, reloads, signing in): no screen, just the bar along the top,
    with the page showing through. After the dark block on purpose — same specificity, so this wins. */
 html .splash-screen.splash--bar {
   inset: 0 0 auto 0;
@@ -273,6 +273,38 @@ html .splash--bar .splash-loader {
 .splash-loader::before { transition-property: width, box-shadow; }
 .splash--finishing .splash-loader::before { box-shadow: 0 0 14px rgba(155, 114, 203, 0.65); }
 
+/* ── Slow or failed startup (index.html) ────────────────────── */
+.splash-notice {
+  position: fixed;
+  z-index: 100000; /* over the splash */
+  left: 50%;
+  bottom: max(32px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #1E293B;
+  color: #ffffff;
+  font: 500 14px/1.4 Inter, Helvetica, sans-serif;
+}
+.splash-notice[hidden],
+.splash-notice [hidden],
+.splash--leaving ~ .splash-notice { display: none; }
+.splash-notice button {
+  flex: none;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1E293B;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
 
 /* ── Keyframes ──────────────────────────────────────────────── */
 @keyframes splashFadeIn {

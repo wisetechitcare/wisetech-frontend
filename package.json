@@ -71,7 +71,6 @@
     "bootstrap": "5.3.3",
     "bootstrap-icons": "^1.5.0",
     "buffer": "^6.0.3",
-    "chart.js": "4.3.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "2.1.0",
     "cmdk": "^1.1.1",

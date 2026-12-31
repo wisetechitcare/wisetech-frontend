@@ -452,7 +452,7 @@ export const fetchEmployeesOnLeaveRange = async (from: string, to: string) => {
 export const fetchCurrentEmployeeByUserId = async (userId: string) => {
     try {
         const endpoint = `${API_BASE_URL}/${EMPLOYEE.GET_EMPLOYEE_BY_ID}?userId=${userId}`;
-        const { data } = await axios.get(endpoint);
+        const { data } = await axios.get(endpoint, { timeout: 30_000 }); // startup waits on this: a hung call must fail and retry
         return data;
     }
     catch (err) {
