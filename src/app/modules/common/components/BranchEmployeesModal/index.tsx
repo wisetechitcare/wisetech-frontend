@@ -61,8 +61,8 @@ export default function BranchEmployeesModal({ show, branchId, branchName, onClo
     <FormDialog
       open={show}
       onOpenChange={(open) => { if (!open) onClose(); }}
-      title={`${branchName || 'Branch'} — Employees`}
-      description={loading ? 'Loading…' : `${count} employee${count !== 1 ? 's' : ''} · open one to see the profile`}
+      title="Branch Employees"
+      description={[branchName, loading ? 'Loading…' : `${count} employee${count !== 1 ? 's' : ''} · open one to see the profile`].filter(Boolean).join(' · ')}
       icon={<GitBranch aria-hidden />}
       tone="cyan"
       size="lg"

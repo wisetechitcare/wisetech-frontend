@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { FolderKanban } from 'lucide-react';
 import { cn } from '@/ds/lib/utils';
 import { DataTable, SortableHeader, type ColumnDef } from '@/ds/patterns/data-table';
+import { sumShown } from '@/ds/patterns/data-table-totals';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { SectionHeader } from '@/ds/patterns/section-header';
 import { DataTableExport } from '@/ds/patterns/data-table-export';
@@ -89,8 +90,6 @@ function ByProject({ rows, loading, periodLabel }: ByProjectProps) {
             .sort((a, b) => b.totalAmount - a.totalAmount);   // biggest spend first
     }, [rows]);
 
-    const totals = useMemo(() => summariseReimbursements(rows as any[]), [rows]);
-
     const columns = useMemo<ColumnDef<ProjectRollup, any>[]>(() => [
         {
             accessorKey: 'projectName',
@@ -114,35 +113,35 @@ function ByProject({ rows, loading, periodLabel }: ByProjectProps) {
             meta: { label: 'Requests', exportType: 'number', exportTotal: true },
             header: ({ column }) => <SortableHeader column={column} title="Requests" />,
             cell: ({ row }) => count(row.original.totalRequests),
-            footer: () => count(totals.totalRequests),
+            footer: ({ table }) => count(sumShown(table, (r) => r.totalRequests)),
         },
         {
             accessorKey: 'totalAmount',
             meta: { label: 'Claimed', exportType: 'currency', exportTotal: true },
             header: ({ column }) => <SortableHeader column={column} title="Claimed" />,
             cell: ({ row }) => money(row.original.totalAmount, 'text-foreground'),
-            footer: () => money(totals.totalAmount),
+            footer: ({ table }) => money(sumShown(table, (r) => r.totalAmount)),
         },
         {
             accessorKey: 'approvedAmount',
             meta: { label: 'Approved', exportType: 'currency', exportTotal: true },
             header: ({ column }) => <SortableHeader column={column} title="Approved" />,
             cell: ({ row }) => money(row.original.approvedAmount, 'text-success-foreground'),
-            footer: () => money(totals.approvedAmount, 'text-success-foreground'),
+            footer: ({ table }) => money(sumShown(table, (r) => r.approvedAmount), 'text-success-foreground'),
         },
         {
             accessorKey: 'pendingAmount',
             meta: { label: 'Awaiting Approval', exportType: 'currency', exportTotal: true },
             header: ({ column }) => <SortableHeader column={column} title="Awaiting Approval" />,
             cell: ({ row }) => money(row.original.pendingAmount, 'text-warning-foreground'),
-            footer: () => money(totals.pendingAmount, 'text-warning-foreground'),
+            footer: ({ table }) => money(sumShown(table, (r) => r.pendingAmount), 'text-warning-foreground'),
         },
         {
             accessorKey: 'paidAmount',
             meta: { label: 'Paid', exportType: 'currency', exportTotal: true },
             header: ({ column }) => <SortableHeader column={column} title="Paid" />,
             cell: ({ row }) => money(row.original.paidAmount, 'text-info-foreground'),
-            footer: () => money(totals.paidAmount, 'text-info-foreground'),
+            footer: ({ table }) => money(sumShown(table, (r) => r.paidAmount), 'text-info-foreground'),
         },
         {
             // Approved but not yet paid — what the project still owes, which is the number a
@@ -151,9 +150,9 @@ function ByProject({ rows, loading, periodLabel }: ByProjectProps) {
             meta: { label: 'Still Owed', exportType: 'currency', exportTotal: true },
             header: ({ column }) => <SortableHeader column={column} title="Still Owed" />,
             cell: ({ row }) => money(row.original.outstandingAmount, 'text-primary'),
-            footer: () => money(totals.remainingAmount, 'text-primary'),
+            footer: ({ table }) => money(sumShown(table, (r) => r.outstandingAmount), 'text-primary'),
         },
-    ], [totals]);
+    ], []);
 
     const filename = `reimbursements-by-project-${periodLabel.toLowerCase().replace(/\s+/g, '-')}`;
 

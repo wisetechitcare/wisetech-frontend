@@ -111,8 +111,10 @@ export function ConfirmDialog({
           <AlertDialogMedia className="bg-transparent">
             <IconBox icon={v.icon} tone={v.tone} size="lg" />
           </AlertDialogMedia>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description && <AlertDialogDescription>{description}</AlertDialogDescription>}
+          {/* Alone beside the icon, the title centres on it instead of sitting at its top edge. */}
+          <AlertDialogTitle className={description ? undefined : "row-span-2 self-center"}>{title}</AlertDialogTitle>
+          {/* A div, not the default <p>: the body may hold lists or paragraphs. */}
+          {description && <AlertDialogDescription render={<div />}>{description}</AlertDialogDescription>}
         </AlertDialogHeader>
         {children}
         <AlertDialogFooter>

@@ -1,12 +1,21 @@
-import React, { useEffect, useState } from "react";
-import { Tooltip } from "@/ds/ui/tooltip";
+import { useEffect, useState } from "react";
+import { BirthdayBanner, BirthdayPlacement, type BirthdayPerson } from "@/components/common/birthday/BirthdayBanner";
 import { celebrate } from "@/ds/effects/celebrate";
 import { fetchTodayBirthdays } from "@services/users";
 import { canSection } from "@utils/can";
 import { useSelector } from "react-redux";
+import { useIsMobile } from "@components/navigation/BottomNavigation/useIsMobile";
 
-const BirthdayCelebration = () => {
-  const [birthdayUsers, setBirthdayUsers] = useState<any[]>([]);
+/**
+ * Today's birthdays. Mounted twice: `header` sits in the top bar at every width and fires the confetti;
+ * `strip` is an extra card under the bar on phones and tablets, where the bar only has room for a button.
+ * The look lives in BirthdayBanner.
+ */
+const BirthdayCelebration = ({ placement = "header" }: { placement?: "header" | "strip" }) => {
+  const [birthdayUsers, setBirthdayUsers] = useState<BirthdayPerson[]>([]);
+  const isMobile = useIsMobile();
+  const isStrip = placement === "strip";
+  const active = isMobile || !isStrip;
   // Re-evaluated when access loads: the header can mount before it, and a one-shot check
   // made then would read "no access" and never celebrate.
   const canSeeBirthdays = useSelector(() => canSection("calendar", "read"));
@@ -16,7 +25,7 @@ const BirthdayCelebration = () => {
       // Birthdays belong to the Calendar: Read on it is enough to see the celebration. It used
       // to load the whole user list, which needs People access — so ordinary employees, the
       // birthday person included, got a silent 403 and no confetti.
-      if (!canSeeBirthdays) return;
+      if (!active || !canSeeBirthdays) return;
       try {
         // The server already picks today's birthdays (same India clock as the greeting email)
         // and only current employees, so there is nothing left to filter here.
@@ -25,7 +34,7 @@ const BirthdayCelebration = () => {
 
         setBirthdayUsers(todayBirthdayUsers);
 
-        if (todayBirthdayUsers.length) {
+        if (todayBirthdayUsers.length && !isStrip) {
           void celebrate({
             emojis: [
               "🎉", "🎂", "🎈", "🍰", "🎁", "🥳", "🕯", "🎊", "🪅", "🎟",
@@ -49,59 +58,15 @@ const BirthdayCelebration = () => {
     };
 
     getAllUsers();
-  }, [canSeeBirthdays]);
+  }, [active, isStrip, canSeeBirthdays]);
 
-  const MAX_INLINE = 1;
-  const inlineNames = birthdayUsers.slice(0, MAX_INLINE).map((u) => `${u.firstName} ${u.lastName}`);
-  const extraNames = birthdayUsers.slice(MAX_INLINE).map((u) => `${u.firstName} ${u.lastName}`);
+  if (!active || !birthdayUsers.length) return null;
 
   return (
-    <>
-      {birthdayUsers.length > 0 && (
-        <div className="wt-greeting d-none d-lg-flex align-items-center me-5">
-          <div
-            className="text-center d-flex justify-content-center align-items-center"
-            style={{
-              fontSize: "1rem",
-              color: "#1E3A8A",
-              fontWeight: "500",
-              position: "relative",
-            }}
-          >
-            🎉 Happy Birthday{" "}
-            {inlineNames.join(", ")}
-            {extraNames.length > 0 && (
-              <>
-                ,{" "}
-                <Tooltip
-                  side="bottom"
-                  content={
-                    <div>
-                      {extraNames.map((name, idx) => (
-                        <div key={idx}>{"🎉" + name}</div>
-                      ))}
-                    </div>
-                  }
-                >
-                  <span
-                    tabIndex={0}
-                    style={{
-                      textDecoration: "underline",
-                      cursor: "pointer",
-                      backgroundColor: "white",
-                      padding: "2px 5px",
-                    }}
-                  >
-                    +{extraNames.length} more
-                  </span>
-                </Tooltip>
-              </>
-            )}
-            !
-          </div>
-        </div>
-      )}
-    </>
+    <BirthdayBanner
+      people={birthdayUsers}
+      placement={isStrip ? BirthdayPlacement.STRIP : BirthdayPlacement.HEADER}
+    />
   );
 };
 

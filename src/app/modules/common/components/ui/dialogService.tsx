@@ -24,13 +24,13 @@ export {
   type DialogResult,
 } from "./dialogStore";
 
-/** A rich body: a node as given, or sanitised markup. Lists inside it keep their bullets and indent. */
-function bodyFor(opts: DialogOptions): ReactNode | undefined {
-  if (opts.messageNode !== undefined) return opts.messageNode;
-  if (opts.html === undefined) return undefined;
+/** The copy beside the icon: sanitised markup, else the plain message. Lists keep their bullets and indent. */
+function descriptionFor(opts: DialogOptions): ReactNode | undefined {
+  if (opts.messageNode !== undefined) return undefined;
+  if (opts.html === undefined) return opts.message || undefined;
   return (
     <div
-      className="text-sm text-muted-foreground [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:text-left [&_ul]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:text-left"
+      className="[&_ol]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:text-left [&_ul]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:text-left"
       dangerouslySetInnerHTML={{ __html: sanitizeHtml(opts.html) ?? "" }}
     />
   );
@@ -56,7 +56,6 @@ export function DialogServiceHost() {
   const input = opts.input;
   const value = draft?.id === shown.id ? draft.value : input?.defaultValue ?? "";
   const blocked = Boolean(input?.required) && !value.trim();
-  const body = bodyFor(opts);
   const inputId = `dialog-input-${shown.id}`;
 
   const confirm = () => {
@@ -81,7 +80,7 @@ export function DialogServiceHost() {
       onDismiss={(reason) => settle(shown.id, dismissed(reason))}
       variant={opts.variant ?? "confirm"}
       title={opts.title}
-      description={body === undefined && opts.message ? opts.message : undefined}
+      description={descriptionFor(opts)}
       confirmLabel={opts.confirmLabel}
       cancelLabel={opts.cancelLabel}
       showCancel={opts.showCancel ?? true}
@@ -97,7 +96,7 @@ export function DialogServiceHost() {
           : undefined
       }
     >
-      {body}
+      {opts.messageNode}
       {input ? (
         <Field>
           <FieldLabel htmlFor={inputId}>{input.label ?? opts.title}</FieldLabel>

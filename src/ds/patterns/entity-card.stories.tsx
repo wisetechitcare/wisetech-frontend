@@ -37,6 +37,14 @@ export const Static: Story = {
   },
 }
 
+/** A name someone typed keeps its own case; other titles are Title Case. */
+export const TitleAsWritten: Story = {
+  args: { title: 'ASS JOGESHWARI bhai', titleAsWritten: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { name: 'ASS JOGESHWARI bhai' })).toBeInTheDocument()
+  },
+}
+
 const onTick = fn()
 const onOpenTicked = fn()
 

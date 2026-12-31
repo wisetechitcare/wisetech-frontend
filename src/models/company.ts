@@ -249,6 +249,8 @@ export interface IBranchWorkingAndOffDays {
 
 export interface ICompanyBranchUpdate {
     name?: string;
+    /** With a new `name`: past attendance takes it too. */
+    renamePastAttendance?: boolean;
     cityId?: string;
     stateId?: string;
     address?: string;
@@ -293,6 +295,8 @@ export interface IAnnouncementCreate {
     shareWith: IShareWith;
     fromDate: string;
     toDate: string;
+    /** Repeat rule (same shape as a meeting's); null = does not repeat. */
+    recurrence?: unknown;
     selectedUsers?: any[];
   }
   
@@ -305,6 +309,8 @@ export interface IAnnouncementCreate {
     departmentId?: string | null,
     fromDate: string,
     toDate: string,
+    /** Repeat rule as stored (JSON text); null = does not repeat. */
+    recurrence?: string | null,
     createdAt?: string,
     isActive?: boolean,
     selectedUsers?: any[];
