@@ -34,6 +34,7 @@ export default function BranchCard({
   return (
     <EntityCard
       title={name}
+      titleAsWritten
       icon={<Building2 aria-hidden />}
       tone="cyan"
       onOpen={canOpen ? onEdit : undefined}

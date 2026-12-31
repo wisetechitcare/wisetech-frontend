@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { showDialog } from '@app/modules/common/components/ui/dialogStore'
 import { fetchBranchNameUsage } from '@services/company'
-import { BranchRename, confirmBranchRename } from './confirmBranchRename'
+import { BranchRename, branchSavedMessage, confirmBranchRename } from './confirmBranchRename'
 
 vi.mock('@app/modules/common/components/ui/dialogStore', () => ({ showDialog: vi.fn() }))
 vi.mock('@services/company', () => ({ fetchBranchNameUsage: vi.fn() }))
@@ -19,8 +19,14 @@ describe('confirmBranchRename', () => {
 
   it('does not ask when no past attendance carries the name', async () => {
     vi.mocked(fetchBranchNameUsage).mockResolvedValue(0)
-    expect(await confirmBranchRename('b1', 'Pune', 'Pune West')).toBe(BranchRename.NEW_ONLY)
+    expect(await confirmBranchRename('b1', 'Pune', 'Pune West')).toBe(BranchRename.NO_PAST_RECORDS)
     expect(showDialog).not.toHaveBeenCalled()
+  })
+
+  it('says why nothing was asked when no past attendance carried the old name', () => {
+    expect(branchSavedMessage(BranchRename.NO_PAST_RECORDS, 'Pune', 'Pune West')).toContain('No past attendance used “Pune”')
+    expect(branchSavedMessage(BranchRename.EVERYWHERE, 'Pune', 'Pune West')).toBe('Branch and past attendance renamed.')
+    expect(branchSavedMessage(BranchRename.NEW_ONLY, 'Pune', 'Pune')).toBe('Branch updated.')
   })
 
   it.each([

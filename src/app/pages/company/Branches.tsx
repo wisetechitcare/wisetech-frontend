@@ -1,5 +1,5 @@
 import { describeBranchStaff } from './branchStaff'
-import { BranchRename, confirmBranchRename } from './confirmBranchRename'
+import { BranchRename, branchSavedMessage, confirmBranchRename } from './confirmBranchRename'
 import { resolveActiveOrgId } from '@utils/activeOrg';
 import React, { useEffect, useRef, useState } from 'react'
 import { Form, Formik, FormikProps, FormikValues } from 'formik'
@@ -509,7 +509,7 @@ function Branches({ companyId, embedded = false, hideHeading = false, editBranch
           showDateIn12HourFormat: toBranchTimeFormat(values.showDateIn12HourFormat),
         })
         setLoading(false)
-        successConfirmation(rename === BranchRename.EVERYWHERE ? 'Branch and past attendance renamed.' : 'Branch updated.')
+        successConfirmation(branchSavedMessage(rename, initialState.name, name))
         setShow(false)
         setEditMode(false)
         return

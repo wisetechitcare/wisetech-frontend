@@ -6,6 +6,8 @@ export enum BranchRename {
   EVERYWHERE = 'everywhere',
   /** Past attendance keeps the name it was saved with. */
   NEW_ONLY = 'new-only',
+  /** The name changed, but no past attendance carries the old one, so there was nothing to ask. */
+  NO_PAST_RECORDS = 'no-past-records',
   CANCELLED = 'cancelled',
 }
 
@@ -16,7 +18,7 @@ export enum BranchRename {
 export async function confirmBranchRename(branchId: string, from: string, to: string): Promise<BranchRename> {
   if (from === to) return BranchRename.NEW_ONLY
   const count = await fetchBranchNameUsage(branchId)
-  if (!count) return BranchRename.NEW_ONLY
+  if (!count) return BranchRename.NO_PAST_RECORDS
 
   const records = count === 1 ? '1 past attendance entry shows' : `${count.toLocaleString('en-IN')} past attendance entries show`
   const answer = await showDialog({
@@ -29,4 +31,11 @@ export async function confirmBranchRename(branchId: string, from: string, to: st
   })
   if (answer.isConfirmed) return BranchRename.EVERYWHERE
   return answer.isDenied ? BranchRename.NEW_ONLY : BranchRename.CANCELLED
+}
+
+/** The message after a save, so a rename that asked nothing still says what happened. */
+export function branchSavedMessage(rename: BranchRename, from: string, to: string): string {
+  if (rename === BranchRename.EVERYWHERE) return 'Branch and past attendance renamed.'
+  if (rename === BranchRename.NO_PAST_RECORDS) return `Branch renamed to “${to}”. No past attendance used “${from}”, so nothing else needed changing.`
+  return 'Branch updated.'
 }
