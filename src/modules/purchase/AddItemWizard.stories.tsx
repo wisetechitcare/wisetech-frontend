@@ -64,13 +64,13 @@ export const WithImage: Story = {
   play: () => animationsSettled(),
 };
 
-export const UnitsAndTax: Story = {
+export const Tax: Story = {
   args: { initialValues: { category: 'Electrical', name: 'Cable', unit: 'Metre (m)', gstRate: '18' } },
   play: async () => {
     const page = within(document.body);
     await animationsSettled();
     await userEvent.click(await page.findByRole('button', { name: 'Save & Continue' }));
-    await waitFor(() => expect(page.getByLabelText('Barcode')).toBeVisible());
+    await waitFor(() => expect(page.getByLabelText('HSN Code')).toBeVisible());
     await animationsSettled();
   },
 };
@@ -119,7 +119,6 @@ export const UnitList: Story = {
   play: async () => {
     const page = within(document.body);
     await animationsSettled();
-    await userEvent.click(await page.findByRole('button', { name: 'Save & Continue' }));
     await userEvent.click(await page.findByLabelText(/^Base Unit/));
     await waitFor(() => expect(page.getByRole('group', { name: 'Count' })).toBeVisible());
     await animationsSettled();
@@ -132,7 +131,6 @@ export const NewUnit: Story = {
   play: async () => {
     const page = within(document.body);
     await animationsSettled();
-    await userEvent.click(await page.findByRole('button', { name: 'Save & Continue' }));
     await userEvent.click(await page.findByLabelText(/^Base Unit/));
     await userEvent.click(await page.findByRole('option', { name: 'New Unit' }));
     const name = await page.findByLabelText(/Unit Name/);

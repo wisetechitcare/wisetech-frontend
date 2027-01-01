@@ -138,8 +138,8 @@ describe('limits', () => {
 
 describe('firstStepWithError', () => {
   it('picks the earliest step that holds an error', () => {
-    expect(firstStepWithError({ barcode: {} })).toBe(1);
-    expect(firstStepWithError({ barcode: {}, name: {} })).toBe(0);
+    expect(firstStepWithError({ taxCode: {} })).toBe(1);
+    expect(firstStepWithError({ taxCode: {}, name: {} })).toBe(0);
   });
 });
 

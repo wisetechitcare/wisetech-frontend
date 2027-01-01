@@ -71,7 +71,7 @@ export interface ItemFormValues {
   /** Its size or specification. */
   size: string;
   /**
-   * Not asked for: finish, and a material's other units, purchase unit, stock and suppliers.
+   * Not asked for: finish, and a material's typed-in barcode, other units, purchase unit, stock and suppliers.
    * An older item's are sent back as they were, or an edit would empty them.
    */
   finish: string;
@@ -142,8 +142,8 @@ export const EMPTY_ITEM: ItemFormValues = {
 };
 
 export const STEP_FIELDS: (keyof ItemFormValues)[][] = [
-  ['image', 'name', 'category', 'subCategory', 'subService', 'brand', 'modelNumber', 'size', 'taxCode', 'description'],
-  ['unit', 'taxTreatment', 'gstRate', 'rate', 'barcode', 'tdsWorkType'],
+  ['image', 'name', 'category', 'subCategory', 'subService', 'brand', 'modelNumber', 'size', 'unit', 'rate', 'description', 'barcode'],
+  ['taxTreatment', 'gstRate', 'taxCode', 'tdsWorkType'],
   // Not for a material: its suppliers are added on its own page.
   ['suppliers', 'preferredSupplier'],
 ];
@@ -299,6 +299,10 @@ export function toFormValues(item: ItemDetail): ItemFormValues {
     image: item.imageId ? { id: item.imageId, url: itemImageUrl(item.imageId) } : null,
   };
 }
+
+/** The code that a new item is expected to get. A variant's follows its main item, so none is known. */
+export const nextCodeOf = ({ category, parent }: Pick<ItemFormValues, 'category' | 'parent'>, lists?: PurchaseLists) =>
+  parent ? undefined : lists?.departments?.find((row) => row.name === category)?.nextCode;
 
 /** What a new variant of an item starts from: all but what tells the variants apart, and its price. */
 export function variantOf(item: ItemDetail): Partial<ItemFormValues> {

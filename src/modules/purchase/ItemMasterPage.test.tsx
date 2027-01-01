@@ -278,6 +278,20 @@ describe('ItemMasterPage: the list', () => {
     }
   });
 
+  it('offers a label for a material to everyone who sees it, and shows the label without opening the item', async () => {
+    server.items = answer([row(), row({ id: 'item-2', name: 'Site Survey', type: ItemType.SERVICE })]);
+    signIn(true, false);
+    open();
+    expect(await inTable('More options for Site Survey')).toBeNull();
+    await press('More options for Copper Cable');
+    expect((await screen.findAllByRole('menuitem')).map((option) => option.textContent?.trim())).toEqual(['View QR Code', 'Download', 'Share']);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'View QR Code' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'QR Code' }));
+    expect(dialog.getByRole('img', { name: /QR code of Copper Cable/ })).toBeTruthy();
+    await userEvent.click(dialog.getByRole('img'));
+    expect(screen.getByRole('dialog', { name: 'QR Code' })).toBeTruthy();
+  });
+
   it('edits an item: sends all of it with its version, and what cannot change is locked', async () => {
     signIn(true, true);
     server.items = answer([row()]);
@@ -288,11 +302,13 @@ describe('ItemMasterPage: the list', () => {
     const name = await screen.findByLabelText<HTMLInputElement>(/Item Name/);
     expect(screen.getAllByRole('heading', { name: 'Edit Material Item' }).length).toBeGreaterThan(0);
     expect(screen.queryByLabelText(/Item Code/)).toBeNull();
+    expect(screen.getAllByRole('img', { name: /QR code of Copper Cable/ }).length).toBeGreaterThan(0);
     await waitFor(() => expect(server.similarCalls).toBeGreaterThan(0));
     expect(screen.queryByText(/Similar items/)).toBeNull();
     fireEvent.change(name, { target: { value: 'Copper Wire' } });
+    expect(screen.getByRole<HTMLInputElement>('combobox', { name: /^Base Unit/ }).disabled).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: 'Save & Continue' }));
-    expect((await screen.findByRole<HTMLInputElement>('combobox', { name: /^Base Unit/ })).disabled).toBe(true);
+    await screen.findByLabelText(/HSN Code/);
     const listed = server.listCalls.length;
     await save();
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Edit Material Item' })).toBeNull());
@@ -316,14 +332,14 @@ describe('ItemMasterPage: the list', () => {
     server.change = () => ({ status: 409, data: { field: 'version', message: 'Someone else changed this item' } });
     open();
     await press('Edit Copper Cable');
-    const hsn = await screen.findByLabelText<HTMLInputElement>(/HSN Code/);
-    await userEvent.type(hsn, '7408');
+    const model = await screen.findByLabelText<HTMLInputElement>(/Model Number/);
+    await userEvent.type(model, '7408');
     await save();
     const reload = await screen.findByRole('button', { name: 'Reload' });
-    expect(hsn.value).toBe('7408');
-    server.detail = () => ({ status: 200, data: detail({ version: 4, taxCode: '8544' }) });
+    expect(model.value).toBe('7408');
+    server.detail = () => ({ status: 200, data: detail({ version: 4, modelNumber: '8544' }) });
     await userEvent.click(reload);
-    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>(/HSN Code/).value).toBe('8544'));
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>(/Model Number/).value).toBe('8544'));
     expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
   });
 

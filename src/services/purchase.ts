@@ -40,6 +40,8 @@ export interface Department {
   code: string;
   /** Items have it, so it can no longer change. */
   locked: boolean;
+  /** What the next item gets, unless another is saved first. None from a service from before it. */
+  nextCode?: string;
 }
 
 export interface PurchaseLists extends TaxSettings {

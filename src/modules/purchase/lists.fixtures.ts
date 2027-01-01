@@ -34,7 +34,7 @@ export const SAMPLE_LISTS: PurchaseLists = {
   taxTreatments: [treatmentOf(TaxTreatmentId.TAXABLE), treatmentOf(TaxTreatmentId.NON_GST)],
   gstRates: ['0.25', '3', '5', '18', '40'].map((rate) => ({ rate, defaultRate: rate })),
   departments: [
-    { id: 'category-Electrical', name: 'Electrical', code: 'EL', locked: true },
+    { id: 'category-Electrical', name: 'Electrical', code: 'EL', locked: true, nextCode: 'EL-0012' },
     { id: 'category-Plumbing', name: 'Plumbing', code: 'PL', locked: false },
   ],
   tdsWorkTypes: ['Contract', 'Professional', 'Technical'],

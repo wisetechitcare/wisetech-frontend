@@ -1,7 +1,8 @@
-import { FileText, History, IndianRupee, Ruler } from 'lucide-react';
+import { FileText, History, IndianRupee, QrCode, Ruler } from 'lucide-react';
 
 import { DescriptionList } from '@/ds/patterns/description-list';
 import { EntityCard } from '@/ds/patterns/entity-card';
+import ItemLabelPanel from './ItemLabelPanel';
 
 import { ITEM_LABELS, ItemType, UNIT_LABEL, listsFor } from './item-form';
 import { usePurchaseLists } from './usePurchaseLists';
@@ -54,6 +55,21 @@ export default function ItemOverview({ item }: { item: ItemDetail }) {
           ]}
         />
       </EntityCard>
+
+      {isMaterial && (
+        <EntityCard title="QR Code" icon={<QrCode />} tone="brand">
+          <div className="space-y-4">
+            <DescriptionList
+              rows={[
+                { label: labels.code, value: item.code },
+                // Typed in before, when the form asked for it.
+                ...(item.barcode ? [{ label: 'Manufacturer Barcode', value: item.barcode }] : []),
+              ]}
+            />
+            <ItemLabelPanel item={item} />
+          </div>
+        </EntityCard>
+      )}
     </div>
   );
 }

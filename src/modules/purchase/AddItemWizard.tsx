@@ -14,7 +14,7 @@ import { CrmSection } from '@app/pages/employee/companies/forms/CrmSection';
 import ItemDetailsStep from './ItemDetailsStep';
 import { IMAGE_UPLOAD_KEY } from './ItemImageField';
 import SuppliersStep from './SuppliersStep';
-import UnitsTaxStep from './UnitsTaxStep';
+import TaxStep from './TaxStep';
 
 import { useDiscardConfirm } from '@app/modules/common/components/ui/useDiscardConfirm';
 import { ButtonVariant } from '@/components/common/button/button-variants';
@@ -164,6 +164,8 @@ export default function AddItemWizard({ show, onClose, initialValues, item, pare
       isError = false;
       keyRef.current = '';
       void queryClient.invalidateQueries({ queryKey: ITEMS_KEY });
+      // They hold the next item's code.
+      void queryClient.invalidateQueries({ queryKey: PURCHASE_LISTS_KEY });
       afterSave(submitted);
     } catch (error) {
       const failure = readSaveFailure(error, body, submitted);
@@ -308,7 +310,7 @@ export default function AddItemWizard({ show, onClose, initialValues, item, pare
               )}
               <CrmSection title={steps[step].title}>
                 {step === 0 && <ItemDetailsStep item={item ?? parentItem} />}
-                {step === 1 && <UnitsTaxStep item={item} />}
+                {step === 1 && <TaxStep item={item} />}
                 {step === 2 && <SuppliersStep />}
               </CrmSection>
             </WizardFrame>

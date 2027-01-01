@@ -120,7 +120,7 @@ describe('saving', () => {
     await toLast();
     await save();
     await screen.findByText('Not that name');
-    await userEvent.type(input(/HSN Code/), '8544');
+    await userEvent.type(input(/^Model Number/), 'X1');
     expect(screen.getByText('Not that name')).toBeTruthy();
     await userEvent.type(input(/Item Name/), ' 2');
     await waitFor(() => expect(screen.queryByText('Not that name')).toBeNull());
@@ -161,10 +161,10 @@ describe('saving', () => {
     const onClose = vi.fn();
     await open({ onClose });
     await toLast();
-    await userEvent.type(input(/Barcode/), '890');
+    await userEvent.type(input(/HSN Code/), '8544');
     await save();
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(message)));
-    expect(input(/Barcode/).value).toBe('890');
+    expect(input(/HSN Code/).value).toBe('8544');
     expect(onClose).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
 
@@ -179,11 +179,11 @@ describe('saving', () => {
     await toLast();
     await click('Save and Add Another');
     await userEvent.type(await screen.findByLabelText(/Item Name/), 'Pipe');
+    await userEvent.click(screen.getByLabelText(/Base Unit/));
+    await userEvent.click(await screen.findByRole('option', { name: 'Metre (m)' }));
     await click('Save & Continue');
     await userEvent.click(await screen.findByLabelText(/GST Rate/));
     await userEvent.click(await screen.findByRole('option', { name: '18%' }));
-    await userEvent.click(screen.getByLabelText(/Base Unit/));
-    await userEvent.click(await screen.findByRole('option', { name: 'Metre (m)' }));
     await save(2);
     expect(server.saves[1].key).not.toBe(server.saves[0].key);
   });
@@ -234,7 +234,7 @@ describe('while a save is in flight', () => {
     await userEvent.keyboard('{Escape}');
     expect(onClose).not.toHaveBeenCalled();
     expect((screen.getByRole('button', { name: /^Step Item/ }) as HTMLButtonElement).disabled).toBe(true);
-    expect(input(/Barcode/).closest('[inert]')).not.toBeNull();
+    expect(input(/HSN Code/).closest('[inert]')).not.toBeNull();
 
     release();
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
@@ -246,7 +246,7 @@ describe('while a save is in flight', () => {
     await open({ onClose });
     await toLast();
     await save();
-    await waitFor(() => expect(input(/Barcode/).closest('[inert]')).toBeNull());
+    await waitFor(() => expect(input(/HSN Code/).closest('[inert]')).toBeNull());
     await click('Cancel');
     expect(onClose).toHaveBeenCalledTimes(1);
   });

@@ -9,10 +9,12 @@ import { Badge } from '@/ds/ui/badge';
 import { Card, CardContent } from '@/ds/ui/card';
 import FilterMenu from './FilterMenu';
 import ItemActions, { ItemActionsContext, ItemButtons, type ItemActionHandlers } from './ItemActions';
+// import ItemBarcode from './ItemBarcode';
 import ItemImage from './ItemImage';
+import ItemLabelMenu from './ItemLabelMenu';
 import ItemLink from './ItemLink';
 
-import { ITEM_TYPE_OPTIONS, type ItemType } from './item-form';
+import { ITEM_TYPE_OPTIONS, ItemType } from './item-form';
 import { useItems } from './useItems';
 import { useIsMobile } from '@/ds/hooks/use-mobile';
 import type { ColumnDef } from '@/ds/patterns/data-table-features';
@@ -53,6 +55,16 @@ const COLUMNS: ColumnDef<ItemRow>[] = [
     cell: ({ row }) => <ItemImage item={row.original} />,
   },
   { id: ItemSort.CODE, accessorKey: 'code', header: 'Code', meta: { label: 'Code', wrap: false }, size: 110 },
+  // Off for now, as only the QR code in the row's menu is used. Needs 272 more of `minWidth`.
+  // {
+  //   id: 'barcode',
+  //   header: 'Barcode',
+  //   enableSorting: false,
+  //   meta: { label: 'Barcode', export: false },
+  //   size: 272,
+  //   minSize: 272,
+  //   cell: ({ row: { original: item } }) => (item.type === ItemType.MATERIAL ? <ItemBarcode item={item} /> : '—'),
+  // },
   {
     id: ItemSort.NAME,
     accessorKey: 'name',
@@ -148,7 +160,7 @@ const COLUMNS_WITH_ACTIONS: ColumnDef<ItemRow>[] = [
     enableHiding: false,
     // At the edge, so that it is seen without scrolling sideways.
     meta: { label: 'Actions', pin: 'end', export: false, wrap: false },
-    size: 128,
+    size: 176,
     cell: ({ row }) => <ItemActions item={row.original} />,
   },
 ];
@@ -172,7 +184,10 @@ const itemCard = (item: ItemRow) => (
           </div>
         </div>
       </div>
-      <ItemButtons item={item} className="border-t pt-3" />
+      <div className="flex gap-2 border-t pt-3 empty:hidden">
+        <ItemButtons item={item} className="flex-1" />
+        {item.type === ItemType.MATERIAL && <ItemLabelMenu item={item} />}
+      </div>
     </CardContent>
   </Card>
 );
@@ -191,7 +206,6 @@ export default function ItemTable({ onAdd, onOpen, onEdit, onDelete, onRestore, 
   const isArchiveView = query.status === ItemStatus.ARCHIVED;
   // An archived item can only be restored.
   const actions: ItemActionHandlers = isArchiveView ? { onRestore, busyId } : { onEdit, onDelete, busyId };
-  const hasActions = isArchiveView ? !!onRestore : !!(onEdit || onDelete);
 
   const emptyActive = query.type ? (
     <EmptyState
@@ -228,7 +242,7 @@ export default function ItemTable({ onAdd, onOpen, onEdit, onDelete, onRestore, 
       )}
       <DataTable
         caption="Items"
-        columns={supplierId ? SUPPLIER_COLUMNS : hasActions ? COLUMNS_WITH_ACTIONS : COLUMNS}
+        columns={supplierId ? SUPPLIER_COLUMNS : COLUMNS_WITH_ACTIONS}
         data={data?.rows ?? []}
         getRowId={(item) => item.id}
         onRowClick={onOpen}
@@ -237,7 +251,7 @@ export default function ItemTable({ onAdd, onOpen, onEdit, onDelete, onRestore, 
         error={isError && !data ? 'The items could not be loaded. Check your connection and try again.' : undefined}
         onRetry={() => void refetch()}
         empty={empty}
-        minWidth={960}
+        minWidth={1008}
         renderCard={itemCard}
         searchPlaceholder="Search code, name, brand"
         // Its tools arrange columns, which cards do not have.

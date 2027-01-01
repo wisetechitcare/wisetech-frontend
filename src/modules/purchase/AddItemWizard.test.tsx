@@ -47,9 +47,9 @@ describe('AddItemWizard: details step', () => {
   });
 
   it.each([
-    [ItemType.MATERIAL, 'Add Material Item', ['Item Name', 'Category', 'Sub-Category', 'Sub-Service', 'Model Number', 'Size / Specification', 'Item Code', 'HSN Code', 'Description']],
-    [ItemType.SERVICE, 'Add Service Item', ['Service Name', 'Category', 'Sub-Category', 'Sub-Service', 'Service Code', 'SAC Code', 'Scope of Work']],
-    [ItemType.LABOUR, 'Add Labour Work', ['Work Title', 'Category', 'Sub-Category', 'Sub-Service', 'Labour Code', 'SAC Code', 'Work Description']],
+    [ItemType.MATERIAL, 'Add Material Item', ['Item Name', 'Category', 'Sub-Category', 'Sub-Service', 'Model Number', 'Size / Specification', 'Base Unit', 'Rate per Unit', 'Item Code', 'Description']],
+    [ItemType.SERVICE, 'Add Service Item', ['Service Name', 'Category', 'Sub-Category', 'Sub-Service', 'Unit', 'Rate per Unit', 'Service Code', 'Scope of Work']],
+    [ItemType.LABOUR, 'Add Labour Work', ['Work Title', 'Category', 'Sub-Category', 'Sub-Service', 'Pay Basis', 'Rate per Worker', 'Labour Code', 'Work Description']],
   ])('asks a %s for its own fields, the name first', async (type, title, labels) => {
     await open({ initialValues: { type } });
     expect(screen.getAllByText(title).length).toBeGreaterThan(0);
@@ -59,11 +59,18 @@ describe('AddItemWizard: details step', () => {
     expect(screen.queryByLabelText(type === ItemType.MATERIAL ? /^(Type|Brand|Finish)/ : /^(Type|Brand|Model|Finish|Size)/)).toBeNull();
   });
 
-  it('says which code the item will get, and never asks for one', async () => {
-    await open({ initialValues: { category: 'Electrical' } });
+  it('shows the code the item is expected to get, and never asks for one', async () => {
+    await open({ initialValues: { category: 'Electrical', name: 'Cable' } });
     const code = screen.getByLabelText(/^Item Code/) as HTMLInputElement;
-    expect([code.value, code.disabled]).toEqual(['Automatic', true]);
-    expect(screen.getByText('Given on save: EL- and the next number')).toBeTruthy();
+    expect([code.value, code.disabled]).toEqual(['EL-0012', true]);
+    expect(screen.getByText('Expected code, confirmed on save')).toBeTruthy();
+    expect((screen.getByLabelText('QR Code') as HTMLInputElement).value).toBe('Automatic');
+  });
+
+  it('only says how the code starts, for a service that does not send the next one', async () => {
+    await open({ initialValues: { category: 'Plumbing' } });
+    expect((screen.getByLabelText(/^Item Code/) as HTMLInputElement).value).toBe('Automatic');
+    expect(screen.getByText('Given on save: PL- and the next number')).toBeTruthy();
   });
 
   it('adds a variant under its main item, without showing a code before it is saved', async () => {
@@ -145,31 +152,33 @@ describe('AddItemWizard: details step', () => {
   });
 });
 
-describe('AddItemWizard: units and tax step', () => {
+describe('AddItemWizard: rate and tax step', () => {
   const filled = { category: 'Electrical', name: 'Cable', unit: 'Metre (m)', gstRate: '18' };
 
   it('shows the rate in rupees', async () => {
     await open({ initialValues: filled });
-    await click('Save & Continue');
-    await userEvent.type(await screen.findByLabelText(/^Rate per Metre, excluding GST/i), '125000');
+    await userEvent.type(screen.getByLabelText(/^Rate per Metre, excluding GST/i), '125000');
     expect(screen.getByText(`${getCurrencySymbol('INR')}1,25,000`)).toBeTruthy();
   });
 
   it('shows TDS work type for service only', async () => {
     await open({ initialValues: { ...filled, type: ItemType.SERVICE, category: 'Electrical', unit: 'Job' } });
+    expect(screen.queryByLabelText(/QR Code/)).toBeNull();
     await click('Save & Continue');
     expect(await screen.findByText('Type of Work for TDS')).toBeTruthy();
-    expect(screen.queryByLabelText(/Barcode/)).toBeNull();
   });
 
-  it('ends with the rate and barcode for a material', async () => {
+  it('ends with the HSN code for a material, and sends no barcode', async () => {
     await open({ initialValues: filled });
     await click('Save & Continue');
-    await userEvent.type(await screen.findByLabelText(/Barcode/), '890');
+    await userEvent.type(await screen.findByLabelText(/HSN Code/), '8544');
+    expect(screen.queryByLabelText(/QR Code/)).toBeNull();
     expect(screen.queryByLabelText(/Purchase Unit|Minimum Stock|Other Unit|Suppliers/)).toBeNull();
     expect(screen.queryByRole('switch')).toBeNull();
     await click('Add Item');
-    expect((await sent()).barcode).toBe('890');
+    const body = await sent();
+    expect(body.taxCode).toBe('8544');
+    expect(body.barcode).toBeUndefined();
   });
 
   it('offers only the tax treatments the company chose', async () => {
@@ -210,9 +219,11 @@ describe('AddItemWizard: suppliers and saving', () => {
     const name = await screen.findByLabelText(/Item Name/);
     await waitFor(() => expect((name as HTMLInputElement).value).toBe(''));
     await userEvent.type(name, 'Pipe');
+    await userEvent.click(screen.getByLabelText(/Base Unit/));
+    await userEvent.click(await screen.findByRole('option', { name: 'Metre (m)' }));
     await next();
     expect(screen.queryByText('Choose a category')).toBeNull();
-    expect(await screen.findByLabelText(/^Rate per/)).toBeTruthy();
+    expect(await screen.findByLabelText(/HSN Code/)).toBeTruthy();
   });
 
   it('clears a preferred supplier that was removed', async () => {
@@ -250,7 +261,7 @@ describe('AddItemWizard: review fixes', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/Item Name/)));
     await userEvent.type(screen.getByLabelText(/Item Name/), 'Cable');
     await click('Save & Continue');
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/Base Unit/)));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/HSN Code/)));
   });
 
   it('ignores the second click of a double click on the save button', async () => {
@@ -261,19 +272,19 @@ describe('AddItemWizard: review fixes', () => {
     expect(server.saves).toHaveLength(0);
   });
 
-  it('keeps a half-typed number from being lost on Back and on save', async () => {
+  it('keeps a half-typed number from being lost on the step list and on save', async () => {
     await open({ initialValues: filled });
-    await click('Save & Continue');
-    const rate = await screen.findByLabelText(/^Rate per/);
+    const rate = screen.getByLabelText(/^Rate per/);
+    const tax = () => userEvent.click(screen.getByRole('button', { name: /^Step Tax/ }));
     Object.defineProperty(rate, 'validity', { configurable: true, value: { badInput: true } });
-    await click('Add Item');
+    await click('Save and Add Another');
     expect(await screen.findByText('Enter zero or more, up to 2 decimals')).toBeTruthy();
     expect(server.saves).toHaveLength(0);
-    await click('Back');
+    await tax();
     expect(screen.getByLabelText(/^Rate per/)).toBeTruthy();
     Object.defineProperty(rate, 'validity', { configurable: true, value: { badInput: false } });
-    await click('Back');
-    expect(await screen.findByLabelText(/Item Name/)).toBeTruthy();
+    await tax();
+    expect(await screen.findByLabelText(/HSN Code/)).toBeTruthy();
   });
 
   it('lets the preferred supplier be cleared', async () => {
@@ -290,12 +301,11 @@ describe('AddItemWizard: review fixes', () => {
 
   it('blocks Next on a half-typed number', async () => {
     await open({ initialValues: { ...filled, type: ItemType.SERVICE, category: 'Electrical', unit: 'Job' } });
-    await click('Save & Continue');
-    const rate = await screen.findByLabelText(/^Rate per/);
+    const rate = screen.getByLabelText(/^Rate per/);
     Object.defineProperty(rate, 'validity', { value: { badInput: true } });
     await click('Save & Continue');
     expect(await screen.findByText('Enter zero or more, up to 2 decimals')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Add Service' })).toBeNull();
+    expect(screen.queryByLabelText(/SAC Code/)).toBeNull();
   });
 });
 
@@ -308,8 +318,7 @@ describe('AddItemWizard: item data fixes', () => {
 
   it('lists the units under their headings, and searches across them', async () => {
     await open({ initialValues: { ...filled, unit: '' } });
-    await click('Save & Continue');
-    await userEvent.click(await screen.findByLabelText(/Base Unit/));
+    await userEvent.click(screen.getByLabelText(/Base Unit/));
     const count = await screen.findByRole('group', { name: 'Count' });
     const names = (within: Element) => Array.from(within.querySelectorAll('[role=option]'), (row) => row.textContent);
     expect(names(count)).toEqual(['Numbers (nos)', 'Bag', 'Set']);

@@ -1,4 +1,4 @@
-import { FC, useEffect, useState } from 'react'
+import { FC, useEffect, useRef, useState } from 'react'
 import {
   createBrowserRouter,
   createRoutesFromElements,
@@ -11,6 +11,7 @@ import { useSelector } from 'react-redux'
 import { jwtDecode } from 'jwt-decode'
 import { RootState } from '@redux/store'
 import { PrivateRoutes } from './PrivateRoutes'
+import { clearReturnPath, keepReturnPath, readReturnPath } from './returnPath'
 import { ErrorsPage } from '../modules/errors/ErrorsPage'
 import { Logout, AuthPage, getAuth } from '../modules/auth'
 import { PlatformRoutes } from '../modules/platform/PlatformRoutes'
@@ -117,16 +118,24 @@ const AuthRoute: FC = () => {
     }
     return <Navigate to="/platform/login" replace />
   }
-  if (hasSession || supportReady === true) return <Navigate to={homePath} replace />
+  if (hasSession || supportReady === true) return <Navigate to={readReturnPath() ?? homePath} replace />
   if (supportReady === null) return <SupportProbeSpinner />
   return <AuthPage />
 }
 
 const ProtectedRoute: FC = () => {
+  const { pathname } = useLocation()
   const hasSession = useHasAuthenticatedSession()
   const supportReady = useSupportViewBootstrap(hasSession)
+  const isSignedIn = hasSession || supportReady === true
+  const cameSignedIn = useRef(hasSession)
+  // Someone who scans a product's label signed out gets to it after signing in. Not after signing out from it.
+  useEffect(() => {
+    if (isSignedIn) clearReturnPath()
+    else if (!cameSignedIn.current) keepReturnPath(pathname)
+  }, [isSignedIn, pathname])
   if (resolveAppHostMode() === 'platform') return <Navigate to="/platform" replace />
-  if (hasSession || supportReady === true) return <PrivateRoutes />
+  if (isSignedIn) return <PrivateRoutes />
   if (supportReady === null) return <SupportProbeSpinner />
   return <Navigate to="/auth" replace />
 }

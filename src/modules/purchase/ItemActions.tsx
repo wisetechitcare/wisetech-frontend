@@ -3,8 +3,10 @@ import { Archive, ArchiveRestore, Pencil } from 'lucide-react';
 
 import Button from '@/components/common/button/Button';
 import IconButton from '@/components/common/button/IconButton';
+import ItemLabelMenu from './ItemLabelMenu';
 
 import { ButtonVariant } from '@/components/common/button/button-variants';
+import { ItemType } from './item-form';
 import { cn } from '@/lib/utils';
 import type { ItemRow } from '@/services/purchase';
 
@@ -63,7 +65,6 @@ export function ItemButtons({ item, className }: { item: ItemRef; className?: st
 export default function ItemActions({ item }: { item: ItemRow }) {
   const { onEdit, onDelete, onRestore, busyId } = useContext(ItemActionsContext);
   const busy = busyId === item.id;
-  if (!onEdit && !onDelete && !onRestore) return null;
   return (
     <div className="flex gap-2">
       {onEdit && (
@@ -84,6 +85,7 @@ export default function ItemActions({ item }: { item: ItemRow }) {
           loading={busy} onClick={() => onRestore(item)}
         />
       )}
+      {item.type === ItemType.MATERIAL && <ItemLabelMenu item={item} />}
     </div>
   );
 }

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Package, Settings } from 'lucide-react';
+import { GitCompareArrows, Package, Settings } from 'lucide-react';
 
 import MaterialHeaderTab from '@app/modules/common/components/MaterialHeaderTab';
 import { SectionGuard } from '@app/modules/common/components/SectionGuard';
+import { EmptyState } from '@/ds/patterns/empty-state';
 import { PageTitle } from '@metronic/layout/core';
 import AddItemWizard from './AddItemWizard';
 import ItemTable from './ItemTable';
@@ -36,6 +37,7 @@ function ItemMaster() {
         />
       ),
     },
+    { title: 'BOQ List', icon: GitCompareArrows, component: <EmptyState title="Coming soon" /> },
     ...(canWrite ? [{ title: 'Configure', icon: Settings, component: <PurchaseConfigure /> }] : []),
   ];
   // The titles are the addresses too: keep TAB_PATHS.items in step.

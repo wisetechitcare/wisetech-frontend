@@ -5,9 +5,11 @@ import SelectField from '@/components/form/select-field/SelectField';
 import TextArea from '@/components/form/text-area/TextArea';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
 import ItemImageField from './ItemImageField';
+import ItemLabel from './ItemLabel';
+import UnitFields from './UnitFields';
 
 import { categoryChoices } from './item-categories';
-import { ITEM_LABELS, ItemType, listsFor, type ItemFormValues } from './item-form';
+import { ITEM_LABELS, ItemType, listsFor, nextCodeOf, type ItemFormValues } from './item-form';
 import { toOptions, usePurchaseLists, useSimilarItems } from './usePurchaseLists';
 import type { ItemDetail } from '@/services/purchase';
 
@@ -36,7 +38,10 @@ export default function ItemDetailsStep({ item }: ItemDetailsStepProps) {
     type, category, subCategory, subService,
   });
   const department = lists.data?.departments?.find((row) => row.name === category);
-  const codeHint = department ? `Given on save: ${department.code}- and the next number` : 'Given on save, by the category';
+  // A variant starts from a saved item, but is a new one.
+  const saved = parent ? undefined : item;
+  const nextCode = saved ? undefined : nextCodeOf({ category, parent }, lists.data);
+  const codeHint = nextCode ? 'Expected code, confirmed on save' : department ? `Given on save: ${department.code}- and the next number` : 'Given on save, by the category';
   const similar = useSimilarItems(type, name).filter((row) => row.id !== item?.id);
 
   /** What stands under a choice goes with it: keeping it would save a wrong pair. */
@@ -139,16 +144,12 @@ export default function ItemDetailsStep({ item }: ItemDetailsStepProps) {
           render={({ field, fieldState }) => <Input {...field} label={label} error={fieldState.error} />}
         />
       ))}
+      <UnitFields isUnitFixed={!!saved} />
       {!parent && !item && (
-        <Input name="code" label={labels.code} value="Automatic" disabled hint={codeHint} />
+        <div className="sm:col-span-2">
+          <Input name="code" label={labels.code} value={nextCode ?? 'Automatic'} disabled hint={codeHint} />
+        </div>
       )}
-      <Controller
-        control={control}
-        name="taxCode"
-        render={({ field, fieldState }) => (
-          <Input {...field} label={labels.taxCode} inputMode="numeric" error={fieldState.error} />
-        )}
-      />
       <div className="sm:col-span-2">
         <Controller
           control={control}
@@ -164,7 +165,14 @@ export default function ItemDetailsStep({ item }: ItemDetailsStepProps) {
   // The picture leads on a phone and stands beside the fields on a wide screen.
   return (
     <div className="flex flex-col gap-6 lg:flex-row">
-      <ItemImageField className="mx-auto w-full max-w-80 shrink-0 content-start lg:mx-0" />
+      <div className="mx-auto w-full max-w-80 shrink-0 space-y-4 lg:mx-0">
+        <ItemImageField className="w-full content-start" />
+        {isMaterial && (saved ? (
+          <ItemLabel item={saved} className="w-full rounded-xl border" />
+        ) : (
+          <Input name="qrCode" label="QR Code" value="Automatic" disabled hint="Ready after saving" />
+        ))}
+      </div>
       {fields}
     </div>
   );

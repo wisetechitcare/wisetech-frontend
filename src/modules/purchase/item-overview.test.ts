@@ -29,7 +29,7 @@ describe('itemSteps', () => {
 it('itemSummary shows what is filled in', () => {
   const rows = (values: ItemFormValues, code?: string) =>
     Object.fromEntries(itemSummary(values, code, SAMPLE_LISTS).map(({ label, value }) => [label, value]));
-  expect(rows(filled)).toMatchObject({ 'Item Name': 'Cable', 'Item Code': 'Automatic', Type: 'Material', 'Base Unit': 'Metre (m)', GST: '18%', Rate: '' });
+  expect(rows(filled)).toMatchObject({ 'Item Name': 'Cable', 'Item Code': 'EL-0012', Type: 'Material', 'Base Unit': 'Metre (m)', GST: '18%', Rate: '' });
   expect(rows({ ...filled, taxTreatment: TaxTreatmentId.NON_GST }, 'MAT-00001')).toMatchObject({ 'Item Code': 'MAT-00001', GST: 'Non-GST' });
   expect(rows({ ...filled, type: ItemType.LABOUR, category: 'Electrical' }))
     .toMatchObject({ 'Work Title': 'Cable', Category: 'Electrical', 'Pay Basis': 'Metre (m)', 'Labour Contractors': '' });

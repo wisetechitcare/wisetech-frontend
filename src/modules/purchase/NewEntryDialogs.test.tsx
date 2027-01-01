@@ -61,10 +61,6 @@ const openDialog = async () => {
   await userEvent.click(await screen.findByRole('option', { name: 'New Unit' }));
   return within(await dialog());
 };
-const toUnits = async () => {
-  await click('Save & Continue');
-  await screen.findByLabelText(/^(Base Unit|Unit|Pay Basis)/);
-};
 const filled = { category: 'Electrical', name: 'Cable', unit: 'Metre (m)', gstRate: '18' };
 
 describe('New Unit', () => {
@@ -75,7 +71,6 @@ describe('New Unit', () => {
     await screen.findByRole('option', { name: 'Plumbing' });
     expect(screen.queryByRole('option', { name: 'New Category' })).toBeNull();
     await userEvent.keyboard('{Escape}');
-    await toUnits();
     await userEvent.click(field(/^Base Unit/));
     await screen.findByRole('option', { name: 'Kilogram (kg)' });
     expect(screen.queryByRole('option', { name: 'New Unit' })).toBeNull();
@@ -83,7 +78,6 @@ describe('New Unit', () => {
 
   it('is offered whatever is typed, and leaves the chosen unit alone', async () => {
     await open({ initialValues: filled });
-    await toUnits();
     await userEvent.clear(field(/^Base Unit/));
     await userEvent.type(field(/^Base Unit/), 'zzz');
     await waitFor(() => expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual(['New Unit']));
@@ -96,7 +90,6 @@ describe('New Unit', () => {
 
   it('can be reached with the keyboard', async () => {
     await open({ initialValues: filled });
-    await toUnits();
     field(/^Base Unit/).focus();
     await userEvent.keyboard('{ArrowDown}');
     const entry = await screen.findByRole('option', { name: 'New Unit' });
@@ -114,8 +107,7 @@ describe('New Unit', () => {
 
   it('is in the menu at once, before the lists are read again, and clears the error', async () => {
     await open({ initialValues: { ...filled, unit: '' } });
-    await toUnits();
-    await click('Add Item');
+    await click('Save & Continue');
     expect(await screen.findByText('Choose a unit')).toBeTruthy();
     const form = await openDialog();
     // From here on the server never answers with its lists.
@@ -137,7 +129,6 @@ describe('New Unit', () => {
   it('needs a name, and shows what the server refuses on its field', async () => {
     server.create = () => ({ status: 422, data: { validationError: [{ path: 'name', message: 'Invalid value' }] } });
     await open({ initialValues: filled });
-    await toUnits();
     const form = await openDialog();
     await userEvent.click(form.getByRole('button', { name: 'Save' }));
     expect(await form.findByText('Enter a unit name')).toBeTruthy();
@@ -154,7 +145,6 @@ describe('New Unit', () => {
       return { status: 409, data: { field: 'name', message: 'A unit with this name already exists', existingId: 'theirs' } };
     };
     await open({ initialValues: filled });
-    await toUnits();
     const form = await openDialog();
     await userEvent.type(form.getByLabelText(/Unit Name/), 'pair');
     await userEvent.click(form.getByRole('button', { name: 'Save' }));
@@ -167,7 +157,6 @@ describe('New Unit', () => {
   it('keeps the name after a failed save, and asks before discarding it', async () => {
     server.create = () => ({ status: 503 });
     await open({ initialValues: filled });
-    await toUnits();
     const form = await openDialog();
     await userEvent.type(form.getByLabelText(/Unit Name/), 'Pair');
     await userEvent.click(form.getByRole('button', { name: 'Save' }));
@@ -179,7 +168,6 @@ describe('New Unit', () => {
 
   it('sends the GST unit code that was chosen', async () => {
     await open({ initialValues: filled });
-    await toUnits();
     const form = await openDialog();
     await userEvent.type(form.getByLabelText(/Unit Name/), 'Pair');
     await userEvent.click(form.getByLabelText(/GST Unit Code/));
@@ -191,7 +179,6 @@ describe('New Unit', () => {
 
   it('saves for the current type, selects it and keeps what was typed', async () => {
     await open({ initialValues: filled });
-    await toUnits();
     await userEvent.type(screen.getByLabelText(/^Rate per/), '12');
     const form = await openDialog();
     await userEvent.type(form.getByLabelText(/Unit Name/), 'Pair');
@@ -200,6 +187,7 @@ describe('New Unit', () => {
     expect(server.creates[0].body).toEqual({ name: 'Pair', decimals: 0, types: ['material'] });
     await waitFor(() => expect(field(/^Base Unit/).value).toBe('Pair'));
     expect(field(/^Rate per/).value).toBe('12');
+    await click('Save & Continue');
     await click('Add Item');
     await waitFor(() => expect(server.saves).toHaveLength(1));
     expect(server.saves[0].body).toMatchObject({ unitId: 'new-Pair', rate: '12' });
@@ -207,7 +195,6 @@ describe('New Unit', () => {
 
   it('is offered only for its item types', async () => {
     await open({ initialValues: filled });
-    await toUnits();
     const form = await openDialog();
     await userEvent.type(form.getByLabelText(/Unit Name/), 'Shift');
     await userEvent.click(form.getByRole('checkbox', { name: 'Material' }));
@@ -224,7 +211,6 @@ describe('New Unit', () => {
     await userEvent.keyboard('{Escape}');
     cleanup();
     await open({ initialValues: { ...filled, type: ItemType.LABOUR, category: 'Electrical' } });
-    await toUnits();
     await userEvent.click(field(/^Pay Basis/));
     expect(await screen.findByRole('option', { name: 'Shift' })).toBeTruthy();
   });
@@ -234,7 +220,6 @@ describe('New Unit', () => {
       status: 409, data: { field: 'name', message: 'A unit with this name already exists', existingId: 'unit-Job' },
     });
     await open({ initialValues: filled });
-    await toUnits();
     const form = await openDialog();
     await userEvent.type(form.getByLabelText(/Unit Name/), 'job');
     await userEvent.click(form.getByRole('button', { name: 'Save' }));
@@ -244,7 +229,6 @@ describe('New Unit', () => {
 
   it('returns focus to the unit field on Escape', async () => {
     await open({ initialValues: filled });
-    await toUnits();
     await openDialog();
     await userEvent.keyboard('{Escape}');
     await gone();

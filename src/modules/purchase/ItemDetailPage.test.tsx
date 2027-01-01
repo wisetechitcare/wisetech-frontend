@@ -78,7 +78,7 @@ it('shows every detail under Overview, and Back returns to the list as it was se
   expect(await screen.findByRole('heading', { name: 'Copper Cable' })).toBeTruthy();
   await waitFor(() => expect(place).toBe('/purchase/items/item-1/overview'));
   for (const text of ['Polycab', '4 mm', 'Wires', '890', '8544', '18%', 'Fire resistant']) {
-    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getAllByText(text)[0]).toBeTruthy();
   }
   expect(screen.queryByRole('button', { name: /^Edit|^Archive/ })).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Back' }));
@@ -224,6 +224,8 @@ it('lists the variants of an item and adds one; a variant links to its main item
   await userEvent.click(screen.getAllByRole('button', { name: 'Add Variant' })[0]);
   expect((await screen.findByLabelText<HTMLInputElement>(/^Item Name/)).value).toBe('');
   expect(screen.getByLabelText<HTMLInputElement>(/^Category/).value).toBe('Electrical');
+  // Not its main item's.
+  expect(screen.getByLabelText<HTMLInputElement>('QR Code').value).toBe('Automatic');
   cleanup();
   item = { ...item, variants: [], parent: { id: 'item-9', code: 'EL-0009', name: 'Main Cable' } };
   open();
