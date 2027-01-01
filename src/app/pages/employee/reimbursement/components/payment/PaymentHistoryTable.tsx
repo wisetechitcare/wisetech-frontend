@@ -4,6 +4,7 @@ import { cn } from '@/ds/lib/utils';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 import { DataTable, SortableHeader, type ColumnDef } from '@/ds/patterns/data-table';
+import { sumShown } from '@/ds/patterns/data-table-totals';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { PersonCell } from '@/ds/patterns/person';
 import { SensitiveValue } from '@/ds/patterns/sensitive';
@@ -91,8 +92,6 @@ export default function PaymentHistoryTable({
         [payments],
     );
 
-    const total = useMemo(() => payments.reduce((s, p) => s + p.amountPaid, 0), [payments]);
-
     const columns = useMemo<ColumnDef<HistoryRow, any>[]>(() => [
         {
             accessorKey: 'paymentDate',
@@ -125,7 +124,7 @@ export default function PaymentHistoryTable({
             meta: { label: 'Amount Paid', exportType: 'currency', exportTotal: true },
             header: ({ column }) => <SortableHeader column={column} title="Amount Paid" />,
             cell: ({ row }) => money(row.original.amountPaid, 'font-extrabold text-success-foreground'),
-            footer: () => money(total, 'font-extrabold text-success-foreground'),
+            footer: ({ table }) => money(sumShown(table, (r) => r.amountPaid), 'font-extrabold text-success-foreground'),
         },
         {
             accessorKey: 'status',
@@ -168,7 +167,7 @@ export default function PaymentHistoryTable({
                 return <Button variant="outline" size="sm" onClick={() => onView(batch)}>View</Button>;
             },
         },
-    ], [total, batchById, onView]);
+    ], [batchById, onView]);
 
     if (!loading && data.length === 0) {
         return filtered ? (

@@ -1401,8 +1401,8 @@ const LeadNewLead: React.FC = () => {
             <div style={{ marginRight: "4px" }}>
               <PeriodTabs
                 value={alignment}
+                options={Object.values(PeriodMode)}
                 onChange={handleAlignmentChange}
-                showCustom
               />
             </div>
 

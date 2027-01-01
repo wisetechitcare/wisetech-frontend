@@ -42,9 +42,6 @@ export interface TileFigure {
   hint: string;
 }
 
-export const sumOf = <T,>(rows: T[], pick: (row: T) => number | null | undefined) =>
-  Math.round(rows.reduce((s, r) => s + (pick(r) ?? 0), 0) * 100) / 100;
-
 /**
  * A figure's colour. `success` / `danger` are the kit's status tokens, so they follow light, dark and
  * tenant brand; anything else is taken as a literal colour, which is how a category hue (`TRIO.slate.c`)

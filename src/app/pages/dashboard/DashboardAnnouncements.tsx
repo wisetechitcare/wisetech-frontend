@@ -37,6 +37,7 @@ import {
   type PosterInk,
 } from "@pages/company/announcement/announcementPoster";
 import PosterFrame from "@pages/company/announcement/PosterFrame";
+import { isAnnouncementLive } from "@pages/company/announcement/announcement-status";
 
 interface IAnnouncement {
   id: string;
@@ -47,6 +48,8 @@ interface IAnnouncement {
   departmentId?: string | null;
   fromDate: string;
   toDate: string;
+  /** Repeat rule as stored; the carousel shows it on each run. */
+  recurrence?: string | null;
   createdAt: string;
   isActive: boolean;
   selectedUsers?: any[];
@@ -113,11 +116,9 @@ const DashboardAnnouncements = () => {
     (state: RootState) => state.employee.currentEmployee?.userId
   );
 
-  // Expired announcements (toDate already past) never reach the carousel.
-  const items = useMemo(() => {
-    const now = new Date().getTime();
-    return announcements.filter((a) => new Date(a.toDate).getTime() >= now);
-  }, [announcements]);
+  // Only what is live today: one that has not started yet, or has ended, never reaches the
+  // carousel. "View All" lists every announcement with its status.
+  const items = useMemo(() => announcements.filter((a) => isAnnouncementLive(a)), [announcements]);
 
   const current = items[index] ?? null;
   const hasPoster = !!current;

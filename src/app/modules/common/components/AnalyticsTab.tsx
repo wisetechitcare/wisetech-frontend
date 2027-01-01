@@ -52,10 +52,10 @@ function AnalyticsTab<T>({
   children,
 }: AnalyticsTabProps<T>) {
   const [range, setRange] = useState<PeriodRange>({
-    mode: PeriodMode.YEARLY,
+    mode: PeriodMode.ALL_YEAR,
     start: null,
     end: null,
-    label: "",
+    label: "All time",
   });
   // Chart-only measure: bars stack record COUNT or record VALUE. The table is unaffected.
   const [metric, setMetric] = useState<ChartMetric>("count");
@@ -75,7 +75,7 @@ function AnalyticsTab<T>({
   );
 
   const kept = useMemo(() => {
-    if (!range.start || !range.end) return paired; // Custom without dates → everything
+    if (!range.start || !range.end) return paired; // All Time, or Custom without dates → everything
     const from = range.start.valueOf();
     const to = range.end.valueOf();
     return paired.filter(({ row }) => {
@@ -98,7 +98,7 @@ function AnalyticsTab<T>({
       >
         <PeriodFilter
           onChange={setRange}
-          initialMode={PeriodMode.YEARLY}
+          initialMode={PeriodMode.ALL_YEAR}
           storageKey={storageKey}
         />
         {hasValue && (

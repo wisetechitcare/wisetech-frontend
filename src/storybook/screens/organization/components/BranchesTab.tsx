@@ -93,6 +93,7 @@ export function BranchesTab({ org, scope, onShowDevices }: BranchesTabProps) {
                 <EntityCard
                   key={branch.id}
                   title={branch.name}
+                  titleAsWritten
                   subtitle={[branch.town, branch.city, branch.state].filter(Boolean).join(", ")}
                   icon={<MapPin />}
                   tone={branch.isActive ? "cyan" : "slate"}

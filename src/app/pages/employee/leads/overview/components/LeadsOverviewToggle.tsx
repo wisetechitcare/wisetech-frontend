@@ -15,6 +15,7 @@ import { canSection, canViewCommercial } from "@utils/can";
 import Monthly from "./Monthly";
 import Yearly from "./Yearly";
 import Custom from "./Custom";
+import AllTime from "./AllTime";
 import ChartVisibilityModal from "@pages/company/settings/ChartVisibilityModal";
 import { PROJECT_CHART_SETTINGS_MODAL_TYPE } from "@constants/configurations-key";
 import eventBus from "@utils/EventBus";
@@ -59,7 +60,7 @@ const LeadsOverviewToggle = ({
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   // Plot lead COUNT or lead VALUE. Lives here (not in each period view) so one
-  // switch covers Daily/Weekly/Monthly/Yearly/Custom, and the choice
+  // switch covers Daily/Weekly/Monthly/Yearly/All Time/Custom, and the choice
   // survives switching period. Pure display toggle — no refetch.
   const [metric, setMetric] = useState<ChartMetric>("count");
 
@@ -181,11 +182,10 @@ const LeadsOverviewToggle = ({
         </div>
       </div>
 
-      <div className="d-flex flex-column flex-lg-row justify-content-between align-items-stretch align-items-lg-start mb-6 gap-3 w-100">
+      <div className="d-flex flex-column flex-lg-row flex-lg-wrap justify-content-between align-items-stretch align-items-lg-start mb-6 gap-3 w-100">
         {/* Same stacking as Projects Overview: full-width controls on phones, one row from md up. */}
         <div
-          className="d-flex flex-column flex-md-row flex-md-wrap align-items-stretch align-items-md-center gap-3"
-          style={{ flex: "1 1 auto", minWidth: 0 }}
+          className="d-flex flex-column flex-md-row flex-md-wrap align-items-stretch align-items-md-center gap-3 min-w-0 flex-auto lg:basis-[520px]"
         >
           <PeriodFilter
             onChange={setPeriodRange}
@@ -202,7 +202,7 @@ const LeadsOverviewToggle = ({
           className="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-3 justify-content-lg-end"
           style={{ flexShrink: 0, minWidth: 0 }}
         >
-          {["monthly", "yearly"].includes(periodRange.mode) &&
+          {["monthly", "yearly", "allyear"].includes(periodRange.mode) &&
             metricOptions.length > 1 && (
               <div className="d-flex align-items-center gap-2">
                 <span
@@ -275,6 +275,9 @@ const LeadsOverviewToggle = ({
             metric={metric}
           />
         )}
+      {periodRange.mode === "allyear" && (
+        <AllTime key={`alltime-${refreshTrigger}`} metric={metric} />
+      )}
       {periodRange.mode === "custom" ? (
         periodRange.start && periodRange.end ? (
           <Custom
