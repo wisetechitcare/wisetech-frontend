@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@redux/store';
-import { CircleQuestionMark, CircleX, Download, ReceiptText } from 'lucide-react';
-import { cn } from '@/ds/lib/utils';
-import { toneStyle, type Tone } from '@/ds/lib/tone';
+import { Download, ReceiptText } from 'lucide-react';
+import { toneStyle } from '@/ds/lib/tone';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/ds/ui/field';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/ds/ui/select';
 import { Spinner } from '@/ds/ui/spinner';
-import { Textarea } from '@/ds/ui/textarea';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { FormDialog } from '@/ds/patterns/form-dialog';
 import { useEventBus } from '@hooks/useEventBus';
@@ -22,18 +18,19 @@ import {
 } from '@services/employee';
 import { successConfirmation, errorConfirmation } from '@utils/modal';
 import { usePermission } from '@hooks/usePermission';
-import { fetchQueryTopics, resolveQuery, OTHER_TOPIC, type QueryTopic } from '@services/reimbursementQueries';
+import { resolveQuery } from '@services/reimbursementQueries';
 import DocumentPreviewModal from '../components/DocumentPreviewModal';
 import QueryConversationDialog from '../components/QueryConversation';
 import VersionHistoryDialog from '../components/VersionHistoryDialog';
 import {
-  BatchSummaryStrip,
-  RequestWorkflowRow,
   type BatchSummaryView,
-  type LevelProgressView,
   type QueryView,
   type RequestRowData,
 } from '../components/BatchWorkflowPanel';
+import { BatchRequestsList } from '../components/BatchRequestsList';
+import type { BatchRequestHandlers, BatchSelection } from '../components/BatchRequestsTable';
+import { RejectReasonModal } from '../components/RejectReasonModal';
+import { StatusSummaryBar, type WaitOwner } from '../components/StatusSummaryBar';
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -43,6 +40,8 @@ import {
 import { fmtDate, fmtAmount, formatMoney, resolveStatusNum, STATUS, STATUS_LABEL, downloadBlob } from '../utils/reimbursementFormat';
 import { apiErrorMessage } from '@utils/apiError';
 export { fmtDate, fmtAmount };
+// Moved to its own file; re-exported so the approvals inbox keeps importing it from here.
+export { RejectReasonModal };
 
 export function statusBadge(status: number) {
   if (status === 1) return <Badge variant="success" dot>Approved</Badge>;
@@ -66,226 +65,6 @@ export type BatchRow = {
   approvalInstanceId?: string | null;
   rejectionReason?: string | null;
 };
-
-// ── Reject / ask-a-question modal ──────────────────────────────────────────────
-
-interface RejectReasonModalProps {
-  show: boolean;
-  onClose: () => void;
-  onConfirm: (reason: string, category?: string) => void;
-  submitting: boolean;
-  title?: string;
-  /**
-   * Which outcome is being written. Rejection ends the request; a question returns it to the
-   * employee still alive.
-   *
-   * The modal used to take only a `title`, so "Ask for more information" opened a dialog whose
-   * every other word said rejection — the label, the placeholder, the hint and a red "Confirm
-   * Rejection" button. An approver reading that could reasonably believe they were about to
-   * reject the claim, which is the opposite of what the button does.
-   */
-  variant?: 'reject' | 'request-info';
-  /** Narrows the topic list — a batch question is not about one expense's receipt. */
-  scope?: 'REQUEST' | 'BATCH';
-}
-
-const REASON_COPY = {
-  reject: {
-    title: 'Reject Request',
-    label: 'Reason for Rejection',
-    placeholder: 'Describe why this request is being rejected…',
-    hint: 'The employee sees this.',
-    confirm: 'Confirm Rejection',
-  },
-  'request-info': {
-    title: 'Ask a Question',
-    label: 'What Do You Need to Know?',
-    placeholder: 'e.g. Which client visit was this taxi for? Please attach the receipt.',
-    hint: 'This opens a conversation with the employee. The expense stays where it is — it is not rejected, and approval does not restart.',
-    confirm: 'Send Question',
-  },
-};
-
-/**
- * Rejection reason / question composer — the kit FormDialog (small): a topic, the text, and one
- * Send / Confirm button (red for a rejection). Enter in the form submits it; the dialog stacks
- * above the batch dialog that raised it.
- */
-export function RejectReasonModal({
-  show, onClose, onConfirm, submitting, title, variant = 'reject', scope = 'REQUEST',
-}: RejectReasonModalProps) {
-  const [reason, setReason] = useState('');
-  // Filing the outcome under a topic is what makes "3 missing receipts this month" answerable
-  // later — for a rejection as much as for a question.
-  //
-  // The list is the admin-managed master (Reimbursement Configuration → Question Topics), with
-  // "Something else" appended: it is never a master row, so it cannot be renamed or deleted away.
-  const [category, setCategory] = useState(OTHER_TOPIC);
-  const [topics, setTopics] = useState<QueryTopic[]>([]);
-  const copy = REASON_COPY[variant];
-  const trimmed = reason.trim();
-
-  const isQuestion = variant === 'request-info';
-  // Only "Something else" needs prose — every other topic already states what this is about, and
-  // it is what gets sent as the text when the box is left empty.
-  const needsText = category === OTHER_TOPIC;
-  const text = trimmed || category;
-  const topicItems = [...topics.map((t) => ({ value: t.label, label: t.label })), { value: OTHER_TOPIC, label: OTHER_TOPIC }];
-  const formId = 'reimbursement-reason-form';
-
-  useEffect(() => {
-    if (!show) { setReason(''); setCategory(OTHER_TOPIC); return; }
-    // A failed load leaves the picker with "Something else" alone, which still sends.
-    fetchQueryTopics()
-      .then((all) => setTopics(all.filter((t) => t.scope === 'BOTH' || t.scope === scope)))
-      .catch(() => setTopics([]));
-  }, [show, scope]);
-
-  return (
-    <FormDialog
-      open={show}
-      onOpenChange={(open) => { if (!open) onClose(); }}
-      size="sm"
-      title={title ?? copy.title}
-      icon={variant === 'reject' ? <CircleX /> : <CircleQuestionMark />}
-      tone={variant === 'reject' ? 'danger' : 'brand'}
-      formId={formId}
-      submitLabel={copy.confirm}
-      submitVariant={variant === 'reject' ? 'destructive' : 'default'}
-      submitting={submitting}
-      submitDisabled={needsText && !trimmed}
-    >
-      <form
-        id={formId}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (submitting || (needsText && !trimmed)) return;
-          // Empty box + a real topic → the topic IS the text. Every caller downstream (batch
-          // reject, reject-all, the approvals queue) still receives non-empty prose, so none of
-          // them needed a second code path for "optional".
-          onConfirm(text, isQuestion ? category : undefined);
-        }}
-      >
-        <FieldGroup className="gap-6 pt-2">
-          <Field>
-            <FieldLabel htmlFor="reason-topic">What Is This About?</FieldLabel>
-            <Select items={topicItems} value={category} onValueChange={(v) => setCategory(String(v))} disabled={submitting}>
-              <SelectTrigger id="reason-topic" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {topicItems.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="reason-text">{needsText ? copy.label : `${copy.label} (Optional)`}</FieldLabel>
-            <Textarea
-              id="reason-text"
-              autoFocus
-              rows={4}
-              placeholder={copy.placeholder}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              disabled={submitting}
-            />
-            <FieldDescription>{needsText ? copy.hint : `Optional — “${category}” is what the employee sees. ${copy.hint}`}</FieldDescription>
-          </Field>
-        </FieldGroup>
-      </form>
-    </FormDialog>
-  );
-}
-
-// ── Status summary bar ────────────────────────────────────────────────────────
-
-/** One person, what they owe, and what it is worth. */
-interface WaitOwner {
-  /** What is being waited for, in the same words the request rows use. */
-  reason: string;
-  who: string;
-  /** Where in the chain that person sits, when the reader needs it to place them. */
-  detail: string | null;
-  tone: Tone;
-  count: number;
-  amount: number;
-}
-
-interface StatusSummaryBarProps {
-  summary: BatchSummaryView;
-  /** Every outstanding wait, one row each — see `waits` in BatchDetailModal. */
-  waits: WaitOwner[];
-  actionableCount: number;
-  /** What that decision is worth — the slice of the batch total that is actually yours. */
-  actionableAmount: number;
-}
-
-/**
- * At-a-glance status breakdown with everyone the batch is actually waiting on.
- *
- * Shows: count breakdown (queries · pending · approved · rejected), a row per outstanding wait
- * naming who owes it, and what is yours to decide.
- *
- * This used to name ONE person, found by scanning the batch's levels for the first with anything
- * pending. Two bugs in one line: on a part-decided batch that finds the level the reader sits at,
- * so the "waiting on others" view printed the reader's own name — and a batch waiting on the
- * employee for a query and the next approver for an approval could only ever name one of them.
- */
-function StatusSummaryBar({ summary, waits, actionableCount, actionableAmount }: StatusSummaryBarProps) {
-  // Every bucket carries its own money. A batch header reading "5 requests · ₹5.00" says nothing
-  // about which part of that total is still yours to decide, which is the number an approver is
-  // actually looking for.
-  const awaitingLevel = Math.max(0, summary.pending - summary.inProgress);
-  const awaitingAmount = Math.max(0, summary.pendingAmount - summary.inProgressAmount);
-  const counts: Array<{ label: string; tone: Tone }> = [
-    ...(summary.queried > 0 ? [{ label: `${summary.queried} query · ${formatMoney(summary.queriedAmount)}`, tone: 'cyan' as Tone }] : []),
-    ...(awaitingLevel > 0 ? [{ label: `${awaitingLevel} pending · ${formatMoney(awaitingAmount)}`, tone: 'warning' as Tone }] : []),
-    ...(summary.inProgress > 0 ? [{ label: `${summary.inProgress} with next approver · ${formatMoney(summary.inProgressAmount)}`, tone: 'neutral' as Tone }] : []),
-    ...(summary.approved > 0 ? [{ label: `${summary.approved} approved · ${formatMoney(summary.approvedAmount)}`, tone: 'success' as Tone }] : []),
-    ...(summary.rejected > 0 ? [{ label: `${summary.rejected} rejected · ${formatMoney(summary.rejectedAmount)}`, tone: 'danger' as Tone }] : []),
-  ];
-
-  return (
-    <section aria-label="Batch status" className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-muted/50 p-3.5">
-      {/* First row: count breakdown. `pending` counts every undecided line, so a batch whose
-          lines had cleared level 1 still read "5 pending" over five rows saying "L2 now" — the
-          part already past a level is split out as its own count instead. */}
-      <ul data-slot="batch-counts" className="m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-1 p-0 text-sm font-semibold">
-        {counts.map((c, i) => (
-          <li data-slot="batch-count" key={c.label} style={toneStyle(c.tone)} className={cn('tabular flex items-center gap-1.5', i > 0 && 'border-l border-border pl-3')}>
-            <span aria-hidden className="size-2 shrink-0 rounded-full bg-(--tone)" />
-            {c.label}
-          </li>
-        ))}
-      </ul>
-
-      {/* Second row: one line per outstanding wait, then what is yours to decide. Each row reads
-          left to right as the sentence it is — what is waited for, how much of it, who owes it. */}
-      {(waits.length > 0 || actionableCount > 0) && (
-        <div className="flex min-w-0 flex-wrap items-start gap-3 text-xs">
-          {waits.length > 0 && (
-            <ul data-slot="batch-waits" className="m-0 flex min-w-0 list-none flex-col gap-1.5 p-0">
-              {waits.map((w) => (
-                <li data-slot="batch-wait" key={`${w.reason}·${w.who}·${w.detail ?? ''}`} className="flex min-w-0 items-center gap-2">
-                  <Badge variant={w.tone} className="uppercase tracking-wide">{w.reason}</Badge>
-                  <span className="tabular shrink-0 font-semibold">{w.count} · {formatMoney(w.amount)}</span>
-                  <span aria-hidden className="shrink-0 text-muted-foreground">→</span>
-                  <span className="min-w-0 truncate font-semibold">{w.who}</span>
-                  {w.detail && <span className="shrink-0 text-muted-foreground">{w.detail}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-          {actionableCount > 0 && (
-            <Badge variant="warning" className="tabular ml-auto h-6 px-2.5 text-xs font-semibold">
-              {actionableCount} awaiting your decision · {formatMoney(actionableAmount)}
-            </Badge>
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
 
 /**
  * Is this expense line this viewer's to decide, right now?
@@ -339,7 +118,6 @@ interface BatchDetailModalProps {
  */
 export function BatchDetailModal({ batchId, onClose, onBatchActionDone, approvalInstanceId, filterStatus, slice, approverOnly = false }: BatchDetailModalProps) {
   const [batch, setBatch] = useState<any>(null);
-  const [levels, setLevels] = useState<LevelProgressView[]>([]);
   const [summary, setSummary] = useState<BatchSummaryView | null>(null);
   const [batchQueries, setBatchQueries] = useState<QueryView[]>([]);
   const [loading, setLoading] = useState(false);
@@ -347,7 +125,8 @@ export function BatchDetailModal({ batchId, onClose, onBatchActionDone, approval
   const [bulkProcessing, setBulkProcessing] = useState(false);
 
   // Reject and ask-a-question both need a comment, so they share the modal; `action` says which.
-  const [rejectTarget, setRejectTarget] = useState<{ id: string; type: 'individual' | 'batch-reject-all'; action?: 'reject' | 'request-info' } | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<{ id: string; type: 'individual' | 'batch-reject-selected'; action?: 'reject' | 'request-info' } | null>(null);
+  const [selection, setSelection] = useState<BatchSelection>({});
   const [rejectSubmitting, setRejectSubmitting] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [downloadingBill, setDownloadingBill] = useState(false);
@@ -371,18 +150,17 @@ export function BatchDetailModal({ batchId, onClose, onBatchActionDone, approval
       const res = await fetchReimbursementBatchById(batchId, approverOnly);
       const body = res?.data ?? res;
       setBatch(body?.batch ?? null);
-      setLevels(body?.levels ?? []);
       setSummary(body?.summary ?? null);
       setBatchQueries(body?.batchQueries ?? []);
     } catch {
       setBatch(null);
-      setLevels([]);
       setSummary(null);
       setBatchQueries([]);
     } finally { setLoading(false); }
   }, [batchId, approverOnly]);
 
   useEffect(() => { loadBatch(); }, [loadBatch]);
+  useEffect(() => { setSelection({}); }, [batchId]);
   useEventBus(EVENT_KEYS.reimbursementChanged, () => { loadBatch(); });
 
   /**
@@ -574,27 +352,35 @@ export function BatchDetailModal({ batchId, onClose, onBatchActionDone, approval
   }, [batchId, loadBatch, onBatchActionDone]);
 
   /**
-   * "Approve all" means "approve everything in front of ME right now" — not "approve the batch",
-   * which stopped being a thing when approval became request-level. The instance route fans out
-   * server-side and leaves requests at other levels, or with open questions, untouched.
+   * Decides the ticked requests. Only requests in front of THIS viewer can be ticked — approval is
+   * request-level, so there is no "approve the batch". Select All + Approve is the old Approve All.
    */
-  const handleBulkAction = async (action: 'approve' | 'reject-all', reason?: string) => {
-    if (!actionableIds.size || !batchId) return;
+  const handleBulkAction = async (action: 'approve' | 'reject', ids: string[], reason?: string) => {
+    if (!ids.length || !batchId) return;
     setBulkProcessing(true);
+    let decided = 0;
     try {
-      if (approvalInstanceId) {
-        const res = await processApprovalAction(approvalInstanceId, action === 'approve' ? 'approve' : 'reject', reason);
+      // The instance route decides everything in front of this viewer in one call, so it is used only
+      // when that is exactly what was selected; a partial selection goes request by request.
+      const isEverything = ids.length === actionableIds.size && ids.every((id) => actionableIds.has(id));
+      if (approvalInstanceId && isEverything) {
+        const res = await processApprovalAction(approvalInstanceId, action, reason);
         successConfirmation(res?.message ?? (action === 'approve' ? 'Requests approved' : 'Requests rejected'));
       } else {
-        for (const id of actionableIds) {
-          await processBatchRequestAction(batchId, id, action === 'approve' ? 'approve' : 'reject', reason);
+        for (const id of ids) {
+          await processBatchRequestAction(batchId, id, action, reason);
+          decided += 1;
         }
-        successConfirmation(`${actionableIds.size} request${actionableIds.size === 1 ? '' : 's'} ${action === 'approve' ? 'approved' : 'rejected'}`);
+        successConfirmation(`${ids.length} request${ids.length === 1 ? '' : 's'} ${action === 'approve' ? 'approved' : 'rejected'}`);
       }
+      setSelection({});
       loadBatch();
       onBatchActionDone();
     } catch (err: any) {
-      errorConfirmation(apiErrorMessage(err, 'Action failed'));
+      // Requests before the failing one are already decided: say so, and reload to show them.
+      const done = decided ? `${decided} of ${ids.length} were ${action === 'approve' ? 'approved' : 'rejected'}. ` : '';
+      errorConfirmation(`${done}${apiErrorMessage(err, 'Action failed')}`);
+      if (decided) { setSelection({}); loadBatch(); onBatchActionDone(); }
     } finally {
       setBulkProcessing(false);
     }
@@ -607,7 +393,7 @@ export function BatchDetailModal({ batchId, onClose, onBatchActionDone, approval
       if (rejectTarget.type === 'individual') {
         await handleIndividualAction(rejectTarget.id, rejectTarget.action ?? 'reject', reason, category);
       } else {
-        await handleBulkAction('reject-all', reason);
+        await handleBulkAction('reject', selectedIds, reason);
       }
       setRejectTarget(null);
     } finally { setRejectSubmitting(false); }
@@ -653,15 +439,29 @@ export function BatchDetailModal({ batchId, onClose, onBatchActionDone, approval
     }
   };
 
+  // Read back through the rows on screen, so nothing hidden or no longer yours can be decided unseen.
+  const decidableIds = canApprove ? actionableIds : new Set<string>();
+  const selectedRequests = visibleRequests.filter((r) => decidableIds.has(r.id) && selection[r.id]);
+  const selectedIds = selectedRequests.map((r) => r.id);
+  const selectedTotal = selectedRequests.reduce((sum, r) => sum + Number(r.amount ?? 0), 0);
+  const requestHandlers: BatchRequestHandlers = {
+    onApprove: (request) => handleIndividualAction(request.id, 'approve'),
+    onReject: (request) => setRejectTarget({ id: request.id, type: 'individual', action: 'reject' }),
+    onQuery: (request) => setRejectTarget({ id: request.id, type: 'individual', action: 'request-info' }),
+    onOpenConversation: (request, queryId) => setConversation({ reimbursementId: request.id, queryId, label: request.description || 'Expense' }),
+    onOpenVersionHistory: (request) => setVersionsFor({ id: request.id, label: request.description || 'Expense' }),
+    onViewDocument: handleViewDocument,
+  };
+
   const actionableTotal = visibleRequests
     .filter((r) => actionableIds.has(r.id))
     .reduce((sum, r) => sum + Number(r.amount ?? 0), 0);
 
   return (
     <>
-      {/* The kit FormDialog, read-only (xl): icon + title header, a scrolling body, and a footer that
-          carries the batch's actions — Download Slip on the left; Reject All / Approve All / Close
-          on the right — so they stay in reach however long the list of requests is. */}
+      {/* The kit FormDialog, read-only (xl): icon + title header, a scrolling body, and a footer with
+          Download Slip and Close. Deciding requests happens in the list: per request, or Select All and
+          the selected-requests bar, as in the inbox. */}
       <FormDialog
         open={!!batchId}
         onOpenChange={(open) => { if (!open) onClose(); }}
@@ -677,20 +477,6 @@ export function BatchDetailModal({ batchId, onClose, onBatchActionDone, approval
               </Button>
             )}
             <div className="ml-auto flex flex-wrap items-center gap-2">
-              {actionableIds.size > 0 && canApprove && (
-                <>
-                  <Button
-                    variant="outline"
-                    disabled={bulkProcessing}
-                    onClick={() => setRejectTarget({ id: 'batch', type: 'batch-reject-all', action: 'reject' })}
-                  >
-                    Reject All
-                  </Button>
-                  <Button variant="success" loading={bulkProcessing} onClick={() => handleBulkAction('approve')}>
-                    Approve All ({actionableIds.size})
-                  </Button>
-                </>
-              )}
               <Button variant="outline" onClick={close}>Close</Button>
             </div>
           </div>
@@ -703,12 +489,9 @@ export function BatchDetailModal({ batchId, onClose, onBatchActionDone, approval
         ) : (
           <div className="flex min-w-0 flex-col gap-4">
             {shownSummary && (
-              <BatchSummaryStrip summary={shownSummary} processingStatus={batch.processingStatus ?? 'PENDING'} />
-            )}
-
-            {shownSummary && levels.length > 0 && (
               <StatusSummaryBar
                 summary={shownSummary}
+                processingStatus={batch.processingStatus ?? 'PENDING'}
                 waits={waits}
                 actionableCount={actionableIds.size}
                 actionableAmount={actionableTotal}
@@ -737,34 +520,21 @@ export function BatchDetailModal({ batchId, onClose, onBatchActionDone, approval
               </section>
             )}
 
-            <div className="flex flex-col gap-3">
-              {visibleRequests.map((request) => (
-                <RequestWorkflowRow
-                  key={request.id}
-                  request={request}
-                  canDecide={canApprove && actionableIds.has(request.id)}
-                  busy={processingId === request.id}
-                  onApprove={() => handleIndividualAction(request.id, 'approve')}
-                  onReject={() => setRejectTarget({ id: request.id, type: 'individual', action: 'reject' })}
-                  onQuery={() => setRejectTarget({ id: request.id, type: 'individual', action: 'request-info' })}
-                  onOpenConversation={(queryId) => setConversation({
-                    reimbursementId: request.id,
-                    queryId,
-                    label: request.description || 'Expense',
-                  })}
-                  onOpenVersionHistory={() => setVersionsFor({
-                    id: request.id,
-                    label: request.description || 'Expense',
-                  })}
-                  onViewDocument={handleViewDocument}
-                  viewerRole={viewerRole}
-                  onResolveQuery={viewerRole === 'APPROVER' ? handleResolveQuery : undefined}
-                />
-              ))}
-              {visibleRequests.length === 0 && (
-                <EmptyState size="sm" title="No Requests to Show" />
-              )}
-            </div>
+            <BatchRequestsList
+              requests={visibleRequests}
+              decidableIds={decidableIds}
+              selection={selection}
+              onSelectionChange={setSelection}
+              selectedTotal={selectedTotal}
+              processingId={processingId}
+              isBulkBusy={bulkProcessing}
+              onApproveSelected={() => handleBulkAction('approve', selectedIds)}
+              onRejectSelected={() => setRejectTarget({ id: 'selected', type: 'batch-reject-selected', action: 'reject' })}
+              viewerRole={viewerRole}
+              onResolveQuery={viewerRole === 'APPROVER' ? handleResolveQuery : undefined}
+              {...requestHandlers}
+            />
+            {visibleRequests.length === 0 && <EmptyState size="sm" title="No Requests to Show" />}
           </div>
         )}
       </FormDialog>
@@ -775,7 +545,9 @@ export function BatchDetailModal({ batchId, onClose, onBatchActionDone, approval
         onConfirm={handleRejectConfirm}
         submitting={rejectSubmitting}
         variant={rejectTarget?.action === 'request-info' ? 'request-info' : 'reject'}
-        title={rejectTarget?.type === 'batch-reject-all' ? 'Reject the Requests Awaiting You' : undefined}
+        title={rejectTarget?.type === 'batch-reject-selected'
+          ? `Reject ${selectedIds.length} Selected Request${selectedIds.length === 1 ? '' : 's'}`
+          : undefined}
       />
 
       {conversation && (
