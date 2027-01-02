@@ -98,10 +98,9 @@ Role and gender are both optional on a contact. Role names are not unique in the
 - Companies → Overview (`Monthly.tsx`, `Yearly.tsx`, `Custom.tsx`) still requests these counts but no longer shows the chart.
 - `contactsNavbar.tsx:62` downloads every contact for the Map tab, even when only Overview is open.
 
-## 7. Storybook version
+## 7. New version
 
 - **Component:** [ContactRolesOverview.tsx](../src/components/contacts/ContactRolesOverview.tsx)
-- **Stories:** [ContactRolesOverview.stories.tsx](../src/components/contacts/ContactRolesOverview.stories.tsx), in Storybook under _Components / Charts / Contact Roles Overview_
 
 ### Visualization
 
