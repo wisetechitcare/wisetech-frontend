@@ -74,7 +74,8 @@ export const formatCurrency = (
   if (defaultOptions.maximumFractionDigits !== undefined) {
     const factor = Math.pow(10, defaultOptions.maximumFractionDigits);
     // Use Math.trunc to simply chop off the extra decimals
-    valueToFormat = Math.trunc(valueToFormat * factor) / factor;
+    // 19.99 * 100 is 1998.9999999999998, so settle the float noise before truncating.
+    valueToFormat = Math.trunc(Number((valueToFormat * factor).toPrecision(15))) / factor;
   }
 
   try {

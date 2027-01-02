@@ -62,6 +62,7 @@ const SECTIONS_WITH_KEYS = new Set([
   'finance.loans', 'finance.reimbursements', 'finance.salary', 'finance.increment',
   'attendance.personal', 'attendance.employees', 'timesheets.my', 'timesheets.employees',
   'kpi.my', 'kpi.search', 'kpi.leaderboard', 'kpi.configure', 'reports.kpi',
+  'purchase.items',
 ]);
 
 export const sectionForKey = (module: string, scope: string): string | null => {

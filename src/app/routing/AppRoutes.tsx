@@ -1,4 +1,4 @@
-import { FC, useEffect, useState } from 'react'
+import { FC, useEffect, useRef, useState } from 'react'
 import {
   createBrowserRouter,
   createRoutesFromElements,
@@ -11,6 +11,7 @@ import { useSelector } from 'react-redux'
 import { jwtDecode } from 'jwt-decode'
 import { RootState } from '@redux/store'
 import { PrivateRoutes } from './PrivateRoutes'
+import { clearReturnPath, keepReturnPath, readReturnPath } from './returnPath'
 import { ErrorsPage } from '../modules/errors/ErrorsPage'
 import { Logout, AuthPage, getAuth } from '../modules/auth'
 import { PlatformRoutes } from '../modules/platform/PlatformRoutes'
@@ -20,6 +21,7 @@ import { SUPPORT_VIEW_TOKEN_MARKER } from '@services/platformSupport'
 import { bootstrapSupportViewIfNeeded } from '../modules/platform/bootstrapSupportView'
 import GoogleContactsCallback from '@pages/employee/companies/contacts/components/GoogleContactsCallback'
 import ShareRedirect from '@pages/share/ShareRedirect'
+import SharedFile from '@pages/share/SharedFile'
 import CareersApplyPage from '@pages/public/careers/CareersApplyPage'
 import { App } from '../App'
 import { Spinner } from '@/ds/ui/spinner'
@@ -116,16 +118,24 @@ const AuthRoute: FC = () => {
     }
     return <Navigate to="/platform/login" replace />
   }
-  if (hasSession || supportReady === true) return <Navigate to={homePath} replace />
+  if (hasSession || supportReady === true) return <Navigate to={readReturnPath() ?? homePath} replace />
   if (supportReady === null) return <SupportProbeSpinner />
   return <AuthPage />
 }
 
 const ProtectedRoute: FC = () => {
+  const { pathname } = useLocation()
   const hasSession = useHasAuthenticatedSession()
   const supportReady = useSupportViewBootstrap(hasSession)
+  const isSignedIn = hasSession || supportReady === true
+  const cameSignedIn = useRef(hasSession)
+  // Someone who scans a product's label signed out gets to it after signing in. Not after signing out from it.
+  useEffect(() => {
+    if (isSignedIn) clearReturnPath()
+    else if (!cameSignedIn.current) keepReturnPath(pathname)
+  }, [isSignedIn, pathname])
   if (resolveAppHostMode() === 'platform') return <Navigate to="/platform" replace />
-  if (hasSession || supportReady === true) return <PrivateRoutes />
+  if (isSignedIn) return <PrivateRoutes />
   if (supportReady === null) return <SupportProbeSpinner />
   return <Navigate to="/auth" replace />
 }
@@ -149,6 +159,8 @@ const router = createBrowserRouter(
       <Route path="google/contacts/callback" element={<GoogleContactsCallback />} />
       {/* A shared document link — opened by clients with no session, so it sits outside the auth branch too. */}
       <Route path="s/:code" element={<ShareRedirect />} />
+      {/* The same for a picture from Purchase. */}
+      <Route path="p/:code" element={<SharedFile />} />
       <Route index element={<RootRedirect />} />
       <Route path="auth/*" element={<AuthRoute />} />
       {/* Platform console — separate cookie/session; must sit before the tenant catch-all.

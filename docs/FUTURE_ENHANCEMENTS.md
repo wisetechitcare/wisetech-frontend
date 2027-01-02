@@ -1354,6 +1354,31 @@ The edit form now sends the retention, TDS 2 and professional-fee block only whe
 - **Placeholder birth dates** — a few staff carry a birth date of 1 January with an implausible age (1 and 13 years).
   Nothing checks a minimum age. — Validate in the form and on the server.
 
+## Purchase item wizard
+
+Added 2026-12-22. The wizard saves to the Purchase service (2026-12-24).
+
+- **Permission for rates** — changing a rate has no permission of its own.
+- **Supplier company type** — every company the organization owns is offered as a supplier.
+- **Item list** — the page has no list, search or edit yet. The "may already be saved" message tells the person to
+  check a list that does not exist; the similar-name hint under the name is the only way to look.
+- **Quick add in a purchase order** — add an item without leaving the order.
+- **Excel import** — bulk items.
+- **Live updates need the sign-in cookie** — a browser socket cannot send an `Authorization` header, so a session held
+  only as a stored token (from before the cookie release) gets no live updates and is not told. — Ends when the header
+  fallback is removed.
+- **Barcode preview** — show the barcode that will print.
+- **Money formatting inside `NumberField`** — the rupee value is shown as a hint. The check that blocks half-typed
+  input such as `1e` lives in the wizard; move it into the field when a second screen uses it.
+- **Test stand-ins** — move the jsdom animation stubs into `src/test-setup.ts`; several test files copy them.
+
+## Purchase: new category and unit (found 2026-12-25)
+
+- **New Unit is beside the base unit only** — a unit for an "Other Unit" row is made from that button and then picked
+  in the row. — Add the button to the rows if people ask for it.
+- **The new-entry dialogs hold their own state** — name and checks are `useState` with a zod check, not react-hook-form.
+  — Move them if the dialogs grow more fields.
+
 ## Site & Hybrid attendance approval (found 2026-12-21)
 
 - **Weekly and monthly views have no "Pending approval" state** — the daily boards label a waiting request (shipped

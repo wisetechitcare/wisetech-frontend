@@ -1,9 +1,14 @@
 import axios from "axios";
 
-const API_BASE_URL = import.meta.env.VITE_APP_WISE_TECH_BACKEND || "";
-const base = (companyId: string) => `${API_BASE_URL}/api/lead-project-companies/client-companies/${companyId}/catalogues`;
+import { PURCHASE } from "@constants/api-endpoint";
 
-/** Keep in sync with CATALOGUE_MAX_MB in the backend's utils/catalogueValidation.ts. */
+const API_BASE_URL = import.meta.env.VITE_APP_WISE_TECH_BACKEND || "";
+
+/** Whose catalogues: every call below takes one of these. Both answer alike. */
+export const companyCataloguesUrl = (companyId: string) => `${API_BASE_URL}/api/lead-project-companies/client-companies/${companyId}/catalogues`;
+export const itemCataloguesUrl = (itemId: string) => `${API_BASE_URL}/${PURCHASE.ITEMS}/${itemId}/catalogues`;
+
+/** Keep in sync with CATALOGUE_MAX_MB in the backend's utils/catalogueValidation.ts, and MAX_FILE in the Purchase service. */
 export const CATALOGUE_MAX_MB = 100;
 
 /** What the picker accepts: PDFs, plus JPG/PNG/WebP images. The server re-checks every file from its bytes. */
@@ -35,7 +40,7 @@ export interface CompanyCatalogue {
   previewCount: number;
 }
 
-/** Keep in sync with MAX_PREVIEW_PAGES in the backend's handlers/companyCatalogues.ts. */
+/** Keep in sync with MAX_PREVIEW_PAGES in the backend's handlers/companyCatalogues.ts, and MAX_PREVIEWS in the Purchase service. */
 export const MAX_PREVIEW_PAGES = 6;
 const previewTarget = (c: CompanyCatalogue) => Math.min(MAX_PREVIEW_PAGES, c.pageCount);
 /** Image catalogues are their own preview; only PDFs have pages to draw. */
@@ -44,14 +49,14 @@ export const needsPreviews = (c: CompanyCatalogue) => c.kind === "pdf" && c.prev
 /** The name field's starting value: the file name without its extension. */
 export const defaultCatalogueName = (file: File) => file.name.replace(/\.[^.]+$/, "").trim().slice(0, CATALOGUE_NAME_MAX);
 
-export const getCompanyCatalogues = async (companyId: string) =>
-  (await axios.get(base(companyId))).data.catalogues as CompanyCatalogue[];
+export const getCompanyCatalogues = async (baseUrl: string) =>
+  (await axios.get(baseUrl)).data.catalogues as CompanyCatalogue[];
 
-export const uploadCompanyCatalogue = async (companyId: string, file: File, name: string, onProgress: (pct: number) => void) => {
+export const uploadCompanyCatalogue = async (baseUrl: string, file: File, name: string, onProgress: (pct: number) => void) => {
   const form = new FormData();
   form.append("name", name); // before the file, so the server has it when the file part arrives
   form.append("file", file);
-  const { data } = await axios.post(base(companyId), form, {
+  const { data } = await axios.post(baseUrl, form, {
     headers: { "Content-Type": "multipart/form-data" },
     onUploadProgress: (e) => e.total && onProgress((e.loaded / e.total) * 100),
   });
@@ -59,13 +64,13 @@ export const uploadCompanyCatalogue = async (companyId: string, file: File, name
 };
 
 /** The stored PDF, fetched through the API (for drawing a missing preview). */
-export const getCompanyCatalogueFile = async (companyId: string, id: string) =>
-  (await axios.get(`${base(companyId)}/${id}/file`, { responseType: "blob" })).data as Blob;
+export const getCompanyCatalogueFile = async (baseUrl: string, id: string) =>
+  (await axios.get(`${baseUrl}/${id}/file`, { responseType: "blob" })).data as Blob;
 
-const putPreview = async (companyId: string, id: string, page: number, image: Blob) => {
+const putPreview = async (baseUrl: string, id: string, page: number, image: Blob) => {
   const form = new FormData();
   form.append("file", image, `page-${page}.jpg`);
-  const { data } = await axios.put(`${base(companyId)}/${id}/previews/${page}`, form, { headers: { "Content-Type": "multipart/form-data" } });
+  const { data } = await axios.put(`${baseUrl}/${id}/previews/${page}`, form, { headers: { "Content-Type": "multipart/form-data" } });
   return data.catalogue as CompanyCatalogue;
 };
 
@@ -101,19 +106,19 @@ export const renderPdfPages = async (pdf: Blob, pages: number[], onPage: (page: 
  * Store the previews a catalogue is still missing, page by page in order (a failure stops the run, so there
  * is never a gap). `onSaved` gets the updated catalogue after every page, so earlier pages survive a later failure.
  */
-export const generatePreviews = async (companyId: string, c: CompanyCatalogue, onSaved: (c: CompanyCatalogue) => void, pdf?: Blob) => {
+export const generatePreviews = async (baseUrl: string, c: CompanyCatalogue, onSaved: (c: CompanyCatalogue) => void, pdf?: Blob) => {
   if (!needsPreviews(c)) return;
   const pages = Array.from({ length: previewTarget(c) - c.previewCount }, (_, i) => c.previewCount + i + 1);
-  await renderPdfPages(pdf ?? (await getCompanyCatalogueFile(companyId, c.id)), pages, async (page, image) => {
-    onSaved(await putPreview(companyId, c.id, page, image));
+  await renderPdfPages(pdf ?? (await getCompanyCatalogueFile(baseUrl, c.id)), pages, async (page, image) => {
+    onSaved(await putPreview(baseUrl, c.id, page, image));
   });
 };
 
-export const renameCompanyCatalogue = async (companyId: string, id: string, name: string) =>
-  (await axios.patch(`${base(companyId)}/${id}`, { name })).data.catalogue as CompanyCatalogue;
+export const renameCompanyCatalogue = async (baseUrl: string, id: string, name: string) =>
+  (await axios.patch(`${baseUrl}/${id}`, { name })).data.catalogue as CompanyCatalogue;
 
-export const deleteCompanyCatalogue = async (companyId: string, id: string) => {
-  await axios.delete(`${base(companyId)}/${id}`);
+export const deleteCompanyCatalogue = async (baseUrl: string, id: string) => {
+  await axios.delete(`${baseUrl}/${id}`);
 };
 
 /** Courtesy check before upload (does the content match the extension?) — the server re-checks the bytes. */

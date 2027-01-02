@@ -13,7 +13,7 @@ import { ButtonVariant } from '@/components/common/button/button-variants';
 import { saveSpecTemplate } from '@services/project-spec';
 import { starterHeadings } from './starter';
 import { errorText, newId } from './values';
-import { isUnitSymbol } from '@/lib/constants/units';
+import { useUnits } from '@/services/units';
 
 import type { Option, SpecHeading, SpecTemplate } from './types';
 
@@ -28,17 +28,18 @@ interface SpecTemplateDialogProps {
 const toDrafts = (headings: SpecHeading[]): HeadingDraft[] => headings.map((h) => ({
   id: h.id,
   title: h.title,
-  items: h.items.map((i) => ({ id: i.id, label: i.label, type: i.type, unit: i.unit && isUnitSymbol(i.unit) ? i.unit : '', choices: i.options.length ? i.options.map(newChoice) : [newChoice()] })),
+  items: h.items.map((i) => ({ id: i.id, label: i.label, type: i.type, unit: i.unit ?? '', choices: i.options.length ? i.options.map(newChoice) : [newChoice()] })),
 }));
 
-const fromDrafts = (drafts: HeadingDraft[]): SpecHeading[] => drafts.map((h) => ({
+/** A unit no longer listed is dropped, as its picker shows none. */
+const fromDrafts = (drafts: HeadingDraft[], isListed: (unit: string) => boolean): SpecHeading[] => drafts.map((h) => ({
   id: h.id,
   title: h.title.trim(),
   items: h.items.map((i) => ({
     id: i.id,
     label: i.label.trim(),
     type: i.type,
-    unit: i.type === 'number' ? i.unit.trim() : '',
+    unit: i.type === 'number' && isListed(i.unit.trim()) ? i.unit.trim() : '',
     options: i.type === 'select' || i.type === 'multi' ? [...new Set(i.choices.map((c) => c.text.trim()).filter(Boolean))] : [],
   })),
 }));
@@ -58,6 +59,7 @@ const problemsOf = (headings: SpecHeading[]) => {
 /** Mounted only while open. The user builds their own headings and items here. */
 export function SpecTemplateDialog({ template, categories, onClose, onSaved }: SpecTemplateDialogProps) {
   const formId = useId();
+  const { data: units } = useUnits();
   const [name, setName] = useState<string>(template?.name ?? '');
   const [categoryIds, setCategoryIds] = useState<string[]>(template?.categoryIds ?? []);
   const [headings, setHeadings] = useState<HeadingDraft[]>(() => toDrafts(template?.headings ?? []));
@@ -72,7 +74,7 @@ export function SpecTemplateDialog({ template, categories, onClose, onSaved }: S
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const built = fromDrafts(headings);
+    const built = fromDrafts(headings, (unit) => !units || units.some((u) => u.usedInSpecs && u.symbol === unit));
     const problems = { ...problemsOf(built), ...(name.trim() ? {} : { name: 'Required' }) };
     setErrors(problems);
     if (Object.keys(problems).length) return;

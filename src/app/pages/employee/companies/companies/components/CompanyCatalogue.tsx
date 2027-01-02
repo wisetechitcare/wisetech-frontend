@@ -49,11 +49,13 @@ import {
   CATALOGUE_ACCEPT,
   CATALOGUE_MAX_MB,
   CATALOGUE_NAME_MAX,
+  companyCataloguesUrl,
   defaultCatalogueName,
   deleteCompanyCatalogue,
   generatePreviews,
   getCompanyCatalogues,
   isCatalogueFile,
+  itemCataloguesUrl,
   needsPreviews,
   renameCompanyCatalogue,
   uploadCompanyCatalogue,
@@ -74,6 +76,7 @@ const SLIDE_MS = 1100;
 const BAR_TAB = "px-3 py-1";
 
 type Layout = "grid" | "list";
+type Owner = "company" | "item";
 type KindFilter = "all" | "pdf" | "image";
 type Sort = "new" | "old";
 
@@ -453,7 +456,7 @@ export function RenameDialog({ catalogue, onClose, onSave }: { catalogue: Catalo
   );
 }
 
-export function DeleteDialog({ catalogue, onClose, onConfirm }: { catalogue: Catalogue | null; onClose: () => void; onConfirm: () => Promise<void> }) {
+export function DeleteDialog({ catalogue, onClose, onConfirm, owner = "company" }: { catalogue: Catalogue | null; onClose: () => void; onConfirm: () => Promise<void>; owner?: Owner }) {
   const [busy, setBusy] = useState(false);
   return (
     <Dialog open={!!catalogue} onOpenChange={(o) => !o && !busy && onClose()}>
@@ -464,7 +467,7 @@ export function DeleteDialog({ catalogue, onClose, onConfirm }: { catalogue: Cat
           </span>
           <DialogTitle>Delete “{catalogue?.name}”?</DialogTitle>
           <DialogDescription>
-            The file is removed from storage for everyone on this company. This can&apos;t be undone.
+            The file is removed from storage for everyone on this {owner}. This can&apos;t be undone.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -492,11 +495,11 @@ export function DeleteDialog({ catalogue, onClose, onConfirm }: { catalogue: Cat
 /* ---------- Upload panel: the gallery's own (UploadJobsPanel) ---------- */
 
 function UploadPanel({
-  companyId,
+  baseUrl,
   onUploaded,
   onClose,
 }: {
-  companyId: string;
+  baseUrl: string;
   onUploaded: (row: Catalogue, file: File) => void;
   /** Gets how many catalogues were added; the panel closes by itself once all have uploaded. */
   onClose: (count: number) => void;
@@ -520,7 +523,7 @@ function UploadPanel({
       upload={async (file, onProgress) => {
         if (!(await isCatalogueFile(file))) throw new Error("This file isn't a valid PDF, JPG, PNG or WebP.");
         // Named after the file to start with; renamed afterwards from the card's menu.
-        const row = await uploadCompanyCatalogue(companyId, file, defaultCatalogueName(file), onProgress);
+        const row = await uploadCompanyCatalogue(baseUrl, file, defaultCatalogueName(file), onProgress);
         onUploaded(row, file);
       }}
       onClose={onClose}
@@ -531,14 +534,17 @@ function UploadPanel({
 /* ---------- The tab ---------- */
 
 interface Props {
-  companyId: string;
+  /** Whose catalogues: a company's, or a purchase item's. */
+  owner?: Owner;
+  ownerId: string;
   canWrite: boolean;
   /** Raised by the tab bar's "Upload Catalogue" button. */
   addRequested?: boolean;
   onAddHandled?: () => void;
 }
 
-const CompanyCatalogue = ({ companyId, canWrite, addRequested, onAddHandled }: Props) => {
+const CompanyCatalogue = ({ owner = "company", ownerId, canWrite, addRequested, onAddHandled }: Props) => {
+  const baseUrl = owner === "item" ? itemCataloguesUrl(ownerId) : companyCataloguesUrl(ownerId);
   const [items, setItems] = useState<Catalogue[] | null>(null);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -557,11 +563,11 @@ const CompanyCatalogue = ({ companyId, canWrite, addRequested, onAddHandled }: P
   const load = useCallback(async () => {
     setError("");
     try {
-      setItems(await getCompanyCatalogues(companyId));
+      setItems(await getCompanyCatalogues(baseUrl));
     } catch (err) {
       setError(apiErrorMessage(err, "Couldn't load catalogues."));
     }
-  }, [companyId]);
+  }, [baseUrl]);
 
   useEffect(() => {
     void load();
@@ -584,10 +590,10 @@ const CompanyCatalogue = ({ companyId, canWrite, addRequested, onAddHandled }: P
     (c: Catalogue, pdf?: Blob) => {
       tried.current.add(c.id);
       queue.current = queue.current.then(() =>
-        generatePreviews(companyId, c, replace, pdf).catch((err) => console.warn(`Catalogue previews stopped for ${c.id}`, err)),
+        generatePreviews(baseUrl, c, replace, pdf).catch((err) => console.warn(`Catalogue previews stopped for ${c.id}`, err)),
       );
     },
-    [companyId, replace],
+    [baseUrl, replace],
   );
 
   // Backfill: catalogues uploaded before previews existed, or whose previews stopped part-way.
@@ -628,6 +634,7 @@ const CompanyCatalogue = ({ companyId, canWrite, addRequested, onAddHandled }: P
   }
   if (!items) return <Skeleton className="mt-4 h-96 w-full rounded-2xl" />;
 
+  const shares = owner === "item" ? "of this item" : "this company shares";
   const pdfs = items.filter((c) => c.kind === "pdf").length;
 
   return (
@@ -642,8 +649,8 @@ const CompanyCatalogue = ({ companyId, canWrite, addRequested, onAddHandled }: P
             <h2 className="text-lg font-semibold">Catalogues</h2>
             <p className="text-sm text-muted-foreground">
               {items.length
-                ? `${pdfs} PDF${pdfs === 1 ? "" : "s"} and ${items.length - pdfs} image${items.length - pdfs === 1 ? "" : "s"} this company shares.`
-                : "Product catalogues this company shares, as PDFs or images."}
+                ? `${pdfs} PDF${pdfs === 1 ? "" : "s"} and ${items.length - pdfs} image${items.length - pdfs === 1 ? "" : "s"} ${shares}.`
+                : `Product catalogues ${shares}, as PDFs or images.`}
             </p>
           </div>
         </div>
@@ -651,7 +658,7 @@ const CompanyCatalogue = ({ companyId, canWrite, addRequested, onAddHandled }: P
 
       {uploading && canWrite && (
         <UploadPanel
-          companyId={companyId}
+          baseUrl={baseUrl}
           onClose={(count) => {
             setUploading(false);
             // The gallery's closing note, for catalogues.
@@ -718,7 +725,7 @@ const CompanyCatalogue = ({ companyId, canWrite, addRequested, onAddHandled }: P
             <EmptyState
               icon={<BookOpenText aria-hidden />}
               title="No catalogues yet"
-              description="Upload the product catalogues this company shares, as PDFs or images, so anyone on the account can open the latest one."
+              description={`Upload the product catalogues ${shares}, as PDFs or images, so anyone on the account can open the latest one.`}
               action={
                 canWrite ? (
                   <Button onClick={() => setUploading(true)}>
@@ -754,7 +761,7 @@ const CompanyCatalogue = ({ companyId, canWrite, addRequested, onAddHandled }: P
         onSave={async (name) => {
           if (!renaming) return;
           try {
-            replace(await renameCompanyCatalogue(companyId, renaming.id, name));
+            replace(await renameCompanyCatalogue(baseUrl, renaming.id, name));
             setRenaming(null);
             toast({ icon: "success", title: "Catalogue renamed" });
           } catch (err) {
@@ -764,11 +771,12 @@ const CompanyCatalogue = ({ companyId, canWrite, addRequested, onAddHandled }: P
       />
       <DeleteDialog
         catalogue={deleting}
+        owner={owner}
         onClose={() => setDeleting(null)}
         onConfirm={async () => {
           if (!deleting) return;
           try {
-            await deleteCompanyCatalogue(companyId, deleting.id);
+            await deleteCompanyCatalogue(baseUrl, deleting.id);
             setItems((xs) => xs?.filter((x) => x.id !== deleting.id) ?? null);
             setDeleting(null);
             toast({ icon: "success", title: "Catalogue deleted" });

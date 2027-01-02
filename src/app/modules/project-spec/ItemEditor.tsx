@@ -7,7 +7,7 @@ import IconButton from '@/components/common/button/IconButton';
 import { ButtonSize } from '@/components/common/button/button-variants';
 
 import { newId } from './values';
-import { UNITS } from '@/lib/constants/units';
+import { useUnits } from '@/services/units';
 
 import type { Option, SpecItemType } from './types';
 
@@ -39,8 +39,6 @@ const KINDS: Option[] = [
   { value: 'bool', label: 'Yes / No' },
 ];
 
-const UNIT_OPTIONS = UNITS.map((u) => ({ value: u.symbol, label: `${u.name} (${u.symbol})` }));
-
 const PREVIEW: Partial<Record<SpecItemType, string>> = {
   text: 'Short answer text',
   date: 'Day, month, year',
@@ -54,6 +52,8 @@ export const copyItem = (item: ItemDraft): ItemDraft => ({ ...item, id: newId(),
 /** One question card: its name, its kind, and what the answer will look like. */
 export function ItemEditor({ item, position, total, errors, onChange, onMove, onDuplicate, onRemove }: ItemEditorProps) {
   const name = item.label || `item ${position + 1}`;
+  const { data: units = [] } = useUnits();
+  const unitOptions = units.filter((u) => u.usedInSpecs).map((u) => ({ value: u.symbol, label: `${u.name} (${u.symbol})` }));
   const isList = item.type === 'select' || item.type === 'multi';
 
   return (
@@ -75,7 +75,7 @@ export function ItemEditor({ item, position, total, errors, onChange, onMove, on
       )}
       {item.type === 'number' && (
         <div className="sm:w-1/2">
-          <SearchSelect id={`${item.id}-unit`} label="Unit (optional)" placeholder="Search units" options={UNIT_OPTIONS}
+          <SearchSelect id={`${item.id}-unit`} label="Unit (optional)" placeholder="Search units" options={unitOptions}
             value={item.unit} onValueChange={(v) => onChange({ ...item, unit: v ?? '' })} />
         </div>
       )}

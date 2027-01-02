@@ -18,6 +18,7 @@ import { FieldShell } from "@/ds/ui/field";
 import {
   FIELD_CHIP_RADIUS,
   FIELD_CONTROL_RADIUS,
+  FIELD_CONTROL_SURFACE,
   FIELD_MENU_RADIUS,
   hasFieldError,
   resolveFieldHint,
@@ -38,6 +39,13 @@ export interface ComboboxFieldProps {
   options: ComboboxOption[];
   value?: string[];
   onChange?: (value: string[]) => void;
+  /**
+   * Set when the server does the searching: it receives the typed text, and `options` is shown
+   * unfiltered. Keep the chosen options in `options`, or their chips disappear.
+   */
+  onSearchChange?: (query: string) => void;
+  /** Shown when there is no option, e.g. while a search is running. */
+  emptyMessage?: string;
   placeholder?: string;
   disabled?: boolean;
   loading?: boolean;
@@ -56,6 +64,8 @@ const ComboboxField = ({
   options,
   value = [],
   onChange,
+  onSearchChange,
+  emptyMessage = SELECT_EMPTY_MESSAGE,
   placeholder = "Select options",
   disabled = false,
   loading = false,
@@ -93,6 +103,8 @@ const ComboboxField = ({
         <Combobox
           multiple
           items={options}
+          filter={onSearchChange ? null : undefined}
+          onInputValueChange={onSearchChange}
           value={selectedOptions}
           onValueChange={(next: ComboboxOption[]) =>
             onChange?.(next.map((option) => option.value))
@@ -106,7 +118,7 @@ const ComboboxField = ({
           <ComboboxChips
             ref={anchor}
             aria-invalid={isError || undefined}
-            className={cn("min-h-11", FIELD_CONTROL_RADIUS)}
+            className={cn("min-h-11", FIELD_CONTROL_SURFACE, FIELD_CONTROL_RADIUS)}
           >
             <ComboboxValue>
               {(values: ComboboxOption[]) => (
@@ -134,7 +146,7 @@ const ComboboxField = ({
             </ComboboxValue>
           </ComboboxChips>
           <ComboboxContent anchor={anchor} className={FIELD_MENU_RADIUS}>
-            <ComboboxEmpty>{SELECT_EMPTY_MESSAGE}</ComboboxEmpty>
+            <ComboboxEmpty>{emptyMessage}</ComboboxEmpty>
             <ComboboxList>
               {(option: ComboboxOption) => (
                 <ComboboxItem key={option.value} value={option}>

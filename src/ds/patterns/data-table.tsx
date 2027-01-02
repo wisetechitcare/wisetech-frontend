@@ -383,6 +383,14 @@ type SavedTableState = {
   /** Rows the viewer last ticked (bulk-action selection). */
   rowSelection?: RowSelectionState
 }
+/** Columns that start hidden, and that Reset layout hides again. */
+const hiddenByDefault = <T extends RowData>(columns: ColumnDef<T>[]): ColumnVisibilityState =>
+  Object.fromEntries(
+    columns
+      .filter((c) => colDefMeta(c)?.exportOnly || colDefMeta(c)?.defaultVisible === false)
+      .map((c) => [colDefId(c), false]),
+  )
+
 const storageKey = (key: string) => `wt-table:${key}`
 function readTableState(key?: string): SavedTableState {
   if (!key) return {}
@@ -507,6 +515,7 @@ export function DataTable<T extends RowData>({
   stateKey,
   rowReorder,
   canSelectRow,
+  searchAction,
   rowSelection: controlledRowSelection,
   onRowSelectionChange: onRowSelectionChangeProp,
   filters,
@@ -605,6 +614,8 @@ export function DataTable<T extends RowData>({
    * e.g. only batches with money still owed can join a payment run.
    */
   canSelectRow?: (row: T) => boolean
+  /** For a phone: the main action, on one line with the search box. The filters then start a line of their own. */
+  searchAction?: React.ReactNode
   /**
    * Ticked rows held by the parent, keyed by `getRowId` — for a page that shows the same rows another way too
    * (cards beside the table). Not remembered with `stateKey`: the parent owns it.
@@ -724,14 +735,7 @@ export function DataTable<T extends RowData>({
   }, [stateKey])
   // Export-only columns are never shown; that wins over anything remembered.
   const [columnVisibility, setColumnVisibility] = React.useState<ColumnVisibilityState>(() => {
-    const fromMeta = Object.fromEntries(
-      columns.flatMap((c) => {
-        const meta = colDefMeta(c)
-        if (meta?.exportOnly || meta?.defaultVisible === false) return [[colDefId(c), false] as const]
-        return []
-      }),
-    )
-    return { ...fromMeta, ...(saved.visibility ?? {}) }
+    return { ...hiddenByDefault(columns), ...(saved.visibility ?? {}) }
   })
   const [localRowSelection, setLocalRowSelection] = React.useState<RowSelectionState>(() => saved.rowSelection ?? {})
   const rowSelection = controlledRowSelection ?? localRowSelection
@@ -911,13 +915,7 @@ export function DataTable<T extends RowData>({
   const resetLayout = () => {
     naturalWidths.current.clear()
     table.setColumnSizing({})
-    setColumnVisibility(
-      Object.fromEntries(
-        columns
-          .filter(isExportOnly)
-          .map((c) => [colDefId(c), false]),
-      ),
-    )
+    setColumnVisibility(hiddenByDefault(columns))
     setDensity("comfortable")
     setColumnOrder([])
     setUserPinning(null)
@@ -1557,23 +1555,26 @@ export function DataTable<T extends RowData>({
           </div>
         ) : (
           <>
-            <div className="flex min-w-32 flex-1 flex-wrap items-center gap-2 sm:flex-none">
-              {searchable && (
-                <InputGroup className="w-full sm:w-72">
-                  <InputGroupAddon>
-                    <Search aria-hidden />
-                  </InputGroupAddon>
-                  <InputGroupInput
-                    aria-label={searchPlaceholder}
-                    placeholder={searchPlaceholder}
-                    value={searchInput}
-                    onChange={(e) => {
-                      setSearchInput(e.target.value)
-                      table.setPageIndex(0)
-                    }}
-                  />
-                </InputGroup>
-              )}
+            <div className={cn("flex min-w-32 flex-1 flex-wrap items-center gap-2", searchAction ? "basis-full" : "sm:flex-none")}>
+              <div className={searchAction ? "flex w-full items-center gap-2" : "contents"}>
+                {searchable && (
+                  <InputGroup className={searchAction ? "min-w-0 flex-1" : "w-full sm:w-72"}>
+                    <InputGroupAddon>
+                      <Search aria-hidden />
+                    </InputGroupAddon>
+                    <InputGroupInput
+                      aria-label={searchPlaceholder}
+                      placeholder={searchPlaceholder}
+                      value={searchInput}
+                      onChange={(e) => {
+                        setSearchInput(e.target.value)
+                        table.setPageIndex(0)
+                      }}
+                    />
+                  </InputGroup>
+                )}
+                {searchAction}
+              </div>
               {typeof filters === "function" ? filters(toolbarContext) : filters}
             </div>
             {/* Wraps (right-aligned) on a phone, where exports + the tool group are wider than the screen. */}

@@ -31,6 +31,8 @@ const Branches = lazy(() => import('@pages/company/Branches'))
 const Departments = lazy(() => import('@pages/company/Departments'))
 // Documents module. The HR directory and one employee's wall are separate routes;
 // `MyDocumentsPage` is the same wall scoped to the signed-in employee.
+const ItemMasterPage = lazy(() => import('@/modules/purchase/ItemMasterPage'))
+const ItemDetailPage = lazy(() => import('@/modules/purchase/ItemDetailPage'))
 const DocumentsDirectory = lazy(() => import('@pages/employee/documents/DocumentsDirectory'))
 const EmployeeDocumentsPage = lazy(() => import('@pages/employee/documents/EmployeeDocumentsPage'))
 const MyDocumentsPage = lazy(() => import('@pages/employee/documents/MyDocumentsPage'))
@@ -272,6 +274,26 @@ const PrivateRoutes = () => {
         {/* Billing is its own top-level ERP module: one nested route tree that owns its
             header tabs, so every Billing page is a real URL under /billing/*. Access per
             tab is handled inside via the `billing.*` access areas. */}
+        {tabRoutes(
+          '/purchase/items',
+          TAB_PATHS.items,
+          <PackGuard pack="psa">
+            <SuspensedView>
+              <ItemMasterPage />
+            </SuspensedView>
+          </PackGuard>,
+        )}
+        {/* The rest of the path is the open tab. */}
+        <Route
+          path='/purchase/items/:itemId/*'
+          element={
+            <PackGuard pack="psa">
+              <SuspensedView>
+                <ItemDetailPage />
+              </SuspensedView>
+            </PackGuard>
+          }
+        />
         <Route
           path='/billing/*'
           element={
