@@ -117,6 +117,14 @@ const RoleAccessEditor: React.FC<Props> = ({ roleId, roleName, setRefetch }) => 
 
   const onSetLevel = (module: string, level: EffLevel) => setLevels((prev) => ({ ...prev, [module]: level }));
 
+  // A full-access role holds everything, so its grid is shown all on and locked rather than hidden.
+  const fullLevels = useMemo(
+    () => Object.fromEntries(allLeaves.map((m) => [m, "delete"])) as Record<string, EffLevel>,
+    [allLeaves]
+  );
+  const fullTabs = useMemo(() => ({ denied: new Set<string>(), onSet: () => {} }), []);
+  const noDirtyModules = useMemo(() => new Set<string>(), []);
+
   // Before saving: anyone on this role with their own setting on what changed? Ask about them.
   const onSaveClick = async () => {
     try {
@@ -191,13 +199,16 @@ const RoleAccessEditor: React.FC<Props> = ({ roleId, roleName, setRefetch }) => 
       }
     >
       {fullAccess ? (
-        <Alert variant="success">
-          <ShieldCheck aria-hidden />
-          <AlertDescription>
-            {roleName || "This role"} can see and edit every section
-            {isSuperAdminRole ? ", in every organization" : " of its organization"}, so there is nothing to set here.
-          </AlertDescription>
-        </Alert>
+        <>
+          <Alert variant="success">
+            <ShieldCheck aria-hidden />
+            <AlertDescription>
+              {roleName || "This role"} can see and edit every section
+              {isSuperAdminRole ? ", in every organization" : " of its organization"}. Every section below is on and can't be changed; its security PIN time can still be set.
+            </AlertDescription>
+          </Alert>
+          <AccessControlTree variant="role" levels={fullLevels} dirtyModules={noDirtyModules} onSetLevel={() => {}} readOnly tabs={fullTabs} pinSubject={{ kind: "role", roleId, roleName }} />
+        </>
       ) : (
         <>
           {!editable && (

@@ -3,7 +3,7 @@ import { SecurityPinResetButton } from "@app/modules/common/components/SecurityP
 
 import { toast } from '@/ds/ui/sonner';
 import { Alert, AlertDescription } from '@/ds/ui/alert';
-import { Info, Lock, Save, TriangleAlert } from 'lucide-react';
+import { Info, Lock, Save, ShieldCheck, TriangleAlert } from 'lucide-react';
 import {
   getEmployeeAccessSummary,
   setSectionAccessLevel,
@@ -231,6 +231,21 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
     return out;
   }, [records, levels]);
 
+  // A Super Admin holds everything: the grid is shown all on and locked, with only the PIN times settable.
+  const fullLevels = useMemo(
+    () => Object.fromEntries(allLeaves.map((l) => [l.module, "delete"])) as Record<string, EffLevel>,
+    [allLeaves]
+  );
+  const fullTabs = useMemo(() => ({ denied: new Set<string>(), onSet: () => {} }), []);
+  const fullRecordCells = useMemo(() => {
+    const on = { checked: true, disabled: true, onChange: () => {}, title: "A Super Admin has this" };
+    return Object.fromEntries(RECORD_SECTIONS.map((section) => [section, {
+      readAll: section === "users" ? undefined : on,
+      commercial: section === "attendance.employees" ? undefined : on,
+    }])) as Record<string, RecordCells>;
+  }, []);
+  const noModules = useMemo(() => new Set<string>(), []);
+
   const activeModuleCount = useMemo(
     () => ACCESS_AREAS.filter((a) => getLeaves(a).some((l) => (levels[l.module] || "none") !== "none")).length,
     [levels]
@@ -366,11 +381,26 @@ const EmployeeAccessTab: React.FC<Props> = ({ employeeId }) => {
           <div className="card border shadow-sm mb-8" style={{ borderRadius: 14 }}>
             <div className="card-body">
               {summary.fullAccess ? (
-                <div className="text-center py-10">
-                  <AppIcon name="bi-shield-lock-fill" className="fs-3x text-primary mb-3 d-block" />
-                  <div className="fw-bold fs-5">Full access as Super Admin</div>
-                  <div className="text-muted fs-7 mt-2">A Super Admin can see and edit every section in every organization, so per-section settings don't apply.</div>
-                </div>
+                <>
+                  <div className="mb-4">
+                    <Alert variant="success">
+                      <ShieldCheck aria-hidden />
+                      <AlertDescription>
+                        A Super Admin can see and edit every section in every organization. Every section below is on and can't be changed; its security PIN time can still be set.
+                      </AlertDescription>
+                    </Alert>
+                  </div>
+                  <AccessControlTree
+                    readOnly
+                    levels={fullLevels}
+                    customModules={noModules}
+                    dirtyModules={noModules}
+                    onSetLevel={() => {}}
+                    recordCells={fullRecordCells}
+                    tabs={fullTabs}
+                    pinSubject={{ kind: "employee", employeeId }}
+                  />
+                </>
               ) : (
                 <>
                 {summary.editable === false && (
