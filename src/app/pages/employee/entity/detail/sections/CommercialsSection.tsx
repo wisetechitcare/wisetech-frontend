@@ -82,7 +82,8 @@ const Breakdown: React.FC<{ title: string; subtitle: string; icon: string; accen
             <tr>
               <Td />
               <Td strong>Total</Td>
-              <Td strong>{totals.totalArea ? totals.totalArea.toLocaleString('en-IN') : DASH}</Td>
+              {/* No area total: lines often quote the same space for different services, so a sum overstates it. */}
+              <Td />
               <Td />
               {/* Rates do not add up: the total's rate is the total cost over the total area. */}
               <Td strong>
@@ -135,7 +136,6 @@ const CommercialsSection: React.FC<{ vm: EntityVM; rawLead: any }> = ({ vm, rawL
   const lead = vm.commercials.lead;
   const project = vm.commercials.project;
   const contractValue = project?.totals.totalCost || lead.totals.totalCost;
-  const contractArea = project?.totals.totalArea || lead.totals.totalArea;
 
   const isProject = vm.isProject;
   const ad = Array.isArray(rawLead?.additionalDetails) ? (rawLead.additionalDetails[0] || {}) : (rawLead?.additionalDetails || {});
@@ -155,10 +155,8 @@ const CommercialsSection: React.FC<{ vm: EntityVM; rawLead: any }> = ({ vm, rawL
       <DetailSummaryBar
         items={[
           { label: project ? 'Contract Value' : 'Estimated Value', value: <BlurredAmount value={fmtMoney(contractValue)} isBlurred={isBlurred} />, icon: 'bi bi-currency-rupee', accentColor: 'green' },
-          { label: 'Total Area', value: contractArea ? `${contractArea.toLocaleString('en-IN')} sqft` : DASH, icon: 'bi bi-rulers', accentColor: 'teal' },
           // Only beside a contract: on a lead the estimate IS the quote, and two tiles said it twice.
           ...(project ? [{ label: 'Quoted (Lead)', value: <BlurredAmount value={fmtMoney(lead.totals.totalCost)} isBlurred={isBlurred} />, icon: 'bi bi-tag', accentColor: 'blue' }] : []),
-          { label: 'Avg / sqft', value: contractArea ? <BlurredAmount value={fmtAverageRate(contractValue, contractArea)} isBlurred={isBlurred} /> : DASH, icon: 'bi bi-graph-up', accentColor: 'purple' },
         ]}
       />
 
