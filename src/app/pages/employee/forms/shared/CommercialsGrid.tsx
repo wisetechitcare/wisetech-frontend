@@ -43,10 +43,6 @@ export const CommercialsGrid: React.FC<CommercialsGridProps> = ({ type, title = 
     return sum;
   }, 0);
 
-  // Area is summed over every row that has one, regardless of cost type — a work area is
-  // measured whether it is priced per sqft or as a lump sum.
-  const totalArea = items.reduce((sum, item) => sum + (parseFloat(item[keys.area]) || 0), 0);
-
   // `row` is the row as it stands now; `patch` is the field being typed.
   const updateRow = (index: number, row: any, patch: Record<string, string>) => {
     Object.entries(patch).forEach(([k, v]) => setFieldValue(`${arrayPath}.${index}.${k}`, v));
@@ -197,7 +193,8 @@ export const CommercialsGrid: React.FC<CommercialsGridProps> = ({ type, title = 
             <TableFooter>
               <TableRow>
                 <TableCell className="text-xs font-bold tracking-wider text-primary uppercase">Grand total</TableCell>
-                <TableCell className="font-bold text-primary tabular-nums">{totalArea ? totalArea.toLocaleString("en-IN") : "—"}</TableCell>
+                {/* No area total: lines often quote the same space for different services, so a sum overstates it. */}
+                <TableCell />
                 <TableCell />
                 <TableCell />
                 <TableCell className="font-bold text-primary tabular-nums">{formatCurrencyDecimal(grandTotal)}</TableCell>

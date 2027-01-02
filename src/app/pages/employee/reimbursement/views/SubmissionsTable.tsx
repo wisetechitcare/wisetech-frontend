@@ -26,7 +26,7 @@ import LoadErrorState from '../components/LoadErrorState';
 import { ReimbursementBatchDetail, ReimbursementLine } from '../utils/reimbursementTypes';
 import { buildReimbursementLineColumns } from '../components/reimbursementLineColumns';
 import { fmtDate, fmtAmount, resolveStatusNum } from '../utils/reimbursementFormat';
-import { SensitiveValue, useSensitive } from '@/ds/patterns/sensitive';
+import { SensitiveToggle, SensitiveValue, useSensitive } from '@/ds/patterns/sensitive';
 import { PAYMENT_LABEL, resolveStatusNum as resolveStatus, STATUS, STATUS_LABEL, STATUS_TONE, StatusNum } from '../utils/reimbursementFormat';
 import SubmissionMobileCard from '../components/SubmissionMobileCard';
 import { Dayjs } from 'dayjs';
@@ -441,6 +441,8 @@ function SubmissionDetailModal({
           }}
           toolbar={(ctx) => (
             <>
+              {/* The page's eye sits in the tab bar, under this dialog: the same switch, in reach here. */}
+              <SensitiveToggle />
               {batch?.id && displayedReimbursements.length > 0 && (
                 <Button variant="outline" loading={downloadingBill} disabled={loading} onClick={handleDownloadBill} title="Download the batch slip (all its reimbursements)">
                   {!downloadingBill && <FileDown data-icon="inline-start" aria-hidden />}
