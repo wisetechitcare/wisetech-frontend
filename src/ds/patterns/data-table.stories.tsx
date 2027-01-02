@@ -299,6 +299,25 @@ export const ComboboxColumnFilterTyping: Story = {
   },
 }
 
+/**
+ * A column named like a short list (Branch, Department, Sub Organization, Status, Type …) gets the same
+ * dropdown with nothing declared, filled from the rows. Names, ids, dates and amounts keep the text filter.
+ */
+export const AutomaticColumnFilterDropdown: Story = {
+  args: {
+    columns: [
+      { accessorKey: 'name', header: 'Employee' },
+      { accessorKey: 'branch', header: 'Branch', cell: ({ getValue }) => String(getValue() || 'N/A') },
+    ],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Show column filters' }))
+    await expect(canvas.getByRole('combobox', { name: 'Filter Branch' })).toBeInTheDocument()
+    await expect(canvas.getByRole('textbox', { name: 'Filter Employee' })).toBeInTheDocument()
+    await expect(canvasElement.querySelector('[data-slot="data-table-facets"]')).toBeNull()
+  },
+}
+
 type Located = Employee & { location?: string }
 const NOT_SET = 'N/A'
 const shownLocation = (r: Employee) => (r as Located).location || NOT_SET
@@ -319,7 +338,7 @@ export const ColumnFilterMatchesShownText: Story = {
         accessorFn: (r) => (r as Located).location,
         header: 'Location',
         // No `cell`: the shown text is the cell.
-        meta: { label: 'Location', exportValue: shownLocation },
+        meta: { label: 'Location', exportValue: shownLocation, facet: false },
       },
       {
         accessorKey: 'status',
@@ -1004,6 +1023,8 @@ export const TableTools: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Full screen' }))
     const root = canvasElement.querySelector('[data-slot="data-table"]') as HTMLElement
     await expect(getComputedStyle(root).position).toBe('fixed')
+    // Out of the page, the table says what it is.
+    await expect(root.querySelector('[data-slot="data-table-title"]')).toBeVisible()
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(getComputedStyle(root).position).not.toBe('fixed'))
     ;(document.activeElement as HTMLElement | null)?.blur()
