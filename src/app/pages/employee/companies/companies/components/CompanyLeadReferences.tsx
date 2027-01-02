@@ -117,7 +117,7 @@ const CompanyLeadReferences: React.FC<{
 
   return (
     <DataTable
-      caption={tableName}
+      caption="Lead References"
       data={referrals}
       columns={columns}
       getRowId={(r) => r.id}

@@ -245,7 +245,19 @@ const CalenderToggle = () => {
                     />
                 </div>
                 
-                <div className="d-flex flex-row align-items-center gap-4">
+            </div>
+
+            <div className="tab-content mt-3">
+                <DataTable
+                  caption="Calendar Contacts"
+                  data={filteredData}
+                  columns={columns}
+                  getRowId={(r: any) => r.id}
+                  stateKey="crm.calendarContacts"
+                  groupableColumns={false}
+                  searchPlaceholder="Search contacts…"
+                  // The month picker sits on the right of the table's toolbar, so it stays within reach in full screen.
+                  toolbar={
                     <PeriodNavigator
                         onPrevious={() => navigateMonth("prev")}
                         onNext={() => navigateMonth("next")}
@@ -258,18 +270,7 @@ const CalenderToggle = () => {
                             setMonthEnd(newMonthStart.endOf("month"));
                         }}
                     />
-                </div>
-            </div>
-
-            <div className="tab-content mt-3">
-                <DataTable
-                  caption="Calendar Contacts"
-                  data={filteredData}
-                  columns={columns}
-                  getRowId={(r: any) => r.id}
-                  stateKey="crm.calendarContacts"
-                  groupableColumns={false}
-                  searchPlaceholder="Search contacts…"
+                  }
                 />
             </div>
         </div>

@@ -1,12 +1,15 @@
 import type { CSSProperties } from "react";
 import {
   Briefcase,
+  CalendarDays,
   History,
   Info,
   MapPin,
   MessageSquareText,
   Paperclip,
+  Tag,
   TriangleAlert,
+  UserRound,
 } from "lucide-react";
 import { cn } from "@/ds/lib/utils";
 import { toneStyle, type Tone } from "@/ds/lib/tone";
@@ -122,9 +125,8 @@ const BATCH_STATUS_TONE: Record<string, { tone: Tone; label: string }> = {
 /**
  * Where one request has got to, in words.
  *
- * Whose desk it is on, not which ordinal it has reached — a request that has cleared level 1 used
- * to look identical to one nobody had opened, and "Level 2 of 3" only stopped being a riddle once
- * the reader worked out who level 2 is. The level survives in the step chips' tooltips.
+ * Whose desk it is on, not which ordinal it has reached: "Level 2 of 3" only stopped being a riddle
+ * once the reader worked out who level 2 is. The level survives in the step chips' tooltips.
  */
 function levelCaption(
   status: number,
@@ -140,72 +142,30 @@ function levelCaption(
       ? `Rejected by ${at.approverName}`
       : `Rejected at level ${at.level}`;
   }
-  const cleared = approval.steps.filter((s) => s.status === "approved").length;
+  const next = nextApprover(status, approval);
+  return next ? `Next approver: ${next}` : "";
+}
+
+/**
+ * Who decides an undecided request next: the person, or the level when nobody is named.
+ *
+ * Labelled wherever it is shown. A bare "With Zakaullah" next to "Food" read as who the meal was with.
+ */
+function nextApprover(
+  status: number,
+  approval: RequestApprovalView | null,
+): string | null {
+  if (!approval || status === STATUS.APPROVED || status === STATUS.REJECTED)
+    return null;
   const current = approval.steps.find((s) => s.level === approval.currentLevel);
-  const at = current?.approverName
-    ? `With ${current.approverName}`
-    : `Level ${approval.currentLevel} of ${approval.totalLevels}`;
-  return cleared > 0 ? `${at} · ${cleared} cleared` : at;
+  return (
+    current?.approverName ||
+    `Level ${approval.currentLevel} of ${approval.totalLevels}`
+  );
 }
 
 // The per-level "Approval progress" ladder used to sit here. It restated what the status bar and
-// the request rows already say — the level, its approver, its counts — and `LevelProgressView` is
-// still built because the status bar reads it to work out whose turn it is.
-
-// ─── Batch summary ───────────────────────────────────────────────────────────
-
-/** Batch status, its size and worth, and a count per state — one line above the requests. */
-export function BatchSummaryStrip({
-  summary,
-  processingStatus,
-}: {
-  summary: BatchSummaryView;
-  processingStatus: string;
-}) {
-  const status =
-    BATCH_STATUS_TONE[processingStatus] ?? BATCH_STATUS_TONE.PENDING;
-  const pills: Array<{ label: string; tone: Tone }> = [];
-  if (summary.approved)
-    pills.push({ label: `${summary.approved} approved`, tone: "success" });
-  if (summary.queried)
-    pills.push({ label: `${summary.queried} query`, tone: "cyan" });
-  if (summary.rejected)
-    pills.push({ label: `${summary.rejected} rejected`, tone: "danger" });
-  // `pending` counts every undecided line, `inProgress` the ones already past a level. Shown as
-  // one number they contradicted the rows underneath: five "pending" over four rows reading
-  // "L1 approved · L2 now".
-  const awaitingLevel = Math.max(0, summary.pending - summary.inProgress);
-  if (awaitingLevel)
-    pills.push({ label: `${awaitingLevel} pending`, tone: "warning" });
-  if (summary.inProgress)
-    pills.push({
-      label: `${summary.inProgress} with next approver`,
-      tone: "neutral",
-    });
-  if (summary.resubmitted)
-    pills.push({ label: `${summary.resubmitted} resubmitted`, tone: "purple" });
-
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <Badge variant={status.tone} dot>
-        {status.label}
-      </Badge>
-      <span className="tabular text-sm text-muted-foreground">
-        {summary.totalRequests} request{summary.totalRequests === 1 ? "" : "s"}{" "}
-        · {formatMoney(summary.totalAmount)}
-      </span>
-      {pills.length > 0 && (
-        <span className="ml-auto flex flex-wrap items-center gap-1.5">
-          {pills.map((p) => (
-            <Badge key={p.label} variant={p.tone}>
-              {p.label}
-            </Badge>
-          ))}
-        </span>
-      )}
-    </div>
-  );
-}
+// the request rows already say. The server still sends `levels` (LevelProgressView); nothing here reads it.
 
 // ─── One request ─────────────────────────────────────────────────────────────
 
@@ -251,6 +211,9 @@ export interface RequestRowProps {
   viewerRole?: "EMPLOYEE" | "APPROVER" | null;
   /** Closes the thread outright. Approver-only, and absent on screens that do not offer it. */
   onResolveQuery?: (queryId: string) => void;
+  /** A selection checkbox, placed before the status badges. Left out where nothing can be selected. */
+  selectControl?: React.ReactNode;
+  isSelected?: boolean;
 }
 
 /** A tint for a row action (Button story "Tinted": the label in the tone, a pastel of it behind). */
@@ -295,15 +258,20 @@ export function RequestWorkflowRow({
   onOpenVersionHistory,
   viewerRole,
   onResolveQuery,
+  selectControl,
+  isSelected,
 }: RequestRowProps) {
   const status = STATUS_TONE[request.status] ?? STATUS_TONE[STATUS.PENDING];
   const approval = request.approval ?? null;
   const liveQuery =
     (request.queries ?? []).find((q) => q.status !== "RESOLVED") ??
     (request.queries ?? [])[0];
-  const caption = levelCaption(request.status, approval);
+  // The step chips name each approver and their decision, so the caption speaks only when there are none.
+  const showSteps = !!approval?.steps.some((s) => s.status !== "pending");
+  const next = showSteps ? null : nextApprover(request.status, approval);
+  const caption = showSteps || next ? "" : levelCaption(request.status, approval);
   const resubmitted = (request.resubmitCount ?? 0) > 0;
-  const label = request.description || "Expense";
+  const label = request.description || request.reimbursementType?.type || "Expense";
 
   return (
     <article
@@ -314,11 +282,13 @@ export function RequestWorkflowRow({
         "flex min-w-0 flex-col gap-3 rounded-2xl border border-border p-4 shadow-[inset_4px_0_0_var(--tone)]",
         // Over the claim limit: the whole card carries the danger tint, as the old row did.
         request.isExceedingLimit ? "bg-destructive-soft/40" : "bg-card",
+        isSelected && "ring-2 ring-primary",
       )}
     >
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
+            {selectControl}
             <Badge variant={status.tone} dot>
               {status.label}
             </Badge>
@@ -343,24 +313,38 @@ export function RequestWorkflowRow({
               <Badge variant="success">Paid</Badge>
             )}
           </div>
-          <h4
-            data-slot="workflow-line-label"
-            className="m-0 pt-1 text-sm font-semibold text-foreground"
-          >
-            {label}
-          </h4>
+          {request.description && (
+            <h4
+              data-slot="workflow-line-label"
+              className="m-0 pt-1 text-sm font-semibold text-foreground"
+            >
+              {request.description}
+            </h4>
+          )}
           <p
             data-slot="workflow-line-caption"
-            className="m-0 text-xs text-muted-foreground"
+            className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-muted-foreground"
           >
-            {[
-              fmtDate(request.expenseDate),
-              request.reimbursementType?.type,
-              caption,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            {request.expenseDate && (
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarDays aria-hidden className="size-3.5 shrink-0" />
+                {fmtDate(request.expenseDate)}
+              </span>
+            )}
+            {request.reimbursementType?.type && (
+              <span className="inline-flex items-center gap-1.5">
+                <Tag aria-hidden className="size-3.5 shrink-0" />
+                {request.reimbursementType.type}
+              </span>
+            )}
+            {caption && <span>{caption}</span>}
           </p>
+          {next && (
+            <FactLine icon={<UserRound aria-hidden />}>
+              <b className="font-semibold text-foreground">Next Approver:</b>{" "}
+              {next}
+            </FactLine>
+          )}
           {(request.fromLocation || request.toLocation) && (
             <FactLine icon={<MapPin aria-hidden />}>
               <b className="font-semibold text-foreground">Route:</b>{" "}
@@ -518,7 +502,7 @@ export function RequestWorkflowRow({
       )}
 
       {/* Per-level history — who decided what, and what they said. */}
-      {approval && approval.steps.some((s) => s.status !== "pending") && (
+      {approval && showSteps && (
         <ul
           data-slot="approval-steps"
           aria-label="Approval steps"
@@ -606,7 +590,7 @@ export function RequestWorkflowRow({
   );
 }
 
-export { STATUS_TONE, BATCH_STATUS_TONE, levelCaption };
+export { STATUS_TONE, BATCH_STATUS_TONE, levelCaption, nextApprover };
 export type { StatusNum };
 
 export default RequestWorkflowRow;

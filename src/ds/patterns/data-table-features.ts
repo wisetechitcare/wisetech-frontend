@@ -36,8 +36,10 @@ export type FacetOption = { value: string; label?: string }
  *   (empty): filter-row dropdown only, never chips.
  * - `{ chips: false }` — derive from client `data` like `true`, but filter-row dropdown only, every value
  *   listed. The default for client tables with many filterable columns, where a strip per column is noise.
+ * - `"auto"` — like `{ chips: false }` when the values suit a dropdown, else the text filter. Client tables apply
+ *   it to category-like columns (Branch, Status, Type …) that say nothing; `false` opts a column out.
  */
-export type FacetMeta = boolean | {
+export type FacetMeta = boolean | "auto" | {
   options?: FacetOption[]
   /** Chips shown before truncation when deriving from data. Default 8. */
   limit?: number

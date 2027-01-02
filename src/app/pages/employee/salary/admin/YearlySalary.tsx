@@ -20,6 +20,8 @@ interface YearlySalaryProps {
   // Notifies the parent so it can refetch — the API returns active employees
   // only by default, so inactive ones must be requested from the server.
   onStatusFilterChange?: (status: StatusFilter) => void;
+  /** The month / year control, shown in the table toolbar so it stays within reach in full screen. */
+  periodPicker?: React.ReactNode;
 }
 
 interface SalarySummary {
@@ -30,7 +32,7 @@ interface SalarySummary {
   totalPaidAmount: number;
 }
 
-const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employeesData, isLoading = false, title, onStatusFilterChange }) => {
+const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employeesData, isLoading = false, title, onStatusFilterChange, periodPicker }) => {
   const employeeIdCurrent = useSelector((state: RootState) => state.employee.currentEmployee.id);
 
   const filters = useSalaryFilters(employeesData);
@@ -357,18 +359,21 @@ const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employees
           data={tableData}
           filters={<SalaryFilterToolbar filters={filters} onStatusChange={onStatusFilterChange} />}
           toolbar={(ctx) => (
-            <ExportButton
-              // What the table shows: rows after search and filters, columns not hidden, both in order.
-              data={ctx.rows}
-              columns={ctx.visibleColumnIds.flatMap((id) => exportColumns.filter((c) => c.key === id))}
-              filename={`salary-${exportLabel.replace(/\s+/g, '-').toLowerCase()}`}
-              title={`${title || 'Yearly Salary'} — ${exportLabel}`}
-              subtitle="Employee-wise salary, deductions and payment status"
-              sheetName={exportLabel.slice(0, 31)}
-              showTotals
-              totalLabel="TOTAL"
-              disabled={ctx.rows.length === 0}
-            />
+            <>
+              {periodPicker}
+              <ExportButton
+                // What the table shows: rows after search and filters, columns not hidden, both in order.
+                data={ctx.rows}
+                columns={ctx.visibleColumnIds.flatMap((id) => exportColumns.filter((c) => c.key === id))}
+                filename={`salary-${exportLabel.replace(/\s+/g, '-').toLowerCase()}`}
+                title={`${title || 'Yearly Salary'} — ${exportLabel}`}
+                subtitle="Employee-wise salary, deductions and payment status"
+                sheetName={exportLabel.slice(0, 31)}
+                showTotals
+                totalLabel="TOTAL"
+                disabled={ctx.rows.length === 0}
+              />
+            </>
           )}
           stateKey="salary.yearly"
           groupableColumns={false}
