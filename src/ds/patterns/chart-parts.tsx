@@ -175,6 +175,27 @@ export function useChartFocus<TPoint extends ChartAnchor>() {
   return { ...focus, onFocusGroupChange };
 }
 
+/** Where the pointer is in the chart's box, until the keyboard takes over. */
+function useChartCursor(marker: React.RefObject<HTMLElement | null>) {
+  const [cursor, setCursor] = React.useState<ChartAnchor | null>(null);
+  React.useEffect(() => {
+    const box = marker.current?.parentElement;
+    if (!box) return;
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    const followPointer = ({ clientX, clientY }: PointerEvent) => {
+      const { left, top } = box.getBoundingClientRect();
+      setCursor({ x: clientX - left, y: clientY - top });
+    };
+    box.addEventListener("pointermove", followPointer, { signal });
+    box.addEventListener("pointerdown", followPointer, { signal });
+    box.addEventListener("keydown", ({ defaultPrevented: chartUsedKey }) => chartUsedKey && setCursor(null), { signal });
+    box.addEventListener("focusin", ({ target }) => (target as Element).matches(":focus-visible") && setCursor(null), { signal });
+    return () => listeners.abort();
+  }, [marker]);
+  return cursor;
+}
+
 interface ChartTooltipProps {
   open: boolean;
   points: readonly ChartAnchor[];
@@ -183,9 +204,10 @@ interface ChartTooltipProps {
 }
 
 /**
- * The hover and keyboard bubble: the shared Tooltip, held open above the focused point, in the popover's white (its
+ * The hover and keyboard bubble: the shared Tooltip, held open above the pointer, or above the focused point when the
+ * arrow keys moved it, in the popover's white (its
  * arrow too; tokens.css outlines the arrow) so the series colours read on it. TanStack draws the marks, so the trigger
- * is an empty marker at that point. Base UI keeps
+ * is an empty marker at that place. Base UI keeps
  * a tooltip from screen readers, so the same text also goes to a polite status line. Render it inside a `relative`
  * box the same size as the chart.
  */
@@ -195,9 +217,14 @@ export function ChartTooltip({
   title,
   items,
 }: ChartTooltipProps) {
-  const left = points[0]?.x ?? 0;
+  const marker = React.useRef<HTMLSpanElement>(null);
+  const cursor = useChartCursor(marker);
+  const left = cursor?.x ?? points[0]?.x ?? 0;
   const top =
-    points.length > 0 ? Math.min(...points.map((point) => point.y)) : 0;
+    cursor?.y ??
+    (points.length > 0 ? Math.min(...points.map((point) => point.y)) : 0);
+  const [shownAt, setShownAt] = React.useState<ChartAnchor>({ x: left, y: top });
+  if (open && (shownAt.x !== left || shownAt.y !== top)) setShownAt({ x: left, y: top });
   const content = items.length > 0 && (
     <div data-slot="chart-tooltip" className="grid min-w-32 gap-1">
       {title && <div className="font-medium">{title}</div>}
@@ -214,9 +241,10 @@ export function ChartTooltip({
         <TooltipTrigger
           render={
             <span
+              ref={marker}
               aria-hidden
               className="pointer-events-none absolute size-px"
-              style={{ left, top }}
+              style={{ left: shownAt.x, top: shownAt.y }}
             />
           }
         />

@@ -1,5 +1,5 @@
 import * as React from "react"
-import { areaY, barY, defineChart, group, lineY, type ConfiguredScaleLike } from "@tanstack/charts"
+import { areaY, barX, barY, defineChart, dot, group, lineY, text, type ConfiguredScaleLike } from "@tanstack/charts"
 import { d3Curve } from "@tanstack/charts/d3/shape"
 import { Chart, type ChartPoint } from "@tanstack/charts/react"
 import { scaleBand } from "@tanstack/charts/scales/band"
@@ -9,7 +9,7 @@ import { curveMonotoneX, curveStep } from "d3-shape"
 
 import { ChartLegend, ChartTooltip, chartColor, formatChartValue, useChartFocus } from "./chart-parts"
 
-import type { Tone } from "@/ds/lib/tone"
+import { toneColor, type Tone } from "@/ds/lib/tone"
 import { cn } from "@/ds/lib/utils"
 
 export enum SeriesMark {
@@ -132,6 +132,8 @@ function columnScale<TRow>(series: ReadonlyArray<CartesianSeries<TRow>>, bars: R
   return scale
 }
 
+const ONLY_ON_THE_MARK = 0
+
 const CURVES = {
   [SeriesCurve.SMOOTH]: d3Curve(curveMonotoneX),
   // Centred steps: each value is a flat step on its own category, the last one included.
@@ -141,7 +143,8 @@ const CURVES = {
 /**
  * Values across categories: columns, grouped or stacked columns, lines (a dashed target or forecast), smooth, stepped or stacked areas,
  * and columns with a line, all on one zero-based axis. The rows and the series come from the screen; the chart draws,
- * names and explains them. Hover, or Tab and the arrow keys, show every series at one category.
+ * names and explains them. Hovering a column or an area, or Tab and the arrow keys, show every series at one category.
+ * A line is too thin to hit, so a chart with one reacts to the nearest category.
  */
 export function CartesianChart<TRow extends object>({
   "aria-label": ariaLabel,
@@ -211,6 +214,7 @@ export function CartesianChart<TRow extends object>({
         },
       },
       focus: "group-x",
+      maxFocusDistance: series.some((entry) => entry.mark === SeriesMark.LINE) ? undefined : ONLY_ON_THE_MARK,
       focusRing: false,
       selection: {
         type: "keyed",
@@ -255,6 +259,145 @@ export function CartesianChart<TRow extends object>({
         />
       </div>
       <ChartLegend items={series.map((entry, order) => ({ key: order, label: entry.label, color: chartColor(order, entry.tone) }))} />
+    </div>
+  )
+}
+
+const ROW_HEIGHT = 32
+const BAR_GAP = 0.18
+const BAR_RADIUS = 5
+const SMALL_BAR_HOVER_RADIUS = 12
+
+export interface HorizontalBarItem {
+  label: string
+  value: number
+  /** A status, a hue or an admin's hex. The brand colour when left out. */
+  tone?: Tone | (string & {})
+}
+
+export interface HorizontalBarChartProps<TItem extends HorizontalBarItem> {
+  /** The chart's name for screen readers: usually the card's title. */
+  "aria-label": string
+  /** One bar each, from the top down: the screen sorts them. */
+  items: ReadonlyArray<TItem>
+  /** The whole the bars are part of. When given, the tooltip also shows each bar's share of it. */
+  total?: number
+  /** How amounts read beside the bars and in the tooltip. */
+  formatValue?: (value: number) => string
+  /** A click on a row, or Enter on it: e.g. open the list behind it. A row of 0 has nothing to open. */
+  onSelect?: (item: TItem) => void
+  className?: string
+}
+
+interface BarRow<TItem> {
+  id: number
+  item: TItem
+  value: number
+  color: string
+}
+
+/**
+ * Named amounts as horizontal bars: the names down the left, a bar for each and its amount at the end. All bars share
+ * one scale from zero, and the chart grows with the number of rows. For lines, or values over time, use `CartesianChart`.
+ */
+export function HorizontalBarChart<TItem extends HorizontalBarItem>({
+  "aria-label": ariaLabel,
+  items,
+  total,
+  formatValue = formatChartValue,
+  onSelect,
+  className,
+}: HorizontalBarChartProps<TItem>) {
+  const rows = React.useMemo<BarRow<TItem>[]>(
+    () => items.map((item, id) => ({ id, item, value: item.value, color: toneColor(item.tone) })),
+    [items],
+  )
+
+  const definition = React.useMemo(
+    () =>
+      defineChart({
+        marks: [
+          dot(rows, { x: "value", y: "id", r: SMALL_BAR_HOVER_RADIUS, fill: "transparent" }),
+          barX(rows, { x: "value", y: "id", fill: (row) => row.color, radius: BAR_RADIUS }),
+          text(rows, {
+            x: "value",
+            y: "id",
+            text: (row) => formatValue(row.value),
+            fill: "currentColor",
+            anchor: "start",
+            dx: 6,
+            fontSize: 12,
+            fontWeight: 600,
+          }),
+        ],
+        scales: {
+          x: { scale: scaleLinear().domain([0, Math.max(1, ...rows.map((row) => row.value))]), axis: false },
+          y: {
+            scale: () => scaleBand<number>().paddingInner(BAR_GAP).paddingOuter(BAR_GAP / 2),
+            axis: false,
+          },
+        },
+        margin: { top: 0, bottom: 0, left: 0 },
+        focus: "group-y",
+        maxFocusDistance: ONLY_ON_THE_MARK,
+        focusRing: false,
+        svgAnimation: { duration: 300, easing: "ease-out" },
+      }),
+    [rows, formatValue],
+  )
+
+  const focus = useChartFocus<ChartPoint<BarRow<TItem>>>()
+  const focused = focus.points.slice(0, 1)
+
+  // A dialog opened by a click gives focus back when it closes, and the page would jump to the top of a tall chart.
+  const keepMouseFromTakingFocus = (event: React.MouseEvent<HTMLElement>) => event.preventDefault()
+
+  const keepFocusedRowInView = ({ defaultPrevented: chartUsedKey, currentTarget }: React.KeyboardEvent<HTMLElement>) => {
+    if (!chartUsedKey) return
+    requestAnimationFrame(() =>
+      currentTarget.querySelector("[data-slot=tooltip-trigger]")?.scrollIntoView({ block: "nearest" }),
+    )
+  }
+
+  return (
+    <div className={cn("flex", className)}>
+      <div aria-hidden className="max-w-3/5 shrink-0 pr-2 text-xs text-muted-foreground">
+        {rows.map(({ id, item }) => (
+          <div
+            key={id}
+            data-slot="bar-name"
+            className="truncate"
+            style={{ height: ROW_HEIGHT, lineHeight: `${ROW_HEIGHT}px` }}
+          >
+            {item.label}
+          </div>
+        ))}
+      </div>
+      <div
+        data-slot="cartesian-chart"
+        onMouseDown={keepMouseFromTakingFocus}
+        onKeyDown={keepFocusedRowInView}
+        className="relative min-w-0 flex-1 **:data-[slot=tooltip-trigger]:scroll-my-20"
+      >
+        <Chart<BarRow<TItem>>
+          definition={definition}
+          height={rows.length * ROW_HEIGHT}
+          ariaLabel={ariaLabel}
+          onSelect={onSelect && ((point) => point && point.datum.value > 0 && onSelect(point.datum.item))}
+          onFocusGroupChange={focus.onFocusGroupChange}
+        />
+        <ChartTooltip
+          open={focus.open}
+          points={focused}
+          items={focused.map(({ datum }) => ({
+            key: datum.id,
+            label: datum.item.label,
+            color: datum.color,
+            value: formatValue(datum.value),
+            share: total ? datum.value / total : undefined,
+          }))}
+        />
+      </div>
     </div>
   )
 }
