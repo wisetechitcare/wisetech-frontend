@@ -38,6 +38,8 @@ interface MonthlySalaryProps {
   // Notifies the parent so it can refetch — the API returns active employees
   // only by default, so inactive ones must be requested from the server.
   onStatusFilterChange?: (status: StatusFilter) => void;
+  /** The month / year control, shown in the table toolbar so it stays within reach in full screen. */
+  periodPicker?: React.ReactNode;
 }
 
 interface SalarySummary {
@@ -81,7 +83,7 @@ const PHASE_BADGE: Record<PayrollPhase, { label: string; variant: 'neutral' | 'w
   LOCKED: { label: 'Locked', variant: 'success' },
 };
 
-const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isLoading = false, onStatusFilterChange }) => {
+const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isLoading = false, onStatusFilterChange, periodPicker }) => {
   const canWriteSalary = canSection("finance.salary", "write");
 
   const dispatch = useDispatch();
@@ -449,18 +451,21 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
           caption="Monthly Salary"
           filters={<SalaryFilterToolbar filters={filters} onStatusChange={onStatusFilterChange} />}
           toolbar={(ctx) => (
-            <ExportButton
-              // What the table shows: rows after search and filters, columns not hidden, both in order.
-              data={ctx.rows}
-              columns={ctx.visibleColumnIds.flatMap((id) => exportColumns.filter((c) => c.key === id))}
-              filename={`monthly-salary-${month.format('MMM-YYYY').toLowerCase()}`}
-              title={`Monthly Salary — ${month.format('MMMM YYYY')}`}
-              subtitle="Employee-wise salary, deductions and payment status"
-              sheetName="Monthly Salary"
-              showTotals
-              totalLabel="TOTAL"
-              disabled={ctx.rows.length === 0}
-            />
+            <>
+              {periodPicker}
+              <ExportButton
+                // What the table shows: rows after search and filters, columns not hidden, both in order.
+                data={ctx.rows}
+                columns={ctx.visibleColumnIds.flatMap((id) => exportColumns.filter((c) => c.key === id))}
+                filename={`monthly-salary-${month.format('MMM-YYYY').toLowerCase()}`}
+                title={`Monthly Salary — ${month.format('MMMM YYYY')}`}
+                subtitle="Employee-wise salary, deductions and payment status"
+                sheetName="Monthly Salary"
+                showTotals
+                totalLabel="TOTAL"
+                disabled={ctx.rows.length === 0}
+              />
+            </>
           )}
           columns={[
             {

@@ -46,6 +46,11 @@ import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ds/ui/tooltip";
 import { DataTable } from "@/ds/patterns/data-table";
 import { DataTableExport } from "@/ds/patterns/data-table-export";
+import { useStoredState } from "@app/hooks/useStoredState";
+import { useStoredDate, useStoredOptionalDate } from "@/hooks/use-stored-date";
+
+/** Where the chosen day, week, month, fiscal year and custom range are kept for the browser tab. */
+const PERIOD_STORE = "projects:period";
 
 dayjs.extend(isSameOrBefore);
 dayjs.extend(isSameOrAfter);
@@ -86,30 +91,17 @@ const ProjectTablePage = () => {
     clearAllFilters: clearFiltersURL,
   } = useTableFilters("projectFilters");
 
-  const [day, setDay] = useState<Dayjs>(today);
-  const [weekStart, setWeekStart] = useState<Dayjs>(() => {
-    const dow = today.day();
-    return dow === 0
-      ? today.subtract(6, "day")
-      : today.subtract(dow - 1, "day");
-  });
-  const [weekEnd, setWeekEnd] = useState<Dayjs>(() => {
-    const dow = today.day();
-    const ws =
-      dow === 0 ? today.subtract(6, "day") : today.subtract(dow - 1, "day");
-    return ws.add(6, "day");
-  });
-  const [monthStart, setMonthStart] = useState<Dayjs>(today.startOf("month"));
-  const [monthEnd, setMonthEnd] = useState<Dayjs>(today.endOf("month"));
-  const [yearStart, setYearStart] = useState<Dayjs | null>(null);
-  const [yearEnd, setYearEnd] = useState<Dayjs | null>(null);
-  const [fiscalYearDisplay, setFiscalYearDisplay] = useState("");
-  const [customStartDate, setCustomStartDate] = useState<Dayjs | undefined>(
-    undefined,
-  );
-  const [customEndDate, setCustomEndDate] = useState<Dayjs | undefined>(
-    undefined,
-  );
+  const [day, setDay] = useStoredDate(`${PERIOD_STORE}:day`, today);
+  const thisWeekStart = today.day() === 0 ? today.subtract(6, "day") : today.subtract(today.day() - 1, "day");
+  const [weekStart, setWeekStart] = useStoredDate(`${PERIOD_STORE}:week-start`, thisWeekStart);
+  const [weekEnd, setWeekEnd] = useStoredDate(`${PERIOD_STORE}:week-end`, thisWeekStart.add(6, "day"));
+  const [monthStart, setMonthStart] = useStoredDate(`${PERIOD_STORE}:month-start`, today.startOf("month"));
+  const [monthEnd, setMonthEnd] = useStoredDate(`${PERIOD_STORE}:month-end`, today.endOf("month"));
+  const [yearStart, setYearStart] = useStoredOptionalDate(`${PERIOD_STORE}:year-start`, null);
+  const [yearEnd, setYearEnd] = useStoredOptionalDate(`${PERIOD_STORE}:year-end`, null);
+  const [fiscalYearDisplay, setFiscalYearDisplay] = useStoredState<string>(`${PERIOD_STORE}:year-label`, "", "session");
+  const [customStartDate, setCustomStartDate] = useStoredOptionalDate(`${PERIOD_STORE}:custom-start`, undefined);
+  const [customEndDate, setCustomEndDate] = useStoredOptionalDate(`${PERIOD_STORE}:custom-end`, undefined);
 
   const allemployees = useSelector(
     (state: RootState) => state.allEmployees?.list,
@@ -141,6 +133,8 @@ const ProjectTablePage = () => {
   }, [tableData, allemployees, rowManagerIds]);
 
   useEffect(() => {
+    // A fiscal year kept from earlier in this session stays; only a first visit opens on the current one.
+    if (yearStart) return;
     async function initFiscalYear() {
       try {
         const { startDate: sd, endDate: ed } =
@@ -565,89 +559,6 @@ const ProjectTablePage = () => {
             onChange={handleAlignmentChange}
           />
 
-          {alignment === "daily" && (
-            <PeriodNavigator
-              unit="day"
-              label={day.format("DD MMM, YYYY")}
-              onPrevious={() => navigateDay("prev")}
-              onNext={() => navigateDay("next")}
-              pickGranularity="day"
-              pickValue={day.format("YYYY-MM-DD")}
-              onPick={(v) => setDay(dayjs(v))}
-            />
-          )}
-          {alignment === "weekly" && (
-            <PeriodNavigator
-              unit="week"
-              label={`${weekStart.format("DD MMM")} - ${weekEnd.format("DD MMM")}`}
-              onPrevious={() => navigateWeek("prev")}
-              onNext={() => navigateWeek("next")}
-              pickGranularity="day"
-              pickValue={weekStart.format("YYYY-MM-DD")}
-              onPick={(v) => {
-                const picked = dayjs(v);
-                const dow = picked.day();
-                const ns = dow === 0 ? picked.subtract(6, "day") : picked.subtract(dow - 1, "day");
-                setWeekStart(ns);
-                setWeekEnd(ns.add(6, "day"));
-              }}
-            />
-          )}
-          {alignment === "monthly" && (
-            <PeriodNavigator
-              unit="month"
-              label={monthStart.format("MMMM YYYY")}
-              onPrevious={() => navigateMonth("prev")}
-              onNext={() => navigateMonth("next")}
-              pickGranularity="month"
-              pickValue={monthStart.format("YYYY-MM-DD")}
-              onPick={(v) => {
-                const ns = dayjs(v).startOf("month");
-                setMonthStart(ns);
-                setMonthEnd(ns.endOf("month"));
-              }}
-            />
-          )}
-          {alignment === "yearly" && yearStart && yearEnd && (
-            <PeriodNavigator
-              unit="year"
-              label={fiscalYearDisplay}
-              onPrevious={() => navigateYear("prev")}
-              onNext={() => navigateYear("next")}
-              pickGranularity="year"
-              pickValue={yearStart.format("YYYY-MM-DD")}
-              onPick={async (v) => {
-                const base = dayjs(`${dayjs(v).year()}-04-01`);
-                try {
-                  const { startDate: sd, endDate: ed } = await generateFiscalYearFromGivenYear(base);
-                  const fs = dayjs(sd);
-                  const fe = dayjs(ed);
-                  setYearStart(fs);
-                  setYearEnd(fe);
-                  setFiscalYearDisplay(`${fs.format("YYYY")} - ${fe.format("YYYY")}`);
-                } catch {
-                  const year = base.year();
-                  const fs = dayjs(`${year}-04-01`);
-                  const fe = dayjs(`${year + 1}-03-31`);
-                  setYearStart(fs);
-                  setYearEnd(fe);
-                  setFiscalYearDisplay(`${fs.format("YYYY")} - ${fe.format("YYYY")}`);
-                }
-              }}
-            />
-          )}
-          {alignment === "custom" && (
-            <DateRangePickerField
-              aria-label="Custom date range"
-              className="w-64"
-              value={toWireDateRange(customStartDate, customEndDate)}
-              onChange={(range) => {
-                setCustomStartDate(range ? dayjs(range.start) : undefined);
-                setCustomEndDate(range ? dayjs(range.end) : undefined);
-              }}
-            />
-          )}
-
           <ToggleGroup
             aria-label="Show only"
             multiple
@@ -723,15 +634,100 @@ const ProjectTablePage = () => {
         rowLabel={(row) => row.projectName || "Open project"}
         searchPlaceholder="Search projects…"
         groupableColumns={false}
+        // The date picker sits just left of Export, in the table's toolbar, so it stays within reach in full screen.
         toolbar={(ctx) => (
-          <DataTableExport
-            columns={columns}
-            ctx={ctx}
-            filename="projects"
-            title="Projects"
-            subtitle="Project Management & Execution"
-            sheetName="Projects"
-          />
+          <>
+            {alignment === "daily" && (
+              <PeriodNavigator
+                unit="day"
+                label={day.format("DD MMM, YYYY")}
+                onPrevious={() => navigateDay("prev")}
+                onNext={() => navigateDay("next")}
+                pickGranularity="day"
+                pickValue={day.format("YYYY-MM-DD")}
+                onPick={(v) => setDay(dayjs(v))}
+              />
+            )}
+            {alignment === "weekly" && (
+              <PeriodNavigator
+                unit="week"
+                label={`${weekStart.format("DD MMM")} - ${weekEnd.format("DD MMM")}`}
+                onPrevious={() => navigateWeek("prev")}
+                onNext={() => navigateWeek("next")}
+                pickGranularity="day"
+                pickValue={weekStart.format("YYYY-MM-DD")}
+                onPick={(v) => {
+                  const picked = dayjs(v);
+                  const dow = picked.day();
+                  const ns = dow === 0 ? picked.subtract(6, "day") : picked.subtract(dow - 1, "day");
+                  setWeekStart(ns);
+                  setWeekEnd(ns.add(6, "day"));
+                }}
+              />
+            )}
+            {alignment === "monthly" && (
+              <PeriodNavigator
+                unit="month"
+                label={monthStart.format("MMMM YYYY")}
+                onPrevious={() => navigateMonth("prev")}
+                onNext={() => navigateMonth("next")}
+                pickGranularity="month"
+                pickValue={monthStart.format("YYYY-MM-DD")}
+                onPick={(v) => {
+                  const ns = dayjs(v).startOf("month");
+                  setMonthStart(ns);
+                  setMonthEnd(ns.endOf("month"));
+                }}
+              />
+            )}
+            {alignment === "yearly" && yearStart && yearEnd && (
+              <PeriodNavigator
+                unit="year"
+                label={fiscalYearDisplay}
+                onPrevious={() => navigateYear("prev")}
+                onNext={() => navigateYear("next")}
+                pickGranularity="year"
+                pickValue={yearStart.format("YYYY-MM-DD")}
+                onPick={async (v) => {
+                  const base = dayjs(`${dayjs(v).year()}-04-01`);
+                  try {
+                    const { startDate: sd, endDate: ed } = await generateFiscalYearFromGivenYear(base);
+                    const fs = dayjs(sd);
+                    const fe = dayjs(ed);
+                    setYearStart(fs);
+                    setYearEnd(fe);
+                    setFiscalYearDisplay(`${fs.format("YYYY")} - ${fe.format("YYYY")}`);
+                  } catch {
+                    const year = base.year();
+                    const fs = dayjs(`${year}-04-01`);
+                    const fe = dayjs(`${year + 1}-03-31`);
+                    setYearStart(fs);
+                    setYearEnd(fe);
+                    setFiscalYearDisplay(`${fs.format("YYYY")} - ${fe.format("YYYY")}`);
+                  }
+                }}
+              />
+            )}
+            {alignment === "custom" && (
+              <DateRangePickerField
+                aria-label="Custom date range"
+                className="w-64"
+                value={toWireDateRange(customStartDate, customEndDate)}
+                onChange={(range) => {
+                  setCustomStartDate(range ? dayjs(range.start) : undefined);
+                  setCustomEndDate(range ? dayjs(range.end) : undefined);
+                }}
+              />
+            )}
+            <DataTableExport
+              columns={columns}
+              ctx={ctx}
+              filename="projects"
+              title="Projects"
+              subtitle="Project Management & Execution"
+              sheetName="Projects"
+            />
+          </>
         )}
       />
     </>
