@@ -4,7 +4,6 @@ import { fetchAllPayments } from '@services/employee';
 import { SmartAvatar } from '@/ds/ui/smart-avatar';
 import { Tooltip } from '@/ds/ui/tooltip';
 import { formatCurrencyDecimal, formatCurrencyRounded } from '@utils/currency';
-import { PAY_BASIS_LABEL, type PayBasis } from '@modules/payroll/payBasis';
 import { getEmployeeStatus } from '@utils/employeeStatus';
 import dayjs from 'dayjs';
 import {
@@ -384,8 +383,6 @@ const EmployeeDetailsCard = ({ fromAdmin = false, stats, showSensitiveData, onTo
 
     const hasProfessionalFees = !!employee?.professionalFeesEnabled;
 
-    const payBasis: PayBasis | null = (apiSalaryData as any)?.payBasis ?? null;
-
     let annualCTC: number | undefined;
     if (apiSalaryData?.employeeCardDetails?.annualCTC) {
         annualCTC = apiSalaryData.employeeCardDetails.annualCTC;
@@ -521,7 +518,7 @@ const EmployeeDetailsCard = ({ fromAdmin = false, stats, showSensitiveData, onTo
             tone: 'purple',
         },
         {
-            label: payBasis ? PAY_BASIS_LABEL[payBasis] : 'Annual Salary (CTC)',
+            label: 'Yearly Salary',
             value: typeof annualCTC === 'number' && annualCTC >= 0 ? formatCurrencyRounded(annualCTC) : '-',
             icon: <SavingsOutlinedIcon fontSize="small" />,
             tone: 'orange',
