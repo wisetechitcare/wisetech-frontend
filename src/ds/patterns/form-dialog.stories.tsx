@@ -94,3 +94,29 @@ export const Submit: Story = {
     await animationsSettled()
   },
 }
+
+function FocusElsewhere() {
+  const [open, setOpen] = React.useState(false)
+  const field = React.useRef<HTMLInputElement>(null)
+  return (
+    <div className="flex items-center gap-2">
+      <Input aria-label="Unit" ref={field} />
+      <Button onClick={() => setOpen(true)}>New unit</Button>
+      <FormDialog open={open} onOpenChange={setOpen} title="New unit" finalFocus={field}>
+        <p>Closing this returns to the field the new entry is for.</p>
+      </FormDialog>
+    </div>
+  )
+}
+
+/** `finalFocus`: opened by an "add to this list" button, it hands focus back to the list's field. */
+export const ReturnsFocusToAField: Story = {
+  render: () => <FocusElsewhere />,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'New Unit' }))
+    await screen.findByRole('dialog', { name: 'New Unit' })
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(canvas.getByLabelText('Unit')).toHaveFocus())
+    await animationsSettled()
+  },
+}

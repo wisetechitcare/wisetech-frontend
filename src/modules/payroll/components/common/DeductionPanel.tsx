@@ -1,6 +1,7 @@
 import React from 'react';
 import { DeductionBreakdownProps } from '../../types/payroll.types';
 import { formatMoneyDecimal, formatMoneyDecimalTruncated, sumBreakdownEarnings } from '../../utils/payrollFormatters';
+import { isAttendanceLineShown, percentageBase } from '../../utils/attendanceBase';
 import { formatCurrencyDecimal } from '@utils/currency';
 import { Badge } from '@/ds/ui/badge';
 import { InfoTooltip, Tooltip } from '@/ds/ui/tooltip';
@@ -25,9 +26,7 @@ const DeductionPanel: React.FC<DeductionBreakdownProps> = ({
     const fixedEntriesAll = Object.entries(deductionBreakdown?.fixed || {});
 
     const variableEntries = variableEntriesAll.filter(([key, item]: [string, any]) => {
-        if (item?.isActive === false) return false;
-        const meta = rc(item?.name || key);
-        return meta === null || meta.isActive !== false;
+        return isAttendanceLineShown(item, rc(item?.name || key)?.isActive !== false);
     });
     // Include inactive fixed entries only when they have a non-zero extra amount added via Modify
     const fixedEntries = fixedEntriesAll.filter(([key, item]: [string, any]) => {
@@ -159,7 +158,7 @@ const DeductionPanel: React.FC<DeductionBreakdownProps> = ({
         const how = isInactiveWithExtra
             ? 'Manual extra'
             : isPct || isTdsRow
-                ? `${rate} of ${formatAmountOrDash(intermediateSalary)}`
+                ? `${rate} of ${formatAmountOrDash(percentageBase(item, intermediateSalary))}`
                 : `Fixed ${rate}`;
         return {
             key,
@@ -373,7 +372,7 @@ const DeductionPanel: React.FC<DeductionBreakdownProps> = ({
                                             </td>
                                             <td className="text-end">
                                                 <span className={`text-gray-600 fw-bold fs-7 ${sensitiveCls}`}>
-                                                    {isPct || isTdsRow ? formatAmountOrDash(intermediateSalary) : '—'}
+                                                    {isPct || isTdsRow ? formatAmountOrDash(percentageBase(item, intermediateSalary)) : '—'}
                                                 </span>
                                             </td>
                                             <td className="text-end">

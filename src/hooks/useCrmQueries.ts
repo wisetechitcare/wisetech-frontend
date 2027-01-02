@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { ContactRoleCount } from '@/components/contacts/ContactRolesOverview';
 import { queryKeys } from '@/lib/queryKeys';
+import { getContactCountByRoles } from '@services/companies';
 import { getAllLeads, getLeadById, createLead, updateLead, deleteLead } from '@services/leads';
 import { getAllProjects, createProject, updateProjectById as updateProject, deleteProjectById as deleteProject } from '@services/projects';
 
@@ -45,6 +47,14 @@ export const useProject = (id: string | undefined) =>
     queryKey: queryKeys.projects.detail(id ?? ''),
     queryFn: () => import('@services/projects').then((m) => m.getProjectById(id as string)),
     enabled: !!id,
+  });
+
+/** All-time contacts per active role. Reloads on every visit: contacts and roles also change on other tabs. */
+export const useContactRoleCounts = () =>
+  useQuery<ContactRoleCount[]>({
+    queryKey: queryKeys.contacts.roleCounts(),
+    queryFn: async () => (await getContactCountByRoles())?.contactCountByRole ?? [],
+    refetchOnMount: 'always',
   });
 
 export const useCreateLead = () => {

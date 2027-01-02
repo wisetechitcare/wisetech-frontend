@@ -25,7 +25,6 @@ import { fetchDesignations, archiveDesignationById } from "@services/options";
 import { fetchCompanyOverview } from "@services/company";
 import { resolveActiveOrgId } from "@utils/activeOrg";
 import Loader from "@app/modules/common/utils/Loader";
-import { ActionIconButton } from "@app/modules/common/components/ui";
 import DepartmentConfigureForm, { DepartmentItem } from "./DepartmentConfigureForm";
 import WorkingTypeConfigureForm, { WorkingTypeItem } from "./WorkingTypeConfigureForm";
 import SourceOfHireConfigureForm, { SourceOfHireItem } from "./SourceOfHireConfigureForm";
@@ -33,15 +32,14 @@ import OnboardingDocConfigureForm, { OnboardingDocItem } from "./OnboardingDocCo
 import { fetchAllDepartments, archiveDepartmentById } from "@services/company";
 import { fetchWorkingMethods, deleteWorkingMethodById, fetchOnboardingDocs, fetchSrcOfHire, deleteSourceOfHire } from "@services/options";
 import OrganizationConfigureForm from "@pages/company/masters/components/OrganizationConfigureForm";
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
 import {
+  ConfigItemChip,
   ConfigPageLayout,
   ConfigSectionCard,
   ConfigSectionRail,
   C,
   FONT,
   SP,
-  RADIUS,
   KEYFRAMES,
 } from "@app/modules/configuration";
 
@@ -656,77 +654,6 @@ const EmployeeConfigure = () => {
     return <Loader />;
   }
 
-  // ItemChip helper component
-  const ItemChip = ({ item, onEdit, onDelete }: any) => (
-    <div
-      style={{
-        backgroundColor: C.bgCard,
-        border: `1px solid ${C.border}`,
-        borderRadius: RADIUS.md,
-        padding: `${SP.sm} ${SP.md}`,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        transition: 'all 0.2s ease',
-        cursor: 'pointer',
-        marginBottom: SP.md,
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.boxShadow = `0 4px 12px ${C.primaryShadowMd}`;
-        e.currentTarget.style.transform = 'translateY(-2px)';
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.boxShadow = 'none';
-        e.currentTarget.style.transform = 'translateY(0)';
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: SP.sm }}>
-        {item.color && (
-          <div
-            style={{
-              width: '16px',
-              height: '16px',
-              borderRadius: '50%',
-              backgroundColor: item.color,
-              flexShrink: 0,
-            }}
-          />
-        )}
-        <span
-          style={{
-            fontFamily: FONT.body,
-            fontSize: '14px',
-            color: C.textPrimary,
-            fontWeight: 500,
-            maxWidth: '200px',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-          title={item.name}
-        >
-          {item.name}
-        </span>
-      </div>
-      {canWrite && item.isBuiltin && (
-        // Office / On-site / Hybrid: attendance and biometric rules match them by name.
-        <span title="Built in — attendance rules recognise this name, so it can't be renamed or deleted" style={{ color: C.textMuted, flexShrink: 0 }}>
-          <AppIcon name="lock" />
-        </span>
-      )}
-      {canWrite && !item.isBuiltin && <div style={{ display: 'flex', gap: SP.sm, alignItems: 'center', flexShrink: 0 }}>
-        <ActionIconButton iconName="pencil" title="Edit" onClick={() => onEdit(item)} size="sm" />
-        <ActionIconButton
-          iconName="trash"
-          title="Delete"
-          tone="danger"
-          onClick={() => onDelete(item.id)}
-          size="sm"
-        />
-      </div>}
-    </div>
-  );
-
   /**
    * Counts live here, not in the tab table, because they come from the fetched lists.
    * Shifts is the one section the rail cannot count — OrganizationConfigure owns that
@@ -857,7 +784,8 @@ const EmployeeConfigure = () => {
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: SP.md }}>
                   {departments.map((department) => (
-                    <ItemChip
+                    <ConfigItemChip
+                      canWrite={canWrite}
                       key={department.id}
                       item={department}
                       onEdit={handleDepartmentEdit}
@@ -893,7 +821,8 @@ const EmployeeConfigure = () => {
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: SP.md }}>
                   {workingTypes.map((workingType) => (
-                    <ItemChip
+                    <ConfigItemChip
+                      canWrite={canWrite}
                       key={workingType.id}
                       item={workingType}
                       onEdit={handleWorkingTypeEdit}
@@ -924,7 +853,8 @@ const EmployeeConfigure = () => {
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: SP.md }}>
                   {employeeTypes.map((employeeType) => (
-                    <ItemChip
+                    <ConfigItemChip
+                      canWrite={canWrite}
                       key={employeeType.id}
                       item={employeeType}
                       onEdit={handleEmployeeTypeEdit}
@@ -956,7 +886,8 @@ const EmployeeConfigure = () => {
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: SP.md }}>
                   {employeeLevels.map((employeeLevel) => (
-                    <ItemChip
+                    <ConfigItemChip
+                      canWrite={canWrite}
                       key={employeeLevel.id}
                       item={employeeLevel}
                       onEdit={handleEmployeeLevelEdit}
@@ -994,7 +925,8 @@ const EmployeeConfigure = () => {
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: SP.md }}>
                   {onboardingDocs.map((doc) => (
-                    <ItemChip
+                    <ConfigItemChip
+                      canWrite={canWrite}
                       key={doc.id}
                       item={doc}
                       onEdit={handleOnboardingDocEdit}
@@ -1026,7 +958,8 @@ const EmployeeConfigure = () => {
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: SP.md }}>
                   {sourcesOfHire.map((item) => (
-                    <ItemChip
+                    <ConfigItemChip
+                      canWrite={canWrite}
                       key={item.id}
                       item={item}
                       onEdit={handleSourceOfHireEdit}
@@ -1057,7 +990,8 @@ const EmployeeConfigure = () => {
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: SP.md }}>
                   {qualifications.map((qualification) => (
-                    <ItemChip
+                    <ConfigItemChip
+                      canWrite={canWrite}
                       key={qualification.id}
                       item={qualification}
                       onEdit={handleQualificationEdit}
@@ -1112,7 +1046,8 @@ const EmployeeConfigure = () => {
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: SP.md }}>
                   {shifts.map((shift) => (
-                    <ItemChip
+                    <ConfigItemChip
+                      canWrite={canWrite}
                       key={shift.id}
                       item={shift}
                       onEdit={handleShiftEdit}

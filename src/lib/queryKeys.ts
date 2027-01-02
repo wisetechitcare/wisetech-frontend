@@ -27,6 +27,10 @@ export const queryKeys = {
     detail: (id: string) => [...queryKeys.projects.all, 'detail', id] as const,
     mapPoints: () => [...queryKeys.projects.all, 'map-points'] as const,
   },
+  contacts: {
+    all: ['contacts'] as const,
+    roleCounts: () => [...queryKeys.contacts.all, 'role-counts'] as const,
+  },
   /**
    * Task module (Phase 4). The old module used no React Query at all — bare `useEffect`s with
    * no cancellation, which is how one task's data ended up rendering under another task's id.

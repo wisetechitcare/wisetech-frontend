@@ -1,5 +1,5 @@
 import { Autocomplete, InputAdornment, Stack, TextField } from "@mui/material";
-import { GIFT_UNIT_GROUPS, type StandardUnit, unitByCode, UNITS } from "@/lib/constants/units";
+import { type StandardUnit, useUnits } from "@/services/units";
 
 export type GiftSizeValue = { unit: string; size: string };
 
@@ -13,7 +13,8 @@ type Props = {
   keep?: GiftUnit | null;
 };
 
-const GIFT_UNITS: GiftUnit[] = UNITS.filter((u) => GIFT_UNIT_GROUPS.includes(u.group));
+/** The unit a gift run starts with. */
+export const DEFAULT_UNIT_CODE = "UNIT";
 
 const unitLabel = (u: GiftUnit) => (u.symbol === u.name.toLowerCase() ? u.name : `${u.name} (${u.symbol})`);
 
@@ -22,9 +23,11 @@ const unitLabel = (u: GiftUnit) => (u.symbol === u.name.toLowerCase() ? u.name :
  * Countable (Unit, Box): whole gifts each ("2 box"). Measurable (kg, L): amount each ("0.25 kg").
  */
 export default function GiftSizeFields({ value, onChange, keep }: Props) {
-  const options = keep && !GIFT_UNITS.some((u) => u.code === keep.code) ? [keep, ...GIFT_UNITS] : GIFT_UNITS;
+  const { data, isPending, isError } = useUnits();
+  const units: GiftUnit[] = (data ?? []).filter((u) => u.usedInGifts);
+  const options = keep && !units.some((u) => u.code === keep.code) ? [keep, ...units] : units;
   const selected = options.find((u) => u.code === value.unit) ?? null;
-  const countable = (selected ?? unitByCode(value.unit))?.isCountable !== false;
+  const countable = selected?.isCountable !== false;
 
   // A decimal ("0.25") isn't a valid count of boxes: reset it when switching to a countable unit.
   const pickUnit = (next: GiftUnit) =>
@@ -34,6 +37,7 @@ export default function GiftSizeFields({ value, onChange, keep }: Props) {
     <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
       <Autocomplete
         options={options}
+        loading={isPending}
         value={selected}
         onChange={(_, next) => next && pickUnit(next)}
         groupBy={(u) => u.group}
@@ -41,7 +45,14 @@ export default function GiftSizeFields({ value, onChange, keep }: Props) {
         isOptionEqualToValue={(a, b) => a.code === b.code}
         disableClearable={selected !== null}
         fullWidth
-        renderInput={(params) => <TextField {...params} label="Unit" />}
+        renderInput={(params) => (
+          <TextField
+            {...params}
+            label="Unit"
+            error={isError}
+            helperText={isError ? "Units could not be loaded. Close this and try again." : undefined}
+          />
+        )}
       />
       <TextField
         label="Quantity"

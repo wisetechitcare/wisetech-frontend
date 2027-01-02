@@ -1,6 +1,8 @@
 import dayjs from 'dayjs';
 import { saveAs } from 'file-saver';
+import { isAttendanceLineShown } from './attendanceBase';
 import { formatValue } from './payrollFormatters';
+import { amountInWords } from '@/lib/utils/common/amount-in-words';
 import { getTimeTokens } from '@utils/timeFormat';
 import { getCurrencySymbol, usesIndianGrouping, getCurrencyLocale, currencyPrefix } from '@utils/currency';
 import { PAY_BASIS_LABEL, type PayBasis } from '@modules/payroll/payBasis';
@@ -160,26 +162,6 @@ function reconcile(amount: number, parsed: ParsedQty | null, nominal: number, is
         }
     }
     return flat;
-}
-
-function amountInWords(n: number): string {
-    const value = Math.round(Math.abs(n));
-    if (value === 0) return 'Zero Rupees Only';
-    const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven',
-        'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
-    const t = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
-    const h = (x: number): string => {
-        if (!x) return '';
-        if (x < 20) return a[x];
-        if (x < 100) return t[Math.floor(x / 10)] + (x % 10 ? ' ' + a[x % 10] : '');
-        return a[Math.floor(x / 100)] + ' Hundred' + (x % 100 ? ' ' + h(x % 100) : '');
-    };
-    const parts: string[] = [];
-    if (Math.floor(value / 10000000)) parts.push(h(Math.floor(value / 10000000)) + ' Crore');
-    if (Math.floor((value % 10000000) / 100000)) parts.push(h(Math.floor((value % 10000000) / 100000)) + ' Lakh');
-    if (Math.floor((value % 100000) / 1000)) parts.push(h(Math.floor((value % 100000) / 1000)) + ' Thousand');
-    if (value % 1000) parts.push(h(value % 1000));
-    return `Rupees ${parts.join(' ')} Only`;
 }
 
 // ─── Computed slip model ──────────────────────────────────────────────────────
@@ -360,7 +342,7 @@ export function buildSlipModel(input: SalarySlipExportInput): SlipModel {
 
     // ── Deductions ────────────────────────────────────────────────────────────
     const variableDeductionEntries = sortedEntries(Object.entries(ded.variable || {}))
-        .filter(([key, item]: [string, any]) => item?.isActive !== false && isVisible([key, item]));
+        .filter(([key, item]: [string, any]) => isAttendanceLineShown(item, isVisible([key, item])));
 
     const fixedDeductionEntries = sortedEntries(Object.entries(ded.fixed || {}))
         .filter(([key, item]: [string, any]) => {
@@ -621,7 +603,7 @@ export function buildSlipModel(input: SalarySlipExportInput): SlipModel {
         // Kept at full precision, never truncated: this is the term that has to make
         // the live net land exactly on the register's figure.
         netAdjustment: netSalary - derivedNet,
-        netInWords: amountInWords(netSalary),
+        netInWords: amountInWords(Math.round(netSalary), 'INR'),
 
         salaryHistory,
         ledger,

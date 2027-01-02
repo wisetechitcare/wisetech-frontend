@@ -2775,7 +2775,11 @@ export const updateReimbursementPaymentById = async (id: string, payload: {
     }
 }
 
-export const getAllEmployeeWithMonthDailyHourlySalary = async (id?: string, date?: string) => {
+/**
+ * `background`: the rate only fills in a figure on a page that is not a salary screen (the timesheet's cost
+ * column). A locked salary then rejects quietly instead of opening the salary PIN prompt over that page.
+ */
+export const getAllEmployeeWithMonthDailyHourlySalary = async (id?: string, date?: string, opts?: { background?: boolean }) => {
     try {
         let endpoint = `${API_BASE_URL}/${EMPLOYEE.GET_ALL_EMPLOYEE_WITH_MONTH_DAILY_HOURLY_SALARY}`;
 
@@ -2790,7 +2794,7 @@ export const getAllEmployeeWithMonthDailyHourlySalary = async (id?: string, date
 
         const url = params.toString() ? `${endpoint}?${params.toString()}` : endpoint;
 
-        const { data } = await axios.get(url);
+        const { data } = await axios.get(url, opts?.background ? { skipSecurityPrompt: true } as object : undefined);
         return data;
     } catch (err) {
         throw err;

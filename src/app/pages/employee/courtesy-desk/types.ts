@@ -121,7 +121,7 @@ export interface CourtesyDrive {
   costPerGift?: number | null;
   /** What ONE gift contains, as a decimal string ("250"). Always "1" for countable units. */
   sizePerGift?: string;
-  /** Unit code (see lib/constants/units). */
+  /** Unit code (see services/units). */
   sizeUnit?: string;
   /** Unit symbol, shown verbatim ("kg", "box"). */
   sizeUnitSymbol?: string;

@@ -1,3 +1,4 @@
+import { keepReturnPath } from '@app/routing/returnPath'
 import {AuthModel} from './_models'
 import {securityPinBus, isSecurityLockedResponse, SECURITY_AREA_HEADER} from '@utils/securityPinBus'
 import { SUPPORT_VIEW_TOKEN_MARKER } from '@services/platformSupport'
@@ -109,6 +110,7 @@ export const isSessionDeathResponse = (error: any): boolean => {
 export const endSessionAndRedirect = () => {
   removeAuth()
   if (!window.location.pathname.startsWith('/auth')) {
+    keepReturnPath(window.location.pathname)
     window.location.href = '/auth'
   }
 }

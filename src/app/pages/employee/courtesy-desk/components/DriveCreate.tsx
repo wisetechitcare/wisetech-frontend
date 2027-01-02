@@ -36,14 +36,14 @@ import {
 } from "../store/courtesyDeskStore";
 import type { ConfigOption, CourtesyDrive } from "../types";
 import { GIFT_RUN_LABEL, giftSizeError, recipientQty } from "../types";
-import GiftSizeFields, { type GiftSizeValue, type GiftUnit } from "./GiftSizeFields";
-import { DEFAULT_UNIT_CODE, unitByCode } from "@/lib/constants/units";
+import GiftSizeFields, { DEFAULT_UNIT_CODE, type GiftSizeValue, type GiftUnit } from "./GiftSizeFields";
+import { type StandardUnit, useUnits } from "@/services/units";
 
-/** A run's own unit as a picker option: a standard one, or the older company unit it was saved with. */
+/** A run's own unit as a picker option, for when it is not in the list: retired, or an older company unit. */
 function runUnitOption(drive: CourtesyDrive | null | undefined): GiftUnit | null {
   if (!drive?.sizeUnit) return null;
   const symbol = drive.sizeUnitSymbol || drive.sizeUnit;
-  return unitByCode(drive.sizeUnit) ?? {
+  return {
     code: drive.sizeUnit,
     name: symbol,
     symbol,
@@ -60,8 +60,8 @@ function runSizeValue(drive: CourtesyDrive): GiftSizeValue {
   return { unit, size: counts.size === 1 ? String([...counts][0]) : "" };
 }
 
-const sizeIsCountable = (keep: GiftUnit | null, v: GiftSizeValue) =>
-  (unitByCode(v.unit) ?? (keep?.code === v.unit ? keep : undefined))?.isCountable !== false;
+const sizeIsCountable = (units: StandardUnit[] | undefined, keep: GiftUnit | null, v: GiftSizeValue) =>
+  (units?.find((u) => u.code === v.unit) ?? (keep?.code === v.unit ? keep : undefined))?.isCountable !== false;
 
 /**
  * Modal Quantity → API. Countable: one gift = 1 Box, Quantity = gifts each ("2 Box").
@@ -123,7 +123,8 @@ export function DriveCreateModal({
   const [costPerGift, setCostPerGift] = useState("");
   const keepUnit = runUnitOption(fromDrive);
   const [size, setSize] = useState<GiftSizeValue>({ unit: "", size: "1" });
-  const countable = sizeIsCountable(keepUnit, size);
+  const { data: units } = useUnits();
+  const countable = sizeIsCountable(units, keepUnit, size);
 
   useEffect(() => {
     if (!open) return;
@@ -452,7 +453,8 @@ export function DriveEditModal({ open, drive, onClose }: DriveEditModalProps) {
   const [saving, setSaving] = useState(false);
   const keepUnit = runUnitOption(drive);
   const [size, setSize] = useState<GiftSizeValue>({ unit: "", size: "1" });
-  const countable = sizeIsCountable(keepUnit, size);
+  const { data: units } = useUnits();
+  const countable = sizeIsCountable(units, keepUnit, size);
 
   useEffect(() => {
     if (!open || !drive) return;

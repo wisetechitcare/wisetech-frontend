@@ -104,6 +104,7 @@ export function FormDialog({
   subheader,
   footer,
   modal = true,
+  finalFocus,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -151,6 +152,8 @@ export function FormDialog({
    * modal dialog makes unclickable and treats as an outside press. Same host settings as FullscreenWizard.
    */
   modal?: boolean
+  /** Where focus goes on closing, when it is not the control that opened the dialog. */
+  finalFocus?: React.ComponentProps<typeof DialogContent>["finalFocus"]
 } & VariantProps<typeof formDialogVariants>) {
   const [askDiscard, setAskDiscard] = React.useState(false)
 
@@ -168,7 +171,11 @@ export function FormDialog({
         modal={modal}
         disablePointerDismissal={!modal}
       >
-        <DialogContent showCloseButton={false} className={cn(formDialogVariants({ size }))}>
+        <DialogContent
+          showCloseButton={false}
+          className={cn(formDialogVariants({ size }))}
+          finalFocus={finalFocus}
+        >
           <BrandHeader
             titleAs={DialogTitle}
             title={title}

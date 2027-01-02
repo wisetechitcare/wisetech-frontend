@@ -232,7 +232,7 @@ import { SettingsRow, SettingsSection } from "@/ds/patterns/settings-section";
 
 Storybook: **Components / Charts**. A chart is a `ChartCard` with one of the components below in it. Never import `@tanstack/charts`, Recharts, ECharts or ApexCharts in a feature, and never hand-draw bars or rings. Live screens keep their old charts until each one moves: see `docs/DATA_VISUALIZATION_AUDIT.md`.
 
-The screen fetches, filters, sorts and totals the data. The chart only draws it, with the tooltip, legend, colours, keyboard and dark mode. The hover bubble of `DonutChart` and `CartesianChart` is the shared `Tooltip` in the popover's white.
+The screen fetches, filters, sorts and totals the data. The chart only draws it, with the tooltip, legend, colours, keyboard and dark mode. The hover bubble of `DonutChart`, `CartesianChart` and `HorizontalBarChart` is the shared `Tooltip` in the popover's white. It follows the pointer and shows only on a bar, column, area or slice, not on the empty space around it; with the arrow keys it sits on the selected mark. A `CartesianChart` with a line reacts to the nearest category, because a line is too thin to hit.
 
 ### ChartCard — the frame, and the loading, empty and error states
 
@@ -320,8 +320,28 @@ interface StatusMonth {
 - The value axis starts at zero. `formatValue` formats the axis and the tooltip.
 - `stack` works on bars and areas. Bars with another `stack` name, or none, stand beside the stack. Lines never stack, so a target or an average keeps its own value.
 - `tone` takes a status, a hue or an admin's hex, like `DonutChart`'s. It colours the mark, the legend and the tooltip. Without it: the next chart colour.
-- `onSelect(row, selection)`: a click gives `selection.series` and `selection.value`. A click that misses gives the nearest series, lines included, so for a target or an average open the whole month. The arrow keys move by category, so Enter leaves `selection` out when there are several series: open the whole month then.
+- `onSelect(row, selection)`: a click gives `selection.series` and `selection.value`. A click beside the bars and areas does nothing. In a chart with a line, it gives the nearest series, lines included, so for a target or an average open the whole month. The arrow keys move by category, so Enter leaves `selection` out when there are several series: open the whole month then.
 - Not supported: a second value axis, zoom, amounts written on the marks.
+
+### HorizontalBarChart — named amounts as horizontal bars
+
+File: `src/ds/patterns/cartesian-chart.tsx` · Storybook: **Components / Charts / Cartesian Chart**, story Horizontal Bars
+
+```tsx
+import { HorizontalBarChart } from "@/ds/patterns/cartesian-chart"
+
+// Names in one left-aligned column, the amount at the end of each bar. The screen sorts the items
+<HorizontalBarChart
+  aria-label="Contacts By Roles" // the card's title
+  items={roles.map((role) => ({ role, label: role.name, value: role.contactCount, tone: role.color || undefined }))}
+  total={totalContacts} // adds each bar's share to the tooltip
+  onSelect={({ role }) => openContacts(role.id)}
+/>
+```
+
+- `tone` takes a status, a hue or an admin's hex. No tone: the brand colour.
+- `onSelect` gets your own item back, so names may repeat. A row of 0 cannot be opened.
+- The chart is as tall as its rows need: 32px each. A very long name is cut with "…"; the tooltip shows it in full.
 
 ### RankedBarList — amounts side by side
 

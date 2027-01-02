@@ -9,6 +9,7 @@ import { FullscreenWizardModal } from "@/ds/patterns/fullscreen-wizard";
 import { Tooltip } from "@/ds/ui/tooltip";
 import { CrmWorkspace } from "../../forms/CrmWorkspace";
 import { CrmSection } from "../../forms/CrmSection";
+import { CompanyLogoField } from "./CompanyLogoField";
 import { ContactAddressSection } from "../../forms/ContactAddressSection";
 import { COMPANY_STATUS_OPTIONS } from "../../crmListRowSx";
 import { getAllClientCompanies, getAllCompanyTypes, getAllCompanyServices, createCompanyService } from "@services/companies";
@@ -172,6 +173,7 @@ const SubCompanyForm: React.FC<Props> = ({
   const [cities, setCities] = useState<City[]>([]);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [savedLogo, setSavedLogo] = useState<string | null>(null);
   const [showCompanyTypeModal, setShowCompanyTypeModal] = useState(false);
   const formikRef = useRef<FormikProps<FormValues>>(null);
   // X / Esc / Cancel ask before throwing away unsaved edits - same prompt as every wizard form.
@@ -296,9 +298,9 @@ const SubCompanyForm: React.FC<Props> = ({
 
           if (subCompany) {
             // Set logo preview if exists
-            if (subCompany.logo) {
-              setLogoPreview(subCompany.logo);
-            }
+            setLogoPreview(subCompany.logo || null);
+            setSavedLogo(subCompany.logo || null);
+            setLogoFile(null);
 
             // Find country by multiple possible matches
             const findCountryByValue = (value: any) => {
@@ -484,6 +486,7 @@ const SubCompanyForm: React.FC<Props> = ({
           ...EMPTY_GST_VALUES,
         });
         setLogoPreview(null);
+        setSavedLogo(null);
         setLogoFile(null);
         setFormSections(cloneSubCompanyDefaults());
         setCustomErrors({});
@@ -513,19 +516,9 @@ const SubCompanyForm: React.FC<Props> = ({
     }
   };
 
-  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files?.[0]) {
-      const file = e.target.files[0];
-      setLogoFile(file);
-      setLogoPreview(URL.createObjectURL(file));
-    }
-  };
-
-  const handleRemoveLogo = () => {
-    setLogoFile(null);
-    setLogoPreview(null);
-    const input = document.getElementById("subcompany-logo") as HTMLInputElement | null;
-    if (input) input.value = "";
+  const handleLogoChange = (logo: string | null, file: File | null) => {
+    setLogoPreview(logo);
+    setLogoFile(file);
   };
 
   // Custom field values live inline on the schema (field.value), like the Company form.
@@ -888,34 +881,13 @@ const SubCompanyForm: React.FC<Props> = ({
                     <>
                       {sec.id === "details" && (
                         <CrmSection title="Logo">
-                          <div className="crm-avatar-wrap">
-                            <label
-                              htmlFor="subcompany-logo"
-                              className={`crm-avatar-circle${logoPreview ? " has-image" : ""}`}
-                            >
-                              {logoPreview ? (
-                                <img src={logoPreview} alt="Logo preview" />
-                              ) : (
-                                <span className="crm-avatar-placeholder">
-                                  <AppIcon name="bi-buildings" />
-                                  <span>Add logo</span>
-                                </span>
-                              )}
-                            </label>
-                            <div className="crm-avatar-actions">
-                              <Box sx={{ display: "flex", gap: "0.5rem" }}>
-                                <WtButton inverted onClick={() => document.getElementById("subcompany-logo")?.click()}>
-                                  {logoPreview ? "Change logo" : "Upload logo"}
-                                </WtButton>
-                                {logoPreview && (
-                                  <WtButton onClick={handleRemoveLogo}>Cancel</WtButton>
-                                )}
-                              </Box>
-                              <span className="crm-avatar-hint">{logoFile?.name || "PNG or JPG · shown on company lists"}</span>
-                            </div>
-                            {/* Own id: this form opens on top of the company form, which has its own "logo" input. */}
-                            <input type="file" id="subcompany-logo" accept="image/*" onChange={handleLogoChange} hidden />
-                          </div>
+                          <CompanyLogoField
+                            id="subcompany-logo"
+                            logo={logoPreview}
+                            savedLogo={savedLogo}
+                            fileName={logoFile?.name}
+                            onChange={handleLogoChange}
+                          />
                         </CrmSection>
                       )}
                       {renderSection(sec)}

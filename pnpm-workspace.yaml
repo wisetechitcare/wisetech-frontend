@@ -10,12 +10,12 @@
 overrides:
   nth-check: '>=2.0.1' # ReDoS via inefficient regex complexity
   brace-expansion: '>=5.0.11' # DoS via exponential-time expansion / uncontrolled recursion (all paths are on 5.x)
-  js-yaml: '>=4.3.0' # quadratic CPU from YAML merge-key chains
+  js-yaml: '>=5.4.1 <6' # quadratic CPU from YAML merge-key chains
   immutable: '>=5.1.8' # List 32-bit trie overflow -> unrecoverable corruption
   fast-uri: '>=3.1.4' # host confusion via literal backslash
   postcss: '>=8.5.18' # arbitrary file read / information disclosure
   "eslint-plugin-jsx-a11y>minimatch": "^3.1.2" # jsx-a11y@6.10.2 compiled code calls `(0, _minimatch.default)` — minimatch v9+ CJS has __esModule:true but no default export, crashing at lint time
-  minimatch: '>=9.0.7' # ReDoS via repeated wildcards (stays in-major: estree is already on 9.x)
+  minimatch: '>=11.0.8 <12' # ReDoS via repeated wildcards; build tooling only
   socket.io-parser: '>=4.2.7' # zero-attachment memory exhaustion
   nanoid: '>=3.3.16' # non-secure generator can loop indefinitely
   source-map-js: '>=1.2.2' # event-loop DoS via indexed source-map section offsets
@@ -25,6 +25,19 @@ overrides:
   undici: '>=8.12.2' # DoS via excessive content-encodings (GHSA-xjj6-f33q-929c), via jsdom
   cross-spawn: '>=7.1.0 <8' # command injection on Windows when spawning batch files (critical, GHSA-ghv9-86vm-4v8m), via shadcn CLI / execa
   '@tanstack/react-virtual': '3.14.22' # React 19 support; material-react-table pins 3.10.6 (same major)
+  # Found by `pnpm audit` on 2027-01-01. Capped at the major, like vite above.
+  uuid: '>=11.1.1 <12' # via exceljs, which uses only v4
+  fast-xml-parser: '>=5.12.1 <6' # via aws-amplify
+  postcss-selector-parser: '>=7.1.8 <8' # via shadcn CLI
+  hono: '>=4.13.26 <5' # via shadcn CLI
+  '@hono/node-server': '>=2.1.6 <3' # via shadcn CLI
+  semver@6: '>=6.3.2 <7'
+  semver@7: '>=7.8.6 <8'
+  glob: '>=15.0.14 <16' # via Storybook
+  terser: '>=5.51.3 <6' # via vite
+  moment: '>=2.31.0 <3' # via @types/chart.js
+  '@vitest/browser': 4.1.12 # the version of `vitest` in package.json: raise them together
+  '@vitest/coverage-v8': 4.1.12
   ws: '>=8.23.4 <9'           # memory-exhaustion and CPU DoS from crafted frames (GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525), via puppeteer-core and storybook. Capped at the major, like vite above
   unzipper: '>=0.12.4'        # Zip Slip arbitrary file write via sibling-prefix path validation bypass (GHSA-2756-j7rr-9464), via exceljs
   parse5: '>=8.1.1 <9'        # DoS via incorrect low-surrogate pairing (GHSA-wp8c-jm64-5g84), via jsdom. Capped at the major, like vite above
