@@ -145,7 +145,6 @@ const ContactRolesOverview = ({
       {totalContacts > 0 ? (
         <ChartCard
           title={TITLE}
-          description="Select a bar to see its contacts."
           action={
             <SelectField
               label="Sort By"
@@ -153,7 +152,6 @@ const ContactRolesOverview = ({
               value={sort}
               onValueChange={(next) => setSort(next as ContactRoleSort)}
               searchable={false}
-              className="w-52 max-sm:mt-2"
             />
           }
         >
@@ -163,6 +161,7 @@ const ContactRolesOverview = ({
             total={totalContacts}
             formatValue={formatCount}
             onSelect={({ role }) => onSelectRole(role)}
+            className="cursor-pointer"
           />
         </ChartCard>
       ) : (
