@@ -1,8 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, fn, userEvent, waitFor } from "storybook/test"
 
-import { CartesianChart, SeriesCurve, SeriesMark, type CartesianSelection } from "./cartesian-chart"
+import {
+  CartesianChart,
+  HorizontalBarChart,
+  SeriesCurve,
+  SeriesMark,
+  type CartesianSelection,
+  type HorizontalBarItem,
+} from "./cartesian-chart"
 import { ChartCard } from "./chart-card"
+
+import { animationsSettled } from "@/ds/lib/motion"
 
 /** Every story's row: one month, with the fields that story draws. */
 interface ChartMonth {
@@ -75,6 +84,16 @@ const SALARY_MONTHS: ChartMonth[] = ["Apr", "May", "Jun", "Jul", "Aug", "Sep"].m
   return { month, basic: 600, net, pf: 80, tax: 40, average: (600 + net) / 2 }
 })
 
+const LEAD_SOURCES: HorizontalBarItem[] = [
+  { label: "Partner Agency", value: 18 },
+  { label: "Existing Client", value: 12 },
+  { label: "Architect", value: 9, tone: "#9AA0DC" },
+  { label: "Consultant", value: 6, tone: "amber" },
+  { label: "Contractor", value: 0 },
+]
+
+const selectSource = fn<(item: HorizontalBarItem) => void>()
+
 const selectMonth = fn<(row: ChartMonth, selection?: CartesianSelection<ChartMonth>) => void>()
 
 /** Clicks a point given in the chart's own pixels. */
@@ -86,7 +105,8 @@ const clickAt = async (canvasElement: HTMLElement, x: number, y: number) => {
 
 /**
  * Columns, grouped columns, lines and areas from one component: the screen passes the rows, the category field and
- * the series. On a screen it sits in a `ChartCard`, whose title is also the chart's `aria-label`.
+ * the series. On a screen it sits in a `ChartCard`, whose title is also the chart's `aria-label`. Horizontal bars are
+ * `HorizontalBarChart`, from the same file.
  */
 const meta = {
   title: "Components/Charts/Cartesian Chart",
@@ -112,9 +132,9 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** One series of columns. Tab into the chart, move with the arrow keys, Enter selects the month. */
+/** One series of columns. The tooltip follows the pointer over a column. Tab into the chart, move with the arrow keys, Enter selects the month. */
 export const Columns: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     const chart = await canvas.findByRole("img", { name: "Leads received per month" })
     await userEvent.tab()
     await expect(chart).toHaveFocus()
@@ -126,6 +146,20 @@ export const Columns: Story = {
     await waitFor(() => expect(tip()).toBe("MayReceived37"))
     await userEvent.keyboard("{Enter}")
     await expect(selectMonth.mock.lastCall?.[0].month).toBe("May")
+
+    const { left, top, width, height } = canvasElement.querySelector(".ts-chart__bar > *")!.getBoundingClientRect()
+    const pointer = { clientX: left + width / 2, clientY: top + height / 2 }
+    await userEvent.pointer({ target: chart, coords: pointer })
+    await waitFor(() => expect(tip()).toBe("AprReceived41"))
+    await waitFor(() => {
+      const { bottom } = document.querySelector("[data-slot=tooltip-content]")!.getBoundingClientRect()
+      expect(pointer.clientY - bottom).toBeGreaterThanOrEqual(0)
+      expect(pointer.clientY - bottom).toBeLessThan(10)
+    })
+
+    await userEvent.pointer({ target: chart, coords: { ...pointer, clientY: top - 10 } })
+    await waitFor(() => expect(tip()).toBe(""))
+    await animationsSettled()
   },
 }
 
@@ -209,6 +243,7 @@ export const StackedLeadsTrend: Story = {
     await userEvent.keyboard("{Enter}")
     await expect(selectMonth.mock.lastCall?.[0].month).toBe("Apr")
     await expect(selectMonth.mock.lastCall?.[1]).toBeUndefined()
+    await animationsSettled()
   },
 }
 
@@ -285,5 +320,35 @@ export const StackedSalary: Story = {
     await waitFor(() =>
       expect(canvas.getByRole("status").textContent).toBe("AprBasic Salary600Net Payable800PF80PTax40Average700"),
     )
+  },
+}
+
+/**
+ * `HorizontalBarChart`: names on the left, the amount at the end of each bar. Tab into the chart, move with the arrow
+ * keys, Enter opens a row. The tooltip adds the share, and shows on a bar, not on the empty space beside it.
+ */
+export const HorizontalBars: Story = {
+  args: { "aria-label": "Leads by Source" },
+  render: (args) => (
+    <HorizontalBarChart aria-label={args["aria-label"]} items={LEAD_SOURCES} total={45} onSelect={selectSource} />
+  ),
+  play: async ({ canvas }) => {
+    const chart = await canvas.findByRole("img", { name: "Leads by Source" })
+    await userEvent.tab()
+    await expect(chart).toHaveFocus()
+    const tip = () => canvas.getByRole("status").textContent
+    await waitFor(() => expect(tip()).toBe("Partner Agency1840%"))
+    await userEvent.keyboard("{ArrowDown}")
+    await waitFor(() => expect(tip()).toBe("Existing Client1227%"))
+    await userEvent.keyboard("{Enter}")
+    await expect(selectSource.mock.lastCall?.[0].label).toBe("Existing Client")
+
+    const { right, top, height } = canvas.getByText("Contractor").getBoundingClientRect()
+    const besideTheName = { clientX: right + 10, clientY: top + height / 2 }
+    await userEvent.pointer({ target: chart, coords: { ...besideTheName, clientX: right + 200 } })
+    await waitFor(() => expect(tip()).toBe(""))
+    await userEvent.pointer({ target: chart, coords: besideTheName })
+    await waitFor(() => expect(tip()).toBe("Contractor00%"))
+    await animationsSettled()
   },
 }

@@ -6,8 +6,10 @@ export const FIELD_CONTROL_RADIUS = "rounded-4xl";
 export const FIELD_MENU_RADIUS = "rounded-2xl";
 /** Selected chips inside Combobox / multi pickers. */
 export const FIELD_CHIP_RADIUS = "rounded-4xl";
-/** Multi-line text areas (soft pill, not capsule). */
-export const FIELD_TEXTAREA_RADIUS = "rounded-2xl";
+/** Multi-line text areas: the corner a 44px pill shows, so it matches the fields around it. */
+export const FIELD_TEXTAREA_RADIUS = "rounded-[1.375rem]";
+/** The fill of Input and NumberField, over the kit's grey one, so every field looks the same. */
+export const FIELD_CONTROL_SURFACE = "bg-transparent shadow-theme-xs dark:bg-gray-900";
 
 export function resolveFieldHint(
   hint?: string,

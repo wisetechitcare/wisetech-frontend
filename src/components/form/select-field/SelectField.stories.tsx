@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import SelectField, { type SelectFieldProps, type SelectOption } from "./SelectField";
 
@@ -66,6 +66,21 @@ export const Searchable: Story = {
     placeholder: "Search departments",
   },
   render: (args) => <ControlledSelect {...args} initialValue="finance" />,
+};
+
+/** The last entry of the menu opens something else, whatever is typed. */
+export const WithAction: Story = {
+  args: { searchable: true, action: { label: "New Department", onSelect: fn() } },
+  render: (args) => <ControlledSelect {...args} initialValue="finance" />,
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole("combobox"));
+    await userEvent.click(await within(document.body).findByRole("option", { name: "New Department" }));
+    await expect(args.action?.onSelect).toHaveBeenCalledTimes(1);
+    await expect(args.onValueChange).not.toHaveBeenCalled();
+    await expect(canvas.getByRole("combobox")).toHaveValue("Finance");
+    // The accessibility check runs next, on the closed menu.
+    await waitFor(() => expect(within(document.body).queryByRole("listbox")).toBeNull());
+  },
 };
 
 export const Invalid: Story = {

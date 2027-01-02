@@ -18,7 +18,7 @@ export enum ChartCardStatus {
 export interface ChartCardProps {
   title: React.ReactNode
   description?: React.ReactNode
-  /** Header controls, e.g. a filter or a fullscreen button. */
+  /** Header controls, e.g. a filter: beside the title, and below it on phones. */
   action?: React.ReactNode
   /** A one-line insight or total under the chart. */
   footer?: React.ReactNode
@@ -39,7 +39,7 @@ export interface ChartCardProps {
 export function ChartCard({ title, description, action, footer, status, message, onRetry, className, children }: ChartCardProps) {
   return (
     <Card size="sm" variant="panel" className={cn("min-w-0", className)}>
-      <CardHeader>
+      <CardHeader className="max-sm:flex max-sm:flex-col">
         <CardTitle>{title}</CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
         {action && <CardAction>{action}</CardAction>}
