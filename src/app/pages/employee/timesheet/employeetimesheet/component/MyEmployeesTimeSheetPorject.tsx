@@ -396,11 +396,14 @@ const MyEmployeesTimeSheetPorject = ({
     });
   }, []);
 
+  // The rates only feed the cost column, so they are fetched for people who see that column, and quietly:
+  // a locked salary leaves the cost blank rather than putting the salary PIN prompt over the timesheet.
   useEffect(() => {
-    if (!startDate) return;
+    if (!canSeeCost || !startDate) return;
     getAllEmployeeWithMonthDailyHourlySalary(
       undefined,
-      startDate?.format("YYYY-MM-DD")
+      startDate?.format("YYYY-MM-DD"),
+      { background: true }
     )
       .then((res) => {
         const salaryMap: Record<string, number> = {};
@@ -415,7 +418,7 @@ const MyEmployeesTimeSheetPorject = ({
       .catch((err) => {
         console.error("Error fetching employee salaries:", err);
       });
-  }, [startDate]);
+  }, [canSeeCost, startDate]);
 
   useEventBus(EVENT_KEYS.NewTimeLogFromCreated, () => {
     if (startDate && endDate) {

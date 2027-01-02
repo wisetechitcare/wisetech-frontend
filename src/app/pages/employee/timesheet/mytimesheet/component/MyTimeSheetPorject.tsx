@@ -428,11 +428,14 @@ const MyTimeSheetProject = ({
     });
   }, []);
 
+  // The rate only feeds the cost column, so it is fetched for people who see that column, and quietly:
+  // a locked salary leaves the cost blank rather than putting the salary PIN prompt over the timesheet.
   useEffect(() => {
-    if (!employeeId || !startDate) return;
+    if (!canSeeCost || !employeeId || !startDate) return;
     getAllEmployeeWithMonthDailyHourlySalary(
       employeeId,
-      startDate?.format("YYYY-MM-DD")
+      startDate?.format("YYYY-MM-DD"),
+      { background: true }
     )
       .then((res) => {
         setHourlySalary(res?.salaries[0]?.hourlySalary);
@@ -441,7 +444,7 @@ const MyTimeSheetProject = ({
       .catch((err) => {
         console.error("Error fetching timesheets:", err);
       });
-  }, [employeeId, startDate, projectId]);
+  }, [canSeeCost, employeeId, startDate, projectId]);
 
   useEventBus(EVENT_KEYS.NewTimeLogFromCreated, () => {
     if (startDate && endDate) {
