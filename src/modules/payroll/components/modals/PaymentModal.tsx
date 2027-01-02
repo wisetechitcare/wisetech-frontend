@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Row, Col, Card } from 'react-bootstrap';
 import { Formik, Form as FormikForm, FormikValues } from 'formik';
 import * as Yup from 'yup';
+import dayjs from 'dayjs';
 import { Banknote, CheckCircle2, Mail } from 'lucide-react';
 import TextInput from '@app/modules/common/inputs/TextInput';
 import { DatePickerField } from '@/ds/ui/date-picker-field';
@@ -9,6 +10,7 @@ import { toWireDate } from '@utils/dateFormats';
 import DropDownInput from "@app/modules/common/inputs/DropdownInput";
 import { KTIcon } from '@metronic/helpers';
 import { formatMoney2 } from '../../utils/payrollFormatters';
+import { isPaymentEmailOnByDefault } from '../../utils/paymentEmailDefault';
 import { getCurrencyLocale, currencyPrefix } from '@utils/currency';
 import { FormDialog } from '@/ds/patterns/form-dialog';
 import { Badge } from '@/ds/ui/badge';
@@ -74,12 +76,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
     const salaryInHand = Math.max(0, netPayable);
     const salaryPending = Math.max(0, salaryInHand - salaryPaid);
 
-    const currentDate = new Date();
-    const paymentDate = month && year ? new Date(`${month} 1, ${year}`) : null;
-    const isCurrentMonth = paymentDate
-        ? paymentDate.getFullYear() === currentDate.getFullYear() &&
-          paymentDate.getMonth() === currentDate.getMonth()
-        : true;
+    const emailOnByDefault = month && year ? isPaymentEmailOnByDefault(dayjs(new Date(`${month} 1, ${year}`))) : true;
 
     const [activeTab, setActiveTab] = useState(initialCategory || 'SALARY');
 
@@ -338,7 +335,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                         paidAt: initialValues.paidAt || new Date().toISOString().split('T')[0],
                         _netSalary: netPayable,
                         _salaryPaid: salaryPaid,
-                        sendEmail: isCurrentMonth,
+                        sendEmail: emailOnByDefault,
                     }}
                     validationSchema={paymentSchema}
                     onSubmit={onSubmit}
@@ -599,15 +596,11 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                                             id="sendEmailToggle"
                                             checked={values.sendEmail !== false}
                                             onChange={(e) => setFieldValue('sendEmail', e.target.checked)}
-                                            disabled={!isCurrentMonth}
-                                            style={{ width: '2.5rem', height: '1.25rem', cursor: isCurrentMonth ? 'pointer' : 'not-allowed' }}
+                                            style={{ width: '2.5rem', height: '1.25rem', cursor: 'pointer' }}
                                         />
                                         <label className="form-check-label fw-semibold text-gray-700 fs-7" htmlFor="sendEmailToggle">
                                             <Mail className="size-4 me-1 inline text-primary" aria-hidden />
                                             Send Email Notification
-                                            {!isCurrentMonth && (
-                                                <span className="text-muted fs-8 ms-1">(current month only)</span>
-                                            )}
                                         </label>
                                     </div>
                                     <div className="d-flex gap-3">
