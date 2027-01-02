@@ -35,6 +35,7 @@ import { useEventBus } from "@hooks/useEventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import { getRatingByCompanyId } from "@services/projects";
 import SubCompanyForm from "./SubCompanryForm";
+import { CompanyLogoField } from "./CompanyLogoField";
 import { fetchAllEmployeesSelectedData } from "@services/employee";
 import MultiSelectWithInlineCreate, { Option } from "@app/modules/common/components/MultiSelectWithInlineCreate";
 import { transformToOptions, createNewCompanyService, createNewCompanyType, createNewServiceUnderType } from "@app/modules/common/components/InlineCreateHelpers";
@@ -211,6 +212,7 @@ const NewCompanyForm: React.FC<Props> = ({
   const [cities, setCities] = useState<City[]>([]);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [savedLogo, setSavedLogo] = useState<string | null>(null);
   const [showCompanyTypeModal, setShowCompanyTypeModal] = useState(false);
   const [ratingFactors, setRatingFactors] = useState<any[]>([]);
   const [showSubCompanyForm, setShowSubCompanyForm] = useState(false);
@@ -443,9 +445,9 @@ const NewCompanyForm: React.FC<Props> = ({
             // Set logo preview if exists
 
             setPrefix(company?.prefix || "");
-            if (company.logo) {
-              setLogoPreview(company.logo);
-            }
+            setLogoPreview(company.logo || null);
+            setSavedLogo(company.logo || null);
+            setLogoFile(null);
 
             // Find country by multiple possible matches
             const findCountryByValue = (value: any) => {
@@ -682,6 +684,7 @@ const NewCompanyForm: React.FC<Props> = ({
           ],
         });
         setLogoPreview(null);
+        setSavedLogo(null);
         setLogoFile(null);
         setStates([]);
         setCities([]);
@@ -711,19 +714,9 @@ const NewCompanyForm: React.FC<Props> = ({
   };
 
 
-  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files?.[0]) {
-      const file = e.target.files[0];
-      setLogoFile(file);
-      setLogoPreview(URL.createObjectURL(file));
-    }
-  };
-
-  const handleRemoveLogo = () => {
-    setLogoFile(null);
-    setLogoPreview(null);
-    const input = document.getElementById("logo") as HTMLInputElement | null;
-    if (input) input.value = "";
+  const handleLogoChange = (logo: string | null, file: File | null) => {
+    setLogoPreview(logo);
+    setLogoFile(file);
   };
 
   // ── Per-company custom sections/fields ────────────────────────────────────────
@@ -973,6 +966,8 @@ const NewCompanyForm: React.FC<Props> = ({
       if (editingCompanyId) {
         await updateClientCompany(editingCompanyId, {
           ...finalCleanPayload,
+          // Empty values are left out of the payload above, so a removed logo has to be sent as null.
+          ...(savedLogo && !logoPreview ? { logo: null } : {}),
           companyTypeIds: companyTypeIdsMerged,
           overallRating: weightedAverageRating ?? 0.0,
         });
@@ -1539,47 +1534,13 @@ const NewCompanyForm: React.FC<Props> = ({
                   <>
                     {step.id === "project_details" && (
                       <CrmSection title="Company Logo">
-                        <div className="crm-avatar-wrap">
-                          <label
-                            htmlFor="logo"
-                            className={`crm-avatar-circle${logoPreview ? " has-image" : ""}`}
-                            title="Upload company logo"
-                          >
-                            {logoPreview ? (
-                              <img src={logoPreview} alt="Logo preview" />
-                            ) : (
-                              <span className="crm-avatar-placeholder">
-                                <AppIcon name="bi-building" />
-                                <span>Add logo</span>
-                              </span>
-                            )}
-                          </label>
-                          <div className="crm-avatar-actions">
-                            <Box sx={{ display: "flex", gap: "0.5rem" }}>
-                              <Button
-                                variant="outline"
-                                onClick={() => document.getElementById("logo")?.click()}
-                              >
-                                {logoPreview ? "Change logo" : "Upload logo"}
-                              </Button>
-                              {logoPreview && (
-                                <Button variant="outline" onClick={handleRemoveLogo}>
-                                  Cancel
-                                </Button>
-                              )}
-                            </Box>
-                            <span className="crm-avatar-hint">
-                              {logoFile?.name || "PNG or JPG · shown on company lists"}
-                            </span>
-                          </div>
-                          <input
-                            type="file"
-                            id="logo"
-                            accept="image/*"
-                            onChange={handleLogoChange}
-                            style={{ display: "none" }}
-                          />
-                        </div>
+                        <CompanyLogoField
+                          id="logo"
+                          logo={logoPreview}
+                          savedLogo={savedLogo}
+                          fileName={logoFile?.name}
+                          onChange={handleLogoChange}
+                        />
                       </CrmSection>
                     )}
                     {sections.map(renderSection)}
