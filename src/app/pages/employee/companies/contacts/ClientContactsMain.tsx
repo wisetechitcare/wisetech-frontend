@@ -534,7 +534,7 @@ ${contact.note ? `📝 Note: ${contact.note}` : ""}`;
         </div>
       </div>
       <DataTable<any>
-        caption={isDrillDown ? drillTableName : "Client Contacts"}
+        caption={isDrillDown ? "Client Contacts · By Role" : "Client Contacts"}
         columns={columns}
         data={contacts}
         getRowId={(r) => r.id}

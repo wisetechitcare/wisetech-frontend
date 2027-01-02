@@ -102,6 +102,15 @@ const processCompany = (company: Company): ProcessedCompany => {
   };
 };
 
+/** What a drill-down narrowed the companies by, keyed by its context column. */
+const DRILL_DIMENSION_LABEL: Record<string, string> = {
+  companyTypeName: "By Company Type",
+  status: "By Status",
+  services: "By Service",
+  subServices: "By Sub-Service",
+  location: "By Location",
+};
+
 const ClientCompaniesMain = ({
   statusId,
   companyTypeId,
@@ -229,6 +238,9 @@ const ClientCompaniesMain = ({
   // Separate pref bucket per drilled dimension so each drill keeps its own
   // lean defaults without colliding with the full-page `Client-Companies` prefs.
   const drillTableName = `CompanyDrill_${drillContextKey ?? "base"}`;
+  // The people-facing name (the full-screen title, the table's accessible name): the key above is
+  // a preferences bucket, never a heading.
+  const drillCaption = `Client Companies · ${DRILL_DIMENSION_LABEL[drillContextKey ?? ""] ?? "Drill-Down"}`;
 
   const columns = useMemo<ColumnDef<ProcessedCompany, any>[]>(
     () => {
@@ -566,7 +578,7 @@ const ClientCompaniesMain = ({
         )}
       </div>
       <DataTable<ProcessedCompany>
-        caption={isDrillDown ? drillTableName : "Client Companies"}
+        caption={isDrillDown ? drillCaption : "Client Companies"}
         columns={columns}
         data={companies}
         getRowId={(r) => r.id}
