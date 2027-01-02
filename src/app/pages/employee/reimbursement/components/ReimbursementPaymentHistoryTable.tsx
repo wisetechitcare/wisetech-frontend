@@ -17,6 +17,7 @@ import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { DataTable, SortableHeader, type ColumnDef } from '@/ds/patterns/data-table';
+import { sumShown } from '@/ds/patterns/data-table-totals';
 import { DataTableExport } from '@/ds/patterns/data-table-export';
 
 type PeriodFilter = 'monthly' | 'yearly' | 'allTime';
@@ -202,20 +203,6 @@ const ReimbursementPaymentHistoryTable: React.FC<ReimbursementPaymentHistoryTabl
         return Array.from(map.values());
     }, [payments, employeeCode, employeeName, batchSubmissionMap, batchApprovalMap]);
 
-    // One pass for the three footers. Rows and footers print through the same `money`, so a footer
-    // equals the sum of the rows above it to the paisa (they once used different decimal places).
-    const totals = useMemo(
-        () => batchRows.reduce(
-            (t, r) => ({
-                requested: t.requested + r.totalRequestAmount,
-                paid: t.paid + r.totalAmountPaid,
-                remaining: t.remaining + r.totalRemainingAmount,
-            }),
-            { requested: 0, paid: 0, remaining: 0 },
-        ),
-        [batchRows],
-    );
-
     const openBatch = useCallback((r: BatchRow) => {
         setSelectedApprovalInstanceId(r.approvalInstanceId ?? null);
         setSelectedBatchId(r.batchId);
@@ -254,14 +241,14 @@ const ReimbursementPaymentHistoryTable: React.FC<ReimbursementPaymentHistoryTabl
                 meta: { label: 'Total request amount', exportValue: (r) => fmtAmount(r.totalRequestAmount) },
                 header: ({ column }) => <SortableHeader column={column} title="Total Request Amount" />,
                 cell: ({ row }) => amountCell(row.original.totalRequestAmount, 'text-muted-foreground'),
-                footer: () => amountCell(totals.requested),
+                footer: ({ table }) => amountCell(sumShown(table, (r) => r.totalRequestAmount)),
             },
             {
                 accessorKey: 'totalAmountPaid',
                 meta: { label: 'Total paid amount', exportValue: (r) => fmtAmount(r.totalAmountPaid) },
                 header: ({ column }) => <SortableHeader column={column} title="Total Paid Amount" />,
                 cell: ({ row }) => amountCell(row.original.totalAmountPaid, 'font-semibold text-success-foreground'),
-                footer: () => amountCell(totals.paid, 'text-success-foreground'),
+                footer: ({ table }) => amountCell(sumShown(table, (r) => r.totalAmountPaid), 'text-success-foreground'),
             },
             {
                 accessorKey: 'totalRemainingAmount',
@@ -272,10 +259,10 @@ const ReimbursementPaymentHistoryTable: React.FC<ReimbursementPaymentHistoryTabl
                     row.original.totalRemainingAmount,
                     row.original.totalRemainingAmount > 0 ? 'font-semibold text-foreground' : 'text-success-foreground',
                 ),
-                footer: () => amountCell(totals.remaining),
+                footer: ({ table }) => amountCell(sumShown(table, (r) => r.totalRemainingAmount)),
             },
         ];
-    }, [totals, openBatch]);
+    }, [openBatch]);
 
     return (
         <>

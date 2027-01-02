@@ -2,6 +2,7 @@ import * as React from "react"
 import { X } from "lucide-react"
 import { cn } from "@/ds/lib/utils"
 import { Button } from "@/ds/ui/button"
+import { suitsAutoFacet } from "./data-table-auto-facet"
 import {
   colDefMeta,
   columnLabel,
@@ -70,7 +71,8 @@ export function facetColumns<T extends RowData>(
     // An explicit option list (even one still loading, i.e. empty) is authoritative and renders as a
     // filter-row Combobox — never derive chips from the rows on screen for it.
     if (cfg.options) continue
-    const chips = cfg.chips !== false
+    const auto = facet === "auto"
+    const chips = !auto && cfg.chips !== false
     const seen = new Set<string>()
     for (const row of data) {
       const raw = () => (col.accessorFn ? col.accessorFn(row, 0) : (row as Record<string, unknown>)[col.id])
@@ -79,7 +81,9 @@ export function facetColumns<T extends RowData>(
     const options = [...seen]
       .sort((a, b) => a.localeCompare(b))
       .map((value) => ({ value, label: value }))
-    if (!options.length) continue
+    if (auto && !suitsAutoFacet(col.columnDef, seen, data.length)) continue
+    // An auto column keeps its dropdown while the rows load, so a remembered choice is not read as typed text.
+    if (!options.length && !auto) continue
     out.push({
       columnId: col.id,
       label: columnLabel(col),

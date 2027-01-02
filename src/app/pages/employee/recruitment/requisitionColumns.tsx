@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { Box, Typography } from "@mui/material";
 import type { ColumnDef } from '@/ds/patterns/data-table';
 
 import { Badge } from '@/ds/ui/badge';
 
-import { type SemanticTone } from "@app/modules/common/components/ui";
+import type { SemanticTone } from "@app/theme/tokens";
+import { PersonCell } from "@/ds/patterns/person";
+import { emptyCell } from "./applicationColumns";
 import { actionsColumn } from "@app/modules/common/components/table/columns";
 import type { JobRequisition } from "@services/recruitment";
 import { formatCurrencyCompact } from "@utils/currency";
@@ -64,14 +65,7 @@ export function requisitionColumns(
       id: "title",
       header: "Role",
       size: 220,
-      cell: ({ row }) => (
-        <Box>
-          <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>{row.original.title}</Typography>
-          {row.original.prefix ? (
-            <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>{row.original.prefix}</Typography>
-          ) : null}
-        </Box>
-      ),
+      cell: ({ row }) => <PersonCell showAvatar={false} name={row.original.title} code={row.original.prefix} />,
     },
     {
       accessorFn: (r) => r.prefix ?? "—",
@@ -83,16 +77,16 @@ export function requisitionColumns(
       accessorFn: (r) => stageOf(r).label,
       id: "status",
       header: "Status",
-      meta: { label: "Status", facet: true },
+      meta: { label: "Status", facet: { chips: false } },
       size: 150,
       cell: ({ row }) => {
         const r = row.original;
         const meta = stageOf(r);
         return (
-          <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
+          <div className="flex flex-wrap gap-1">
             {r.isActive === false ? <Badge variant='neutral'>Archived</Badge> : null}
             <Badge variant={meta.tone}>{meta.label}</Badge>
-          </Box>
+          </div>
         );
       },
     },
@@ -110,7 +104,7 @@ export function requisitionColumns(
         (r.branchId && opts.branchName?.(r.branchId)) || "—",
       id: "branch",
       header: "Branch",
-      meta: { label: "Branch", facet: true },
+      meta: { label: "Branch", facet: { chips: false } },
       size: 140,
     },
     {
@@ -118,20 +112,20 @@ export function requisitionColumns(
         (r.employeeLevelId && opts.levelName?.(r.employeeLevelId)) || "—",
       id: "level",
       header: "Level",
-      meta: { label: "Level", facet: true },
+      meta: { label: "Level", facet: { chips: false } },
       size: 130,
     },
     {
       accessorFn: (r) => r.requisitionStage?.name ?? "—",
       id: "lifecycle",
       header: "Lifecycle",
-      meta: { label: "Lifecycle", facet: true },
+      meta: { label: "Lifecycle", facet: { chips: false } },
       size: 140,
       cell: ({ row }) =>
         row.original.requisitionStage?.name ? (
           <Badge variant='indigo'>{row.original.requisitionStage.name}</Badge>
         ) : (
-          <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>—</Typography>
+          emptyCell
         ),
     },
     {
@@ -142,9 +136,9 @@ export function requisitionColumns(
       cell: ({ row }) => {
         const label = ctcLabel(row.original.minCtc, row.original.maxCtc, row.original.currency);
         return label ? (
-          <Typography sx={{ fontSize: 13 }}>{label}</Typography>
+          <span>{label}</span>
         ) : (
-          <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>—</Typography>
+          emptyCell
         );
       },
     },

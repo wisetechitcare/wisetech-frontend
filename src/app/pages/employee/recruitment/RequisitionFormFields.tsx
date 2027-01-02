@@ -1,17 +1,16 @@
-import { Stack, Typography } from "@mui/material";
-import { WtField, WtMoneyField } from "@app/modules/common/components/ui";
+import { useFormikContext } from "formik";
 import { DatePickerField } from "@/ds/ui/date-picker-field";
+import { NumberField } from "@/ds/ui/number-field";
+import { FormikTextArea, FormikTextField } from "@/ds/patterns/formik-fields";
+import { SearchSelect } from "@/ds/patterns/search-select";
 import { DepartmentDesignationFields } from "@app/modules/common/components/DepartmentDesignationFields";
 import { RecruitmentBranchField } from "./RecruitmentBranchField";
-import { bandErrors, parseHeadcount } from "./requisitionFormModel";
+import { bandErrors } from "./requisitionFormModel";
+import type { JobCreateFormValues } from "./jobCreateFormValues";
 import type { RequisitionPayload } from "@services/recruitment";
+import { currencyInputFormat } from "@utils/currency";
 
 export interface RequisitionFormFieldsProps {
-    value: RequisitionPayload;
-    onChange: (next: RequisitionPayload) => void;
-    /** Headcount as typed text (avoids number-input “15” when replacing 1). */
-    headcountText: string;
-    onHeadcountTextChange: (text: string) => void;
     companyId?: string;
     /** ISO currency for the CTC band (branch-resolved). */
     bandCurrency?: string | null;
@@ -19,19 +18,16 @@ export interface RequisitionFormFieldsProps {
     levels?: ReadonlyArray<{ id: string; name: string }>;
     hideLevels?: boolean;
     stages?: ReadonlyArray<{ id: string; name: string }>;
-    /** Rejected-status notice for edit modal. */
+    /** Rejected-status notice on edit. */
     rejectedNotice?: boolean;
     disabled?: boolean;
 }
 
-/**
- * Internal role fields — one UI for Roles edit modal and Create Role wizard.
- */
+const toOptions = (rows: ReadonlyArray<{ id: string; name: string }>) =>
+    rows.map((r) => ({ value: r.id, label: r.name }));
+
+/** Internal role fields of the Create / Edit Role wizard, bound to its `role.*` values. */
 export function RequisitionFormFields({
-    value,
-    onChange,
-    headcountText,
-    onHeadcountTextChange,
     companyId,
     bandCurrency,
     branchUsable = true,
@@ -41,69 +37,51 @@ export function RequisitionFormFields({
     rejectedNotice = false,
     disabled = false,
 }: RequisitionFormFieldsProps) {
+    const { values, setFieldValue } = useFormikContext<JobCreateFormValues>();
+    const value = values.role;
     const band = bandErrors(value.minCtc, value.maxCtc);
-    const { valid: headcountValid } = parseHeadcount(headcountText);
-    const patch = (partial: Partial<RequisitionPayload>) => onChange({ ...value, ...partial });
+    const patch = (partial: Partial<RequisitionPayload>) => void setFieldValue("role", { ...value, ...partial });
+    const headcount = values.headcountText === "" ? Number.NaN : Number(values.headcountText);
+    const money = currencyInputFormat(bandCurrency ?? undefined);
 
     return (
-        <Stack spacing={2}>
+        <div className="flex flex-col gap-4">
             {rejectedNotice && (
-                <Typography sx={{ fontSize: 12.5, color: "text.secondary" }}>
+                <p className="text-sm text-muted-foreground">
                     This requisition was rejected. Adjust it, save, then resubmit it for approval.
-                </Typography>
+                </p>
             )}
-            <WtField
-                label="Title"
-                required
-                fullWidth
-                value={value.title}
-                onChange={(v) => patch({ title: v })}
-                disabled={disabled}
-            />
-            <WtField
-                label="Job Description"
-                fullWidth
-                multiline
-                minRows={3}
-                maxRows={5}
-                value={value.jobDescription ?? ""}
-                onChange={(v) => patch({ jobDescription: v })}
-                disabled={disabled}
-            />
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                <WtField
+            <FormikTextField name="role.title" label="Title" required disabled={disabled} />
+            <FormikTextArea name="role.jobDescription" label="Job Description" className="min-w-0" rows={3} disabled={disabled} />
+            <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <NumberField
                     label="Headcount"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    step={1}
-                    required
-                    sx={{ flex: 1 }}
-                    value={headcountText}
-                    onChange={onHeadcountTextChange}
-                    error={headcountText !== "" && !headcountValid ? "At least 1" : undefined}
-                    disabled={disabled}
+                    isRequired
+                    validationBehavior="aria"
+                    minValue={1}
+                    formatOptions={{ maximumFractionDigits: 0 }}
+                    value={headcount}
+                    onChange={(n) => void setFieldValue("headcountText", Number.isNaN(n) ? "" : String(n))}
+                    isDisabled={disabled}
                 />
                 <DatePickerField
                     label="Target Start Date"
-                    className="flex-1"
                     value={value.targetStartDate}
                     onChange={(v) => patch({ targetStartDate: v || null })}
                     isDisabled={disabled}
                 />
                 {!hideLevels && (
-                    <WtField
+                    <SearchSelect
+                        id="role-level"
                         label="Seniority"
-                        sx={{ flex: 1 }}
-                        clearable
                         value={value.employeeLevelId ?? ""}
-                        onChange={(v) => patch({ employeeLevelId: v || null })}
-                        options={levels.map((l) => ({ value: l.id, label: l.name }))}
+                        onValueChange={(v) => patch({ employeeLevelId: v })}
+                        options={toOptions(levels)}
                         placeholder="Not set"
                         disabled={disabled}
                     />
                 )}
-            </Stack>
+            </div>
             <RecruitmentBranchField
                 companyId={companyId}
                 required
@@ -118,39 +96,44 @@ export function RequisitionFormFields({
                 onChange={(next) => patch({ departmentId: next.departmentId, designationId: next.designationId })}
                 disabled={disabled}
             />
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                <WtMoneyField
+            <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <NumberField
                     label="Min CTC"
-                    per="year"
-                    currency={bandCurrency ?? undefined}
-                    sx={{ flex: 1 }}
-                    value={value.minCtc}
-                    onChange={(v) => patch({ minCtc: v })}
-                    error={band.min}
+                    description="Per year"
+                    steppers={false}
+                    minValue={0}
+                    formatOptions={money}
+                    value={value.minCtc ?? Number.NaN}
+                    onChange={(n) => patch({ minCtc: Number.isNaN(n) ? null : n })}
+                    isInvalid={!!band.min}
+                    errorMessage={band.min}
+                    isDisabled={disabled}
                 />
-                <WtMoneyField
+                <NumberField
                     label="Max CTC"
-                    per="year"
-                    currency={bandCurrency ?? undefined}
-                    sx={{ flex: 1 }}
-                    value={value.maxCtc}
-                    onChange={(v) => patch({ maxCtc: v })}
-                    error={band.max}
+                    description="Per year"
+                    steppers={false}
+                    minValue={0}
+                    formatOptions={money}
+                    value={value.maxCtc ?? Number.NaN}
+                    onChange={(n) => patch({ maxCtc: Number.isNaN(n) ? null : n })}
+                    isInvalid={!!band.max}
+                    errorMessage={band.max}
+                    isDisabled={disabled}
                 />
                 {stages.length > 0 && (
-                    <WtField
+                    <SearchSelect
+                        id="role-stage"
                         label="Stage"
-                        clearable
-                        sx={{ flex: 1 }}
                         value={value.requisitionStageId ?? ""}
-                        onChange={(v) => patch({ requisitionStageId: v || null })}
-                        options={stages.map((s) => ({ value: s.id, label: s.name }))}
+                        onValueChange={(v) => patch({ requisitionStageId: v })}
+                        options={toOptions(stages)}
                         placeholder="Default"
                         disabled={disabled}
                     />
                 )}
-            </Stack>
-        </Stack>
+            </div>
+        </div>
     );
 }
 

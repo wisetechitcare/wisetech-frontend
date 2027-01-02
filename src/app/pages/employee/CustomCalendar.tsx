@@ -80,7 +80,7 @@ function CustomCalendar() {
 
     const [birthdayCardTarget, setBirthdayCardTarget] = useState<BirthdayCardTarget | null>(null);
     const [hiddenCats, setHiddenCats] = useState<Set<string>>(readHiddenCategories);
-    const [legendPick, setLegendPick] = useState<string | null>(null);
+    const [legendPicks, setLegendPicks] = useState<string[]>([]);
     const [showOptionsModal, setShowOptionsModal] = useState<boolean>(false);
     const [showHolidayForm, setShowHolidayForm] = useState<boolean>(false);
     const [showMeetingsForm, setShowMeetingsForm] = useState<boolean>(false);
@@ -127,13 +127,13 @@ function CustomCalendar() {
 
     const mergedEvents = useMemo(() => [...holidays, ...calendarEvents], [holidays, calendarEvents]);
     const visibleEvents = useMemo(
-        () => mergedEvents.filter((event) => !hiddenCats.has(filterKeyOf(event)) && matchesLegendKey(filterKeyOf(event), legendPick)),
-        [mergedEvents, hiddenCats, legendPick],
+        () => mergedEvents.filter((event) => !hiddenCats.has(filterKeyOf(event)) && matchesLegendKey(filterKeyOf(event), legendPicks)),
+        [mergedEvents, hiddenCats, legendPicks],
     );
     // As in Storybook, a weekly off is only its tent in the day's corner, never a badge.
     const gridEvents = useMemo(() => visibleEvents.filter((event) => !isWeeklyOff(event)), [visibleEvents]);
 
-    // The icons set in Calendar → Configure, or their defaults, in their event's colour; a holiday has none.
+    // The icons set in Calendar → Configure, or their defaults, in their event's colour.
     const iconsByDay = useMemo(() => {
         const days = new Map<string, Map<string, { icon: string; color?: string }>>();
         visibleEvents.forEach((event) => {
@@ -159,8 +159,8 @@ function CustomCalendar() {
     const saveHiddenCats = (next: Set<string>) => {
         localStorage.setItem(HIDDEN_CATEGORIES_KEY, JSON.stringify(Array.from(next)));
         setHiddenCats(next);
-        // The pick may have just been hidden, leaving the legend with no entry to undo it.
-        setLegendPick(null);
+        // A pick may have just been hidden, leaving the legend with no entry to undo it.
+        setLegendPicks([]);
     };
     const toggleCats = (keys: string[]) => {
         const next = new Set(hiddenCats);
@@ -229,7 +229,7 @@ function CustomCalendar() {
                         eventClick={({ event }) => showEvent(toWorkspaceEvent(event))}
                         datesSet={showYears}
                         legend={config && (
-                            <WorkspaceLegend config={config} hiddenCats={hiddenCats} value={legendPick} onValueChange={setLegendPick} />
+                            <WorkspaceLegend config={config} hiddenCats={hiddenCats} value={legendPicks} onValueChange={setLegendPicks} />
                         )}
                         actions={isMobile ? (
                             // The legend is always visible on a larger screen, and "New" is in the bottom nav here.

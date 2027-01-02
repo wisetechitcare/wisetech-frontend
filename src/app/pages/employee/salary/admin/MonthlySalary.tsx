@@ -4,11 +4,13 @@ import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@redux/store";
 import SalarySummaryCard from "./SalarySummaryCard";
 import { DataTable } from '@/ds/patterns/data-table';
+import { sumShown } from '@/ds/patterns/data-table-totals';
 
 import ExportButton from "@app/modules/common/components/ExportButton";
 import { useSalaryFilters, SalaryFilterToolbar, StatusFilter } from "./SalaryTableFilters";
 import { useSalaryMaster } from "@modules/payroll/hooks/useSalaryComponentNames";
 import QuickPayModal from "@modules/payroll/components/modals/QuickPayModal";
+import { PayrollLockDialog, PayrollLockMode } from "@modules/payroll/components/modals/PayrollLockDialog";
 import PayrollRunExclusionsDialog from "./PayrollRunExclusionsDialog";
 import { saveSelectedEmployee } from "@redux/slices/employee";
 import { saveToggleChange } from "@redux/slices/attendanceStats";
@@ -24,7 +26,6 @@ import { formatDate } from '@utils/dateFormats';
 import { payrollService } from "@modules/payroll/services/payrollService";
 import { usePayrollStatus, type PayrollPhase } from "@modules/payroll/hooks/usePayrollStatus";
 import { toast, confirmDialog } from "@app/modules/common/components/ui/feedback";
-import { showDialog } from "@app/modules/common/components/ui/dialogStore";
 import { Calculator, Lock, Unlock, Info } from "lucide-react";
 import { apiErrorMessage } from '@utils/apiError';
 import { canSection } from '@utils/can';
@@ -37,6 +38,8 @@ interface MonthlySalaryProps {
   // Notifies the parent so it can refetch — the API returns active employees
   // only by default, so inactive ones must be requested from the server.
   onStatusFilterChange?: (status: StatusFilter) => void;
+  /** The month / year control, shown in the table toolbar so it stays within reach in full screen. */
+  periodPicker?: React.ReactNode;
 }
 
 interface SalarySummary {
@@ -53,13 +56,15 @@ interface SalarySummary {
  *   0 Pay        — salary still owed (govt may be owed too)
  *   1 Pay Govt   — salary settled, statutory dues left
  *   2 Paid ✓     — nothing left to pay
- *   3 —          — no employee on the row, so no action at all
+ *   3 Not generated — no payroll row for the month yet, so nothing can be paid against it
+ *   4 —          — no employee on the row, so no action at all
  *
  * Must stay in step with the button the cell renders; both read the same two
  * fields, so a row can never sort into a bucket its label disagrees with.
  */
 const payActionRank = (row: any): number => {
-  if (!row?.employeeId) return 3;
+  if (!row?.employeeId) return 4;
+  if (!row.payrollGenerated) return 3;
   const salaryDue = Math.round(Number(row.dueAmount) || 0);
   const govtDue = Math.round(Number(row.govtPending) || 0);
   if (salaryDue > 0) return 0;
@@ -69,15 +74,16 @@ const payActionRank = (row: any): number => {
 
 /** Cell value for the Action column — the words on the button, so the column's own
  *  search box matches what the reader sees rather than a rank number. */
-const PAY_ACTION_LABEL = ['Pay', 'Pay Govt', 'Paid ✓', '-'];
+const PAY_ACTION_LABEL = ['Pay', 'Pay Govt', 'Paid ✓', 'Not generated', '-'];
 
 const PHASE_BADGE: Record<PayrollPhase, { label: string; variant: 'neutral' | 'warning' | 'success' }> = {
   NOT_GENERATED: { label: 'Not Generated', variant: 'neutral' },
   DRAFT: { label: 'Draft', variant: 'warning' },
+  PARTLY_LOCKED: { label: 'Partly Locked', variant: 'warning' },
   LOCKED: { label: 'Locked', variant: 'success' },
 };
 
-const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isLoading = false, onStatusFilterChange }) => {
+const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isLoading = false, onStatusFilterChange, periodPicker }) => {
   const canWriteSalary = canSection("finance.salary", "write");
 
   const dispatch = useDispatch();
@@ -93,7 +99,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
   // Employees the last payroll run left out, with the reason; opens the list after a run.
   const [runExclusions, setRunExclusions] = useState<{ configFailures: PayrollRunExclusion[]; failedEmployees: PayrollRunExclusion[] } | null>(null);
 
-  const { payroll, phase, refetch: refetchPayrollStatus } = usePayrollStatus(month.month() + 1, month.year());
+  const { payrolls, phase, lockedAt, lockedCount, refetch: refetchPayrollStatus } = usePayrollStatus(month.month() + 1, month.year());
 
   const triggerSalaryRefetch = useCallback(() => {
     dispatch(saveToggleChange(!toggleChange));
@@ -134,61 +140,11 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
     }
   }, [phase, month, refetchPayrollStatus, triggerSalaryRefetch]);
 
-  const handleLock = useCallback(async () => {
-    if (!payroll) return;
-    const confirmed = await confirmDialog({
-      icon: 'warning',
-      title: 'Lock Payroll',
-      text: `Lock ${month.format('MMMM YYYY')} payroll? Salary records become immutable — config changes will not affect this month. You can unlock later with a reason.`,
-      confirmText: 'Lock',
-    });
-    if (!confirmed) return;
-
-    setActionLoading(true);
-    try {
-      const result = await payrollService.lockPayroll(payroll.id);
-      await refetchPayrollStatus();
-      triggerSalaryRefetch();
-      toast({
-        icon: 'success',
-        title: 'Payroll Locked',
-        text: `${result?.data?.lockedCount ?? ''} salary records locked for ${month.format('MMMM YYYY')}.`,
-      });
-    } catch (err: any) {
-      toast({ icon: 'error', title: 'Lock Failed', text: apiErrorMessage(err, 'An error occurred.') });
-    } finally {
-      setActionLoading(false);
-    }
-  }, [payroll, month, refetchPayrollStatus, triggerSalaryRefetch]);
-
-  const handleUnlock = useCallback(async () => {
-    if (!payroll) return;
-    const result = await showDialog({
-      variant: 'warning',
-      title: 'Unlock Payroll',
-      message: `Why are you unlocking ${month.format('MMMM YYYY')} payroll? Unlocked records can be regenerated and will reflect current config.`,
-      confirmLabel: 'Unlock',
-      cancelLabel: 'Cancel',
-      input: { placeholder: 'Reason for unlocking…', label: 'Reason', required: true },
-    });
-    if (!result.isConfirmed || !result.value) return;
-
-    setActionLoading(true);
-    try {
-      const res = await payrollService.unlockPayroll(payroll.id, result.value);
-      await refetchPayrollStatus();
-      triggerSalaryRefetch();
-      toast({
-        icon: 'success',
-        title: 'Payroll Unlocked',
-        text: `${res?.data?.unlockedCount ?? ''} salary records unlocked. You can now regenerate.`,
-      });
-    } catch (err: any) {
-      toast({ icon: 'error', title: 'Unlock Failed', text: apiErrorMessage(err, 'An error occurred.') });
-    } finally {
-      setActionLoading(false);
-    }
-  }, [payroll, month, refetchPayrollStatus, triggerSalaryRefetch]);
+  const [lockDialog, setLockDialog] = useState<PayrollLockMode | null>(null);
+  const afterLockChange = useCallback(async () => {
+    await refetchPayrollStatus();
+    triggerSalaryRefetch();
+  }, [refetchPayrollStatus, triggerSalaryRefetch]);
 
   const filters = useSalaryFilters(employeesData);
   const { filteredEmployeeSummaries, statusFilter } = filters;
@@ -291,6 +247,8 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
       return {
         id: summary.employeeCode || 'N/A',
         employeeId: summary.employeeId || null,
+        // Absent on an older API response: keep the Pay button rather than hide it by mistake.
+        payrollGenerated: summary.payrollGenerated ?? true,
         name: summary.fullName || 'N/A',
         subOrganization: summary.subOrganization || 'N/A',
         department: summary.department || 'N/A',
@@ -354,27 +312,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
     return rows.sort(byName);
   }, [filteredEmployeeSummaries, statusFilter]);
 
-  // Column totals across ALL filtered rows (matches the export totals).
   const fmtMoney = (n: number) => `${currencyPrefix()}${Math.round(n).toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
-  const columnTotals = useMemo(() => {
-    const num = (v: any) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
-    return tableData.reduce(
-      (acc: any, r: any) => {
-        acc.basicSalary += num(r.basicSalary);
-        acc.overTimeAmount += num(r.overTimeAmount);
-        acc.totalSalaryAfterAttendance += num(r.totalSalaryAfterAttendance);
-        acc.professionalFees += num(r.professionalFees);
-        acc.tds2 += num(r.tds2);
-        acc.professionalTax += num(r.professionalTax);
-        acc.retention += num(r.retention);
-        acc.netAmount += num(r.netAmount);
-        acc.amountPaid += num(r.amountPaid);
-        acc.dueAmount += num(r.dueAmount);
-        return acc;
-      },
-      { basicSalary: 0, overTimeAmount: 0, totalSalaryAfterAttendance: 0, professionalFees: 0, tds2: 0, professionalTax: 0, retention: 0, netAmount: 0, amountPaid: 0, dueAmount: 0 }
-    );
-  }, [tableData]);
 
   const exportColumns = useMemo(() => [
     { key: 'id', header: 'ID', type: 'text' as const },
@@ -430,9 +368,14 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
       <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
         <div className="flex items-center gap-2">
           <Badge variant={PHASE_BADGE[phase].variant} dot>{PHASE_BADGE[phase].label}</Badge>
-          {phase === 'LOCKED' && payroll?.lockedAt && (
+          {phase === 'LOCKED' && lockedAt && (
             <span className="text-xs text-muted-foreground">
-              Locked on {formatDate(payroll.lockedAt)}
+              Locked on {formatDate(lockedAt)}
+            </span>
+          )}
+          {phase === 'PARTLY_LOCKED' && (
+            <span className="text-xs text-muted-foreground">
+              {lockedCount} of {payrolls.length} companies locked
             </span>
           )}
         </div>
@@ -449,14 +392,14 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                 <Calculator className="size-4" />
                 {phase === 'NOT_GENERATED' ? 'Generate Payroll' : 'Regenerate'}
               </Button>
-              {phase === 'DRAFT' && (
+              {(phase === 'DRAFT' || phase === 'PARTLY_LOCKED') && (
                 <Tooltip>
                   <TooltipTrigger
                     render={
                       <Button
                         variant="default"
                         size="sm"
-                        onClick={handleLock}
+                        onClick={() => setLockDialog(PayrollLockMode.LOCK)}
                         disabled={actionLoading || isLoading}
                       />
                     }
@@ -469,14 +412,14 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
               )}
             </>
           )}
-          {canWriteSalary && phase === 'LOCKED' && (
+          {canWriteSalary && (phase === 'LOCKED' || phase === 'PARTLY_LOCKED') && (
             <Tooltip>
               <TooltipTrigger
                 render={
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={handleUnlock}
+                    onClick={() => setLockDialog(PayrollLockMode.UNLOCK)}
                     disabled={actionLoading || isLoading}
                   />
                 }
@@ -508,18 +451,21 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
           caption="Monthly Salary"
           filters={<SalaryFilterToolbar filters={filters} onStatusChange={onStatusFilterChange} />}
           toolbar={(ctx) => (
-            <ExportButton
-              // What the table shows: rows after search and filters, columns not hidden, both in order.
-              data={ctx.rows}
-              columns={ctx.visibleColumnIds.flatMap((id) => exportColumns.filter((c) => c.key === id))}
-              filename={`monthly-salary-${month.format('MMM-YYYY').toLowerCase()}`}
-              title={`Monthly Salary — ${month.format('MMMM YYYY')}`}
-              subtitle="Employee-wise salary, deductions and payment status"
-              sheetName="Monthly Salary"
-              showTotals
-              totalLabel="TOTAL"
-              disabled={ctx.rows.length === 0}
-            />
+            <>
+              {periodPicker}
+              <ExportButton
+                // What the table shows: rows after search and filters, columns not hidden, both in order.
+                data={ctx.rows}
+                columns={ctx.visibleColumnIds.flatMap((id) => exportColumns.filter((c) => c.key === id))}
+                filename={`monthly-salary-${month.format('MMM-YYYY').toLowerCase()}`}
+                title={`Monthly Salary — ${month.format('MMMM YYYY')}`}
+                subtitle="Employee-wise salary, deductions and payment status"
+                sheetName="Monthly Salary"
+                showTotals
+                totalLabel="TOTAL"
+                disabled={ctx.rows.length === 0}
+              />
+            </>
           )}
           columns={[
             {
@@ -557,7 +503,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                 if (cell.getValue() === "-" || !cell.getValue()) return "-";
                 return `${currencyPrefix()}${Math.round(Number(cell.getValue()))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => fmtMoney(columnTotals.basicSalary),
+              footer: ({ table }) => fmtMoney(sumShown(table, (r) => r.basicSalary)),
             },
             {
               accessorKey: "overTimeAmount",
@@ -566,7 +512,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                 if (cell.getValue() === "-" || !cell.getValue()) return "-";
                 return `${currencyPrefix()}${Math.round(Number(cell.getValue()))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => fmtMoney(columnTotals.overTimeAmount),
+              footer: ({ table }) => fmtMoney(sumShown(table, (r) => r.overTimeAmount)),
             },
             {
               accessorKey: "totalSalaryAfterAttendance",
@@ -575,7 +521,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                 if (cell.getValue() === "-" || !cell.getValue()) return "-";
                 return `${currencyPrefix()}${Math.round(Number(cell.getValue()))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => fmtMoney(columnTotals.totalSalaryAfterAttendance),
+              footer: ({ table }) => fmtMoney(sumShown(table, (r) => r.totalSalaryAfterAttendance)),
             },
             {
               accessorKey: "retention",
@@ -585,7 +531,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                 if (!val || val === 0) return "-";
                 return `${currencyPrefix()}${val.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => fmtMoney(columnTotals.retention),
+              footer: ({ table }) => fmtMoney(sumShown(table, (r) => r.retention)),
             },
             {
               accessorKey: "professionalFees",
@@ -595,7 +541,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                 if (!val || val === 0) return "-";
                 return `${currencyPrefix()}${val.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => fmtMoney(columnTotals.professionalFees),
+              footer: ({ table }) => fmtMoney(sumShown(table, (r) => r.professionalFees)),
             },
             {
               accessorKey: "tds2",
@@ -605,7 +551,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                 if (!val || val === 0) return "-";
                 return `${currencyPrefix()}${val.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => fmtMoney(columnTotals.tds2),
+              footer: ({ table }) => fmtMoney(sumShown(table, (r) => r.tds2)),
             },
             {
               accessorKey: "professionalTax",
@@ -615,7 +561,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                 if (!val || val === 0) return "-";
                 return `${currencyPrefix()}${val.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => fmtMoney(columnTotals.professionalTax),
+              footer: ({ table }) => fmtMoney(sumShown(table, (r) => r.professionalTax)),
             },
             {
               accessorKey: "netAmount",
@@ -624,7 +570,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                 if (cell.getValue() === "-" || !cell.getValue()) return "-";
                 return `${currencyPrefix()}${Math.round(Number(cell.getValue()))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => fmtMoney(columnTotals.netAmount),
+              footer: ({ table }) => fmtMoney(sumShown(table, (r) => r.netAmount)),
             },
             {
               accessorKey: "amountPaid",
@@ -633,7 +579,7 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                 if (cell.getValue() === "-" || !cell.getValue()) return "-";
                 return `${currencyPrefix()}${Math.round(Number(cell.getValue()))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => <span style={{ color: '#1d4ed8', fontWeight: 800 }}>{fmtMoney(columnTotals.amountPaid)}</span>,
+              footer: ({ table }) => <span style={{ color: '#1d4ed8', fontWeight: 800 }}>{fmtMoney(sumShown(table, (r) => r.amountPaid))}</span>,
             },
             {
               accessorKey: "dueAmount",
@@ -649,8 +595,8 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                   return <span className="text-success fw-bold">{currencyPrefix()}0</span>;
                 }
               },
-              footer: () => {
-                const t = Math.round(columnTotals.dueAmount);
+              footer: ({ table }) => {
+                const t = Math.round(sumShown(table, (r) => r.dueAmount));
                 const color = t > 0 ? '#dc2626' : t < 0 ? '#0369a1' : '#16a34a';
                 return <span style={{ color, fontWeight: 800 }}>{fmtMoney(t)}</span>;
               },
@@ -739,6 +685,14 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
                 // until BOTH are settled (salary paid alone must not hide it).
                 // The label alone carries the state: "Pay Govt" = salary settled,
                 // only the statutory dues remain. Tooltip has the detail.
+                // A payment must land on a generated payroll row; the backend refuses it otherwise.
+                if (!row.original.payrollGenerated) {
+                  return (
+                    <Badge variant="neutral" title="Generate payroll for this month before recording a payment">
+                      Not generated
+                    </Badge>
+                  );
+                }
                 if (!canWriteSalary) {
                   return (
                     <Badge variant={salaryDue > 0 || govtDue > 0 ? 'warning' : 'success'}>
@@ -817,6 +771,14 @@ const MonthlySalary: React.FC<MonthlySalaryProps> = ({ month, employeesData, isL
         periodLabel={month.format('MMMM YYYY')}
         configFailures={runExclusions?.configFailures ?? []}
         failedEmployees={runExclusions?.failedEmployees ?? []}
+      />
+
+      <PayrollLockDialog
+        mode={lockDialog}
+        payrolls={payrolls}
+        monthLabel={month.format('MMMM YYYY')}
+        onClose={() => setLockDialog(null)}
+        onDone={afterLockChange}
       />
 
       {/* Employee Salary Details Modal */}

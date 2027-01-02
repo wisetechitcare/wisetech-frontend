@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
+import { isAxiosError } from 'axios';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@redux/store';
 import dayjs from 'dayjs';
@@ -186,7 +187,11 @@ export const useSalaryReport = () => {
             }
         } catch (error) {
             console.error("Disbursement authorization error:", error);
-            errorConfirmation('Authorization failed. Please check transaction logs.');
+            let message = 'Authorization failed. Please check transaction logs.';
+            if (isAxiosError(error)) {
+                message = error.response?.data?.detail || error.response?.data?.message || message;
+            }
+            errorConfirmation(message);
         } finally {
             setLoading(false);
         }

@@ -96,7 +96,7 @@ describe('RequisitionsView', () => {
     test('each requisition says where it stands: Draft, Awaiting approval, Open, Closed', async () => {
         api.getRequisitions.mockResolvedValue(requisitions);
         renderView();
-        await screen.findByText('Draft role');
+        await screen.findByText(/^Draft role$/i);
         expect(screen.getByText('Draft')).toBeTruthy();
         expect(screen.getByText('Awaiting approval')).toBeTruthy();
         expect(screen.getAllByText('Open').length).toBeGreaterThanOrEqual(1);
@@ -108,7 +108,7 @@ describe('RequisitionsView', () => {
     test('Open is offered on a draft and a closed role, not on pending or already-open', async () => {
         api.getRequisitions.mockResolvedValue(requisitions);
         renderView();
-        await screen.findByText('Draft role');
+        await screen.findByText(/^Draft role$/i);
         expect(screen.getAllByRole('button', { name: /^open$/i })).toHaveLength(2);
         expect(screen.queryByRole('button', { name: /^submit$/i })).toBeNull();
         expect(screen.queryByRole('button', { name: /^resubmit$/i })).toBeNull();
@@ -117,12 +117,12 @@ describe('RequisitionsView', () => {
     test('clicking a role card opens the edit wizard — no pencil button', async () => {
         api.getRequisitions.mockResolvedValue(requisitions);
         renderView();
-        await screen.findByText('Draft role');
+        await screen.findByText(/^Draft role$/i);
         expect(screen.queryByRole('button', { name: /^edit$/i })).toBeNull();
         // Pending and open alike — wizard locks role fields when needed.
-        await userEvent.click(screen.getByText('Pending role'));
+        await userEvent.click(screen.getByText(/^Pending role$/i));
         expect(navigate).toHaveBeenCalledWith('/recruitment/jobs/r-pending/edit');
-        await userEvent.click(screen.getByText('Open role'));
+        await userEvent.click(screen.getByText(/^Open role$/i));
         expect(navigate).toHaveBeenCalledWith('/recruitment/jobs/r-open/edit');
     });
 
@@ -140,7 +140,7 @@ describe('RequisitionsView', () => {
     test('a failed load is an error with Retry, not "No Roles Open"', async () => {
         api.getRequisitions.mockRejectedValue({ response: { data: { detail: 'Service unavailable.' } } });
         renderView();
-        expect(await screen.findByText('Could not load the roles')).toBeTruthy();
+        expect(await screen.findByText(/^could not load the roles$/i)).toBeTruthy();
         expect(screen.queryByText('No Roles Open')).toBeNull();
         expect(screen.getByRole('button', { name: /retry/i })).toBeTruthy();
     });
@@ -155,7 +155,7 @@ describe('RequisitionsView', () => {
     test('loads active roles only — archive restore lives on the Archive tab', async () => {
         api.getRequisitions.mockResolvedValue(requisitions);
         renderView();
-        await screen.findByText('Draft role');
+        await screen.findByText(/^Draft role$/i);
         expect(api.getRequisitions).toHaveBeenCalledWith(undefined);
         expect(screen.queryByLabelText(/^show$/i)).toBeNull();
         expect(screen.queryByRole('button', { name: /^restore$/i })).toBeNull();
@@ -165,7 +165,7 @@ describe('RequisitionsView', () => {
         api.getRequisitions.mockResolvedValue([requisitions[0], requisitions[2]]);
         api.archiveRequisition.mockResolvedValue({});
         renderView();
-        await screen.findByText('Draft role');
+        await screen.findByText(/^Draft role$/i);
 
         const trashButtons = screen.getAllByRole('button', { name: /^archive$/i });
         expect(trashButtons.length).toBeGreaterThanOrEqual(2);

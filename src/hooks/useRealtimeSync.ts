@@ -125,6 +125,11 @@ export function useRealtimeSync(
       eventBus.emit(EVENT_KEYS.approvalUpdated, { instanceId: payload?.instanceId });
     };
 
+    // A request has just landed with this approver. No leave data changed, so only the approval key.
+    const onApprovalPending = (payload?: { instanceId?: string }) => {
+      eventBus.emit(EVENT_KEYS.approvalUpdated, { instanceId: payload?.instanceId });
+    };
+
     // Attendance-request queue changed somewhere (raised, approved, rejected). The
     // eventBus key already existed and OpenAttendanceRequests already subscribed to it,
     // but nothing ever emitted it from a SOCKET — only the acting component emitted it
@@ -262,6 +267,7 @@ export function useRealtimeSync(
     // like the sidebar badge, which must not refetch on every leave edit.
     socket.on('approval:updated', onApprovalChanged);
     socket.on('approval:cancelled', onApprovalChanged);
+    socket.on('approval:pending', onApprovalPending);
 
     return () => {
       socket.off('connect', onConnect);
@@ -282,6 +288,7 @@ export function useRealtimeSync(
       socket.off('leaveRequests:updated', onLeaveChanged);
       socket.off('approval:updated', onApprovalChanged);
       socket.off('approval:cancelled', onApprovalChanged);
+      socket.off('approval:pending', onApprovalPending);
     };
   }, [userId, employeeId, queryClient]);
 }

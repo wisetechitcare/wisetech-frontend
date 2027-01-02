@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, FileText, RefreshCw, Save, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/ds/lib/utils";
-import { Tabs, TabsTrigger, ToggleList, TOGGLE_TAB } from "@/ds/ui/tabs";
+import { Tabs, TabsTrigger, ToggleList } from "@/ds/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/ds/ui/alert";
 import { Badge } from "@/ds/ui/badge";
 import { Button } from "@/ds/ui/button";
@@ -375,10 +375,10 @@ const DocumentEditor: React.FC<DocumentEditorProps> = ({ profile, documentId, on
       <div className="flex items-center gap-2 border-b border-border bg-background px-3 py-1.5 sm:px-4 sm:py-2 lg:hidden">
         <Tabs value={pane} onValueChange={(v) => setPane(v as typeof pane)} className="min-w-0 flex-1">
           <ToggleList aria-label="Editor view" className="w-full">
-            <TabsTrigger value="page" className={cn(TOGGLE_TAB, "flex-1 py-1 max-sm:text-[13px]")}>
+            <TabsTrigger value="page" className="flex-1 py-1 max-sm:text-[13px]">
               <FileText data-icon="inline-start" /> Page
             </TabsTrigger>
-            <TabsTrigger value="settings" className={cn(TOGGLE_TAB, "flex-1 py-1 max-sm:text-[13px]")}>
+            <TabsTrigger value="settings" className="flex-1 py-1 max-sm:text-[13px]">
               <SlidersHorizontal data-icon="inline-start" /> Settings
               {missingRequired.length > 0 && (
                 <Badge variant="danger" className="ml-1 min-w-6 px-1.5 tabular-nums" aria-label={`${missingRequired.length} required fields empty`}>

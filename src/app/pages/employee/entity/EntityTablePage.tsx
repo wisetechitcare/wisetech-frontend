@@ -1,4 +1,4 @@
-import TimePeriodSelector from "@app/modules/common/components/TimePeriodSelector";
+import PeriodTabs from "@app/modules/common/components/PeriodTabs";
 import { PeriodMode } from "@/constants/common";
 import {
   Box,
@@ -52,6 +52,7 @@ import { Badge } from "@/ds/ui/badge";
 import { DataTable, type ColumnDef } from "@/ds/patterns/data-table";
 import { DataTableExport } from "@/ds/patterns/data-table-export";
 import { DateRangePickerField } from "@/ds/ui/date-picker-field";
+import { PeriodNavigator } from "@/ds/patterns/period-navigator";
 import { toWireDateRange } from "@utils/dateFormats";
 import { generateFiscalYearFromGivenYear } from "@utils/file";
 import LeadBulkImport from "@pages/employee/leads/lead/LeadBulkImport";
@@ -133,65 +134,6 @@ export type EntityTablePageProps = {
   // (e.g. "Category · Mall"). Falls back to a name resolved from the active id.
   drillTitle?: string;
 };
-
-// ─── Navigation Buttons ────────────────────────────────────────────────────────
-
-const NavigationButtons: React.FC<{
-  onPrev: () => void;
-  onNext: () => void;
-  displayText: string;
-  isMobile?: boolean;
-}> = ({ onPrev, onNext, displayText, isMobile }) => (
-  <div
-    style={{
-      display: "flex",
-      alignItems: "center",
-      justifyContent: isMobile ? "space-between" : "center",
-      background: "#fff",
-      border: "1px solid #E2E8F0",
-      borderRadius: "6px",
-      height: "32px",
-      padding: "0 8px",
-      boxShadow: "0 1px 2px rgba(16, 24, 40, 0.05)",
-      gap: "6px",
-      width: isMobile ? "100%" : "auto",
-    }}
-  >
-    <Button
-      variant="ghost"
-      size="icon-xs"
-      onClick={onPrev}
-      aria-label="Previous"
-    >
-      <img
-        src={toAbsoluteUrl("media/svg/misc/back.svg")}
-        alt="Previous"
-        style={{ width: "12px", height: "12px" }}
-      />
-    </Button>
-    <span
-      className="mx-2"
-      style={{
-        fontSize: "12px",
-        fontFamily: "Inter, sans-serif",
-        fontWeight: 600,
-        color: "#1E293B",
-        whiteSpace: "nowrap",
-        textAlign: "center",
-        flex: isMobile ? 1 : "none",
-      }}
-    >
-      {displayText}
-    </span>
-    <Button variant="ghost" size="icon-xs" onClick={onNext} aria-label="Next">
-      <img
-        src={toAbsoluteUrl("media/svg/misc/next.svg")}
-        alt="Next"
-        style={{ width: "12px", height: "12px" }}
-      />
-    </Button>
-  </div>
-);
 
 /**
  * The id set a lead occupies for one chart dimension (service / category /
@@ -500,12 +442,7 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
     [yearStart, today],
   );
 
-  const handleAlignmentChange = async (
-    _: React.MouseEvent<HTMLElement> | React.ChangeEvent<HTMLElement> | null,
-    newVal: string,
-  ) => {
-    if (!newVal) return;
-    const mode = newVal as PeriodMode;
+  const handleAlignmentChange = async (mode: PeriodMode) => {
     setAlignment(mode);
     localStorage.setItem("leadPeriodPreference", mode);
     try {
@@ -520,7 +457,7 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
       const localPref = localStorage.getItem(
         "leadPeriodPreference",
       ) as PeriodMode | null;
-      if (localPref) {
+      if (localPref && Object.values(PeriodMode).includes(localPref)) {
         setAlignment(localPref);
       }
       try {
@@ -1889,65 +1826,11 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
               }}
             >
               {/* Period Selector Tabs */}
-              <div
-                style={{
-                  display: "flex",
-                  background: "#F1F5F9",
-                  borderRadius: "6px",
-                  padding: "2px",
-                  gap: "2px",
-                }}
-              >
-                <TimePeriodSelector
-                  value={alignment}
-                  onChange={(mode) => handleAlignmentChange({} as any, mode)}
-                />
-              </div>
-
-              {/* Date Nav */}
-              {alignment === "daily" && (
-                <NavigationButtons
-                  onPrev={() => navigateDay("prev")}
-                  onNext={() => navigateDay("next")}
-                  displayText={day.format("DD MMM, YYYY")}
-                  isMobile={isMobile}
-                />
-              )}
-              {alignment === "weekly" && (
-                <NavigationButtons
-                  onPrev={() => navigateWeek("prev")}
-                  onNext={() => navigateWeek("next")}
-                  displayText={`${weekStart.format("DD MMM")} - ${weekEnd.format("DD MMM")}`}
-                  isMobile={isMobile}
-                />
-              )}
-              {alignment === "monthly" && (
-                <NavigationButtons
-                  onPrev={() => navigateMonth("prev")}
-                  onNext={() => navigateMonth("next")}
-                  displayText={`${monthStart.format("MMMM YYYY")}`}
-                  isMobile={isMobile}
-                />
-              )}
-              {alignment === "yearly" && yearStart && yearEnd && (
-                <NavigationButtons
-                  onPrev={() => navigateYear("prev")}
-                  onNext={() => navigateYear("next")}
-                  displayText={fiscalYearDisplay}
-                  isMobile={isMobile}
-                />
-              )}
-              {alignment === "custom" && (
-                <DateRangePickerField
-                  aria-label="Custom date range"
-                  className="w-64"
-                  value={toWireDateRange(customStartDate, customEndDate)}
-                  onChange={(range) => {
-                    setCustomStartDate(range ? dayjs(range.start) : undefined);
-                    setCustomEndDate(range ? dayjs(range.end) : undefined);
-                  }}
-                />
-              )}
+              <PeriodTabs
+                value={alignment}
+                options={Object.values(PeriodMode)}
+                onChange={handleAlignmentChange}
+              />
 
               {/* Search */}
               <TextField
@@ -2098,15 +1981,65 @@ const EntityTablePage: React.FC<EntityTablePageProps> = ({
             : row?.status?.color) || undefined
         }
         groupableColumns={false}
+        // The date picker sits just left of Export, in the table's toolbar, so it stays within reach in full screen.
         toolbar={(ctx) => (
-          <DataTableExport
-            columns={columns}
-            ctx={ctx}
-            filename={projectColumnsActive ? "projects" : "leads-projects"}
-            title="Leads & Projects"
-            subtitle="Unified pipeline — inquiries and live projects"
-            sheetName={projectColumnsActive ? "Projects" : "Pipeline"}
-          />
+          <>
+            {!isDrillDown && (
+              <>
+                {alignment === "daily" && (
+                  <PeriodNavigator
+                    unit="day"
+                    label={day.format("DD MMM, YYYY")}
+                    onPrevious={() => navigateDay("prev")}
+                    onNext={() => navigateDay("next")}
+                  />
+                )}
+                {alignment === "weekly" && (
+                  <PeriodNavigator
+                    unit="week"
+                    label={`${weekStart.format("DD MMM")} - ${weekEnd.format("DD MMM")}`}
+                    onPrevious={() => navigateWeek("prev")}
+                    onNext={() => navigateWeek("next")}
+                  />
+                )}
+                {alignment === "monthly" && (
+                  <PeriodNavigator
+                    unit="month"
+                    label={`${monthStart.format("MMMM YYYY")}`}
+                    onPrevious={() => navigateMonth("prev")}
+                    onNext={() => navigateMonth("next")}
+                  />
+                )}
+                {alignment === "yearly" && yearStart && yearEnd && (
+                  <PeriodNavigator
+                    unit="year"
+                    label={fiscalYearDisplay}
+                    onPrevious={() => navigateYear("prev")}
+                    onNext={() => navigateYear("next")}
+                  />
+                )}
+                {alignment === "custom" && (
+                  <DateRangePickerField
+                    aria-label="Custom date range"
+                    className="w-64"
+                    value={toWireDateRange(customStartDate, customEndDate)}
+                    onChange={(range) => {
+                      setCustomStartDate(range ? dayjs(range.start) : undefined);
+                      setCustomEndDate(range ? dayjs(range.end) : undefined);
+                    }}
+                  />
+                )}
+              </>
+            )}
+            <DataTableExport
+              columns={columns}
+              ctx={ctx}
+              filename={projectColumnsActive ? "projects" : "leads-projects"}
+              title="Leads & Projects"
+              subtitle="Unified pipeline — inquiries and live projects"
+              sheetName={projectColumnsActive ? "Projects" : "Pipeline"}
+            />
+          </>
         )}
       />
       </div>

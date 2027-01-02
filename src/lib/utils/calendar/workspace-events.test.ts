@@ -30,7 +30,7 @@ const makeConfig = (overrides: Partial<WorkspaceEventConfig> = {}): WorkspaceEve
   },
   weekends: { enabled: true, icon: "lucide:tent-tree" },
   meetings: on("#meet", "kt:video"),
-  holidays: { enabled: true },
+  holidays: { enabled: true, icon: "lucide:party-popper" },
   ...overrides,
 });
 
@@ -189,14 +189,14 @@ describe("buildWorkspaceEvents — holidays and weekly offs", () => {
       [" Saturday ", "#1E3A8A", WorkspaceEventType.WEEKEND, "weekend:saturday"],
       ["Sunday", "#1E3A8A", WorkspaceEventType.WEEKEND, "weekend:sunday"],
     ]);
-    // A holiday is a Badge with a dot; a weekend row carries the one weekend icon.
-    expect(holidays.map((h) => h.extendedProps?.icon)).toEqual([undefined, "lucide:tent-tree", "lucide:tent-tree"]);
+    // Each row carries the icon for its day's corner.
+    expect(holidays.map((h) => h.extendedProps?.icon)).toEqual(["lucide:party-popper", "lucide:tent-tree", "lucide:tent-tree"]);
   });
 
   test("the configured holiday colour wins over each holiday's own", () => {
     const publicHolidays = [{ holiday: { name: "Holi" }, from: "09:00", colorCode: "#f00", date: "2026-03-04" }];
 
-    const [holi] = build({ publicHolidays }, makeConfig({ holidays: { enabled: true, color: "#0f0" } })).holidays;
+    const [holi] = build({ publicHolidays }, makeConfig({ holidays: { enabled: true, color: "#0f0", icon: "lucide:party-popper" } })).holidays;
 
     expect([holi.title, holi.color]).toEqual(["Holi (from 09:00)", "#0f0"]);
   });
@@ -231,7 +231,7 @@ describe("buildWorkspaceEvents — holidays and weekly offs", () => {
   });
 
   test("no rows when holidays and weekly offs are switched off", () => {
-    const config = makeConfig({ holidays: { enabled: false }, weekends: { enabled: false, icon: "lucide:tent-tree" } });
+    const config = makeConfig({ holidays: { enabled: false, icon: "lucide:party-popper" }, weekends: { enabled: false, icon: "lucide:tent-tree" } });
 
     const { holidays } = build(
       { publicHolidays: [{ holiday: { name: "Diwali" }, date: "2026-11-08" }], workingDays: { saturday: "0", sunday: "0" } },

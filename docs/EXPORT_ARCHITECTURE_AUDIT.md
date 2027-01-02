@@ -354,7 +354,7 @@ wisetech-backend/src/
 | **1 · Export correctness** | Pass `fetchAllRows` on the 4 server-paged tables. Reports page through `fetchAllPages`. Add a `catch` and toast in `ReportExportToolbar`. Remove the DMS fake `.docx`. Revoke object URLs. Guard `salarySlipExport` CSV. Fix the contract-bill filename date. | FE | Low |
 | **2 · Frontend shared utilities** | Create `utils/export/*` and `services/download.ts`. Move ExportButton internals there. Migrate the ~15 hand-rolled downloads and 3 helpers. Align the reports PDF with the ExportButton column model. Make `@react-pdf/renderer` lazy. | FE | Low (behaviour-preserving) |
 | **3 · Backend shared services** | `sendFile` helper across the 10 handlers. Single `escapeHtml`. Shared, hardened Puppeteer. Dedupe `exportLeadDocx` / `exportLeadPdf`. **Decision:** replace Word COM PDF (HTML template vs LibreOffice). | BE | Medium (PDF engine change) |
-| **4 · Dead code and dependencies** | Remove the §7 items. Drop `pdfmake`, `pdf-lib`, `json2csv` and `@react-pdf/image` (FE) and `pdfkit`, `cheerio` and `apexcharts` (BE). Move FE `puppeteer` to dev. Declare BE `jszip`. Remove the `/api/billing/documents` mount after confirming no external client uses it. | both | Low |
+| **4 · Dead code and dependencies** | Remove the §7 items. Drop `pdfmake`, `pdf-lib`, `json2csv` and `@react-pdf/image` (FE, done 2026-12-24) and `pdfkit`, `cheerio` and `apexcharts` (BE). Move FE `puppeteer` to dev. Declare BE `jszip`. Remove the `/api/billing/documents` mount after confirming no external client uses it. | both | Low |
 | **5 · Optional** | Registry endpoint `/api/exports/:kind/:id`. Server-streamed table export for lists over 50k. Server Puppeteer render for Company Profile (selectable text). | both | Only if needed |
 
 ---

@@ -73,15 +73,15 @@ flowchart LR
 
 ### When does it run?
 
-**Once per push, on any branch.** One push = one run. There is no separate pull-request run.
+**Only on `main` and `dev`** (to save Actions minutes): a push to either, or a pull request into either. A feature branch is checked when its pull request opens, or on demand with **Run workflow**. A `dev` → `main` pull request runs them again, so a red or unfinished `dev` run can never count as passed.
 
-| You push to… | Jobs that run | Shows on the PR as |
+| What happens | Jobs that run | Shows on the PR as |
 |---|---|---|
-| any branch except `main` (e.g. `dev`, `bill-development`) | **Checks** + **Build + preview** | `Frontend CI / Checks … (push)`, `Frontend CI / Build + preview (push)` |
-| `main` | **Checks** + **Typecheck** | (Amplify then deploys) |
+| push to `dev`, or a PR into `dev` / `main` | **Checks** + **Build + preview** | `Frontend CI / Checks …`, `Frontend CI / Build + preview` |
+| push to `main` | **Checks** + **Typecheck** | (Amplify then deploys) |
 
-> **"How does my PR get its checks without a PR run?"**
-> A pull request's checks list shows every check that ran on its **latest commit** — and your push already ran them. Branch protection looks for the check **names** on that commit, so the push run is enough. Each job appears **once**.
+> **"What about a `dev` → `main` PR?"**
+> It runs the jobs again. While it is open, a push to `dev` runs twice, so open it when you are ready to release.
 >
 > **"Why does `main` get Typecheck instead of Build?"** Amplify builds `main` itself, so a CI bundle there would be a second one nobody uses. Typecheck is the quick safety net. Everywhere else, Build already includes the typecheck, so a separate Typecheck would be the same work twice.
 >

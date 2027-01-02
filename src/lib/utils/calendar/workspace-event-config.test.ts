@@ -13,11 +13,11 @@ describe("buildEventConfig", () => {
   });
 
   test("every event kind has its default icon until one is picked", () => {
-    const { people, weekends, meetings } = buildEventConfig({ showBirthdaysInternal: { icon: "lucide:star" } });
+    const { people, weekends, meetings, holidays } = buildEventConfig({ showBirthdaysInternal: { icon: "lucide:star" } });
 
     expect([people.birthday.active.icon, people.birthday.external.icon, people.anniversary.active.icon, people.marriage.active.icon])
       .toEqual(["lucide:star", "lucide:gift", "lucide:medal", "lucide:heart"]);
-    expect([weekends.icon, meetings.icon]).toEqual(["lucide:tent-tree", "lucide:video"]);
+    expect([weekends.icon, meetings.icon, holidays.icon]).toEqual(["lucide:tent-tree", "lucide:video", "lucide:party-popper"]);
   });
 
   test("a saved colour wins over the default", () => {

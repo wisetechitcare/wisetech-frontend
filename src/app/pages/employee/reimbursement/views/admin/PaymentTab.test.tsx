@@ -67,4 +67,12 @@ describe("PaymentTab period navigation", () => {
 
     expect(findBareElements(container)).toEqual([]);
   });
+
+  it("restores a saved All Time choice, which has no period to step through", () => {
+    localStorage.setItem("u:anon:filters:PaymentTab:period", JSON.stringify("allTime"));
+    render(<Provider store={configureStore({ reducer: () => ({}) })}><PaymentTab /></Provider>);
+
+    expect(screen.getByRole("tab", { name: "All Time" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("button", { name: /Previous (month|year)/ })).toBeNull();
+  });
 });

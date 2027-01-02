@@ -25,23 +25,23 @@ overrides:
   undici: '>=8.12.2' # DoS via excessive content-encodings (GHSA-xjj6-f33q-929c), via jsdom
   cross-spawn: '>=7.1.0 <8' # command injection on Windows when spawning batch files (critical, GHSA-ghv9-86vm-4v8m), via shadcn CLI / execa
   '@tanstack/react-virtual': '3.14.22' # React 19 support; material-react-table pins 3.10.6 (same major)
-  ws: '>=8.23.4 <9'           # memory-exhaustion DoS from unbounded automatic pong responses (GHSA-37g9-w4hg-h9qr), via puppeteer-core and storybook. Capped at the major, like vite above
-  unzipper: '>=0.12.4'        # Zip Slip arbitrary file write via sibling-prefix path validation bypass (GHSA-2756-j7rr-9464), via exceljs
   # Found by `pnpm audit` on 2027-01-01. Capped at the major, like vite above.
   uuid: '>=11.1.1 <12' # via exceljs, which uses only v4
   fast-xml-parser: '>=5.12.1 <6' # via aws-amplify
-  es-toolkit: '>=1.53.1 <2' # via recharts
   postcss-selector-parser: '>=7.1.8 <8' # via shadcn CLI
   hono: '>=4.13.26 <5' # via shadcn CLI
   '@hono/node-server': '>=2.1.6 <3' # via shadcn CLI
   semver@6: '>=6.3.2 <7'
   semver@7: '>=7.8.6 <8'
   glob: '>=15.0.14 <16' # via Storybook
-  parse5: '>=8.1.1 <9' # via jsdom
   terser: '>=5.51.3 <6' # via vite
   moment: '>=2.31.0 <3' # via @types/chart.js
   '@vitest/browser': 4.1.12 # the version of `vitest` in package.json: raise them together
   '@vitest/coverage-v8': 4.1.12
+  ws: '>=8.23.4 <9'           # memory-exhaustion and CPU DoS from crafted frames (GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525), via puppeteer-core and storybook. Capped at the major, like vite above
+  unzipper: '>=0.12.4'        # Zip Slip arbitrary file write via sibling-prefix path validation bypass (GHSA-2756-j7rr-9464), via exceljs
+  parse5: '>=8.1.1 <9'        # DoS via incorrect low-surrogate pairing (GHSA-wp8c-jm64-5g84), via jsdom. Capped at the major, like vite above
+  es-toolkit: '>=1.53.1 <2' # code injection via compat `template` options (GHSA-mc5p-3gj7-h877), via recharts. Capped at the major, like vite above
 
 # Advisories with NO patched release on npm yet, so no override can fix them. Each is skipped by
 # `pnpm audit` only until its fix ships: then delete the entry and add an override floor above.
@@ -66,13 +66,12 @@ allowBuilds:
   '@fortawesome/fontawesome-free': true
   '@swc/core': set this to true or false
 
-# React 19: these two declare an old React peer range but use no API React 19 removed
-# (checked their dist for findDOMNode, ReactDOM.render, string refs, legacy context).
+# React 19: react-table declares an old React peer range but uses no API React 19 removed
+# (checked its dist for findDOMNode, ReactDOM.render, string refs, legacy context).
 # Drop an entry once the package is replaced: react-table -> TanStack Table (ADR-001).
 peerDependencyRules:
   allowedVersions:
     react-table>react: '19'
-    react-copy-to-clipboard>react: '19'
     # @aws-amplify/ui-react-liveness declares React 19 itself but still depends on @xstate/react 3.
     '@xstate/react>react': '19'
 
@@ -91,3 +90,11 @@ peerDependencyRules:
 patchedDependencies:
   '@storybook/addon-vitest@10.6.7': patches/@storybook__addon-vitest@10.6.7.patch
   cmdk@1.1.1: patches/cmdk@1.1.1.patch
+
+# echarts-for-react 3.0.6 imports tslib but does not declare it, so it only resolved through pnpm's
+# hoisted link and Vite failed with 'Failed to resolve import "tslib"' when that link was missing.
+# Drop this once the package declares tslib itself.
+packageExtensions:
+  echarts-for-react@3.0.6:
+    dependencies:
+      tslib: ^2.8.1

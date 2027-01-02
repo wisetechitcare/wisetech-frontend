@@ -106,8 +106,8 @@ export interface WorkspaceEventConfig {
   /** Every weekly off, Saturday or Sunday, is only this icon in its day's corner. */
   weekends: { enabled: boolean; icon: string };
   meetings: EventAppearance;
-  /** A Badge with a dot. No colour means each holiday's own `colorCode`. */
-  holidays: { enabled: boolean; color?: string };
+  /** A Badge, and this icon in its day's corner. No colour means each holiday's own `colorCode`. */
+  holidays: { enabled: boolean; color?: string; icon: string };
 }
 
 export interface WorkspaceEventSources {
@@ -237,7 +237,7 @@ export const buildWorkspaceEvents = (
           allDay: true,
           extendedProps: isWeekendRow
             ? { type: WorkspaceEventType.WEEKEND, filterKey: `weekend:${weekendDay}`, icon: config.weekends.icon }
-            : { type: WorkspaceEventType.HOLIDAY, filterKey: "holiday" },
+            : { type: WorkspaceEventType.HOLIDAY, filterKey: "holiday", icon: config.holidays.icon },
         };
       });
 

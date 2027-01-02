@@ -34,6 +34,10 @@ export const DOCUMENT_ACCEPT = DOCUMENT_EXTENSIONS.join(',');
 /** The line shown under a picker. Derived, so it can never contradict the rule. */
 export const DOCUMENT_HINT = `PDF, JPG or PNG — max ${MAX_DOCUMENT_LABEL}`;
 
+/** Candidate identity documents have a lower ceiling: keep in sync with APPLICANT_DOC_MAX_BYTES in the backend. */
+export const MAX_APPLICANT_DOC_BYTES = 5 * 1024 * 1024;
+export const APPLICANT_DOC_HINT = 'PDF, JPG or PNG — max 5MB';
+
 /** Human-readable size, for telling someone exactly how far over they are. */
 export const formatFileSize = (bytes: number): string => {
   // Callers hand this whatever a payload gave them. A missing or non-numeric size used to render

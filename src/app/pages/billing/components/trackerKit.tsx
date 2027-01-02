@@ -4,8 +4,7 @@ import { X } from "lucide-react";
 import { cn } from "@/ds/lib/utils";
 import { Badge } from "@/ds/ui/badge";
 import { Button } from "@/ds/ui/button";
-import { Tabs, TabsTrigger } from "@/ds/ui/tabs";
-import { ToggleList, TOGGLE_TAB } from "@/ds/ui/tabs";
+import { Tabs, TabsTrigger, ToggleList } from "@/ds/ui/tabs";
 import { TRIO, type ToneName, type Trio } from "@app/modules/common/components/ui/tw/tokens";
 import { tonePair, type SemanticTone } from "@app/theme/tokens";
 import { formatCurrencyDecimal } from "@utils/currency";
@@ -42,9 +41,6 @@ export interface TileFigure {
   /** What the amount is: "outstanding", "billed", "to raise"… */
   hint: string;
 }
-
-export const sumOf = <T,>(rows: T[], pick: (row: T) => number | null | undefined) =>
-  Math.round(rows.reduce((s, r) => s + (pick(r) ?? 0), 0) * 100) / 100;
 
 /**
  * A figure's colour. `success` / `danger` are the kit's status tokens, so they follow light, dark and
@@ -234,7 +230,7 @@ export const TrackerToolbar: React.FC<{
     <Tabs value={view} onValueChange={(next) => onView(String(next))}>
       <ToggleList aria-label="Tracker view">
         {views.map((v) => (
-          <TabsTrigger key={v.value} value={v.value} className={TOGGLE_TAB}>{v.label}</TabsTrigger>
+          <TabsTrigger key={v.value} value={v.value}>{v.label}</TabsTrigger>
         ))}
       </ToggleList>
     </Tabs>

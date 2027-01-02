@@ -28,6 +28,12 @@ const BlurredAmount: React.FC<{ value: string; isBlurred: boolean }> = ({ value,
   </span>
 );
 
+/**
+ * Cost per sqft over the whole area. Two decimals: rounding to the rupee hid the real rate
+ * (22,50,000 over 23,399 sqft read as 96, not 96.16); a whole number renders without any.
+ */
+const fmtAverageRate = (cost: number, area: number): string => fmtMoney(+(cost / area).toFixed(2));
+
 const Td: React.FC<{ children?: React.ReactNode; strong?: boolean }> = ({ children, strong }) => (
   <td style={{ padding: '11px 12px', borderBottom: '1px solid #F4F6F9', fontSize: 13, color: strong ? '#1E293B' : '#475569', fontWeight: strong ? 700 : 500, whiteSpace: 'nowrap' }}>
     {children}
@@ -78,7 +84,12 @@ const Breakdown: React.FC<{ title: string; subtitle: string; icon: string; accen
               <Td strong>Total</Td>
               <Td strong>{totals.totalArea ? totals.totalArea.toLocaleString('en-IN') : DASH}</Td>
               <Td />
-              <Td />
+              {/* Rates do not add up: the total's rate is the total cost over the total area. */}
+              <Td strong>
+                {totals.totalArea && totals.totalCost
+                  ? <BlurredAmount value={fmtAverageRate(totals.totalCost, totals.totalArea)} isBlurred={isBlurred} />
+                  : DASH}
+              </Td>
               <Td strong><BlurredAmount value={fmtMoney(totals.totalCost)} isBlurred={isBlurred} /></Td>
             </tr>
           </tbody>
@@ -145,10 +156,9 @@ const CommercialsSection: React.FC<{ vm: EntityVM; rawLead: any }> = ({ vm, rawL
         items={[
           { label: project ? 'Contract Value' : 'Estimated Value', value: <BlurredAmount value={fmtMoney(contractValue)} isBlurred={isBlurred} />, icon: 'bi bi-currency-rupee', accentColor: 'green' },
           { label: 'Total Area', value: contractArea ? `${contractArea.toLocaleString('en-IN')} sqft` : DASH, icon: 'bi bi-rulers', accentColor: 'teal' },
-          { label: 'Quoted (Lead)', value: <BlurredAmount value={fmtMoney(lead.totals.totalCost)} isBlurred={isBlurred} />, icon: 'bi bi-tag', accentColor: 'blue' },
-          // Rounding to the rupee hid the real rate: 22,50,000 over 23,399 sqft read
-          // as 96, not 96.16. Two decimals; a whole number renders without any.
-          { label: 'Avg / sqft', value: contractArea ? <BlurredAmount value={fmtMoney(+(contractValue / contractArea).toFixed(2))} isBlurred={isBlurred} /> : DASH, icon: 'bi bi-graph-up', accentColor: 'purple' },
+          // Only beside a contract: on a lead the estimate IS the quote, and two tiles said it twice.
+          ...(project ? [{ label: 'Quoted (Lead)', value: <BlurredAmount value={fmtMoney(lead.totals.totalCost)} isBlurred={isBlurred} />, icon: 'bi bi-tag', accentColor: 'blue' }] : []),
+          { label: 'Avg / sqft', value: contractArea ? <BlurredAmount value={fmtAverageRate(contractValue, contractArea)} isBlurred={isBlurred} /> : DASH, icon: 'bi bi-graph-up', accentColor: 'purple' },
         ]}
       />
 

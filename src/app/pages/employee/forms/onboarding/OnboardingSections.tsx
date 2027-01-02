@@ -37,6 +37,7 @@ import WorkContactInfo from "../../wizard/forms/WorkContactInfo";
 import WorkExperience from "../../wizard/forms/WorkExperience";
 import LeaveAllocationStep from "../../wizard/forms/LeaveAllocationStep";
 import AppSettings from "../../wizard/forms/AppSettings";
+import { SwitchField } from "@/ds/patterns/switch-field";
 import Documents from "../../wizard/forms/Documents";
 
 // `ob-repeating-section` and the field-level `ob-*` rules the renderers above
@@ -518,7 +519,22 @@ export const ReimbursementSection: React.FC<OnboardingSectionsProps> = () => (
   </Box>
 );
 
-export const SystemAccessSection: React.FC<OnboardingSectionsProps> = () => <AppSettings />;
+export const SystemAccessSection: React.FC<OnboardingSectionsProps> = ({ editMode }) => {
+  const { values, setFieldValue } = useFormikContext<any>();
+  return (
+    <>
+      <AppSettings />
+      {!editMode && (
+        <SwitchField
+          label="Email the password setup link"
+          hint="Off: nothing is sent now. You can send it later with “Resend setup email” on their profile."
+          checked={Boolean(values.sendSetupEmail)}
+          onChange={(on) => setFieldValue("sendSetupEmail", on)}
+        />
+      )}
+    </>
+  );
+};
 
 export const PrivacySection: React.FC<OnboardingSectionsProps> = () => {
   const { values, setFieldValue } = useFormikContext<any>();
@@ -560,7 +576,7 @@ export const DocumentsSection: React.FC<OnboardingSectionsProps> = ({ formikProp
   return (
     <>
       <Notice tone="info" icon="bi-info-circle">
-        Please upload PDF files only — other file types such as images will not be accepted.
+        Upload each document as a PDF, JPG or PNG file.
       </Notice>
 
       <div className="ob-repeating-section mt-4">

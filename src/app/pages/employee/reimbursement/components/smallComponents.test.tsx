@@ -66,6 +66,7 @@ describe("ReimbursementPeriodBar", () => {
     render(<ReimbursementPeriodBar alignment="allTime" date={date} onChange={onChange} actionSlot={<span>slot</span>} />);
     expect(screen.queryByRole("button", { name: /Previous/ })).toBeNull();
     expect(screen.getByText("slot")).toBeTruthy();
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Monthly", "Yearly", "All Time"]);
     fireEvent.click(screen.getByRole("tab", { name: "Monthly" }));
     expect(onChange).toHaveBeenCalledWith("monthly", date);
   });

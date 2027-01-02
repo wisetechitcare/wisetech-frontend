@@ -47,7 +47,11 @@ const QuickPayModal: React.FC<QuickPayModalProps> = ({ employeeId, employeeName,
                     endDate: month.endOf('month').format('YYYY-MM-DD'),
                 });
                 if (cancelled) return;
-                if (response?.message?.salaryData?.length) {
+                const salaryData = response?.message?.salaryData;
+                if (salaryData?.length && salaryData.some((m: { isFinalized?: boolean }) => m?.isFinalized === false)) {
+                    toast.warning('Generate payroll for this month before recording a payment');
+                    onClose();
+                } else if (salaryData?.length) {
                     setMonthlyApiData(response.message);
                 } else {
                     toast.warning('No salary record found for this month');

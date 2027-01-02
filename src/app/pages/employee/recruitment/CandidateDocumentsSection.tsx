@@ -1,21 +1,16 @@
-import { useRef } from "react";
-import { Box, Stack, Typography } from "@mui/material";
 import { useFormikContext } from "formik";
-import { FileCheck2, FileText } from "lucide-react";
-import { CloudUploadOutlined } from "@mui/icons-material";
-import FileInput from "@app/modules/common/inputs/FileInput";
-import { RESUME_HINT, RESUME_ACCEPT } from "@utils/fileValidation";
-import {
-  FormSection, FORM_SPACE, TRIO, WtButton, WtEmptyState, WtFieldFormik,
-} from "@app/modules/common/components/ui";
+import { FileText, FolderOpen, Info } from "lucide-react";
+import { APPLICANT_DOC_HINT, DOCUMENT_ACCEPT, MAX_APPLICANT_DOC_BYTES, RESUME_ACCEPT, RESUME_HINT, validateDocumentFile } from "@utils/fileValidation";
+import { EmptyState } from "@/ds/patterns/empty-state";
+import { FileField } from "@/ds/patterns/file-field";
+import { FormikTextField } from "@/ds/patterns/formik-fields";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
-import { Info } from "lucide-react";
 import type { OnboardingSectionsProps } from "../forms/onboarding/OnboardingSections";
 import type { CandidateFormValues } from "./candidateProfile";
+import { FormCard } from "./FormCard";
 
 /**
- * Candidate Documents leaf — Resume + identity docs (recruitment-local kit).
- * Identity number uses WtFieldFormik — does not render shared Documents.tsx TextInput.
+ * Candidate Documents leaf — resume and identity documents, on the kit File Field.
  */
 
 interface DocFieldRow {
@@ -52,64 +47,33 @@ function CandidateIdentityDocRow({
 
   const element = documentInfo[documentInfoIndex];
   const { id, fieldName, hasIdentityNumber } = docField;
-  const isAttached = Boolean(element?.path || element?.fileName);
   const identityFieldPath = `documentInfo[${documentInfoIndex}].identityNumber`;
 
-  const handleSelect = (docId: string, file: File) => {
-    void setFieldValue(`documentInfo[${documentInfoIndex}].fileName`, file.name);
-    setFile(docId, file);
-  };
-
-  const handleRemove = () => {
-    void setFieldValue(`documentInfo[${documentInfoIndex}].path`, "");
-    void setFieldValue(`documentInfo[${documentInfoIndex}].fileName`, "");
-    removeFile?.(id);
-  };
-
   return (
-    <Box
-      className="ob-doc-card"
-      sx={{
-        border: "1px solid",
-        borderColor: "divider",
-        borderRadius: 2,
-        p: 1.5,
-        mb: 1.5,
-      }}
-    >
-      <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1.25 }}>
-        <Box sx={{ color: isAttached ? "success.main" : "text.secondary", display: "grid", placeItems: "center" }} aria-hidden>
-          {isAttached ? <FileCheck2 size={16} /> : <FileText size={16} />}
-        </Box>
-        <Typography sx={{ flex: 1, fontWeight: 700, fontSize: 13.5, minWidth: 0 }} noWrap>
-          {fieldName}
-        </Typography>
-        <Typography sx={{ fontSize: 11.5, fontWeight: 600, color: isAttached ? "success.main" : "text.disabled" }}>
-          {isAttached ? "Attached" : "Not attached"}
-        </Typography>
-      </Stack>
-
-      <Stack spacing={1.25}>
-        {hasIdentityNumber && (
-          <WtFieldFormik
-            name={identityFieldPath}
-            label="Document Number"
-            placeholder="Enter number"
-            fullWidth
-            disabled={disabled}
-          />
-        )}
-        <FileInput
-          placeholder="Document"
-          documentId={id}
-          setFile={handleSelect}
-          onRemove={handleRemove}
-          existingDocument={element}
-          fieldName={fieldName}
-          onboardingStyle
-        />
-      </Stack>
-    </Box>
+    <div className="flex flex-col gap-3 py-5 first:pt-0 last:pb-0">
+      <FileField
+        id={`candidate-doc-${id}`}
+        label={fieldName}
+        accept={DOCUMENT_ACCEPT}
+        validate={(file) => validateDocumentFile(file, { maxBytes: MAX_APPLICANT_DOC_BYTES })}
+        hint={APPLICANT_DOC_HINT}
+        disabled={disabled}
+        fileName={element?.fileName || element?.path?.split("/").pop()}
+        viewUrl={(element as { previewUrl?: string } | undefined)?.previewUrl || element?.path}
+        onPick={(file) => {
+          void setFieldValue(`documentInfo[${documentInfoIndex}].fileName`, file.name);
+          setFile(id, file);
+        }}
+        onRemove={() => {
+          void setFieldValue(`documentInfo[${documentInfoIndex}].path`, "");
+          void setFieldValue(`documentInfo[${documentInfoIndex}].fileName`, "");
+          removeFile?.(id);
+        }}
+      />
+      {hasIdentityNumber && (
+        <FormikTextField name={identityFieldPath} label={`${fieldName} Number`} disabled={disabled} />
+      )}
+    </div>
   );
 }
 
@@ -121,77 +85,54 @@ export function CandidateDocumentsSection({
   setFile,
   removeFile,
 }: Props) {
-  const fileRef = useRef<HTMLInputElement | null>(null);
   const { values } = useFormikContext<CandidateFormValues>();
   const documentFields = (Array.isArray(values.documentFields) ? values.documentFields : []) as DocFieldRow[];
 
   return (
-    <Stack spacing={FORM_SPACE.stackGap}>
-      <FormSection tone={TRIO.slate} icon="document" title="Resume">
-        <Stack spacing={0.75}>
-          <Stack direction="row" alignItems="center" spacing={1.5} flexWrap="wrap" useFlexGap>
-            <input
-              ref={fileRef}
-              id="candidate-resume-upload"
-              type="file"
-              accept={RESUME_ACCEPT}
-              hidden
-              aria-label="Attach resume"
-              onChange={(e) => onResumeFile(e.target.files?.[0] ?? null)}
-            />
-            <WtButton
-              ghost
-              size="small"
-              disabled={disabled}
-              startIcon={<CloudUploadOutlined fontSize="small" />}
-              onClick={() => {
-                if (fileRef.current) fileRef.current.value = "";
-                fileRef.current?.click();
-              }}
-              aria-controls="candidate-resume-upload"
-            >
-              {resumeFile ? "Choose a different resume" : existingResumeName ? "Replace resume" : "Attach resume"}
-            </WtButton>
-            <Typography sx={{ fontSize: 12.5, color: "text.secondary", minWidth: 0, flex: 1 }} noWrap>
-              {resumeFile?.name ?? existingResumeName ?? "No file chosen yet"}
-            </Typography>
-          </Stack>
-          <Typography sx={{ fontSize: 11.5, color: "text.disabled" }}>
-            {RESUME_HINT}
-          </Typography>
-        </Stack>
-      </FormSection>
+    <div className="flex flex-col gap-4">
+      <FormCard icon={<FileText />} tone="slate" title="Resume">
+        <FileField
+          id="candidate-resume-upload"
+          label="Resume"
+          accept={RESUME_ACCEPT}
+          hint={RESUME_HINT}
+          disabled={disabled}
+          fileName={resumeFile?.name ?? existingResumeName}
+          onPick={onResumeFile}
+        />
+      </FormCard>
 
-      <FormSection tone={TRIO.blue} icon="folder" title="Identity documents" desc="Aadhaar, PAN and other types from Onboarding Docs — optional until offer.">
+      <FormCard icon={<FolderOpen />} tone="blue" title="Identity documents" description="Aadhaar, PAN and other types from Onboarding Docs — optional until offer.">
         {documentFields.length === 0 ? (
-          <WtEmptyState
-            dense
-            icon="folder"
+          <EmptyState
+            size="sm"
             title="No documents requested"
-            hint="Nothing is configured for this company yet. Add document types under Organization → Onboarding Docs and they will appear here."
+            description="Nothing is configured for this company yet. Add document types under Organization → Onboarding Docs and they will appear here."
           />
         ) : (
-          <Stack spacing={FORM_SPACE.fieldGap} sx={{ pt: FORM_SPACE.fieldGap / 2 }}>
+          <>
             <Alert variant="info">
               <Info aria-hidden />
               <AlertDescription>
-                Please upload PDF files only — other file types such as images will not be accepted.
+                Upload each document as a PDF, JPG or PNG file.
               </AlertDescription>
             </Alert>
-            {documentFields.map((field, index) => (
-              <CandidateIdentityDocRow
-                key={field?.id ?? `documentFields-${index}`}
-                docField={field}
-                index={index}
-                setFile={setFile}
-                removeFile={removeFile}
-                disabled={disabled}
-              />
-            ))}
-          </Stack>
+            <div className="flex flex-col divide-y">
+              {documentFields.map((field, index) => (
+                <CandidateIdentityDocRow
+                  key={field?.id ?? `documentFields-${index}`}
+                  docField={field}
+                  index={index}
+                  setFile={setFile}
+                  removeFile={removeFile}
+                  disabled={disabled}
+                />
+              ))}
+            </div>
+          </>
         )}
-      </FormSection>
-    </Stack>
+      </FormCard>
+    </div>
   );
 }
 

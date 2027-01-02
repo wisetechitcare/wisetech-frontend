@@ -575,6 +575,8 @@ const initialState = {
   companyPhoneExtension: "", sourceOfHire: "", referredBy: "", referredById: "", referredByName: "", dateOfJoining: "",
   dateOfExit: "", rejoinHistory: [{ dateOfReJoining: "", dateOfReExit: "", reason: "" }],
   employeeStatusId: "", employeeStatusConfigId: "", ctcInLpa: "", payBasis: null as string | null, rateAmount: null as number | null, appRole: "",
+  // Consent to mail the new person their password setup link; off until switched on.
+  sendSetupEmail: false,
   allowOverTime: "0",
   paymentMode: "inherit",
   // Per-employee opt-out of the company "Require Approval for Site & Hybrid Attendance" setting.
@@ -1022,7 +1024,7 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
       departmentId, companyEmailId, referredById, referredByName, method, employeeCode,
       companyPhoneNumber, companyPhoneExtension, employeeStatusId, employeeStatusConfigId,
       meal, anniversary,
-      allowOverTime, paymentMode, isAdmin, rejoinHistory, teamId,
+      allowOverTime, exemptFromSiteHybridApproval, paymentMode, isAdmin, rejoinHistory, teamId,
       shift, experienceLevel, employeeLevelId,
     } = values;
 
@@ -1056,6 +1058,7 @@ function NewEmployeeWizard({ editMode, openModal, initialCase }: NewEmployeeWiza
       companyId, method: parseInt(method), companyPhoneNumber, companyPhoneExtension, employeeCode,
       ...(isAdmin && { isAdmin: isAdmin === "1" }),
       ...(allowOverTime && { allowOverTime }),
+      ...(exemptFromSiteHybridApproval !== undefined && { exemptFromSiteHybridApproval }),
       paymentMode: paymentMode || "inherit",
       ...(aadharNumber && { aadharNumber }), ...(aadharCardPath && { aadharCardPath }),
       ...(panNumber && { panNumber }), ...(panCardPath && { panCardPath }),

@@ -343,6 +343,13 @@ export const fetchBranchById = async (branchId: string) => {
     }
 }
 
+/** How many past attendance records carry this branch's current name. */
+export const fetchBranchNameUsage = async (branchId: string): Promise<number> => {
+    const endpoint = `${API_BASE_URL}/${COMPANY.COUNT_BRANCH_NAME_USAGE.replace(':branchId', branchId)}`;
+    const { data } = await axios.get(endpoint);
+    return data?.data?.attendanceCount ?? 0;
+}
+
 export const updateBranchById = async (branchId: string, payload: ICompanyBranchUpdate) => {
     try {
         const endpoint = `${API_BASE_URL}/${COMPANY.UPDATE_BRANCH_BY_ID.replace(':branchId', branchId)}`;

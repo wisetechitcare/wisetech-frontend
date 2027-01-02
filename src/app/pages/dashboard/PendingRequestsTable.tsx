@@ -57,6 +57,7 @@ import { useTimeFormat } from '@hooks/useTimeFormat';
 import { getCurrencySymbol, currencyPrefix } from '@utils/currency';
 import EmployeeIdentityCell from "@app/modules/common/components/EmployeeIdentityCell";
 import { apiErrorMessage } from '@utils/apiError';
+import { purposeText } from '@utils/punchPurpose';
 
 // ---------------------------------------------------------------------------
 
@@ -502,6 +503,7 @@ const PendingRequestsTable = () => {
         accessorKey: "remarks",
         header: "Remarks",
         size: 150,
+        cell: ({ row }: any) => purposeText(row.original),
       },
       {
         accessorKey: "actions",

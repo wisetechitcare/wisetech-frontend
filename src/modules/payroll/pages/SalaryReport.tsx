@@ -47,7 +47,10 @@ const SalaryReport: React.FC<SalaryReportProps> = (props) => {
     const payrollData = usePayrollData(employee, year, month, isYearly, fromAdmin);
     const ui = useSalaryReport();
     const grossDist = useGrossDistribution(employee, month, year, ui.handleRefresh, monthlyApiData);
-    const { resolveName, resolveComponent } = useSalaryMaster();
+    const { resolveName, resolveComponent } = useSalaryMaster({
+        employeeId: employee?.id,
+        date: `${year}-${String(month).padStart(2, '0')}-01`,
+    });
 
     const { summaryData, tableRows, apiSalaryData, finalTotalGrossPayAmount } = useSalaryCalculations(
         monthlyApiData,
@@ -66,9 +69,14 @@ const SalaryReport: React.FC<SalaryReportProps> = (props) => {
     const location = useLocation();
     const navigate = useNavigate();
 
+    // A payout must land on a generated payroll row (the backend refuses one otherwise).
+    // `isFinalized` is the engine's "a salaries row exists for this month"; absent means an older
+    // response, so keep the button rather than hide it by mistake.
+    const payrollGenerated = (apiSalaryData as { isFinalized?: boolean } | null)?.isFinalized ?? true;
+
     useEffect(() => {
         const state = location.state as any;
-        if (state?.openPaymentModal && apiSalaryData && !ui.showPaymentModal) {
+        if (state?.openPaymentModal && apiSalaryData && payrollGenerated && !ui.showPaymentModal) {
             ui.setShowPaymentModal(true);
             
             // Clean up the state so it doesn't reopen if the user closes it and triggers a re-render
@@ -76,7 +84,7 @@ const SalaryReport: React.FC<SalaryReportProps> = (props) => {
             delete newState.openPaymentModal;
             navigate(location.pathname, { replace: true, state: newState });
         }
-    }, [location.state, apiSalaryData, ui, navigate, location.pathname]);
+    }, [location.state, apiSalaryData, payrollGenerated, ui, navigate, location.pathname]);
 
     if (payrollData.isLoading || isApiDataLoading) {
         return (
@@ -276,6 +284,7 @@ const SalaryReport: React.FC<SalaryReportProps> = (props) => {
                             tableRows={tableRows as any}
                             showSensitiveData={showSensitiveData}
                             fromAdmin={fromAdmin && canWriteSalary}
+                            canRecordPayout={payrollGenerated}
                             onAddPayment={() => ui.handlePaymentEdit()}
                             onEditPayment={ui.handlePaymentEdit}
                             onDeletePayment={(item) => ui.handleDeletePayment(item, onRefreshSalaryData)}

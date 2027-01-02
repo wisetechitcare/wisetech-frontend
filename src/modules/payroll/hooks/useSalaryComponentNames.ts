@@ -51,17 +51,29 @@ export interface ResolvedComponent {
  *  resolveComponent(hardcodedName) → full ResolvedComponent metadata (or null if not in master)
  *
  * Both are safe: fall through unchanged if master is not seeded or fetch fails.
+ *
+ * Pass `scope` on a screen showing ONE person's month. Besides listing only what applies to them,
+ * it names whose data this is: without an employeeId the server cannot tell the viewer is asking
+ * about themselves, and holds the request to an admin tab's PIN instead of My Salary's.
  */
-export function useSalaryMaster(): {
+export function useSalaryMaster(scope?: { employeeId?: string; date?: string }): {
     resolveName: (name: string) => string;
     resolveComponent: (name: string) => ResolvedComponent | null;
 } {
     const [componentMap, setComponentMap] = useState<Map<string, ResolvedComponent>>(new Map());
 
+    const scoped = scope !== undefined;
+    const employeeId = scope?.employeeId;
+    const date = scope?.date;
+
     useEffect(() => {
+        // A scoped caller whose employee has not loaded yet: wait, don't ask unscoped.
+        if (scoped && (!employeeId || !date)) return;
+        let alive = true;
         // `background: true` — this is a name-resolver only. If the salary PIN is locked it must
         // fail silently (the .catch below), never pop the global PIN dialog on an unrelated page.
-        deductionMasterService.getAll(undefined, { background: true }).then((items: PayrollComponent[]) => {
+        deductionMasterService.getAll(scoped ? { employeeId, date } : undefined, { background: true }).then((items: PayrollComponent[]) => {
+            if (!alive) return;
             const map = new Map<string, ResolvedComponent>();
             for (const item of items) {
                 const resolved: ResolvedComponent = {
@@ -88,7 +100,8 @@ export function useSalaryMaster(): {
             }
             setComponentMap(map);
         }).catch(() => {});
-    }, []);
+        return () => { alive = false; };
+    }, [scoped, employeeId, date]);
 
     return {
         resolveName:     (name: string) => componentMap.get(name)?.displayName ?? name,

@@ -2,7 +2,7 @@ import type { CalendarController } from '@fullcalendar/react'
 import type { ReactNode } from 'react'
 
 import { PeriodNavigator, type PeriodUnit } from './period-navigator'
-import { Tabs, TabsTrigger, TOGGLE_TAB, ToggleList } from '@/ds/ui/tabs'
+import { Tabs, TabsTrigger, ToggleList } from '@/ds/ui/tabs'
 
 import { EventCalendarView } from '@/ds/lib/event-calendar-view'
 import type { IsoDate } from '@/ds/lib/iso-date'
@@ -58,7 +58,6 @@ export function EventCalendarToolbar({
                 key={availableView}
                 value={availableView}
                 aria-label={buttons[availableView]?.hint}
-                className={TOGGLE_TAB}
               >{buttons[availableView]?.text}</TabsTrigger>
             ))}
           </ToggleList>

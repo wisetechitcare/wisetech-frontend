@@ -25,7 +25,8 @@ export interface BranchCardProps {
 export default function BranchCard({
   branch, isAdmin, canManage, onViewEmployees, onManageDevices, onPromote, onEdit, onDelete,
 }: BranchCardProps) {
-  const employees = branch?._count?.Employees ?? 0;
+  // Current staff only, like the list this opens. `_count.Employees` also holds former staff.
+  const employees = branch?.activeEmployeeCount ?? 0;
   const canOpen = isAdmin && canManage;
   const name = branch?.name ?? '';
   const address = branch?.address ?? '';
@@ -33,6 +34,7 @@ export default function BranchCard({
   return (
     <EntityCard
       title={name}
+      titleAsWritten
       icon={<Building2 aria-hidden />}
       tone="cyan"
       onOpen={canOpen ? onEdit : undefined}

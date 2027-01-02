@@ -58,7 +58,9 @@ import { Skeleton } from "@/ds/ui/skeleton"
 import { Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/ds/ui/table"
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem } from "@/ds/ui/pagination"
 import { EmptyState } from "./empty-state"
+import { useIsMobile } from "@/ds/hooks/use-mobile"
 import { ToolButton } from "./tool-button"
+import { wantsAutoFacet } from "./data-table-auto-facet"
 import {
   DataTableActiveFilters,
   DataTableFacets,
@@ -465,6 +467,9 @@ function selectColumn<T extends RowData>(live: React.RefObject<ShiftSelectHandle
   }
 }
 
+/** Holds a full-row message inside the visible width of a table that scrolls sideways. */
+const IN_VIEW = "sticky left-4 w-full max-w-[calc(100cqw-2rem)]"
+
 /**
  * The one data table. Replaces the live `MaterialTable` / `MaterialTableImpl` (material-react-table) with
  * TanStack Table drawn in kit components: sorting, search, column show/hide, row selection with a bulk
@@ -479,6 +484,7 @@ export function DataTable<T extends RowData>({
   data,
   getRowId,
   searchPlaceholder = "Search",
+  searchable = true,
   selectable = false,
   selectionActions,
   toolbar,
@@ -510,6 +516,8 @@ export function DataTable<T extends RowData>({
   rowReorder,
   canSelectRow,
   searchAction,
+  rowSelection: controlledRowSelection,
+  onRowSelectionChange: onRowSelectionChangeProp,
   filters,
   reorderableColumns = true,
   pinnableColumns = true,
@@ -535,6 +543,8 @@ export function DataTable<T extends RowData>({
   data: T[]
   getRowId?: (row: T, index: number) => string
   searchPlaceholder?: string
+  /** `false` when the page already has a search box for these rows: one search per list, never two. */
+  searchable?: boolean
   selectable?: boolean
   /** Bulk actions shown in the selection bar while rows are selected. */
   selectionActions?: (rows: Row<T>[], clear: () => void, ctx: DataTableToolbarContext<T>) => React.ReactNode
@@ -606,6 +616,12 @@ export function DataTable<T extends RowData>({
   canSelectRow?: (row: T) => boolean
   /** For a phone: the main action, on one line with the search box. The filters then start a line of their own. */
   searchAction?: React.ReactNode
+  /**
+   * Ticked rows held by the parent, keyed by `getRowId` — for a page that shows the same rows another way too
+   * (cards beside the table). Not remembered with `stateKey`: the parent owns it.
+   */
+  rowSelection?: RowSelectionState
+  onRowSelectionChange?: (next: RowSelectionState) => void
   /**
    * Quick filters (org, branch, status) placed right after the search box — they narrow the same rows, so they
    * sit together; `toolbar` actions (export…) stay on the right.
@@ -721,16 +737,26 @@ export function DataTable<T extends RowData>({
   const [columnVisibility, setColumnVisibility] = React.useState<ColumnVisibilityState>(() => {
     return { ...hiddenByDefault(columns), ...(saved.visibility ?? {}) }
   })
-  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>(() => saved.rowSelection ?? {})
+  const [localRowSelection, setLocalRowSelection] = React.useState<RowSelectionState>(() => saved.rowSelection ?? {})
+  const rowSelection = controlledRowSelection ?? localRowSelection
+  const setRowSelection = (updater: RowSelectionState | ((old: RowSelectionState) => RowSelectionState)) => {
+    const next = typeof updater === "function" ? updater(rowSelection) : updater
+    if (!controlledRowSelection) setLocalRowSelection(next)
+    onRowSelectionChangeProp?.(next)
+  }
   // Pins the columns ask for (`meta.pin`): the default, and what Reset layout returns to.
   const defaultPinning = React.useMemo<PinState>(() => {
     const pinOf = (c: ColumnDef<T>) => colDefMeta(c)?.pin
     return { start: columns.filter((c) => pinOf(c) === "start").map(colDefId), end: columns.filter((c) => pinOf(c) === "end").map(colDefId) }
   }, [columns])
+  // On a phone a column pinned at the right covers the data it belongs to, so the default ones scroll with the
+  // rest there. A pin the viewer chose stays.
+  const isPhone = useIsMobile()
+  const basePinning = React.useMemo<PinState>(() => (isPhone ? { ...defaultPinning, end: [] } : defaultPinning), [defaultPinning, isPhone])
   const [columnOrder, setColumnOrder] = React.useState<ColumnOrderState>(saved.order ?? [])
   const [userPinning, setUserPinning] = React.useState<PinState | null>(saved.pinning ?? null)
   // null = the columns' own defaults (so a page that changes `meta.pin` is followed until the viewer pins).
-  const pins = userPinning ?? defaultPinning
+  const pins = userPinning ?? basePinning
   const [density, setDensity] = React.useState<"comfortable" | "compact">(saved.density ?? "comfortable")
   const [showFilters, setShowFilters] = React.useState(() => saved.filtersOpen ?? initialFiltersOpen)
   const [fullscreen, setFullscreen] = React.useState(false)
@@ -755,6 +781,9 @@ export function DataTable<T extends RowData>({
   // Unique per table: several tables share a page (My Reimbursements has three), so a fixed id collides.
   const rowsPerPageId = React.useId()
 
+  // A screen that runs the filtering itself (server-paged or controlled) chooses its own dropdowns.
+  const autoFacets = !server && !onColumnFiltersChangeProp
+
   const reorderLive = React.useRef<ReorderHandle | null>(null)
   const shiftSelectLive = React.useRef<ShiftSelectHandle<T> | null>(null)
   const allColumns = React.useMemo(
@@ -763,7 +792,9 @@ export function DataTable<T extends RowData>({
       ...(selectable ? [selectColumn<T>(shiftSelectLive)] : []),
       ...(renderDetail ? [expandColumn<T>()] : []),
       ...columns.map((col) => {
-        const meta = colDefMeta<T>(col)
+        const meta = autoFacets && wantsAutoFacet(col)
+          ? { ...colDefMeta<T>(col), facet: "auto" as const }
+          : colDefMeta<T>(col)
         // The text a column says it shows (`meta.exportValue`) is also its default cell, so a screen writes
         // that text once and the cell, filter, export and facet options cannot drift apart.
         const exportValue = meta?.exportValue
@@ -775,6 +806,7 @@ export function DataTable<T extends RowData>({
         if (meta?.facet) {
           return {
             ...c,
+            meta,
             filterFn: ((row: Row<T>, columnId: string, value: unknown) =>
               facetFilterFn(row, columnId, value, meta)) as NonNullable<ColumnDef<T>["filterFn"]>,
           }
@@ -782,7 +814,7 @@ export function DataTable<T extends RowData>({
         return { ...c, filterFn: displayTextFilter<T>(meta) }
       }),
     ],
-    [rowReorder, selectable, renderDetail, columns],
+    [rowReorder, selectable, renderDetail, columns, autoFacets],
   )
 
   // Utility columns (grip, checkbox, chevron) always lead: first in the order, and pinned with the first pinned
@@ -796,9 +828,9 @@ export function DataTable<T extends RowData>({
     [columnOrder, utilityIds],
   )
   const effectivePinning = React.useMemo(() => {
-    const p = pinnableColumns ? pins : defaultPinning
+    const p = pinnableColumns ? pins : basePinning
     return { start: p.start.length ? [...utilityIds, ...p.start] : [], end: p.end }
-  }, [pinnableColumns, pins, defaultPinning, utilityIds])
+  }, [pinnableColumns, pins, basePinning, utilityIds])
 
   const table = useTable({
     features: dataTableFeatures,
@@ -924,7 +956,7 @@ export function DataTable<T extends RowData>({
   const hideable = table.getAllLeafColumns().filter((c) => c.getCanHide() && !isExportOnly(c.columnDef))
   const pinColumn = (id: string, pin: ColumnPin) =>
     setUserPinning((prev) => {
-      const p = prev ?? defaultPinning
+      const p = prev ?? basePinning
       return {
         start: pin === "start" ? [...p.start.filter((x) => x !== id), id] : p.start.filter((x) => x !== id),
         end: pin === "end" ? [id, ...p.end.filter((x) => x !== id)] : p.end.filter((x) => x !== id),
@@ -965,10 +997,10 @@ export function DataTable<T extends RowData>({
       globalFilter: globalFilter || undefined,
       filtersOpen: showFilters,
       columnFilters: columnFilters.length ? columnFilters : undefined,
-      rowSelection: Object.keys(rowSelection).length ? rowSelection : undefined,
+      rowSelection: Object.keys(localRowSelection).length ? localRowSelection : undefined,
     }), 300)
     return () => window.clearTimeout(t)
-  }, [stateKey, columnSizing, columnVisibility, density, columnOrder, userPinning, grouping, sorting, pagination.pageSize, globalFilter, showFilters, columnFilters, rowSelection])
+  }, [stateKey, columnSizing, columnVisibility, density, columnOrder, userPinning, grouping, sorting, pagination.pageSize, globalFilter, showFilters, columnFilters, localRowSelection])
   // Fixed layout (drag to resize) once every visible column has a width — measured or remembered. Until then
   // the table lays out naturally, which is exactly what gets measured.
   const fixedLayout = resizableColumns && visibleIds.every((id) => columnSizing[id] !== undefined)
@@ -1143,6 +1175,7 @@ export function DataTable<T extends RowData>({
     body = (
       <TableRow>
         <TableCell colSpan={visibleColumns} className="p-4">
+          <div className={IN_VIEW}>
           <EmptyState
             variant="error"
             size="sm"
@@ -1150,6 +1183,7 @@ export function DataTable<T extends RowData>({
             description={error}
             action={onRetry && <Button size="sm" variant="outline" onClick={onRetry}>Retry</Button>}
           />
+          </div>
         </TableCell>
       </TableRow>
     )
@@ -1157,6 +1191,7 @@ export function DataTable<T extends RowData>({
     body = (
       <TableRow>
         <TableCell colSpan={visibleColumns} className="p-4">
+          <div className={IN_VIEW}>
           {globalFilter ? (
             <EmptyState
               variant="no-match"
@@ -1168,6 +1203,7 @@ export function DataTable<T extends RowData>({
           ) : (
             empty ?? <EmptyState size="sm" title="Nothing here yet" />
           )}
+          </div>
         </TableCell>
       </TableRow>
     )
@@ -1248,6 +1284,38 @@ export function DataTable<T extends RowData>({
     ? rowVirtualizer.getTotalSize() - virtualItems[virtualItems.length - 1]!.end
     : 0
 
+  // Full screen with totals: a spacer row after the last row fills the height the rows leave, so the
+  // TOTAL row sits at the bottom of the frame on a short page too, not halfway up the screen. (On a
+  // long page it is 0 and the sticky footer keeps the totals in view.) Measured, because a table
+  // hands spare height to every row rather than to one.
+  const frameRef = React.useRef<HTMLDivElement>(null)
+  const tableRef = React.useRef<HTMLTableElement>(null)
+  const footerFillRef = React.useRef<number>(0)
+  const [footerFill, setFooterFill] = React.useState<number>(0)
+  const pinFooter = fullscreen && hasFooter
+  React.useLayoutEffect(() => {
+    const scroller = useVirtualRows ? scrollRef.current : frameRef.current
+    const tableEl = tableRef.current
+    if (!pinFooter || !scroller || !tableEl) {
+      footerFillRef.current = 0
+      setFooterFill(0)
+      return
+    }
+    const measure = () => {
+      const natural = tableEl.offsetHeight - footerFillRef.current
+      const next = Math.max(0, Math.floor(scroller.clientHeight - natural))
+      if (next === footerFillRef.current) return
+      footerFillRef.current = next
+      setFooterFill(next)
+    }
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    observer.observe(scroller)
+    observer.observe(tableEl)
+    return () => observer.disconnect()
+  }, [pinFooter, useVirtualRows])
+
   /** The frame, inside the row-drag surface when rows reorder. `cp`: the column-drag surface's props. */
   const framed = (cp?: SortableProps) =>
     rowReorder ? (
@@ -1270,6 +1338,7 @@ export function DataTable<T extends RowData>({
   const renderFrame = (sp?: SortableProps, cp?: SortableProps) => {
     const tableNode = (
         <Table
+          ref={tableRef}
           // Fixed: columns take their widths and the table still fills its frame (extra space is shared out).
           style={fixedLayout ? { width: table.getTotalSize(), minWidth: `max(${minWidth}px, 100%)` } : { minWidth }}
           className={cn(fixedLayout && "table-fixed")}
@@ -1391,13 +1460,20 @@ export function DataTable<T extends RowData>({
             ) : (
               rowsBody?.(sp)
             ))}
+            {footerFill > 0 && rows.length > 0 && (
+              <tr aria-hidden="true" data-slot="data-table-footer-fill">
+                <td colSpan={visibleColumns} style={{ height: footerFill, padding: 0, border: 0 }} />
+              </tr>
+            )}
           </TableBody>
           {hasFooter && rows.length > 0 && !loading && !error && (
             // The frozen cell paints `--row-bg` over the card colour; give the footer its own (TableFooter's
             // `bg-muted/50`), or the pinned TOTAL cell shows as a white patch in a grey row.
-            <TableFooter className="[--row-bg:color-mix(in_oklab,var(--muted)_50%,transparent)]">
+            // Sticky at the bottom of the scroll area, like the header at the top: the totals stay in view
+            // while the rows scroll. The card colour underneath keeps rows from showing through the tint.
+            <TableFooter className="sticky bottom-0 z-10 bg-card [--row-bg:color-mix(in_oklab,var(--muted)_50%,transparent)]">
               {table.getFooterGroups().map((fg) => (
-                <TableRow key={fg.id}>
+                <TableRow key={fg.id} className="bg-muted/50">
                   {fg.headers.map((h) => (
                     <TableCell
                       key={h.id}
@@ -1415,12 +1491,16 @@ export function DataTable<T extends RowData>({
     )
     return (
       <Card
+        ref={frameRef}
         variant="panel"
         className={cn(
           "gap-0 py-0",
           // Virtual scroll: fixed-height inner container owns both axes.
           // Normal scroll: the Card is the horizontal scroll container (Table's inner div is overflow-visible).
           useVirtualRows ? "overflow-hidden" : "overflow-x-auto",
+          // Full screen: fill the height left and scroll inside, so the header stays in view.
+          fullscreen && "min-h-0 flex-1",
+          fullscreen && !useVirtualRows && "overflow-auto",
           // With cards, the table frame steps aside on narrow widths (loading / empty / error still show here).
           renderCard && !loading && !error && rows.length > 0 && "@max-[640px]/data-table:hidden",
         )}
@@ -1428,8 +1508,8 @@ export function DataTable<T extends RowData>({
         {useVirtualRows ? (
           <div
             ref={scrollRef}
-            className="overflow-auto"
-            style={{ maxHeight: virtualMaxHeight }}
+            className={cn("overflow-auto", fullscreen && "min-h-0 flex-1")}
+            style={{ maxHeight: fullscreen ? undefined : virtualMaxHeight }}
             data-slot="data-table-virtual-scroll"
           >
             {tableNode}
@@ -1449,9 +1529,14 @@ export function DataTable<T extends RowData>({
         // The table owns the space above it (the same step as between its own parts), so a screen never has to.
         "@container/data-table space-y-3 not-first:mt-3",
         // Above the page, below popovers (kit layer tokens), so menus and selects still open over it.
-        fullscreen && "fixed inset-0 z-(--z-modal) m-0! overflow-auto bg-background p-4 sm:p-6",
+        // A column, so the table frame takes every pixel the toolbar and paging leave.
+        fullscreen && "fixed inset-0 z-(--z-modal) m-0! flex flex-col overflow-auto bg-background p-4 sm:p-6",
       )}
     >
+      {fullscreen && (
+        // Out of the page, the table loses the heading above it: name it here.
+        <h2 data-slot="data-table-title" className="heading-case text-base font-semibold">{caption}</h2>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {selected.length > 0 && selectionActions ? (
           <div
@@ -1472,20 +1557,22 @@ export function DataTable<T extends RowData>({
           <>
             <div className={cn("flex min-w-32 flex-1 flex-wrap items-center gap-2", searchAction ? "basis-full" : "sm:flex-none")}>
               <div className={searchAction ? "flex w-full items-center gap-2" : "contents"}>
-                <InputGroup className={searchAction ? "min-w-0 flex-1" : "w-full sm:w-72"}>
-                  <InputGroupAddon>
-                    <Search aria-hidden />
-                  </InputGroupAddon>
-                  <InputGroupInput
-                    aria-label={searchPlaceholder}
-                    placeholder={searchPlaceholder}
-                    value={searchInput}
-                    onChange={(e) => {
-                      setSearchInput(e.target.value)
-                      table.setPageIndex(0)
-                    }}
-                  />
-                </InputGroup>
+                {searchable && (
+                  <InputGroup className={searchAction ? "min-w-0 flex-1" : "w-full sm:w-72"}>
+                    <InputGroupAddon>
+                      <Search aria-hidden />
+                    </InputGroupAddon>
+                    <InputGroupInput
+                      aria-label={searchPlaceholder}
+                      placeholder={searchPlaceholder}
+                      value={searchInput}
+                      onChange={(e) => {
+                        setSearchInput(e.target.value)
+                        table.setPageIndex(0)
+                      }}
+                    />
+                  </InputGroup>
+                )}
                 {searchAction}
               </div>
               {typeof filters === "function" ? filters(toolbarContext) : filters}

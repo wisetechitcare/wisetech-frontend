@@ -41,6 +41,8 @@ export interface ApprovalRequestDetails {
     checkOut?: string | null;
     checkInLocation?: string | null;
     checkOutLocation?: string | null;
+    checkInCoords?: { lat: number; lng: number } | null;
+    checkOutCoords?: { lat: number; lng: number } | null;
     submittedAt?: string | null;
     segments?: ApprovalLeaveSegment[] | null;
     totalDays?: number | null;
@@ -68,6 +70,8 @@ export interface ApprovalInstance {
         id: string;
         branchId?: string;
         dateOfJoining?: string | Date | null;
+        /** Profile photo URL. */
+        avatar?: string | null;
         users: { firstName: string; lastName: string };
     };
 }

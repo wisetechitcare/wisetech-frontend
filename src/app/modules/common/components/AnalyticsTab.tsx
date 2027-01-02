@@ -75,7 +75,7 @@ function AnalyticsTab<T>({
   );
 
   const kept = useMemo(() => {
-    if (!range.start || !range.end) return paired; // "All Time" → everything
+    if (!range.start || !range.end) return paired; // All Time, or Custom without dates → everything
     const from = range.start.valueOf();
     const to = range.end.valueOf();
     return paired.filter(({ row }) => {
@@ -129,7 +129,7 @@ function AnalyticsTab<T>({
                 { label: "Number", value: "count" },
                 { label: "Amount", value: "amount" },
               ]}
-              onChange={(val) => setMetric(val as ChartMetric)}
+              onChange={setMetric}
               ariaLabel="measure selection"
             />
           </Box>

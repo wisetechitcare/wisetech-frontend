@@ -5,7 +5,6 @@ import { useState } from 'react'
 import GreetingsSettings from './GreetingsSettings'
 import RenameHoliday from './RenameHoliday'
 import WeekendsAndWorkingDays from './WeekendsAndWorkingDays'
-import { AppearanceBadge } from '@/components/calendar/AppearanceBadge'
 import { type AppearanceSection, AppearanceSettings } from '@/components/calendar/AppearanceSettings'
 import { DynamicIcon } from '@/ds/ui/dynamic-icon'
 
@@ -79,10 +78,7 @@ const SECTIONS: AppearanceSection[] = [
     title: 'Public Holidays', desc: 'How public holidays appear on the workspace calendar.',
     items: [
       {
-        key: SHOW_HOLIDAYS_ON_CALENDAR, label: 'Public holidays', desc: 'Holidays from the list on the Public Holidays tab.',
-        preview: ({ color }) => (
-          <AppearanceBadge color={color} label="[Holiday name]" />
-        ),
+        key: SHOW_HOLIDAYS_ON_CALENDAR, label: 'Public holidays', desc: 'Holidays from the list on the Public Holidays tab.', sample: '[Holiday name]',
       },
     ],
   },

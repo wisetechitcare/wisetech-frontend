@@ -62,8 +62,8 @@ export interface NavigationItem {
 export function useNavigation() {
   const intl = useIntl();
   const [inboxCount, setInboxCount] = useState(0);
-  // Distinct from the inbox count: this one is the approver queue's depth, shown on the
-  // My Team → Approvals row, and is genuinely approver-only.
+  // The approver queue's depth. Shown on the My Team → Approvals row, and added to the open
+  // tasks for the Inbox row, because the Inbox lists both.
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
 
   // Subscribe to section access so the menu re-evaluates whenever it loads or refreshes
@@ -76,7 +76,7 @@ export function useNavigation() {
   // Logged-in user's tenant root name for the Employees row (never overview[0]).
   const { id: rootOrgId, name: orgName } = useHomeRootOrg();
 
-  // The Inbox badge counts the CALLER'S OWN open tasks, whoever they are. It used to count
+  // The caller's own open tasks, excluding approvals, whoever they are. The badge used to count
   // pending approvals and was skipped entirely for anyone without `approvals.approve.team`, so an
   // employee with a queried expense saw a zero — and no Inbox row at all to put it on.
   const refreshInboxCount = () => {
@@ -98,7 +98,8 @@ export function useNavigation() {
    * Audit L2.
    */
   const refreshPendingApprovalsCount = () => {
-    if (!can('approvals.approve.team')) {
+    // Same permission as the endpoint, so the badge counts whatever the Inbox can list.
+    if (!can('approvals.view.team')) {
       setPendingApprovalsCount(0);
       return;
     }
@@ -121,6 +122,10 @@ export function useNavigation() {
   // Subscribed to the APPROVAL key, not the leave one the socket also carries: this badge
   // must not refetch on every leave edit in the organization.
   useEventBus(EVENT_KEYS.approvalUpdated, refreshPendingApprovalsCount);
+  useEventBus(EVENT_KEYS.inboxChanged, () => {
+    refreshInboxCount();
+    refreshPendingApprovalsCount();
+  });
 
   const menu = useMemo(() => {
     // ── Nav ORDER, labels, grouping and icons are ported verbatim from
@@ -163,7 +168,7 @@ export function useNavigation() {
         to: '/inbox',
         title: 'Inbox',
         fontIcon: 'bi-inbox',
-        badgeCount: inboxCount,
+        badgeCount: inboxCount + pendingApprovalsCount,
         visible: true,
       },
       {

@@ -1,9 +1,11 @@
 import React, { memo, useCallback } from 'react';
-import { KTIcon } from '@metronic/helpers';
 import { Tooltip } from '@/ds/ui/tooltip';
-import { WORKING_METHOD_TYPE } from '@constants/attendance';
+import { isFullAddress, shortPlaceName } from '@/components/common/punch-location/punch-address';
+import { PunchPurposeType, WORKING_METHOD_TYPE } from '@constants/attendance';
+import { AppIcon } from './ui/AppIcon';
 import { AttendanceColorTone } from '@utils/attendanceColorUtils';
 import { hasValidMapCoordinates, type AttendanceCoordinates } from './attendanceCoordinates';
+import type { AttendancePurpose } from './attendance-purpose';
 import './AttendanceCheckCell.css';
 
 // Coordinate logic lives in a pure module so it can be tested without mounting a table.
@@ -25,7 +27,15 @@ export interface AttendanceCheckCellProps {
   timeTooltip?: string;
   /** `card` lets the method and location use the row width instead of an ellipsis. */
   layout?: 'cell' | 'card';
+  /** What the punch was for, as a third line under the method and location. */
+  purpose?: AttendancePurpose | null;
 }
+
+const PURPOSE_CHIP_CLASS: Record<PunchPurposeType, string> = {
+  [PunchPurposeType.PROJECT]: 'attendance-check-cell__chip--project',
+  [PunchPurposeType.LEAD]: 'attendance-check-cell__chip--lead',
+  [PunchPurposeType.OTHER]: 'attendance-check-cell__chip--muted',
+};
 
 const MISSING = new Set(['-NA-', '-', 'N/A', 'NA', '']);
 
@@ -76,6 +86,7 @@ function AttendanceCheckCell({
   timeTone,
   timeTooltip,
   layout = 'cell',
+  purpose = null,
 }: AttendanceCheckCellProps) {
   const hasTime = !isAttendanceValueMissing(time);
   const hasMethod = !isAttendanceValueMissing(method);
@@ -84,7 +95,9 @@ function AttendanceCheckCell({
 
   const displayTime = hasTime ? time : '—';
   const displayMethod = hasMethod ? formatMethodLabel(method) : '—';
-  const locationText = hasLocation ? location : '—';
+  // A table cell has room for the place, not the whole address; the tooltip carries the rest.
+  const shortLocation = layout === 'cell' && isFullAddress(location) ? shortPlaceName(location) : location;
+  const locationText = hasLocation ? shortLocation : '—';
   const tooltipAddress = (fullAddress && !isAttendanceValueMissing(fullAddress))
     ? fullAddress
     : (hasLocation ? location : '');
@@ -120,18 +133,17 @@ function AttendanceCheckCell({
         onClick={handleMapActivate}
         onKeyDown={handleMapActivate}
       >
-        <KTIcon iconName="geolocation" className="attendance-check-cell__chip-icon" />
-        {locationText}
+        <AppIcon name="geolocation" fallbackSize={12} />
+        <span className="attendance-check-cell__chip-text">{locationText}</span>
       </span>
     </Tooltip>
   ) : hasLocation ? (
-    <span
-      className="attendance-check-cell__chip attendance-check-cell__chip--location"
-      title={tooltipAddress.length > 40 ? tooltipAddress : undefined}
-    >
-      <KTIcon iconName="geolocation" className="attendance-check-cell__chip-icon" />
-      {locationText}
-    </span>
+    <Tooltip content={tooltipAddress}>
+      <span className="attendance-check-cell__chip attendance-check-cell__chip--location">
+        <AppIcon name="geolocation" fallbackSize={12} />
+        <span className="attendance-check-cell__chip-text">{locationText}</span>
+      </span>
+    </Tooltip>
   ) : (
     <span className="attendance-check-cell__chip attendance-check-cell__chip--muted">—</span>
   );
@@ -155,6 +167,18 @@ function AttendanceCheckCell({
         <span className={methodChipClass}>{displayMethod}</span>
         {locationNode}
       </div>
+      {purpose && (
+        <div className="attendance-check-cell__purpose">
+          <Tooltip content={purpose.record} side="bottom" align="start">
+            <div className="attendance-check-cell__purpose-line">
+              <span className={`attendance-check-cell__chip ${purpose.type ? PURPOSE_CHIP_CLASS[purpose.type] : 'attendance-check-cell__chip--muted'}`}>
+                {purpose.kind}
+              </span>
+              <span className="attendance-check-cell__purpose-text">{purpose.text}</span>
+            </div>
+          </Tooltip>
+        </div>
+      )}
     </div>
   );
 }

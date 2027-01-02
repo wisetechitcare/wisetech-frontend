@@ -4,11 +4,11 @@ import dayjs from 'dayjs';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium';
 import FlagIcon from '@mui/icons-material/Flag';
-import { IncrementRecord } from '@services/incrementService';
+import { IncrementRecord, isScheduledRevision } from '@services/incrementService';
 import { formatCurrencyDecimal } from '@utils/currency';
 import { T } from '@app/modules/common/components/ui/tokens';
 import { SkeletonBlock } from '@app/modules/common/components/Skeleton';
-import { Panel, EmptyState } from './widgets';
+import { Panel, EmptyState, ScheduledTag } from './widgets';
 
 interface TimelineProps {
     data: IncrementRecord[];
@@ -83,6 +83,8 @@ const IncrementTimeline = ({
                                         <Typography sx={{ color: T.color.ink, fontWeight: 700, fontSize: '0.88rem' }}>
                                             {dayjs(record.effectiveDate).format('MMM YYYY')}
                                         </Typography>
+
+                                        {isScheduledRevision(record) && <ScheduledTag />}
 
                                         {isJoining && (
                                             <Chip

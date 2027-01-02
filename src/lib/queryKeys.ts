@@ -27,6 +27,10 @@ export const queryKeys = {
     detail: (id: string) => [...queryKeys.projects.all, 'detail', id] as const,
     mapPoints: () => [...queryKeys.projects.all, 'map-points'] as const,
   },
+  contacts: {
+    all: ['contacts'] as const,
+    roleCounts: () => [...queryKeys.contacts.all, 'role-counts'] as const,
+  },
   /**
    * Task module (Phase 4). The old module used no React Query at all — bare `useEffect`s with
    * no cancellation, which is how one task's data ended up rendering under another task's id.
@@ -41,6 +45,7 @@ export const queryKeys = {
     board: (filters: Record<string, unknown> = {}) => [...queryKeys.tasks.all, 'board', filters] as const,
     lists: () => [...queryKeys.tasks.all, 'list'] as const,
     list: (filters: Record<string, unknown> = {}) => [...queryKeys.tasks.lists(), filters] as const,
+    overview: (period?: { startDate: string; endDate: string }) => [...queryKeys.tasks.all, 'overview', period] as const,
     detail: (id: string) => [...queryKeys.tasks.all, 'detail', id] as const,
     subtasks: (id: string) => [...queryKeys.tasks.all, 'subtasks', id] as const,
     timesheets: (id: string) => [...queryKeys.tasks.all, 'timesheets', id] as const,

@@ -1,7 +1,5 @@
-import { DialogContent } from "@mui/material";
-import { GlassDialog } from "@app/modules/common/components/ui";
-import { BrandHeader } from "@/ds/patterns/brand-header";
-import { DynamicIcon } from "@/ds/ui/dynamic-icon";
+import { History } from "lucide-react";
+import { FormDialog } from "@/ds/patterns/form-dialog";
 import { VersionHistory } from "@modules/audit/VersionHistory";
 import type { AuditEntityType } from "@modules/audit/audit.service";
 
@@ -28,21 +26,13 @@ export default function RecruitmentVersionHistoryDialog({
     isAdmin = false,
 }: Props) {
     return (
-        <GlassDialog
+        <FormDialog
             open={open}
-            onClose={onClose}
-            maxWidth="sm"
-            header={
-                <BrandHeader
-                    title={title}
-                    icon={<DynamicIcon name="time" />}
-                    onClose={onClose}
-                />
-            }
+            onOpenChange={(next) => !next && onClose()}
+            title={title}
+            icon={<History />}
         >
-            <DialogContent>
-                {id ? <VersionHistory type={type} id={id} isAdmin={isAdmin} /> : null}
-            </DialogContent>
-        </GlassDialog>
+            {id ? <VersionHistory type={type} id={id} isAdmin={isAdmin} /> : null}
+        </FormDialog>
     );
 }

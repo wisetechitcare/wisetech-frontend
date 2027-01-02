@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "@redux/store";
 import SalarySummaryCard from "./SalarySummaryCard";
 import { DataTable } from '@/ds/patterns/data-table';
+import { sumShown } from '@/ds/patterns/data-table-totals';
 
 import ExportButton from "@app/modules/common/components/ExportButton";
 import { useSalaryFilters, SalaryFilterToolbar, StatusFilter } from "./SalaryTableFilters";
@@ -19,6 +20,8 @@ interface YearlySalaryProps {
   // Notifies the parent so it can refetch — the API returns active employees
   // only by default, so inactive ones must be requested from the server.
   onStatusFilterChange?: (status: StatusFilter) => void;
+  /** The month / year control, shown in the table toolbar so it stays within reach in full screen. */
+  periodPicker?: React.ReactNode;
 }
 
 interface SalarySummary {
@@ -29,7 +32,7 @@ interface SalarySummary {
   totalPaidAmount: number;
 }
 
-const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employeesData, isLoading = false, title, onStatusFilterChange }) => {
+const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employeesData, isLoading = false, title, onStatusFilterChange, periodPicker }) => {
   const employeeIdCurrent = useSelector((state: RootState) => state.employee.currentEmployee.id);
 
   const filters = useSalaryFilters(employeesData);
@@ -118,26 +121,7 @@ const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employees
     return rows;
   }, [filteredEmployeeSummaries]);
 
-  // Column totals across ALL filtered rows
   const fmtMoney = (n: number) => `${currencyPrefix()}${Math.round(n).toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
-  const columnTotals = useMemo(() => {
-    const num = (v: any) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
-    return tableData.reduce(
-      (acc: any, r: any) => {
-        acc.basicSalary      += num(r.basicSalary);
-        acc.overTimeAmount   += num(r.overTimeAmount);
-        acc.professionalFees += num(r.professionalFees);
-        acc.tds2             += num(r.tds2);
-        acc.professionalTax  += num(r.professionalTax);
-        acc.retention        += num(r.retention);
-        acc.netAmount        += num(r.netAmount);
-        acc.amountPaid       += num(r.amountPaid);
-        acc.dueAmount        += num(r.dueAmount);
-        return acc;
-      },
-      { basicSalary: 0, overTimeAmount: 0, professionalFees: 0, tds2: 0, professionalTax: 0, retention: 0, netAmount: 0, amountPaid: 0, dueAmount: 0 }
-    );
-  }, [tableData]);
 
   const exportColumns = useMemo(() => [
     { key: 'id',              header: 'ID',                  type: 'text'     as const },
@@ -227,7 +211,7 @@ const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employees
                 if (cell.getValue() === "-" || !cell.getValue()) return "-";
                 return `${currencyPrefix()}${Math.round(Number(cell.getValue()))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => fmtMoney(columnTotals.basicSalary),
+              footer: ({ table }) => fmtMoney(sumShown(table, (r) => r.basicSalary)),
             },
             {
               accessorKey: "overTimeAmount",
@@ -236,7 +220,7 @@ const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employees
                 if (cell.getValue() === "-" || !cell.getValue()) return "-";
                 return `${currencyPrefix()}${Math.round(Number(cell.getValue()))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => fmtMoney(columnTotals.overTimeAmount),
+              footer: ({ table }) => fmtMoney(sumShown(table, (r) => r.overTimeAmount)),
             },
             {
               accessorKey: "professionalFees",
@@ -246,7 +230,7 @@ const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employees
                 if (!val || val === 0) return "-";
                 return `${currencyPrefix()}${val.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => fmtMoney(columnTotals.professionalFees),
+              footer: ({ table }) => fmtMoney(sumShown(table, (r) => r.professionalFees)),
             },
             {
               accessorKey: "tds2",
@@ -256,7 +240,7 @@ const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employees
                 if (!val || val === 0) return "-";
                 return `${currencyPrefix()}${val.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => fmtMoney(columnTotals.tds2),
+              footer: ({ table }) => fmtMoney(sumShown(table, (r) => r.tds2)),
             },
             {
               accessorKey: "professionalTax",
@@ -266,7 +250,7 @@ const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employees
                 if (!val || val === 0) return "-";
                 return `${currencyPrefix()}${val.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => fmtMoney(columnTotals.professionalTax),
+              footer: ({ table }) => fmtMoney(sumShown(table, (r) => r.professionalTax)),
             },
             {
               accessorKey: "retention",
@@ -276,7 +260,7 @@ const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employees
                 if (!val || val === 0) return "-";
                 return `${currencyPrefix()}${val.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => fmtMoney(columnTotals.retention),
+              footer: ({ table }) => fmtMoney(sumShown(table, (r) => r.retention)),
             },
             {
               accessorKey: "netAmount",
@@ -285,7 +269,7 @@ const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employees
                 if (cell.getValue() === "-" || !cell.getValue()) return "-";
                 return `${currencyPrefix()}${Math.round(Number(cell.getValue()))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => fmtMoney(columnTotals.netAmount),
+              footer: ({ table }) => fmtMoney(sumShown(table, (r) => r.netAmount)),
             },
             {
               accessorKey: "amountPaid",
@@ -294,7 +278,7 @@ const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employees
                 if (cell.getValue() === "-" || !cell.getValue()) return "-";
                 return `${currencyPrefix()}${Math.round(Number(cell.getValue()))?.toLocaleString(getCurrencyLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
               },
-              footer: () => <span style={{ color: '#1d4ed8' }}>{fmtMoney(columnTotals.amountPaid)}</span>,
+              footer: ({ table }) => <span style={{ color: '#1d4ed8' }}>{fmtMoney(sumShown(table, (r) => r.amountPaid))}</span>,
             },
             {
               accessorKey: "dueAmount",
@@ -310,8 +294,8 @@ const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employees
                     return <span className="text-success fw-bold">{currencyPrefix()}0</span>;
                 }
               },
-              footer: () => {
-                const t = Math.round(columnTotals.dueAmount);
+              footer: ({ table }) => {
+                const t = Math.round(sumShown(table, (r) => r.dueAmount));
                 const color = t > 0 ? '#dc2626' : t < 0 ? '#0369a1' : '#16a34a';
                 return <span style={{ color }}>{fmtMoney(t)}</span>;
               },
@@ -375,18 +359,21 @@ const YearlySalary: React.FC<YearlySalaryProps> = ({ year, fiscalYear, employees
           data={tableData}
           filters={<SalaryFilterToolbar filters={filters} onStatusChange={onStatusFilterChange} />}
           toolbar={(ctx) => (
-            <ExportButton
-              // What the table shows: rows after search and filters, columns not hidden, both in order.
-              data={ctx.rows}
-              columns={ctx.visibleColumnIds.flatMap((id) => exportColumns.filter((c) => c.key === id))}
-              filename={`salary-${exportLabel.replace(/\s+/g, '-').toLowerCase()}`}
-              title={`${title || 'Yearly Salary'} — ${exportLabel}`}
-              subtitle="Employee-wise salary, deductions and payment status"
-              sheetName={exportLabel.slice(0, 31)}
-              showTotals
-              totalLabel="TOTAL"
-              disabled={ctx.rows.length === 0}
-            />
+            <>
+              {periodPicker}
+              <ExportButton
+                // What the table shows: rows after search and filters, columns not hidden, both in order.
+                data={ctx.rows}
+                columns={ctx.visibleColumnIds.flatMap((id) => exportColumns.filter((c) => c.key === id))}
+                filename={`salary-${exportLabel.replace(/\s+/g, '-').toLowerCase()}`}
+                title={`${title || 'Yearly Salary'} — ${exportLabel}`}
+                subtitle="Employee-wise salary, deductions and payment status"
+                sheetName={exportLabel.slice(0, 31)}
+                showTotals
+                totalLabel="TOTAL"
+                disabled={ctx.rows.length === 0}
+              />
+            </>
           )}
           stateKey="salary.yearly"
           groupableColumns={false}

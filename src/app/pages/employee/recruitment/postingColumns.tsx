@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { Box, Typography } from "@mui/material";
 import type { ColumnDef } from '@/ds/patterns/data-table';
 
 import { Badge } from '@/ds/ui/badge';
 
+import { PersonCell } from "@/ds/patterns/person";
+import { emptyCell } from "./applicationColumns";
 import { actionsColumn } from "@app/modules/common/components/table/columns";
 import type { JobPosting } from "@services/recruitment";
 
@@ -27,16 +28,7 @@ export function postingColumns(
       id: "title",
       header: "Advert",
       size: 220,
-      cell: ({ row }) => (
-        <Box>
-          <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>{row.original.title}</Typography>
-          {row.original.requisition?.prefix ? (
-            <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>
-              {row.original.requisition.prefix}
-            </Typography>
-          ) : null}
-        </Box>
-      ),
+      cell: ({ row }) => <PersonCell showAvatar={false} name={row.original.title} code={row.original.requisition?.prefix} />,
     },
     {
       accessorFn: (p) => p.requisition?.prefix ?? "—",
@@ -48,7 +40,7 @@ export function postingColumns(
       accessorFn: (p) => (p.isPublished ? "Published" : "Draft"),
       id: "status",
       header: "Status",
-      meta: { label: "Status", facet: true },
+      meta: { label: "Status", facet: { chips: false } },
       size: 120,
       cell: ({ row }) => (
         <Badge variant={row.original.isPublished ? "success" : "warning"}>{row.original.isPublished ? "Published" : "Draft"}</Badge>
@@ -62,20 +54,20 @@ export function postingColumns(
       cell: ({ row }) => {
         const p = row.original;
         if (!p.location && !p.isRemote) {
-          return <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>—</Typography>;
+          return emptyCell;
         }
         return (
-          <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
+          <div className="flex flex-wrap gap-1">
             {p.location ? <Badge variant='neutral'>{p.location}</Badge> : null}
             {p.isRemote ? <Badge variant='cyan'>Remote</Badge> : null}
-          </Box>
+          </div>
         );
       },
     },
     {
       accessorFn: (p) => p.employmentType ?? "—",
       id: "type",
-      meta: { label: "Type", facet: true },
+      meta: { label: "Type", facet: { chips: false } },
       header: "Type",
       size: 120,
     },
@@ -88,7 +80,7 @@ export function postingColumns(
         row.original.showSalary ? (
           <Badge variant='success'>Salary shown</Badge>
         ) : (
-          <Typography sx={{ fontSize: 12.5, color: "text.disabled" }}>—</Typography>
+          emptyCell
         ),
     },
   ];

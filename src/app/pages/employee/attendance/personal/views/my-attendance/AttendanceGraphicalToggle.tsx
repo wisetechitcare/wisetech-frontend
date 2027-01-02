@@ -3,7 +3,7 @@ import { Container } from "@mui/material";
 import { fetchRolesAndPermissions } from "@redux/slices/rolesAndPermissions";
 import { fetchColorAndStoreInSlice, generateFiscalYearFromGivenYear } from "@utils/file";
 import dayjs, { Dayjs } from "dayjs";
-import React, { useEffect, useState, useCallback, useMemo, Suspense, lazy } from "react";
+import { useEffect, useState, useCallback, useMemo, Suspense, lazy } from "react";
 import Select, { SelectChangeEvent } from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
 import { useDispatch } from "react-redux";
@@ -159,10 +159,7 @@ const [weekEnd, setWeekEnd] = useState(() => {
     calculateFiscalYear();
   }, [dateSettingsEnabled, alignment, toggleItemsActions]);
 
-  const handleChange = (
-    event: React.MouseEvent<HTMLElement>,
-    newAlignment: string
-  ) => {
+  const handleChange = (newAlignment: string) => {
     if (!newAlignment) return;
 
     setAlignment(newAlignment);
@@ -271,20 +268,14 @@ const [weekEnd, setWeekEnd] = useState(() => {
           {isMobile ? (
             <TimePeriodDropdown
               value={alignment}
-              onChange={(e) => handleChange(e as any, e.target.value)}
+              onChange={handleChange}
               fullWidth
             />
           ) : (
             <PeriodTabs
               value={alignment}
-              options={[
-                { label: 'Daily', value: 'daily' },
-                { label: 'Weekly', value: 'weekly' },
-                { label: 'Monthly', value: 'monthly' },
-                { label: 'Yearly', value: 'yearly' },
-                { label: 'Custom', value: 'custom' },
-              ]}
-              onChange={(v) => handleChange(null as any, v)}
+              showCustom
+              onChange={handleChange}
               ariaLabel="view selection"
             />
           )}

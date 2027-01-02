@@ -22,6 +22,14 @@ function FiscalYearDemo({ value, onChange, ...props }: FiscalYearRangeFieldProps
   );
 }
 
+/** The two date inputs of the range, after checking neither is squeezed below its own text. */
+function legibleDateInputs(root: HTMLElement) {
+  const inputs = [...root.querySelectorAll<HTMLElement>('[data-slot="date-input"]')];
+  expect(inputs).toHaveLength(2);
+  inputs.forEach((input) => expect(input.scrollWidth).toBeLessThanOrEqual(input.clientWidth));
+  return inputs;
+}
+
 /**
  * The fiscal-year range on the shared range picker, with a one-click fiscal preset and Cancel / OK.
  * Value in and out is the stored string `"YYYY-MM-DD to YYYY-MM-DD"`.
@@ -55,5 +63,27 @@ export const Clearable: Story = {
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Clear' }));
     await expect(args.onChange).toHaveBeenLastCalledWith('');
+  },
+};
+
+/** On a phone card the badge drops below the field and the two dates take a line each. */
+export const Narrow: Story = {
+  render: (args) => (
+    <div className="w-56">
+      <FiscalYearRangeField {...args} />
+    </div>
+  ),
+  args: { value: '2026-04-01 to 2027-03-31', changed: true, clearable: false },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => legibleDateInputs(canvasElement));
+  },
+};
+
+/** With room, the range stays on one line. */
+export const Wide: Story = {
+  args: { value: '2026-04-01 to 2027-03-31', changed: true },
+  play: async ({ canvasElement }) => {
+    const [start, end] = await waitFor(() => legibleDateInputs(canvasElement));
+    await expect(start.offsetTop).toBe(end.offsetTop);
   },
 };

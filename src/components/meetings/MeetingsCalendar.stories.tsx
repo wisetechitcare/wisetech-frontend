@@ -99,8 +99,7 @@ const NO_HANDLERS = Object.fromEntries(Object.keys(HANDLERS).map((name) => [name
  * - **Colours and icons** are the meeting's category. A cancelled meeting is grey and struck out.
  * - **`appearance`** is what Meetings → Configure saved (`useMeetingAppearance`): each category's colour and icon, the
  *   half-day and timesheet marks. Left out, the built-in defaults show.
- * - **Filters** opens the kit's Filter Sheet. With an `ownerId` it also offers the meetings that person organized or was
- *   invited to.
+ * - **The legend** counts each entry's meetings in the period on screen. Picking chips shows only their meetings.
  * - **`headerActions`** is the page's `MeetingsHeaderActions`: the Calendar / Table switch and Schedule Meeting.
  * - **A picked meeting** opens alone in a dialog, with the Join link and the details.
  * - **A picked day**, or its "+N more", lists several meetings by time in that dialog. Each opens its details, and Back
@@ -264,38 +263,24 @@ export const Empty: Story = {
   },
 };
 
-/** The day dialog says how many meetings the filter hides. "Reset" shows all again. */
+/** A legend chip carries its count, and picking it hides the rest: the day dialog says how many. A second pick adds its meetings, and Clear filter shows all. */
 export const Filter: Story = {
-  args: { ownerId: VIEWER },
   play: async ({ canvas }) => {
-    const filterBy = async (option: string) => {
-      await userEvent.click(canvas.getByRole("button", { name: /^Filters/ }));
-      const sheet = within(await screen.findByRole("dialog", { name: "Filter Meetings" }));
-      await userEvent.click(sheet.getByRole("radio", { name: option }));
-      await userEvent.click(sheet.getByRole("button", { name: /^Apply/ }));
-      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    };
-
-    await expect(await canvas.findByRole("button", { name: /10 AM Design review/ })).toBeVisible();
-    await filterBy("Invited (1)");
-    await expect(canvas.queryByRole("button", { name: /10 AM Design review/ })).not.toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: /4:30 PM Vendor call/ })).toBeVisible();
-    await filterBy("Organized (7)");
-    await expect(canvas.getByRole("button", { name: /10 AM Design review/ })).toBeVisible();
-    await expect(canvas.queryByRole("button", { name: /4:30 PM Vendor call/ })).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: /^Filters/ }));
-    await userEvent.click(await screen.findByRole("button", { name: "Reset" }));
+    const siteVisit = await canvas.findByRole("button", { name: "Site Visit (2)" });
     await expect(await canvas.findByRole("button", { name: /4:30 PM Vendor call/ })).toBeVisible();
-
-    await filterBy("Site Visit (2)");
+    await userEvent.click(siteVisit);
     const dialog = await openDay(canvas, "12 November 2026, 1 meeting");
     await expect(dialog.getAllByRole("article")).toHaveLength(1);
     await expect(dialog.getByText("2 hidden by the filter")).toBeVisible();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    const allHidden = await openDay(canvas, "17 November 2026, No meetings");
-    await expect(allHidden.getByText("1 hidden by the filter")).toBeVisible();
-    await expect(allHidden.queryByRole("heading", { name: /half/i })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: /2 PM Budget review/ })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Cancelled (1)" }));
+    await expect(await canvas.findByRole("button", { name: /2 PM Budget review/ })).toBeVisible();
+    await expect(siteVisit).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.queryByRole("button", { name: /4:30 PM Vendor call/ })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Clear Filter" }));
+    await expect(await canvas.findByRole("button", { name: /4:30 PM Vendor call/ })).toBeVisible();
   },
 };
 

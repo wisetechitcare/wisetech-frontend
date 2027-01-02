@@ -114,7 +114,7 @@ interface WtChoiceFieldProps<T extends string | boolean> {
 - [ ] Inventory script output (§7) saved to PR.
 
 ### Phase 1: Kit component (week 1)
-- [ ] `SegmentedControl`: add `size="md"` (40px), filled thumb indicator, remove underline, keyboard roving tabindex. Default size unchanged so 23 existing usages don't shift.
+- [x] Segmented look: no longer needed. `SegmentedControl` was removed on 2026-12-24; Toggle Group (`src/ds/ui/toggle-group.tsx`) replaces it and already has a 40px size (`lg`), a filled selection and arrow-key movement.
 - [ ] `ChoiceCard` + `cards` variant (radio semantics, ✓ on selected, description line).
 - [ ] `WtChoice` (controlled) + `WtChoiceField` (Formik) with `variant`, `helperText`, `reveal`, `showChangedMarker`, required-marker rule.
 - [ ] Boolean adapter: accept `"true"/"false"` strings, emit the same type it received.

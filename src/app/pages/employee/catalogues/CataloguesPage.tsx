@@ -2,7 +2,7 @@ import { BookOpenText } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { DataTable, SortableHeader, type ColumnDef } from "@/ds/patterns/data-table";
-import MaterialHeaderTab from "@app/modules/common/components/MaterialHeaderTab";
+import ModuleTabBar from "@app/modules/common/components/ModuleTabBar";
 import { PageTitle } from "@metronic/layout/core";
 import { Badge } from "@/ds/ui/badge";
 import { SmartAvatar } from "@/ds/ui/smart-avatar";
@@ -148,7 +148,7 @@ const CataloguesPage = () => (
     <PageTitle breadcrumbs={[{ title: "Catalogue", path: "/catalogues", isSeparator: false, isActive: false }, { title: "", path: "", isSeparator: true, isActive: false }]}>
       Catalogue
     </PageTitle>
-    <MaterialHeaderTab tabItems={[{ title: "Catalogue", component: <CataloguesTable />, icon: BookOpenText }]} activeTab={0} onTabChange={() => undefined} />
+    <ModuleTabBar tabItems={[{ title: "Catalogue", component: <CataloguesTable />, icon: BookOpenText }]} activeTab={0} onTabChange={() => undefined} />
   </div>
 );
 

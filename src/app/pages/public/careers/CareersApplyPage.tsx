@@ -152,7 +152,7 @@ export default function CareersApplyPage() {
                 <CheckCircle2 className="size-12 text-green-500" aria-hidden="true" />
                 <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Application received!</h2>
                 <p className="max-w-sm text-sm text-gray-500 dark:text-gray-400">
-                    Please check your email to confirm your application for{" "}
+                    {posting.confirmByEmail ? "Please check your email to confirm your application for" : "We have your application for"}{" "}
                     <strong className="text-gray-700 dark:text-gray-300">{posting.title}</strong>.
                 </p>
             </div>

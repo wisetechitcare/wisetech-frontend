@@ -5,8 +5,9 @@ import { Info, Pencil, X } from 'lucide-react';
 import { KTIcon } from '@metronic/helpers';
 import { errorConfirmation, successConfirmation } from '@utils/modal';
 import { createUpdateDeductionConfiguration, fetchDeductionConfiguration } from '@services/employee';
-import { IMonthlyApiResponse, IBreakdownData } from '@redux/slices/salaryData';
+import { IMonthlyApiResponse } from '@redux/slices/salaryData';
 import { formatMoneyDecimal } from '../../../../../../../modules/payroll/utils/payrollFormatters';
+import { previewPercentageDeductions } from '@modules/payroll/utils/attendanceBase';
 import { deductionMasterService } from '@modules/payroll/services/payrollService';
 import { MASTER_KEY_TO_HARDCODED } from '@modules/payroll/hooks/useSalaryComponentNames';
 import dayjs from 'dayjs';
@@ -35,35 +36,6 @@ interface DynamicField {
     autoAmount?: number; // Added to store the auto-calculated amount for preview
     section?: 'government' | 'attendance' | 'custom'; // Added to allow section selection
 }
-
-/**
- * Transform monthly salary API deduction data to modal format
- * Modified to treat these as "Additional" amounts. 
- */
-const transformApiDataToModalFormat = (deductionBreakdown: IBreakdownData) => {
-    console.log('🔄 [DeductionModal] Transforming API data to modal format');
-    
-    const transformedData: any = {};
-    
-    try {
-        // Only use fixed deductions as per requirements
-        const fixedDeductions = deductionBreakdown?.fixed || {};
-        
-        Object.entries(fixedDeductions).forEach(([key, data]: [string, any]) => {
-            transformedData[key] = {
-                name: key,
-                type: 'number',
-                value: 0, // Default additional amount is 0
-                isActive: data.isActive !== false
-            };
-        });
-        
-        return transformedData;
-    } catch (error) {
-        console.error('❌ Error transforming API data to modal format:', error);
-        return {};
-    }
-};
 
 /**
  * The AUTO-only amount for a component — what payroll would deduct with no manual
@@ -476,8 +448,19 @@ export const DeductionDistributionModal: React.FC<DeductionDistributionModalProp
                         // renamed component, so the modal showed "Auto ₹0" next to a live ₹6,133
                         // charge and there was no visible figure to adjust against. Fall back to
                         // the name only for rows saved before this was keyed correctly.
+                        const month0 = monthlyApiData?.salaryData?.[0];
+                        const recalculated = previewPercentageDeductions({
+                            breakdown: month0?.deductionBreakdown,
+                            grossPay: Number(month0?.totalGrossPayAmountInNumber) || 0,
+                            attendanceAdjustments: Object.fromEntries(
+                                allAttFields.map(f => [f.id, Number(formikProps.values[f.id]) || 0]),
+                            ),
+                            autoAmount: key => autoCalculatedDeductions[key] ?? 0,
+                        });
+
                         const autoFor = (field: any): number =>
-                            autoCalculatedDeductions[field.id]
+                            recalculated[field.id]
+                            ?? autoCalculatedDeductions[field.id]
                             ?? autoCalculatedDeductions[field.name]
                             ?? 0;
 

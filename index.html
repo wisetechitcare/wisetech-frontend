@@ -72,12 +72,17 @@
       <div class="loading-text">Preparing your workspace…</div>
     </div>
   </div>
+  <!-- Startup that is slow or has failed. A sibling of the splash, not a child: the top bar is only 3px tall. -->
+  <div id="splash-notice" class="splash-notice" role="status" hidden>
+    <span></span>
+    <button type="button" onclick="location.reload()" hidden>Reload</button>
+  </div>
   <!--
     Starts the splash before first paint (and again from utils/splashGate.showSplashAgain() after signing in).
 
-    First open in a browser tab: the full intro, played start to finish exactly once (like a game's start screen).
-    Later loads in that tab — reloads, signing in — skip it and show only a slim progress bar along the top
-    (.splash--bar). sessionStorage remembers it per tab: a new tab or a reopened browser plays the intro again.
+    First open of the day on this device: the full intro, played start to finish exactly once (like a game's start
+    screen). Every later load that day — reopening the installed app, new tabs, reloads, signing in — skips it and shows
+    only a slim progress bar along the top (.splash--bar). localStorage remembers the date it last played.
     utils/splashGate lifts either once the intro has finished (`data-intro-done`) and the app is ready.
 
     The intro: the organization's branding, remembered by the app (src/utils/splashBrand.ts) — keep the keys in sync.
@@ -96,13 +101,15 @@
       var INTRO_MS = 2400
       var VIDEO_MAX_MS = 15000 // a longer (or stalled) video ends the intro here
       var run = 0
-      var seen = function () { try { return sessionStorage.getItem(SEEN_KEY) === '1' } catch (e) { return false } }
+      var notice = document.getElementById('splash-notice')
+      var seen = function () { return get(SEEN_KEY) === new Date().toDateString() }
       var afterPaint = function (fn) { requestAnimationFrame(function () { requestAnimationFrame(fn) }) }
 
       window.wtSplashStart = function () {
         var splash = document.getElementById('splash-screen')
         if (!splash) return
         var myRun = ++run
+        notice.hidden = true
         // splashGate adds .splash--finishing when it runs the bar to 100%; nothing may pull it back after that.
         var live = function () { return myRun === run && !splash.classList.contains('splash--finishing') }
         var progress = function (pct, ms) {
@@ -112,7 +119,7 @@
         var introDone = function () {
           if (myRun !== run || splash.hasAttribute('data-intro-done')) return
           splash.setAttribute('data-intro-done', '')
-          try { sessionStorage.setItem(SEEN_KEY, '1') } catch (e) {}
+          try { localStorage.setItem(SEEN_KEY, new Date().toDateString()) } catch (e) {}
           splash.dispatchEvent(new Event('splash-intro-done'))
         }
         splash.removeAttribute('data-intro-done')
@@ -248,6 +255,27 @@
         } catch (e) {}
       }
       window.wtSplashStart()
+
+      // splashGate's failsafe only exists once the app's code has loaded and mounted. Until then, this is what keeps a
+      // slow or failed download from looking like a frozen intro. Nothing reloads by itself: on a slow connection a
+      // reload throws away the downloads in progress. main.tsx sets wtAppStarted.
+      var notify = function (text, canReload) {
+        notice.firstElementChild.textContent = text
+        notice.lastElementChild.hidden = !canReload
+        notice.hidden = false
+      }
+      var failed = function () {
+        if (!window.wtAppStarted) notify("Couldn't load the app. Check your internet connection.", true)
+      }
+      setTimeout(function () {
+        // run > 1: signing in, a new showing. An error already on screen stays. Once the splash leaves, CSS hides this.
+        if (run === 1 && notice.hidden) notify('Slow connection, still loading…', false)
+      }, 20000)
+      setTimeout(failed, 60000)
+      // The app's script, or anything it statically imports, could not be downloaded (errors don't bubble: capture).
+      window.addEventListener('error', function (e) {
+        if (e.target && e.target.tagName === 'SCRIPT' && e.target.type === 'module') failed()
+      }, true)
     })()
   </script>
   <!--end::Loading markup-->

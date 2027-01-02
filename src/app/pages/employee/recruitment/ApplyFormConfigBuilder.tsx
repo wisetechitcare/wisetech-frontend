@@ -1,5 +1,12 @@
-import { Box, Stack, Typography } from "@mui/material";
-import { WtField, WtSwitchField, WtButton, ActionIconButton } from "@app/modules/common/components/ui";
+import { useState } from "react";
+import { Trash2 } from "lucide-react";
+import { FieldShell } from "@/ds/ui/field";
+import { Input } from "@/ds/ui/input";
+import { SearchSelect } from "@/ds/patterns/search-select";
+import { SwitchField } from "@/ds/patterns/switch-field";
+import Button from "@/components/common/button/Button";
+import IconButton from "@/components/common/button/IconButton";
+import { ButtonSize, ButtonVariant } from "@/components/common/button/button-variants";
 import type { ApplyFormConfig, ApplyFormField, ApplyFormFieldType } from "@services/recruitment";
 
 const TYPE_OPTIONS: { value: ApplyFormFieldType; label: string }[] = [
@@ -16,6 +23,38 @@ const newField = (): ApplyFormField => ({
     label: "",
     required: false,
 });
+
+const BOOLEAN_KNOCKOUTS = [
+    { value: "true", label: "Yes (true)" },
+    { value: "false", label: "No (false)" },
+];
+
+/** Keeps the text as typed; parsing it back into the box would eat each comma as it is entered. */
+function OptionsField({ id, options, onChange, disabled }: {
+    id: string;
+    options: string[];
+    onChange: (options: string[]) => void;
+    disabled?: boolean;
+}) {
+    const [text, setText] = useState<string>(() => options.join(", "));
+    return (
+        <FieldShell label="Options (comma-separated)" htmlFor={id} disabled={disabled} className="sm:flex-2">
+            {(a11y) => (
+                <Input
+                    {...a11y}
+                    id={id}
+                    value={text}
+                    placeholder="Yes, No"
+                    disabled={disabled}
+                    onChange={(e) => {
+                        setText(e.target.value);
+                        onChange(e.target.value.split(",").map((s) => s.trim()).filter(Boolean));
+                    }}
+                />
+            )}
+        </FieldShell>
+    );
+}
 
 export interface ApplyFormConfigBuilderProps {
     value: ApplyFormConfig | null | undefined;
@@ -39,148 +78,105 @@ export function ApplyFormConfigBuilder({ value, onChange, disabled }: ApplyFormC
     const remove = (index: number) => setFields(fields.filter((_, i) => i !== index));
 
     return (
-        <Box>
-            <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.5 }}>Application questions</Typography>
-            <Typography sx={{ fontSize: 12, color: "text.secondary", mb: 1.5 }}>
-                Extra fields on the public apply form. Knock-out answers reject the application immediately.
-            </Typography>
-
-            <Stack spacing={1.5}>
-                {fields.map((field, index) => (
-                    <Box
-                        key={field.id}
-                        sx={{
-                            p: 1.5,
-                            borderRadius: 1.5,
-                            border: "1px solid",
-                            borderColor: "divider",
-                            bgcolor: "action.hover",
-                        }}
-                    >
-                        <Stack spacing={1.25}>
-                            <Stack direction="row" spacing={1} alignItems="flex-start">
-                                <WtField
-                                    label="Label"
-                                    required
-                                    fullWidth
-                                    sx={{ flex: 1 }}
+        <div className="flex flex-col gap-3">
+            {fields.map((field, index) => (
+                <div key={field.id} className="flex flex-col gap-3 rounded-xl border bg-muted/40 p-3">
+                    <div className="flex items-start gap-2">
+                        <FieldShell label="Label" htmlFor={`${field.id}-label`} disabled={disabled} className="flex-1">
+                            {(a11y) => (
+                                <Input
+                                    {...a11y}
+                                    id={`${field.id}-label`}
+                                    aria-required
                                     value={field.label}
-                                    onChange={(v) => update(index, { label: v })}
+                                    onChange={(e) => update(index, { label: e.target.value })}
                                     disabled={disabled}
                                     placeholder="e.g. Do you need visa sponsorship?"
                                 />
-                                <Box sx={{ pt: 0.5 }}>
-                                    <ActionIconButton
-                                        iconName="trash"
-                                        title="Remove question"
-                                        tone="danger"
-                                        onClick={() => remove(index)}
-                                        disabled={disabled}
-                                    />
-                                </Box>
-                            </Stack>
-                            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
-                                <WtField
-                                    label="Type"
-                                    sx={{ flex: 1 }}
-                                    value={field.type}
-                                    onChange={(v) => {
-                                        const type = v as ApplyFormFieldType;
-                                        update(index, {
-                                            type,
-                                            options: type === "select" ? (field.options?.length ? field.options : [""]) : undefined,
-                                            knockout: type === "boolean" || type === "select" ? field.knockout : null,
-                                        });
-                                    }}
-                                    options={TYPE_OPTIONS}
-                                    disabled={disabled}
-                                />
-                                {field.type === "select" && (
-                                    <WtField
-                                        label="Options (comma-separated)"
-                                        sx={{ flex: 2 }}
-                                        value={(field.options ?? []).join(", ")}
-                                        onChange={(v) =>
-                                            update(index, {
-                                                options: v.split(",").map((s: string) => s.trim()).filter(Boolean),
-                                            })
-                                        }
-                                        disabled={disabled}
-                                        placeholder="Yes, No"
-                                    />
-                                )}
-                            </Stack>
-                            <WtSwitchField
-                                title="Required"
-                                checked={!!field.required}
-                                onChange={(e) => update(index, { required: e.target.checked })}
+                            )}
+                        </FieldShell>
+                        <IconButton
+                            icon={<Trash2 size={16} />}
+                            label="Remove question"
+                            variant={ButtonVariant.TINTED}
+                            size={ButtonSize.SM}
+                            className="mt-1 [--tint:var(--cta-danger)]"
+                            tooltip
+                            onClick={() => remove(index)}
+                            disabled={disabled}
+                        />
+                    </div>
+                    <div className="flex flex-col items-start gap-3 sm:flex-row">
+                        <SearchSelect
+                            id={`${field.id}-type`}
+                            label="Type"
+                            clearable={false}
+                            className="sm:flex-1"
+                            value={field.type}
+                            onValueChange={(v) => {
+                                const type = (v ?? field.type) as ApplyFormFieldType;
+                                update(index, {
+                                    type,
+                                    options: type === "select" ? (field.options?.length ? field.options : [""]) : undefined,
+                                    knockout: type === "boolean" || type === "select" ? field.knockout : null,
+                                });
+                            }}
+                            options={TYPE_OPTIONS}
+                            disabled={disabled}
+                        />
+                        {field.type === "select" && (
+                            <OptionsField
+                                id={`${field.id}-options`}
+                                options={field.options ?? []}
+                                onChange={(options) => update(index, { options })}
                                 disabled={disabled}
                             />
-                            {(field.type === "select" || field.type === "boolean") && (
-                                <WtField
-                                    label="Knock-out answer (optional)"
-                                    fullWidth
-                                    value={
-                                        field.knockout == null
-                                            ? ""
-                                            : field.type === "boolean"
-                                                ? field.knockout.value === true
-                                                    ? "true"
-                                                    : field.knockout.value === false
-                                                        ? "false"
-                                                        : String(field.knockout.value)
-                                                : String(field.knockout.value)
-                                    }
-                                    onChange={(v) => {
-                                        const t = v.trim();
-                                        if (!t) {
-                                            update(index, { knockout: null });
-                                            return;
-                                        }
-                                        if (field.type === "boolean") {
-                                            if (t === "true" || t === "yes") update(index, { knockout: { value: true } });
-                                            else if (t === "false" || t === "no") update(index, { knockout: { value: false } });
-                                            else update(index, { knockout: { value: t } });
-                                            return;
-                                        }
-                                        update(index, { knockout: { value: t } });
-                                    }}
-                                    disabled={disabled}
-                                    hint={
-                                        field.type === "boolean"
-                                            ? 'Use "true" or "false". Matching answers are rejected.'
-                                            : "Must match one of the options exactly."
-                                    }
-                                    options={
-                                        field.type === "boolean"
-                                            ? [
-                                                { value: "", label: "None" },
-                                                { value: "true", label: "Yes (true)" },
-                                                { value: "false", label: "No (false)" },
-                                            ]
-                                            : [
-                                                { value: "", label: "None" },
-                                                ...(field.options ?? []).map((o) => ({ value: o, label: o })),
-                                            ]
-                                    }
-                                />
-                            )}
-                        </Stack>
-                    </Box>
-                ))}
-            </Stack>
+                        )}
+                    </div>
+                    <SwitchField
+                        label="Required"
+                        checked={!!field.required}
+                        onChange={(required) => update(index, { required })}
+                        disabled={disabled}
+                    />
+                    {(field.type === "select" || field.type === "boolean") && (
+                        <SearchSelect
+                            id={`${field.id}-knockout`}
+                            label="Knock-out answer (optional)"
+                            placeholder="None"
+                            value={field.knockout == null ? "" : String(field.knockout.value)}
+                            onValueChange={(v) =>
+                                update(index, {
+                                    knockout: v ? { value: field.type === "boolean" ? v === "true" : v } : null,
+                                })
+                            }
+                            options={
+                                field.type === "boolean"
+                                    ? BOOLEAN_KNOCKOUTS
+                                    : (field.options ?? []).filter(Boolean).map((o) => ({ value: o, label: o }))
+                            }
+                            hint={
+                                field.type === "boolean"
+                                    ? "Matching answers are rejected."
+                                    : "Must match one of the options exactly."
+                            }
+                            disabled={disabled}
+                        />
+                    )}
+                </div>
+            ))}
 
-            <Box sx={{ mt: 1.5 }}>
-                <WtButton
-                    ghost
-                    size="small"
+            <div>
+                <Button
+                    variant={ButtonVariant.GHOST}
+                    size={ButtonSize.SM}
                     onClick={() => setFields([...fields, newField()])}
                     disabled={disabled || fields.length >= 20}
                 >
                     Add question
-                </WtButton>
-            </Box>
-        </Box>
+                </Button>
+            </div>
+        </div>
     );
 }
 

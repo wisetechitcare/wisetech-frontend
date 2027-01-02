@@ -6,7 +6,9 @@ import { Button } from "@/ds/ui/button";
 import { Input } from "@/ds/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ds/ui/select";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/ds/ui/table";
+import { Tooltip } from "@/ds/ui/tooltip";
 import { EmptyState } from "@/ds/patterns/empty-state";
+import { amountInWords } from "@/lib/utils/common/amount-in-words";
 
 interface CommercialsGridProps {
   type: "lead" | "project";
@@ -111,6 +113,8 @@ export const CommercialsGrid: React.FC<CommercialsGridProps> = ({ type, title = 
             <TableBody>
               {items.map((row, i) => {
                 const isLumpsum = String(row.costType) === keys.LUMPSUM;
+                const cost = parseFloat(row[isLumpsum ? keys.lumpsumCost : keys.rateCost]) || 0;
+                const costInWords = cost > 0 ? amountInWords(cost) : undefined;
                 return (
                   <TableRow key={i}>
                     <TableCell>
@@ -156,20 +160,26 @@ export const CommercialsGrid: React.FC<CommercialsGridProps> = ({ type, title = 
                       )}
                     </TableCell>
                     <TableCell>
-                      {isLumpsum ? (
-                        <Input
-                          aria-label={`Row ${i + 1} cost`} type="number" min={0} placeholder="Enter cost"
-                          value={row[keys.lumpsumCost] || ""}
-                          onChange={(e) => nonNegative(e.target.value) && setFieldValue(`${arrayPath}.${i}.${keys.lumpsumCost}`, e.target.value)}
-                          className="h-9"
-                        />
-                      ) : (
-                        <Input
-                          aria-label={`Row ${i + 1} calculated cost`} readOnly placeholder="Calculated"
-                          value={row[keys.rateCost] || ""}
-                          className="h-9 bg-muted/60"
-                        />
-                      )}
+                      <Tooltip content={costInWords}>
+                        <div>
+                          {isLumpsum ? (
+                            <Input
+                              aria-description={costInWords}
+                              aria-label={`Row ${i + 1} cost`} type="number" min={0} placeholder="Enter cost"
+                              value={row[keys.lumpsumCost] || ""}
+                              onChange={(e) => nonNegative(e.target.value) && setFieldValue(`${arrayPath}.${i}.${keys.lumpsumCost}`, e.target.value)}
+                              className="h-9"
+                            />
+                          ) : (
+                            <Input
+                              aria-description={costInWords}
+                              aria-label={`Row ${i + 1} calculated cost`} readOnly placeholder="Calculated"
+                              value={row[keys.rateCost] || ""}
+                              className="h-9 bg-muted/60"
+                            />
+                          )}
+                        </div>
+                      </Tooltip>
                     </TableCell>
                     <TableCell>
                       <Button
@@ -188,10 +198,17 @@ export const CommercialsGrid: React.FC<CommercialsGridProps> = ({ type, title = 
               <TableRow>
                 <TableCell className="text-xs font-bold tracking-wider text-primary uppercase">Grand total</TableCell>
                 <TableCell className="font-bold text-primary tabular-nums">{totalArea ? totalArea.toLocaleString("en-IN") : "—"}</TableCell>
-                <TableCell colSpan={2} />
+                <TableCell />
+                <TableCell />
                 <TableCell className="font-bold text-primary tabular-nums">{formatCurrencyDecimal(grandTotal)}</TableCell>
                 <TableCell />
               </TableRow>
+              {grandTotal > 0 && (
+                <TableRow>
+                  <TableCell className="text-xs font-bold tracking-wider text-primary uppercase">Total in words</TableCell>
+                  <TableCell colSpan={5} className="font-semibold whitespace-normal text-primary">{amountInWords(grandTotal)}</TableCell>
+                </TableRow>
+              )}
             </TableFooter>
           </Table>
         </div>

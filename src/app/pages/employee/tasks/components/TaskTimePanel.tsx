@@ -21,9 +21,11 @@ import {
     Alert, Box, Chip, CircularProgress, Collapse, Divider, Stack, Table, TableBody,
     TableCell, TableHead, TableRow, Typography, alpha, useTheme,
 } from '@mui/material';
-import { ChartColumn } from 'lucide-react';
+import { ChartColumn, LayoutGrid, List } from 'lucide-react';
 import { Badge } from '@/ds/ui/badge';
 import { Button } from '@/ds/ui/button';
+import { Toggle } from '@/ds/ui/toggle';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 import { Tooltip } from '@/ds/ui/tooltip';
 import { KTIcon } from '@metronic/helpers';
 import { AppDispatch, RootState } from '@redux/store';
@@ -33,12 +35,8 @@ import { formatDateTime } from '@utils/dateFormats';
 import NewTimeLogForm from '@app/pages/employee/timesheet/employeetimesheet/component/NewTimeLogForm';
 import { TaskStateBlock, AssigneeAvatar } from './primitives';
 import { useInvalidateTasks } from '../useTaskQueries';
-import {
-    GridListViewSwitch, WtButton, type GridListView,
-    viewModeSwitchTrackSx, viewModeSwitchButtonSx,
-} from '@app/modules/common/components/ui';
-
-type EntryView = GridListView;
+import { ViewLayout } from '@/constants/common';
+import { WtButton } from '@app/modules/common/components/ui';
 import TimeLogDetailDialog from '@app/pages/employee/timesheet/components/TimeLogDetailDialog';
 import type { TimeLogAttachment } from '@app/pages/employee/timesheet/components/TimeLogAttachments';
 
@@ -137,7 +135,7 @@ export const TaskTimePanel = ({ task, data, isLoading, isError, error }: TaskTim
     const currentEmployeeId = useSelector((s: RootState) => s.employee?.currentEmployee?.id);
     // Cards by default: an entry's description and its attachments are the parts people came to
     // read, and neither fits a table row.
-    const [entryView, setEntryView] = useState<EntryView>('grid');
+    const [entryView, setEntryView] = useState<ViewLayout>(ViewLayout.GRID);
     /** The entry being read in full — same dialog My Timesheet opens. */
     const [openLogId, setOpenLogId] = useState<string | null>(null);
     /** Closed by default — see the Collapse below. */
@@ -528,35 +526,41 @@ export const TaskTimePanel = ({ task, data, isLoading, isError, error }: TaskTim
             {rows.length > 0 && (
                 <Stack direction="row" spacing={1} justifyContent="flex-end" alignItems="center">
                     {involvement.length > 0 && (
-                        // Same track + cell tokens as ViewModeSwitch — heights stay flush.
-                        <Box sx={viewModeSwitchTrackSx(theme)}>
-                            <Tooltip content={showInvolvement ? 'Hide involvement' : 'Show who did what'}>
-                                <Box
-                                    component="button"
-                                    type="button"
-                                    aria-pressed={showInvolvement}
-                                    aria-label="Involvement chart"
-                                    data-wt-control="segmented"
-                                    onClick={() => setShowInvolvement((open) => !open)}
-                                    // '&&' outranks main.css's kit reset, which the Tooltip's data-slot opts this element into.
-                                    sx={{ '&&': viewModeSwitchButtonSx(showInvolvement, theme) }}
-                                >
-                                    <ChartColumn className="size-3.5" />
-                                </Box>
-                            </Tooltip>
-                        </Box>
+                        <Tooltip content={showInvolvement ? 'Hide involvement' : 'Show who did what'}>
+                            <Toggle
+                                variant="outline"
+                                aria-label="Involvement chart"
+                                pressed={showInvolvement}
+                                onPressedChange={setShowInvolvement}
+                            >
+                                <ChartColumn aria-hidden />
+                            </Toggle>
+                        </Tooltip>
                     )}
-                    <GridListViewSwitch
-                        value={entryView}
-                        onChange={setEntryView}
-                        ariaLabel="Time entry layout"
-                    />
+                    <ToggleGroup
+                        aria-label="Time entry layout"
+                        variant="outline"
+                        spacing={0}
+                        value={[entryView]}
+                        onValueChange={([next]) => next && setEntryView(next as ViewLayout)}
+                    >
+                        <Tooltip content="Cards">
+                            <ToggleGroupItem value={ViewLayout.GRID} aria-label="Cards">
+                                <LayoutGrid aria-hidden />
+                            </ToggleGroupItem>
+                        </Tooltip>
+                        <Tooltip content="List">
+                            <ToggleGroupItem value={ViewLayout.LIST} aria-label="List">
+                                <List aria-hidden />
+                            </ToggleGroupItem>
+                        </Tooltip>
+                    </ToggleGroup>
                 </Stack>
             )}
 
             {/* CARDS — the default, because an entry carries more than a table row can hold:
                 what was written, and what it produced. The table is the compact scan. */}
-            {entryView === 'grid' && (
+            {entryView === ViewLayout.GRID && (
                 // The Inbox card grid, to the same spec: three across on a wide screen, two on a
                 // tablet, one on a phone. Fixed columns rather than auto-fit, because matching
                 // that layout is the point — a card here and a card there should read as the
@@ -724,7 +728,7 @@ export const TaskTimePanel = ({ task, data, isLoading, isError, error }: TaskTim
                 </Box>
             )}
 
-            {entryView === 'list' && (
+            {entryView === ViewLayout.LIST && (
                 // minWidth + the scroller, so a narrow screen scrolls the table rather than the page.
                 <Box sx={{ overflowX: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 1.5 }}>
                     <Table size="small" sx={{ minWidth: 780 }}>

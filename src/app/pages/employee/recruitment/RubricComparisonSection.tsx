@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Box, Typography } from "@mui/material";
 import { ConfigSectionCard } from "@app/modules/configuration";
-import { WtEmptyState } from "@app/modules/common/components/ui";
+import { EmptyState } from "@/ds/patterns/empty-state";
+import Button from "@/components/common/button/Button";
+import { ButtonSize } from "@/components/common/button/button-variants";
 import { DataTable, type ColumnDef } from '@/ds/patterns/data-table';
 
 import { queryKeys } from "@/lib/queryKeys";
@@ -99,18 +100,16 @@ const RubricComparisonSection = () => {
     }, [reqQ.data, tmplQ.data, designations]);
 
     const columns = useMemo((): ColumnDef<RubricRow>[] => [
-        { accessorKey: "role", header: "Open role", size: 220 },
+        { accessorKey: "role", header: "Open role", size: 200 },
         { accessorKey: "designation", header: "Designation", size: 140 },
         { accessorKey: "templateName", header: "Scorecard", size: 160 },
         { accessorKey: "source", header: "How resolved", size: 120 },
         {
             accessorKey: "criteria",
             header: "Criteria (weights)",
-            size: 360,
+            size: 260,
             cell: ({ cell }) => (
-                <Typography sx={{ fontSize: 12.5, lineHeight: 1.45, whiteSpace: "normal" }}>
-                    {String(cell.getValue() ?? "")}
-                </Typography>
+                <p className="max-w-64 text-xs leading-relaxed break-words whitespace-normal">{String(cell.getValue() ?? "")}</p>
             ),
         },
     ], []);
@@ -124,34 +123,31 @@ const RubricComparisonSection = () => {
             loading={isLoading}
         >
             {isError ? (
-                <WtEmptyState
+                <EmptyState
                     variant="error"
-                    dense
+                    size="sm"
                     title="Could not load rubric comparison"
-                    hint={apiErrorMessage(error, "Check your connection and try again.")}
-                    actionLabel="Retry"
-                    onAction={() => { void reqQ.refetch(); void tmplQ.refetch(); }}
+                    description={apiErrorMessage(error, "Check your connection and try again.")}
+                    action={<Button size={ButtonSize.SM} onClick={() => { void reqQ.refetch(); void tmplQ.refetch(); }}>Retry</Button>}
                 />
             ) : rows.length === 0 ? (
-                <WtEmptyState
-                    dense
+                <EmptyState
+                    size="sm"
                     title="No open roles"
-                    hint="Approve a headcount request with seats left to compare rubrics here."
+                    description="Approve a headcount request with seats left to compare rubrics here."
                 />
             ) : (
-                <Box>
-                    <DataTable
-                        caption="Recruitment Rubric Compare"
-                        columns={columns as any}
-                        data={rows}
-                        getRowId={(r: any, i) => String(r.id ?? r.factor ?? i)}
-                        loading={isLoading}
-                        stateKey="recruitment.rubricCompare"
-                        groupableColumns={false}
-                        tools={false}
-                        searchPlaceholder="Search factors…"
-                    />
-                </Box>
+                <DataTable
+                    caption="Recruitment Rubric Compare"
+                    columns={columns}
+                    data={rows}
+                    getRowId={(r) => r.id}
+                    loading={isLoading}
+                    stateKey="recruitment.rubricCompare"
+                    groupableColumns={false}
+                    tools={false}
+                    searchPlaceholder="Search roles…"
+                />
             )}
         </ConfigSectionCard>
     );

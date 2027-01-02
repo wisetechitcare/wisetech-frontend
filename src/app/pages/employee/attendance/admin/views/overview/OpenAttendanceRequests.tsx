@@ -94,6 +94,7 @@ import type { PeriodRange } from "@app/modules/common/components/PeriodFilter";
 import { toPeriodParams, periodKey } from "@utils/periodRange";
 import { useTimeFormat } from '@hooks/useTimeFormat';
 import { getTimeTokens } from '@utils/timeFormat';
+import { purposeText } from '@utils/punchPurpose';
 
 interface OpenAttendanceRequestsProps {
     /**
@@ -289,7 +290,7 @@ const OpenAttendanceRequests = ({ range = null, activeOnly = false }: OpenAttend
             size: 150,
             minSize: 140,
             maxSize: 220,
-            cell: ({ cell }: any) => cell.getValue()
+            cell: ({ row }: any) => purposeText(row.original)
         },
         {
             accessorKey: "status",

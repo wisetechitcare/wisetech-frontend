@@ -56,7 +56,7 @@ const Harness = ({ initial }: { initial: DepartmentDesignationValue }) => {
 const renderPair = async (initial: DepartmentDesignationValue = { departmentId: null, designationId: null }) => {
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><Harness initial={initial} /></QueryClientProvider>);
     // Ready once the lists have loaded and the fields are enabled.
-    await waitFor(() => expect(screen.getByRole('combobox', { name: /department/i }).getAttribute('aria-disabled')).not.toBe('true'));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: /department/i }).hasAttribute('disabled')).toBe(false));
 };
 
 const openAndList = async (name: RegExp) => {

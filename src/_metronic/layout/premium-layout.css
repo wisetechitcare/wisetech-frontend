@@ -1268,15 +1268,6 @@ body[data-aside-collapsed='true'] .wt-aside-toggle svg {
   letter-spacing: 0.1px;
 }
 
-/* Birthday / greeting pill */
-.header .wt-greeting {
-  background: rgba(var(--wt-accent-rgb), 0.08);
-  border: 1px solid rgba(var(--wt-accent-rgb), 0.16);
-  border-radius: 999px;
-  padding: 5px 14px;
-  margin-right: 18px !important;
-}
-
 [data-bs-theme='dark'] .header [title='Notifications'],
 [data-bs-theme='dark'] .header a[data-kt-menu-trigger] {
   background: var(--gh-elevated, #1c2128);

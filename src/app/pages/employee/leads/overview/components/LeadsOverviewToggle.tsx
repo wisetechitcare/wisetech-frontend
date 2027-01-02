@@ -114,9 +114,6 @@ const LeadsOverviewToggle = ({
       case "yearly":
         if (start && end) toggleItemsActions?.yearly(start, end);
         break;
-      case "allyear":
-        // All-time view doesn't need date parameters
-        break;
       case "custom":
         if (start && end) toggleItemsActions?.custom(start, end);
         break;
@@ -185,11 +182,10 @@ const LeadsOverviewToggle = ({
         </div>
       </div>
 
-      <div className="d-flex flex-column flex-lg-row justify-content-between align-items-stretch align-items-lg-start mb-6 gap-3 w-100">
+      <div className="d-flex flex-column flex-lg-row flex-lg-wrap justify-content-between align-items-stretch align-items-lg-start mb-6 gap-3 w-100">
         {/* Same stacking as Projects Overview: full-width controls on phones, one row from md up. */}
         <div
-          className="d-flex flex-column flex-md-row flex-md-wrap align-items-stretch align-items-md-center gap-3"
-          style={{ flex: "1 1 auto", minWidth: 0 }}
+          className="d-flex flex-column flex-md-row flex-md-wrap align-items-stretch align-items-md-center gap-3 min-w-0 flex-auto lg:basis-[520px]"
         >
           <PeriodFilter
             onChange={setPeriodRange}
@@ -223,7 +219,7 @@ const LeadsOverviewToggle = ({
                 <PeriodTabs
                   value={metric}
                   options={metricOptions}
-                  onChange={(val) => setMetric(val as ChartMetric)}
+                  onChange={setMetric}
                   // The app's standard selection look, same as Projects Overview's measure switch.
                   ariaLabel="measure selection"
                 />

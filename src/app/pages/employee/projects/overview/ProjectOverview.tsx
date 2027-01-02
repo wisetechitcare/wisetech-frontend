@@ -38,6 +38,7 @@ import { PROJECT_CHART_SETTINGS_MODAL_TYPE } from "@constants/configurations-key
 import eventBus from "@utils/EventBus";
 import { EVENT_KEYS } from "@constants/eventKeys";
 import { canViewCommercial } from "@utils/can";
+import { PERIOD_LABELS, PeriodMode } from "@/constants/common";
 
 /**
  * Project Overview Analytics — Project-focused dashboard.
@@ -50,7 +51,7 @@ import { canViewCommercial } from "@utils/can";
 const ProjectOverview = () => {
   const today = dayjs();
 
-  // ── Period selection (Monthly / Yearly / Custom) — mirrors Leads Overview ──
+  // ── Period selection (Monthly / Yearly / All Time / Custom) — mirrors Leads Overview ──
   const [alignment, setAlignment] = usePersistedState(
     "projectOverviewPeriodMode",
     "yearly",
@@ -364,22 +365,22 @@ const ProjectOverview = () => {
         </div>
       </div>
 
-      <div className="d-flex flex-column flex-lg-row justify-content-between align-items-stretch align-items-lg-center gap-3 w-100 mb-6" style={{ rowGap: "12px" }}>
+      <div className="d-flex flex-column flex-lg-row flex-lg-wrap justify-content-between align-items-stretch align-items-lg-start gap-3 w-100 mb-6" style={{ rowGap: "12px" }}>
         {/* Left: period tabs + navigator. Shrinks (minWidth:0) so the sub-tabs on
-            the right keep room and everything stays on one row in desktop view. */}
+            the right keep room; the navigator wraps below the tabs when the row is too
+            narrow, instead of sliding under "Based on" (same as Leads Overview). */}
         <div
-          className="d-flex flex-column flex-md-row align-items-stretch align-items-md-center gap-3"
-          style={{ flex: "1 1 auto", minWidth: 0 }}
+          className="d-flex flex-column flex-md-row flex-md-wrap align-items-stretch align-items-md-center gap-3 min-w-0 flex-auto lg:basis-[360px]"
         >
           <PeriodTabs
             value={alignment}
             options={[
-              { label: "Monthly", value: "monthly" },
-              { label: "Yearly", value: "yearly" },
-              { label: "All Time", value: "alltime" },
-              { label: "Custom", value: "custom" },
+              PeriodMode.MONTHLY,
+              PeriodMode.YEARLY,
+              { label: PERIOD_LABELS[PeriodMode.ALL_YEAR], value: "alltime" },
             ]}
-            onChange={(val) => setAlignment(val as typeof alignment)}
+            showCustom
+            onChange={setAlignment}
             ariaLabel="view selection"
           />
           {/* Compact navigator (fit-content on desktop, full-width on mobile via
@@ -467,7 +468,7 @@ const ProjectOverview = () => {
               { label: "Number", value: "count" },
               { label: "Amount", value: "amount" },
             ]}
-            onChange={(val) => setMetric(val as ChartMetric)}
+            onChange={setMetric}
             ariaLabel="measure selection"
           />
         </div>

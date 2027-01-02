@@ -8,6 +8,7 @@ import { uploadUserAsset } from '@services/uploader';
 import { sendSalarySlipToEmployee } from '@services/employee';
 import { fetchCompanyOverview } from '@services/company';
 import { errorConfirmation } from '@utils/modal';
+import { downloadErrorMessage } from '@utils/downloadError';
 import { toast } from '@/ds/ui/sonner';
 import { RootState } from '@redux/store';
 import { isAdminRole } from '@utils/media.utils';
@@ -101,7 +102,7 @@ const SalarySlipSection: React.FC<SalarySlipSectionProps> = ({
             await downloadBlobFromFetch(async () => ({ blob: await fetchSlipBlob(), fileName: slipFileName }));
         } catch (e) {
             console.error(e);
-            errorConfirmation("Failed to download PDF");
+            errorConfirmation(await downloadErrorMessage(e, "Failed to download PDF"));
         } finally {
             setLoading(false);
             setIsDownloading(false);
@@ -209,7 +210,7 @@ const SalarySlipSection: React.FC<SalarySlipSectionProps> = ({
             });
         } catch (e) {
             console.error(e);
-            errorConfirmation('Failed to download contract bill PDF');
+            errorConfirmation(await downloadErrorMessage(e, 'Failed to download contract bill PDF'));
         } finally {
             setLoading(false);
             setIsDownloadingBill(false);
@@ -250,7 +251,7 @@ const SalarySlipSection: React.FC<SalarySlipSectionProps> = ({
             }
         } catch (error) {
             console.error("Failed to send salary slip:", error);
-            errorConfirmation("Failed to send salary slip. Please try again.");
+            errorConfirmation(await downloadErrorMessage(error, "Failed to send salary slip. Please try again."));
         } finally {
             setLoading(false);
             setIsSending(false);

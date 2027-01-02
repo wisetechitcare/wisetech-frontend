@@ -1,20 +1,15 @@
 import { useState } from "react";
-import { Box, Stack, Typography } from "@mui/material";
 import { useFormikContext } from "formik";
-import PhoneNumberInput from "@app/components/PhoneNumberInput";
-import {
-  FORM_SPACE, FormSection, TRIO, WtFieldFormik,
-} from "@app/modules/common/components/ui";
+import { Info, Mail, Share2 } from "lucide-react";
+import { FormikPhoneField, FormikTextField } from "@/ds/patterns/formik-fields";
 import { Alert, AlertDescription } from "@/ds/ui/alert";
-import { Info } from "lucide-react";
+import { FormCard } from "./FormCard";
 import { checkEmailDomain } from "@utils/emailDomain";
 import type { OnboardingSectionsProps } from "../forms/onboarding/OnboardingSections";
 import type { CandidateFormValues } from "./candidateProfile";
 
 /**
- * Candidate Contact leaf — kit fields (recruitment-local).
- * Phones keep shared PhoneNumberInput until a kit phone lands (deferred shared debt).
- * Does not render PersonalContactInfo (TextInput path).
+ * Candidate Contact leaf. Does not render the employee form's PersonalContactInfo.
  */
 export function CandidateContactSection({
   formikProps,
@@ -29,7 +24,7 @@ export function CandidateContactSection({
   const showEmailWarning = Boolean(savedEmail) && (emailFocused || emailChanged);
 
   return (
-    <Stack spacing={FORM_SPACE.stackGap}>
+    <div className="flex flex-col gap-4">
       <Alert variant="info">
         <Info aria-hidden />
         <AlertDescription>
@@ -37,81 +32,47 @@ export function CandidateContactSection({
         </AlertDescription>
       </Alert>
 
-      <FormSection tone={TRIO.blue} icon="sms" title="Email & phone" desc="At least one of email or personal phone.">
-        <Stack spacing={FORM_SPACE.fieldGap} sx={{ pt: FORM_SPACE.fieldGap / 2 }}>
-          <Stack direction={{ xs: "column", md: "row" }} spacing={FORM_SPACE.fieldGap}>
-            <Box
-              sx={{ flex: 1, minWidth: 0 }}
-              onFocus={() => setEmailFocused(true)}
-              onBlur={() => {
-                setEmailFocused(false);
-                void checkEmailDomain(values.personalEmailId).then(() => {
-                  void validateField("personalEmailId");
-                });
-              }}
-            >
-              <WtFieldFormik
-                name="personalEmailId"
-                label="Personal Email Address"
-                required={contactRequired}
-                fullWidth
-                type="email"
-              />
-              {showEmailWarning && (
-                <Typography
-                  role="alert"
-                  sx={{
-                    mt: 1, fontSize: 12.5, color: "warning.dark",
-                    bgcolor: "warning.light", borderRadius: 1, px: 1.25, py: 1,
-                  }}
-                >
-                  Changing this address changes where password setup and sign-in emails
-                  are delivered. Company email sign-in is not affected.
-                </Typography>
-              )}
-            </Box>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <PhoneNumberInput
-                label="Personal Phone Number"
-                isRequired={contactRequired}
-                formikField="personalPhoneNumber"
-                formikProps={formikProps}
-                extensionField="personalPhoneNumberExtension"
-                placeholder="Phone number"
-              />
-            </Box>
-          </Stack>
+      <FormCard icon={<Mail />} tone="blue" title="Email & phone" description="At least one of email or personal phone.">
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          <div
+            className="flex min-w-0 flex-col gap-2 md:col-span-2"
+            onFocus={() => setEmailFocused(true)}
+            onBlur={() => {
+              setEmailFocused(false);
+              void checkEmailDomain(values.personalEmailId).then(() => {
+                void validateField("personalEmailId");
+              });
+            }}
+          >
+            <FormikTextField name="personalEmailId" label="Personal Email Address" type="email" required={contactRequired} />
+            {showEmailWarning && (
+              <Alert variant="warning">
+                <Info aria-hidden />
+                <AlertDescription>
+                  Changing this address changes where password setup and sign-in emails are delivered.
+                  Company email sign-in is not affected.
+                </AlertDescription>
+              </Alert>
+            )}
+          </div>
+          <FormikPhoneField
+            name="personalPhoneNumber"
+            extensionName="personalPhoneNumberExtension"
+            label="Personal Phone Number"
+            required={contactRequired}
+          />
+          <FormikPhoneField name="alternatePhoneNumber" label="Alternate Phone Number" />
+        </div>
+      </FormCard>
 
-          <Box sx={{ maxWidth: { md: "50%" } }}>
-            <PhoneNumberInput
-              label="Alternate Phone Number"
-              isRequired={false}
-              formikField="alternatePhoneNumber"
-              formikProps={formikProps}
-              placeholder="Phone number"
-            />
-          </Box>
-        </Stack>
-      </FormSection>
-
-      <FormSection tone={TRIO.cyan} icon="share" title="Social profiles" desc="Optional links for sourcing context.">
-        <Stack
-          direction={{ xs: "column", md: "row" }}
-          spacing={FORM_SPACE.fieldGap}
-          sx={{ pt: FORM_SPACE.fieldGap / 2 }}
-        >
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <WtFieldFormik name="linkedInProfileUrl" label="LinkedIn Profile URL" fullWidth />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <WtFieldFormik name="instagramProfileUrl" label="Instagram Profile URL" fullWidth />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <WtFieldFormik name="facebookProfileUrl" label="Facebook Profile URL" fullWidth />
-          </Box>
-        </Stack>
-      </FormSection>
-    </Stack>
+      <FormCard icon={<Share2 />} tone="cyan" title="Social profiles" description="Optional links for sourcing context.">
+        <div className="grid gap-4 md:grid-cols-3">
+          <FormikTextField name="linkedInProfileUrl" label="LinkedIn Profile URL" />
+          <FormikTextField name="instagramProfileUrl" label="Instagram Profile URL" />
+          <FormikTextField name="facebookProfileUrl" label="Facebook Profile URL" />
+        </div>
+      </FormCard>
+    </div>
   );
 }
 

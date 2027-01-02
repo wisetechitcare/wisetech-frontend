@@ -1,5 +1,5 @@
 import { canSection } from "@utils/can";
-import MaterialHeaderTab, { TabItem } from '@app/modules/common/components/MaterialHeaderTab';
+import ModuleTabBar, { TabItem } from '@app/modules/common/components/ModuleTabBar';
 import { leadsIcons, reimbursementsIcons } from '@metronic/assets/sidepanelicons';
 import { PageLink, PageTitle } from '@metronic/layout/core';
 import React, { useEffect } from 'react'
@@ -100,8 +100,8 @@ function PersonalLoanMain() {
         <PageTitle breadcrumbs={LoanBreadcrumb}>
           Loans
         </PageTitle>
-        <MaterialHeaderTab tabItems={tabItemsAdmin} activeTab={activeTab} onTabChange={setActiveTab} accessSection="finance.loans" />
-        {/* {!isAdmin && <MaterialHeaderTab tabItems={tabItems} onTabChange={setActiveTab}/>} */}
+        <ModuleTabBar tabItems={tabItemsAdmin} activeTab={activeTab} onTabChange={setActiveTab} accessSection="finance.loans" />
+        {/* {!isAdmin && <ModuleTabBar tabItems={tabItems} onTabChange={setActiveTab}/>} */}
         {/* {isAdmin && } */}
       </>
     );

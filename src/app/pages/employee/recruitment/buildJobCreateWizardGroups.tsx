@@ -1,13 +1,14 @@
 import { useEffect } from "react";
 import { useFormikContext } from "formik";
 import { useQuery } from "@tanstack/react-query";
-import { Box, Typography } from "@mui/material";
-import { FormSection, TRIO, FORM_SPACE, WtField } from "@app/modules/common/components/ui";
+import { Briefcase, ClipboardList, Share2 } from "lucide-react";
+import { TRIO } from "@app/modules/common/components/ui";
+import { SearchSelect } from "@/ds/patterns/search-select";
 import { queryKeys } from "@/lib/queryKeys";
 import { getRequisitionById } from "@services/recruitment";
-import { SEARCHABLE_FROM } from "@utils/requisitions";
 import type { WizardGroup } from '@/shared/form-engine';
 import type { OnboardingSectionsProps } from "../forms/onboarding/OnboardingSections";
+import { FormCard } from "./FormCard";
 import { RequisitionFormFields } from "./RequisitionFormFields";
 import { PostingFormFields, type PostingRoleOption } from "./PostingFormFields";
 import { ApplyFormConfigBuilder } from "./ApplyFormConfigBuilder";
@@ -52,31 +53,20 @@ function AdvertDescriptionPrefill() {
     return null;
 }
 
-function RoleLeaf({
-    args,
-}: {
-    args: BuildJobCreateArgs;
-}) {
-    const { values, setFieldValue } = useFormikContext<JobCreateFormValues>();
+function RoleLeaf({ args }: { args: BuildJobCreateArgs }) {
     return (
-        <FormSection tone={TRIO.blue} icon="briefcase" title="Internal role" desc="Headcount request — who, where, and the pay band.">
-            <Box sx={{ pt: FORM_SPACE.fieldGap / 2 }}>
-                <RequisitionFormFields
-                    value={values.role}
-                    onChange={(role) => void setFieldValue("role", role)}
-                    headcountText={values.headcountText}
-                    onHeadcountTextChange={(t) => void setFieldValue("headcountText", t)}
-                    companyId={args.companyId}
-                    bandCurrency={args.bandCurrency}
-                    branchUsable={args.branchUsable}
-                    levels={args.levels}
-                    hideLevels={args.hideLevels}
-                    stages={args.stages}
-                    rejectedNotice={args.rejectedNotice}
-                    disabled={args.disabled || args.roleDisabled}
-                />
-            </Box>
-        </FormSection>
+        <FormCard icon={<Briefcase />} tone="blue" title="Internal role" description="Headcount request — who, where, and the pay band.">
+            <RequisitionFormFields
+                companyId={args.companyId}
+                bandCurrency={args.bandCurrency}
+                branchUsable={args.branchUsable}
+                levels={args.levels}
+                hideLevels={args.hideLevels}
+                stages={args.stages}
+                rejectedNotice={args.rejectedNotice}
+                disabled={args.disabled || args.roleDisabled}
+            />
+        </FormCard>
     );
 }
 
@@ -107,74 +97,56 @@ function AttachRoleLeaf({ args }: { args: BuildJobCreateArgs }) {
     }, [selectedReq?.id]);
 
     return (
-        <FormSection
-            tone={TRIO.blue}
-            icon="briefcase"
-            title="Choose role"
-            desc="Only approved, open roles can be advertised."
-        >
-            <Box sx={{ pt: FORM_SPACE.fieldGap / 2 }}>
-                <WtField
-                    label="Role"
-                    required
-                    fullWidth
-                    value={selectedId}
-                    onChange={(v) => void setFieldValue("advert.requisitionId", v || "")}
-                    options={options.map((r) => ({
-                        value: r.id,
-                        label: r.prefix ? `${r.prefix} · ${r.title}` : r.title,
-                    }))}
-                    searchable={options.length >= SEARCHABLE_FROM}
-                    placeholder={
-                        args.rolesLoading
-                            ? "Loading roles…"
-                            : options.length
-                              ? "Choose an approved role"
-                              : "No approved roles yet"
-                    }
-                    disabled={args.disabled || args.rolesLoading || options.length === 0}
-                    hint="The role an advert points at cannot be changed later — its public link is minted for this one."
-                />
-                {selectedReq?.title && (
-                    <Typography sx={{ mt: 1.5, fontSize: 13, color: "text.secondary" }}>
-                        Internal role: <strong>{selectedReq.title}</strong>
-                        {selectedReq.prefix ? ` (${selectedReq.prefix})` : ""}
-                    </Typography>
-                )}
-            </Box>
-        </FormSection>
+        <FormCard icon={<Briefcase />} tone="blue" title="Choose role" description="Only approved, open roles can be advertised.">
+            <SearchSelect
+                id="attach-role"
+                label="Role"
+                required
+                value={selectedId}
+                onValueChange={(v) => void setFieldValue("advert.requisitionId", v ?? "")}
+                options={options.map((r) => ({
+                    value: r.id,
+                    label: r.prefix ? `${r.prefix} · ${r.title}` : r.title,
+                }))}
+                placeholder={
+                    args.rolesLoading
+                        ? "Loading roles…"
+                        : options.length
+                          ? "Choose an approved role"
+                          : "No approved roles yet"
+                }
+                disabled={args.disabled || args.rolesLoading || options.length === 0}
+                hint="The role an advert points at cannot be changed later — its public link is minted for this one."
+            />
+            {selectedReq?.title && (
+                <p className="text-sm text-muted-foreground">
+                    Internal role: <strong>{selectedReq.title}</strong>
+                    {selectedReq.prefix ? ` (${selectedReq.prefix})` : ""}
+                </p>
+            )}
+        </FormCard>
     );
 }
 
 function AdvertLeaf({ args }: { args: BuildJobCreateArgs }) {
-    const { values, setFieldValue } = useFormikContext<JobCreateFormValues>();
     return (
-        <FormSection tone={TRIO.cyan} icon="share" title="Careers advert" desc="What candidates see on the public careers page.">
+        <FormCard icon={<Share2 />} tone="cyan" title="Careers advert" description="What candidates see on the public careers page.">
             <AdvertDescriptionPrefill />
-            <Box sx={{ pt: FORM_SPACE.fieldGap / 2 }}>
-                <PostingFormFields
-                    value={values.advert}
-                    onChange={(advert) => void setFieldValue("advert", advert)}
-                    showPublishSwitch={false}
-                    disabled={args.disabled}
-                />
-            </Box>
-        </FormSection>
+            <PostingFormFields disabled={args.disabled} />
+        </FormCard>
     );
 }
 
 function ScreeningLeaf({ args }: { args: BuildJobCreateArgs }) {
     const { values, setFieldValue } = useFormikContext<JobCreateFormValues>();
     return (
-        <FormSection tone={TRIO.purple} icon="questionnaire-tablet" title="Screening questions" desc="Extra fields on the public apply form. Knock-outs reject immediately.">
-            <Box sx={{ pt: FORM_SPACE.fieldGap / 2 }}>
-                <ApplyFormConfigBuilder
-                    value={values.applyFormConfig}
-                    onChange={(applyFormConfig) => void setFieldValue("applyFormConfig", applyFormConfig)}
-                    disabled={args.disabled}
-                />
-            </Box>
-        </FormSection>
+        <FormCard icon={<ClipboardList />} tone="purple" title="Screening questions" description="Extra fields on the public apply form. Knock-out answers reject the application immediately.">
+            <ApplyFormConfigBuilder
+                value={values.applyFormConfig}
+                onChange={(applyFormConfig) => void setFieldValue("applyFormConfig", applyFormConfig)}
+                disabled={args.disabled}
+            />
+        </FormCard>
     );
 }
 

@@ -1,9 +1,10 @@
 import dayjs, { Dayjs } from "dayjs";
 import React, { useEffect, useState } from "react";
-import { Tabs, TabsList, TabsTrigger } from "@/ds/ui/tabs";
+import PeriodTabs from "@app/modules/common/components/PeriodTabs";
 import { PeriodNavigator } from "@/ds/patterns/period-navigator";
 import { generateFiscalYearFromGivenYear } from "@utils/file";
 import { formatFiscalYearLabel } from "@utils/fiscalYearHelper";
+import { PERIOD_LABELS, PeriodMode } from "@/constants/common";
 
 export type PeriodAlignment = 'monthly' | 'yearly' | 'allTime';
 
@@ -35,13 +36,12 @@ const ReimbursementPeriodBar = ({ alignment, date, onChange, actionSlot }: Props
     // Period tabs and date navigator on one line; collapse to stack on mobile.
     // The status filter rail renders immediately below at full width.
     <div className="mb-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-      <Tabs value={alignment} onValueChange={(val) => onChange(val as PeriodAlignment, date)}>
-        <TabsList aria-label="Reimbursement period">
-          <TabsTrigger value="monthly">Monthly</TabsTrigger>
-          <TabsTrigger value="yearly">Yearly</TabsTrigger>
-          <TabsTrigger value="allTime">All Time</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <PeriodTabs
+        value={alignment}
+        options={[PeriodMode.MONTHLY, PeriodMode.YEARLY, { label: PERIOD_LABELS[PeriodMode.ALL_YEAR], value: 'allTime' }]}
+        onChange={(next) => onChange(next, date)}
+        ariaLabel="Reimbursement period"
+      />
 
       <div className="flex w-full flex-wrap items-center justify-center gap-3 md:w-auto md:justify-end">
         {actionSlot}

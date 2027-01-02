@@ -1,6 +1,7 @@
 import { Box, CircularProgress, Pagination, Stack, TextField, Typography } from '@mui/material';
 import { Badge } from '@/ds/ui/badge';
-import { SegmentedControl, WtButton, toneAlpha } from '@app/modules/common/components/ui';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
+import { WtButton, toneAlpha } from '@app/modules/common/components/ui';
 import { tonePair, type SemanticTone } from '@app/theme/tokens';
 import { formatMaybeDate } from '@utils/dateFormats';
 import type { FieldDifference, MigrationRecord, RecordDecision } from '@/types/legacyMigration';
@@ -421,15 +422,22 @@ export function MatchReviewTable({
     <Stack spacing={1.5}>
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} alignItems={{ md: 'center' }}>
         <Box sx={{ flex: 1, minWidth: 0, overflowX: 'auto' }}>
-          <SegmentedControl
-            ariaLabel="Filter migration records"
-            options={FILTERS}
-            value={filter}
-            onChange={(next) => {
-              onFilterChange(String(next));
+          <ToggleGroup
+            aria-label="Filter migration records"
+            variant="outline"
+            size="lg"
+            spacing={0}
+            value={[filter]}
+            // Pressing the selected filter again still returns to the first page.
+            onValueChange={([next]) => {
+              onFilterChange(next ?? filter);
               onPageChange(1);
             }}
-          />
+          >
+            {FILTERS.map((o) => (
+              <ToggleGroupItem key={o.value} value={o.value}>{o.label}</ToggleGroupItem>
+            ))}
+          </ToggleGroup>
         </Box>
         <TextField
           size="small"

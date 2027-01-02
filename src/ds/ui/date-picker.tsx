@@ -339,16 +339,17 @@ function DateRangePicker<T extends DateValue>({
         description={description}
         errorMessage={errorMessage}
       >
-        <AriaInputGroup>
+        {/* A field too narrow for both dates wraps them; squeezing them draws one over the other. */}
+        <AriaInputGroup className="h-auto min-h-10">
           <Group
             data-slot="date-range-picker-group"
-            className="flex h-full w-full min-w-0 items-center"
+            className="flex w-full min-w-0 flex-wrap items-center"
           >
-            <DateInput slot="start" className="min-w-0 flex-1 pe-1" literal={DISPLAY_DATE_SEPARATOR} />
+            <DateInput slot="start" className="h-9 flex-auto pe-1" literal={DISPLAY_DATE_SEPARATOR} />
             <span aria-hidden="true" className="shrink-0 text-muted-foreground">
               –
             </span>
-            <DateInput slot="end" className="min-w-0 flex-1 ps-1" literal={DISPLAY_DATE_SEPARATOR} />
+            <DateInput slot="end" className="h-9 flex-auto ps-1" literal={DISPLAY_DATE_SEPARATOR} />
             {canClear && <PickerClearButton />}
             <PickerTrigger />
           </Group>

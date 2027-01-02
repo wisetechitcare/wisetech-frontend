@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { GitCompareArrows, Package, Settings } from 'lucide-react';
 
-import MaterialHeaderTab from '@app/modules/common/components/MaterialHeaderTab';
+import ModuleTabBar from '@app/modules/common/components/ModuleTabBar';
 import { SectionGuard } from '@app/modules/common/components/SectionGuard';
 import { EmptyState } from '@/ds/patterns/empty-state';
 import { PageTitle } from '@metronic/layout/core';
@@ -46,7 +46,7 @@ function ItemMaster() {
   return (
     <>
       <PageTitle>Item Master</PageTitle>
-      <MaterialHeaderTab tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} />
+      <ModuleTabBar tabItems={tabItems} activeTab={activeTab} onTabChange={setActiveTab} />
       {canWrite && isChoosing && (
         <ItemTypeDialog
           onClose={() => setIsChoosing(false)}

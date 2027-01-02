@@ -24,15 +24,17 @@ const STATUS_VARS: Record<StatusTone, [solid: string, ink: string]> = {
  * Pass a hex string for an admin-configured colour; its ink is mixed toward the foreground to stay readable.
  */
 export function toneStyle(tone: Tone | (string & {}) = "brand"): React.CSSProperties {
-  if (tone in STATUS_VARS) {
-    const [solid, ink] = STATUS_VARS[tone as StatusTone]
-    return { "--tone": solid, "--tone-ink": ink } as React.CSSProperties
-  }
-  if ((HUE_TONES as string[]).includes(tone)) {
-    return { "--tone": `var(--tone-${tone})`, "--tone-ink": `var(--tone-${tone}-foreground)` } as React.CSSProperties
-  }
-  return {
-    "--tone": tone,
-    "--tone-ink": `color-mix(in oklch, ${tone} 55%, var(--foreground))`,
-  } as React.CSSProperties
+  const [solid, ink] = toneVars(tone)
+  return { "--tone": solid, "--tone-ink": ink } as React.CSSProperties
+}
+
+/** The solid of a tone as a colour value, for paint that cannot read `--tone` (a chart slice or series). */
+export function toneColor(tone: Tone | (string & {}) = "brand"): string {
+  return toneVars(tone)[0]
+}
+
+function toneVars(tone: string): [solid: string, ink: string] {
+  if (tone in STATUS_VARS) return STATUS_VARS[tone as StatusTone]
+  if ((HUE_TONES as string[]).includes(tone)) return [`var(--tone-${tone})`, `var(--tone-${tone}-foreground)`]
+  return [tone, `color-mix(in oklch, ${tone} 55%, var(--foreground))`]
 }

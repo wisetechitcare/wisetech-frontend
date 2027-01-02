@@ -10,8 +10,7 @@
  *
  * Derived from `react-international-phone`'s country table — already a dependency — so
  * the button can restore every country the dropdown offers (218, not 44) and a hand-kept
- * list can no longer fall behind. Only the DATA is used from that package; the input
- * itself is still `react-phone-input-2`.
+ * list can no longer fall behind.
  */
 import { defaultCountries, parseCountry } from 'react-international-phone';
 
@@ -33,3 +32,12 @@ export const DIAL_CODE_TO_ISO: Record<string, string> = Object.fromEntries(
 export const ISO_TO_DIAL_CODE: Record<string, string> = Object.fromEntries(
   COUNTRIES.map((country) => [country.iso2, country.dialCode]),
 );
+
+/**
+ * What a phone field stores: the digits AFTER the dial code, which is kept in its own column. One rule for
+ * every phone control, so two forms cannot save the same number two ways.
+ */
+export const nationalNumber = (phone: string | undefined, dialCode: string): string => {
+  const digits = (phone || '').replace(/\D/g, '');
+  return digits.startsWith(dialCode) ? digits.slice(dialCode.length) : digits;
+};

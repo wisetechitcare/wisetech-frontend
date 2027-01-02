@@ -12,7 +12,7 @@ name: ✅ Frontend CI
 #
 # TWO PARALLEL JOBS, not one long one. Steps inside a job run one after another, so a
 # single job cost the SUM of every check (~5 min). Split, the run costs the slowest job:
-#   checks  scan, lint, tests, audit                                — every branch
+#   checks  scan, lint, tests, audit                                — every run
 #   build   "Build + preview": tsc + vite build + preview probe     — every branch EXCEPT main
 #           "Typecheck": tsc --noEmit only                          — main
 # Each job installs on its own; the pnpm store cache makes that the price of parallelism.
@@ -31,6 +31,7 @@ name: ✅ Frontend CI
 on:
   pull_request:
     branches: [dev, main]
+  workflow_dispatch:
 
 # Least privilege: these jobs only read the repo. Without this block they would inherit
 # whatever the repo default is, which on older repos is read/write.
@@ -64,7 +65,7 @@ jobs:
       - name: 🎯 Resolve diff base
         id: base
         run: |
-          base="${{ github.event.before }}"
+          base="${{ github.event.pull_request.base.sha || github.event.before }}"
           # `before` is all-zeros on a branch's first push; fall back to the parent commit.
           case "$base" in ''|0000000000000000000000000000000000000000) base=$(git rev-parse HEAD~1) ;; esac
           # `before` can also name a commit this clone genuinely does not have. When a branch is

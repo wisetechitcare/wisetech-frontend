@@ -75,6 +75,7 @@ function OrgSurfaceDefaultRow() {
           aria-label="Organization interface style"
           variant="outline"
           size="sm"
+          spacing={0}
           value={[orgSurface ?? 'material']}
           onValueChange={(next) => next[0] && save(next[0] as SurfaceStyle)}
         >
@@ -113,6 +114,7 @@ export function SurfaceStyleSection() {
             aria-label="Your interface style"
             variant="outline"
             size="sm"
+            spacing={0}
             value={[surfacePreference]}
             onValueChange={(next) => next[0] && setSurface(next[0] as SurfacePreference)}
           >

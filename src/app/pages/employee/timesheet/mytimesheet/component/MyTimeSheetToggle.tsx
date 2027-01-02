@@ -171,16 +171,6 @@ const MyTimeSheetToggle = ({
         }
     }, [currentYearStart]);
 
-    const handleAlignmentChange = useCallback((
-        event: React.MouseEvent<HTMLElement>,
-        newAlignment: string
-    ) => {
-        if (newAlignment && newAlignment !== alignment) {
-            setAlignment(newAlignment);
-        }
-    }, [alignment]);
-
-
     // Display text calculations
     const displayText = useMemo(() => {
         switch (alignment) {
@@ -225,19 +215,11 @@ const MyTimeSheetToggle = ({
         <>
             <div className="mt-6">
                 <div className="flex flex-wrap items-center gap-3">
-                    <div className="max-w-full overflow-x-auto">
-                            <PeriodTabs
-                                value={alignment}
-                                options={[
-                                    { label: 'Daily', value: 'daily' },
-                                    { label: 'Weekly', value: 'weekly' },
-                                    { label: 'Monthly', value: 'monthly' },
-                                    { label: 'Yearly', value: 'yearly' },
-                                ]}
-                                onChange={(v) => handleAlignmentChange(null as any, v)}
-                                ariaLabel="view selection"
-                            />
-                    </div>
+                    <PeriodTabs
+                        value={alignment}
+                        onChange={setAlignment}
+                        ariaLabel="view selection"
+                    />
                     <div className="w-full min-w-0 sm:w-auto">
                         {alignment === "daily" && (
                             <PeriodNavigator

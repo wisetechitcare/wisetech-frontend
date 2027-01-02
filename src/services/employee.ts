@@ -452,7 +452,7 @@ export const fetchEmployeesOnLeaveRange = async (from: string, to: string) => {
 export const fetchCurrentEmployeeByUserId = async (userId: string) => {
     try {
         const endpoint = `${API_BASE_URL}/${EMPLOYEE.GET_EMPLOYEE_BY_ID}?userId=${userId}`;
-        const { data } = await axios.get(endpoint);
+        const { data } = await axios.get(endpoint, { timeout: 30_000 }); // startup waits on this: a hung call must fail and retry
         return data;
     }
     catch (err) {
@@ -1942,8 +1942,8 @@ export const fetchAllPayments = async (employeeId: string, month?: string, year?
         if (!employeeId) {
             throw new Error('Employee ID is required');
         }
-        const endpoint = `${API_BASE_URL}/${EMPLOYEE.SALARY}?employeeId=${employeeId}&month=${month}&year=${year}`;
-        const { data } = await axios.get(endpoint);
+        const endpoint = `${API_BASE_URL}/${EMPLOYEE.SALARY}`;
+        const { data } = await axios.get(endpoint, { params: { employeeId, month, year } });
         return data;
     }
     catch (err) {
@@ -2775,7 +2775,11 @@ export const updateReimbursementPaymentById = async (id: string, payload: {
     }
 }
 
-export const getAllEmployeeWithMonthDailyHourlySalary = async (id?: string, date?: string) => {
+/**
+ * `background`: the rate only fills in a figure on a page that is not a salary screen (the timesheet's cost
+ * column). A locked salary then rejects quietly instead of opening the salary PIN prompt over that page.
+ */
+export const getAllEmployeeWithMonthDailyHourlySalary = async (id?: string, date?: string, opts?: { background?: boolean }) => {
     try {
         let endpoint = `${API_BASE_URL}/${EMPLOYEE.GET_ALL_EMPLOYEE_WITH_MONTH_DAILY_HOURLY_SALARY}`;
 
@@ -2790,7 +2794,7 @@ export const getAllEmployeeWithMonthDailyHourlySalary = async (id?: string, date
 
         const url = params.toString() ? `${endpoint}?${params.toString()}` : endpoint;
 
-        const { data } = await axios.get(url);
+        const { data } = await axios.get(url, opts?.background ? { skipSecurityPrompt: true } as object : undefined);
         return data;
     } catch (err) {
         throw err;

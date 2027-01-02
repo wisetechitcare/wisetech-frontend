@@ -1,14 +1,12 @@
 import { DataTable } from '@/ds/patterns/data-table';
 import { DataTableExport } from "@/ds/patterns/data-table-export";
-import TimePeriodSelector from "@app/modules/common/components/TimePeriodSelector";
+import PeriodTabs from "@app/modules/common/components/PeriodTabs";
 import { PeriodMode } from "@/constants/common";
 import {
   Box,
   MenuItem,
   Select,
   FormControl,
-  ToggleButton,
-  ToggleButtonGroup,
   useTheme,
   useMediaQuery,
 } from "@mui/material";
@@ -53,6 +51,7 @@ import ChartVisibilityModal from "@pages/company/settings/ChartVisibilityModal";
 import { PROJECT_CHART_SETTINGS_MODAL_TYPE } from "@constants/configurations-key";
 import { KTIcon, toAbsoluteUrl } from "@metronic/helpers";
 import { DateRangePickerField } from "@/ds/ui/date-picker-field";
+import { PeriodNavigator } from "@/ds/patterns/period-navigator";
 import { toWireDateRange } from "@utils/dateFormats";
 import { generateFiscalYearFromGivenYear } from "@utils/file";
 import LeadBulkImport from "./LeadBulkImport";
@@ -83,6 +82,11 @@ import {
   NOT_AVAILABLE,
   textColumn,
 } from "@app/modules/common/components/table/columns";
+import { useStoredState } from "@app/hooks/useStoredState";
+import { useStoredDate, useStoredOptionalDate } from "@/hooks/use-stored-date";
+
+/** Where the chosen day, week, month, fiscal year and custom range are kept for the browser tab. */
+const PERIOD_STORE = "crm.leads:period";
 
 /**
  * Leads created before organizations existed carry no organizationId. They are
@@ -107,65 +111,6 @@ const BROWSER_SORT_COLUMNS = new Set([
 
 dayjs.extend(isSameOrBefore);
 dayjs.extend(isSameOrAfter);
-
-// ─── Navigation Buttons ────────────────────────────────────────────────────────
-
-const NavigationButtons: React.FC<{
-  onPrev: () => void;
-  onNext: () => void;
-  displayText: string;
-  isMobile?: boolean;
-}> = ({ onPrev, onNext, displayText, isMobile }) => (
-  <div
-    style={{
-      display: "flex",
-      alignItems: "center",
-      justifyContent: isMobile ? "space-between" : "center",
-      background: "#fff",
-      border: "1px solid #E2E8F0",
-      borderRadius: "6px",
-      height: "32px",
-      padding: "0 8px",
-      boxShadow: "0 1px 2px rgba(16, 24, 40, 0.05)",
-      gap: "6px",
-      width: isMobile ? "100%" : "auto",
-    }}
-  >
-    <Button
-      variant="ghost"
-      size="icon-xs"
-      aria-label="Previous"
-      onClick={onPrev}
-    >
-      <img
-        src={toAbsoluteUrl("media/svg/misc/back.svg")}
-        alt="Previous"
-        style={{ width: "12px", height: "12px" }}
-      />
-    </Button>
-    <span
-      className="mx-2"
-      style={{
-        fontSize: "12px",
-        fontFamily: "Inter, sans-serif",
-        fontWeight: 600,
-        color: "#1E293B",
-        whiteSpace: "nowrap",
-        textAlign: "center",
-        flex: isMobile ? 1 : "none",
-      }}
-    >
-      {displayText}
-    </span>
-    <Button variant="ghost" size="icon-xs" aria-label="Next" onClick={onNext}>
-      <img
-        src={toAbsoluteUrl("media/svg/misc/next.svg")}
-        alt="Next"
-        style={{ width: "12px", height: "12px" }}
-      />
-    </Button>
-  </div>
-);
 
 /**
  * One API lead → one table row. Pure, so a page of leads is shaped the same way whether it
@@ -325,38 +270,25 @@ const LeadNewLead: React.FC = () => {
   ]);
 
   // Daily
-  const [day, setDay] = useState<Dayjs>(today);
+  const [day, setDay] = useStoredDate(`${PERIOD_STORE}:day`, today);
 
   // Weekly
-  const [weekStart, setWeekStart] = useState<Dayjs>(() => {
-    const dow = today.day();
-    return dow === 0
-      ? today.subtract(6, "day")
-      : today.subtract(dow - 1, "day");
-  });
-  const [weekEnd, setWeekEnd] = useState<Dayjs>(() => {
-    const dow = today.day();
-    const ws =
-      dow === 0 ? today.subtract(6, "day") : today.subtract(dow - 1, "day");
-    return ws.add(6, "day");
-  });
+  const thisWeekStart = today.day() === 0 ? today.subtract(6, "day") : today.subtract(today.day() - 1, "day");
+  const [weekStart, setWeekStart] = useStoredDate(`${PERIOD_STORE}:week-start`, thisWeekStart);
+  const [weekEnd, setWeekEnd] = useStoredDate(`${PERIOD_STORE}:week-end`, thisWeekStart.add(6, "day"));
 
   // Monthly
-  const [monthStart, setMonthStart] = useState<Dayjs>(today.startOf("month"));
-  const [monthEnd, setMonthEnd] = useState<Dayjs>(today.endOf("month"));
+  const [monthStart, setMonthStart] = useStoredDate(`${PERIOD_STORE}:month-start`, today.startOf("month"));
+  const [monthEnd, setMonthEnd] = useStoredDate(`${PERIOD_STORE}:month-end`, today.endOf("month"));
 
   // Yearly (fiscal)
-  const [yearStart, setYearStart] = useState<Dayjs | null>(null);
-  const [yearEnd, setYearEnd] = useState<Dayjs | null>(null);
-  const [fiscalYearDisplay, setFiscalYearDisplay] = useState("");
+  const [yearStart, setYearStart] = useStoredOptionalDate(`${PERIOD_STORE}:year-start`, null);
+  const [yearEnd, setYearEnd] = useStoredOptionalDate(`${PERIOD_STORE}:year-end`, null);
+  const [fiscalYearDisplay, setFiscalYearDisplay] = useStoredState<string>(`${PERIOD_STORE}:year-label`, "", "session");
 
   // Custom
-  const [customStartDate, setCustomStartDate] = useState<Dayjs | undefined>(
-    undefined,
-  );
-  const [customEndDate, setCustomEndDate] = useState<Dayjs | undefined>(
-    undefined,
-  );
+  const [customStartDate, setCustomStartDate] = useStoredOptionalDate(`${PERIOD_STORE}:custom-start`, undefined);
+  const [customEndDate, setCustomEndDate] = useStoredOptionalDate(`${PERIOD_STORE}:custom-end`, undefined);
 
   // ── Status & assigned filters ────────────────────────────────────────────────
   // The URL holds them, so opening a lead and coming back restores the list you
@@ -778,6 +710,8 @@ const LeadNewLead: React.FC = () => {
 
   // ── Fiscal year init ─────────────────────────────────────────────────────────
   useEffect(() => {
+    // A fiscal year kept from earlier in this session stays; only a first visit opens on the current one.
+    if (yearStart) return;
     async function initFiscalYear() {
       try {
         const { startDate: sd, endDate: ed } =
@@ -847,12 +781,7 @@ const LeadNewLead: React.FC = () => {
     [yearStart, today],
   );
 
-  const handleAlignmentChange = async (
-    _: React.MouseEvent<HTMLElement> | React.ChangeEvent<HTMLElement> | null,
-    newVal: string,
-  ) => {
-    if (!newVal) return;
-    const mode = newVal as PeriodMode;
+  const handleAlignmentChange = async (mode: PeriodMode) => {
     setAlignment(mode);
     localStorage.setItem("leadPeriodPreference", mode);
     try {
@@ -868,7 +797,7 @@ const LeadNewLead: React.FC = () => {
       const localPref = localStorage.getItem(
         "leadPeriodPreference",
       ) as PeriodMode | null;
-      if (localPref) {
+      if (localPref && Object.values(PeriodMode).includes(localPref)) {
         setAlignment(localPref);
       }
 
@@ -1384,8 +1313,8 @@ const LeadNewLead: React.FC = () => {
           borderBottom: "1px solid #F1F5F9",
         }}
       >
-        {/* ONE ROW: period selector on the left; Bulk Import, + New Lead and the KPI
-            summary on the right. */}
+        {/* Period tabs on the left; the KPI summary, Bulk Import and + New Lead on the right. The date picker
+            is in the table's toolbar. */}
         <div
           style={{
             display: "flex",
@@ -1395,70 +1324,11 @@ const LeadNewLead: React.FC = () => {
             flexWrap: "wrap",
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              flexWrap: "wrap",
-              width: isMobile ? "100%" : "auto",
-            }}
-          >
-            {/* Period Selector Tabs */}
-            <div style={{ marginRight: "4px" }}>
-              <TimePeriodSelector
-                value={alignment}
-                onChange={(mode) => handleAlignmentChange({} as any, mode)}
-              />
-            </div>
-
-            {/* Date Nav placed next to Period Tabs */}
-            {alignment === "daily" && (
-              <NavigationButtons
-                onPrev={() => navigateDay("prev")}
-                onNext={() => navigateDay("next")}
-                displayText={day.format("DD MMM, YYYY")}
-                isMobile={isMobile}
-              />
-            )}
-            {alignment === "weekly" && (
-              <NavigationButtons
-                onPrev={() => navigateWeek("prev")}
-                onNext={() => navigateWeek("next")}
-                displayText={`${weekStart.format("DD MMM")} - ${weekEnd.format("DD MMM")}`}
-                isMobile={isMobile}
-              />
-            )}
-            {alignment === "monthly" && (
-              <NavigationButtons
-                onPrev={() => navigateMonth("prev")}
-                onNext={() => navigateMonth("next")}
-                displayText={`${monthStart.format("MMMM YYYY")}`}
-                isMobile={isMobile}
-              />
-            )}
-            {alignment === "yearly" && yearStart && yearEnd && (
-              <NavigationButtons
-                onPrev={() => navigateYear("prev")}
-                onNext={() => navigateYear("next")}
-                displayText={fiscalYearDisplay}
-                isMobile={isMobile}
-              />
-            )}
-            {alignment === "custom" && (
-              <DateRangePickerField
-                aria-label="Custom date range"
-                className="w-64"
-                value={toWireDateRange(customStartDate, customEndDate)}
-                onChange={(range) => {
-                  setCustomStartDate(range ? dayjs(range.start) : undefined);
-                  setCustomEndDate(range ? dayjs(range.end) : undefined);
-                }}
-              />
-            )}
-          </div>
-
-          {/* Right side: KPI summary, then Bulk Import and + New Lead */}
+          <PeriodTabs
+            value={alignment}
+            options={Object.values(PeriodMode)}
+            onChange={handleAlignmentChange}
+          />
           <div
             style={{
               display: "flex",
@@ -1649,19 +1519,65 @@ const LeadNewLead: React.FC = () => {
         }
         rowLabel={(r: any) => r?.name || r?.companyName || "Open lead"}
         searchPlaceholder="Search leads…"
+        // The date picker sits just left of Export, in the table's toolbar, so it stays within reach in full screen.
         toolbar={(ctx) => (
-          <DataTableExport
-            columns={columns}
-            ctx={ctx}
-            // Column filters and browser sorts run in the table, so its own rows are the answer then.
-            getData={needAllRows ? undefined : fetchAllRows}
-            filename="leads-management"
-            title="Leads Management"
-            subtitle="Inquiry-wise leads, costs, and status"
-            sheetName="Leads"
-            // Until every lead is loaded the filter covers one page only.
-            disabled={!totalRecords || (needAllRows && (allRowsLoading || !localMode))}
-          />
+          <>
+            {alignment === "daily" && (
+              <PeriodNavigator
+                unit="day"
+                label={day.format("DD MMM, YYYY")}
+                onPrevious={() => navigateDay("prev")}
+                onNext={() => navigateDay("next")}
+              />
+            )}
+            {alignment === "weekly" && (
+              <PeriodNavigator
+                unit="week"
+                label={`${weekStart.format("DD MMM")} - ${weekEnd.format("DD MMM")}`}
+                onPrevious={() => navigateWeek("prev")}
+                onNext={() => navigateWeek("next")}
+              />
+            )}
+            {alignment === "monthly" && (
+              <PeriodNavigator
+                unit="month"
+                label={`${monthStart.format("MMMM YYYY")}`}
+                onPrevious={() => navigateMonth("prev")}
+                onNext={() => navigateMonth("next")}
+              />
+            )}
+            {alignment === "yearly" && yearStart && yearEnd && (
+              <PeriodNavigator
+                unit="year"
+                label={fiscalYearDisplay}
+                onPrevious={() => navigateYear("prev")}
+                onNext={() => navigateYear("next")}
+              />
+            )}
+            {alignment === "custom" && (
+              <DateRangePickerField
+                aria-label="Custom date range"
+                className="w-64"
+                value={toWireDateRange(customStartDate, customEndDate)}
+                onChange={(range) => {
+                  setCustomStartDate(range ? dayjs(range.start) : undefined);
+                  setCustomEndDate(range ? dayjs(range.end) : undefined);
+                }}
+              />
+            )}
+            <DataTableExport
+              columns={columns}
+              ctx={ctx}
+              // Column filters and browser sorts run in the table, so its own rows are the answer then.
+              getData={needAllRows ? undefined : fetchAllRows}
+              filename="leads-management"
+              title="Leads Management"
+              subtitle="Inquiry-wise leads, costs, and status"
+              sheetName="Leads"
+              // Until every lead is loaded the filter covers one page only.
+              disabled={!totalRecords || (needAllRows && (allRowsLoading || !localMode))}
+            />
+          </>
         )}
       />
 

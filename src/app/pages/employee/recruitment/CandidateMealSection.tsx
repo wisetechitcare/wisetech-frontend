@@ -1,7 +1,8 @@
-import { Box, Stack } from "@mui/material";
-import {
-  FormSection, FORM_SPACE, TRIO, WtChoiceField,
-} from "@app/modules/common/components/ui";
+import { useFormikContext } from "formik";
+import { Utensils } from "lucide-react";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
+import type { CandidateFormValues } from "./candidateProfile";
+import { FormCard } from "./FormCard";
 
 const MEAL_OPTIONS = [
   { value: "0", label: "Vegetarian" },
@@ -10,29 +11,26 @@ const MEAL_OPTIONS = [
 ] as const;
 
 /**
- * Candidate Additional Details leaf — meal preference only (recruitment-local kit).
+ * Candidate Additional Details leaf — meal preference only.
  * Omits dead hobbies/notes from MealPreference.tsx; does not edit that shared form.
  */
 export function CandidateMealSection({ disabled }: { disabled?: boolean }) {
+  const { values, setFieldValue } = useFormikContext<CandidateFormValues>();
+
   return (
-    <FormSection
-      tone={TRIO.green}
-      icon="abstract-26"
-      title="Dietary preference"
-      desc="Optional — used for office catering when they join."
-    >
-      <Stack spacing={FORM_SPACE.fieldGap} sx={{ pt: FORM_SPACE.fieldGap / 2, maxWidth: { md: 360 } }}>
-        <Box>
-          <WtChoiceField
-            name="meal"
-            label="Meal preference"
-            variant="segmented"
-            options={MEAL_OPTIONS}
-            disabled={disabled}
-          />
-        </Box>
-      </Stack>
-    </FormSection>
+    <FormCard icon={<Utensils />} tone="green" title="Dietary preference" description="Optional — used for office catering when they join.">
+      <ToggleGroup
+        aria-label="Meal preference"
+        variant="outline"
+        className="flex-wrap"
+        value={values.meal ? [values.meal] : []}
+        // Pressing the chosen one again keeps it: the old control had no "none" either.
+        onValueChange={(next) => { if (next[0]) void setFieldValue("meal", next[0]); }}
+        disabled={disabled}
+      >
+        {MEAL_OPTIONS.map((o) => <ToggleGroupItem key={o.value} value={o.value}>{o.label}</ToggleGroupItem>)}
+      </ToggleGroup>
+    </FormCard>
   );
 }
 

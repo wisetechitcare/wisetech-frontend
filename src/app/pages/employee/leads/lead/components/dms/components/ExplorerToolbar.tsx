@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { LayoutGrid, List, Table, TextAlignJustify } from 'lucide-react';
 import { KTIcon } from '@metronic/helpers';
-import { DmsViewSwitch } from '@app/modules/common/components/ui';
 import { useDMS } from '../store/DmsContext';
 import { canDelete } from '@utils/can';
 import type { SortField, SortOrder } from '../types/dms.types';
 import { successConfirmation, errorConfirmation, genericConfirmation } from '@utils/modal';
 import * as dmsService from '../services/dmsService';
 import { Button } from '@/ds/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
+import { Tooltip } from '@/ds/ui/tooltip';
 
 interface ExplorerToolbarProps {
   onUploadClick: () => void;
@@ -250,12 +252,34 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({ onUploadClick 
           </AnimatePresence>
         </div>
 
-        {/* Same kit glyphs as the rest of the app — grid=cards, list=list-ul, etc. */}
-        <DmsViewSwitch
-          ariaLabel="File layout"
-          value={state.viewMode}
-          onChange={(mode) => dispatch({ type: 'SET_VIEW_MODE', payload: mode })}
-        />
+        <ToggleGroup
+          aria-label="File layout"
+          variant="outline"
+          spacing={0}
+          value={[state.viewMode]}
+          onValueChange={([next]) => next && dispatch({ type: 'SET_VIEW_MODE', payload: next as typeof state.viewMode })}
+        >
+          <Tooltip content="Grid">
+            <ToggleGroupItem value="grid" aria-label="Grid">
+              <LayoutGrid aria-hidden />
+            </ToggleGroupItem>
+          </Tooltip>
+          <Tooltip content="List">
+            <ToggleGroupItem value="list" aria-label="List">
+              <List aria-hidden />
+            </ToggleGroupItem>
+          </Tooltip>
+          <Tooltip content="Compact">
+            <ToggleGroupItem value="compact" aria-label="Compact">
+              <TextAlignJustify aria-hidden />
+            </ToggleGroupItem>
+          </Tooltip>
+          <Tooltip content="Table">
+            <ToggleGroupItem value="table" aria-label="Table">
+              <Table aria-hidden />
+            </ToggleGroupItem>
+          </Tooltip>
+        </ToggleGroup>
       </div>
     </div>
   );

@@ -17,6 +17,19 @@ export interface IncrementRecord {
   annualProjection?: number;
 }
 
+/** One month on the yearly chart. `scheduled`: the salary comes from a revision not yet in effect. */
+export interface YearlyGraphPoint {
+  label: string;
+  salary: number;
+  scheduled: boolean;
+  isCurrentMonth: boolean;
+}
+
+/** A revision dated after today: saved, but it has not taken effect yet. */
+export function isScheduledRevision(record: Pick<IncrementRecord, 'effectiveDate'>): boolean {
+  return dayjs(record.effectiveDate).isAfter(dayjs().endOf('day'));
+}
+
 /** Analytics scoped to a single selected fiscal year (Apr–Mar). */
 export interface YearlyAnalytics {
   startingSalaryForYear: number;    // salary carried in from before Apr 1 of year
@@ -27,7 +40,9 @@ export interface YearlyAnalytics {
   highestSingleIncrement: number;   // largest single increment amount this year
   lastRevisionMonth: string | null; // e.g. "May 2026"
   avgMonthlySalary: number;         // average of Apr–Mar monthly salary values
-  graphData: { label: string; salary: number }[]; // 12 months Apr–Mar
+  graphData: YearlyGraphPoint[];    // 12 months Apr–Mar
+  scheduledRevisionCount: number;   // revisions in this year that have not taken effect yet
+  nextScheduledMonth: string | null; // e.g. "Feb 2027" — the earliest of them
 }
 
 /** Analytics covering full career history. */
@@ -41,7 +56,7 @@ export interface AllTimeAnalytics {
   highestSingleIncrementAmount: number;       // largest single jump ever
   highestSingleIncrementPercentage: number;   // % of that jump
   lastRevisionDate: string;                   // ISO date of most recent revision
-  graphData: { label: string; salary: number }[]; // year-labeled data points
+  graphData: { label: string; salary: number; scheduled?: boolean }[]; // year-labeled data points
 }
 
 /** Fiscal-year month sequence Apr(year)–Mar(year+1). */
@@ -108,14 +123,27 @@ export function deriveYearlyAnalytics(history: IncrementRecord[], year: string):
     ? dayjs(yearRecords[yearRecords.length - 1].effectiveDate).format('MMM YYYY')
     : null;
 
+  const scheduledRecords = yearRecords.filter(isScheduledRevision);
+  const thisMonth = dayjs().format('YYYY-MM');
+
   let activeSalary = startingSalaryForYear;
-  const graphData = buildFiscalMonthConfigs(year).map((cfg) => {
+  let activeIsScheduled = false;
+  const graphData: YearlyGraphPoint[] = buildFiscalMonthConfigs(year).map((cfg) => {
     const hit = yearRecords.filter(r => {
       const d = dayjs(r.effectiveDate);
       return d.format('MM') === cfg.month && d.format('YYYY') === cfg.yr;
     });
-    if (hit.length > 0) activeSalary = hit[hit.length - 1].newSalary;
-    return { label: cfg.label, salary: activeSalary };
+    if (hit.length > 0) {
+      const latest = hit[hit.length - 1];
+      activeSalary = latest.newSalary;
+      activeIsScheduled = isScheduledRevision(latest);
+    }
+    return {
+      label: cfg.label,
+      salary: activeSalary,
+      scheduled: activeIsScheduled,
+      isCurrentMonth: `${cfg.yr}-${cfg.month}` === thisMonth,
+    };
   });
 
   const avgMonthlySalary = graphData.reduce((s, d) => s + d.salary, 0) / 12;
@@ -130,6 +158,10 @@ export function deriveYearlyAnalytics(history: IncrementRecord[], year: string):
     lastRevisionMonth,
     avgMonthlySalary,
     graphData,
+    scheduledRevisionCount: scheduledRecords.length,
+    nextScheduledMonth: scheduledRecords.length > 0
+      ? dayjs(scheduledRecords[0].effectiveDate).format('MMM YYYY')
+      : null,
   };
 }
 
@@ -139,7 +171,9 @@ export function deriveAllTimeAnalytics(history: IncrementRecord[]): AllTimeAnaly
 
   const asc = [...history].sort((a, b) => dayjs(a.effectiveDate).valueOf() - dayjs(b.effectiveDate).valueOf());
   const joiningSalary = asc[0].newSalary;
-  const currentSalary = asc[asc.length - 1].newSalary;
+  const endOfToday = dayjs().endOf('day');
+  const inForceToday = asc.filter(r => !dayjs(r.effectiveDate).isAfter(endOfToday));
+  const currentSalary = (inForceToday[inForceToday.length - 1] ?? asc[0]).newSalary;
 
   const totalGrowthAmount = currentSalary - joiningSalary;
   const totalGrowthPercentage = joiningSalary > 0
@@ -153,17 +187,20 @@ export function deriveAllTimeAnalytics(history: IncrementRecord[]): AllTimeAnaly
   const years = Array.from(new Set(asc.map(r => dayjs(r.effectiveDate).format('YYYY'))));
   const yearsWithRevisions = years.length;
 
-  const graphData: { label: string; salary: number }[] = [];
+  const graphData: AllTimeAnalytics['graphData'] = [];
   if (years.length > 0) {
     graphData.push({ label: years[0], salary: joiningSalary });
   }
   for (const yr of years) {
     const recordsInYear = asc.filter(r => dayjs(r.effectiveDate).format('YYYY') === yr);
-    const endingSalary = recordsInYear[recordsInYear.length - 1].newSalary;
+    const lastInYear = recordsInYear[recordsInYear.length - 1];
+    const endingSalary = lastInYear.newSalary;
+    const scheduled = isScheduledRevision(lastInYear);
     if (graphData.length > 0 && graphData[graphData.length - 1].label === yr) {
       graphData[graphData.length - 1].salary = endingSalary;
+      graphData[graphData.length - 1].scheduled = scheduled;
     } else {
-      graphData.push({ label: yr, salary: endingSalary });
+      graphData.push({ label: yr, salary: endingSalary, scheduled });
     }
   }
 

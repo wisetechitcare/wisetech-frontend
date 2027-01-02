@@ -121,31 +121,15 @@ export default defineConfig({
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return;
-          const chunks: Record<string, string[]> = {
-            'vendor-react': ['react', 'react-dom', 'react-router-dom', 'react-redux'],
-            'vendor-mui': ['@mui/material', '@mui/icons-material'],
-            'vendor-charts': ['apexcharts', 'react-apexcharts', 'recharts', 'chart.js'],
-            // echarts + its renderer zrender were 2.9MB — 39% of the ENTRY chunk —
-            // because manualChunks returns undefined for anything unlisted and unmatched
-            // node_modules fall into the default (entry) chunk. Only 6 lazy routes import
-            // echarts-for-react, so every other user was downloading it for nothing.
-            // Its own group, not vendor-charts: grouping it with apexcharts/recharts would
-            // make the 21 apexcharts screens pull echarts too.
-            'vendor-echarts': ['echarts', 'echarts-for-react', 'zrender'],
-            'vendor-pdf': ['@react-pdf/renderer'],
-            'vendor-forms': ['formik', 'react-hook-form', 'yup', 'zod'],
-            'vendor-table': ['@tanstack/react-table', 'react-table', '@tanstack/react-query'],
-            'vendor-maps': ['leaflet', 'react-leaflet', '@react-google-maps/api', '@vis.gl/react-google-maps'],
-            'vendor-ui': ['framer-motion', 'react-select'],
-            'vendor-utils': ['axios', 'dayjs', 'lodash', 'jszip'],
-          };
-          for (const [chunk, pkgs] of Object.entries(chunks)) {
-            if (pkgs.some(pkg => id.includes(`/node_modules/${pkg}/`) || id.includes(`\\node_modules\\${pkg}\\`))) {
-              return chunk;
-            }
-          }
+        // One file with whatever the app statically needs to start. Everything else is left to Rolldown, which already
+        // gives each lazy route its own chunks.
+        // Do not name vendor chunks by package here: a named chunk also takes in its packages' shared helpers, so the
+        // entry ended up importing all of react-pdf, echarts and apexcharts (1.1MB gzipped) for a few tiny functions.
+        // Do not split it with maxSize: the pieces import each other in a circle and the app crashes at startup
+        // ("i is not a function"), which only shows in a real production build. strictExecutionOrder avoids that but
+        // reorders the stylesheets.
+        codeSplitting: {
+          groups: [{ name: 'startup', tags: ['$initial'] }],
         },
       },
     },

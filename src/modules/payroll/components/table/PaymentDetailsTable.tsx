@@ -12,6 +12,8 @@ interface PaymentDetailsTableProps {
     tableRows: PayrollTableRow[];
     showSensitiveData: boolean;
     fromAdmin: boolean;
+    /** False when no payroll has been generated for the month: there is no row to pay against. */
+    canRecordPayout?: boolean;
     onAddPayment: () => void;
     onEditPayment: (item: any) => void;
     onDeletePayment: (item: any) => void;
@@ -21,6 +23,7 @@ const PaymentDetailsTable: React.FC<PaymentDetailsTableProps> = ({
     tableRows,
     showSensitiveData,
     fromAdmin,
+    canRecordPayout = true,
     onAddPayment,
     onEditPayment,
     onDeletePayment
@@ -137,7 +140,12 @@ const PaymentDetailsTable: React.FC<PaymentDetailsTableProps> = ({
                         <span className="text-muted fw-semibold fs-7">Detailed log of salary payouts and deductions</span>
                     )}
                 </div>
-                {fromAdmin && (
+                {fromAdmin && !canRecordPayout && (
+                    <div className="card-toolbar">
+                        <span className="text-muted fw-semibold fs-7">Generate payroll for this month to record a payout</span>
+                    </div>
+                )}
+                {fromAdmin && canRecordPayout && (
                     <div className="card-toolbar">
                         <KitButton
                             className="d-inline-flex align-items-center"

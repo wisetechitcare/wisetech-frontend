@@ -365,12 +365,12 @@ export function FiscalYearRangeField({
   return (
     <div
       data-density={density === 'compact' ? 'compact' : undefined}
-      className="flex w-full min-w-0 items-center gap-2"
+      className="flex w-full min-w-0 flex-wrap items-center gap-2"
       onPaste={applyPastedRange}
       onFocusCapture={resolveBoundFromFocus}
     >
       <DateRangePicker
-        className="w-full min-w-0 flex-1"
+        className="min-w-0 flex-1 basis-60"
         label={label || undefined}
         aria-label={label ? undefined : 'Fiscal year'}
         {...calendarConstraints}

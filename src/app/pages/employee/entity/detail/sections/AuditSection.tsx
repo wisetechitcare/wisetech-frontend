@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { ChartColumn, FileDiff, List } from 'lucide-react';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
 import { DetailCard } from '@/app/modules/detail-page/DetailPageComponents';
-import { C, FONT, RADIUS } from '@/app/modules/configuration/ConfigDesignSystem';
+import { C, FONT } from '@/app/modules/configuration/ConfigDesignSystem';
 import { AuditEntityType } from '@/modules/audit/audit.service';
 import { AuditTimeline } from '@/modules/audit/AuditTimeline';
 import { ComparePanel } from '@/modules/audit/ComparePanel';
@@ -43,44 +45,6 @@ const KEYFRAMES = `
   }
 `;
 
-const ModeToggle: React.FC<{ mode: Mode; onChange: (m: Mode) => void }> = ({
-  mode,
-  onChange,
-}) => {
-  const btn = (key: Mode, icon: string, label: string) => (
-    <button
-      type="button"
-      onClick={() => onChange(key)}
-      aria-pressed={mode === key}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 5,
-        padding: '6px 12px',
-        border: 'none',
-        borderRadius: RADIUS.md,
-        cursor: 'pointer',
-        fontFamily: FONT.body,
-        fontSize: 12.5,
-        fontWeight: 600,
-        backgroundColor: mode === key ? C.bgCard : 'transparent',
-        color: mode === key ? C.primary : C.textSecondary,
-        boxShadow: mode === key ? C.shadowSm : 'none',
-      }}
-    >
-      <i className={icon} style={{ fontSize: 12 }} aria-hidden />
-      {label}
-    </button>
-  );
-  return (
-    <div style={{ display: 'flex', gap: 3, backgroundColor: C.bgSection, padding: 3, borderRadius: RADIUS.md }}>
-      {btn('timeline', 'bi bi-list-ul', 'Timeline')}
-      {btn('compare', 'bi bi-file-earmark-diff', 'Compare')}
-      {btn('insights', 'bi bi-bar-chart', 'Insights')}
-    </div>
-  );
-};
-
 const AuditSection: React.FC<AuditSectionProps> = ({ leadId, projectId, onChanged }) => {
   // Lead-as-master: a project IS a Received lead, audited under the LEAD entity. The
   // entity always has a lead id (a `projectId` here is that same lead's id), so audit
@@ -104,7 +68,11 @@ const AuditSection: React.FC<AuditSectionProps> = ({ leadId, projectId, onChange
 
   const Actions = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <ModeToggle mode={mode} onChange={setMode} />
+      <ToggleGroup aria-label="Audit view" variant="outline" size="sm" spacing={0} className="max-w-full overflow-x-auto scrollbar-none" value={[mode]} onValueChange={([next]) => next && setMode(next as Mode)}>
+        <ToggleGroupItem value="timeline"><List aria-hidden /> Timeline</ToggleGroupItem>
+        <ToggleGroupItem value="compare"><FileDiff aria-hidden /> Compare</ToggleGroupItem>
+        <ToggleGroupItem value="insights"><ChartColumn aria-hidden /> Insights</ToggleGroupItem>
+      </ToggleGroup>
     </div>
   );
 

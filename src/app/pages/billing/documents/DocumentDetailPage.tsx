@@ -39,6 +39,8 @@ import { Textarea } from "@/ds/ui/textarea";
 import VersionCompare from "./VersionCompare";
 import { billDocumentProfile } from "./billDocumentProfile";
 import { apiErrorMessage } from '@utils/apiError';
+import { fetchBlob } from "@/components/common/share/ShareDialog";
+import { useShare } from "@/components/common/share/useShare";
 
 // ─── small layout parts ──────────────────────────────────────────────────────
 
@@ -324,8 +326,9 @@ const DocumentDetailPage: React.FC<DocumentDetailPageProps> = ({ documentId, onB
       toast({ icon: "error", title: apiErrorMessage(error, "Could not open the document") }),
   });
 
-  // Share copies one of two links: a PREVIEW that opens the PDF in the recipient's browser (the default — they can
-  // still download it from there), or a direct DOWNLOAD.
+  // Share offers the PDF itself and one of two links: a PREVIEW that opens it in the recipient's browser (the default —
+  // they can still download it from there), or a direct DOWNLOAD.
+  const { share: openShare, shareDialog } = useShare();
   const share = useMutation({
     mutationFn: (_kind: "preview" | "download") => accessDocument(id, "SHARE", activeVersionId ?? undefined),
     onSuccess: async (result, kind) => {
@@ -335,18 +338,15 @@ const DocumentDetailPage: React.FC<DocumentDetailPageProps> = ({ documentId, onB
       const link = code
         ? shareLinkFor(code)
         : kind === "download" ? result.downloadUrl ?? result.url : result.url;
-      try {
-        await navigator.clipboard.writeText(link);
-        toast({
-          icon: "success",
-          title: kind === "download" ? "Download link copied" : "Preview link copied",
-          text: kind === "download"
-            ? "Opening it saves the PDF straight away. Valid for 7 days."
-            : "Opening it shows the PDF in the browser, with a download button. Valid for 7 days.",
-        });
-      } catch {
-        window.open(link, "_blank", "noopener");
-      }
+      const title = data?.document.documentNumber || "Document";
+      openShare({
+        title,
+        url: link,
+        note: kind === "download"
+          ? "The link saves the PDF straight away. Valid for 7 days."
+          : "The link shows the PDF in the browser, with a download button. Valid for 7 days.",
+        file: { name: `${title.replace(/[\\/]/g, "-")}.pdf`, load: () => fetchBlob(result.url) },
+      });
       refresh();
     },
     onError: (error: any) =>
@@ -471,14 +471,14 @@ const DocumentDetailPage: React.FC<DocumentDetailPageProps> = ({ documentId, onB
                 <DropdownMenuItem onClick={() => share.mutate("preview")}>
                   <Eye />
                   <span className="flex flex-col">
-                    <span>Copy preview link</span>
+                    <span>Share preview link</span>
                     <span className="text-xs text-muted-foreground">Opens the PDF in the browser</span>
                   </span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => share.mutate("download")}>
                   <FileDown />
                   <span className="flex flex-col">
-                    <span>Copy download link</span>
+                    <span>Share download link</span>
                     <span className="text-xs text-muted-foreground">Saves the PDF directly</span>
                   </span>
                 </DropdownMenuItem>
@@ -717,6 +717,7 @@ const DocumentDetailPage: React.FC<DocumentDetailPageProps> = ({ documentId, onB
           </Card>
         </div>
       </div>
+      {shareDialog}
     </div>
   );
 };

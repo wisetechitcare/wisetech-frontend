@@ -50,9 +50,18 @@ function buildYearlyInsights(analytics: YearlyAnalytics, year: string): Insight[
         highlight: false,
     });
 
+    if (analytics.nextScheduledMonth) {
+        insights.push({
+            text: analytics.scheduledRevisionCount === 1
+                ? `One revision is scheduled from ${analytics.nextScheduledMonth} and has not taken effect yet.`
+                : `${analytics.scheduledRevisionCount} revisions are scheduled, the first from ${analytics.nextScheduledMonth}.`,
+            highlight: true,
+        });
+    }
+
     if (analytics.avgMonthlySalary > 0) {
         insights.push({
-            text: `Average monthly salary for ${year} was ${formatCurrencyRounded(analytics.avgMonthlySalary)}.`,
+            text: `Average monthly salary for ${year}${analytics.nextScheduledMonth ? ' (with scheduled pay)' : ''} is ${formatCurrencyRounded(analytics.avgMonthlySalary)}.`,
             highlight: false,
         });
     }

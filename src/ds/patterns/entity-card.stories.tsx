@@ -4,6 +4,8 @@ import { expect, fn, userEvent } from 'storybook/test'
 
 import { Badge } from '@/ds/ui/badge'
 import { Button } from '@/ds/ui/button'
+import { Checkbox } from '@/ds/ui/checkbox'
+import { SmartAvatar } from '@/ds/ui/smart-avatar'
 import { EntityCard } from './entity-card'
 
 /** A record or info card. Static by default; `href` or `onOpen` makes the whole card clickable. */
@@ -32,6 +34,33 @@ export const Static: Story = {
     await expect(canvas.queryByRole('link')).not.toBeInTheDocument()
     await expect(canvas.queryByRole('button')).not.toBeInTheDocument()
     await expect(canvasElement.querySelector('[data-slot="entity-card"]')).toHaveAttribute('data-variant', 'panel')
+  },
+}
+
+/** A name someone typed keeps its own case; other titles are Title Case. */
+export const TitleAsWritten: Story = {
+  args: { title: 'ASS JOGESHWARI bhai', titleAsWritten: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { name: 'ASS JOGESHWARI bhai' })).toBeInTheDocument()
+  },
+}
+
+const onTick = fn()
+const onOpenTicked = fn()
+
+/** A picture in front and a checkbox in the corner. Ticking it does not open the card. */
+export const Selectable: Story = {
+  args: {
+    wrapTitle: true,
+    onOpen: onOpenTicked,
+    icon: undefined,
+    leading: <SmartAvatar name="Asha Rao" size={36} decorative />,
+    trailing: <Checkbox aria-label="Select Senior MEP Engineer" onCheckedChange={onTick} />,
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('checkbox'))
+    await expect(onTick).toHaveBeenCalled()
+    await expect(onOpenTicked).not.toHaveBeenCalled()
   },
 }
 

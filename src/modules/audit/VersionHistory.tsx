@@ -1,13 +1,18 @@
-import React, { useEffect, useState } from 'react';
-import { C, FONT, RADIUS, BTN } from '@/app/modules/configuration/ConfigDesignSystem';
+import React, { useState } from 'react';
+import { ArrowLeftRight, History, RotateCcw, RotateCw } from 'lucide-react';
+import { Badge } from '@/ds/ui/badge';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/ds/ui/sheet';
+import { Spinner } from '@/ds/ui/spinner';
+import { EmptyState } from '@/ds/patterns/empty-state';
+import { Timeline, type TimelineItem } from '@/ds/patterns/timeline';
+import Button from '@/components/common/button/Button';
+import { ButtonSize, ButtonVariant } from '@/components/common/button/button-variants';
 import { AuditEntityType } from './audit.service';
 import { useAuditTimeline, useAuditDiff } from './hooks';
 import { DiffViewer, DiffMode } from './DiffViewer';
 import { ResetModal } from './ResetModal';
-import { initials, displayActor } from './tokens';
+import { displayActor } from './tokens';
 import { fromNow, fullDateTime } from './time';
-import { AppIcon } from '@app/modules/common/components/ui/AppIcon';
-import { Button } from '@/ds/ui/button';
 
 /**
  * Version History — the default, business-user experience.
@@ -23,7 +28,6 @@ interface Props {
   isAdmin: boolean;
 }
 
-// ── Compare drawer: Version N → Current ────────────────────────────────────────
 const CompareDrawer: React.FC<{
   type: AuditEntityType;
   id: string;
@@ -34,148 +38,25 @@ const CompareDrawer: React.FC<{
   const diff = useAuditDiff(type, id, from, to);
   const [mode, setMode] = useState<DiffMode>('unified');
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   return (
-    <div data-wt-control="backdrop"
-      onClick={onClose}
-      style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.45)', zIndex: 1080, display: 'flex', justifyContent: 'flex-end' }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
-        className="ci-fade-in"
-        style={{ width: 'min(620px, 100%)', height: '100%', backgroundColor: C.bgCard, boxShadow: C.shadowModal, display: 'flex', flexDirection: 'column' }}
-      >
-        <div style={{ padding: '18px 22px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ fontFamily: FONT.heading, fontSize: 16, fontWeight: 700, color: C.textPrimary }}>
-            <AppIcon name="bi-arrow-left-right" color={C.primary} style={{ marginRight: 8 }} aria-hidden />
-            Version {from} vs Current (Version {to})
-          </div>
-          <Button variant="ghost" size="icon-sm" type="button" onClick={onClose} aria-label="Close">
-            <AppIcon name="bi-x-lg" aria-hidden />
-          </Button>
-        </div>
-        <div style={{ flex: 1, overflowY: 'auto', padding: '18px 22px' }}>
+    <Sheet open onOpenChange={(open) => !open && onClose()}>
+      <SheetContent size="lg" fit="full">
+        <SheetHeader>
+          <SheetTitle>Version {from} vs Current (Version {to})</SheetTitle>
+        </SheetHeader>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
           {diff.isLoading ? (
-            <div style={{ textAlign: 'center', padding: '30px 0', color: C.textMuted, fontFamily: FONT.body, fontSize: 13 }}>
-              <AppIcon name="bi-arrow-repeat" className="ci-spin fs-1" aria-hidden /> Comparing…
-            </div>
+            <div className="flex justify-center py-8"><Spinner className="size-7 text-primary" /></div>
           ) : diff.isError ? (
-            <div style={{ color: C.danger, fontFamily: FONT.body, fontSize: 13 }}>Couldn't compare these versions.</div>
+            <p role="alert" className="text-sm text-destructive-foreground">Couldn't compare these versions.</p>
           ) : diff.data ? (
             <DiffViewer result={diff.data} mode={mode} onModeChange={setMode} />
           ) : null}
         </div>
-      </div>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 };
-
-// ── Version card ───────────────────────────────────────────────────────────────
-const VersionCard: React.FC<{
-  version: number;
-  isCurrent: boolean;
-  isLast: boolean;
-  actor: string;
-  actorInitials: string;
-  changedAt: string;
-  summary: string;
-  fieldCount: number;
-  canReset: boolean;
-  onCompare: () => void;
-  onReset: () => void;
-}> = ({ version, isCurrent, isLast, actor, actorInitials, changedAt, summary, fieldCount, canReset, onCompare, onReset }) => (
-  <div style={{ display: 'flex', gap: 14 }}>
-    {/* Rail */}
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0, width: 14 }}>
-      <div
-        style={{
-          width: 13,
-          height: 13,
-          borderRadius: '50%',
-          backgroundColor: isCurrent ? C.primary : C.bgCard,
-          border: `2px solid ${isCurrent ? C.primary : C.borderDark}`,
-          marginTop: 18,
-          flexShrink: 0,
-        }}
-      />
-      {!isLast && <div style={{ flex: 1, width: 2, backgroundColor: C.border, marginTop: 2, minHeight: 24 }} />}
-    </div>
-
-    {/* Card */}
-    <div
-      style={{
-        flex: 1,
-        border: `1px solid ${isCurrent ? `${C.primary}40` : C.border}`,
-        borderRadius: RADIUS.lg,
-        backgroundColor: C.bgCard,
-        padding: '12px 16px',
-        marginBottom: 12,
-        boxShadow: isCurrent ? `0 2px 10px ${C.primaryShadow}` : 'none',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-        <div
-          style={{
-            width: 34, height: 34, borderRadius: RADIUS.md, backgroundColor: C.primaryLight, color: C.primary,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT.heading, fontWeight: 700, fontSize: 12, flexShrink: 0,
-          }}
-          aria-hidden
-        >
-          {actorInitials}
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <span style={{ fontFamily: FONT.heading, fontSize: 14.5, fontWeight: 700, color: C.textPrimary }}>
-              Version {version}
-            </span>
-            {isCurrent && (
-              <span style={{ backgroundColor: C.successLight, color: '#0a7d33', fontFamily: FONT.body, fontSize: 10.5, fontWeight: 700, padding: '2px 8px', borderRadius: RADIUS.full, letterSpacing: '0.3px' }}>
-                CURRENT
-              </span>
-            )}
-            <span title={fullDateTime(changedAt)} style={{ fontFamily: FONT.body, fontSize: 11.5, color: C.textMuted, marginLeft: 'auto' }}>
-              {fromNow(changedAt)}
-            </span>
-          </div>
-          <div style={{ fontFamily: FONT.body, fontSize: 12.5, color: C.textSecondary, marginTop: 3 }}>
-            {summary}
-          </div>
-          <div style={{ fontFamily: FONT.body, fontSize: 11.5, color: C.textMuted, marginTop: 3 }}>
-            by {actor} · {fieldCount} field{fieldCount === 1 ? '' : 's'} changed
-          </div>
-
-          {/* Actions */}
-          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-            {!isCurrent && (
-              <Button variant="outline" size="sm"
-                type="button"
-                onClick={onCompare}
-              >
-                <AppIcon name="bi-arrow-left-right" aria-hidden /> Compare
-              </Button>
-            )}
-            {canReset && (
-              <Button variant="tinted" size="sm" style={{ '--tint': 'var(--cta-danger)' } as import('react').CSSProperties}
-                type="button"
-                onClick={onReset}
-                title="Reset the record to this version"
-              >
-                <AppIcon name="bi-arrow-counterclockwise" aria-hidden /> Reset To This Version
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-);
 
 export const VersionHistory: React.FC<Props> = ({ type, id, isAdmin }) => {
   const query = useAuditTimeline(type, id);
@@ -183,101 +64,116 @@ export const VersionHistory: React.FC<Props> = ({ type, id, isAdmin }) => {
   const [resetTarget, setResetTarget] = useState<number | null>(null);
 
   if (query.isLoading) {
-    return (
-      <div style={{ textAlign: 'center', padding: '40px 0', color: C.textMuted, fontFamily: FONT.body, fontSize: 13 }}>
-        <AppIcon name="bi-arrow-repeat" className="ci-spin fs-1" aria-hidden /> Loading version history…
-      </div>
-    );
+    return <div className="flex justify-center py-10"><Spinner className="size-7 text-primary" /></div>;
   }
   if (query.isError) {
     return (
-      <div style={{ textAlign: 'center', padding: '40px 0', color: C.textMuted, fontFamily: FONT.body, fontSize: 13 }}>
-        Couldn't load version history.
-        <div><Button variant="outline" size="sm" style={{ marginTop: 14 }} type="button" onClick={() => query.refetch()}><AppIcon name="bi-arrow-clockwise" aria-hidden /> Retry</Button></div>
-      </div>
+      <EmptyState
+        variant="error"
+        size="sm"
+        title="Couldn't load version history"
+        action={<Button size={ButtonSize.SM} onClick={() => query.refetch()}>Retry</Button>}
+      />
     );
   }
 
   const versions = query.data?.pages.flatMap((p) => p.changeSets) ?? [];
-  const currentVersion = versions.length > 0 ? versions[0].revisionNumber : 0;
-
   if (versions.length === 0) {
     return (
-      <div style={{ textAlign: 'center', padding: '40px 16px', color: C.textMuted }}>
-        <AppIcon name="bi-clock-history" className="fs-2qx" style={{ display: 'block', marginBottom: 10 }} aria-hidden />
-        <div style={{ fontFamily: FONT.heading, fontSize: 15, fontWeight: 700, color: C.textSecondary }}>No versions yet</div>
-        <div style={{ fontFamily: FONT.body, fontSize: 13, marginTop: 4 }}>A version is saved each time this record is edited.</div>
-      </div>
+      <EmptyState
+        size="sm"
+        icon={<History />}
+        title="No versions yet"
+        description="A version is saved each time this record is edited."
+      />
     );
   }
+  const currentVersion = versions[0].revisionNumber;
 
-  // If oldest version > 1, insert a "System" placeholder for the initial creation
-  const versionsWithSystem: typeof versions = versions;
-  const oldestVersion = versions[versions.length - 1]?.revisionNumber ?? 1;
-  if (oldestVersion > 1) {
-    versionsWithSystem.push({
-      id: 'system-init',
-      revisionNumber: 1,
-      changedAt: versions[versions.length - 1]?.changedAt ?? new Date().toISOString(),
-      changedByEmployeeId: 'system',
-      changedByFirstName: 'System',
-      changedByLastName: '',
-      summary: 'Record created',
-      category: 'BASIC_INFO',
-      changeSource: 'SYSTEM',
-      changes: [],
-    } as any);
+  const items: TimelineItem[] = versions.map((v) => {
+    const isCurrent = v.revisionNumber === currentVersion;
+    const fieldCount = v.changes?.length ?? 0;
+    return {
+      key: v.id,
+      title: `Version ${v.revisionNumber}`,
+      state: isCurrent ? 'current' : 'done',
+      meta: (
+        <span title={fullDateTime(v.changedAt)}>
+          {fromNow(v.changedAt)} · by {displayActor(v.changedByFirstName, v.changedByLastName)} · {fieldCount} field
+          {fieldCount === 1 ? '' : 's'} changed
+        </span>
+      ),
+      children: (
+        <div className="mt-1 flex flex-col items-start gap-2">
+          {isCurrent && <Badge variant="success">Current</Badge>}
+          <p className="text-sm break-words">{v.summary}</p>
+          {!isCurrent && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant={ButtonVariant.TINTED}
+                size={ButtonSize.SM}
+                startIcon={<ArrowLeftRight aria-hidden />}
+                onClick={() => setCompare({ from: v.revisionNumber, to: currentVersion })}
+              >
+                Compare
+              </Button>
+              {isAdmin && (
+                <Button
+                  variant={ButtonVariant.TINTED}
+                  size={ButtonSize.SM}
+                  className="[--tint:var(--cta-danger)]"
+                  startIcon={<RotateCcw aria-hidden />}
+                  onClick={() => setResetTarget(v.revisionNumber)}
+                >
+                  Reset To This Version
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      ),
+    };
+  });
+
+  // History that starts after version 1 still shows where the record began.
+  const oldest = versions[versions.length - 1];
+  if (oldest.revisionNumber > 1) {
+    items.push({ key: 'system-init', title: 'Version 1', meta: `Record created · ${fromNow(oldest.changedAt)}` });
   }
 
   return (
-    <div className="ci-fade-in">
-      {compare && (
-        <CompareDrawer type={type} id={id} from={compare.from} to={compare.to} onClose={() => setCompare(null)} />
-      )}
+    <div className="flex flex-col gap-3">
+      {compare && <CompareDrawer type={type} id={id} from={compare.from} to={compare.to} onClose={() => setCompare(null)} />}
       {resetTarget != null && (
-        <ResetModal
-          type={type}
-          id={id}
-          targetVersion={resetTarget}
-          onClose={() => setResetTarget(null)}
-          onDone={() => query.refetch()}
-        />
+        <ResetModal type={type} id={id} targetVersion={resetTarget} onClose={() => setResetTarget(null)} onDone={() => query.refetch()} />
       )}
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <span style={{ fontFamily: FONT.body, fontSize: 11.5, color: C.textMuted }}>
-          {versionsWithSystem.length} version{versionsWithSystem.length === 1 ? '' : 's'}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-muted-foreground">
+          {items.length} version{items.length === 1 ? '' : 's'}
         </span>
-        <Button variant="ghost" size="sm" type="button" onClick={() => query.refetch()} disabled={query.isFetching} title="Refresh">
-          <i className={`bi bi-arrow-clockwise ${query.isFetching ? 'ci-spin' : ''}`} aria-hidden /> Refresh
+        <Button
+          variant={ButtonVariant.GHOST}
+          size={ButtonSize.SM}
+          startIcon={<RotateCw aria-hidden />}
+          disabled={query.isFetching}
+          onClick={() => query.refetch()}
+        >
+          Refresh
         </Button>
       </div>
 
-      {versionsWithSystem.map((v, i) => (
-        <VersionCard
-          key={v.id}
-          version={v.revisionNumber}
-          isCurrent={v.revisionNumber === currentVersion}
-          isLast={i === versionsWithSystem.length - 1 && !query.hasNextPage}
-          actor={displayActor(v.changedByFirstName, v.changedByLastName)}
-          actorInitials={initials(v.changedByFirstName, v.changedByLastName)}
-          changedAt={v.changedAt}
-          summary={v.summary}
-          fieldCount={v.changes?.length ?? 0}
-          canReset={isAdmin && v.revisionNumber !== currentVersion}
-          onCompare={() => setCompare({ from: v.revisionNumber, to: currentVersion })}
-          onReset={() => setResetTarget(v.revisionNumber)}
-        />
-      ))}
+      <Timeline items={items} />
 
       {query.hasNextPage && (
-        <div style={{ textAlign: 'center', paddingTop: 4 }}>
-          <Button variant="secondary" size="sm" type="button" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
-            {query.isFetchingNextPage ? (
-              <><AppIcon name="bi-arrow-repeat" className="ci-spin" aria-hidden /> Loading…</>
-            ) : (
-              <><AppIcon name="bi-arrow-down-circle" aria-hidden /> Show older versions</>
-            )}
+        <div className="flex justify-center">
+          <Button
+            variant={ButtonVariant.GHOST}
+            size={ButtonSize.SM}
+            disabled={query.isFetchingNextPage}
+            onClick={() => query.fetchNextPage()}
+          >
+            {query.isFetchingNextPage ? 'Loading…' : 'Show older versions'}
           </Button>
         </div>
       )}

@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Box, Skeleton, Typography } from "@mui/material";
+import { LayoutGrid, List } from "lucide-react";
 import { useRememberedChoice } from "@/hooks/useRememberedChoice";
+import { ViewLayout } from "@/constants/common";
 import { Badge } from '@/ds/ui/badge';
+import { ToggleGroup, ToggleGroupItem } from '@/ds/ui/toggle-group';
+import { Tooltip } from '@/ds/ui/tooltip';
 import {
   AutoGrid,
   GlassCard,
   GlassSurface,
   toast,
-  GridListViewSwitch,
-  type GridListView,
   WtButton,
 } from "@app/modules/common/components/ui";
 import { formatDate } from "@utils/dateFormats";
@@ -21,8 +23,7 @@ import DocumentListRow from "./components/DocumentListRow";
 import DocumentPreviewDialog from "./components/DocumentPreviewDialog";
 import { apiErrorMessage } from '@utils/apiError';
 
-const VIEW_MODES = ["grid", "list"] as const satisfies ReadonlyArray<GridListView>;
-type ViewMode = GridListView;
+const VIEW_MODES = [ViewLayout.GRID, ViewLayout.LIST];
 
 const VIEW_MODE_KEY = "wt-documents-view-mode";
 
@@ -114,7 +115,7 @@ const DocumentVaultView: React.FC<DocumentVaultViewProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<VaultDocument | null>(null);
   const [activeCategory, setActiveCategory] = useState<VaultDocumentCategory | "all">("all");
-  const [viewMode, changeViewMode] = useRememberedChoice<ViewMode>(VIEW_MODE_KEY, VIEW_MODES, "grid");
+  const [viewMode, changeViewMode] = useRememberedChoice<ViewLayout>(VIEW_MODE_KEY, VIEW_MODES, ViewLayout.GRID);
 
   const [archiving, setArchiving] = useState(false);
 
@@ -323,11 +324,24 @@ const DocumentVaultView: React.FC<DocumentVaultViewProps> = ({
             {archiving ? "Preparing…" : `Download All (${documents.length})`}
           </WtButton>
 
-          <GridListViewSwitch
-            value={viewMode}
-            onChange={changeViewMode}
-            ariaLabel="Document layout"
-          />
+          <ToggleGroup
+            aria-label="Document layout"
+            variant="outline"
+            spacing={0}
+            value={[viewMode]}
+            onValueChange={([next]) => next && changeViewMode(next as ViewLayout)}
+          >
+            <Tooltip content="Cards">
+              <ToggleGroupItem value={ViewLayout.GRID} aria-label="Cards">
+                <LayoutGrid aria-hidden />
+              </ToggleGroupItem>
+            </Tooltip>
+            <Tooltip content="List">
+              <ToggleGroupItem value={ViewLayout.LIST} aria-label="List">
+                <List aria-hidden />
+              </ToggleGroupItem>
+            </Tooltip>
+          </ToggleGroup>
         </Box>
       )}
 
@@ -344,7 +358,7 @@ const DocumentVaultView: React.FC<DocumentVaultViewProps> = ({
           <Box key={category} sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
             <CategoryHead category={category} count={items.length} />
 
-            {viewMode === "grid" ? (
+            {viewMode === ViewLayout.GRID ? (
               <AutoGrid
                 min={210}
                 max={240}

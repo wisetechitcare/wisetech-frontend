@@ -90,7 +90,7 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   (the shared period control) and the same kit toolbar.
 - **`ToneChip` still renders an MUI Chip** (`ui/chips.tsx`). KitMap maps it to the kit Badge; convert it to a
   thin adapter like `StatusPill` (many callers — check soft/solid tints against the Badge variants first).
-- **`PeriodTabs` draws kit Tabs; KitMap says Toggle Group** ("Period" recipe). ~20 screens change look at once.
+- **`PeriodTabs` stays on kit Tabs** (user, 2026-12-24): do not move it to Toggle Group.
 - **MUI removal, whole codebase** (user, 2026-12-07: "I don't want these anymore"): 391 files / 619 imports /
   ~4,150 `sx` props at the start. Sequence: legacy shared components → thin kit adapters (largest reach per
   change), then screens module by module, then theme/shell, then uninstall (ADR-001 Phases 2–5). The
@@ -215,7 +215,8 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   `onBrandBarButtonPressedClass` (inset ring). The light-surface twin `SensitiveDataBarToggle` is kit
   `outline` too.
 
-- **Phone tab-bar actions are sized in MUI `sx`** (2026-11-30) — `MaterialHeaderTab` forces every
+- ~~**Phone tab-bar actions are sized in MUI `sx`**~~ **Fixed 2026-12-25:** `ModuleTabBar` (was `MaterialHeaderTab`)
+  sizes them in Tailwind. Original note (2026-11-30) — `MaterialHeaderTab` forces every
   `headerAction` button to a square (width, height, radius) via Emotion, so the kit radius and padding lose
   on a phone. — When that bar moves to the kit, size the action in Tailwind and drop the `sx`.
 
@@ -236,11 +237,11 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
 - **Billing's own files are kit-only; its dependency GRAPH is not** (2026-11-20; table gate cleared
   2026-11-26) — every `.tsx` under `src/app/pages/billing` is free of MUI / KTIcon / Metronic imports, and
   billing tables are on kit `DataTable` (MaterialTable removed). `legacy-ui-reach` still reports chains into
-  legacy adapters (`MaterialHeaderTab`, `ModuleOrgFilter`, `WtField`, `ConfigPageLayout`, …) plus
+  legacy adapters (`ModuleOrgFilter`, `WtField`, `ConfigPageLayout`, …) plus
   `tasks/TaskFormDialog`. — Convert those adapters (KitMap rows); then billing can join `MUI_FREE_ROOTS`.
 
 - ~~**`BillingLayout` still uses Metronic `PageTitle` and `MaterialHeaderTab`**~~ **Partial (2026-11-26):**
-  tab bar → kit `PageTabs`. `PageTitle` kept as app-wide breadcrumb context (same as Reimbursement /
+  tab bar → kit `PageTabs` (since 2026-12-25 `ModuleTabBar`, which has no MUI). `PageTitle` kept as app-wide breadcrumb context (same as Reimbursement /
   Org Profile). Full Metronic breadcrumb retirement stays with the app-shell wave.
 
 - **Tax-rate "retired" rail changed shade** (2026-11-20) — `TaxRateSections` painted its retired-row rail
@@ -272,15 +273,29 @@ Backend-only items are in `wisetech-backend/docs/FUTURE_ENHANCEMENTS.md`.
   tables and the batch panel move to the kit. (found 2026-11-09)
 - **Reimbursement migration — what is still legacy** (tracking, 2026-11-09; tables cleared 2026-11-26):
   Submission / payment / admin lists are on kit `DataTable`. Still legacy: Submission detail modal chrome
-  (`<style>`, hex backgrounds — FormDialog wave cleared `UnsavedChangesModal` app-wide 2026-11-30),
-  module `MaterialHeaderTab` page tabs.
+  (`<style>`, hex backgrounds — FormDialog wave cleared `UnsavedChangesModal` app-wide 2026-11-30).
 
 - ~~**App content background stays light in dark mode**~~ **Fixed 2026-11-09 (`ae4e95ed`):** dark `.content` now uses the kit `--background` token (src/main.css). Original note — `#kt_content` (`.content`, `$content-background:
 #F6F9FC` in `_metronic/.../layout/_content.scss`) has no dark override, so it shows through wherever a page
   has no surface of its own (measured on Reimbursement → Payment and Company → Branches). Light-on-light text
   is the symptom. — Give `.content` a `[data-bs-theme="dark"]` background from the `--gh-*` palette, then re-run
   the whole visual suite: it changes every page's dark mode.
-- **Kit `Tabs` "line" variant draws no underline** — `src/ds/ui/tabs.tsx` positions the active underline with
+- **Tabs: move the hand-built tab bars to the shared `Tabs`, together in one phase** (user, 2026-12-25) — screens and files are
+  listed in `docs/Cleaning-docs/TABS_COMPONENT_AUDIT.md` section 3; none of the hand-built bars supports the arrow keys. —
+  Suggested order:
+  1. `UnderlineTabs`: draw its inside with the kit `pill` and keep its props, sticky bar, edge fade and `actions` area, so its
+     four screens do not change.
+  2. `PendingRequestsTable`, `AnalyticsTabs`, `ServiceCategoryTabs`: fixed light colours that ignore dark mode.
+  3. ~~`MaterialHeaderTab` → `PageTabs`, one module at a time~~ **Done differently (2026-12-25):** it draws the shared `Tabs`
+     `blue` inside, so all 23 module bars moved at once. It is now called `ModuleTabBar` and has no MUI left; `PageTabs` is deleted. See `docs/Cleaning-docs/TABS_BLUE_MIGRATION_AUDIT.md`.
+  4. `TaskDetailPage`, `DocumentManagementCenter`, `PersonPicker`, `AppSettingsModal`; and `ReimbursementPeriodBar.tsx:38-44`,
+     which rebuilds `PeriodTabs` by hand.
+  5. Then rename the last `ToggleList` uses to `TabsList` and retire `line`. Correct two old comments on the way:
+     `TimePeriodSelector.tsx:24` (describes a removed look) and `ui/patterns.tsx:625` (four call sites, not six).
+- **Billing document tabs are cut off on narrow screens** — `DocumentDetailPage.tsx:591`: the four `line` tabs need 356px; in a
+  328px card they do not scroll and "Email" is cut off. — Add `max-w-full justify-start` to that `TabsList`. (found 2026-12-25)
+- ~~**`PageTabs` is clipped on phones**~~ **Gone (2026-12-25):** `PageTabs` is deleted; its three screens use `ModuleTabBar`.
+- ~~**Kit `Tabs` "line" variant draws no underline**~~ **Fixed** (checked 2026-12-25: 2px underline, light and dark). Original note — `src/ds/ui/tabs.tsx` positions the active underline with
   `group-data-horizontal/tabs:*`, but the Base UI root sets `data-orientation="horizontal"`, not
   `data-horizontal`, so the `::after` is zero-sized. Reimbursement → Payment uses the default (pill) variant
   until this is fixed. — Key the variants on `data-[orientation=horizontal]`, with a story test.
@@ -400,7 +415,6 @@ miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated o
   profile page's Branches frame onto the kit Form Dialog). **2026-11-17: `FormSchemaManager` (Manage form fields)
   moved to a kit Form Dialog, which cut the last legacy chain; `pages/company/organization` and
   `FormSchemaManager` are locked in `MUI_FREE_ROOTS`.** Still legacy elsewhere:
-  - `MaterialHeaderTab` should become a thin adapter over the kit `PageTabs` (affects every screen using it).
   - `PerOrgPrefixSettings` (inside the New Organization dialog) still renders MUI fields.
   - `PrefixSettingsForm` (Companies → Configure → Company prefix) still lays out with Bootstrap `col-md-*`
     classes, the legacy `TextInput` and the frozen `@/ds/ui/button` Button. — Move it to kit fields, a Tailwind
@@ -469,9 +483,10 @@ miscellaneousicons,sidepanelicons,defaultAvatar}` (icon/asset removal is gated o
   2026-11-03). The live picker stores a swatch NAME (`KIT_SWATCHES`, from `TRIO`) or a hex; v2's `toneStyle()`
   resolves the same seven names plus any hex. — At each swap, read the stored value through `toneStyle()` /
   `Badge variant="custom"` instead of `TRIO` lookups, so stored colours keep rendering unchanged.
-- **Charts onto Recharts** (decided 2026-11-03: one engine) — four libraries in use today (`Graphs`, ApexCharts,
-  Nivo, Recharts). — Move each chart to Components/Chart when its screen is rebuilt; drop each library when its
-  last chart has moved.
+- **Charts onto TanStack Charts** (decided 2026-12-22: one engine, replaces the 2026-11-03 choice of Recharts) — three
+  libraries still draw charts (ApexCharts, ECharts, Recharts). — Move each chart to Components/Charts by the map in
+  `DATA_VISUALIZATION_AUDIT.md` (chunk 4); drop each library when its last chart has moved. Reimbursements stays on
+  Recharts for now.
 - **Live `StatTile` users get a bigger tile** — the v2 compact Stat Card (its replacement) now follows the benchmark:
   44px icon, 24px value, glow and lift (decided 2026-11-03). — Re-check the 11 `StatTile` screens' row density at
   the swap.
@@ -1363,3 +1378,44 @@ Added 2026-12-22. The wizard saves to the Purchase service (2026-12-24).
   in the row. — Add the button to the rows if people ask for it.
 - **The new-entry dialogs hold their own state** — name and checks are `useState` with a zod check, not react-hook-form.
   — Move them if the dialogs grow more fields.
+
+## Site & Hybrid attendance approval (found 2026-12-21)
+
+- **Weekly and monthly views have no "Pending approval" state** — the daily boards label a waiting request (shipped
+  2026-12-21), but the period summary and Overview week/month lists still read that day as absent until it is decided.
+  — Return pending requests for a range too and give the day its own mark in `periodSummary`.
+- **The punch purpose is worded in two places** — the admin boards read the server's `purposeSummary`
+  (`purposeForBoard`, which drops stand-in and biometric notes), while the request lists still build their own line with
+  `purposeText`, so a stand-in remark from an older client shows there as if it were a purpose. — Send `purposeSummary`
+  on the request-list endpoints too and delete `purposeText`.
+- **The employee's own attendance views do not show the purpose** — only the admin boards and request lists do.
+- **The daily board has no room for a sixth column** — the five existing columns already need about 920px, so the
+  purpose sits under the Check-In time (and is an export-only column) instead of in a column of its own. At 1366px
+  the board still scrolls sideways by about 18px when a long purpose is on screen. — Slim the Employee and Check-In
+  columns, or let the board hide the Duration column on laptop widths.
+- **Punch modal is still Bootstrap markup** — `WorkingMethodOptions.tsx` (1,000+ lines, five browser-side point
+  calculations) was changed only where approval needed it. — Move the points to the server, then rebuild on the kit.
+
+## Recruitment (2026-12-22)
+
+- The kit `Card` pads only top and bottom; content needs `CardContent` or side padding. Other modules may have flush cards.
+- Column filter chips are off in recruitment (`facet: { chips: false }`); other modules still show them beside the same column dropdown.
+- The candidate sections are on the kit (`ds/patterns/formik-fields`, `file-field`). The job wizard fields and the apply-form builder are on the kit too.
+- The other candidate wizard steps are the shared employee onboarding sections, still in the old look, so one wizard shows both. Move them with the employee module.
+- At phone width the shared `WizardFooterActions` buttons overlap (Save Candidate, Save & Continue). Affects every wizard.
+- Candidate identity documents are capped at 5 MB, employee documents at 10 MB. Align them if recruiters hit the lower cap.
+- The wizard Summary shows the CTC band as bare numbers (`900000 – 1200000`); format it as money.
+- Two stories fail on their own: `ds/patterns/fullscreen-wizard` "Open And Close" (accessibility) and `components/form/switch-field` "Disabled".
+- Candidates and Pipeline column filters other than Source and Position cover loaded rows only; move them to the server if lists outgrow one page.
+- "All organizations" lists same-named sources and roles twice in the column filters, and a pick matches one of them.
+- Card views of Roles and Job Adverts have no search.
+- Version history is on the kit, but the compare view (`DiffViewer`) and the restore dialog (`ResetModal`) behind it are still the old look.
+- The scorecard dialog closes without asking about unsaved changes.
+- 360px/dark check (2026-12-22): the public careers apply page was not covered; dev has no careers site configured.
+- `ConfigColorChip` / `ConfigChipGrid` are adapters over `MasterGrid` / `MasterTile`; move their nine screens to the kit imports, then delete the adapter.
+- Chip screens check (2026-12-22), seen and not fixed:
+  - `OrganizationConfigure.tsx` uses the chip but nothing imports it.
+  - `ConfigSectionCard` puts its loading `Skeleton` (a `div`) inside the `SectionHeader` `<p>`, which logs a console error.
+  - Projects → Configure, dark: payment plan cards and project status pills stay white.
+  - Projects → Configure, 360px: the per-organization year/number selects are cut off (the Fiscal Year overlap is fixed: a narrow `DateRangePicker` now wraps).
+  - Meetings → Configure, 360px dark: "Meetings on the calendar" sits on a white surround.

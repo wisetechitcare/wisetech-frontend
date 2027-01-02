@@ -1,6 +1,6 @@
 # Git hooks (WiseTech Frontend)
 
-Simple local checks so everyday commits stay fast. Full tests run on GitHub CI.
+Simple local checks so everyday commits stay fast. Full tests run on GitHub CI for `main`, `dev` and pull requests into them; a feature branch push is not tested there, so run them locally first.
 
 **Full explanation (both repos, diagrams, every step):** [../GIT_HOOKS_GUIDE.md](../GIT_HOOKS_GUIDE.md)
 

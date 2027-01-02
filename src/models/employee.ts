@@ -1,3 +1,5 @@
+import { PunchPurposeType } from "@constants/attendance";
+
 export interface IAttendance {
   id: string | undefined;
   employeeId: string | undefined;
@@ -71,6 +73,10 @@ export interface IEmployeesAttendance {
   date?: string;
   leaveType?: string;
   checkoutWorkingMethod?: string;
+  /** What the punch was for, worded by the server; null when no one stated one. */
+  purposeSummary?: string | null;
+  purposeType?: PunchPurposeType | null;
+  purposeLabel?: string | null;
 }
 
 export interface WorkingMethod {
@@ -87,6 +93,8 @@ export interface Attendance {
   latitude: number,
   longitude: number,
   remarks: string | null,
+  /** What the punch was for, worded by the server on the admin boards; null when no one stated one. */
+  purposeSummary?: string | null,
   leaveTrackedId: string | null,
   checkInLocation: string,
   checkOutLocation?: string,
@@ -274,7 +282,30 @@ export interface ILeaves {
   hasApprovalInstance?: boolean;
 }
 
-export interface ICheckInPayload {
+/** What an On-site or Hybrid punch says it was for; the label is the server's, never sent. */
+export interface PunchPurposeFields {
+  purposeType?: PunchPurposeType;
+  purposeLeadId?: string;
+  /** The optional note, or the explanation when the purpose is Other. */
+  remarks?: string;
+}
+
+/** What the server reports a day's punch was for, so the check-out starts from it. */
+export interface SavedPunchPurpose {
+  purposeType: PunchPurposeType;
+  purposeLeadId: string | null;
+  purposeLabel: string | null;
+  note: string | null;
+}
+
+/** One project or lead the signed-in person may name as the purpose of a punch. */
+export interface PunchPurposeOption {
+  id: string;
+  label: string;
+  status: string | null;
+}
+
+export interface ICheckInPayload extends PunchPurposeFields {
   employeeId: string;
   latitude: number;
   longitude: number;
@@ -286,7 +317,7 @@ export interface ICheckInPayload {
   accuracyMeters?: number;
 }
 
-export interface ICheckOutPayload {
+export interface ICheckOutPayload extends PunchPurposeFields {
   attendanceId: string | undefined;
   latitude: number;
   longitude: number;
@@ -495,6 +526,18 @@ export interface IAttendanceRequests {
   workingMethod: string,
   workingMethodId: string,
   remarks: string,
+  /** What an On-site/Hybrid punch was for; absent on requests from before purposes were structured. */
+  purposeType?: PunchPurposeType | null,
+  purposeLabel?: string | null,
+  purposeLeadId?: string | null,
+  /** Work mode of the check-out, when it differs from the check-in's. */
+  checkoutWorkingMethod?: string | null,
+  checkInLocation?: string | null,
+  checkOutLocation?: string | null,
+  checkOutLatitude?: number | null,
+  checkOutLongitude?: number | null,
+  /** Filed by a live app punch under Site & Hybrid approval, not as a correction. */
+  isPunchApproval?: boolean,
   employeeId: string,
   employeeCode?: string,
   employeeName?: string,

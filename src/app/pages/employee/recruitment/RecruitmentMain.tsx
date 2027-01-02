@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { canTab } from "@utils/can";
-import MaterialHeaderTab, {
+import ModuleTabBar, {
   TabItem,
-} from "@app/modules/common/components/MaterialHeaderTab";
+} from "@app/modules/common/components/ModuleTabBar";
 import { tabSlug, useTabRoute } from "@app/hooks/useTabRoute";
 import { PageTitle } from "@metronic/layout/core";
 import ModuleOrgFilter from "@app/modules/common/components/ModuleOrgFilter";
@@ -23,7 +23,7 @@ import RecruitmentSearchDialog from "./RecruitmentSearchDialog";
 import { TERMS } from "./terms";
 
 /**
- * Recruitment / ATS module shell. Mirrors LeadsMain (MaterialHeaderTab + the tab in the
+ * Recruitment / ATS module shell. Mirrors LeadsMain (ModuleTabBar + the tab in the
  * PATH, /recruitment/pipeline — see useTabRoute; old ?tab= links are rewritten once).
  *   Overview     -> funnel analytics dashboard
  *   Requisitions -> requisition list + approvals
@@ -56,7 +56,8 @@ const RecruitmentMain = () => {
 
   const [searchOpen, setSearchOpen] = useState(false);
 
-  // Ctrl+K / ⌘K opens the global candidate search from anywhere in the module.
+  // Ctrl+K / ⌘K opens the global candidate search from anywhere in the module. Capture phase, so the
+  // key is claimed before the header search (which listens too) sees it.
   useEffect(() => {
     if (!canSearchCandidates) return;
     const handler = (e: KeyboardEvent) => {
@@ -65,8 +66,8 @@ const RecruitmentMain = () => {
         setSearchOpen(true);
       }
     };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
+    document.addEventListener("keydown", handler, true);
+    return () => document.removeEventListener("keydown", handler, true);
   }, [canSearchCandidates]);
 
   /**
@@ -133,7 +134,7 @@ const RecruitmentMain = () => {
     <div>
       <PageTitle breadcrumbs={breadcrumbs}>{activeTitle}</PageTitle>
 
-      <MaterialHeaderTab
+      <ModuleTabBar
         headerAction={UNSCOPED_TABS.has(activeTitle) ? undefined : orgFilter}
         tabItems={tabItems}
         onTabChange={setActiveTab}

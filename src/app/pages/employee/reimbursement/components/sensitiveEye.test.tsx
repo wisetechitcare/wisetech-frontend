@@ -27,7 +27,7 @@ const submission = { id: "s1", _submissionId: "B-1", _status: 1, _totalAmount: 9
 function Screen() {
   const columns = buildReimbursementLineColumns(
     { resolveClientType: () => "" },
-    { total: 1234.5 },
+    { showTotal: true },
   );
   return (
     <>

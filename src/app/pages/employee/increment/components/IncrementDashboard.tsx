@@ -79,9 +79,11 @@ function buildYearlyCards(analytics: YearlyAnalytics, showSensitiveData: boolean
             value: String(analytics.revisionCount),
             icon: <EventRepeatIcon />,
             tone: 'warning',
-            footer: analytics.revisionCount > 0
-                ? `Last: ${analytics.lastRevisionMonth ?? '—'}`
-                : 'None this year',
+            footer: analytics.nextScheduledMonth
+                ? `Scheduled: ${analytics.nextScheduledMonth}`
+                : analytics.revisionCount > 0
+                    ? `Last: ${analytics.lastRevisionMonth ?? '—'}`
+                    : 'None this year',
             footerTone: analytics.revisionCount > 0 ? 'warning' : 'neutral',
         },
         {
@@ -166,6 +168,7 @@ const IncrementDashboard = ({
     const [yearFilter, setYearFilter] = useStoredState<string>('filters:IncrementDashboard:yearFilter', 'all');
 
     const isYearly = mode === 'yearly';
+    const fiscalYearLabel = `FY ${year}-${String(Number(year) + 1).slice(-2)}`;
 
     const availableYears = Array.from(
         new Set(history.map(r => dayjs(r.effectiveDate).format('YYYY')))
@@ -242,9 +245,9 @@ const IncrementDashboard = ({
             {!loading && !hasActivity && (
                 <Paper elevation={0} sx={{ borderRadius: `${T.radius.lg}px`, border: `1px solid ${T.color.line}`, bgcolor: T.color.surface, mb: 2 }}>
                     <EmptyState
-                        title={isYearly ? `No salary data for ${year}` : 'No increment history found'}
+                        title={isYearly ? `No salary data for ${fiscalYearLabel}` : 'No increment history found'}
                         subtitle={isYearly
-                            ? `No active salary records were found for this employee in ${year}.`
+                            ? `No active salary records were found for this employee in ${fiscalYearLabel}.`
                             : 'This employee has not received any salary revisions yet.'}
                     />
                 </Paper>
@@ -257,8 +260,8 @@ const IncrementDashboard = ({
                         data={isYearly ? yearly?.graphData : allTime?.graphData}
                         loading={loading}
                         showSensitiveData={showSensitiveData}
-                        title={isYearly ? `${year} Monthly Progression` : 'Career Salary Progression'}
-                        subtitle={isYearly ? 'Salary at each month of the year' : 'Year-over-year compensation growth'}
+                        title={isYearly ? `${fiscalYearLabel} Monthly Progression` : 'Career Salary Progression'}
+                        subtitle={isYearly ? 'Salary in each month, April to March' : 'Year-over-year compensation growth'}
                         chartType={isYearly ? 'step' : 'smooth'}
                         accentColor={isYearly ? T.color.accent : T.color.indigo}
                         height={200}
@@ -266,7 +269,7 @@ const IncrementDashboard = ({
                     {isYearly && yearly && (
                         <YearSummaryPanel
                             analytics={yearly}
-                            year={year}
+                            year={fiscalYearLabel}
                             showSensitiveData={showSensitiveData}
                             loading={loading}
                         />
@@ -284,7 +287,7 @@ const IncrementDashboard = ({
 
             {/* Yearly insights sit full-width between chart and table */}
             {isYearly && (loading || hasActivity) && (
-                <IncrementInsights mode="yearly" yearly={yearly} year={year} loading={loading} />
+                <IncrementInsights mode="yearly" yearly={yearly} year={fiscalYearLabel} loading={loading} />
             )}
 
             {/* Table + timeline (+ all-time insights) */}

@@ -30,7 +30,6 @@ import { createRoot } from 'react-dom/client'
 import '@app/modules/common/components/table/DataTableExport'
 // Axios
 import axios from 'axios'
-import { Chart, registerables } from 'chart.js'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Provider } from 'react-redux'
 import { store } from '@redux/store'
@@ -51,7 +50,7 @@ import './_metronic/assets/sass/style.scss'
 import { AppRoutes } from './app/routing/AppRoutes'
 import { getAuth, setupAxios } from './app/modules/auth'
 import { SUPPORT_VIEW_TOKEN_MARKER } from '@services/platformSupport'
-import { holdSplashDuringRequests } from '@utils/splashGate'
+import { hideSplash, holdSplashDuringRequests } from '@utils/splashGate'
 import { fetchRolesAndPermissions } from "@redux/slices/rolesAndPermissions";
 import { fetchCurrentUser } from '@services/users'
 import { saveCurrentUser } from '@redux/slices/auth'
@@ -74,7 +73,6 @@ import { installCheckboxBounce } from '@app/modules/common/components/ui/checkbo
 // First, so its response handler sees every outcome before the auth/PIN handlers (see utils/splashGate).
 holdSplashDuringRequests(axios)
 setupAxios(axios)
-Chart.register(...registerables)
 void registerServiceWorker()
 installCheckboxBounce()
 
@@ -143,6 +141,7 @@ const BOOTSTRAP_RETRIES = 3
 
 const showConnectingSplash = (attempt: number) => {
   if (!container) return;
+  hideSplash() // it would cover this screen
   const pct = Math.round((attempt / BOOTSTRAP_RETRIES) * 100);
   container.innerHTML = `
     <style>
@@ -468,6 +467,9 @@ const bootstrapSession = (attempt = 1) => {
       showFailedSplash()
     })
 }
+
+// index.html stops watching for a failed download from here on.
+;(window as unknown as { wtAppStarted?: boolean }).wtAppStarted = true
 
 // A session exists when we have a persisted user id. Cookie sessions carry no
 // readable token — if the httpOnly cookie is missing/expired, the bootstrap

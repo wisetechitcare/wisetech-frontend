@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import type { RootState } from "@redux/store";
-import { SegmentedControl } from "@app/modules/common/components/ui";
+import { ToggleGroup, ToggleGroupItem } from "@/ds/ui/toggle-group";
 import { getUserTablePreferences, upsertUserTablePreferences } from "@services/users";
 import AccessControlTable from "./AccessControlTable";
 import AccessControlCards from "./AccessControlCards";
@@ -53,7 +53,18 @@ const AccessControlTree: React.FC<AccessControlProps> = (props) => {
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
-        <SegmentedControl options={VIEWS} value={view} onChange={choose} ariaLabel="Access view" />
+        <ToggleGroup
+          aria-label="Access view"
+          variant="outline"
+          size="sm"
+          spacing={0}
+          value={[view]}
+          onValueChange={([next]) => next && choose(next as View)}
+        >
+          {VIEWS.map((o) => (
+            <ToggleGroupItem key={o.value} value={o.value}>{o.label}</ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       </div>
       {view === "cards" ? <AccessControlCards {...props} /> : <AccessControlTable {...props} />}
     </div>
